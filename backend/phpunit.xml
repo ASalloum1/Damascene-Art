@@ -39,6 +39,9 @@
         <server name="GMAIL_APP_PASSWORD" value=""/>
         <env name="MAIL_QUEUE_CONNECTION" value="" force="true"/>
         <server name="MAIL_QUEUE_CONNECTION" value=""/>
+        <!-- Tests never reach the search engine of the running app; the real one has its own check (ADR 0062). -->
+        <env name="MEILISEARCH_KEY" value="" force="true"/>
+        <server name="MEILISEARCH_KEY" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <!-- Nor Google: a test that signs in with it sets both keys and stands in for its answer. -->
         <env name="GOOGLE_CLIENT_ID" value="" force="true"/>

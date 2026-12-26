@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\Auth\CustomerEmailChangeService;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
+use App\Services\search\ProductSearch;
 use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
@@ -47,6 +48,7 @@ class CustomerPortalService
         private readonly ProductShapeRanking $productShapeRanking,
         private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
         private readonly CustomerEmailChangeService $emailChange,
+        private readonly ProductSearch $productSearch,
     ) {}
 
     /**
@@ -227,18 +229,15 @@ class CustomerPortalService
      */
     public function searchProducts(?string $query, ?int $categoryId = null, bool $soldOut = false): array
     {
-        // Matches product and category names only, never the supplying branch (ADR 0041).
+        $query = $query === null ? null : mb_scrub($query);
+        // The search names products and orders them; what a customer may see is decided here.
+        $ranks = filled($query) ? array_flip($this->productSearch->ids($query)) : null;
         $products = $this->shopProducts()
-            ->when($query, function ($builder, string $query): void {
-                $builder->where(function ($nested) use ($query): void {
-                    $nested
-                        ->where('name', 'like', '%'.$query.'%')
-                        ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', '%'.$query.'%'));
-                });
-            })
-            ->when($categoryId, fn ($builder, int $categoryId) => $builder->where('category_id', $categoryId))
+            ->when($ranks !== null, fn (Builder $builder) => $builder->whereKey(array_keys((array) $ranks)))
+            ->when($categoryId, fn (Builder $builder, int $categoryId) => $builder->where('category_id', $categoryId))
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->sortBy(fn (Product $product): int => $ranks[$product->id] ?? $product->id);
 
         return [
             /** @var string|null */
