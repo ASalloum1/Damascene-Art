@@ -53,7 +53,7 @@ class RestorationPictures
     }
 
     /**
-     * @param  string  $picture  the engine's PNG; a JPEG of it is a tenth as large on the customer's phone
+     * @param  string  $picture  the engine's PNG; a JPEG of it is a quarter as large on the customer's phone
      * @return ?string the new file's name, or null when that is no picture of the photo's size
      */
     public function storeResult(Restoration $restoration, string $picture): ?string
