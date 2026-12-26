@@ -27,10 +27,6 @@ class FulfillmentThreadResource extends ApiResource
     public function toArray(Request $request): array
     {
         $order = $this->productCart->cart;
-        $productName = $this->productCart->product_snapshot['name']
-            ?? $this->productCart->product?->name
-            ?? 'منتج غير متاح';
-
         $isWarehouse = $this->warehouseId !== null && (int) $this->store_id === $this->warehouseId;
 
         if ($this->reader->type === 'admin') {
@@ -61,7 +57,7 @@ class FulfillmentThreadResource extends ApiResource
             'order_id' => $order->id,
             'order_number' => ApiPresenter::orderNumber($order),
             /** @var string */
-            'product_name' => $productName,
+            'product_name' => $this->productCart->soldName(),
             'quantity' => (int) $this->quantity,
             'source_store_id' => (int) $this->store_id,
             'source_store_name' => $this->store?->name,

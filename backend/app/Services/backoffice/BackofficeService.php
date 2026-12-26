@@ -6,6 +6,7 @@ use App\Http\Resources\Accounts\UserResource;
 use App\Http\Resources\Coupons\CouponResource;
 use App\Http\Resources\Messages\ContactMessageResource;
 use App\Http\Resources\Notifications\StaffNotificationResource;
+use App\Http\Resources\Orders\StaffOrderResource;
 use App\Http\Resources\Products\StaffProductResource;
 use App\Http\Resources\Reviews\ReviewResource;
 use App\Http\Resources\Stores\StoreResource;
@@ -21,7 +22,6 @@ use App\Models\Conversation;
 use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Product;
-use App\Models\ProductCart;
 use App\Models\RateFeedback;
 use App\Models\RateFeedbackProduct;
 use App\Models\ReviewModerationEvent;
@@ -35,17 +35,15 @@ use App\Models\User;
 use App\Services\Auth\CustomerEmailChangeService;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\Auth\RevokeUserCredentials;
-use App\Services\customers\OrderTotals;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\messaging\SupportConversationService;
 use App\Services\online\NoDefectRefusalCounts;
 use App\Services\online\OnlineOrderFulfillmentService;
-use App\Services\online\OrderRefusalService;
 use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
-use App\Support\DomesticDelivery;
+use App\Support\OrderShare;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -65,7 +63,6 @@ class BackofficeService
         private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
         private readonly CategoryCreator $categoryCreator,
         private readonly OnlineOrderFulfillmentService $onlineFulfillment,
-        private readonly OrderRefusalService $orderRefusals,
     ) {}
 
     private function orderDay(Cart $cart): ?BusinessDay
@@ -98,7 +95,7 @@ class BackofficeService
         // Cash on delivery was never paid for a refused parcel: no payment and no refund (#297).
         $orders = $this->withoutRefused($this->orderQuery()->get());
         $transactions = $orders
-            ->map(fn (Cart $cart): array => OrderTransactionResource::make($cart, $this->calculateScopedMerchandiseTotal($cart)[1])->resolve())
+            ->map(fn (Cart $cart): array => OrderTransactionResource::make($cart, OrderShare::merchandise($cart)[1])->resolve())
             ->values();
 
         return [
@@ -651,6 +648,8 @@ class BackofficeService
     /**
      * @param  array<string, mixed>  $filters
      * @return array<int, array<string, mixed>>
+     *
+     * @scramble-return list<StaffOrderResource>
      */
     public function orders(array $filters = [], ?Store $store = null): array
     {
@@ -670,7 +669,7 @@ class BackofficeService
         $noDefectRefusals = $store ? [] : NoDefectRefusalCounts::forCustomers($orders->pluck('customer_id'));
 
         return $orders
-            ->map(fn (Cart $cart): array => $this->mapOrder($cart, $store, $noDefectRefusals))
+            ->map(fn (Cart $cart): array => StaffOrderResource::make($cart, $store, $noDefectRefusals)->resolve())
             ->values()
             ->all();
     }
@@ -686,7 +685,7 @@ class BackofficeService
             throw new HttpException(404, 'Order not found.');
         }
 
-        return $this->mapOrder($cart, $store);
+        return StaffOrderResource::make($cart, $store)->resolve();
     }
 
     /**
@@ -787,7 +786,7 @@ class BackofficeService
             $this->fulfillmentStatusAnnouncer->announce($cart->id, 'BackofficeService.updateOrderStatus');
         }
 
-        return $this->mapOrder($cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user', ...self::ORDER_OUTCOME_RELATIONS]), $store);
+        return StaffOrderResource::make($cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user', ...self::ORDER_OUTCOME_RELATIONS]), $store)->resolve();
     }
 
     /**
@@ -1357,9 +1356,6 @@ class BackofficeService
         return $product?->category_id;
     }
 
-    /** Where a line's snapshot keeps its store id: store_id, or store.id on older lines. */
-    private const SNAPSHOT_STORE_ID_PATHS = ['store_id', 'store.id'];
-
     /** Who delivered an order and its refusal at the door (#297). */
     private const ORDER_OUTCOME_RELATIONS = ['productCarts.returnAcceptances', 'deliveredBy', 'refusal.destinationStore', 'refusal.refusedBy', 'refusal.receivedBy', 'refusal.units'];
 
@@ -1372,7 +1368,7 @@ class BackofficeService
             ->when($store, fn ($query) => $query
                 ->whereDoesntHave('productCarts.allocations')
                 ->whereHas('productCarts', fn ($lineQuery) => $lineQuery->where(function ($paths) use ($store): void {
-                    foreach (self::SNAPSHOT_STORE_ID_PATHS as $path) {
+                    foreach (OrderShare::SNAPSHOT_STORE_ID_PATHS as $path) {
                         $paths->orWhere('product_snapshot->'.str_replace('.', '->', $path), $store->id);
                     }
                 })))
@@ -1390,38 +1386,6 @@ class BackofficeService
     }
 
     /**
-     * @return array{0: float, 1: float, 2: float}
-     */
-    private function calculateScopedMerchandiseTotal(Cart $cart, ?Store $store = null): array
-    {
-        $allSubtotal = (float) ($cart->total_price_before_coupon ?: $cart->productCarts->sum('sum_price'));
-        $allAfterDiscount = (float) ($cart->total_price_after_coupon ?? $allSubtotal);
-        $allDiscount = max(0, $allSubtotal - $allAfterDiscount);
-
-        if (! $store) {
-            return [$allSubtotal, $allAfterDiscount, $allDiscount];
-        }
-
-        $scopedSubtotal = (float) $cart->productCarts
-            ->filter(fn (ProductCart $productCart) => $this->productCartStoreId($productCart) === $store->id)
-            ->sum('sum_price');
-
-        $scopedDiscount = $allSubtotal > 0 ? round($allDiscount * ($scopedSubtotal / $allSubtotal), 2) : 0.0;
-
-        return [$scopedSubtotal, max(0, $scopedSubtotal - $scopedDiscount), $scopedDiscount];
-    }
-
-    private function productCartStoreId(ProductCart $productCart): ?int
-    {
-        $snapshotStoreId = collect(self::SNAPSHOT_STORE_ID_PATHS)
-            ->map(fn (string $path) => data_get($productCart->product_snapshot, $path))
-            ->first(fn ($id): bool => $id !== null);
-
-        // The line's saved store, otherwise none: a category never places a product (ADR 0043).
-        return $snapshotStoreId !== null ? (int) $snapshotStoreId : null;
-    }
-
-    /**
      * @return array<string, mixed>
      */
     private function storeWithFigures(Store $store): array
@@ -1432,89 +1396,9 @@ class BackofficeService
         $monthlyRevenue = $this->placedSince($this->orderQuery($store), $month->utc())
             ->whereRaw('COALESCE(placed_at, created_at) < ?', [$month->addMonth()->utc()])
             ->get()
-            ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]);
+            ->sum(fn (Cart $cart) => OrderShare::merchandise($cart, $store)[1]);
 
         return StoreResource::make($store, $ordersCount, $monthlyRevenue)->resolve();
-    }
-
-    /**
-     * @param  array<int, int>|null  $noDefectRefusals  a list's preloaded counts (#303)
-     * @return array<string, mixed>
-     */
-    private function mapOrder(Cart $cart, ?Store $store = null, ?array $noDefectRefusals = null): array
-    {
-        [$subtotal, $merchandiseTotal, $discount] = $this->calculateScopedMerchandiseTotal($cart, $store);
-        $customerShippingCost = (float) ($cart->shipping?->shipping_fee ?? 0);
-        $customerWrappingCost = OrderTotals::legacyWrappingCost($cart->shipping?->wrapping_type);
-        $shippingCost = $store ? 0.0 : $customerShippingCost;
-        $wrappingCost = $store ? 0.0 : $customerWrappingCost;
-        $items = $cart->productCarts
-            ->filter(fn (ProductCart $productCart) => ! $store || $this->productCartStoreId($productCart) === $store->id)
-            ->values();
-        $stores = $cart->productCarts
-            ->map(fn (ProductCart $productCart): ?array => $productCart->product_snapshot['store'] ?? null)
-            ->filter()
-            ->unique('id')
-            ->values();
-        $customerName = ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name);
-
-        return [
-            'id' => $cart->id,
-            'order_number' => ApiPresenter::orderNumber($cart),
-            'store' => $store?->name ?? match ($stores->count()) {
-                0 => null,
-                1 => $stores->first()['name'],
-                default => 'متعدد',
-            },
-            'stores' => $stores->all(),
-            'customer' => $customerName,
-            'email' => $cart->customer?->user?->email,
-            'products_count' => $items->count(),
-            'items_count' => (int) $items->sum('count'),
-            'amount' => round($merchandiseTotal + $shippingCost + $wrappingCost, 2),
-            'wrapping_fee' => $wrappingCost,
-            'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $customerShippingCost + $customerWrappingCost, 2),
-            'subtotal' => round($subtotal, 2),
-            'discount' => round($discount, 2),
-            ...ApiPresenter::paymentMethod($cart->payment_method),
-            'status' => ApiPresenter::normalizeOrderStatus($cart->status),
-            'status_label' => ApiPresenter::orderStatusLabel($cart->status),
-            'date' => $cart->placed_at ?? $cart->created_at,
-            'delivered_at' => $cart->completed_at,
-            'delivered_by' => OrderRefusalService::person($cart->deliveredBy),
-            'refusal' => $this->orderRefusals->mapRefusal($cart->refusal),
-            // The admin's count (#303, #194); a branch manager's scoped view does not show it.
-            'customer_no_defect_refusals' => $store ? null : NoDefectRefusalCounts::of($cart->customer_id, $noDefectRefusals),
-            'is_domestic' => DomesticDelivery::includes($cart),
-            // «تم التسليم» follows the online rule on an online order; a legacy order has no shipped_at rule.
-            'can_deliver' => ApiPresenter::normalizeOrderStatus($cart->status) === 'shipped'
-                && ($cart->shipped_at !== null || $cart->productCarts->every(fn (ProductCart $line): bool => $line->allocations->isEmpty())),
-            'shipping' => ApiPresenter::mapShipping($cart->shipping),
-            'items' => $items
-                ->map(fn (ProductCart $productCart) => [
-                    'product_id' => $productCart->product_id,
-                    'product_name' => $productCart->product_snapshot['name'] ?? $productCart->product?->name,
-                    'store' => $productCart->product_snapshot['store']['name'] ?? null,
-                    'quantity' => (int) $productCart->count,
-                    'returned_ordinals' => $productCart->returnedOrdinals(),
-                    'price' => (float) ($productCart->sum_price ?? 0),
-                    // Where the line's pieces come from, so a split line names each source with its count.
-                    'sources' => $store ? [] : $productCart->allocations
-                        ->reject(fn ($allocation): bool => $allocation->fulfillment_status === 'replaced')
-                        ->sortBy('id')
-                        ->groupBy('store_id')
-                        ->map(fn ($group): array => [
-                            'name' => $group->first()->store?->name,
-                            'quantity' => (int) $group->sum('quantity'),
-                        ])
-                        ->values()
-                        ->all(),
-                ])
-                ->values()
-                ->all(),
-            'created_at' => $cart->created_at,
-            'updated_at' => $cart->updated_at,
-        ];
     }
 
     /** A contact's optional store address cannot override its conversation's audience. */
@@ -1681,7 +1565,7 @@ class BackofficeService
             ->map(function (int $offset) use ($byMonth, $currentMonth): array {
                 $month = $currentMonth->subMonths($offset);
                 $total = $byMonth->get($month->format('Y-m'), collect())
-                    ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart)[1]);
+                    ->sum(fn (Cart $cart) => OrderShare::merchandise($cart)[1]);
 
                 return [
                     'month' => $month->format('Y-m'),

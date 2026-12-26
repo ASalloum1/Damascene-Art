@@ -2,7 +2,6 @@
 
 namespace App\Services\online;
 
-use App\Http\Resources\Orders\OrderRefusalResource;
 use App\Models\Cart;
 use App\Models\OrderRefusal;
 use App\Models\Store;
@@ -94,12 +93,6 @@ class OrderRefusalService
             ->map(fn (Store $store): array => ['store_id' => (int) $store->id, 'name' => $store->name, 'kind' => $store->kind])
             ->values()
             ->all();
-    }
-
-    /** @return array<string, mixed>|null */
-    public function mapRefusal(?OrderRefusal $refusal): ?array
-    {
-        return $refusal ? OrderRefusalResource::make($refusal)->resolve() : null;
     }
 
     /** @return array{id: int, name: string}|null */

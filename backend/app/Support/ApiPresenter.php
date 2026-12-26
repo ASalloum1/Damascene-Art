@@ -2,10 +2,8 @@
 
 namespace App\Support;
 
-use App\Http\Resources\Orders\OrderShippingResource;
 use App\Http\Resources\Stores\StoreRefResource;
 use App\Models\Cart;
-use App\Models\Shipping;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -126,6 +124,22 @@ class ApiPresenter
             'returned' => ['returned', 'مرتجع'],
             'refused' => ['refused', 'refused_at_delivery', 'مرفوض عند الاستلام'],
         ];
+    }
+
+    /** Of the pieces of an order that come from one store. */
+    public static function fulfillmentStatusLabel(string $status): string
+    {
+        return match ($status) {
+            'reserved' => 'محجوز في المصدر',
+            'in_transit' => 'بالطريق إلى الأونلاين',
+            'received' => 'مستلم لدى الأونلاين',
+            'shortage' => 'نقص قيد التحقق',
+            'replaced' => 'استُبدلت بمصدر آخر',
+            'cancelled_at_source' => 'أُلغي وأعيد إلى المصدر',
+            'cancelled_received' => 'أُلغي وأعيد إلى رصيد الأونلاين',
+            'cancelled_shortage' => 'أُلغي بعد الإبلاغ عن النقص',
+            default => $status,
+        };
     }
 
     public static function orderStatusLabel(?string $status): string
@@ -291,12 +305,6 @@ class ApiPresenter
         $date = BusinessDay::containing($cart->placed_at ?? $cart->created_at ?? now())->start->format('Ymd');
 
         return 'ORD-'.$date.'-'.str_pad((string) $cart->id, 4, '0', STR_PAD_LEFT);
-    }
-
-    /** @return array<string, mixed>|null */
-    public static function mapShipping(?Shipping $shipping): ?array
-    {
-        return $shipping ? OrderShippingResource::make($shipping)->resolve() : null;
     }
 
     /**
