@@ -196,6 +196,28 @@ _Avoid_: Payment, **Agreed price** (the price settled before acceptance)
 The **Agreed prices** of every **Accepted request** not yet delivered and not cancelled, as of today: one figure that belongs to no week or month. The interface calls it بانتظار القبض.
 _Avoid_: Outstanding balance, receivables
 
+## Mosaic restoration
+
+**Restoration** (محاولة ترميم)
+
+One attempt to show a customer how their own damaged mosaic box could look when it is restored: their photo, the **Damaged area**, and a **Proposed restoration** if one came out. It belongs to the customer alone, who can delete it; the store never sees it. It is not an order, and nobody has touched the box.
+_Avoid_: طلب ترميم, Restoration request (that is what a customer sends to the store)
+
+**Damaged area** (مكان الكسر)
+
+The place on the photo that the customer painted as broken or missing. It is kept beside the photo and never drawn into it.
+_Avoid_: Mask (the file), crack, hole
+
+**Proposed restoration** (التصوّر المقترح)
+
+The picture of the box with its pattern continued over the **Damaged area**. It is a proposal: the restored box can look different, so a customer never reads it as a finished result or a promise.
+_Avoid_: Result, النتيجة, الصورة بعد الترميم
+
+**Waiting line** (الدور)
+
+The order in which the **Restorations** of all customers are prepared: one at a time, the earliest first. A picture that gets its corners, or is repeated, goes to the end.
+_Avoid_: Queue (the application's background jobs), طابور
+
 ## Reviews
 
 **Product review**

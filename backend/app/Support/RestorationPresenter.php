@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Restoration;
+
+/** A restoration as its owner's pages get it. */
+class RestorationPresenter
+{
+    /** @return array<string, mixed> */
+    public static function forOwner(Restoration $restoration): array
+    {
+        $pictures = "/api/customers/restorations/{$restoration->id}/pictures/";
+
+        return [
+            'id' => $restoration->id,
+            'status' => $restoration->status->value,
+            'reason' => $restoration->reason,
+            'damage_share' => $restoration->damage_share,
+            'width' => $restoration->width,
+            'height' => $restoration->height,
+            'corners' => $restoration->corners,
+            'photo_url' => $pictures.'photo',
+            'mask_url' => $pictures.'mask',
+            'result_url' => $restoration->result === null ? null : $pictures.'result',
+            'created_at' => $restoration->created_at?->toISOString(),
+            'finished_at' => $restoration->finished_at?->toISOString(),
+        ];
+    }
+}

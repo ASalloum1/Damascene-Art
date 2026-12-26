@@ -10,6 +10,7 @@ use App\Http\Controllers\customers\PortalController;
 use App\Http\Controllers\customers\ProductCartController;
 use App\Http\Controllers\customers\ProductController;
 use App\Http\Controllers\customers\ProfilePhotoController;
+use App\Http\Controllers\customers\RestorationController;
 use App\Http\Controllers\customers\ReviewController;
 use App\Http\Controllers\customers\SpecialOrderController;
 use App\Http\Controllers\customers\WishListController;
@@ -78,6 +79,15 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::get('special-orders', [SpecialOrderController::class, 'index']);
     Route::get('special-orders/{specialOrder}', [SpecialOrderController::class, 'show'])->whereNumber('specialOrder');
     Route::post('special-orders', [SpecialOrderController::class, 'store']);
+    Route::prefix('restorations')->whereNumber('restoration')->group(function (): void {
+        Route::get('', [RestorationController::class, 'index']);
+        Route::post('', [RestorationController::class, 'store'])->middleware('throttle:restorations');
+        Route::get('{restoration}', [RestorationController::class, 'show']);
+        Route::post('{restoration}/corners', [RestorationController::class, 'corners'])->middleware('throttle:restorations');
+        Route::post('{restoration}/retry', [RestorationController::class, 'retry'])->middleware('throttle:restorations');
+        Route::delete('{restoration}', [RestorationController::class, 'destroy']);
+        Route::get('{restoration}/pictures/{kind}', [RestorationController::class, 'picture'])->whereIn('kind', ['photo', 'mask', 'result']);
+    });
 
     Route::post('broadcasting/auth', [CustomerBroadcastAuthController::class, 'authenticate']);
     Route::prefix('support-conversations')->group(function (): void {

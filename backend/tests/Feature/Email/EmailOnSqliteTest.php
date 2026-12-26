@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\View;
 use PDO;
+use PDOException;
 use Symfony\Component\Process\Process;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
@@ -185,6 +186,57 @@ class EmailOnSqliteTest extends TestCase
         // Asking for it would end after 5 seconds with "database is locked".
         $this->assertSame(0, $worker->wait(), $worker->getErrorOutput());
         $this->assertSame('', $worker->getErrorOutput());
+    }
+
+    /**
+     * Every staff request reads first and writes last, and SQLite refuses that write while the worker has a lock.
+     * Each of the worker's tries has one for some microseconds: measured, 1 write in 2,300 still meets it. A
+     * worker that waits with the lock refuses about every third.
+     */
+    public function test_the_worker_leaves_requests_alone_that_have_read_and_write_a_moment_later(): void
+    {
+        foreach (range(1, 20) as $number) {
+            Mail::to("customer{$number}@example.com")->send(new ReviewReplyMail('store', 1, 'شكراً لملاحظتك', 'نقدّر مشاركتك.', 'رنا'));
+        }
+        $request = new PDO('sqlite:'.$this->folder.'/store.sqlite');
+        $request->exec('PRAGMA busy_timeout = 250');
+        $worker = $this->startDevWorker('queue:work', '--stop-when-empty', '--sleep=0');
+
+        $answers = ['saved' => 0, 'refused' => 0];
+        while ($worker->isRunning()) {
+            $request->exec('BEGIN');
+            $request->query('SELECT count(*) FROM users')->fetchAll();
+            usleep(20_000);
+            try {
+                $request->exec("INSERT INTO cache (key, value, expiration) VALUES ('request-{$answers['saved']}', '1', 1)");
+                $request->exec('COMMIT');
+                $answers['saved']++;
+            } catch (PDOException) {
+                $request->exec('ROLLBACK');
+                $answers['refused']++;
+            }
+            usleep(5_000);
+        }
+
+        $this->assertLessThanOrEqual(1, $answers['refused'], json_encode($answers));
+        $this->assertGreaterThan(10, $answers['saved']);
+        $this->assertSame([0, 20], [DB::table('jobs')->count(), count(glob($this->folder.'/mail/*.json'))], $worker->getErrorOutput());
+    }
+
+    public function test_an_email_leaves_even_when_somebody_reads_without_a_break(): void
+    {
+        Mail::to('customer@example.com')->send(new ReviewReplyMail('store', 1, 'شكراً لملاحظتك', 'نقدّر مشاركتك.', 'رنا'));
+        $reader = new PDO('sqlite:'.$this->folder.'/store.sqlite');
+        $reader->exec('BEGIN');
+        $reader->query('SELECT count(*) FROM users')->fetchAll();
+        $worker = $this->startDevWorker('queue:work', '--once', '--sleep=0');
+
+        usleep(4_000_000);
+        $this->assertTrue($worker->isRunning(), $worker->getErrorOutput());
+        $reader->exec('COMMIT');
+
+        $this->assertSame(0, $worker->wait(), $worker->getErrorOutput());
+        $this->assertSame([0, 0, 1], [DB::table('jobs')->count(), DB::table('failed_jobs')->count(), count(glob($this->folder.'/mail/*.json'))]);
     }
 
     /**
