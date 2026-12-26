@@ -19,7 +19,7 @@ use Throwable;
  */
 final class Refusals
 {
-    private const NOT_FOUND = ['findOrFail', 'firstOrFail', 'sole', 'valueOrFail', 'findSoleOrFail'];
+    private const NOT_FOUND = ['findOrFail', 'firstOrFail'];
 
     /** @var array<string, bool> */
     private array $toldRefusals = [];
@@ -75,17 +75,15 @@ final class Refusals
 
             return $first !== null && $translated->httpExceptions ? $this->withStatus($node->args[$first]->value, $node->args[$first + 1]->value ?? null, $step) : [];
         }
-        if (! $node->name instanceof Node\Identifier) {
-            return [];
-        }
-        if (in_array($node->name->name, self::NOT_FOUND, true)) {
+        $name = AppCode::calledName($node);
+        if (in_array($name, self::NOT_FOUND, true)) {
             return $translated->missingRecords ? [new Refusal(404, ['Resource not found.'])] : [];
         }
         if ($node instanceof Expr\StaticCall && $node->class instanceof Node\Name && $node->class->toString() === ValidationException::class) {
             return [new Refusal(422, [], ['errors' => null])];
         }
 
-        return $node->name->name === 'json' && count($node->args) > 1
+        return $name === 'json' && count($node->args) > 1
             ? $this->jsonAnswer($this->itemsOf($node->args[0]->value, $step), $node->args[1]->value, $step)
             : [];
     }
@@ -245,17 +243,17 @@ final class Refusals
     private function translation(Node $node, AppMethod $method): Translated
     {
         for ($inner = $node; $outer = $inner->getAttribute('parent'); $inner = $outer) {
-            if (! $inner instanceof Node\Arg || ! $outer instanceof Expr\MethodCall || ! $outer->name instanceof Node\Identifier
+            if (! $inner instanceof Node\Arg || ! $outer instanceof Expr\MethodCall
                 || ! ($inner->value instanceof Node\FunctionLike || $inner->value === $node && $node instanceof Expr\CallLike && $node->isFirstClassCallable())) {
                 continue;
             }
-            if ($outer->name->name === 'handleRequestFailure') {
+            if (AppCode::calledName($outer) === 'handleRequestFailure') {
                 return Translated::by($outer);
             }
             foreach ($this->code->callsIn($method) as $call) {
                 if ($call->node === $outer) {
                     foreach ($this->code->callNodesIn($call->target) as $wrapped) {
-                        if ($wrapped instanceof Expr\MethodCall && $wrapped->name instanceof Node\Identifier && $wrapped->name->name === 'handleRequestFailure') {
+                        if ($wrapped instanceof Expr\MethodCall && AppCode::calledName($wrapped) === 'handleRequestFailure') {
                             return Translated::by($wrapped, array_map($call->target->parameterName(...), array_keys($call->arguments())));
                         }
                     }

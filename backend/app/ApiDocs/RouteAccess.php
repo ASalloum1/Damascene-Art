@@ -60,7 +60,7 @@ final class RouteAccess
     public function __construct(
         private Router $router,
         private RateLimiter $limiter,
-        private Refusals $code,
+        private Refusals $refusals,
     ) {}
 
     /** @throws RuntimeException for a middleware this class does not know, so no gate goes unmentioned */
@@ -82,7 +82,7 @@ final class RouteAccess
                     break;
                 case CustomerRegistrationGate::class:
                     $argument = 'customer';
-                    $refusals = [...$refusals, ...$this->code->of(PortalCsrf::class, 'handle')];
+                    $refusals = [...$refusals, ...$this->refusals->of(PortalCsrf::class, 'handle')];
                     // It runs the customer session itself.
                 case BootstrapPortalSession::class:
                     $who = $argument === 'customer'
@@ -91,22 +91,22 @@ final class RouteAccess
                     // no break
                 case PortalProtectedRequests::class:
                     $session = $argument;
-                    $refusals = [...$refusals, ...$this->code->of(BootstrapPortalSession::class, 'handle')];
+                    $refusals = [...$refusals, ...$this->refusals->of(BootstrapPortalSession::class, 'handle')];
                     break;
                 case PortalCsrf::class:
-                    $refusals = [...$refusals, ...($changes ? $this->code->of($class, 'handle') : [])];
+                    $refusals = [...$refusals, ...($changes ? $this->refusals->of($class, 'handle') : [])];
                     break;
                 case RejectScanToken::class:
-                    $refusals = [...$refusals, ...$this->code->of($class, 'handle')];
+                    $refusals = [...$refusals, ...$this->refusals->of($class, 'handle')];
                     break;
                 case EnsureUserHasActor::class:
                     $who = self::ACTORS[$argument] ?? throw new RuntimeException("The API reference has no words for the role «{$argument}».");
-                    $refusals = [...$refusals, ...$this->code->of($class, 'handle')];
+                    $refusals = [...$refusals, ...$this->refusals->of($class, 'handle')];
                     break;
                 case AuthenticatePhoneScanner::class:
                     $who = 'A phone that was paired with a branch as a barcode scanner.';
                     $security = [['scannerKey' => []]];
-                    $refusals = [...$refusals, ...$this->code->of($class, 'handle')];
+                    $refusals = [...$refusals, ...$this->refusals->of($class, 'handle')];
                     break;
                 case ValidateSignature::class:
                     $who = 'Anyone who holds the signed link, which the server makes and which ends after a while.';

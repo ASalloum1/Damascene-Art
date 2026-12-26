@@ -27,7 +27,7 @@ use Throwable;
  */
 final class AppCode
 {
-    /** @var array<string, array<string, ClassLike>> the classes of each parsed file, by name */
+    /** @var array<string, list<ClassLike>> the classes in each parsed file */
     private array $files = [];
 
     /** @var array<string, AppMethod|null> */
@@ -43,6 +43,14 @@ final class AppCode
         $this->finder = new NodeFinder;
     }
 
+    /** The name of the method a piece of code calls, or null when it calls none by name. */
+    public static function calledName(?Node $node): ?string
+    {
+        $calls = $node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall || $node instanceof Expr\StaticCall;
+
+        return $calls && $node->name instanceof Node\Identifier ? $node->name->name : null;
+    }
+
     /**
      * A method as an object of this class runs it, also when a trait or a parent class declares it.
      */
@@ -52,7 +60,7 @@ final class AppCode
     }
 
     /**
-     * Every method of this app that a method can run, itself first, each with the call that led to it.
+     * Every method of this app that a method can run, itself first.
      *
      * @return list<AppMethod>
      */
@@ -145,8 +153,7 @@ final class AppCode
                     break;
                 }
                 if ($earlier instanceof Stmt\If_ && $this->finder->findFirstInstanceOf($earlier->stmts, Stmt\Return_::class)
-                    && $this->finder->findFirst([$earlier->cond], fn (Node $part): bool => $part instanceof Expr\MethodCall && $part->name instanceof Node\Identifier
-                        && in_array($part->name->name, ['has', 'filled', 'missing', 'input', 'query', 'boolean'], true))) {
+                    && $this->finder->findFirst([$earlier->cond], fn (Node $part): bool => in_array(self::calledName($part), ['has', 'filled', 'missing', 'input', 'query', 'boolean'], true))) {
                     return true;
                 }
             }
@@ -216,7 +223,7 @@ final class AppCode
         return null;
     }
 
-    /** @return array<string, ClassLike> */
+    /** @return list<ClassLike> */
     private function classesIn(string $file): array
     {
         return $this->files[$file] ??= (function () use ($file): array {
@@ -232,13 +239,14 @@ final class AppCode
     {
         $calls = [];
         foreach ($this->finder->find([$method->node], fn (Node $node): bool => $node instanceof Expr\CallLike && ! $node instanceof Expr\New_) as $call) {
-            if ($call instanceof Expr\FuncCall || ! $call->name instanceof Node\Identifier) {
+            $name = self::calledName($call);
+            if ($name === null) {
                 continue;
             }
             $class = $call instanceof Expr\StaticCall
                 ? ($call->class instanceof Node\Name ? $this->className($call->class, $method) : null)
                 : $this->classOf($call->var, $method);
-            if ($class && $target = $this->method($class, $call->name->name)) {
+            if ($class && $target = $this->method($class, $name)) {
                 $calls[] = new AppCall($call, $target);
             }
         }

@@ -59,8 +59,8 @@ final class RequestFields
             }
             foreach ($this->code->callsIn($method) as $call) {
                 foreach ($call->arguments() as $parameter => $argument) {
-                    if ($argument instanceof Expr\MethodCall && $argument->args === [] && $argument->name instanceof Node\Identifier
-                        && $argument->name->name === 'query' && $this->isRequest($argument->var, $method)) {
+                    if ($argument instanceof Expr\MethodCall && $argument->args === []
+                        && AppCode::calledName($argument) === 'query' && $this->isRequest($argument->var, $method)) {
                         $unchecked += array_fill_keys($this->filters($call->target, $parameter), ['string']);
                     }
                 }
@@ -91,13 +91,14 @@ final class RequestFields
      */
     private function readWithoutRules(Expr\CallLike $call, AppMethod $method): array
     {
-        if ($call instanceof Expr\StaticCall && $call->class instanceof Node\Name && $call->class->getLast() === 'Broadcast' && $call->name instanceof Node\Identifier && $call->name->name === 'auth') {
-            return ['channel_name' => ['required', 'string'], 'socket_id' => ['required', 'string']]; // what Laravel reads there
+        if ($call instanceof Expr\StaticCall && $call->class instanceof Node\Name && $call->class->getLast() === 'Broadcast' && AppCode::calledName($call) === 'auth') {
+            // What Laravel reads there: Illuminate\Broadcasting\Broadcasters\PusherBroadcaster.
+            return ['channel_name' => ['required', 'string'], 'socket_id' => ['required', 'string']];
         }
-        if (! $call instanceof Expr\MethodCall || ! $call->name instanceof Node\Identifier || ! $this->isRequest($call->var, $method)) {
+        if (! $call instanceof Expr\MethodCall || ! $this->isRequest($call->var, $method)) {
             return [];
         }
-        $rule = match ($call->name->name) {
+        $rule = match (AppCode::calledName($call)) {
             'input', 'query', 'string', 'str', 'filled' => 'string',
             'integer' => 'integer',
             'boolean' => 'boolean',
@@ -142,15 +143,16 @@ final class RequestFields
     /** The rules a call checks the whole request with, if it does so. */
     private function rulesArgument(Expr\CallLike $call, AppMethod $method): ?Expr
     {
-        if ($call instanceof Expr\MethodCall && $call->name instanceof Node\Identifier) {
-            return match ($call->name->name) {
+        $name = AppCode::calledName($call);
+        if ($call instanceof Expr\MethodCall) {
+            return match ($name) {
                 'validate' => $this->isRequest($call->var, $method) ? $call->args[0]->value : null,
                 'validateApiRequest' => $call->args[1]->value,
                 default => null,
             };
         }
-        if ($call instanceof Expr\StaticCall && $call->name instanceof Node\Identifier && $call->class instanceof Node\Name
-            && ($call->class->toString() === Validator::class && $call->name->name === 'make' || $call->name->name === 'validate')
+        if ($call instanceof Expr\StaticCall && $call->class instanceof Node\Name
+            && ($call->class->toString() === Validator::class && $name === 'make' || $name === 'validate')
             && ($call->args[0]->value ?? null) instanceof Expr\MethodCall && $this->isRequest($call->args[0]->value->var, $method)) {
             $rules = $call->args[1]->value;
 
