@@ -154,6 +154,7 @@
   --thumb: 84px;
   background: transparent;
   font: var(--od-fs-body) / 1.6 var(--font-arabic);
+  font-feature-settings: inherit;
 }
 .od[data-layout='D'] .receipt63[data-dark='true'] {
   --ink: var(--color-cream);

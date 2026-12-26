@@ -90,7 +90,7 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   const zero = (await (await zeroResponse).json()).data.visit;
   expect(zero.actual_paid).toBe(0);
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();
+  await expect(browser.locator('main [role="status"]').filter({ hasText: 'تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:' })).toBeVisible();
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);

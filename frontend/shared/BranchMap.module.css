@@ -26,6 +26,7 @@
   margin-block-start: -4px;
   border-radius: 50%;
   font: bold 16px/1 var(--font-arabic);
+  font-feature-settings: inherit;
   background: var(--color-navy-deep);
   color: var(--color-ivory);
   border: 2px solid var(--color-ivory);

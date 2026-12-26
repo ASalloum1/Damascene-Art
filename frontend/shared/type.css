@@ -31,3 +31,7 @@
   --control-sm: 32px;
   --radius-card: 12px;
 }
+
+/* Inside Arabic text Plex draws 0-9 smaller than elsewhere, and its small 0 reads like ٥ (five). With this switch of
+   the font off, a figure has one size everywhere. */
+body, button, input, select, textarea { font-feature-settings: 'locl' 0; }

@@ -49,6 +49,7 @@
   font-size: var(--font-size-base);
   line-height: var(--line-text);
 }
+.staff-login-surface, .staff-login-surface :is(button, input, select) { font-feature-settings: 'locl' 0; } /* as in ../type.css */
 
 .staff-login-surface[data-mode='dark'] {
   color-scheme: dark;

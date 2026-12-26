@@ -167,7 +167,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await refund.getByRole('button', 'ردّ المبلغ').tap();
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
   expect(await unsavedForms(browser)).toBe(0);
-  await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();
+  await expect(browser.locator('main [role="status"]').filter({ hasText: 'تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:' })).toBeVisible();
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);
