@@ -53,7 +53,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   // Newest cards come first, and the category seed adds cards newer than the catalog seed.
   await main.getByLabel('عدد الصفوف في الصفحة').selectOption('50');
-  await expect(main.getByRole('cell', SEED.bestSeller)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('row').filter({ hasText: SEED.bestSeller }).getByRole('cell').first()).toContainText(SEED.bestSeller, { timeout: 10_000 });
 
   // QR labels (#129): two row toggles open the selection bar, whose review window lists both products.
   await main.getByRole('button', `تحديد ملصق QR للمنتج ${SEED.bestSeller}`).tap();
