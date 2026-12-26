@@ -16,7 +16,9 @@ from repeats import about, aligned, alike, halved, without_light
 
 # A star that continues what is still seen round the hole at least this well is the lid's own
 # design: 1 would be exactly the same.
-SAME = 0.42
+SAME = 0.45
+# When another star says nearly the same, neither of them is the lid's own.
+MARGIN = 0.08
 # The part of the lost middle that a star of the lid's own design may leave open.
 OPEN = 0.06
 STEPS = 720  # directions in one turn
@@ -139,11 +141,11 @@ def choose(stars, middle, tone):
     own = [
         one
         for one in same_design(stars, middle)
-        if one.score >= SAME
-        and middle.repeats in (None, one.star.points)
-        and uncovered(middle.core, one) < OPEN
+        if middle.repeats in (None, one.star.points) and uncovered(middle.core, one) < OPEN
     ]
-    return own or look_alikes(stars, middle, tone)
+    others = [one.score for one in own if one.star.name != own[0].star.name]
+    known = own and own[0].score >= max([SAME, *(score + MARGIN for score in others)])
+    return (own[:1] if known else []) + look_alikes(stars, middle, tone)
 
 
 def uncovered(core, one):
