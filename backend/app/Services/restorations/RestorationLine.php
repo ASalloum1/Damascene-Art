@@ -6,6 +6,7 @@ use App\Jobs\AdvanceRestorations;
 use App\Jobs\ForgetOnEngine;
 use App\Models\Restoration;
 use App\Support\RestorationStatus;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -40,8 +41,9 @@ class RestorationLine
     private const PAUSED_AFTER = 15;
 
     /**
-     * Seconds without a step or a start before the line counts as stopped: longer than the slowest step, the longest wait
-     * and the jobs that may be before it in the queue. A line that was only late gets a second job, and one ends.
+     * Seconds without a step or a start before the line counts as stopped: longer than the slowest step, the
+     * longest wait and the jobs that may be before it in the queue. A line that was only late, because its step
+     * waits for a scene (PoliteSqliteConnection), gets a second job, and one ends.
      */
     private const STOPPED_AFTER = 150;
 
@@ -98,10 +100,14 @@ class RestorationLine
         return DB::table('restoration_line')->where('id', self::ROW)->where('token', $token)->exists();
     }
 
-    /** @return bool false when another job moves the line now */
-    public function noteStep(string $token): bool
+    /**
+     * @param  CarbonInterface  $steppedAt  when the step was over, before it waited to write this: nobody asks the
+     *                                      service during such a wait, so a long one is a pause of the line
+     * @return bool false when another job moves the line now
+     */
+    public function noteStep(string $token, CarbonInterface $steppedAt): bool
     {
-        return DB::table('restoration_line')->where('id', self::ROW)->where('token', $token)->update(['stepped_at' => now()]) === 1;
+        return DB::table('restoration_line')->where('id', self::ROW)->where('token', $token)->update(['stepped_at' => $steppedAt]) === 1;
     }
 
     /**
@@ -233,7 +239,8 @@ class RestorationLine
     private function waitForEngine(Restoration $restoration): void
     {
         if ($restoration->unreachable_since === null) {
-            $this->move($restoration, ['unreachable_since' => now()]);
+            // The time is taken when the transaction has begun: the wait for it is no outage (PoliteSqliteConnection).
+            DB::transaction(fn () => $this->move($restoration, ['unreachable_since' => now()]));
         } elseif ($restoration->unreachable_since->diffInSeconds(now()) >= self::ENGINE_MAY_BE_AWAY && ! $this->engineMayBeStarting()) {
             $this->end($restoration, new EngineAnswer(EngineAnswer::UNAVAILABLE));
         }

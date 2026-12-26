@@ -484,6 +484,36 @@ class RestorationLineTest extends TestCase
         $this->assertSame(0, DB::table('jobs')->count());
     }
 
+    /**
+     * The worker lets a scene finish before it writes, for minutes (PoliteSqliteConnection). Nobody asks the
+     * service meanwhile, so that wait is no outage of it: neither before the first missing answer is noted nor after.
+     */
+    #[TestWith([2])]
+    #[TestWith([3])]
+    public function test_a_wait_for_the_database_is_no_outage_of_the_service(int $waitingTransaction): void
+    {
+        $id = $this->signInAndStart();
+        $this->engine->down = true;
+        $transactions = 0;
+        $outside = DB::transactionLevel();
+        // Of this step: 1 takes the job, 2 notes the missing answer, 3 ends the step.
+        DB::connection()->beforeStartingTransaction(function () use (&$transactions, $outside, $waitingTransaction): void {
+            if (DB::transactionLevel() === $outside && ++$transactions === $waitingTransaction) {
+                $this->travel(100)->seconds();
+            }
+        });
+
+        $this->step(3);
+        $this->assertSame(3, $transactions);
+        $this->step();
+        $this->assertSame('processing', $this->restoration($id)['status']);
+
+        $this->engine->down = false;
+        $this->engine->finish('ready', picture: $this->restored());
+        $this->step();
+        $this->assertSame('ready', $this->restoration($id)['status']);
+    }
+
     /** An hour without a picture is no pause: only a service that starts together with the line gets time. */
     public function test_a_picture_sent_after_a_quiet_hour_while_the_service_is_off_fails_at_once(): void
     {

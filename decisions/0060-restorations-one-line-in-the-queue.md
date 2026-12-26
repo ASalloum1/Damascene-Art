@@ -41,6 +41,7 @@ The photos show the inside of people's homes. The spec promises that only their 
 
 - **It waits longer than the longest scene.** A customer's scene keeps its read lock while the scene service draws, 36 to 60 seconds and at most `SCENE_SERVICE_TIMEOUT` (ADR 0054, "Not covered"). Nobody can commit meanwhile, so a worker that insists gains nothing, but the scene's own save is then refused after the picture was paid for. So the patience is that timeout and 20 seconds more; `DB_QUEUE_PATIENCE` sets another one. After the first 2 seconds it tries only every 50 to 100 ms, because each try holds the lock for a moment.
 - **After that it insists, and a refusal leaves nothing behind.** It asks for the whole file (`EXCLUSIVE`) and waits up to 5 seconds with the lock in its hand, because an email must leave in the end. If that is refused too, the job stays in the queue and the worker asks again. With `IMMEDIATE`, as before, the refusal came at the end of the transaction, where Laravel does not roll back, and a worker that keeps running kept the store locked.
+- **Such a wait is no outage of the restoration service.** Nobody asks the service meanwhile. The first missing answer is noted with the time after the wait, and a step with the time before it, so a long wait counts as a pause of the line. If it takes more than 150 seconds, the customer's page may start the line again, and one of the two jobs ends.
 
 ## Measured
 
