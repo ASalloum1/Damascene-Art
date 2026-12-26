@@ -5,6 +5,7 @@ use App\Http\Middleware\BootstrapPortalSession;
 use App\Http\Middleware\EnsureUserHasActor;
 use App\Http\Middleware\PortalCsrf;
 use App\Http\Middleware\PortalProtectedRequests;
+use App\Http\Middleware\RefuseUnreadableRequest;
 use App\Http\Middleware\RejectScanToken;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return '/login';
         });
+        $middleware->api(append: RefuseUnreadableRequest::class);
         $middleware->alias([
             'actor' => EnsureUserHasActor::class,
             'reject-personal-access-token' => RejectScanToken::class,
