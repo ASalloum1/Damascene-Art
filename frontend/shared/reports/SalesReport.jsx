@@ -86,7 +86,7 @@ export default function SalesReport({ role, english, api, filters, open, section
             <>
               {overview.sites ? (
                 <div className={s.where}>
-                  <SitesCompared overview={overview} to={period.to} english={english} onOpen={(store) => setStore(String(store.id))} />
+                  <SitesCompared overview={overview} to={period.to} english={english} onOpen={(store) => setStore(String(store.id), { step: true })} />
                   <TopProducts products={report.top_products} english={english} />
                 </div>
               ) : report.top_products ? <TopProducts products={report.top_products} english={english} /> : null}

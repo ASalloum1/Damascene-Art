@@ -226,7 +226,7 @@ class SalesOverviewService
     {
         $of = fn (array $all, int $id): array => array_values(array_filter($all, fn (array $row): bool => $row['site'] === $id));
         $moved = array_unique(array_column([...$rows, ...$rowsBefore], 'site'));
-        $total = array_sum(array_map(fn (array $row): int => $row['sale'] ? $row['cents'] : 0, $rows));
+        $total = $this->net($rows);
 
         return Store::query()->whereIn('kind', ['physical', 'online'])->orderBy('id')->get()
             ->filter(fn (Store $store): bool => $store->isActive() || in_array($store->id, $moved, true))
@@ -238,7 +238,7 @@ class SalesOverviewService
                 return [
                     'store' => ApiPresenter::storeRef($store),
                     ...$totals,
-                    'share_percent' => $total > 0 ? (int) round($this->cents($totals['sales_amount']) / $total * 100) : null,
+                    'share_percent' => $total > 0 ? (int) round($this->net($now) / $total * 100) : null,
                     'before_net_amount' => $keysBefore === [] ? null : $this->money($this->net($then)),
                     'change' => $keysBefore === [] ? null : $this->change($this->net($now), $this->net($then)),
                     'points' => array_map(

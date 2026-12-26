@@ -3,7 +3,7 @@ import RecordNav from '../ui/RecordNav.jsx';
 import useNeighbours from '../useNeighbours.js';
 import Change from './Change.jsx';
 import { pointHeading } from './DaysTable.jsx';
-import { moneyOf, outMoneyOf, pointEnd, pointName, reportRows } from './overviewModel.mjs';
+import { beforePointName, moneyOf, outMoneyOf, pointEnd, reportRows } from './overviewModel.mjs';
 import { tr } from './reportFormat.js';
 import SaleRows from './SaleRows.jsx';
 import s from './SalesReport.module.css';
@@ -28,7 +28,7 @@ export default function DaySheet({ report, point, role, english, timeZone, withS
         <div className={s.lead}>
           <h3>{t('صافي المبيعات', 'Net sales')}</h3>
           <p className={s.net}>{money(moneyOf(point.net_amount))}<Change change={point.change} english={english} empty={null} /></p>
-          {before && point.before_key ? <p className={s.sentence}>{pointName(step, point.before_key, before.to, english)}: {money(moneyOf(point.before_net_amount))}</p> : null}
+          {before && point.before_key ? <p className={s.sentence}>{beforePointName(step, point, before, english)}: {money(moneyOf(point.before_net_amount))}</p> : null}
         </div>
         {Number(point.refunds_amount) ? (
           <dl className={s.pair}>

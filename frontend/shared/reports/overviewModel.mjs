@@ -2,7 +2,7 @@
 // (SalesOverviewService); here they only get their words. No markup.
 import { hourText } from '../home/homeModel.mjs';
 import { formatCurrency } from '../staffCurrency.mjs';
-import { shortDayText, siteParts, weekdayText } from '../staffDateTime.mjs';
+import { shortDayText, siteParts, timeText, weekdayText } from '../staffDateTime.mjs';
 
 const tr = (english) => (ar, en) => (english ? en : ar);
 export const moneyOf = (amount) => (amount === null || amount === undefined ? '—' : formatCurrency(Number(amount)));
@@ -58,10 +58,19 @@ export function earlierName(before, english) {
   }
   if (rule === 'month') {
     const month = monthName(from, english);
-    return lastOfMonth(to) && !until ? t(`${month} كله`, `all of ${month}`) : t(`الأيام نفسها من ${month}`, `the same days of ${month}`);
+    if (lastOfMonth(to) && !until) return t(`${month} كله`, `all of ${month}`);
+    return t(`الأيام نفسها من ${month}${until ? ' حتى هذه الساعة' : ''}`, `the same days of ${month}${until ? ' by this hour' : ''}`);
   }
   const days = daysIn(from, to);
-  return t(`${days === 2 ? 'اليومين السابقين' : `الأيام الـ${days} السابقة`}، ${rangeText(from, to, english)}`, `the ${days} days before, ${rangeText(from, to, english)}`);
+  return t(`${days === 2 ? 'اليومين السابقين' : `الأيام الـ${days} السابقة`}، ${rangeText(from, to, english)}${until ? ' حتى هذه الساعة' : ''}`, `the ${days} days before, ${rangeText(from, to, english)}${until ? ' by this hour' : ''}`);
+}
+
+/** The earlier day or week beside a point. The last one of a running period stops at this hour, as the period itself does. */
+export function beforePointName(step, point, before, english) {
+  const name = pointName(step, point.before_key, before.to, english);
+  return before.until && pointEnd(step, point.before_key, before.to) === before.to
+    ? tr(english)(`${name} حتى ${timeText(before.until, false)}`, `${name} until ${timeText(before.until, true)}`)
+    : name;
 }
 
 /** The short name of the earlier period, for a legend and a column. */

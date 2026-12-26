@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { axisAmounts, chartRows, earlierLabel, periodLabel, pointName, rangeText, reportRows, resultOf, shortChange, tickName } from './reports/overviewModel.mjs';
+import { axisAmounts, beforePointName, chartRows, earlierLabel, periodLabel, pointName, rangeText, reportRows, resultOf, shortChange, tickName } from './reports/overviewModel.mjs';
 
 const plain = (text) => text.replace(/[\u2066-\u2069]/g, '');
 const year = new Date().getFullYear();
@@ -10,11 +10,20 @@ test('the result names the earlier days as people do', () => {
   const say = (before, change, english) => plain(resultOf(overview(before, change), english).text);
   const more = { amount: '12.50', percent: 13 };
   const month = { rule: 'month', from: `${year}-11-01`, to: `${year}-11-27`, until: `${year}-11-27T10:00:00+00:00` };
-  assert.equal(say(month, more, false), 'أكثر بـ$12.50 من الأيام نفسها من تشرين الثاني: $100.');
-  assert.equal(say(month, more, true), '$12.50 more than the same days of Nov: $100.');
+  assert.equal(say(month, more, false), 'أكثر بـ$12.50 من الأيام نفسها من تشرين الثاني حتى هذه الساعة: $100.');
+  assert.equal(say(month, more, true), '$12.50 more than the same days of Nov by this hour: $100.');
   assert.equal(say({ rule: 'month', from: `${year}-11-01`, to: `${year}-11-30` }, { amount: '-5.00', percent: -5 }, false), 'أقل بـ$5 من تشرين الثاني كله: $100.');
   assert.equal(say({ rule: 'weekday', from: '2026-12-20', to: '2026-12-20', until: '2026-12-20T10:00:00+00:00' }, more, false), 'أكثر بـ$12.50 من الأحد الماضي حتى هذه الساعة: $100.');
   assert.equal(say({ rule: 'days', from: `${year}-12-14`, to: `${year}-12-20` }, { amount: '0.00', percent: 0 }, false), 'مثل الأيام الـ7 السابقة، 14–20 كانون الأول: $100.');
+});
+
+test('the last earlier day says until when it was counted, and the others do not', () => {
+  const before = { from: `${year}-11-01`, to: `${year}-11-27`, until: `${year}-11-26T23:40:00+00:00` };
+  const name = (day, more, english = false) => plain(beforePointName('day', { before_key: `${year}-11-${day}` }, { ...before, ...more }, english));
+  assert.equal(name('26'), pointName('day', `${year}-11-26`, before.to, false));
+  assert.match(name('27'), / حتى 02:40 ص$/);
+  assert.match(name('27', {}, true), / until 02:40 AM$/);
+  assert.equal(name('27', { until: null }), pointName('day', `${year}-11-27`, before.to, false));
 });
 
 test('it says honestly when there is nothing to compare with', () => {

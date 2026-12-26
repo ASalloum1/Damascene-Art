@@ -92,6 +92,7 @@ class SalesOverviewSystemTest extends TestCase
                 // The online store carries the refunds of its orders although the branches paid them.
                 $this->assertSame([[$this->online->id, '165.00'], [$this->downtown->id, '130.05'], [$this->coast->id, '70.25']],
                     array_map(fn (array $site): array => [$site['store']['id'], $site['net_amount']], $overview['sites']));
+                $this->assertSame([45, 36, 19], array_column($overview['sites'], 'share_percent'), 'a share of the net, as the page says');
                 $this->assertSame(['amount' => '275.30', 'percent' => 306], $overview['change']);
                 $this->assertSame('70.25', $overview['points'][5]['sales_amount'], 'half past midnight belongs to the 6th');
             } else {

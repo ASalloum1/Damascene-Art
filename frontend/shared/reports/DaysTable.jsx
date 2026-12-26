@@ -1,7 +1,7 @@
 import { pressedRow } from '../pressedRow.mjs';
 import t from '../ui/table.module.css';
 import Change from './Change.jsx';
-import { earlierLabel, moneyOf, outMoneyOf, periodLabel, pointName } from './overviewModel.mjs';
+import { beforePointName, earlierLabel, moneyOf, outMoneyOf, periodLabel, pointName } from './overviewModel.mjs';
 import { formatDay, tr } from './reportFormat.js';
 import s from './SalesReport.module.css';
 
@@ -34,8 +34,8 @@ export default function DaysTable({ overview, period, english, openKey, onOpen, 
               <th scope="col" className={t.end}>{say('قيمة البيع', 'Sale value')}</th>
               <th scope="col" className={t.end}>{say('المردود', 'Refunded')}</th>
               <th scope="col" className={t.end}>{say('الصافي', 'Net')}</th>
-              {then ? <th scope="col" className={t.end}>{weeks ? say('يقابله', 'Beside it') : say('اليوم المقابل', 'Day beside it')}</th> : null}
-              {then ? <th scope="col" className={t.end}>{say('صافيه', 'Its net')}</th> : null}
+              {then ? <th scope="col" className={t.end}>{weeks ? say('يقابله', 'Compared week') : say('اليوم المقابل', 'Compared day')}</th> : null}
+              {then ? <th scope="col" className={t.end}>{say('صافيه', 'Net then')}</th> : null}
               {then ? <th scope="col">{say('الفرق', 'Difference')}</th> : null}
             </tr>
           </thead>
@@ -55,7 +55,7 @@ export default function DaysTable({ overview, period, english, openKey, onOpen, 
                   <td className={t.end}><Money>{moneyOf(point.sales_amount)}</Money></td>
                   <td className={`${t.end} ${Number(point.refunds_amount) ? s.out : s.muted}`}><Money>{Number(point.refunds_amount) ? outMoneyOf(point.refunds_amount) : '—'}</Money></td>
                   <td className={`${t.end} ${s.strong}`}><Money>{moneyOf(point.net_amount)}</Money></td>
-                  {then ? <td className={`${t.end} ${s.muted}`}>{point.before_key ? pointName(step, point.before_key, before.to, english) : '—'}</td> : null}
+                  {then ? <td className={`${t.end} ${s.muted}`}>{point.before_key ? beforePointName(step, point, before, english) : '—'}</td> : null}
                   {then ? <td className={`${t.end} ${s.muted}`}><Money>{moneyOf(point.before_net_amount)}</Money></td> : null}
                   {then ? <td><Change change={point.change} english={english} /></td> : null}
                 </tr>
