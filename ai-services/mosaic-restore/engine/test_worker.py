@@ -31,6 +31,18 @@ def photo():
     return np.stack([tiles, tiles, np.uint8(tiles * 0.8)], 2)
 
 
+CREAM, BROWN = (140, 200, 225), (35, 60, 95)
+
+
+def wooden():
+    """A lid of cream and brown frames, one in another, with a little grain."""
+    y, x = np.indices((480, 640))
+    frame = np.maximum(np.abs(x - 299.5) / 20, np.abs(y - 249.5) / 15).astype(int)
+    out = np.where((frame % 2)[..., None], CREAM, BROWN)
+    grain = np.random.default_rng(1).normal(0, 2, (480, 640, 1))
+    return np.uint8(np.clip(out + grain, 0, 255))
+
+
 def box(x0, y0, x1, y1):
     m = np.zeros((480, 640), "uint8")
     m[y0:y1, x0:x1] = 255
@@ -253,65 +265,103 @@ class Worker(unittest.TestCase):
         self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "no_match"))
 
     def stars(self):
-        """A folder with one drawn star: blue tips around a yellow middle."""
+        """A folder with one drawn star: eight blue points round a yellow middle."""
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         folder = Path(folder.name)
-        y, x = np.mgrid[:201, :201] - 100
-        away, turn = np.hypot(x, y), np.arctan2(y, x)
+        turn = np.arange(16) * np.pi / 8
+        points = 100 + np.where(np.arange(16) % 2, 70, 98)[:, None] * np.c_[np.cos(turn), np.sin(turn)]
         star = np.full((201, 201, 3), 40, "uint8")
-        star[away < 60 + 38 * np.cos(8 * turn)] = (200, 120, 30)
-        star[away < 25] = (30, 200, 220)
+        cv.fillPoly(star, [np.int32(points.round())], (200, 120, 30))
+        cv.circle(star, (100, 100), 25, (30, 200, 220), -1)
         cv.imwrite(str(folder / "star.png"), star)
+        cv.imwrite(str(folder / "wood.png"), np.full((60, 40, 3), (60, 90, 130), "uint8"))
         unit = dict(
-            file="star.png", size=201, aspect=1.0, tone=[40, 100, 180],
-            tips=[[0, 100], [100, 0], [200, 100], [100, 200]],
+            file="star.png", outline=points.tolist(), fold=8, points=8,
             sha=hashlib.sha256((folder / "star.png").read_bytes()).hexdigest(),
         )
         (folder / "index.json").write_text(json.dumps([unit]))
         return folder
 
-    def lost(self, *answers, folder, hole=(270, 220, 330, 280)):
-        """The engine leaves this hole in each try, or gives these answers."""
-        answers = list(answers) or [Engine(box(*hole), status="partial", coverage=0.6) for _ in range(3)]
-        x0, y0, x1, y1 = hole
+    def lost(self, engine, folder, *holes):
+        """The answer for this damage on a lid of cream and brown frames, and the picture."""
+        mask = np.maximum.reduce([box(*hole) for hole in holes])
         named = patch.dict(os.environ, {"MOSAIC_ORNAMENTS_DIR": str(folder)} if folder else {})
         with named:
             if folder is None:
                 os.environ.pop("MOSAIC_ORNAMENTS_DIR", None)
-            answer = self.run_job(
-                lambda *a, **k: answers.pop(0)(*a, **k), box(x0 - 10, y0 - 10, x1 + 10, y1 + 10), FLAT
-            )
+            answer = self.run_job(engine, mask, FLAT, wooden())
         return answer, cv.imread(str(self.job / "restored.png"))
 
-    def test_a_lost_middle_gets_a_star_from_another_box(self):
-        answer, out = self.lost(folder=self.stars())
+    def test_a_lost_middle_gets_a_star_before_the_engine_is_asked(self):
+        engine = Engine()
+        answer, out = self.lost(engine, self.stars(), (260, 210, 340, 290))
         self.assertEqual((answer["code"], answer["detail"]), ("ready", "star"))
-        # The lid's middle is at 300, 250: the star's yellow heart, and its blue around that.
-        blue, green, red = np.int32(out[250, 300])
-        self.assertTrue(red > blue + 60 and green > blue + 60, out[250, 300])
-        blue, green, red = np.int32(out[250, 300 - 20])
-        self.assertGreater(blue, red + 40)
-        changed = np.any(out != photo(), 2)
-        self.assertTrue(changed[225:275, 275:325].mean() > 0.95)
+        self.assertAlmostEqual(answer["damage_share"], 0.065, delta=0.01)
+        self.assertFalse(hasattr(engine, "mask"))
+        changed = np.any(out != wooden(), 2)
+        self.assertTrue(changed[215:285, 265:335].mean() > 0.95)
         changed[200:300, 250:350] = False
         self.assertFalse(changed.any())
 
-    def test_a_star_comes_only_when_nothing_else_does(self):
-        hole = Engine(box(270, 220, 330, 280), status="partial", coverage=0.6)
-        answer, out = self.lost(hole, Engine(code="no_match"), Engine(), folder=self.stars())
-        self.assertEqual((answer["code"], answer["detail"]), ("ready", "complete"))
-        self.assertTrue((out[230:270, 280:320] == (10, 200, 30)).all())
+    def test_the_star_is_made_of_what_the_lid_has(self):
+        _, out = self.lost(Engine(), self.stars(), (260, 210, 340, 290))
+        heart, point = (np.int32(out[250, x]) for x in (300, 270))
+        # The star was blue with a yellow heart. The lid is brown and cream.
+        self.assertLess(np.abs(heart - CREAM).max(), 25, heart)
+        self.assertLess(np.abs(point - BROWN).max(), 25, point)
 
-    def test_a_lost_middle_stays_open_without_the_stars(self):
+    def test_the_engine_does_the_damage_beside_the_middle(self):
+        engine = Engine()
+        answer, out = self.lost(engine, self.stars(), (260, 210, 340, 290), (130, 130, 160, 160))
+        self.assertEqual((answer["code"], answer["detail"]), ("ready", "star"))
+        self.assertTrue(engine.mask[130:160, 130:160].all())
+        self.assertFalse(engine.mask[200:300, 250:350].any())
+        # It continues a lid that has its star already.
+        self.assertTrue(np.any(engine.image != wooden(), 2)[250, 300])
+        self.assertTrue((out[130:160, 130:160] == (10, 200, 30)).all())
+        self.assertFalse((out[210:290, 260:340] == (10, 200, 30)).all(2).any())
+
+    def test_no_result_when_the_other_damage_stays_open(self):
+        holes = (260, 210, 340, 290), (130, 130, 160, 160)
+        answer, _ = self.lost(Engine(code="no_match"), self.stars(), *holes)
+        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "no_match"))
+
+    def test_a_small_lost_middle_is_the_engines_first(self):
+        small = 290, 240, 310, 260
+        answer, out = self.lost(Engine(), self.stars(), small)
+        self.assertEqual(answer["detail"], "complete")
+        self.assertTrue((out[240:260, 290:310] == (10, 200, 30)).all())
+        answer, out = self.lost(Engine(code="no_match"), self.stars(), small)
+        self.assertEqual((answer["code"], answer["detail"]), ("ready", "star"))
+        # Another photo is the answer when the engine cannot read this one.
+        answer, _ = self.lost(Engine(code="quality"), self.stars(), small)
+        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "quality"))
+
+    def test_without_the_stars_the_engine_works_alone(self):
         for folder in (None, self.job / "nowhere"):
             with self.subTest(folder=folder):
-                answer, _ = self.lost(folder=folder)
-                self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "partial"))
+                answer, _ = self.lost(Engine(), folder, (260, 210, 340, 290))
+                self.assertEqual((answer["code"], answer["detail"]), ("ready", "complete"))
 
     def test_a_hole_beside_the_middle_gets_no_star(self):
-        answer, _ = self.lost(folder=self.stars(), hole=(130, 130, 180, 180))
-        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "partial"))
+        answer, _ = self.lost(Engine(code="no_match"), self.stars(), (130, 130, 180, 180))
+        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "no_match"))
+
+    def test_the_engine_does_not_see_the_stars(self):
+        # Its own way lays one of them as it is, in the other box's colours.
+        seen = []
+
+        def engine(*arguments, **options):
+            seen.append(os.environ.get("MOSAIC_ORNAMENTS_DIR"))
+            return Engine()(*arguments, **options)
+
+        self.lost(engine, self.stars(), (130, 130, 180, 180))
+        self.assertEqual(seen, [None])
+
+    def test_too_large_a_damage_gets_no_star(self):
+        answer, _ = self.lost(Engine(), self.stars(), (150, 120, 450, 380))
+        self.assertEqual(answer["code"], "damage_too_large")
 
     def large(self, engine, corners=FLAT, tall=2):
         """The same box in a photo longer than SIDE, so that a smaller try is possible."""

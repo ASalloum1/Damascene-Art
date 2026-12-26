@@ -95,20 +95,27 @@ The engine does. It restores the lid and the sides of a box, and damage on sever
 
 ## A lost middle
 
-The engine continues the pattern that it can see. The star in the middle of a lid is there only once, so when it is gone the middle stays open, and the picture is refused.
+The engine continues the pattern that it can see. The star in the middle of a lid is there only once, so when it is gone the engine leaves it open, or fills it with something that no box has.
 
-With a folder of stars from other boxes, the worker lays one of them there instead, straightened to the lid and in its tones. It does so only when no width and no smaller size gave a result without one, and `detail` is then `star` and `coverage` the share that the engine itself continued. The star is a proposal, not the one this box had.
+With a folder of stars from other boxes, the worker therefore looks at a lost middle first (`engine/middle.py`):
 
-The pictures are cut from photos that may not be published, so they are not in the repository. Put the folder's path in `MOSAIC_ORNAMENTS_DIR` in `.env`. It holds square PNGs and an `index.json`, a list with these fields for each:
+1. Most lids are the same on the left and on the right, and square ones after a quarter turn too. So the lid's own other sides fill what they can (`engine/repeats.py`).
+2. What is lost on every side gets one whole star with its own border: a star of the lid's own design, when what is left of it shows that, else the one that suits the hole best (`engine/stars.py`).
+3. The star comes in the woods and the shell of this lid: each of its materials is replaced by one that the lid has (`engine/colours.py`).
+4. The engine does the other damage, on a lid that has its middle again. When it refuses that, the picture is refused.
+
+A middle that is lost less than 5% of the lid's shorter side deep is the engine's first, and gets a star only when the engine finds nothing to copy. `detail` is `star` for each picture with a star, and `coverage` the share of the damage that came from the box itself. The star is a proposal, not the one this box had.
+
+The pictures are cut from photos that may not be published, so they are not in the repository. Put the folder's path in `MOSAIC_ORNAMENTS_DIR` in `.env`. It holds `wood.png`, a piece of plain wood for what a star leaves open, square PNGs with the star in the middle, and an `index.json`, a list with these fields for each star:
 
 | Field | Meaning |
 |---|---|
 | `file`, `sha` | The picture's name, and its SHA-256 |
-| `size`, `aspect` | Its width in pixels, and the star's width divided by its height |
-| `tone` | The 10th, 50th and 90th percentile of its brightness |
-| `tips` | The star's left, top, right and bottom end in the picture, `[x, y]` each |
+| `outline` | The corners of the star's border in the picture, `[x, y]` each |
+| `fold` | How often the star looks the same in one turn: 4, 6, 8 or 12 |
+| `points` | How often the pattern round it repeats in one turn: 8 or 12 |
 
-The engine borrows a middle for some long lids from the same folder. When it is not set, missing or changed, the service says so in one line at its start and works without it.
+One picture can be in the list twice, with a smaller border for the rosette in its middle. When the folder is not set, missing or changed, the service says so in one line at its start and works without it. The engine has a way of its own to borrow a middle for some long lids. It lays it in the other box's colours, so the worker does not give it the folder.
 
 ## One picture at a time
 
@@ -131,7 +138,7 @@ Every setting, with its default, is in [`app/config.py`](app/config.py).
 
 ## The engine
 
-`engine/` is our project colleague's code, with the few changes this service needs. Its results were checked by eye, picture by picture, so do not reformat, rename or tidy anything there. `ACTIVE.sha256` lists the hash of every file except its tests, and the service compares them at startup and for every picture. A deliberate change needs the engine's own tests again and a new manifest ([Tests](#tests)).
+`engine/` is our project colleague's code, with the few changes this service needs. Only `lid.py`, `middle.py`, `repeats.py`, `stars.py` and `colours.py` are this service's own. Its results were checked by eye, picture by picture, so do not reformat, rename or tidy anything there. `ACTIVE.sha256` lists the hash of every file except its tests, and the service compares them at startup and for every picture. A deliberate change needs the engine's own tests again and a new manifest ([Tests](#tests)).
 
 Do not add photos or restored pictures to the repository.
 

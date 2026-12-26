@@ -44,15 +44,16 @@ SLIT, MAX_GAP = 4, 7
 # From this share of the lid on, a hole says that too much of the pattern is missing. Below
 # it, that this photo does not show the pattern well enough.
 LARGE = 0.10
+# How deep a middle has to be lost on every side of the lid, as a part of its shorter side, before
+# a star from another box goes there first. The engine does not refuse such a middle each time:
+# it can also fill it with something that no box has.
+LOST = 0.05
 
 
 class Refused(Exception):
-    """spare: a result with a star from another box over the lid's lost middle, for when no try
-    does without one."""
-
-    def __init__(self, reason, code=None, share=None, spare=None):
+    def __init__(self, reason, code=None, share=None):
         super().__init__(reason)
-        self.reason, self.code, self.share, self.spare = reason, code, share, spare
+        self.reason, self.code, self.share = reason, code, share
 
 
 def scaled(length, shape):
@@ -87,9 +88,48 @@ def read(job):
     return photo, mask, json.loads(marked.read_text()) if marked.exists() else None
 
 
-def restore(photo, mask, corners, work):
-    """The best result at the photo's size, else at SIDE, else the first reason why there is none."""
+def restore(photo, mask, corners, work, stars=None):
+    """A star over a lost middle and the engine for the other damage, else the engine alone."""
     start = time.monotonic()
+    laid, facts = with_star(photo, mask, corners, stars) if stars else (None, None)
+    if laid and laid.lost > LOST:
+        rest = widen(mask, scaled(WIDTHS[0], mask.shape)) & ~laid.hole
+        if not rest.any():
+            return laid.picture, facts
+        return by_engine(laid.picture, rest, corners, work, start)[0], facts
+    try:
+        return by_engine(photo, mask, corners, work, start)
+    except Refused as no:
+        alone = laid and not (widen(mask, scaled(WIDTHS[0], mask.shape)) & ~laid.hole).any()
+        if not alone or no.reason not in TRY_AGAIN:
+            raise
+        return laid.picture, facts
+
+
+def with_star(photo, mask, corners, folder):
+    """The photo with a star over its lost middle, and what to say about it."""
+    import lid
+    import middle
+
+    try:
+        damage = widen(mask, scaled(WIDTHS[0], mask.shape))
+        # It refuses what the engine would: too large a damage, or one beside the lid.
+        job = lid.prepare(photo, damage, corners)
+        laid = middle.lay(photo, damage, job.face, *middle.read(folder))
+    except (Refused, lid.Refused):
+        return None, None
+    except Exception:
+        # The engine may still do without.
+        traceback.print_exc()
+        return None, None
+    if laid is None:
+        return None, None
+    own = 1 - laid.left.sum() / damage.sum()
+    return laid, dict(detail="star", coverage=float(own), damage_share=job.share)
+
+
+def by_engine(photo, mask, corners, work, start):
+    """The best result at the photo's size, else at SIDE, else the first reason why there is none."""
     try:
         return tries(photo, mask, corners, work / "full", WIDTHS, start + LAST_TRY)[:2]
     except Refused as no:
@@ -98,9 +138,7 @@ def restore(photo, mask, corners, work):
                 return smaller(photo, mask, corners, work / "small", start + LAST_SMALL_TRY)
             except Refused:
                 pass
-        if no.spare is None:
-            raise
-        return no.spare
+        raise
 
 
 def smaller(photo, mask, corners, work, deadline):
@@ -139,7 +177,6 @@ def tries(photo, mask, corners, work, widths, deadline):
             refusal = refusal or Refused("partial")
         except Refused as no:
             refusal = refusal or no
-            refusal.spare = refusal.spare or no.spare
         if refusal.reason not in TRY_AGAIN or time.monotonic() > deadline:
             break
     if best is None:
@@ -196,7 +233,7 @@ def run(photo, mask, work, share=None):
     gaps = mask & (cv.imread(str(dest / "unresolved_final.png"), 0) > 0)
     gap = deepest(gaps)
     if gap > scaled(MAX_GAP, photo.shape):
-        raise Refused("partial", share=share, spare=with_star(photo, mask, result, gaps, share))
+        raise Refused("partial", share=share)
     facts = dict(detail=report["status"], coverage=report["coverage"], damage_share=share)
     return closed(photo, mask, result, gaps), facts, gap, mask
 
@@ -215,25 +252,6 @@ def closed(photo, mask, result, gaps):
     return out
 
 
-def with_star(photo, mask, result, gaps, share):
-    import lid
-    import middle
-
-    folder = os.environ.get("MOSAIC_ORNAMENTS_DIR")
-    if not folder or not Path(folder, "index.json").exists():
-        return None
-    face = lid.shown(photo, mask)
-    laid = face and middle.lay(result, gaps, mask, face, Path(folder))
-    if not laid:
-        return None
-    result, filled = laid
-    left = gaps & ~filled
-    if deepest(left) > scaled(MAX_GAP, photo.shape):
-        return None
-    facts = dict(detail="star", coverage=1 - gaps.sum() / mask.sum(), damage_share=share)
-    return closed(photo, mask, result, left), facts
-
-
 def process(job):
     cv.setNumThreads(2)
     work = job / "tmp"
@@ -243,11 +261,14 @@ def process(job):
         code="ready", detail=None, coverage=None, damage_share=None, width=None, height=None
     )
     corners = None
+    # The engine has a way of its own to borrow a middle, from a folder of this name. It lays it
+    # as it is, in the other box's colours, so it does not get the folder.
+    stars = os.environ.pop("MOSAIC_ORNAMENTS_DIR", None)
     try:
         active.load()
         photo, mask, corners = read(job)
         answer.update(width=photo.shape[1], height=photo.shape[0])
-        out, facts = restore(photo, mask, corners, work)
+        out, facts = restore(photo, mask, corners, work, stars and Path(stars))
         answer.update(facts)
         if not cv.imwrite(str(job / "restored.png"), out):
             raise OSError("Cannot write the result")

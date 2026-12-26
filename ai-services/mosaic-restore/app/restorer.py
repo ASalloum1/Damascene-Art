@@ -36,8 +36,9 @@ SELF_CHECK_SECONDS = 90
 # unless one hangs in the kernel.
 KILL_SECONDS = 5
 JOB_FOLDER = re.compile(r"[0-9a-f]{32}")
-# What the engine reads of each star in the folder's index.
-STAR_FIELDS = {"file", "sha", "size", "aspect", "tone", "tips"}
+# What the engine reads of each star in the folder's index, and the picture of plain wood beside it.
+STAR_FIELDS = {"file", "sha", "outline", "fold", "points"}
+WOOD = "wood.png"
 
 
 class Busy(Exception):
@@ -289,12 +290,15 @@ def _usable_ornaments(folder: Path | None) -> Path | None:
             whole = [STAR_FIELDS <= unit.keys()
                      and hashlib.sha256((folder / unit["file"]).read_bytes()).hexdigest() == unit["sha"]
                      for unit in units]
-            if whole and all(whole):
+            if not (folder / WOOD).is_file():
+                problem = f"has no {WOOD}"
+            elif whole and all(whole):
                 return folder
-            problem = f"has {whole.count(True)} usable stars of {len(whole)}"
+            else:
+                problem = f"has {whole.count(True)} usable stars of {len(whole)}"
         except (OSError, ValueError, AttributeError, TypeError) as error:
             problem = f"cannot be read ({type(error).__name__})"
-    logger.warning("_usable_ornaments: MOSAIC_ORNAMENTS_DIR %s, so a box whose middle is gone is refused", problem)
+    logger.warning("_usable_ornaments: MOSAIC_ORNAMENTS_DIR %s, so a lost middle gets no star", problem)
     return None
 
 

@@ -13,15 +13,16 @@ def stars(tmp_path):
     folder = tmp_path / "stars"
     folder.mkdir()
     (folder / "star.png").write_bytes(picture())
-    unit = {"file": "star.png", "sha": hashlib.sha256(picture()).hexdigest(), "size": 64, "aspect": 1.0,
-            "tone": [40, 100, 180], "tips": [[0, 32], [32, 0], [63, 32], [32, 63]]}
+    (folder / "wood.png").write_bytes(picture())
+    unit = {"file": "star.png", "sha": hashlib.sha256(picture()).hexdigest(), "fold": 4, "points": 8,
+            "outline": [[0, 32], [32, 0], [63, 32], [32, 63]]}
     (folder / "index.json").write_text(json.dumps([unit]))
     return folder
 
 
-def without_its_tone(folder):
+def without_its_outline(folder):
     units = json.loads((folder / "index.json").read_text())
-    del units[0]["tone"]
+    del units[0]["outline"]
     (folder / "index.json").write_text(json.dumps(units))
 
 
@@ -50,7 +51,8 @@ def test_without_the_folder_the_service_works_and_says_so_once(start, caplog, tm
     lambda folder: (folder / "star.png").unlink(),
     lambda folder: (folder / "index.json").write_text("not JSON"),
     lambda folder: (folder / "index.json").write_text("[]"),
-    without_its_tone,
+    without_its_outline,
+    lambda folder: (folder / "wood.png").unlink(),
 ])
 def test_a_spoiled_folder_is_not_used(start, caplog, stars, spoil):
     spoil(stars)

@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     # Holds one folder per job while it runs. On disk, not in /tmp, which can be a small tmpfs.
     MOSAIC_WORK_DIR: Path = BASE_DIR / ".work"
     # Pictures of stars from other boxes, for a lid whose middle is gone. They are not in the
-    # repository. Without them such a middle stays open.
+    # repository. Without them the engine does what it can.
     MOSAIC_ORNAMENTS_DIR: Path | None = None
     LOG_LEVEL: str = "INFO"
 
