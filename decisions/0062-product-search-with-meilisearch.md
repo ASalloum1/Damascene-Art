@@ -45,9 +45,9 @@ With a shop of this size the database search is fast enough alone. It reads ever
 ## Alternatives
 
 - **Laravel Scout** in front of Meilisearch. It sends each saved product by itself, so a change during an outage is lost when its job gives up. A renamed or hidden category needs its own code, and there is no answer when the engine is down. The app needs a handful of HTTP calls, which Laravel's own client makes.
-- **SQLite's full-text search (FTS5).** No forgiveness for mistakes and nothing for Arabic, and it would have to be replaced with PostgreSQL's when the shop moves there.
+- **SQLite's full-text search (FTS5).** It matches words and beginnings of words, so the rules for Arabic and for mistakes would still be ours, and it would have to be replaced when the shop moves to PostgreSQL.
 - **The database search alone.** It passes the same 40 searches. The owner wants an engine that is made for this and stays fast as the shop grows; the database search is what makes it optional.
-- **Typesense, Elasticsearch, a paid service.** Elasticsearch needs far more memory than the laptop can spare beside the AI services. A paid service would make the demo depend on the network. Typesense was not measured: Meilisearch met every search of the table.
+- **Another engine, or a paid service.** Typesense and Elasticsearch were not tried, because Meilisearch met every search of the table with little memory. A paid service would make the demo depend on the network.
 
 ## Consequences
 
