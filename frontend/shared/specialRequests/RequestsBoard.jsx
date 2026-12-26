@@ -138,7 +138,7 @@ export default function RequestsBoard({
             ['custom', t('المخصصة', 'Custom'), counts.custom],
             ['wholesale', t('الجملة', 'Wholesale'), counts.wholesale],
           ].map(([key, label, count]) => (
-            <button key={key} type="button" className={look.sectionTab} aria-pressed={type === key} onClick={() => onFilters({ type: key })}>
+            <button key={key} type="button" className={s.type} aria-pressed={type === key} onClick={() => onFilters({ type: key })}>
               {label}
               <span className={`${look.count} ${s.count}`}>{status === 'ready' ? formatNumber(count, english) : '—'}</span>
             </button>

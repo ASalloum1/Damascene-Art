@@ -89,7 +89,7 @@ export default function InlineAnalysis({ status, reviews, catalog, english, ui, 
               <button key={key} type="button" className={`${styles.source} ${look.sectionTab}`} aria-pressed={source === key} onClick={() => onChoose({ source: key })}>
                 <Icon size={15} aria-hidden="true" />
                 {copy.source[key]}
-                {ready ? <span className={`${styles.sourceCount} ${look.count}`}>{localDigits(sourceCounts[key])}</span> : null}
+                {ready ? <span className={look.count}>{localDigits(sourceCounts[key])}</span> : null}
               </button>
             );
           })}

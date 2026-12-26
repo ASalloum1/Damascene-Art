@@ -565,7 +565,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
             {task && repeatsHeader ? (
               <span className="od-list-count">
                 {title}
-                <span className={`${look.count} od-tab-count`}>{results.length}</span>
+                <span className={look.count}>{results.length}</span>
               </span>
             ) : null}
           </div>

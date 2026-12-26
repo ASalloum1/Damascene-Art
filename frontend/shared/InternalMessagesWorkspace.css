@@ -604,6 +604,8 @@ button.im-back-btn {
 
 /* The selected section's raised fill needs a darker strip under it. */
 
+.im-subtabs { display: flex; flex-wrap: wrap; gap: 6px; }
+
 .im-pill-row {
   display: flex;
   flex-wrap: wrap;

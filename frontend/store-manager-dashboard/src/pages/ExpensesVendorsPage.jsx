@@ -291,7 +291,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
           {section === 'invoices' ? (
           <div className={styles.statusFilters} role="group" aria-label={t('تصفية حسب الحالة', 'Filter by status')}>
             {Object.entries(STATUS_FILTERS).map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={statusFilter === value} className={`${look.chip} ${styles.statusFilter}`} onClick={() => onFilterChange({ status: value === 'all' ? undefined : value })}>
+              <button key={value} type="button" aria-pressed={statusFilter === value} className={look.chip} onClick={() => onFilterChange({ status: value === 'all' ? undefined : value })}>
                 {t(...label)} <span className={look.chipCount}>{data ? toLatinNum(value === 'all' ? invoices.length : invoices.filter((invoice) => invoice.status === value).length) : '—'}</span>
               </button>
             ))}

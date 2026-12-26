@@ -31,7 +31,7 @@ function CategoryDialog({ english, effectiveTheme, busy, onClose, ...dialog }) {
 export function CategoryStatusField({ english, checked, onChange, busy }) {
   const label = english ? 'Active (it and its products show in the store)' : 'مفعّل (يظهر هو ومنتجاته في المتجر)';
   return (
-    <div className={styles.statusField}>
+    <div>
       <VisibilitySwitch
         english={english}
         label={label}

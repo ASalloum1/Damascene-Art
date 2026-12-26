@@ -264,7 +264,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
                   <th scope="row">{copy.categories[category]}</th>
                   <td className={styles.number}>{money(spendingSummary.by_category?.[category] || '0.00')}</td>
                 </tr>)}
-                <tr className={styles.totalRow}><th scope="row">{copy.total}</th><td className={styles.number}>{money(spendingSummary.total)}</td></tr>
+                <tr><th scope="row">{copy.total}</th><td className={styles.number}>{money(spendingSummary.total)}</td></tr>
               </tbody>
             </table>
           </div>

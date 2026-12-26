@@ -104,7 +104,7 @@ function ImpactTable({ rows, failed, onRetry, english }) {
                 <td className={row.before !== row.after ? styles.changedQuantity : ''}><bdi dir="ltr">{row.after}</bdi></td>
               </tr>
             ))}
-            <tr className={styles.totalRow}>
+            <tr>
               <th scope="row">{english ? 'Total' : 'المجموع'}</th>
               <td><bdi dir="ltr">{before}</bdi></td>
               <td><bdi dir="ltr">{after}</bdi></td>

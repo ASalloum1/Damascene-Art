@@ -733,7 +733,7 @@ export default function InternalMessagesWorkspace({
           <div className="im-subtabs" role="group" aria-label={english ? 'Internal message sections' : 'أقسام المحادثات الداخلية'}>
             <button
               type="button"
-              className={`im-subtab-btn ${look.sectionTab}`}
+              className={look.sectionTab}
               aria-pressed={internalSection === 'direct'}
               onClick={() => onSectionChange('direct')}
             >
@@ -741,7 +741,7 @@ export default function InternalMessagesWorkspace({
             </button>
             <button
               type="button"
-              className={`im-subtab-btn ${look.sectionTab}`}
+              className={look.sectionTab}
               aria-pressed={internalSection === 'fulfillment'}
               onClick={() => onSectionChange('fulfillment')}
             >

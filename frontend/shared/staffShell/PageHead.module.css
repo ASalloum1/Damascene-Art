@@ -46,4 +46,5 @@
     padding: 0 12px 10px;
   }
   .actions > :global(*) { flex: 1 0 auto; }
+  .title ~ .actions:has(> :only-child:empty) { display: none; } /* an open tab without actions leaves no empty line */
 }

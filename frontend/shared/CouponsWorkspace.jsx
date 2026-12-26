@@ -144,7 +144,7 @@ export default function CouponsWorkspace({ api, ui, english, notify, audience, o
             key={key}
             type="button"
             aria-pressed={filter === key}
-            className={`${look.chip} ${styles.filter}`}
+            className={look.chip}
             onClick={() => chooseFilter(key)}
           >
             {copy.filters[key]}

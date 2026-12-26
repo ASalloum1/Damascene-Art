@@ -395,7 +395,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
       </PageHead>
       <div className={s.filters} role="group" aria-label={en ? 'Daily log section' : 'قسم السجل اليومي'}>
         {!waitingForLocation && available.map(key => (
-          <button type="button" className={`${look.chip} ${w.chip}`}
+          <button type="button" className={look.chip}
             key={key} aria-pressed={section === key} onClick={() => select({ section: key })}>
             {sections[key][+en]}
           </button>

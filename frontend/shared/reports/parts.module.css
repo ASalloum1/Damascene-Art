@@ -215,9 +215,8 @@
 .amountInput input { inline-size: 100%; padding-inline-end: 2rem; }
 .amountInput span { position: absolute; inset-block: 0; inset-inline-end: var(--space-3); display: grid; place-items: center; color: var(--r-muted); }
 
-.secondaryAction {
-  composes: outline from '../ui/controls.module.css';
-}
+.primaryAction { composes: primary from '../ui/controls.module.css'; }
+.secondaryAction { composes: outline from '../ui/controls.module.css'; }
 
 .formError { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; color: var(--r-negative); font-size: var(--font-size-sm); }
 .formError svg { flex: none; margin-block-start: 2px; }

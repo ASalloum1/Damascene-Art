@@ -8,6 +8,8 @@
 
 /* The type filter: round 3's segmented control (owner, 13 Dec 2026), beside the search and as
    tall as it, so its buttons take what the frame leaves. */
+.typeSwitch { composes: segments from '../ui/controls.module.css'; }
+.type { composes: segment from '../ui/controls.module.css'; }
 
 /* tabLook.module.css draws the selected button and the pill; their sizes are this page's. */
 
@@ -273,6 +275,8 @@
     display: block;
   }
 
+  .typeSwitch { flex-basis: 100%; }
+  .typeSwitch .type { flex: 1 0 auto; padding-inline: 6px; }
   .board { grid-template-columns: minmax(0, 1fr); }
   .lane:not([data-phone-visible]) { display: none; }
   .laneTitle { display: none; }

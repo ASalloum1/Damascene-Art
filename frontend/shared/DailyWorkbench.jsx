@@ -936,7 +936,7 @@ function WorkbenchTasks({
             <button
               key={cat.id}
               type="button"
-              className={`${look.chip} ${styles.chip}`}
+              className={look.chip}
               aria-pressed={taskFilter === cat.id}
               onClick={() => setTaskFilter(cat.id)}
             >

@@ -448,13 +448,13 @@ export function QueueFilter({ value, onChange, counts, english, keys }) {
         <button
           key={key}
           type="button"
-          className={`${styles.filter} ${look.chip}`}
+          className={look.chip}
           aria-pressed={value === key}
           data-tone={key === 'overdue' && counts.overdue > 0 ? 'danger' : undefined}
           onClick={() => onChange(key)}
         >
           {queueFilterLabel(key, english)}
-          <span className={`${styles.filterCount} ${look.count}`}>{localDigits(counts[key], english)}</span>
+          <span className={look.count}>{localDigits(counts[key], english)}</span>
         </button>
       ))}
     </div>

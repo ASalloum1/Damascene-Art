@@ -110,8 +110,19 @@
   composes: productName from './productCatalog.module.css';
 }
 
-/* On a phone the state stands under the name, and its column goes. */
+/* On a phone a product is one block of two columns, so nothing waits off the screen: its name, code and state on one
+   side, its count and its button on the other. */
 @media (max-width: 600px) {
-  .stockTable :global(:is(th, td):nth-child(3)) { display: none; }
+  .searchField { max-inline-size: none; }
   .mobileStatus { display: block; }
+  .stockTable :global(:is(table, thead, tbody)) { display: block; }
+  .stockTable :global(:is(thead, tbody) tr) { display: grid; grid-template-columns: minmax(0, 1fr) 10rem; align-items: center; border-block-end: 1px solid var(--wb-border); }
+  .stockTable :global(tbody tr:last-child) { border-block-end: 0; }
+  .stockTable.stockTable :global(:is(th, td)) { block-size: auto; padding-block: 0; border-block-end: 0; }
+  .stockTable.stockTable :global(thead tr) { min-block-size: 40px; }
+  .stockTable.stockTable :global(thead th:nth-child(n + 3)), .stockTable.stockTable :global(td:nth-child(3)) { display: none; }
+  .stockTable.stockTable :global(td:first-child) { grid-row: 1 / span 2; padding-block: 8px; }
+  .stockTable.stockTable :global(td:first-child:last-child) { grid-column: 1 / -1; }
+  .stockTable.stockTable :global(:is(th, td):nth-child(2)) { padding: 8px 16px 0; }
+  .stockTable.stockTable :global(td:nth-child(4)) { grid-column: 2; padding: 4px 16px 8px; }
 }

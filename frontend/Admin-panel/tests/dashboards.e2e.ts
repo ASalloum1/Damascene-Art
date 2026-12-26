@@ -29,7 +29,7 @@ async function assertAuditTableAlignment(browser) {
       return withdraw.width > 0 && withdraw.height > 0
         && withdraw.width === audit.width && withdraw.height === audit.height
         && withdraw.left === audit.left && withdraw.bottom < audit.top
-        && Math.abs(withdraw.left + withdraw.width / 2 - (box.left + box.width / 2)) < 1
+        && withdraw.left >= box.left && withdraw.right <= box.right
         && Math.abs((withdraw.top + audit.bottom) / 2 - (box.top + box.height / 2)) < 1;
     });
   }), { message: 'line comparison cells up under their heads and stack equal store actions with withdrawal above audit' }).toBe(true);

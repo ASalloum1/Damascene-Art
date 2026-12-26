@@ -529,6 +529,7 @@
   font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
+  margin-inline: -8px; /* its figure stands under the column's head, and the tint reaches past it */
   padding: 4px 8px;
   margin-inline-start: -8px;
   border-radius: 8px;
@@ -1207,3 +1208,5 @@
 .dataTable {
   composes: table from './ui/table.module.css';
 }
+/* Its long heads take a second line before the last column leaves the screen. */
+.dataTable.dataTable th { white-space: normal; }
