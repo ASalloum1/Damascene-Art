@@ -205,7 +205,7 @@ Tests run against an in-memory SQLite database (see `phpunit.xml`), so they need
 
 ### API reference page
 
-`/docs/api` on the backend's own port, such as `http://127.0.0.1:8000/docs/api`, lists every route by role and topic, with who may call it, its fields, answers and refusals. It is made from the code (`app/ApiDocs/`, with [Scramble](https://scramble.dedoc.co/)), so it changes with it. The first opening after a change to the code takes about 15 seconds. The page works without internet. It opens only when `APP_ENV` is `local`; anywhere else, and with no `APP_ENV`, the page and its file answer `404`.
+`/docs/api` on the backend's own port, such as `http://127.0.0.1:8000/docs/api`, lists every route by role and topic, with who may call it, its fields, answers and refusals. It is made from the code (`app/ApiDocs/`, with [Scramble](https://scramble.dedoc.co/)), so it changes with it ([ADR 0063](../decisions/0063-api-reference-made-from-the-code.md)). The first opening after a change to the code takes about 15 seconds. The page works without internet. It opens only when `APP_ENV` is `local`; anywhere else, and with no `APP_ENV`, the page and its file answer `404`.
 
 Write the OpenAPI file, and print the number of routes for each role and topic:
 
