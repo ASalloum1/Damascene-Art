@@ -359,9 +359,14 @@ class Worker(unittest.TestCase):
         self.lost(engine, self.stars(), (130, 130, 180, 180))
         self.assertEqual(seen, [None])
 
-    def test_too_large_a_damage_gets_no_star(self):
-        answer, _ = self.lost(Engine(), self.stars(), (150, 120, 450, 380))
-        self.assertEqual(answer["code"], "damage_too_large")
+    def test_a_star_takes_more_than_the_engine_does(self):
+        engine = Engine()
+        answer, _ = self.lost(engine, self.stars(), (185, 160, 415, 340))
+        self.assertEqual((answer["code"], answer["detail"]), ("ready", "star"))
+        self.assertAlmostEqual(answer["damage_share"], 0.37, delta=0.02)
+        self.assertFalse(hasattr(engine, "mask"))
+        answer, _ = self.lost(engine, self.stars(), (160, 145, 440, 355))
+        self.assertEqual((answer["code"], answer["detail"]), ("damage_too_large", "area_limit"))
 
     def large(self, engine, corners=FLAT, tall=2):
         """The same box in a photo longer than SIDE, so that a smaller try is possible."""

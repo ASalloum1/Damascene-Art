@@ -48,6 +48,9 @@ LARGE = 0.10
 # a star from another box goes there first. The engine does not refuse such a middle each time:
 # it can also fill it with something that no box has.
 LOST = 0.05
+# The largest share of the lid that may be gone for such a star. That is more than the engine
+# takes, because it does not have to continue anything over the star's place.
+MOST = 0.45
 
 
 class Refused(Exception):
@@ -113,19 +116,23 @@ def with_star(photo, mask, corners, folder):
 
     try:
         damage = widen(mask, scaled(WIDTHS[0], mask.shape))
-        # It refuses what the engine would: too large a damage, or one beside the lid.
-        job = lid.prepare(photo, damage, corners)
-        laid = middle.lay(photo, damage, job.face, *middle.read(folder))
-    except (Refused, lid.Refused):
+        face = lid.from_corners(mask.shape, corners) if corners else lid.shown(photo, damage)
+        if face is None or middle.hole_in_the_middle(damage, face) is None:
+            return None, None
+        share, _ = lid.lost_share(photo, lid.cut(damage, face), face)
+        if share is None or share > MOST:
+            return None, None
+        laid = middle.lay(photo, damage, face, *middle.read(folder))
+    except Refused:
         return None, None
     except Exception:
-        # The engine may still do without.
+        # The engine may still do without a star, or it says what is wrong.
         traceback.print_exc()
         return None, None
     if laid is None:
         return None, None
     own = 1 - laid.left.sum() / damage.sum()
-    return laid, dict(detail="star", coverage=float(own), damage_share=job.share)
+    return laid, dict(detail="star", coverage=float(own), damage_share=share)
 
 
 def by_engine(photo, mask, corners, work, start):

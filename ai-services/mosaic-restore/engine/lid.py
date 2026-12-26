@@ -149,6 +149,13 @@ def shown(photo, mask):
     return _known_lid.get() or find(photo, mask) or look_again(photo, mask)
 
 
+def lost_share(photo, damage, face):
+    """The damage's share of the lid, or None, and whether the engine takes that much."""
+    with known(face):
+        area, _ = assess(photo, damage, synthetic=True)
+    return area.get("estimated_face_fraction"), area["status"] == "eligible"
+
+
 def prepare(photo, mask, corners=None):
     """The lid, marked or found, and the damage on it."""
     if corners is None:
@@ -163,9 +170,7 @@ def prepare(photo, mask, corners=None):
     if on_lid(mask, face).sum() < 0.5 * mask.sum():
         raise Refused("outside_lid")
     damage = cut(mask, face)
-    with known(face):
-        area, _ = assess(photo, damage, synthetic=True)
-    share = area.get("estimated_face_fraction")
-    if share is not None and area["status"] != "eligible":
+    share, allowed = lost_share(photo, damage, face)
+    if share is not None and not allowed:
         raise Refused("area_limit", share)
     return Job(damage, share, face)
