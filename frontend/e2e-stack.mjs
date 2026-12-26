@@ -172,6 +172,9 @@ export async function createE2EStack({ databaseName }) {
       // No stack signs in at the real Google: the customer app brings its stand-in, the staff apps none.
       GOOGLE_CLIENT_ID: '',
       GOOGLE_CLIENT_SECRET: '',
+      // Nor does one call the real mosaic engine: without the key nothing is sent to it.
+      MOSAIC_SERVICE_URL: '',
+      MOSAIC_SERVICE_API_KEY: '',
       ...appEnv,
       // A configuration cached on this machine would win over everything here. No file can exist at this path.
       APP_CONFIG_CACHE: '/dev/null/config.php',
