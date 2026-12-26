@@ -15,8 +15,9 @@ final readonly class DamageMask
 {
     /**
      * The largest painted share of the whole PICTURE that becomes a restoration; RestorationService refuses more
-     * before the engine. The store takes any share (RestorationRequestService). The share of the box's LID is another number, which only the engine knows (`damage_share`), with a limit of its
-     * own there and the page's warning in config/services.php (`mosaic.large_damage_share`).
+     * before the engine. The store takes any share (RestorationRequestService). The share of the box's LID is
+     * another number, which only the engine knows (`damage_share`), with a limit of its own there and the page's
+     * warning in config/services.php (`mosaic.large_damage_share`).
      */
     public const MAX_SHARE_OF_PICTURE = 0.40;
 
