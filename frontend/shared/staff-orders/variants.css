@@ -3,7 +3,7 @@
 .od[data-layout='G'] {
   --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--ink));
   --tint: color-mix(in srgb, var(--color-gold) 12%, var(--paper));
-  --quiet: color-mix(in srgb, var(--ink) 68%, var(--paper));
+  --quiet: color-mix(in srgb, var(--ink) 76%, var(--paper));
   --rule: color-mix(in srgb, var(--ink) 14%, var(--paper));
   --deep: var(--color-navy);
   --on-deep: var(--color-cream);

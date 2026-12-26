@@ -7,6 +7,10 @@
 .chrome { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; justify-items: start; }
 
 .pageHeader {
+  /* The main button is dark like this band, so here it takes the light copper. */
+  --color-main: var(--color-gold);
+  --color-main-hover: var(--color-gold-hover);
+  --color-on-main: var(--color-text-on-gold);
   justify-self: stretch;
   display: flex;
   align-items: center;
