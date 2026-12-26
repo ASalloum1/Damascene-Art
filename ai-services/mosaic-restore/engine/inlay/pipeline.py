@@ -7,7 +7,7 @@ from local import sha, verify, write_image, load
 from translation.pipeline import seam
 from .limit import assess
 from .shape import geom, refine
-from .paint import compose
+from .paint import compose, library
 
 
 def preflight(image, mask_file, **opts):
@@ -61,6 +61,9 @@ def propose(photo, mask, before, pending, face, info):
     left = cv.dilate(np.uint8(left), np.ones((3, 3), np.uint8)) > 0
     base = warp(before)
     base[left] = 127
+    # The pictures of ornaments that it borrows were never delivered.
+    if not (library / "index.json").exists():
+        return reject("no_library")
     image = compose(im, m, base, left, d, n, info)
     if info["residual_px"] > 0.012 * left.sum():
         return reject("unsupported_surround")
