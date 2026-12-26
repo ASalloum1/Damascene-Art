@@ -252,7 +252,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   expect(cameraFeed.presentedFrames).toBeGreaterThan(0);
   expect(cameraFeed.acquisitions).toBeGreaterThan(0);
   const cameraTheme = await browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).backgroundColor);
-  expect(cameraTheme).toBe('rgb(37, 43, 74)');
+  expect(cameraTheme).toBe('rgb(60, 36, 36)');
 
   await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1000)));
   await expect(main.getByText('Mosaic Mirror × 3')).toBeVisible();

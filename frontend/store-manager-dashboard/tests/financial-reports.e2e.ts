@@ -128,7 +128,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await expect(englishManagementMovementRegion).toBeVisible();
   await expect(englishManagementMovementRegion.getByText('−$10', { exact: true })).toBeVisible();
   await expect.poll(() => englishManagementMovementRegion.getAttribute('dir')).toBe('ltr');
-  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="treasury-title"]')).backgroundColor)).toBe('rgb(37, 43, 74)');
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="treasury-title"]')).backgroundColor)).toBe('rgb(60, 36, 36)');
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 

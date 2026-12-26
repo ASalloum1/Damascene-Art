@@ -8,6 +8,13 @@
   direction: inherit;
 }
 
+/* For a band as dark as the main button: there the button takes the light copper. Use it with `composes: dark-band from global`. */
+.dark-band {
+  --color-main: var(--color-gold);
+  --color-main-hover: var(--color-gold-hover);
+  --color-on-main: var(--color-text-on-gold);
+}
+
 /* Digits in the middle of a small round or pill badge. The staff apps' Alyamama and the storefront's Tajawal
    both draw digits off the middle of their line, by different amounts (--digit-drop).
    To use it, give the class to the element that has the background: in JSX beside its own class,

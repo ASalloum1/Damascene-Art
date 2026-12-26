@@ -341,8 +341,8 @@ test('branch settlement keeps payment below the scrolling fields in both staff t
       ];
     });
     expect(colors).toEqual(theme === 'فاتح'
-      ? ['rgb(26, 31, 58)', 'rgb(255, 255, 255)', 'rgb(255, 248, 240)']
-      : ['rgb(26, 31, 58)', 'rgb(37, 43, 74)', 'rgb(26, 31, 58)']);
+      ? ['rgb(70, 25, 31)', 'rgb(253, 249, 244)', 'rgb(232, 227, 220)']
+      : ['rgb(48, 27, 27)', 'rgb(60, 36, 36)', 'rgb(48, 27, 27)']);
     if (theme === 'فاتح') await app.screenshot('branch-settlement-popup');
     await popup.press('Escape');
     await expect(popup).toHaveCount(0);

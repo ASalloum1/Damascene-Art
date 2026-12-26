@@ -220,7 +220,7 @@ test('batch labels keep the R-RS chip and glyph with room for four quiet modules
   });
   // Match the R-RS outer frame. The real symbol keeps its four-module quiet zone inside it.
   expect(preview).toEqual({
-    border: '0px', background: 'color(srgb 0.784314 0.643137 0.352941 / 0.15)', colour: 'rgb(127, 90, 26)',
+    border: '0px', background: 'color(srgb 0.847059 0.65098 0.552941 / 0.15)', colour: 'rgb(116, 66, 47)',
     monospace: true, frame: '1px', width: 48, height: 48, download: true,
   });
 });

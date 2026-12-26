@@ -32,7 +32,7 @@ test('saved photo deletion visually distinguishes the destructive action', { ses
       insideItsCard: inner.left >= card.left && inner.right <= card.right && inner.top >= card.top && inner.bottom <= card.bottom,
     };
   });
-  expect(look).toEqual({ remove: 'rgb(179, 38, 30)', cancel: 'rgb(26, 31, 58)', insideItsCard: true });
+  expect(look).toEqual({ remove: 'rgb(158, 35, 32)', cancel: 'rgb(70, 25, 31)', insideItsCard: true });
   await agent.assert(
     'In the upper part of the editor, a red question asks whether to delete photo 2. Under it are two buttons: حذف in red with a trash icon, and إلغاء in a neutral look. The question and both buttons are easy to read, and none of them lies over the text or the buttons of another box.',
     { vision: 'only', timeout: 120_000 },

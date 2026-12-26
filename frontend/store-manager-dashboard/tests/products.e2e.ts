@@ -299,7 +299,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   const reviewAndPrint = selection.getByRole('button', 'Review & Print (1)');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(
     document.querySelector('[aria-label="QR label selection"] button'),
-  ).backgroundColor)).toBe('rgb(212, 176, 98)');
+  ).backgroundColor)).toBe('rgb(225, 178, 157)');
   await expect(screen.getByRole('alert').last()).toBeHidden();
   await browser.evaluate(() => document.querySelector('[aria-label="QR label selection"]')?.scrollIntoView({ block: 'center' }));
   await expect(selection).toBeVisible();
@@ -329,7 +329,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   const batchDialog = screen.getByRole('dialog');
   await expect.poll(dialogTransitionsAreSettled).toBe(true);
   const dialogTheme = await browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).backgroundColor);
-  expect(dialogTheme).toBe('rgb(37, 43, 74)');
+  expect(dialogTheme).toBe('rgb(60, 36, 36)');
   await expect(batchDialog.getByRole('combobox', 'Label format')).toHaveCount(0);
   await expect(batchDialog).toContainText('Mosaic Mirror');
   await expect(batchDialog).toContainText('QR-DA-001');
@@ -476,7 +476,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
     await expect(selectionBar).toBeVisible();
     await expect.poll(() => browser.evaluate(() => getComputedStyle(
       document.querySelector('[class*="qrSelectionBar"] button'),
-    ).backgroundColor)).toBe(theme === 'dark' ? 'rgb(212, 176, 98)' : 'rgb(200, 164, 90)');
+    ).backgroundColor)).toBe(theme === 'dark' ? 'rgb(225, 178, 157)' : 'rgb(216, 166, 141)');
     await browser.evaluate(() => document.querySelector('[class*="qrSelectionBar"]')?.scrollIntoView({ block: 'center' }));
     await app.screenshot(`qr-selection-${suffix}-desktop`);
     await browser.setViewport({ width: 390, height: 844 });
