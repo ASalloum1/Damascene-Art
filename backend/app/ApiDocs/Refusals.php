@@ -52,7 +52,7 @@ final class Refusals
     /** Whether a method refuses with a text or a status that its caller hands it. */
     private function refusesAsTold(AppMethod $method): bool
     {
-        return $this->toldRefusals[$method->id()] ??= array_any($this->code->callNodesIn($method), fn (Expr\CallLike $node): bool => ($node instanceof Expr\New_ || $node instanceof Expr\FuncCall || $node instanceof Expr\MethodCall && $node->name instanceof Node\Identifier && $node->name->name === 'json')
+        return $this->toldRefusals[$method->id()] ??= array_any($this->code->callNodesIn($method), fn (Expr\CallLike $node): bool => ($node instanceof Expr\New_ || $node instanceof Expr\FuncCall || in_array(AppCode::calledName($node), ['json', 'withMessages'], true))
             && array_any((new NodeFinder)->findInstanceOf($node->getArgs(), Expr\Variable::class), fn (Expr\Variable $variable): bool => array_any($method->node->params, fn (Node\Param $parameter): bool => $parameter->var->name === $variable->name && $parameter->type instanceof Node\Identifier)));
     }
 
@@ -80,7 +80,14 @@ final class Refusals
             return $translated->missingRecords ? [new Refusal(404, ['Resource not found.'])] : [];
         }
         if ($node instanceof Expr\StaticCall && $node->class instanceof Node\Name && $node->class->toString() === ValidationException::class) {
-            return [new Refusal(422, [], ['errors' => null])];
+            // The answer's `message` is the first of them: ValidationException::summarize().
+            $texts = array_merge(...array_map(fn (Node\ArrayItem $item): array => $this->texts($item->value, $step), $this->itemsOf($node->args[0]->value, $step)));
+
+            return [new Refusal(422, $texts, ['errors' => null])];
+        }
+
+        if ($name === 'add' && $node instanceof Expr\MethodCall && AppCode::calledName($node->var) === 'errors') { // on a validator
+            return [new Refusal(422, $this->texts($node->args[1]->value, $step), ['errors' => null])];
         }
 
         return $name === 'json' && count($node->args) > 1

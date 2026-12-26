@@ -91,7 +91,7 @@ final class RouteAccess
                     // no break
                 case PortalProtectedRequests::class:
                     $session = $argument;
-                    $refusals = [...$refusals, ...$this->refusals->of(BootstrapPortalSession::class, 'handle')];
+                    $refusals = [...$refusals, ...$this->refusals->of($class, 'handle'), ...$this->refusals->of(BootstrapPortalSession::class, 'handle')];
                     break;
                 case PortalCsrf::class:
                     $refusals = [...$refusals, ...($changes ? $this->refusals->of($class, 'handle') : [])];

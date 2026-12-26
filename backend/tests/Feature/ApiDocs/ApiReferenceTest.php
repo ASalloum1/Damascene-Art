@@ -180,6 +180,11 @@ class ApiReferenceTest extends ApiReferenceTestCase
         // A text that a helper gets from its caller.
         $this->assertStringContainsString('Only a transfer awaiting its sender can be cancelled.',
             $this->operation('POST /api/admin/transfers/{transfer}/cancel')['responses']['409']['description']);
+        // The text of a field that a service finds wrong.
+        $this->assertStringContainsString('Invalid or unavailable coupon.', $this->operation('PUT /api/store-manager/pos/draft/coupon')['responses']['422']['description']);
+        $this->assertStringContainsString('The order must list every category exactly once.', $this->operation('PUT /api/admin/categories/reorder')['responses']['422']['description']);
+        // A session cookie together with a token.
+        $this->assertStringContainsString('Ambiguous credentials.', $checkout['403']['description']);
         // The rate limit in front of a route.
         $this->assertArrayHasKey('429', $this->operation('POST /api/customers/login')['responses']);
         // Fields that only some refusals have: put together from parts, or written by a form request.
