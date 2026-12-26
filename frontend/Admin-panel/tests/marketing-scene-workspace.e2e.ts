@@ -176,7 +176,7 @@ test('the English catalog shows English names, searches both names and fits 390 
 
   const main = await openScenePage(screen, true);
   await browser.setViewport({ width: 390, height: 844 });
-  expect(await browser.evaluate(() => document.querySelector('main h1')?.closest('[data-theme]')?.getAttribute('data-theme'))).toBe('dark');
+  expect(await browser.evaluate(() => document.querySelector('main h1')?.closest('[data-staff-theme]')?.getAttribute('data-staff-theme'))).toBe('dark');
   const catalog = await openCatalog(screen, true);
   await catalog.getByLabel('Search catalog').fill(`نحاس للمشهد ${stamp}`);
   await expect(catalog.getByRole('option')).toHaveCount(1);

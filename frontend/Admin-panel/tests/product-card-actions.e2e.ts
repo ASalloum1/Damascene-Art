@@ -219,8 +219,12 @@ test('the English catalog names the central warehouse by kind', { session: 'admi
     await app.open('/products');
     const row = main.getByRole('row').filter({ hasText: product });
     await expect(row).toBeVisible({ timeout: 15_000 });
-    await expect(row).toContainText('Central Warehouse');
-    await expect(row).not.toContainText('المستودع المركزي');
+    // The places stand behind the stock figure (#404).
+    await row.getByRole('button', /^Stock of .+, by place$/).tap();
+    const places = screen.getByRole('dialog', /^Stock of /);
+    await expect(places).toContainText('Central Warehouse');
+    await expect(places).not.toContainText('المستودع المركزي');
+    await browser.keyboard.press('Escape');
     // The inventory details window's «Stock by Store» names both system locations by kind too.
     await screen.getByRole('tab', 'Inventory & Warehouse').tap();
     await main.getByLabel('Search stock items').fill(product);

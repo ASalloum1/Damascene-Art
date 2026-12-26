@@ -24,8 +24,6 @@ function CatalogImage({ product, className, resolveImage, width, height }) {
 /** `R-IMG` (#98): a card with more than one photo shows how many it has. */
 const photoCount = (product) => product.images?.length ?? 0;
 const photoLabel = (count, english) => countWords('photo', count, english ? 'en' : 'ar');
-// The bare noun after a figure. Arabic «قطعة واحدة» and «قطعتان» would say the number a second time.
-const pieceWord = (count, english) => (english ? countWords('piece', count, 'en') : countWords('piece', count < 3 ? 11 : count)).replace(/^[\d,]+\s/, '');
 
 function RowActions({ product, english, qrSelected, onToggleQr, actions, ui }) {
   const name = product.name;
@@ -136,16 +134,20 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
     />
   );
 
-  // One total in the row; the places that hold it open behind it.
+  // One total in the row; the places that hold it open behind it, also when it is one place.
   function stockFigure(product) {
     const count = stockAt(product, location);
-    const parts = canPublish && product.locations.length > 1
+    const parts = canPublish && product.locations.length
       ? product.locations.map((site) => ({ key: site.key, label: <bdi>{english ? site.nameEn : site.name}</bdi>, value: site.quantity }))
       : null;
     // The column says «المخزون»; the unit is there for a reader who hears the row.
-    const figure = <>{count}<span className="visually-hidden"> {pieceWord(count, english)}</span></>;
+    const words = countWords('piece', count, english ? 'en' : 'ar');
+    const unit = /^[\d,]+( .+)$/.exec(words)?.[1]; // «قطعة واحدة» and «قطعتان» carry no digit
+    const figure = unit
+      ? <>{count}<span className="visually-hidden">{unit}</span></>
+      : <><span aria-hidden="true">{count}</span><span className="visually-hidden">{words}</span></>;
     return parts
-      ? <Peek name={english ? `Stock of ${product.name}: ${count} ${pieceWord(count, english)}, by place` : `مخزون ${product.name}: ${count} ${pieceWord(count, english)}، حسب الموقع`} parts={parts}>{figure}</Peek>
+      ? <Peek name={english ? `Stock of ${product.name}: ${words}, by place` : `مخزون ${product.name}: ${words}، حسب الموقع`} parts={parts}>{figure}</Peek>
       : figure;
   }
 
