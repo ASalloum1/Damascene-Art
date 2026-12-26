@@ -154,6 +154,14 @@ class RestorationPicturesTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
+    /** PHP drops the whole request then, so the controller sees no file at all. */
+    public function test_a_request_over_what_php_takes_gets_the_same_answer_as_a_large_photo(): void
+    {
+        $answer = $this->withHeader('Accept-Language', 'en')->withServerVariables(['CONTENT_LENGTH' => (string) PHP_INT_MAX])->postRestoration([]);
+
+        $answer->assertStatus(413)->assertExactJson(['error_code' => 'photo_too_large', 'message' => 'The photo is larger than 10 MB. Choose a smaller one.']);
+    }
+
     public function test_damage_of_just_under_the_limit_is_taken(): void
     {
         $this->send(mask: $this->mask(share: 0.39))->assertStatus(202);
