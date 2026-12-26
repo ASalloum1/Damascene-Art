@@ -93,7 +93,7 @@ class RestorationLimitsTest extends TestCase
         $files = count(Storage::disk('local')->allFiles());
 
         $this->withHeader('Accept-Language', 'en')->send()->assertStatus(429)
-            ->assertExactJson(['error_code' => 'daily_limit_reached', 'message' => 'You have sent 10 pictures today, the daily limit. You can send new ones tomorrow.']);
+            ->assertExactJson(['error_code' => 'daily_limit_reached', 'message' => 'You have sent 10 pictures today, the daily limit. You can send new ones tomorrow, or send this photo to the store as it is.']);
         $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 0);
         $this->assertCount($files, Storage::disk('local')->allFiles());
 
@@ -104,6 +104,21 @@ class RestorationLimitsTest extends TestCase
         $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 10);
         $this->send()->assertStatus(202);
         $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 9);
+    }
+
+    /** The store takes the photo and the painting all the same (POST restoration-requests), and only this sentence tells the customer. */
+    #[TestWith(['ar', 'إلى المتجر'])]
+    #[TestWith(['en', 'to the store'])]
+    public function test_a_refusal_that_the_store_does_not_share_names_the_store(string $language, string $store): void
+    {
+        $this->withHeader('Accept-Language', $language);
+        $this->signedInCustomer();
+        $tooMuch = $this->send(mask: $this->mask(share: 0.5))->assertJsonPath('error_code', 'mask_covers_too_much')->json('message');
+        config(['services.mosaic.per_day' => 0]);
+        $tooMany = $this->send()->assertJsonPath('error_code', 'daily_limit_reached')->json('message');
+
+        $this->assertStringContainsString($store, $tooMuch);
+        $this->assertStringContainsString($store, $tooMany);
     }
 
     public function test_a_refused_picture_is_not_counted(): void
