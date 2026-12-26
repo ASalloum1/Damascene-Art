@@ -60,6 +60,7 @@ export default function PosCouponPanel({ english: isEn, appliedCoupon, onChange,
           dir="ltr"
           placeholder={isEn ? 'Coupon code' : 'رمز الكوبون'}
           autoComplete="off"
+          spellCheck={false}
           data-takes-scans=""
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); submit(normalizeCouponCode(couponCode)); } }}
           aria-invalid={couponError === invalid}

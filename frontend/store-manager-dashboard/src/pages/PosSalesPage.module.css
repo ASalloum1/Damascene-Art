@@ -4,6 +4,8 @@
   gap: var(--space-3);
   color: var(--color-text-primary);
   background: var(--color-cream);
+  /* Two quick taps on the plus are two pieces, not a zoom. */
+  touch-action: manipulation;
 }
 
 :global(#main-content):has(.page[data-auth-theme='dark']) {
@@ -633,7 +635,7 @@
 }
 
 .cashChange .moneyField {
-  inline-size: 190px;
+  inline-size: 220px;
 }
 
 .changeAnswer {

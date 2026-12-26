@@ -3,11 +3,11 @@
  * WCAG AA contrast in Light & Dark themes, tabular numerals (0-9), and zero horizontal overflow. */
 
 :global(:root) {
-  --overlay-bg: rgba(17, 21, 40, 0.48);
+  --overlay-bg: rgb(28 17 17 / 48%);
 }
 
 :global(body[data-theme="dark"]) {
-  --overlay-bg: rgba(7, 10, 22, 0.72);
+  --overlay-bg: rgb(12 6 6 / 72%);
 }
 
 /* Ensure outline buttons inside pairing modals & phone scanner meet WCAG AA >= 4.5:1 in Light theme */
