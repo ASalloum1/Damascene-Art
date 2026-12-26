@@ -4,7 +4,7 @@ import { choosePreference } from './support/account.ts';
 import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
 import { popupHead } from '../../tests/support/staffPopupLine.mjs';
 
-test('staff popups outside the daily log have one plain head and rounded corners', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('staff popups outside the daily log have one plain head, and rounded corners unless they stand along the edge', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const popups = [
     // Shared staff popup rule (staffDialogHeader.css).
@@ -26,11 +26,16 @@ test('staff popups outside the daily log have one plain head and rounded corners
       await main.getByRole('button', 'أرسل السعر للعميل').first().tap();
       return screen.getByRole('dialog').filter({ hasText: 'أرسل السعر للعميل' });
     }],
-    // The orders desk window (desk.css).
-    ['orders desk', async () => {
+    // An opened order stands as a panel along the edge of the screen, beside its list (sheet.css).
+    ['orders desk panel', async () => {
       await app.open('/orders?tab=all-orders');
       await main.getByRole('button').filter({ hasText: 'Omar Khaled' }).filter({ hasText: 'Damascus Lantern' }).tap();
       return screen.getByRole('dialog', /^الطلب ORD-/);
+    }],
+    // An orders desk window, opened over that panel (desk.css).
+    ['orders desk window', async () => {
+      await screen.getByRole('dialog', /^الطلب ORD-/).getByRole('button', 'Omar Khaled').tap();
+      return screen.getByRole('dialog', 'بيانات العميل');
     }],
   ] as const;
   // A reload closes any open popup, so the header menu can switch the theme back.
@@ -47,7 +52,7 @@ test('staff popups outside the daily log have one plain head and rounded corners
         await popupAtRest(browser);
         const popup = await browser.evaluate(popupHead);
         expect.soft(popup, `${name} ${theme}`).toEqual({
-          line: '0px', frame: ['0px', '0px', '0px'], head: 'plain', corners: { rounded: true, clips: true },
+          line: '0px', frame: ['0px', '0px', '0px'], head: 'plain', corners: { rounded: name !== 'orders desk panel', clips: true },
         });
       }
     }
