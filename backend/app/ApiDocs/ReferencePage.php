@@ -40,7 +40,9 @@ final class ReferencePage
         $version = $this->versionOfTheCode();
         $kept = Cache::store('file')->get('api-reference');
         if (($kept['version'] ?? null) !== $version) {
-            set_time_limit(180);
+            if ((int) ini_get('max_execution_time') > 0) { // no limit in the console, where the tests run
+                set_time_limit(180);
+            }
             $kept = ['version' => $version, 'json' => $reference->json()];
             Cache::store('file')->forever('api-reference', $kept);
         }

@@ -155,6 +155,13 @@ class ApiReferenceTest extends ApiReferenceTestCase
         $this->assertArrayHasKey('name', $store['properties']);
     }
 
+    public function test_making_the_document_sets_no_time_limit_for_the_tests_after_it(): void
+    {
+        $this->reference();
+
+        $this->assertSame('0', ini_get('max_execution_time'));
+    }
+
     public function test_the_document_follows_the_openapi_standard(): void
     {
         $validator = new Validator;
