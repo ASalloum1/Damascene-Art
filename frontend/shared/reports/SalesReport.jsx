@@ -63,7 +63,7 @@ export default function SalesReport({ role, english, api, filters, open, section
     <section className={s.page} aria-labelledby="report-sales-title" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       <h2 id="report-sales-title" className="visually-hidden">{t('لوحة المبيعات', 'Sales overview')}</h2>
       <div className={s.bar} role="search" aria-label={t('ما يعرضه التقرير', 'What the report shows')}>
-        <PeriodBar from={load.data?.report.period.from ?? from ?? ''} to={load.data?.report.period.to ?? to ?? ''} today={today} onChange={setPeriod} english={english} />
+        <PeriodBar from={from ?? load.data?.report.period.from ?? ''} to={to ?? load.data?.report.period.to ?? ''} today={today} onChange={setPeriod} english={english} />
         {role === 'admin' && stores.data ? (
           <div className={s.site} data-used={storeId ? '' : undefined}>
             <SelectField ariaLabel={t('المتجر', 'Store')} value={storeId} placeholder={t('كل المتاجر', 'All stores')} onChange={(event) => setStore(event.target.value)}

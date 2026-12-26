@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { axisAmounts, chartRows, earlierLabel, periodLabel, pointName, rangeText, reportRows, resultOf, shortChange, tickName } from './overviewModel.mjs';
+import { axisAmounts, chartRows, earlierLabel, periodLabel, pointName, rangeText, reportRows, resultOf, shortChange, tickName } from './reports/overviewModel.mjs';
 
 const plain = (text) => text.replace(/[\u2066-\u2069]/g, '');
 const year = new Date().getFullYear();

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { CalendarRange } from 'lucide-react';
 import { Popover } from '@base-ui/react/popover';
 import { useAuthPreferences } from '../authPreferencesContext.js';
@@ -15,21 +15,19 @@ const PAUSE = 600;
  */
 function DayField({ value, onChange, ...props }) {
   const [typed, setTyped] = useState(null);
-  const pause = useRef();
-  useEffect(() => () => clearTimeout(pause.current), []);
   const pass = (day) => {
-    clearTimeout(pause.current);
     setTyped(null);
     if (day !== null && day !== value && (!day || day >= '2000')) onChange(day);
   };
-  const change = ({ target }) => {
-    const day = target.value;
-    setTyped(day);
-    clearTimeout(pause.current);
-    if (day >= '2000') pause.current = setTimeout(() => pass(day), PAUSE);
-  };
+  // The other date may have changed while this one waited, so the pause ends with the newest `onChange`.
+  const passAfterPause = useEffectEvent(pass);
+  useEffect(() => {
+    if (!typed || typed < '2000') return undefined;
+    const pause = setTimeout(() => passAfterPause(typed), PAUSE);
+    return () => clearTimeout(pause);
+  }, [typed]);
   return (
-    <InputField type="date" {...props} value={typed ?? value} onChange={change} onBlur={() => pass(typed)}
+    <InputField type="date" {...props} value={typed ?? value} onChange={(event) => setTyped(event.target.value)} onBlur={() => pass(typed)}
       onKeyDown={(event) => { if (event.key === 'Enter') pass(typed); }} />
   );
 }

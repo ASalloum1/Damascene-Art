@@ -59,7 +59,8 @@ test('admin sales opens on today with its comparison, its stores and the store f
   await summary.getByRole('button', /^المبالغ المردودة/).tap();
   const refunded = screen.getByRole('dialog', 'المبالغ المردودة');
   await expect(refunded.getByRole('columnheader', 'سجّل الردّ')).toBeVisible();
-  await expect(refunded.locator('tbody tr')).toHaveCount(report.returns.length);
+  // One row is the head.
+  await expect(refunded.getByRole('row')).toHaveCount(report.returns.length + 1);
   await refunded.getByRole('button', 'إغلاق').tap();
   await expect(refunded).toHaveCount(0);
 
