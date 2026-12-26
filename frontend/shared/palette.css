@@ -72,7 +72,23 @@
   --color-navy-alpha-12: color-mix(in srgb, var(--color-navy) 12%, transparent);
   --color-navy-alpha-60: color-mix(in srgb, var(--color-navy) 60%, transparent);
 
-  --color-frame: #46191F; /* the side menu and a tooltip, the only dark parts of a light page */
+  /* ── The frame round the pages: side menu, top bar, and the side of the sign-in with the logo ──
+     Walnut round the light pages, pearl round the dark ones (the owner, 2026-12-26). So "written on navy" is not
+     "written on the frame": what stands on it reads these names only. */
+  --color-frame: #46191F;
+  --color-frame-ink: #F6F1E9;
+  --color-frame-muted: color-mix(in srgb, var(--color-frame-ink) 66%, var(--color-frame));
+  --color-frame-accent: #F2D8CB; /* the open page's icon, and the focus ring */
+  --color-frame-gold: #D8A68D; /* the inlay of the sign-in */
+  --color-frame-open: color-mix(in srgb, var(--color-frame-gold) 26%, transparent); /* behind the open page's entry */
+  --color-frame-badge: #F2D8CB;
+  --color-frame-on-badge: #331116;
+  --color-frame-main-hover: var(--color-frame-accent); /* the main button is the ink itself, with the frame as its label */
+  --color-frame-danger: var(--dark-danger);
+  --color-frame-success: var(--dark-success);
+  --color-frame-scheme: dark;
+
+  --color-plate: #46191F; /* a tooltip, and the walnut under the logo on a page: dark in both modes */
 
   /* ── Cream and white ── */
   --color-cream: #E8E3DC;
@@ -175,9 +191,9 @@
   :root[data-color-mode='dark'] {
     color-scheme: dark;
 
-    --color-main: #F2D1C7;
-    --color-main-hover: #FBE2D9;
-    --color-on-main: #2E0F12;
+    --color-main: #E9DFD2;
+    --color-main-hover: #F6EEE3;
+    --color-on-main: #331116;
 
     --color-gold: var(--dark-gold);
     --color-gold-light: var(--dark-gold-text);
@@ -192,7 +208,21 @@
     --color-navy-light: var(--dark-surface);
     --color-navy-mid: var(--dark-line);
     --color-navy-deep: var(--dark-page);
-    --color-frame: var(--dark-bar);
+    --color-plate: var(--dark-bar);
+
+    --color-frame: #DDD3C6;
+    --color-frame-ink: #3A1519;
+    --color-frame-muted: color-mix(in srgb, var(--color-frame-ink) 74%, var(--color-frame)); /* 66% would be 4.5:1 only */
+    --color-frame-accent: #74422F;
+    --color-frame-gold: #74422F;
+    --color-frame-open: color-mix(in srgb, var(--color-frame-ink) 15%, transparent);
+    --color-frame-badge: #46191F;
+    --color-frame-on-badge: #F6F1E9;
+    --color-frame-main-hover: color-mix(in srgb, var(--color-frame-ink) 86%, var(--color-frame));
+    --color-frame-danger: #9E2320;
+    --color-frame-success: #39571B;
+    --color-frame-scheme: light;
+
     --color-cream: var(--dark-text);
     --color-cream-dark: var(--dark-text-2);
     --color-cream-mid: var(--dark-text-2);
@@ -216,7 +246,7 @@
     --color-row-alt: color-mix(in srgb, var(--dark-raised) 55%, var(--dark-surface));
     --color-row-hover: color-mix(in srgb, var(--dark-gold) 7%, transparent);
     --color-field-border: var(--dark-line-strong);
-    --color-focus: var(--dark-gold-text);
+    --color-focus: #E9DFD2;
 
     --color-red: var(--dark-danger);
     --color-red-bg: color-mix(in srgb, var(--dark-danger) 16%, transparent);

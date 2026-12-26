@@ -41,12 +41,21 @@ export async function readPageLook() {
     const [light, dark] = [luminance(one), luminance(two)].sort((x, y) => y - x);
     return (light + 0.05) / (dark + 0.05);
   };
+  // The bar over a staff page. The page's name and actions lie on it (#404), although they are the page's own in
+  // the document: what is painted behind them is the bar, as long as they really stand within it.
+  const bar = document.querySelector('[data-role] > header');
+  const below = (node, element) => {
+    if (!bar || !node.matches('[data-staff-page-head]')) return node.parentElement;
+    const [frame, box] = [bar.getBoundingClientRect(), element.getBoundingClientRect()];
+    const middle = (box.top + box.bottom) / 2;
+    return middle > frame.top && middle < frame.bottom ? bar : node.parentElement;
+  };
   // The darkest and the lightest colour painted behind an element: the same one twice, unless a
   // gradient is among the layers. Null over a picture or for text filled by its own gradient.
   const behind = (element) => {
     if (getComputedStyle(element).backgroundClip.includes('text')) return null;
     const layers = [];
-    for (let node = element; node; node = node.parentElement) {
+    for (let node = element; node; node = below(node, element)) {
       const style = getComputedStyle(node);
       if (style.backgroundImage.includes('url(')) return null;
       // A gradient drawn once at its own size is a line or a corner, not what the text stands on.
@@ -114,7 +123,10 @@ export async function readPageLook() {
 
   // Large light areas, which a dark page must not have, and colour names without a value: two
   // names that point at each other lose both, and the text silently takes its parent's colour.
+  // The frame round a dark staff page is pearl (#404): the bar and the sign-in's side, in that one colour only.
   const lightAreas = [];
+  const framed = (element, ground) => element.closest('[data-role] > header, [data-staff-page-head], [data-auth-theme] aside')
+    && luminance(rgba(getComputedStyle(element).getPropertyValue('--color-frame'))) === luminance(ground);
   const lostColors = new Set();
   const names = ['navy', 'white', 'cream', 'gold', 'gold-dark', 'red', 'green', 'orange', 'blue', 'text-primary', 'text-secondary'];
   for (const element of document.body.querySelectorAll('*')) {
@@ -124,16 +136,17 @@ export async function readPageLook() {
     const { width, height } = element.getBoundingClientRect();
     if (width < 160 || height < 60 || rgba(style.backgroundColor)[3] < 0.5 || !seen(element)) continue;
     const background = behind(element);
-    if (background && luminance(background[0]) > 0.5) lightAreas.push(element.className?.toString().slice(0, 60) || element.tagName);
+    if (background && luminance(background[0]) > 0.5 && !framed(element, background[0])) lightAreas.push(element.className?.toString().slice(0, 60) || element.tagName);
   }
   const page = document.querySelector('main');
+  const body = page.querySelector('[data-page-body]') ?? page.firstElementChild ?? page;
   return {
     path: window.location.pathname,
     loading: loading(),
     lightAreas,
     lostColors: [...lostColors],
     dir: document.documentElement.dir,
-    brightness: luminance((behind(page.firstElementChild ?? page) ?? behind(page))[0]),
+    brightness: luminance((behind(body) ?? behind(page))[0]),
     lowContrast,
     wrongSide,
     arabic,

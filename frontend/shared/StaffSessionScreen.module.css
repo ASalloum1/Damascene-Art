@@ -5,8 +5,8 @@
 .status p { margin: 0; }
 .status button { margin-block-start: 16px; }
 
-/* The logo keeps the walnut that it stands on in the menu. */
-.mark { display: grid; place-items: center; block-size: 64px; inline-size: 64px; margin-block-end: 8px; border-radius: 16px; background: var(--color-frame); }
+/* The logo stands on walnut, in the dark mode too. */
+.mark { display: grid; place-items: center; block-size: 64px; inline-size: 64px; margin-block-end: 8px; border-radius: 16px; background: var(--color-plate); }
 
 .status .title { color: var(--wb-ink); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: var(--line-tight); }
 .waiting { display: flex; align-items: center; gap: 8px; }

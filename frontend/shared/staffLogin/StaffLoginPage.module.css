@@ -25,7 +25,7 @@
 }
 .surface[data-mode='dark'] .frame { box-shadow: 0 0 0 1px var(--wb-border); }
 
-/* The walnut side. Its inner edge carries a strip of inlay, as the edge of a box does. */
+/* The side of the frame, walnut or pearl. Its inner edge carries a strip of inlay, as the edge of a box does. */
 .panel {
   position: relative;
   display: flex;
@@ -33,7 +33,7 @@
   padding: 20px 24px;
   padding-inline-end: 48px;
   background: var(--color-frame);
-  color: var(--color-text-on-navy);
+  color: var(--color-frame-ink);
 }
 .pattern {
   position: absolute;
@@ -41,14 +41,14 @@
   inset-inline-end: 0;
   inline-size: 24px;
   block-size: 100%;
-  border-inline-start: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
-  color: color-mix(in srgb, var(--color-gold) 75%, transparent);
+  border-inline-start: 1px solid color-mix(in srgb, var(--color-frame-gold) 40%, transparent);
+  color: color-mix(in srgb, var(--color-frame-gold) 75%, transparent);
 }
 
 .panelUtility { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .storeLink { display: inline-flex; align-items: center; gap: 8px; min-block-size: 40px; color: inherit; font-size: var(--font-size-sm); text-decoration: none; white-space: nowrap; }
 .storeLink:hover { text-decoration: underline; text-underline-offset: 4px; }
-.panel :focus-visible { outline-color: var(--color-gold); }
+.panel :focus-visible { outline-color: var(--color-frame-gold); }
 
 .brand {
   display: flex;
@@ -81,6 +81,6 @@
   .panel { gap: 12px; padding: 8px 16px 40px; }
   .brand { flex-direction: row; gap: 12px; padding-block-end: 0; font-size: var(--font-size-xl); }
   .logo { block-size: 40px; inline-size: 40px; }
-  .pattern { inset-block: auto 0; inset-inline: 0; inline-size: 100%; block-size: 24px; border-block-start: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent); border-inline-start: 0; }
+  .pattern { inset-block: auto 0; inset-inline: 0; inline-size: 100%; block-size: 24px; border-block-start: 1px solid color-mix(in srgb, var(--color-frame-gold) 40%, transparent); border-inline-start: 0; }
   .formSide { padding: 24px 16px 32px; }
 }

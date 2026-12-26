@@ -298,7 +298,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   const reviewAndPrint = selection.getByRole('button', 'Review & Print (1)');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(
     document.querySelector('[aria-label="QR label selection"] button'),
-  ).backgroundColor)).toBe('rgb(242, 209, 199)');
+  ).backgroundColor)).toBe('rgb(233, 223, 210)');
   await expect(screen.getByRole('alert').last()).toBeHidden();
   await browser.evaluate(() => document.querySelector('[aria-label="QR label selection"]')?.scrollIntoView({ block: 'center' }));
   await expect(selection).toBeVisible();
@@ -476,7 +476,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
     await expect(selectionBar).toBeVisible();
     await expect.poll(() => browser.evaluate(() => getComputedStyle(
       document.querySelector('[class*="qrSelectionBar"] button'),
-    ).backgroundColor)).toBe(theme === 'dark' ? 'rgb(242, 209, 199)' : 'rgb(70, 25, 31)');
+    ).backgroundColor)).toBe(theme === 'dark' ? 'rgb(233, 223, 210)' : 'rgb(70, 25, 31)');
     await browser.evaluate(() => document.querySelector('[class*="qrSelectionBar"]')?.scrollIntoView({ block: 'center' }));
     await app.screenshot(`qr-selection-${suffix}-desktop`);
     await browser.setViewport({ width: 390, height: 844 });

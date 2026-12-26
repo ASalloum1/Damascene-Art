@@ -11,14 +11,14 @@
   --tint: var(--wb-surface-hover);
   --accent: var(--wb-gold-text);
 
-  /* The menu and the bar are one dark frame round the page (the owner, 2026-12-26). */
+  /* The menu and the bar are one frame round the page: dark round a light page, pearl round a dark one (the owner, 2026-12-26). */
   --menu-bg: var(--color-frame);
   --menu-line: color-mix(in srgb, var(--menu-ink) 16%, transparent);
-  --menu-ink: var(--color-text-on-navy);
-  --menu-muted: color-mix(in srgb, var(--menu-ink) 66%, var(--menu-bg));
+  --menu-ink: var(--color-frame-ink);
+  --menu-muted: var(--color-frame-muted);
   --menu-hover: color-mix(in srgb, var(--menu-ink) 9%, transparent);
-  --menu-open: color-mix(in srgb, var(--color-gold) 26%, transparent);
-  --menu-accent: var(--color-gold-light);
+  --menu-open: var(--color-frame-open);
+  --menu-accent: var(--color-frame-accent);
 
   --rail: 4rem;
   --rail-open: 18rem; /* the longest name with its number fits whole */
@@ -69,16 +69,16 @@
   --wb-ink: var(--menu-ink);
   --wb-ink-body: var(--menu-ink);
   --wb-ink-muted: var(--menu-muted);
-  --wb-danger: var(--dark-danger);
-  --wb-success: var(--dark-success);
+  --wb-danger: var(--color-frame-danger);
+  --wb-success: var(--color-frame-success);
   --wb-focus-ring: var(--menu-accent);
   --color-focus: var(--menu-accent);
-  /* A main button in the frame's own colour would not be seen on it, so here it is the light one. */
+  /* A main button in the frame's own colour would not be seen on it, so here it is the ink. */
   --color-main: var(--menu-ink);
-  --color-main-hover: var(--menu-accent);
+  --color-main-hover: var(--color-frame-main-hover);
   --color-on-main: var(--color-frame);
   color: var(--menu-ink);
-  color-scheme: dark;
+  color-scheme: var(--color-frame-scheme);
 }
 .header > .menu, .controls > button {
   --tint: var(--menu-hover);
@@ -162,8 +162,8 @@
   block-size: 2.25rem;
   inline-size: 2.25rem;
   border-radius: 50%;
-  background: var(--color-gold-light);
-  color: var(--color-text-on-gold);
+  background: var(--color-frame-badge);
+  color: var(--color-frame-on-badge);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
@@ -291,8 +291,8 @@
   block-size: 1.25rem;
   padding-inline: .35rem;
   border-radius: 1rem;
-  background: var(--color-gold-light);
-  color: var(--color-text-on-gold);
+  background: var(--color-frame-badge);
+  color: var(--color-frame-on-badge);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
 }

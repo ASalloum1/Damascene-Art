@@ -94,6 +94,40 @@ test('labels stay readable on solid buttons, at rest and under the pointer', () 
   }
 });
 
+/** The value of a name that mixes two solid colours: color-mix(in srgb, var(--a) 74%, var(--b)). An alias or a hex passes through. */
+function solid(tokens, name) {
+  const value = tokens[name];
+  const alias = value.match(/^var\((--[a-z0-9-]+)\)$/);
+  if (alias) return solid(tokens, alias[1]);
+  const mix = value.match(/^color-mix\(in srgb, var\((--[a-z0-9-]+)\) (\d+)%, var\((--[a-z0-9-]+)\)\)$/);
+  return mix ? tint(hex(tokens, mix[1]), hex(tokens, mix[3]), Number(mix[2]) / 100) : hex(tokens, name);
+}
+
+// #404: walnut round the light pages, pearl round the dark ones.
+test('what stands on the frame is readable, in light and dark', () => {
+  const low = [];
+  for (const [mode, tokens] of [['light', light], ['dark', dark]]) {
+    const frame = solid(tokens, '--color-frame');
+    const open = wash(tokens, '--color-frame-open', frame);
+    const pairs = [
+      ...['ink', 'muted', 'accent', 'danger', 'success'].map((name) => [`--color-frame-${name}`, 'the frame', frame, 4.5]),
+      ['--color-frame-ink', 'the open entry', open, 4.5],
+      ['--color-frame-accent', 'the open entry', open, 3],
+      ['--color-frame-gold', 'the frame', frame, 3],
+      ['--color-frame-on-badge', 'its badge', solid(tokens, '--color-frame-badge'), 4.5],
+      // The main button of a page's head is the ink itself, and the frame is its label.
+      ['--color-frame', 'its main button', solid(tokens, '--color-frame-ink'), 7],
+      ['--color-frame', 'its hovered main button', solid(tokens, '--color-frame-main-hover'), 7],
+      ['--color-text-on-navy', 'a tooltip', solid(tokens, '--color-plate'), 7],
+    ];
+    for (const [name, where, back, least] of pairs) {
+      const ratio = contrast(solid(tokens, name), back);
+      if (ratio < least) low.push(`${mode} ${name} on ${where}: ${ratio.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(low, []);
+});
+
 test('field edges and the focus ring reach 3:1 on their backgrounds', () => {
   assertPairs(light, ['--color-field-border', '--color-focus'], ['--color-white', '--color-cream'], 3);
   assertPairs(dark, ['--color-field-border', '--color-focus'], ['--dark-page', '--dark-surface'], 3);

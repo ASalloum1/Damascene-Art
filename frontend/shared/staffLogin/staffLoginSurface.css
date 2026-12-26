@@ -9,7 +9,8 @@
   --color-main-hover: #5C2F33;
   --color-on-main: #F6F1E9;
   --color-frame: #46191F;
-  --color-text-on-navy: #F6F1E9;
+  --color-frame-ink: #F6F1E9;
+  --color-frame-gold: #D8A68D;
   --color-gold: #D8A68D;
   --color-field-border: #886D6A;
   --color-focus: #46191F;
@@ -54,13 +55,15 @@
 .staff-login-surface[data-mode='dark'] {
   color-scheme: dark;
 
-  --color-main: #F2D1C7;
-  --color-main-hover: #FBE2D9;
-  --color-on-main: #2E0F12;
-  --color-frame: #301B1B;
+  --color-main: #E9DFD2;
+  --color-main-hover: #F6EEE3;
+  --color-on-main: #331116;
+  --color-frame: #DDD3C6;
+  --color-frame-ink: #3A1519;
+  --color-frame-gold: #74422F;
   --color-gold: #E1B29D;
   --color-field-border: #A48784;
-  --color-focus: #F2D1C7;
+  --color-focus: #E9DFD2;
   --color-red: #FFA997;
   --color-orange: #EDC387;
 
