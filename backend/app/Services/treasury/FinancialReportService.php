@@ -1225,7 +1225,16 @@ class FinancialReportService
         return ['by_category' => $byCategory, 'total' => $this->money($totalCents)];
     }
 
-    /** @return array<int, array<string, mixed>> */
+    /**
+     * @return array<int, array<string, mixed>>
+     *
+     * @scramble-return list<array{
+     *     id: int, type: string, source_type: string, reference: string, category?: string, original_reference?: string,
+     *     amount: string, signed_amount: string, direction: string, balance_after: string,
+     *     store: array{id: int, name: string, kind: string, cash_type: string}|null, recorded_by: string, note: string|null, posted_at: string|null,
+     *     movement_id: int|null, reversed_by: string|null,
+     * }>
+     */
     private function managementLedger(int $managementTreasuryId): array
     {
         $withdrawals = TreasuryWithdrawal::query()->with(['sourceStore:id,name,kind,system_key', 'withdrawnBy:id,first_name,last_name'])

@@ -166,7 +166,35 @@ final class ApiReference
             $part['type'] = [...(array) $part['type'], 'object'];
         }
 
+        // A list written item by item in the code is a list all the same.
+        if (isset($part['prefixItems'])) {
+            $part['items'] = $this->anyOf($part['prefixItems']);
+            unset($part['prefixItems'], $part['minItems'], $part['maxItems'], $part['additionalItems']);
+        }
+
         return $part;
+    }
+
+    /**
+     * One schema for several values: the same shape once, whatever words were written into it.
+     *
+     * @param  non-empty-list<array<string, mixed>|stdClass>  $schemas
+     * @return array<string, mixed>|stdClass
+     */
+    private function anyOf(array $schemas): array|stdClass
+    {
+        $withoutValues = function (array|stdClass $schema) use (&$withoutValues): array|stdClass {
+            return is_array($schema)
+                ? array_map(fn (mixed $part): mixed => is_array($part) ? $withoutValues($part) : $part, array_diff_key($schema, ['const' => 0, 'enum' => 0]))
+                : $schema;
+        };
+        $shapes = array_values(array_unique(array_map($withoutValues, $schemas), SORT_REGULAR));
+
+        return match (true) {
+            count($schemas) === 1 => $schemas[0],
+            count($shapes) === 1 => $shapes[0],
+            default => ['anyOf' => $shapes],
+        };
     }
 
     /**
@@ -241,6 +269,9 @@ final class ApiReference
             $isKnown = $types !== [] || isset($schema['$ref']) || isset($schema['anyOf']);
             if (! $isKnown || in_array('array', $types, true) && ! isset($schema['items']) || in_array('object', $types, true) && ! isset($schema['properties']) && ! isset($schema['additionalProperties'])) {
                 $open[] = $path === '' ? 'the whole answer' : "`$path`";
+            }
+            if (isset($schema['properties']) && ($schema['additionalProperties'] ?? null) == new stdClass) {
+                $open[] = "more of `$path`";
             }
             foreach ($schema['anyOf'] ?? [] as $choice) {
                 $look($choice, $path);

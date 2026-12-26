@@ -98,6 +98,11 @@ final class SpecialOrderPresenter
      * order. The contact's name is the account's: the form asks only for a phone.
      *
      * @return array<string, mixed>
+     *
+     * @scramble-return array{
+     *     organization: array{name: string|null, type: string|null}|null, contact: array{name: string, phone: string|null}|null,
+     *     delivery: array{date: string|null, city: string|null}|null, customizations: list<string>, notes: string|null,
+     * }
      */
     private static function wholesale(SpecialOrder $order): array
     {

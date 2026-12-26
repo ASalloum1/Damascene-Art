@@ -1142,6 +1142,8 @@ class DashboardService
 
     /** @param array<string, mixed> $options
      * @return array<string, mixed>
+     *
+     * @scramble-return array{key: string, amount: float, destination: string, options: array{tab: string, filters: array{date: string}}}
      */
     private function metric(string $key, float $amount, string $destination, array $options): array
     {
