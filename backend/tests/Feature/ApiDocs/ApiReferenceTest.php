@@ -190,6 +190,12 @@ class ApiReferenceTest extends ApiReferenceTestCase
         ];
     }
 
+    public function test_an_answer_that_the_code_only_calls_an_array_is_marked_as_not_described(): void
+    {
+        $this->assertStringContainsString('**Not described yet:** `data.withdrawal`.', $this->operation('POST /api/admin/treasury/withdrawals')['description']);
+        $this->assertStringNotContainsString('Not described', $this->operation('GET /api/customers/me')['description']);
+    }
+
     public function test_known_refusals_come_from_the_code(): void
     {
         $checkout = $this->operation('POST /api/customers/checkout')['responses'];

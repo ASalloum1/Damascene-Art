@@ -85,8 +85,8 @@ final class Schemas
             if (! $isKnown || in_array('array', $types, true) && ! isset($schema['items']) || in_array('object', $types, true) && ! isset($schema['properties']) && ! isset($schema['additionalProperties'])) {
                 $open[] = $path === '' ? 'the whole answer' : "`$path`";
             }
-            if (isset($schema['properties']) && ($schema['additionalProperties'] ?? null) == new stdClass) {
-                $open[] = "more of `$path`";
+            if (($schema['additionalProperties'] ?? null) == new stdClass) { // the code only says «some array»
+                $open[] = (isset($schema['properties']) ? 'more of ' : '').($path === '' ? 'the whole answer' : "`$path`");
             }
             foreach ($schema['anyOf'] ?? [] as $choice) {
                 $look($choice, $path);
