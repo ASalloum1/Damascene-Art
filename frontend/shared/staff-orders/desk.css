@@ -316,7 +316,7 @@
 
 .od-record {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto 48px;
+  contain-intrinsic-block-size: auto 26px;
 }
 .od :is(input, textarea, select, button, summary, a) {
   scroll-margin-block: 72px;

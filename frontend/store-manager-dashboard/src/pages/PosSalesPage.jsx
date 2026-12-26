@@ -857,37 +857,39 @@ export default function PosSalesPage({ onNavigate }) {
               <p className={styles.emptyMessage}>{english ? (search.trim() ? 'No matching product was found in this branch.' : 'No products are available in this branch.') : search.trim() ? 'لا يوجد منتج بهذا الاسم في فرعك.' : 'لا توجد منتجات متاحة في فرعك.'}</p>
             ) : null}
 
-            <ul className={styles.productList} aria-label={english ? 'Product search results' : 'نتائج البحث عن المنتجات'}>
-              {products.map((product) => {
-                const inCart = cart.find((line) => line.product.id === product.id);
-                const unavailable = product.available_quantity < 1;
-                const maxReached = inCart?.quantity >= product.available_quantity;
+            {products.length ? (
+              <ul className={styles.productList} aria-label={english ? 'Product search results' : 'نتائج البحث عن المنتجات'}>
+                {products.map((product) => {
+                  const inCart = cart.find((line) => line.product.id === product.id);
+                  const unavailable = product.available_quantity < 1;
+                  const maxReached = inCart?.quantity >= product.available_quantity;
 
-                return (
-                  <li className={styles.productRow} key={product.id}>
-                    <ProductPhoto product={product} />
-                    <div className={styles.productInfo}>
-                      <strong><bdi>{product.name}</bdi></strong>
-                      <span>
-                        {product.category ? <><bdi>{english ? productCategoryNames(product).categoryNameEn : product.category}</bdi> · </> : null}
-                        <span>{english ? `Available ${displayNumber(product.available_quantity)}` : `المتاح في الفرع ${displayNumber(product.available_quantity)}`}</span>
-                        {product.qr_code ? <> · <code><bdi dir="ltr">{product.qr_code}</bdi></code></> : null}
-                      </span>
-                    </div>
-                    <strong className={styles.productPrice}>{displayCurrency(product.price)}</strong>
-                    <Button
-                      variant="outline"
-                      icon={Plus}
-                      aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`}
-                      onClick={() => addProduct(product)}
-                      disabled={!draftReady || unavailable || maxReached}
-                    >
-                      {english ? (inCart ? 'Add another' : 'Add') : (inCart ? 'إضافة أخرى' : 'إضافة')}
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
+                  return (
+                    <li className={styles.productRow} key={product.id}>
+                      <ProductPhoto product={product} />
+                      <div className={styles.productInfo}>
+                        <strong><bdi>{product.name}</bdi></strong>
+                        <span>
+                          {product.category ? <><bdi>{english ? productCategoryNames(product).categoryNameEn : product.category}</bdi> · </> : null}
+                          <span>{english ? `Available ${displayNumber(product.available_quantity)}` : `المتاح في الفرع ${displayNumber(product.available_quantity)}`}</span>
+                          {product.qr_code ? <> · <code><bdi dir="ltr">{product.qr_code}</bdi></code></> : null}
+                        </span>
+                      </div>
+                      <strong className={styles.productPrice}>{displayCurrency(product.price)}</strong>
+                      <Button
+                        variant="outline"
+                        icon={Plus}
+                        aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`}
+                        onClick={() => addProduct(product)}
+                        disabled={!draftReady || unavailable || maxReached}
+                      >
+                        {english ? (inCart ? 'Add another' : 'Add') : (inCart ? 'إضافة أخرى' : 'إضافة')}
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
           </section>
 
           <section className={styles.ticketPanel} aria-labelledby="pos-ticket-title">
