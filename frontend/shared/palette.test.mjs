@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { PAPER_COLORS } from './paperColors.mjs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const css = read('./palette.css');
@@ -136,6 +137,10 @@ test('field edges and the focus ring reach 3:1 on their backgrounds', () => {
 test('the dark page is not pure black and its text is not pure white', () => {
   assert.notEqual(hex(dark, '--dark-page').toUpperCase(), '#000000');
   assert.notEqual(hex(dark, '--dark-text').toUpperCase(), '#FFFFFF');
+});
+
+test('the colours of the printed labels are the light values of the palette', () => {
+  for (const [name, value] of Object.entries(PAPER_COLORS)) assert.equal(value, light[name], name);
 });
 
 // Email programs do not read CSS variables, so App\Support\EmailColors repeats the light values of the

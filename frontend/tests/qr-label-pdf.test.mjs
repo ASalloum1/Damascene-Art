@@ -26,7 +26,9 @@ test('QR label PDFs retain their paper size and printable text', async (t) => {
   const code = 'QR-DA-057';
   const { dataUrl } = await generateQrCodeImage(code);
   for (const [format, width, height] of [['a4', 595.28, 841.89], ['thermal', 141.73, 85.04]]) {
-    for (const [language, name] of [['ar', 'صندوق خشبي'], ['en', 'Wooden Box']]) {
+    // No «بي» or «ني» at the end of a word: the font draws the two as one shape, and pdftotext reads such a shape's
+    // letters the wrong way round. On paper they are right.
+    for (const [language, name] of [['ar', 'صندوق صدف'], ['en', 'Wooden Box']]) {
       await t.test(`${format} ${language}`, async () => {
         // Supply the browser's :dir(rtl) result for the single product name.
         globalThis.document = { createElement: () => ({ matches: () => language === 'ar' }) };
@@ -38,7 +40,9 @@ test('QR label PDFs retain their paper size and printable text', async (t) => {
         const extraction = promisify(execFile)('pdftotext', ['-', '-'], { timeout: 5000 });
         extraction.child.stdin.end(input);
         const { stdout: text } = await extraction;
-        for (const value of [name, '$85.50', code]) assert.ok(text.includes(value), text);
+        // The store has one name in both languages (owner, 23 Dec 2026), on the sheet and on every label.
+        for (const value of [name, '$85.50', code, 'Damascene Art']) assert.ok(text.includes(value), text);
+        assert.doesNotMatch(text, /الفن الدمشقي/);
         // Only the A4 sheet has a header with the number of labels.
         if (format === 'a4') assert.ok(text.includes(language === 'ar' ? 'ملصق واحد' : '1 label ·'), text);
       });
