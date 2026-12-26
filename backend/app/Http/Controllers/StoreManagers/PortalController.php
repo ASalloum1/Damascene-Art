@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\CustomerAccountRequest;
 use App\Http\Requests\DailyLogRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
+use App\Http\Requests\StoreManagers\BranchRequest;
 use App\Models\Store;
 use App\Rules\UniqueEmail;
 use App\Services\backoffice\BackofficeService;
@@ -506,7 +507,7 @@ class PortalController extends Controller
         $store = $request->user()->storeManager?->store;
 
         if (! $store) {
-            throw new HttpException(403, 'This store manager is not assigned to a store.');
+            throw new HttpException(403, BranchRequest::NO_STORE);
         }
 
         return $store;
