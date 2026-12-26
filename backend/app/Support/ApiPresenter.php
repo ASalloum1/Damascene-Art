@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Http\Resources\Orders\OrderShippingResource;
 use App\Http\Resources\Stores\StoreRefResource;
 use App\Models\Cart;
 use App\Models\Shipping;
@@ -292,40 +293,10 @@ class ApiPresenter
         return 'ORD-'.$date.'-'.str_pad((string) $cart->id, 4, '0', STR_PAD_LEFT);
     }
 
-    /**
-     * The customer's order adds `pay_courier_separately`.
-     *
-     * @return array<string, mixed>|null
-     *
-     * @scramble-return array{
-     *     id: int, recipient_name: string|null, recipient_phone: string|null, country: string|null, street: string|null, city: string|null,
-     *     zip_code: string|null, shipping_type: string, shipping_type_label: string, wrapping_type: string|null, wrapping_type_label: string|null,
-     *     shipping_fee: float|null, agreed_shipping_price: float|null, created_at: string, updated_at: string, pay_courier_separately?: bool,
-     * }|null
-     */
+    /** @return array<string, mixed>|null */
     public static function mapShipping(?Shipping $shipping): ?array
     {
-        if (! $shipping) {
-            return null;
-        }
-
-        return [
-            'id' => $shipping->id,
-            'recipient_name' => $shipping->recipient_name,
-            'recipient_phone' => $shipping->recipient_phone,
-            'country' => $shipping->country,
-            'street' => $shipping->street,
-            'city' => $shipping->city,
-            'zip_code' => $shipping->zip_code,
-            'shipping_type' => self::normalizeShippingType($shipping->shipping_type),
-            'shipping_type_label' => self::shippingTypeLabel($shipping->shipping_type),
-            'wrapping_type' => $shipping->wrapping_type === null ? null : self::normalizeWrappingType($shipping->wrapping_type),
-            'wrapping_type_label' => $shipping->wrapping_type === null ? null : self::wrappingTypeLabel($shipping->wrapping_type),
-            'shipping_fee' => $shipping->shipping_fee === null ? null : (float) $shipping->shipping_fee,
-            'agreed_shipping_price' => $shipping->agreed_shipping_price === null ? null : (float) $shipping->agreed_shipping_price,
-            'created_at' => $shipping->created_at,
-            'updated_at' => $shipping->updated_at,
-        ];
+        return $shipping ? OrderShippingResource::make($shipping)->resolve() : null;
     }
 
     /**

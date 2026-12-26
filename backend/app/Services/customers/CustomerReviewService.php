@@ -328,6 +328,7 @@ class CustomerReviewService
         return [
             'average' => $ratings->isEmpty() ? null : round($ratings->avg(), 1),
             'count' => $ratings->count(),
+            /** @var array<string, int> */
             'distribution' => $distribution,
         ];
     }

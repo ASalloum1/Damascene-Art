@@ -30,7 +30,10 @@ class CustomerActivationController extends Controller
             return match ($status) {
                 OneTimeLink::EXPIRED => self::linkRefused($status, 'This link has expired.'),
                 OneTimeLink::INVALID => self::linkRefused($status, 'This link does not work.'),
-                default => response()->json(['data' => ['status' => $status]]),
+                default => response()->json(['data' => [
+                    /** @var 'activated'|'already_active' */
+                    'status' => $status,
+                ]]),
             };
         }, 'Unable to activate the account right now.', 'CustomerActivationController.activate');
     }

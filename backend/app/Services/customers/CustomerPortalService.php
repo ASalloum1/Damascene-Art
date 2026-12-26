@@ -2,12 +2,15 @@
 
 namespace App\Services\customers;
 
+use App\Http\Resources\Accounts\CustomerProfileResource;
+use App\Http\Resources\Orders\CustomerOrderLineResource;
+use App\Http\Resources\Orders\CustomerOrderResource;
+use App\Http\Resources\Products\ShopProductResource;
 use App\Mail\OrderInvoiceMail;
 use App\Models\Address;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Customer;
-use App\Models\OneTimeLink;
 use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\Shipping;
@@ -15,16 +18,11 @@ use App\Models\User;
 use App\Services\Auth\CustomerEmailChangeService;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
-use App\Services\returns\OrderReturnWindow;
 use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
-use App\Support\DomesticDelivery;
-use App\Support\ProductImagePath;
-use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -46,7 +44,6 @@ class CustomerPortalService
         private readonly OrderStockAllocator $orderStockAllocator,
         private readonly OrderRefundPriceAllocator $orderRefundPriceAllocator,
         private readonly ProductShapeRanking $productShapeRanking,
-        private readonly OrderTotals $orderTotals,
         private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
         private readonly CustomerEmailChangeService $emailChange,
     ) {}
@@ -59,7 +56,7 @@ class CustomerPortalService
         $user = $customer->user()->firstOrFail();
 
         return [
-            'profile' => $this->mapProfile($user),
+            'profile' => CustomerProfileResource::make($user)->resolve(),
             'stats' => [
                 'orders_count' => Cart::query()
                     ->where('customer_id', $customer->id)
@@ -75,7 +72,7 @@ class CustomerPortalService
             'latest_orders' => $this->orderQuery($customer)
                 ->limit(3)
                 ->get()
-                ->map(fn (Cart $cart): array => $this->mapOrder($cart))
+                ->map(fn (Cart $cart): array => CustomerOrderResource::make($cart)->resolve())
                 ->values()
                 ->all(),
         ];
@@ -86,7 +83,7 @@ class CustomerPortalService
      */
     public function profile(Customer $customer): array
     {
-        return $this->mapProfile($customer->user()->firstOrFail());
+        return CustomerProfileResource::make($customer->user()->firstOrFail())->resolve();
     }
 
     /**
@@ -111,7 +108,7 @@ class CustomerPortalService
                 $this->emailChange->request($user, $data['email'], $language);
             }
 
-            return $this->mapProfile($user->fresh());
+            return CustomerProfileResource::make($user->fresh())->resolve();
         });
     }
 
@@ -151,7 +148,7 @@ class CustomerPortalService
             'products_count' => $productCarts->count(),
             ...$charges,
             'product_carts' => $productCarts
-                ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
+                ->map(fn (ProductCart $productCart): array => CustomerOrderLineResource::make($productCart)->resolve())
                 ->values()
                 ->all(),
         ];
@@ -241,9 +238,10 @@ class CustomerPortalService
             ->get();
 
         return [
+            /** @var string|null */
             'query' => $query,
             'products' => $this->productService->forShop($products, $soldOut)
-                ->map(fn (Product $product): array => $this->mapShopProduct($product))
+                ->map(fn (Product $product): array => ShopProductResource::make($product)->resolve())
                 ->all(),
         ];
     }
@@ -301,7 +299,7 @@ class CustomerPortalService
                 fn (Product $a, Product $b): int => $a->id <=> $b->id,
             ])
             ->take(self::SIMILAR_LIMIT)
-            ->map(fn (Product $candidate): array => $this->mapShopProduct($candidate))
+            ->map(fn (Product $candidate): array => ShopProductResource::make($candidate)->resolve())
             ->values()
             ->all();
     }
@@ -318,7 +316,7 @@ class CustomerPortalService
     {
         return $this->orderQuery($customer)
             ->get()
-            ->map(fn (Cart $cart): array => $this->mapOrder($cart))
+            ->map(fn (Cart $cart): array => CustomerOrderResource::make($cart)->resolve())
             ->values()
             ->all();
     }
@@ -328,7 +326,7 @@ class CustomerPortalService
      */
     public function showOrder(Customer $customer, int $cartId): array
     {
-        return $this->mapOrder($this->findOrderForCustomer($customer, $cartId));
+        return CustomerOrderResource::make($this->findOrderForCustomer($customer, $cartId))->resolve();
     }
 
     /**
@@ -338,7 +336,7 @@ class CustomerPortalService
     {
         $cart = $this->findOrderForCustomer($customer, $cartId);
 
-        return $this->mapOrder($cart);
+        return CustomerOrderResource::make($cart)->resolve();
     }
 
     /**
@@ -452,7 +450,7 @@ class CustomerPortalService
             DB::afterCommit(fn () => $this->fulfillmentStatusAnnouncer->announce($cart->id, 'CustomerPortalService.checkout'));
         }
 
-        return $this->mapOrder($cart);
+        return CustomerOrderResource::make($cart)->resolve();
     }
 
     private function resolveAddress(Customer $customer, array $data): ?Address
@@ -531,190 +529,9 @@ class CustomerPortalService
             ->latest('id');
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapProfile(User $user): array
-    {
-        return [
-            'id' => $user->id,
-            'first_name' => $user->first_name,
-            'last_name' => $user->last_name,
-            'full_name' => ApiPresenter::fullName($user->first_name, $user->last_name),
-            'email' => $user->email,
-            'pending_email' => OneTimeLink::pendingEmail($user),
-            'phone' => $user->phone,
-            'address' => $user->address,
-            'type' => $user->type,
-            'status' => ApiPresenter::normalizeUserStatus($user->status),
-            'status_label' => ApiPresenter::userStatusLabel($user->status),
-            'registered_at' => $user->created_at,
-            'last_active_at' => $user->last_active_at,
-        ];
-    }
-
     private function catalogPrice(Product $product): float
     {
         return (float) ($product->new_price ?? $product->old_price ?? 0);
-    }
-
-    /** @return array<string, mixed> */
-    private function mapShopProduct(Product $product): array
-    {
-        return [
-            ...$this->mapCatalogProduct($product),
-            'average_rate' => $product->public_rating === null ? null : (float) $product->public_rating,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapCatalogProduct(Product $product): array
-    {
-        return [
-            'id' => $product->id,
-            'name' => $product->name,
-            'english_name' => $product->english_name,
-            'details' => $product->details,
-            'image' => $product->image,
-            'images' => $product->productImages
-                ->sortBy([['is_primary', 'desc'], ['sort_order', 'asc'], ['id', 'asc']])
-                ->map(fn ($image) => ProductImagePath::url($image->image_path))
-                ->values()
-                ->all(),
-            'price' => $this->catalogPrice($product),
-            'old_price' => $product->old_price,
-            'new_price' => $product->new_price,
-            'in_stock' => $product->in_stock,
-            'status' => ApiPresenter::normalizeProductStatus($product->status),
-            'status_label' => ApiPresenter::productStatusLabel($product->status),
-            'average_rate' => $product->average_rate,
-            'category' => $product->category ? [
-                'id' => $product->category->id,
-                'name' => $product->category->name,
-                'english_name' => $product->category->english_name,
-            ] : null,
-            'created_at' => $product->created_at,
-            'updated_at' => $product->updated_at,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapOrder(Cart $cart): array
-    {
-        $totals = $this->orderTotals->forCart($cart);
-        $status = ApiPresenter::normalizeOrderStatus($cart->status);
-        $shipping = ApiPresenter::mapShipping($cart->shipping);
-        if ($shipping !== null) {
-            if (! in_array($status, ['shipped', 'completed', 'returned'], true)) {
-                $shipping['agreed_shipping_price'] = null;
-            }
-            $shipping['pay_courier_separately'] = $shipping['agreed_shipping_price'] !== null && $shipping['shipping_fee'] === null;
-        }
-
-        return [
-            'id' => $cart->id,
-            'order_number' => ApiPresenter::orderNumber($cart),
-            'status' => $status,
-            'status_label' => ApiPresenter::orderStatusLabel($cart->status),
-            ...ApiPresenter::paymentMethod($cart->payment_method),
-            'coupon_name' => $cart->coupon_name,
-            'feedback' => $cart->feedback,
-            'rate' => $cart->rate,
-            'note' => $cart->note,
-            'secondary_phone' => $cart->secondary_phone,
-            'items_count' => (int) $cart->productCarts->sum('count'),
-            'products_count' => $cart->productCarts->count(),
-            ...$totals,
-            'total_price_before_coupon' => $cart->total_price_before_coupon,
-            'total_price_after_coupon' => $cart->total_price_after_coupon,
-            'customer' => $cart->customer?->user ? $this->mapProfile($cart->customer->user) : null,
-            'shipping' => $shipping,
-            'is_domestic' => DomesticDelivery::includes($cart),
-            'store_review' => $cart->storeReview ? [
-                'rating' => (int) $cart->storeReview->rate,
-                'status' => ReviewVisibility::customerStatus($cart->storeReview),
-            ] : null,
-            'product_carts' => $cart->productCarts
-                ->map(fn (ProductCart $productCart): array => [
-                    ...$this->mapProductCart($productCart),
-                    'returned_ordinals' => $productCart->returnedOrdinals(),
-                ])
-                ->values()
-                ->all(),
-            'placed_at' => $cart->placed_at,
-            'shipped_at' => $cart->shipped_at,
-            // #297: legacy deliveries keep no date for the customer; their window still runs from the last update.
-            'delivered_at' => $cart->completed_at,
-            'return_window' => OrderReturnWindow::summary($cart),
-            'tracking_steps' => ApiPresenter::trackingSteps($cart),
-            'created_at' => $cart->created_at,
-            'updated_at' => $cart->updated_at,
-        ];
-    }
-
-    /**
-     * `product` is as it was sold (an older order saved fewer fields) or, without a saved copy, as it is now.
-     *
-     * @return array<string, mixed>
-     *
-     * @scramble-return array{
-     *     id: int, cart_id: int, product_id: int|null, count: int, sum_price: float|null,
-     *     product: array{
-     *         id?: int, product_id?: int, code?: string|null, name?: string|null, english_name?: string|null, image?: string|null, price?: float|string,
-     *         refundable_unit_prices?: list<string>, old_price?: float|null, new_price?: float|null, status?: string, status_label?: string,
-     *         average_rate?: float|null, category?: array{id: int, name: string}|string|null, category_id?: int|null, specifications?: string|null,
-     *     }|array{
-     *         id: int, name: string, english_name: string|null, details: string|null, image: string|null, images: list<string>,
-     *         price: float, old_price: float|null, new_price: float|null, in_stock: bool|null, status: string, status_label: string,
-     *         average_rate: float|null, category: array{id: int, name: string, english_name: string|null}|null,
-     *         created_at: string, updated_at: string,
-     *     }|null,
-     *     allocations: list<array{store_id: int, source_name: string|null, quantity: int, stock_type: string}>,
-     *     in_stock?: bool, quantity_available?: bool, max_quantity?: int, customer_visible?: bool,
-     *     current_unit_price?: float, current_sum_price?: float, price_changed?: bool,
-     * }
-     */
-    private function mapProductCart(ProductCart $productCart): array
-    {
-        $product = $productCart->product;
-        $snapshot = $productCart->product_snapshot;
-
-        $mapped = [
-            'id' => $productCart->id,
-            'cart_id' => $productCart->cart_id,
-            'product_id' => $productCart->product_id,
-            'count' => (int) $productCart->count,
-            'sum_price' => $productCart->sum_price,
-            // A saved line may name its supplying branch for staff; customers never see it (#322).
-            'product' => is_array($snapshot)
-                ? Arr::except($snapshot, ['store', 'store_id', 'amount'])
-                : ($product ? $this->mapCatalogProduct($product) : null),
-            'allocations' => $productCart->allocations
-                ->map(fn ($allocation): array => [
-                    'store_id' => (int) $allocation->store_id,
-                    'source_name' => $allocation->store?->name,
-                    'quantity' => (int) $allocation->quantity,
-                    'stock_type' => $allocation->stock_type,
-                ])
-                ->values()
-                ->all(),
-        ];
-
-        if ($productCart->getAttribute('max_quantity') !== null) {
-            $mapped += $productCart->only(['in_stock', 'quantity_available', 'max_quantity', 'customer_visible']);
-        }
-
-        if ($productCart->getAttribute('current_unit_price') !== null) {
-            $mapped['current_unit_price'] = (float) $productCart->current_unit_price;
-            $mapped['current_sum_price'] = (float) $productCart->current_sum_price;
-            $mapped['price_changed'] = (bool) $productCart->price_changed;
-        }
-
-        return $mapped;
     }
 
     private function persistProductSnapshots(Cart $cart, float $netMerchandiseTotal): void

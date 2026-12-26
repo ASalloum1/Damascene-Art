@@ -167,13 +167,13 @@ class PortalController extends Controller
     public function showOrder(Request $request, int $cart): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $cart): JsonResponse {
-            $order = $this->customerPortalService->showOrder($request->user()->customer, $cart);
-            $order['return_request'] = $this->returnRequestService->customerSummary($request->user()->customer, $cart);
-
             return response()->json([
                 'message' => 'Order retrieved successfully.',
                 'data' => [
-                    'order' => $order,
+                    'order' => [
+                        ...$this->customerPortalService->showOrder($request->user()->customer, $cart),
+                        'return_request' => $this->returnRequestService->customerSummary($request->user()->customer, $cart),
+                    ],
                 ],
             ]);
         }, 'Unable to retrieve order right now.', 'Customer order retrieval failed.', translateHttpExceptions: true);
