@@ -31,7 +31,7 @@ class ConditionalValues implements ExpressionTypeInferExtension
     /** @var WeakMap<Node, array<string, list<If_>>> by function: the `if`s that write to a variable */
     private WeakMap $conditions;
 
-    /** @var WeakMap<If_, array<string, true>> the variables already corrected after an `if` */
+    /** @var WeakMap<Scope, array<string, true>> by reading of a function: the variables already corrected after an `if` */
     private WeakMap $corrected;
 
     public function __construct()
@@ -49,8 +49,9 @@ class ConditionalValues implements ExpressionTypeInferExtension
         $this->conditions[$function->getAstNode()] ??= $this->conditionsIn($function->getAstNode());
 
         foreach ($this->conditions[$function->getAstNode()][$name] ?? [] as $if) {
-            if ($if->getEndLine() < $node->getStartLine() && ! isset($this->corrected[$if][$name])) {
-                $this->corrected[$if] = ($this->corrected[$if] ?? []) + [$name => true];
+            $place = "$name after {$if->getEndFilePos()}";
+            if ($if->getEndLine() < $node->getStartLine() && ! isset($this->corrected[$scope][$place])) {
+                $this->corrected[$scope] = ($this->corrected[$scope] ?? []) + [$place => true];
                 $before = $scope->getType(new Variable($name, ['startLine' => $if->getStartLine() - 1]));
                 if ($type = $this->typeAfter($if, $name, $before, $scope)) {
                     $scope->addVariableType($if->getEndLine(), $name, $type);
