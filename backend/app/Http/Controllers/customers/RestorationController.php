@@ -55,6 +55,22 @@ class RestorationController extends Controller
         );
     }
 
+    public function corners(Request $request, int $restoration): JsonResponse
+    {
+        return $this->handleRequestFailure(
+            fn (): JsonResponse => $this->answer('Corners accepted.', $this->restorations->giveCorners($request->user()->customer, $restoration, $request->input('corners')), 202),
+            'Unable to take these corners right now.', 'RestorationController.corners', context: ['restoration_id' => $restoration],
+        );
+    }
+
+    public function retry(Request $request, int $restoration): JsonResponse
+    {
+        return $this->handleRequestFailure(
+            fn (): JsonResponse => $this->answer('Restoration accepted again.', $this->restorations->retry($request->user()->customer, $restoration), 202),
+            'Unable to repeat this picture right now.', 'RestorationController.retry', context: ['restoration_id' => $restoration],
+        );
+    }
+
     /** Only its owner gets a picture, through this session; there is no public address. */
     public function picture(Request $request, int $restoration, string $kind): Response
     {

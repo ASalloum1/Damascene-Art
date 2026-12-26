@@ -83,6 +83,8 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
         Route::get('', [RestorationController::class, 'index']);
         Route::post('', [RestorationController::class, 'store'])->middleware('throttle:restorations');
         Route::get('{restoration}', [RestorationController::class, 'show']);
+        Route::post('{restoration}/corners', [RestorationController::class, 'corners'])->middleware('throttle:restorations');
+        Route::post('{restoration}/retry', [RestorationController::class, 'retry'])->middleware('throttle:restorations');
         Route::get('{restoration}/pictures/{kind}', [RestorationController::class, 'picture'])->whereIn('kind', ['photo', 'mask', 'result']);
     });
 

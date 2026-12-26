@@ -5,12 +5,14 @@ namespace Tests\Concerns;
 use App\Models\User;
 use GdImage;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 /** A signed-in customer with a photo of a box and the damage painted on it. */
 trait SendsRestorations
 {
     use CreatesPortalFixtures;
+    use ReadsSentEmails;
 
     private function signedInCustomer(string $email = 'customer@example.com'): User
     {
@@ -29,6 +31,34 @@ trait SendsRestorations
     private function postRestoration(array $files): TestResponse
     {
         return $this->post('/api/customers/restorations', $files, ['Accept' => 'application/json']);
+    }
+
+    /** Every job of the queue that is due some seconds later. */
+    private function step(int $seconds = 10): void
+    {
+        $this->travel($seconds)->seconds();
+        while (DB::table('jobs')->where('available_at', '<=', now()->timestamp)->whereNull('reserved_at')->exists()) {
+            $this->runWorker();
+        }
+    }
+
+    /** @return int a new picture on which the engine works */
+    private function sendAndStart(): int
+    {
+        $id = $this->send()->assertStatus(202)->json('data.restoration.id');
+        $this->step(0);
+        $this->assertSame('processing', $this->restoration($id)['status']);
+
+        return $id;
+    }
+
+    /** The engine's picture: easy to tell from the photo. */
+    private function restored(int $width = 400, int $height = 300): string
+    {
+        $image = imagecreatetruecolor($width, $height);
+        imagefill($image, 0, 0, 0xE0E000);
+
+        return $this->encoded($image, 'png');
     }
 
     /** @return array<string, mixed> the attempt as its owner sees it */

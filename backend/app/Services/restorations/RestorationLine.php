@@ -135,7 +135,11 @@ class RestorationLine
 
     private function submit(Restoration $restoration): void
     {
-        $answer = $this->engine->start($this->pictures->photo($restoration), $this->pictures->mask($restoration), $this->cornersInPixels($restoration));
+        $answer = $this->engine->start(
+            $this->pictures->photo($restoration),
+            $this->pictures->mask($restoration),
+            $restoration->corners === null ? null : LidCorners::inPixels($restoration->corners, $restoration->width, $restoration->height),
+        );
         if ($answer->code === EngineAnswer::BUSY) {
             return; // It keeps its place.
         }
@@ -252,12 +256,6 @@ class RestorationLine
         }
 
         return $finished;
-    }
-
-    /** @return ?list<array{float, float}> */
-    private function cornersInPixels(Restoration $restoration): ?array
-    {
-        return null;
     }
 
     /**

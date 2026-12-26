@@ -74,7 +74,8 @@ return [
         // The service gives up on a picture after 600 s (MOSAIC_TIME_LIMIT_SECONDS) and says so. This is
         // for the case in which it does not.
         'give_up_after' => (int) env('MOSAIC_GIVE_UP_AFTER', 660),
-        // New pictures per customer: a business day, and a minute, refused ones included.
+        // Per customer: new pictures a business day, and requests a minute (refused pictures, corners and
+        // repeats included).
         'per_day' => (int) env('MOSAIC_PER_DAY', 10),
         'per_minute' => (int) env('MOSAIC_PER_MINUTE', 10),
         // The share of the box's LID (`damage_share`, 0..1) from which the page warns that a proposal for such a

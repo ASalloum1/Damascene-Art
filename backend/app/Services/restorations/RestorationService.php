@@ -103,6 +103,48 @@ class RestorationService
         }
     }
 
+    /** @param  mixed  $corners  shares 0..1 of the photo */
+    public function giveCorners(Customer $customer, int $id, mixed $corners): Restoration
+    {
+        return $this->putBackInLine($customer, $id, RestorationStatus::NeedsCorners, 'corners_not_expected',
+            fn (Restoration $restoration): array => ['corners' => LidCorners::fromRequest($corners, $restoration->width, $restoration->height)]);
+    }
+
+    /** The same picture again after a fault of ours. */
+    public function retry(Customer $customer, int $id): Restoration
+    {
+        return $this->putBackInLine($customer, $id, RestorationStatus::Failed, 'retry_not_possible');
+    }
+
+    /**
+     * Neither counts as a new picture. The request took the write lock before its first read, so nobody
+     * changes the picture between the checks and the change (BootstrapPortalSession).
+     *
+     * @param  ?Closure(Restoration): array<string, mixed>  $changes
+     */
+    private function putBackInLine(Customer $customer, int $id, RestorationStatus $from, string $refusal, ?Closure $changes = null): Restoration
+    {
+        $restoration = $this->findFor($customer, $id);
+        if ($restoration->status !== $from) {
+            throw new RestorationRefused($refusal, 409);
+        }
+        $changes = $changes === null ? [] : $changes($restoration);
+        $this->refuseASecond($customer);
+        $restoration->update([
+            ...$changes,
+            'status' => RestorationStatus::Queued,
+            'reason' => null,
+            'damage_share' => null,
+            'resumes' => 0,
+            'queued_at' => now(),
+            'started_at' => null,
+            'finished_at' => null,
+        ]);
+        $this->line->start();
+
+        return $restoration;
+    }
+
     /** After the page's own transaction, which only reads: SQLite refuses a write after a read at once. */
     private function keepLineMoving(): void
     {

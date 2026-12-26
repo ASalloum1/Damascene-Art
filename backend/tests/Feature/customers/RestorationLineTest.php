@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
-use Tests\Concerns\ReadsSentEmails;
 use Tests\Concerns\SendsRestorations;
 use Tests\Fakes\FakeMosaicEngine;
 use Tests\TestCase;
@@ -25,7 +24,6 @@ use Tests\TestCase;
  */
 class RestorationLineTest extends TestCase
 {
-    use ReadsSentEmails;
     use RefreshDatabase;
     use SendsRestorations;
 
@@ -83,7 +81,7 @@ class RestorationLineTest extends TestCase
     #[TestWith(['a_code_of_tomorrow', [], 'failed', null, null])]
     public function test_every_end_of_the_engines_work_reaches_the_customer(string $code, array $more, string $status, ?string $reason, ?float $share): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         $this->engine->finish($code, $more);
 
         $this->step();
@@ -157,7 +155,7 @@ class RestorationLineTest extends TestCase
 
     public function test_an_engine_that_comes_back_within_a_minute_goes_on_with_the_picture(): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         foreach (range(1, 2) as $outage) {
             $this->engine->down = true;
             foreach (range(1, 5) as $step) {
@@ -177,7 +175,7 @@ class RestorationLineTest extends TestCase
 
     public function test_an_engine_that_stays_away_fails_the_picture_after_a_minute(): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         $this->engine->down = true;
         foreach (range(1, 6) as $step) {
             $this->step();
@@ -193,7 +191,7 @@ class RestorationLineTest extends TestCase
     /** It is asked for the picture and is gone: the result is not lost. */
     public function test_a_result_that_could_not_be_fetched_is_fetched_by_the_next_step(): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         $this->engine->finish('ready', picture: $this->restored());
         $this->engine->meanwhile = fn () => $this->engine->down = true;
         $this->step();
@@ -207,7 +205,7 @@ class RestorationLineTest extends TestCase
 
     public function test_a_result_that_is_no_picture_fails(): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         $this->engine->finish('ready', picture: 'not a picture');
 
         $this->step();
@@ -218,7 +216,7 @@ class RestorationLineTest extends TestCase
     /** Its jobs live in memory, so after a restart it does not know the picture. */
     public function test_a_restarted_engine_gets_the_picture_once_more_and_then_it_fails(): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         $this->signedInCustomer('second@example.com');
         $this->send()->assertStatus(202);
         $this->signInAgain();
@@ -236,7 +234,7 @@ class RestorationLineTest extends TestCase
 
     public function test_a_picture_that_never_ends_is_given_up_and_the_engine_is_freed(): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         $this->step(660);
         $this->assertSame('processing', $this->restoration($id)['status']);
 
@@ -249,7 +247,7 @@ class RestorationLineTest extends TestCase
     /** The worker was off for an hour: an answer that is there counts more than the time that passed. */
     public function test_a_result_that_waited_long_is_still_taken(): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         $this->engine->finish('ready', picture: $this->restored());
 
         $this->step(3600);
@@ -259,7 +257,7 @@ class RestorationLineTest extends TestCase
 
     public function test_the_queue_takes_an_email_between_two_steps(): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         $this->travel(1)->seconds();
         Mail::to('reader@example.com')->send(new AccountExistsMail(null));
 
@@ -278,7 +276,7 @@ class RestorationLineTest extends TestCase
     /** Each step costs the store two writes, so a slow picture is asked about less often. */
     public function test_a_slow_picture_is_asked_about_less_often(): void
     {
-        $this->sendAndStart();
+        $this->signInAndStart();
         $wait = fn (): int => DB::table('jobs')->value('available_at') - now()->timestamp;
 
         $this->assertSame(3, $wait());
@@ -315,7 +313,7 @@ class RestorationLineTest extends TestCase
     /** The queue gives the job to the next worker after `retry_after`. */
     public function test_a_killed_worker_does_not_end_the_line(): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         $this->travel(3)->seconds();
         $this->assertNotNull(Queue::pop(), 'The worker has the step when it is killed.');
         $this->engine->finish('ready', picture: $this->restored());
@@ -333,7 +331,7 @@ class RestorationLineTest extends TestCase
 
     public function test_however_often_the_line_is_started_one_job_moves_it(): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         foreach (range(1, 4) as $start) {
             $this->app->make(RestorationLine::class)->start();
         }
@@ -358,7 +356,7 @@ class RestorationLineTest extends TestCase
     /** SQLite refuses a write while another writer keeps it waiting too long. */
     public function test_a_step_that_fails_is_tried_again(): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         $this->engine->finish('ready', picture: $this->restored());
         $refused = 0;
         DB::beforeExecuting(function (string $query) use (&$refused): void {
@@ -383,7 +381,7 @@ class RestorationLineTest extends TestCase
     #[TestWith(['/{id}'])]
     public function test_looking_at_a_waiting_picture_starts_a_line_that_stopped(string $page): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         DB::table('jobs')->delete();
         $page = '/api/customers/restorations'.str_replace('{id}', (string) $id, $page);
 
@@ -406,7 +404,7 @@ class RestorationLineTest extends TestCase
     /** The queue gives up a job that it could not even take, when SQLite was too busy. */
     public function test_a_line_whose_job_the_queue_gave_up_goes_on(): void
     {
-        $id = $this->sendAndStart();
+        $id = $this->signInAndStart();
         $this->travel(3)->seconds();
         Queue::pop()->fail(new RuntimeException('database is locked'));
         $this->engine->finish('ready', picture: $this->restored());
@@ -416,36 +414,15 @@ class RestorationLineTest extends TestCase
         $this->assertSame('ready', $this->restoration($id)['status']);
     }
 
-    private function sendAndStart(): int
+    private function signInAndStart(): int
     {
         $this->signedInCustomer();
-        $id = $this->send()->assertStatus(202)->json('data.restoration.id');
-        $this->step(0);
-        $this->assertSame('processing', $this->restoration($id)['status']);
 
-        return $id;
+        return $this->sendAndStart();
     }
 
     private function signInAgain(string $email = 'customer@example.com'): void
     {
         $this->signInPortal(User::query()->where('email', $email)->sole());
-    }
-
-    /** Every job of the queue that is due some seconds later. */
-    private function step(int $seconds = 10): void
-    {
-        $this->travel($seconds)->seconds();
-        while (DB::table('jobs')->where('available_at', '<=', now()->timestamp)->whereNull('reserved_at')->exists()) {
-            $this->runWorker();
-        }
-    }
-
-    /** The engine's picture: easy to tell from the photo. */
-    private function restored(int $width = 400, int $height = 300): string
-    {
-        $image = imagecreatetruecolor($width, $height);
-        imagefill($image, 0, 0, 0xE0E000);
-
-        return $this->encoded($image, 'png');
     }
 }
