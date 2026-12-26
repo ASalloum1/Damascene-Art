@@ -1,5 +1,11 @@
 import { searchText } from '../../../shared/searchText.mjs';
 
+/** What was typed, without the spaces around it. A whole product code at its end is meant alone: a slow scanner types behind what is there. */
+export function typedWords(text) {
+  const words = text.trim();
+  return /QR-DA-\d{3,}$/i.exec(words)?.[0] ?? words;
+}
+
 /**
  * The products to show for a typed text. The ones already here answer at once, and also without vowel marks or by
  * code; the server, which compares names letter by letter, adds what is out of stock and knows today's quantities.

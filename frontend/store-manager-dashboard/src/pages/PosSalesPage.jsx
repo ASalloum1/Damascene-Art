@@ -12,7 +12,7 @@ import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { formatCurrency } from '../utils/formatters.js';
-import { matchingProducts, meantProduct } from '../utils/posSearch.mjs';
+import { matchingProducts, meantProduct, typedWords } from '../utils/posSearch.mjs';
 import { typedAmount, lineSubtotal, saleTotals } from '../utils/posTotals.mjs';
 import { createScannerKeys } from '../utils/scannerKeys.mjs';
 import EnterKey from './pos/EnterKey.jsx';
@@ -79,6 +79,7 @@ export default function PosSalesPage({ onNavigate }) {
   const productList = useRef(null);
   const invoiceBox = useRef(null);
   const payButton = useRef(null);
+  const wordsDone = useRef(false); // the typed words have done their work: a product of theirs was added
   const lastEnter = useRef(-Infinity);
   const scansUnderWay = useRef(Promise.resolve());
   const scannerActionRef = useRef(null);
@@ -275,7 +276,7 @@ export default function PosSalesPage({ onNavigate }) {
   useEffect(() => {
     if (sale) return;
 
-    const term = search.trim();
+    const term = typedWords(search);
     const controller = new AbortController();
     setIsSearching(true);
     request('posProducts', term, controller.signal)
@@ -298,7 +299,7 @@ export default function PosSalesPage({ onNavigate }) {
     return () => controller.abort();
   }, [request, search, sale, catalogAttempt]);
 
-  const typedTerm = search.trim();
+  const typedTerm = typedWords(search);
   const products = useMemo(
     () => matchingProducts(catalog, found.term === typedTerm ? found.products : [], typedTerm),
     [catalog, found, typedTerm],
@@ -369,8 +370,9 @@ export default function PosSalesPage({ onNavigate }) {
 
   function pressProduct(product, event) {
     addOrSay(product, { typed: event.detail === 0 });
-    // Pressed with the keyboard, or with the mouse from anywhere else: the next name is typed in the search.
-    if (event.detail === 0 || document.activeElement !== searchField.current) focusSearch();
+    // The next name is typed over this one. On a touch screen the words are taken at the next press on the field.
+    wordsDone.current = true;
+    focusSearch();
   }
 
   function leaveSearch() {
@@ -604,7 +606,9 @@ export default function PosSalesPage({ onNavigate }) {
     <label className={styles.search}>
       <Search size={18} strokeWidth={1.75} aria-hidden="true" />
       <span className="visually-hidden">{searchName}</span>
-      <input ref={searchField} dir="auto" aria-label={searchName} type="search" value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={searchKeys}
+      <input ref={searchField} dir="auto" aria-label={searchName} type="search" value={search} onKeyDown={searchKeys}
+        onChange={(event) => { wordsDone.current = false; setSearch(event.target.value); }}
+        onClick={(event) => { if (wordsDone.current) event.target.select(); wordsDone.current = false; }}
         placeholder={phone ? (english ? 'Product name or code' : 'اسم المنتج أو رمزه') : (english ? 'Product name or code, or scan it' : 'اسم المنتج أو رمزه، أو امسح الرمز بالقارئ')} autoComplete="off" />
       {search ? <button type="button" className={styles.clear} aria-label={english ? 'Clear search' : 'مسح البحث'} onClick={() => { setSearch(''); searchField.current?.focus(); }}><X size={16} strokeWidth={1.75} aria-hidden="true" /></button> : null}
     </label>
@@ -678,7 +682,7 @@ export default function PosSalesPage({ onNavigate }) {
                 <section className={styles.quick} aria-label={english ? 'Quick add from catalog' : 'إضافة سريعة من الكتالوج'}>
                   {searchBox}
                   {products.slice(0, 2).map((product) => (
-                    <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inInvoice.get(product.id) >= product.available_quantity} onClick={() => addOrSay(product)}>
+                    <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inInvoice.get(product.id) >= product.available_quantity} onClick={(event) => pressProduct(product, event)}>
                       <span><bdi>{product.name}</bdi></span><strong><bdi dir="ltr">{formatCurrency(product.price)}</bdi></strong><Plus size={17} strokeWidth={1.75} aria-hidden="true" />
                     </button>
                   ))}

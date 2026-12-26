@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matchingProducts, meantProduct } from '../src/utils/posSearch.mjs';
+import { matchingProducts, meantProduct, typedWords } from '../src/utils/posSearch.mjs';
 
 const box = { id: 1, name: 'صندوق موزاييك مثمّن', qr_code: 'QR-DA-034', available_quantity: 2 };
 const plain = { id: 2, name: 'صندوق', qr_code: 'QR-DA-035', available_quantity: 1 };
@@ -20,4 +20,11 @@ test('Enter means the only match or the name typed in full, and nothing when sev
   assert.equal(meantProduct([box, plain, gone], 'QR-DA-034'), box);
   assert.equal(meantProduct([box, plain, gone], 'صن'), null);
   assert.equal(meantProduct([], 'صن'), null);
+});
+
+test('a whole product code at the end is meant alone, and other words stay as they are', () => {
+  assert.equal(typedWords(' مرآةQR-DA-020QR-DA-034 '), 'QR-DA-034');
+  assert.equal(typedWords('qr-da-034'), 'qr-da-034');
+  assert.equal(typedWords(' صندوق موز '), 'صندوق موز');
+  assert.equal(typedWords('QR-DA-034 صندوق'), 'QR-DA-034 صندوق');
 });
