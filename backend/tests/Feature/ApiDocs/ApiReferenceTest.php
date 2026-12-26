@@ -3,9 +3,13 @@
 namespace Tests\Feature\ApiDocs;
 
 use App\ApiDocs\ApiReference;
+use App\ApiDocs\FieldRules;
 use Illuminate\Routing\Route;
+use Illuminate\Validation\Rule;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 
 /**
  * The API reference (#419) says what the server really does.
@@ -123,6 +127,46 @@ class ApiReferenceTest extends ApiReferenceTestCase
         $this->assertSame(['addition', 'modification', 'restock'], $request['properties']['type']['enum']);
         $this->assertArrayNotHasKey('image', $request['properties']);
         $this->assertSame('array', $this->bodyFields('POST /api/admin/stores')['visit']['properties']['off']['type']);
+    }
+
+    public function test_no_rule_of_a_field_is_left_out(): void
+    {
+        $says = fn (string $route, string $field): string => $this->bodyFields($route)[$field]['description'] ?? '';
+
+        // A limit of one kind of coupon is not the limit of all.
+        $this->assertArrayNotHasKey('maximum', $this->bodyFields('POST /api/admin/coupons')['value']);
+        $this->assertSame('At most 100 for a percentage. More than 0.', $says('POST /api/admin/coupons', 'value'));
+        $this->assertStringContainsString('Small and capital letters are the same here.', $says('POST /api/admin/coupons', 'code'));
+        $this->assertStringNotContainsString('Small and capital', $says('PATCH /api/admin/refused-parcels/{refusal}/courier-payment', 'courier_paid'));
+        $this->assertSame('At most 2 decimal places. More than 0.', $says('POST /api/online-manager/orders/{order}/ship', 'agreed_shipping_price'));
+        $this->assertStringContainsString('A file of the type `jpg`, `jpeg`, `png` or `webp`.', $says('POST /api/customers/profile/photo', 'photo'));
+        $this->assertSame('The `id` of one of the `stores` whose `kind` is `physical`.', $says('POST /api/admin/users', 'store_id'));
+        // A check that is a function says it in its comment.
+        $this->assertSame('`published`, `pending` or `rejected`.', $says('POST /api/admin/reviews/{source}/{review}/status', 'status'));
+        // The words an address takes: from the route itself, and from the code behind it.
+        $words = fn (string $route): array => array_column(array_column($this->operation($route)['parameters'], 'schema', 'name'), 'enum');
+        $this->assertSame([['awaiting-purchase', 'reopen', 'complete', 'close']], $words('POST /api/admin/product-requests/restock/{productRequest}/{action}'));
+        $this->assertSame([['public', 'vip']], $words('DELETE /api/admin/coupons/{audience}/{coupon}'));
+    }
+
+    /** @param  list<mixed>  $rules */
+    #[DataProvider('rulesWithoutWords')]
+    public function test_a_rule_the_page_has_no_words_for_stops_it(array $rules): void
+    {
+        $this->expectException(RuntimeException::class);
+
+        FieldRules::told($rules, hasCases: false);
+    }
+
+    /** @return array<string, array{list<mixed>}> */
+    public static function rulesWithoutWords(): array
+    {
+        return [
+            'a name nobody taught it' => [['required', 'starts_with:A']],
+            'a function without a comment' => [[fn () => null]],
+            'a condition without a comment' => [[Rule::when(true, ['max:100'])]],
+            'an object nobody taught it' => [[Rule::dimensions()]],
+        ];
     }
 
     public function test_known_refusals_come_from_the_code(): void

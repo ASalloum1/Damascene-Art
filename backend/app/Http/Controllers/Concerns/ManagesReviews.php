@@ -36,7 +36,7 @@ trait ManagesReviews
         return $this->respond(function () use ($request, $source, $review): array {
             $data = $this->validateApiRequest($request, [
                 // Any stored spelling of the three statuses; anything else would skip the reason below.
-                'status' => ['required', 'string', 'max:255', function (string $attribute, mixed $value, Closure $fail): void {
+                'status' => ['required', 'string', 'max:255', /** `published`, `pending` or `rejected`. */ function (string $attribute, mixed $value, Closure $fail): void {
                     if (! in_array(ApiPresenter::normalizeReviewStatus((string) $value), ['published', 'pending', 'rejected'], true)) {
                         $fail('The status must be published, pending or rejected.');
                     }

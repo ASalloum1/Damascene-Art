@@ -64,7 +64,7 @@ class StoreCustomerSceneEditRequest extends FormRequest
     /** Only a product the catalog picker can show: the same rule as every customer surface. */
     private function visibleProduct(): Closure
     {
-        return function (string $attribute, mixed $value, Closure $fail): void {
+        return /** A product that customers can see. */ function (string $attribute, mixed $value, Closure $fail): void {
             if (! Product::query()->customerVisible()->whereKey($value)->exists()) {
                 $fail('المنتج المختار غير موجود.');
             }

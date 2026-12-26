@@ -221,5 +221,6 @@ npx --yes @redocly/cli@2.99.0 lint storage/app/openapi.json
 
 - **A new route** needs one line in `app/ApiDocs/contents.php`, under the role that calls it; `ApiReferenceTest` fails without it.
 - **A field that is needed only in some cases** says so itself when the rule names the case (`required_if:type,custom`). When the case is written in PHP, a PHPDoc comment above the rule says it.
+- **A check written as a function** needs a PHPDoc comment on the function that says what it wants. A rule that `app/ApiDocs/FieldRules.php` has no words for stops the page.
 - **An answer that Scramble cannot read** is listed on the page as "Not described yet". Describe it with `@scramble-return` on the method that builds it.
 - **The main routes** (`app/ApiDocs/main-routes.php`) also have a sentence and an example. `MainRoutesTest` calls them and fails when an answer changes; write the examples again with `WRITE_API_EXAMPLES=1 php artisan test tests/Feature/ApiDocs/MainRoutesTest.php`.

@@ -36,7 +36,7 @@ class ProductNameTranslator
      */
     public static function englishNameRules(): array
     {
-        return ['nullable', 'string', 'max:'.self::MAX_LENGTH, function (string $attribute, mixed $value, \Closure $fail): void {
+        return ['nullable', 'string', 'max:'.self::MAX_LENGTH, /** Latin letters, digits 0-9 and simple punctuation only. */ function (string $attribute, mixed $value, \Closure $fail): void {
             if (is_string($value) && trim($value) !== '' && ! ArabicNameTranslator::latinName($value)) {
                 $fail('The English name takes Latin letters, digits 0-9 and simple punctuation only.');
             }

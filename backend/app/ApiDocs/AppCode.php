@@ -4,6 +4,7 @@ namespace App\ApiDocs;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\FunctionLike;
@@ -49,6 +50,12 @@ final class AppCode
         $calls = $node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall || $node instanceof Expr\StaticCall;
 
         return $calls && $node->name instanceof Node\Identifier ? $node->name->name : null;
+    }
+
+    /** The words of a PHPDoc comment on one line. */
+    public static function comment(string $phpDoc): string
+    {
+        return Str::squish((string) preg_replace('/^\s*\/?\*+\/?|\*\/\s*$/m', '', $phpDoc));
     }
 
     /**

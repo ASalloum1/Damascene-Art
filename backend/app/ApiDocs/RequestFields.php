@@ -5,7 +5,6 @@ namespace App\ApiDocs;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\NodeFinder;
@@ -201,15 +200,13 @@ final class RequestFields
         if ($rules instanceof Expr\Ternary && $rules->if && $value === ['exclude']) {
             $value = $this->value($rules->if, $method);
         }
-        $comment = preg_replace('/^\s*\/?\*+\/?|\*\/\s*$/m', '', $field->getDocComment()?->getText() ?? '');
-
         if ($hasChoice) {
             $value = [...(array) $value, 'required']; // whichever case the line above gave
         }
         // Where the whole check belongs to some cases, a part of a sent field is still required.
         $isPartOfAnother = str_contains((string) $this->value($field->key, $method), '.');
 
-        return FieldRules::told($value, $hasCases && ! $isPartOfAnother || $hasChoice, Str::squish((string) $comment));
+        return FieldRules::told($value, $hasCases && ! $isPartOfAnother || $hasChoice, AppCode::comment($field->getDocComment()?->getText() ?? ''));
     }
 
     private function isRequired(Expr $rules, AppMethod $method): bool

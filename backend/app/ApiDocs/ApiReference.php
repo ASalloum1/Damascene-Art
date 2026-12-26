@@ -24,6 +24,13 @@ use Illuminate\Support\Str;
  */
 final class ApiReference
 {
+    /** The words that the code behind a part of the address knows. It answers 404 to any other. */
+    private const ADDRESS_WORDS = [
+        'audience' => ['public', 'vip'], // BackofficeService::findCoupon()
+        'kind' => ['contact'], // BackofficeService::resolveMessageModel()
+        'source' => ['customer', 'product'], // BackofficeService::findReview(): a rating of the store or a review of a product
+    ];
+
     /** @var array<string, array<string, mixed>>|null */
     private ?array $examples = null;
 
@@ -165,12 +172,29 @@ final class ApiReference
             'summary' => $title,
             'description' => implode("\n\n", array_filter([self::mainRoutes()[$name] ?? null, '**Who may call it:** '.$access->who, $access->limit, ...$this->notesOnTheAddress($route, $made), Schemas::openPartsOf($answers)])),
             'operationId' => Str::camel(Str::slug(strtr($name, ['/' => ' ', '{' => ' ', '}' => ' ', '_' => ' ']))),
-            'parameters' => [...($made['parameters'] ?? []), ...$access->parameters],
+            'parameters' => [...array_map(fn (array $parameter): array => $this->withItsWords($parameter, $route), $made['parameters'] ?? []), ...$access->parameters],
             'requestBody' => $body,
         ]) + [
             'responses' => Schemas::withValuesAsExamples($answers) + $refusals,
             'security' => $access->security,
         ];
+    }
+
+    /**
+     * A part of the address that takes only some words, with these words.
+     *
+     * @param  array<string, mixed>  $parameter
+     * @return array<string, mixed>
+     */
+    private function withItsWords(array $parameter, Route $route): array
+    {
+        $pattern = $route->wheres[$parameter['name']] ?? '';
+        $words = preg_match('/^[\w-]+(\|[\w-]+)+$/', $pattern) ? explode('|', $pattern) : self::ADDRESS_WORDS[$parameter['name']] ?? [];
+        if ($parameter['in'] === 'path' && $words) {
+            $parameter['schema']['enum'] = $words;
+        }
+
+        return $parameter;
     }
 
     /** @return array<string, array{fields?: array<string, mixed>, status: int, answer: mixed}> of the main routes, written by MainRoutesTest */
