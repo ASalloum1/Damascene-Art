@@ -74,6 +74,7 @@
 .footerNote { margin: 0; color: var(--wb-ink-muted); }
 .footerLink { color: var(--wb-ink); font-weight: var(--font-weight-medium); text-decoration: underline; text-underline-offset: 4px; }
 
+@media (max-width: 1000px) { .panel { padding-inline-end: 40px; } }
 @media (max-width: 860px) {
   .surface { align-items: start; padding: 16px; }
   .frame { grid-template-columns: minmax(0, 1fr); min-block-size: 0; }

@@ -559,8 +559,8 @@
 }
 
 .field label {
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--wb-ink);
 }
 
@@ -582,7 +582,7 @@
 
 .priceError {
   color: var(--wb-danger, var(--danger));
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
 
 .selectWrap {

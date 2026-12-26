@@ -550,15 +550,14 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
   ];
 
   const bulkActions = selectedIds.length > 0 ? (
-    <div data-bulk className={`${styles.bulkActions} slideInDown`}>
+    <div data-bulk className={styles.bulkActions}>
       <div className={styles.bulkInfo}>
         <span className={styles.bulkCount}>{toLatinNum(selectedIds.length)}</span>
         <span>{en ? 'selected' : 'مستخدمين مختارين'}</span>
       </div>
       <div className={styles.bulkButtons}>
-        <Button variant="ghost" size="sm" icon={CheckCircle} loading={statusBusy === 'active'} disabled={statusBusy !== null} onClick={() => handleBulkStatus('active')}>{en ? 'Enable' : 'تفعيل'}</Button>
-        <Button variant="ghost" size="sm" icon={XCircle} loading={statusBusy === 'disabled'} disabled={statusBusy !== null} onClick={() => handleBulkStatus('disabled')}>{en ? 'Disable' : 'تعطيل'}</Button>
-        <div className={styles.bulkDivider} />
+        <Button variant="outline" size="sm" icon={CheckCircle} loading={statusBusy === 'active'} disabled={statusBusy !== null} onClick={() => handleBulkStatus('active')}>{en ? 'Enable' : 'تفعيل'}</Button>
+        <Button variant="outline" size="sm" icon={XCircle} loading={statusBusy === 'disabled'} disabled={statusBusy !== null} onClick={() => handleBulkStatus('disabled')}>{en ? 'Disable' : 'تعطيل'}</Button>
         <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>{en ? 'Clear selection' : 'إلغاء التحديد'}</Button>
       </div>
     </div>

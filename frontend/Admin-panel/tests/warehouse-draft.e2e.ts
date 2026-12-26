@@ -77,7 +77,9 @@ test('an admin can keep a warehouse message when leaving, or discard it and go b
   await expectWarning();
   await discard.tap();
   await expect(popup).toHaveCount(0);
-  await expect(screen.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
+  // An opened order is a step of its own: Back closes it and stays on the orders.
+  await expect(browser).toHaveURL(/\/orders$/);
+  await expect(screen.getByRole('heading', 'طلبات العملاء', { level: 1 })).toBeVisible();
   await browser.evaluate(() => window.history.forward());
   await expect(browser).toHaveURL(taskUrl);
   await task.getByRole('button', /^رسائل التجهيز/).tap();

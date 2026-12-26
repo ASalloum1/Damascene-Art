@@ -188,15 +188,14 @@ test('two managers exchange text and image in real time via Reverb, persist afte
 
   const uiChecks = await browser.evaluate(() => {
     const shell = document.querySelector<HTMLElement>('.im-shell');
-    const subtabs = document.querySelector<HTMLElement>('.im-subtabs');
-    const subtabsBg = subtabs ? getComputedStyle(subtabs).backgroundColor : '';
+    const subtabGrounds = Array.from(document.querySelectorAll('.im-subtabs button')).map((tab) => getComputedStyle(tab).backgroundColor);
     const metaTexts = Array.from(document.querySelectorAll('.im-msg-meta, .im-conv-time')).map((el) => el.textContent || '');
     const hasArabicIndicDigits = metaTexts.some((t) => /[\u0660-\u0669]/.test(t));
     return {
       dir: shell?.getAttribute('dir'),
       theme: shell?.getAttribute('data-im-theme'),
       hasArabicIndicDigits,
-      subtabsOpaque: subtabsBg !== '' && subtabsBg !== 'rgba(0, 0, 0, 0)' && subtabsBg !== 'transparent',
+      subtabsOpaque: subtabGrounds.length > 0 && !subtabGrounds.includes('rgba(0, 0, 0, 0)'),
     };
   });
   expect(uiChecks).toEqual({ dir: 'ltr', theme: 'dark', hasArabicIndicDigits: false, subtabsOpaque: true });

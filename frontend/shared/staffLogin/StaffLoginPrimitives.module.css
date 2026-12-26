@@ -46,6 +46,8 @@
   font-size: var(--font-size-sm);
   cursor: pointer;
 }
+/* Beside the link to the store on a narrow walnut side, in English too. */
+@media (max-width: 1000px) { .selectField select { padding-inline: 28px 8px; } }
 .selectField select:hover { background-color: color-mix(in srgb, currentColor 10%, transparent); }
 .selectLeadingIcon { position: absolute; inset-inline-start: 12px; pointer-events: none; }
 
