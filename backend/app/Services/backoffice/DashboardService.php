@@ -387,8 +387,10 @@ class DashboardService
             'options' => ['orderId' => $cart->id],
         ]);
 
+        // The review list of the online manager leaves restocks out: the admin answers them.
         $pendingRequests = ProductRequest::query()
             ->where('status', 'pending')
+            ->whereNull('restock_request_id')
             ->with('store:id,name,kind')
             ->latest('id')
             ->limit(5)

@@ -9,12 +9,14 @@ use App\Models\CustomerReturnVisit;
 use App\Models\InStoreSale;
 use App\Models\OrderItemAllocation;
 use App\Models\ProductCart;
+use App\Models\ProductRequest;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\TreasuryCashCount;
 use App\Models\TreasuryMovement;
 use App\Models\User;
+use App\Services\backoffice\ProductRequestService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -320,6 +322,25 @@ class RoleDashboardSystemTest extends TestCase
             ->assertJsonPath('data.metrics.3.amount', 150)
             ->assertJsonMissing(['reference' => 'ORD-OTHER-BRANCH'])
             ->assertJsonMissing(['amount' => 900]);
+    }
+
+    public function test_the_online_home_asks_only_for_requests_that_its_review_list_holds(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore('requests-home@example.com', 'Requests Branch');
+        $product = $this->createProduct($branch, 'Mosaic Tray');
+        $request = fn (string $type): int => ProductRequest::query()->create([
+            'requester_id' => $manager->id, 'requester_name' => 'Requests Manager', 'store_id' => $branch->id,
+            'product_id' => $product->id, 'type' => $type, 'status' => 'pending', 'quantity' => 2,
+        ])->id;
+        $review = [$request('addition'), $request('modification')];
+        app(ProductRequestService::class)->submitRestock($manager, $branch, [['product_id' => $product->id, 'quantity' => 2]]);
+        $this->signInPortal($this->createOnlineManager());
+
+        $home = collect($this->getJson('/api/online-manager/dashboard')->assertOk()->json('data.workbench.tasks'))
+            ->where('key', 'product_requests_awaiting_review')->pluck('item_id');
+
+        $this->assertEqualsCanonicalizing($review, $home->all());
+        $this->assertEqualsCanonicalizing($review, array_column($this->getJson('/api/online-manager/product-requests')->assertOk()->json('data.requests'), 'id'));
     }
 
     public function test_admin_dashboard_prioritizes_global_differences_and_reports_site_metrics(): void
