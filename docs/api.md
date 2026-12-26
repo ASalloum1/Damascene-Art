@@ -212,6 +212,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/special-requests` | The board of custom orders and wholesale requests (spec #245). |
 | `GET` | `/admin/special-requests/{specialOrder}` | One request, as a notification opens it. |
 | `PATCH` | `/admin/special-requests/{specialOrder}/read` | Mark a request read or unread. |
+| `GET` | `/admin/special-requests/{specialOrder}/pictures/{kind}` | A picture of a restoration request, for an `<img>` on the same origin. |
 | `GET` | `/admin/reviews` | Admin review moderation page, with the status customers see, the 72-hour deadline and each review's emotion analysis. |
 | `POST` | `/admin/reviews/{source}/{review}/status` | Publish, or hide for a listed reason, a product review or store rating. |
 | `POST` | `/admin/reviews/{source}/{review}/reply` | Queue a private email reply to the customer who wrote the review. |
@@ -288,6 +289,8 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/customers/special-orders` | «طلباتي»: the block of custom orders and wholesale requests. |
 | `GET` | `/customers/special-orders/{specialOrder}` | One of the customer's own requests. «طلباتي» shows each request as a row from the list and has no details page (owner, 13 Dec 2026). |
 | `POST` | `/customers/special-orders` | The stepped form: a custom order («طلب مخصص») or a wholesale request («طلب جملة»). |
+| `GET` | `/customers/special-orders/{specialOrder}/pictures/{kind}` | A picture of the customer's own restoration request («طلب ترميم»). |
+| `POST` | `/customers/restoration-requests` | Ask the store to restore the box: from a restoration, or with a photo and the damage in words ([Asking the store](#post-customersrestoration-requests)). |
 | `GET` | `/customers/restorations` | The restoration page: the customer's earlier pictures and today's limits ([Restorations](#restorations)). |
 | `POST` | `/customers/restorations` | Send the photo of a box with the painted damage. |
 | `GET` | `/customers/restorations/{id}` | The state of one picture, also when `restoration.updated` arrives. |
@@ -979,7 +982,7 @@ The scene is appended to the end of the product gallery (a retried direct-add sc
 
 ## Restorations
 
-A signed-in customer photographs a mosaic box, paints the place of the break, and gets a picture of how the box could look restored (#414). Laravel keeps the pictures and moves them through the restoration service (`ai-services/mosaic-restore`, [ADR 0059](../decisions/0059-mosaic-restoration-as-its-own-service.md)) one after another in the background ([ADR 0060](../decisions/0060-restorations-one-line-in-the-queue.md)). The service, its address and its key never reach the browser. Only the owner can see a restoration: another customer gets `404`, and a guest or staff get `401`.
+A signed-in customer photographs a mosaic box, paints the place of the break, and gets a picture of how the box could look restored (#414). Laravel keeps the pictures and moves them through the restoration service (`ai-services/mosaic-restore`, [ADR 0059](../decisions/0059-mosaic-restoration-as-its-own-service.md)) one after another in the background ([ADR 0060](../decisions/0060-restorations-one-line-in-the-queue.md)). The service, its address and its key never reach the browser. Only the owner can see a restoration: another customer gets `404`, and a guest or staff get `401`. The store sees pictures only when the customer sends them ([`POST /customers/restoration-requests`](#post-customersrestoration-requests), #415).
 
 Settings are `services.mosaic` in [`backend/config/services.php`](../backend/config/services.php). `MOSAIC_SERVICE_URL` and `MOSAIC_SERVICE_API_KEY` are in `backend/.env`. Without the key a picture is saved, sent nowhere and ends as `failed`.
 
@@ -992,6 +995,7 @@ Settings are `services.mosaic` in [`backend/config/services.php`](../backend/con
 | `POST` | `/customers/restorations/{id}/retry` | `202` | `409`, `429`, `503` |
 | `DELETE` | `/customers/restorations/{id}` | `200` | `503` |
 | `GET` | `/customers/restorations/{id}/pictures/{photo\|mask\|result}` | `200`, the picture | |
+| `POST` | `/customers/restoration-requests` | `201`, or `200` when it was sent before | `409`, `413`, `422`, `429`, `503` |
 
 A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message is for the customer, in the language of `Accept-Language` (Arabic unless English is asked for). Two answers have no code and an English message: `401`, and the `503` with `Retry-After: 1` that every customer change can get while the database is busy (ADR 0054).
 
@@ -999,6 +1003,7 @@ A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message
 | --- | --- | --- |
 | `404` | `not_found` | The restoration or picture does not exist, was deleted, or belongs to another customer |
 | `409` | `restoration_in_progress` | The customer has another picture that is `queued` or `processing` |
+| `409` | `restoration_not_finished` | Sending the store a picture that is `queued` or `processing` |
 | `409` | `corners_not_expected` | Corners for a picture that is not `needs_corners` |
 | `409` | `retry_not_possible` | A repeat of a picture that is not `failed` |
 | `413` | `photo_too_large` | The photo is over 10 MB, or the whole request over PHP's limit |
@@ -1009,8 +1014,10 @@ A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message
 | `422` | `mask_empty` | Nothing is painted |
 | `422` | `mask_covers_too_much` | More than 40% of the picture is painted |
 | `422` | `corners_invalid` | Not 4 or 8 points around a lid |
+| `422` | `note_required`, `note_too_long` | A photo sent to the store without the damage in words, or a note over 2000 characters |
+| `422` | `request_invalid` | A page's mistake in a request to the store: both a restoration and a photo, or no valid `restoration_id` or `request_key` |
 | `429` | `daily_limit_reached` | The day's new pictures are used up. The day is the store's business day |
-| `429` | `rate_limited` | Too many of the three `POST` requests in a minute; see `Retry-After` |
+| `429` | `rate_limited` | Too many of these `POST` requests in a minute, counted together; see `Retry-After` |
 | `503` | `store_busy` | The database was busy at every try. Nothing was saved; see `Retry-After` |
 
 ### The restoration
@@ -1027,6 +1034,7 @@ A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message
   "photo_url": "/api/customers/restorations/12/pictures/photo",
   "mask_url": "/api/customers/restorations/12/pictures/mask",
   "result_url": "/api/customers/restorations/12/pictures/result",
+  "request_id": null,
   "created_at": "2026-12-26T02:15:00.000000Z",
   "finished_at": "2026-12-26T02:16:20.000000Z"
 }
@@ -1045,6 +1053,7 @@ A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message
 - `damage_share` is the share of the **lid** that is damaged, 0 to 1. It comes with every end at which the engine knew the lid, a refusal included, and is `null` otherwise.
 - `width` and `height` are the size of all three pictures: the photo turned upright, at most 1600 px on its longest side.
 - `corners` are the points the customer gave, or `null`.
+- `request_id` is the restoration request the customer sent the store from it (`GET /customers/special-orders/{id}`), or `null`. A restoration is sent once, so the page then shows the request instead of the button.
 
 ### GET `/customers/restorations`
 
@@ -1103,6 +1112,22 @@ At every status, also while the engine works: it is told to stop. The photo, the
 ### GET `/customers/restorations/{id}/pictures/{photo|mask|result}`
 
 The picture itself, through the customer's session. There is no public address, and the answer is `Cache-Control: private, no-store`. The photo and the result are JPEG. The mask is a PNG, white on a transparent ground, so it can be laid over the photo.
+
+### POST `/customers/restoration-requests`
+
+«أرسل للمتجر» (#415, [ADR 0061](../decisions/0061-a-restoration-request-is-a-marked-custom-order.md)): the store gets a restoration request («طلب ترميم») and answers with a price in a conversation, like for a custom order. One of two bodies:
+
+| Body | Field | Rules |
+| --- | --- | --- |
+| From a restoration (JSON or a form) | `restoration_id` | One of the customer's own at `ready`, `needs_corners`, `rejected` or `failed`: with a result or without one, also when the customer does not like the result |
+| | `note` | Optional, at most 2000 characters |
+| Photo and words (`multipart/form-data`), for a customer who cannot paint | `photo` | As in `POST /customers/restorations`. It is not sent to the engine and is none of the day's ten |
+| | `note` | Required: where the box is broken, at most 2000 characters |
+| | `request_key` | Required: a UUID the page makes once per form (`crypto.randomUUID()`) and sends again when the customer presses again or the answer got lost |
+
+No budget and no products. The request gets copies of the photo and of the result, and a picture of the photo with the damage outlined. So deleting the restoration changes nothing in the request.
+
+`201` with `{ "message": …, "data": { "special_order": … } }`, the shape of [`POST /customers/special-orders`](#post-customersspecial-orders) with `restoration` filled in. The same restoration or the same `request_key` a second time answers `200` with the request that exists, also when both arrive at the same moment.
 
 ### Event `restoration.updated`
 
@@ -2356,6 +2381,7 @@ Success `201`:
       "agreed_price": null,
       "rejection_reason": null,
       "photo_url": "/storage/special-orders/1JkQzX8vT2.png",
+      "restoration": null,
       "legacy": null,
       "created_at": "2026-12-11T09:00:00.000000Z",
       "updated_at": "2026-12-11T09:00:00.000000Z"
@@ -2370,6 +2396,21 @@ The shape (`SpecialOrderPresenter`):
 - The customer response includes stage_dates with processing (acceptance), shipped and completed (delivery) timestamps. Unreached or unrecorded dates are null. The first stage uses created_at.
 - `customer_status` is what the customer sees: `pending` for every stage before the decision, else the stage
 - A wholesale request fills `budget_basis` (`total` or `unit`, `null` without a budget), `organization` `{ name, type }`, `contact` `{ name, phone }` (the name is the account's), `delivery` `{ date: "Y-m-d" | null, city }` , `customizations` and `notes` (the note of `other`, else `null`). A custom order has `null` in each, and `[]` in `customizations`
+- `restoration` is `null`, or marks a restoration request («طلب ترميم», #415), which keeps `type` `custom` and is sent with [`POST /customers/restoration-requests`](#post-customersrestoration-requests). It then has `items: []` and `null` in `budget`, `photo_url` and `notes`:
+
+  ```json
+  {
+    "note": "The corner fell off.",
+    "pictures": [
+      { "kind": "original", "url": "/api/customers/special-orders/12/pictures/original" },
+      { "kind": "marked", "url": "/api/customers/special-orders/12/pictures/marked" },
+      { "kind": "proposal", "url": "/api/customers/special-orders/12/pictures/proposal" }
+    ],
+    "has_proposal": true
+  }
+  ```
+
+  `pictures` holds only those that exist, in this order: the photo, the photo with the damage outlined (missing when the customer described it in words), and the proposed restoration (missing when `has_proposal` is `false`). `note` is `null` when the customer wrote none
 - `rejection_reason` (customer shape only): the admin's reason on a `rejected` request, else `null` (owner, 12 Dec 2026). The closing note, the cancellation reason and the reply never reach the customer
 - `product` is `null` for «أخرى», and once the product is deleted; `product_name` keeps the name it had when the order was sent
 - `product.english_name` is the name the English interface shows, else `null` for `product.name` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). `product_name` keeps the Arabic name only
@@ -2388,6 +2429,10 @@ The page shows `customer_status`: `pending` reads «بانتظار المواف�
 ### GET `/customers/special-orders/{specialOrder}`
 
 One of the customer's own requests, in the same shape under `data.special_order`. Another customer's request, or an id that does not exist, gets `404` (`Special order not found for your account.`); a guest gets `401`.
+
+### GET `/customers/special-orders/{specialOrder}/pictures/{original|marked|proposal}`
+
+A JPEG of the customer's own restoration request, through the session: `Cache-Control: no-store, private`, and no public address. `404` for another customer's request, and for a picture the request does not have.
 
 ## Portal APIs
 
@@ -3903,6 +3948,7 @@ Routes (admin only; the online and branch managers get `403`):
 - `GET /admin/special-requests`
 - `GET /admin/special-requests/log?period=` (#263, see below)
 - `GET /admin/special-requests/{specialOrder}`
+- `GET /admin/special-requests/{specialOrder}/pictures/{original|marked|proposal}`: a JPEG of a restoration request (#415), `Cache-Control: no-store, private`; `404` when the request has no such picture
 - `PATCH /admin/special-requests/{specialOrder}/read` with `{ "read": true }` or `{ "read": false }`
 - `POST /admin/special-requests/{specialOrder}/quote` with `{ "price", "message"? }`: «أرسل السعر للعميل» (round 4, see below)
 - `POST /admin/special-requests/{specialOrder}/accept` with `{ "price" }`
@@ -3933,7 +3979,7 @@ Stage moves (#260):
 
 Sending the price (#245, prototype round 4): `POST …/quote` with `{ "price", "message"? }`:
 
-- `price` is required, in USD, above 0, at most two decimals (`422` on `price`). `message` is optional, at most 5000 characters (`422` on `message`); without it the server writes `السعر المقترح لطلبك المخصص #{id}: ${price}. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.` (`لطلب الجملة` for a wholesale request), with digits 0-9
+- `price` is required, in USD, above 0, at most two decimals (`422` on `price`). `message` is optional, at most 5000 characters (`422` on `message`); without it the server writes `السعر المقترح لطلبك المخصص #{id}: ${price}. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.` (`لطلب الجملة` for a wholesale request, `لطلب الترميم` for a restoration request), with digits 0-9
 - In one transaction: the message goes into the request's support conversation as the admin (the one `support_conversation` names; a new one starts when there is none or it is closed), the quote is stored with its time and admin, and the request moves to `awaiting_customer` and is read. A new price on a request already at `awaiting_customer` replaces the quote
 - `409` `request_decided` when the request is past the follow-up stages; nothing is sent. `422` when the request's customer has no account to message
 - The answer is the request, with `support_conversation` and `quote: { "price", "at", "by" }`. `quote` is admin only (the customer reads the price in the conversation) and stays apart from `agreed_price`, which only `accept` sets
@@ -3963,11 +4009,12 @@ Each request is the customer shape of `POST /customers/special-orders` plus `sta
 - `customer.user_id` is the account to message: `customer_user_id` in `POST /staff/support-conversations`
 - `decision` is `null` until the request is accepted, rejected or closed, then `{ "kind": "accepted" | "rejected" | "closed", "at", "price", "reason", "by" }`; `reason` is the rejection reason or the closing note, both optional. A rejected or closed request from before #258 has `at: null`. A cancelled request keeps its `accepted` decision
 - `cancellation` is `null` unless the status is `cancelled`, then `{ "at", "reason", "by" }`
+- `restoration` is the customer shape's, with the admin's own picture addresses (`/api/admin/special-requests/{id}/pictures/…`)
 - `notes` is the customer's note of «أخرى» on a wholesale request, shown under «ملاحظات العميل»; the admin shape has no `rejection_reason` (it is `decision.reason`)
 - `collection` is `null` until delivery, then `{ "amount", "at", "by" }`: the collected amount in USD, recorded at `completed`. The customer's shape never has it
 - `quote` is `null` until the admin sends a price, then `{ "price", "at", "by" }`, the last price sent; the accept dialog starts from it. The customer's shape never has it
 
-To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}` or `طلب جملة #{id}` by the request's type, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom` or `wholesale`). In the customer's `GET /customers/support-conversations/linkables`, each `special_orders` entry carries `order_type` and `customer_status` (as in `GET /customers/special-orders`), never the internal stage.
+To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}`, `طلب جملة #{id}` or `طلب ترميم #{id}` by the kind of request, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom`, `wholesale` or `restoration`). In the customer's `GET /customers/support-conversations/linkables`, each `special_orders` entry carries `order_type` and `customer_status` (as in `GET /customers/special-orders`), never the internal stage.
 
 The list has no type filter: the board filters by `type` in the browser, because its type chips count both types (`frontend/shared/specialRequests/requestsModel.js`, `filterRequests` and `countRequests`).
 
@@ -5060,7 +5107,7 @@ Sales, returns and refused parcels include `image_urls` on each line. Transfers 
 | `pos_return` | Refund movement or unpaid receipt as described below | `amount`, `actor`, `invoice_number`, accepted `lines`. An unverified local invoice gives null and an empty list. |
 | `refused_parcel` | Refusal at receipt, referenced by order number | `actor`, `lines` grouped by item and `condition` (intact, damaged, missing), `courier_paid` (null for a legacy unknown), `courier_paid_max`. No `amount` or contribution to sales or returns. |
 | `expense` | Operating expense at payment | `description`, `category`, current corrected `amount`, `actor`, nullable `order_number` for linked courier payments |
-| `custom`, `wholesale` | Special request at creation | Current `status`, nullable `description`, `lines` |
+| `custom`, `wholesale` | Special request at creation | Current `status`, nullable `description`, `lines`, and `restoration`: `true` on a restoration request, which is a `custom` entry with the customer's note as its `description` and no `lines` |
 
 A `pos_return` entry uses `pos_return:<movement id>` on the payout day. A confirmed receipt with accepted units and no payout movement uses `pos_return_receipt:<return id>` on the confirmation day with amount `"0.00"`. It adds no treasury movement.
 

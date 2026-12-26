@@ -148,6 +148,11 @@ _Avoid_: Special order, طلب خاص
 A signed-in customer's request for quantities of **Products** on behalf of a business or organisation, with its details and delivery information. Individuals ordering for themselves are excluded.
 _Avoid_: Bulk order
 
+**Restoration request** (طلب ترميم)
+
+A signed-in customer's request that the store restore their own broken box. It comes from a **Restoration**, with or without a **Proposed restoration**, or from a photo with the damage described in words. It has no products and no budget. It is handled as a **Custom order** and counted with them, and it keeps its own copies of the pictures.
+_Avoid_: **Restoration** (the customer's own attempt on the page), طلب مخصص for one of these
+
 **Follow-up stage**
 
 Where a **Custom order** or **Wholesale request** stands before the admin decides: جديد، قيد المعالجة، تم الرد (a general answer, such as about sizes)، بانتظار التسعير (the team owes a **Quote**)، بانتظار موافقة العميل (the **Quote** was sent). It moves by itself with what the admin and the customer do, never by hand. The customer sees every follow-up stage as بانتظار الموافقة.
@@ -200,7 +205,7 @@ _Avoid_: Outstanding balance, receivables
 
 **Restoration** (محاولة ترميم)
 
-One attempt to show a customer how their own damaged mosaic box could look when it is restored: their photo, the **Damaged area**, and a **Proposed restoration** if one came out. It belongs to the customer alone, who can delete it; the store never sees it. It is not an order, and nobody has touched the box.
+One attempt to show a customer how their own damaged mosaic box could look when it is restored: their photo, the **Damaged area**, and a **Proposed restoration** if one came out. It belongs to the customer alone, who can delete it; the store sees its pictures only when the customer sends them in a **Restoration request**. It is not an order, and nobody has touched the box.
 _Avoid_: طلب ترميم, Restoration request (that is what a customer sends to the store)
 
 **Damaged area** (مكان الكسر)
