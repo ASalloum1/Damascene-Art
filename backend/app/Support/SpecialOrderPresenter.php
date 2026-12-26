@@ -134,6 +134,8 @@ final class SpecialOrderPresenter
      * «طلب ترميم»: the customer's note and the pictures instead of products (#415); null on any other request.
      *
      * @return array<string, mixed>|null
+     *
+     * @scramble-return array{note: string|null, pictures: list<array{kind: string, url: string}>, has_proposal: bool}|null
      */
     private static function restoration(SpecialOrder $order, string $address): ?array
     {

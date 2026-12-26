@@ -7,7 +7,15 @@ use App\Models\Restoration;
 /** A restoration as its owner's pages get it. */
 class RestorationPresenter
 {
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     *
+     * @scramble-return array{
+     *     id: int, status: string, reason: string|null, damage_share: float|null, width: int, height: int,
+     *     corners: list<list<float>>|null, photo_url: string, mask_url: string, proposal_url: string|null,
+     *     request_id: int|null, created_at: string|null, finished_at: string|null,
+     * }
+     */
     public static function forOwner(Restoration $restoration): array
     {
         $pictures = "/api/customers/restorations/{$restoration->id}/pictures/";

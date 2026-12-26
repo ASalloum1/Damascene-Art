@@ -27,7 +27,7 @@ class RestorationController extends Controller
             return response()->json([
                 'message' => 'Restorations retrieved successfully.',
                 'data' => [
-                    'restorations' => $this->restorations->listFor($customer)->map(RestorationPresenter::forOwner(...))->all(),
+                    'restorations' => $this->restorations->listFor($customer)->map(fn (Restoration $restoration): array => RestorationPresenter::forOwner($restoration))->all(),
                     'limits' => $this->restorations->limits($customer),
                 ],
             ]);
@@ -56,7 +56,7 @@ class RestorationController extends Controller
     public function corners(Request $request, int $restoration): JsonResponse
     {
         return $this->handleRequestFailure(
-            fn (): JsonResponse => $this->answer('Corners accepted.', $this->restorations->giveCorners($request->user()->customer, $restoration, $request->input('corners')), 202),
+            fn (): JsonResponse => $this->answer('Corners accepted.', $this->restorations->giveCorners($request->user()->customer, $restoration, $request->array('corners')), 202),
             'Unable to take these corners right now.', 'RestorationController.corners', context: ['restoration_id' => $restoration],
         );
     }

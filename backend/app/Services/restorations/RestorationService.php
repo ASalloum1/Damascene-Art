@@ -35,6 +35,10 @@ class RestorationService
      * Everything the page has to know before a customer sends a picture, so that it holds no number of its own.
      *
      * @return array<string, mixed>
+     *
+     * @scramble-return array{
+     *     per_day: int, left_today: int, max_bytes: int, types: list<string>, max_painted_share_of_picture: float, large_damage_share: float,
+     * }
      */
     public function limits(Customer $customer): array
     {
@@ -111,14 +115,14 @@ class RestorationService
     /** @param  mixed  $corners  shares 0..1 of the photo */
     public function giveCorners(Customer $customer, int $id, mixed $corners): Restoration
     {
-        return $this->putBackInLine($customer, $id, RestorationStatus::NeedsCorners, 'corners_not_expected',
+        return $this->putBackInLine($customer, $id, RestorationStatus::NeedsCorners, new RestorationRefused('corners_not_expected', 409),
             fn (Restoration $restoration): array => ['corners' => LidCorners::fromRequest($corners, $restoration->width, $restoration->height)]);
     }
 
     /** The same picture again after a fault of ours. */
     public function retry(Customer $customer, int $id): Restoration
     {
-        return $this->putBackInLine($customer, $id, RestorationStatus::Failed, 'retry_not_possible');
+        return $this->putBackInLine($customer, $id, RestorationStatus::Failed, new RestorationRefused('retry_not_possible', 409));
     }
 
     /**
@@ -127,11 +131,11 @@ class RestorationService
      *
      * @param  ?Closure(Restoration): array<string, mixed>  $changes
      */
-    private function putBackInLine(Customer $customer, int $id, RestorationStatus $from, string $refusal, ?Closure $changes = null): Restoration
+    private function putBackInLine(Customer $customer, int $id, RestorationStatus $from, RestorationRefused $refusal, ?Closure $changes = null): Restoration
     {
         $restoration = $this->findFor($customer, $id);
         if ($restoration->status !== $from) {
-            throw new RestorationRefused($refusal, 409);
+            throw $refusal;
         }
         $changes = $changes === null ? [] : $changes($restoration);
         $this->refuseASecond($customer);

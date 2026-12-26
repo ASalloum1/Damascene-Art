@@ -86,7 +86,7 @@ final class RequestFields
      * A single value the code takes straight from the request, such as `$request->integer('page')`, or
      * through a helper that gets the field's name, such as `self::text($request, 'state')`.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<string|FieldRules>>
      */
     private function readWithoutRules(Expr\CallLike $call, AppMethod $method): array
     {
@@ -97,20 +97,21 @@ final class RequestFields
         if (! $call instanceof Expr\MethodCall || ! $this->isRequest($call->var, $method)) {
             return [];
         }
-        $rule = match (AppCode::calledName($call)) {
-            'input', 'query', 'string', 'str', 'filled' => 'string',
-            'integer' => 'integer',
-            'boolean' => 'boolean',
-            'file' => 'file',
+        $rules = match (AppCode::calledName($call)) {
+            'input', 'query', 'string', 'str', 'filled' => ['string'],
+            'integer' => ['integer'],
+            'boolean' => ['boolean'],
+            'array' => ['array', FieldRules::listOfAnything()],
+            'file' => ['file'],
             default => null,
         };
         $field = $call->args[0]->value ?? null;
 
-        return $rule ? array_fill_keys(match (true) {
+        return $rules ? array_fill_keys(match (true) {
             $field instanceof Node\Scalar\String_ => [$field->value],
             $field instanceof Expr\Variable => $this->fieldNames[$method->id()][$field->name] ?? [],
             default => [],
-        }, [$rule]) : [];
+        }, $rules) : [];
     }
 
     /**
