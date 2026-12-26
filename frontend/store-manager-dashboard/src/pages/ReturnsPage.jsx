@@ -509,6 +509,8 @@ function BranchReturns({ catalog }) {
               ...(order.return_request?.status === 'open' ? { return_request_id: order.return_request.id } : {}),
               items,
             });
+      await refreshAfterSave('saveDraft');
+      // The refund window opens when nothing is under way any more, so its first field can take the keyboard.
       setCurrentVisit(result?.visit ?? null);
       setDraftDirty(false);
       setRefundChanges({});
