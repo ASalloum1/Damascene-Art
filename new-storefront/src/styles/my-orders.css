@@ -110,11 +110,12 @@
 .mo-quiet h1 { font-size: min(clamp(3.375rem, 8.6vw, 9.25rem), 17vw); padding-block-end: 0.12em; }
 
 /* Orders that are over run on like a line of writing: the name of a month, then what it brought. */
-.mo-past { --tile: clamp(148px, 14vw, 208px); display: flex; flex-wrap: wrap; align-items: start; gap: clamp(32px, 4vw, 60px) clamp(16px, 2vw, 30px); padding: clamp(48px, 6vw, 96px) var(--gutter) clamp(80px, 10vw, 140px); background-size: 984px 563px; }
-.mo-past > section, .mo-past ul { display: contents; }
-.mo-past h2 { display: grid; align-content: center; block-size: calc(var(--tile) * 1.25); font-size: clamp(3.5rem, 7.4vw, 7.75rem); line-height: 1.2; padding-inline-end: clamp(4px, 1vw, 18px); }
-.mo-past h2 small { font: 600 1.1875rem/1.4 var(--text); letter-spacing: 0; color: var(--soft); }
-.mo-past li { inline-size: var(--tile); }
+/* Every month is a part of its own: a line across the page, its name on one side and its orders on the other. The name stays in sight while its orders pass. */
+.mo-past { padding: clamp(40px, 5vw, 72px) var(--gutter) clamp(80px, 10vw, 140px); background-size: 984px 563px; }
+.mo-past > section { display: grid; grid-template-columns: minmax(0, 23%) minmax(0, 1fr); align-items: start; gap: 24px clamp(20px, 3vw, 48px); padding-block: clamp(24px, 2.6vw, 40px) clamp(48px, 5vw, 76px); border-block-start: 2px solid var(--ink); }
+.mo-past h2 { position: sticky; inset-block-start: 20px; font-size: clamp(1.875rem, 3.7vw, 4.25rem); line-height: 1.25; }
+.mo-past h2 small { display: block; font: 600 1.25rem/1.6 var(--text); letter-spacing: 0; color: var(--soft); }
+.mo-past ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(148px, 13vw, 200px), 1fr)); align-items: start; gap: clamp(28px, 3vw, 44px) clamp(16px, 2vw, 30px); padding-block-start: 8px; }
 .mo-past li a { display: grid; gap: 2px; text-decoration: none; line-height: 1.5; }
 .mo-past li .relief { margin-block-end: 10px; }
 .mo-past li strong { font-weight: 650; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -142,13 +143,12 @@
   .mo-paper { grid-area: auto; margin: -56px var(--gutter) 0; }
   .mo-all-says { grid-area: auto; padding-block-start: 40px; }
   /* What is over is short, a line each: twenty old orders are two screens. */
-  .mo-past { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .mo-past li { inline-size: auto; }
+  .mo-past > section { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-block: 16px 44px; }
+  .mo-past ul { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .mo-past li a { grid-template-columns: 84px minmax(0, 1fr); column-gap: 14px; align-content: center; min-block-size: 105px; }
   .mo-past li .relief { grid-row: 1 / span 4; inline-size: 84px; margin: 0; }
   .mo-past li a > :not(.relief) { grid-column: 2; }
   .mo-past li strong { -webkit-line-clamp: 1; align-self: end; }
-  .mo-past h2 { block-size: auto; font-size: min(2.75rem, 12vw); margin-block-start: 20px; padding-block-end: 0.1em; }
-  .mo-past h2:first-child { margin-block-start: 0; }
+  .mo-past h2 { position: static; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: min(2.5rem, 11vw); }
 }
 
