@@ -179,6 +179,7 @@ export async function createE2EStack({ databaseName }) {
       // A configuration cached on this machine would win over everything here. No file can exist at this path.
       APP_CONFIG_CACHE: '/dev/null/config.php',
       TYPESAFE_API_KEY: '', // Never spend a paid Jev request in an E2E stack.
+      MEILISEARCH_KEY: '', // The database answers a search, as on GitHub, and no test leaves an index in the developer's engine.
       // Never send an email either: each becomes a file that tests read (tests/support/capturedEmails.mjs).
       // Emails alone run inside the request that queued them, after its commit. A worker would
       // write to the same SQLite file and make it refuse requests under way (ADR 0054).
