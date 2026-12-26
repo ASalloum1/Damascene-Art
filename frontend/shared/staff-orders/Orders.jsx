@@ -58,12 +58,14 @@ function RecordButton({ row, select, expanded }) {
   );
 }
 
-// A partial return changes only the accepted units, leaving the delivery status and timestamp intact.
-// Refresh the window's snapshot when the list picks up any of these changes (ADR 0034).
-function AdminDetails({ row, children }) {
-  const { getOrder, t, windowed } = useDesk();
-  const [record, setRecord] = useState(null);
-  const [error, setError] = useState(false);
+/**
+ * The admin's opened order as it is now, with its journey: the list can be older than the order. A partial return changes
+ * only the accepted units, leaving the delivery status and timestamp intact, so it asks again when the list picks up any
+ * of these changes (ADR 0034).
+ */
+function useFreshOrder(row) {
+  const { getOrder } = useDesk();
+  const [answer, setAnswer] = useState(null);
   const [version, setVersion] = useState(0);
   const receivedAt = row.refusal?.received_at ?? null;
   const returnedOrdinals = JSON.stringify(row.items.map(item => item.returned_ordinals));
@@ -71,38 +73,46 @@ function AdminDetails({ row, children }) {
     const controller = new AbortController();
     getOrder(row.id, { signal: controller.signal })
       .then((data) => {
-        if (controller.signal.aborted) return;
-        setRecord(data.order);
-        setError(false);
+        if (!controller.signal.aborted) setAnswer({ id: row.id, order: data.order });
       })
-      .catch((err) => {
+      .catch((error) => {
         if (!controller.signal.aborted) {
-          console.error('AdminDetails.getOrder', { orderId: row.id, status: err.status });
-          setError(err);
+          console.error('useFreshOrder.getOrder', { orderId: row.id, status: error.status });
+          setAnswer({ id: row.id, error });
         }
       });
     return () => controller.abort();
   }, [getOrder, row.id, row.status, row.updated_at, receivedAt, returnedOrdinals, version]);
-  if (error || (!record && windowed))
-    return (
-      <State
-        loading={!error}
-        error={error}
-        empty={t('لا يوجد طلب', 'Order unavailable')}
-        retry={() => {
-          setError(false);
-          setRecord(null);
-          setVersion(version + 1);
-        }}
-      />
-    );
-  // The list already holds the order itself; only its journey comes with this answer.
-  if (!record) return children(row);
-  // Another order can change this customer's count without changing this order's snapshot.
-  return children({
-    ...merchandiseOrder(record),
-    customer_no_defect_refusals: row.customer_no_defect_refusals ?? record.customer_no_defect_refusals,
-  });
+  const { order, error } = answer?.id === row.id ? answer : {};
+  return {
+    error,
+    retry: () => {
+      setAnswer(null);
+      setVersion(version + 1);
+    },
+    // Another order can change this customer's count without changing this order's snapshot.
+    order: order && {
+      ...merchandiseOrder(order),
+      customer_no_defect_refusals: row.customer_no_defect_refusals ?? order.customer_no_defect_refusals,
+    },
+  };
+}
+
+/** The opened order of the admin's list. Until the fresh order is here, the list's own row stands for it. */
+function AdminSheet({ row, details, ...sheet }) {
+  const { order, error, retry } = useFreshOrder(row);
+  const { t } = useDesk();
+  return (
+    <OrderSheet row={order ?? row} {...sheet}>
+      {error ? <State error={error} empty={t('لا يوجد طلب', 'Order unavailable')} retry={retry} /> : details(order ?? row)}
+    </OrderSheet>
+  );
+}
+
+function AdminDetails({ row, children }) {
+  const { order, error, retry } = useFreshOrder(row);
+  const { t } = useDesk();
+  return order ? children(order) : <State loading={!error} error={error} empty={t('لا يوجد طلب', 'Order unavailable')} retry={retry} />;
 }
 
 function CustomerRecord({ row, rows, close, backToOrder = false }) {
@@ -627,13 +637,11 @@ export default function Orders({ records, role, request, refresh, notify, listEr
       ) : (
         <Queue rows={results} all={rows} selected={selected} select={select} close={close} details={details} />
       )}
-      {sheet ? (
+      {sheet && admin && !listError && !orderError ? (
+        <AdminSheet row={sheet} rows={results} select={select} close={close} details={details} />
+      ) : sheet ? (
         <OrderSheet row={sheet} rows={results} select={select} close={close}>
-          {listError || orderError ? (
-            <State compact error={listError || orderError} retry={refresh} />
-          ) : admin ? (
-            <AdminDetails key={sheet.id} row={sheet}>{details}</AdminDetails>
-          ) : details(sheet)}
+          {listError || orderError ? <State compact error={listError || orderError} retry={refresh} /> : details(sheet)}
         </OrderSheet>
       ) : null}
       {orderDialog && (
