@@ -52,7 +52,9 @@ test('branch and online managers move split stock through one customer order', a
   await expect(orderDetail.getByText('customer1@example.com')).toBeVisible();
   // The order stands beside the list and its state in the head (#404).
   const opened = screen.getByRole('dialog', 'الطلب DA-E2E-70-001', { exact: true });
-  await expect(opened.getByText('جديد', { exact: true })).toBeVisible();
+  // An order in preparation reads by its pieces: the warehouse's piece is on the way already.
+  const state = browser.locator('.od-sheet-title .od-status');
+  await expect(state).toHaveText('بالطريق إلى الأونلاين');
   await browser.evaluate(() => { (window as unknown as { __noReload?: boolean }).__noReload = true; });
   expect(await waitForChannel(browser, 'private-fulfillment-status.')).toBe(true);
 
@@ -105,7 +107,7 @@ test('branch and online managers move split stock through one customer order', a
   await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('$190');
   const tally = orderDetail.getByRole('status').filter({ hasText: 'القطع المستلمة بعد العدّ' });
   await expect(tally).toContainText('1 / 2');
-  await expect(opened.getByText('قيد التجهيز', { exact: true })).toBeVisible();
+  await expect(state).toHaveText('بالطريق إلى الأونلاين');
   await expect(orderDetail.getByText('الدفع عند الاستلام')).toBeVisible();
   await expect(orderDetail.getByText('بانتظار اكتمال التجميع')).toBeVisible();
   // Owner (#298): the price is entered in the «شحن الطلب» popup, opened from the order.
@@ -140,13 +142,14 @@ test('branch and online managers move split stock through one customer order', a
   await expect(main.getByRole('region', 'Summary')).not.toContainText(/Grand total|to the courier/);
 
   await app.open(staffOrderUrl);
-  await expect(opened.getByText('قيد التجهيز', { exact: true })).toBeVisible();
+  await expect(state).toHaveText('بالطريق إلى الأونلاين');
 
   const warehouseAllocation = main.getByRole('region', 'Fulfillment Test Bowl من المستودع المركزي');
   await warehouseAllocation.getByRole('button', 'تأكيد الاستلام بعد العدّ').tap();
   await expect(warehouseAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
   await expect(tally).toContainText('2 / 2');
   await expect(orderDetail.getByText('الطلب جاهز للشحن')).toBeVisible();
+  await expect(state).toHaveText('جاهز للشحن');
   await expect(ship).toBeEnabled();
   // Owner (#298): one row at the inline end, «شحن الطلب» last and the cancel button beside it; each
   // popup puts «تراجع» first and its confirm button at the inline end, like #297's popups.
@@ -223,9 +226,12 @@ test('branch and online managers move split stock through one customer order', a
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
-  // With the letters of #404 the two fit beside each other at 390, and stack from 360 down.
-  expect(await leftOf('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
-  await browser.setViewport({ width: 360, height: 844 });
+  // Cancelling is a quiet word (#404), so the two still fit beside each other at 360. They stack where they do not.
+  for (const width of [390, 360]) {
+    await browser.setViewport({ width, height: 844 });
+    await expect.poll(() => leftOf('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
+  }
+  await browser.setViewport({ width: 320, height: 844 });
   await expect.poll(() => above('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
   await browser.setViewport({ width: 390, height: 844 });
   await ship.tap();
