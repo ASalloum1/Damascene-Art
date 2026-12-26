@@ -1,55 +1,73 @@
 /* Contact: two sides that answer each other. WhatsApp comes in from the side where reading starts, the phone from the other one,
    and in a conversation the customer and the store keep the same two sides. */
-.tk-head { display: grid; gap: 24px 48px; padding: clamp(20px, 3vw, 44px) 0 clamp(18px, 2.4vw, 34px); padding-inline-start: var(--gutter); align-items: end; }
-.tk-head > div:first-child { padding-inline-end: var(--gutter); }
+.tk-head { display: grid; gap: 10px; padding: clamp(20px, 3vw, 44px) var(--gutter) clamp(18px, 2.4vw, 34px); }
 .tk-head h1 { font-size: min(clamp(3.25rem, 8vw, 7.5rem), 17vw); }
+:lang(ar) .tk-head { gap: 0; }
 :lang(ar) :is(.tk-head, .tk-one, .tk-new) :is(h1, h2) { padding-block-end: 0.12em; }
-.tk-head > div:first-child { display: grid; gap: 10px; }
-:lang(ar) .tk-head > div:first-child { gap: 0; }
 .tk-head p { max-inline-size: 46ch; font-size: 1.1875rem; }
 
-/* A number as large as the wall allows. The shape is cut like the inlay of the shop, on the side that looks at the other number. */
-.tk-lines { display: grid; gap: clamp(12px, 1.4vw, 20px); }
-.tk-way { --cut: clamp(12px, 1.6vw, 24px); position: relative; isolation: isolate; justify-self: start; display: grid; gap: 2px; inline-size: min(100% - 20px, 74rem); padding: clamp(16px, 1.8vw, 26px) calc(var(--cut) + 18px) clamp(12px, 1.4vw, 20px) var(--gutter); padding-inline: var(--gutter) calc(var(--cut) + 14px); color: var(--on-fill); text-decoration: none; filter: drop-shadow(0 10px 12px oklch(0.2 0.05 30 / 0.3)); }
+/* The two numbers look at each other from the two edges of the wall. Each shape is cut like the inlay of the shop, on the side of the other one. */
+.tk-lines { display: grid; gap: clamp(10px, 1.4vw, 20px); }
+.tk-way { --cut: clamp(8px, 0.9vw, 14px); position: relative; isolation: isolate; justify-self: start; display: grid; gap: 0; padding-block: clamp(10px, 1vw, 16px) clamp(6px, 0.7vw, 10px); padding-inline: var(--gutter) calc(var(--cut) + clamp(18px, 2vw, 34px)); color: var(--on-fill); text-decoration: none; filter: drop-shadow(0 8px 10px oklch(0.2 0.05 30 / 0.28)); }
 .tk-way::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--fill); clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 8.33%, 100% 16.66%, calc(100% - var(--cut)) 25%, 100% 33.33%, calc(100% - var(--cut)) 41.66%, 100% 50%, calc(100% - var(--cut)) 58.33%, 100% 66.66%, calc(100% - var(--cut)) 75%, 100% 83.33%, calc(100% - var(--cut)) 91.66%, 100% 100%, 0 100%); transition: background-color 160ms ease; }
-.tk-way[data-other] { justify-self: end; padding-inline: calc(var(--cut) + 14px) var(--gutter); color: var(--ink); }
+.tk-way[data-other] { justify-self: end; padding-inline: calc(var(--cut) + clamp(18px, 2vw, 34px)) var(--gutter); color: var(--ink); }
 .tk-way[data-other]::before { background: var(--raised); }
 [dir='rtl'] .tk-way:not([data-other])::before, [dir='ltr'] .tk-way[data-other]::before { transform: scaleX(-1); }
-.tk-do { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 1.25rem; text-decoration: underline; text-underline-offset: 0.28em; text-decoration-thickness: 1px; }
-.tk-do svg { flex: none; inline-size: 26px; block-size: 26px; }
-.tk-digits { justify-self: start; white-space: nowrap; font: 700 min(7.5vw, 8rem)/1.16 var(--display); font-variant-numeric: lining-nums; }
+.tk-do { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 1.125rem; text-decoration: underline; text-underline-offset: 0.28em; text-decoration-thickness: 1px; }
+.tk-do svg { flex: none; inline-size: 22px; block-size: 22px; }
+.tk-digits { justify-self: start; white-space: nowrap; font: 700 min(3.75vw, 4rem)/1.3 var(--display); font-variant-numeric: lining-nums; }
 .tk-way:focus-visible { outline-offset: -8px; outline-color: currentColor; }
 @media (hover: hover) and (pointer: fine) { .tk-way:hover::before { background: color-mix(in oklab, var(--fill) 86%, var(--ground)); } .tk-way[data-other]:hover::before { background: color-mix(in oklab, var(--raised) 60%, var(--ground)); } .tk-way:hover .tk-do { text-decoration-thickness: 3px; } }
 
-/* Paper is only what the store wrote. */
-.tk :is(.tk-arrived > div, .tk-letter[data-by='support_team'] > div) { --paper: oklch(0.985 0.006 78); --ink: oklch(0.245 0.055 14); --soft: oklch(0.36 0.04 20); --ground: var(--paper); background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px oklch(0.2 0.05 30 / 0.3), 0 16px 22px -10px oklch(0.2 0.05 30 / 0.42); color-scheme: light; }
-[data-theme='dark'] .tk :is(.tk-arrived > div, .tk-letter[data-by='support_team'] > div) { --paper: oklch(0.9 0.02 78); }
 .tk-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.tk-arrived > div { display: grid; justify-items: start; gap: 10px; padding: 20px var(--gutter) 22px clamp(18px, 2vw, 32px); padding-inline: clamp(18px, 2vw, 32px) var(--gutter); }
-.tk-arrived p { max-inline-size: 52ch; font-size: 1.0625rem; }
-.tk-arrived strong { font-size: 1.25rem; }
 
 /* Writing here */
-.tk-here { display: grid; gap: 28px clamp(32px, 5vw, 88px); padding: clamp(40px, 5vw, 76px) var(--gutter) 0; }
+.tk-here { display: grid; gap: 34px clamp(32px, 5vw, 88px); padding: clamp(40px, 5vw, 76px) var(--gutter) 0; }
 .tk-here > header { display: grid; align-content: start; justify-items: start; gap: 12px; }
 .tk :is(.tk-here, .tk-other, .tk-new[data-first]) h2 { font: 700 clamp(1.75rem, 2.8vw, 2.5rem)/1.25 var(--text); letter-spacing: -0.01em; }
 .tk-here p, .tk-new header p { max-inline-size: 56ch; }
-.tk-ledger { display: grid; }
-.tk-ledger li + li { border-block-start: 1px solid var(--line); }
-.tk-ledger button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; inline-size: 100%; min-block-size: 4.5rem; padding-block: 16px; text-align: start; align-items: baseline; }
-.tk-ledger strong { font-size: 1.25rem; font-weight: 600; line-height: 1.45; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em; overflow-wrap: anywhere; }
-.tk-ledger .tk-cut { -webkit-line-clamp: 1; color: var(--soft); }
-.tk-ledger [data-unread] :is(strong, .tk-turn) { font-weight: 750; }
-.tk-ledger [data-unread] .tk-turn { color: var(--leaf); }
-.tk-turn { font-weight: 600; }
+
+/* The conversations are envelopes on the shop's desk, in the paper of the addresses. */
+.tk-mail { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-items: end; gap: clamp(28px, 2.8vw, 44px) clamp(22px, 2.4vw, 40px); }
+.tk-mail li { max-inline-size: 440px; }
+.tk-mail li:nth-child(3n + 1) { rotate: -0.7deg; } .tk-mail li:nth-child(3n + 2) { rotate: 0.6deg; } .tk-mail li:nth-child(3n) { rotate: -0.3deg; }
+.tk-mail button { --cover: oklch(0.878 0.046 76); --paper: oklch(0.985 0.008 82); --ink: oklch(0.245 0.055 14); --soft: oklch(0.34 0.045 20); --trim: oklch(0.35 0.09 14); position: relative; isolation: isolate; display: block; inline-size: 100%; color: var(--ink); text-align: start; filter: drop-shadow(0 1px 1px oklch(0.2 0.05 30 / 0.3)) drop-shadow(0 12px 12px oklch(0.2 0.05 30 / 0.28)); transition: translate 200ms var(--ease-out); }
+[data-theme='dark'] .tk-mail button { --cover: oklch(0.79 0.05 72); --paper: oklch(0.93 0.018 80); }
+.tk-mail button:focus-visible { outline-color: var(--ground); outline: 3px solid oklch(from var(--ground) calc((0.6 - l) * 1000) 0 0); outline-offset: 5px; }
+.tk-cover { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; gap: 4px 18px; min-block-size: 208px; padding: 20px 22px 26px; background: linear-gradient(oklch(1 0 0 / 0.16), transparent 34%), var(--cover); border-radius: 3px; }
+/* The trim of the envelope: the shop's inlay, cut in the same triangles as the numbers above */
+.tk-cover::after { content: ''; position: absolute; inset: auto 0 0; block-size: 9px; border-radius: 0 0 3px 3px; background: conic-gradient(from -45deg at bottom, var(--trim) 90deg, #0000 0) 0 0 / 18px 9px; }
+.tk-stamp { grid-column: 2; grid-row: 1 / span 2; justify-self: end; inline-size: 72px; block-size: 90px; padding: 6px; rotate: 1.6deg; background: url('/post/stamps.webp') 0 0 / 500% 100% content-box, var(--paper);
+  mask: radial-gradient(circle at 50% 50%, #0000 2.2px, #000 2.7px) -4.5px -4.5px / 9px 9px, linear-gradient(#000 0 0) center / calc(100% - 9px) calc(100% - 9px) no-repeat; }
+.tk-cover strong { grid-column: 1; font: 700 1.875rem/1.4 var(--display); word-spacing: 0.1em; overflow-wrap: anywhere; }
+.tk-cover strong[data-long] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font: 700 1.1875rem/1.55 var(--text); }
+:lang(en) .tk-cover strong { line-height: 1.25; }
+.tk-cover .tk-cut { grid-column: 1; align-self: start; color: var(--soft); line-height: 1.6; }
+.tk-foot { grid-column: 1 / -1; grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.tk-facts { flex: 0 1 auto; color: var(--soft); overflow-wrap: anywhere; }
+.tk-turn { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 7px; font-weight: 700; }
+.tk-turn svg { inline-size: 19px; block-size: 19px; }
+/* An answer that was not read: the envelope stands open and the letter looks out of it. */
+.tk-mail [data-state='fresh'] button { padding-block-start: 128px; }
+.tk-flap { position: absolute; z-index: -2; inset: 0 0 auto; block-size: 132px; background: conic-gradient(from -45deg at bottom, oklch(1 0 0 / 0.13) 90deg, #0000 0) 50% 100% / 26px 13px, var(--trim); clip-path: polygon(0 100%, 47% 3%, 50% 0, 53% 3%, 100% 100%); }
+.tk-out { position: absolute; z-index: -1; inset: 30px 5% auto; block-size: 150px; padding: 12px 20px; font-size: 1.0625rem; line-height: 30px; font-weight: 600; background: linear-gradient(to top, oklch(0.42 0.06 30 / 0.2) 1px, transparent 1px) 0 12px / 100% 30px, var(--paper); border-radius: 2px; transition: translate 260ms var(--ease-out); }
+.tk-out .tk-cut { -webkit-line-clamp: 3; max-block-size: 90px; }
+.tk-mail [data-state='fresh'] .tk-cover { box-shadow: 0 -5px 8px -3px oklch(0.2 0.05 30 / 0.28); }
+.tk-mail [data-state='fresh'] .tk-turn { padding: 4px 13px; border-radius: 17px; background: var(--trim); color: oklch(0.97 0.012 78); }
+/* A conversation that is over is marked like a letter that went through the post. */
+.tk-mail [data-state='closed'] button { --cover: oklch(0.888 0.018 78); --trim: oklch(0.5 0.045 20); }
+[data-theme='dark'] .tk-mail [data-state='closed'] button { --cover: oklch(0.71 0.024 60); }
+.tk-mail [data-state='closed'] .tk-stamp { filter: saturate(0.35); }
+.tk-mail [data-state='closed'] .tk-turn { rotate: -4deg; padding: 2px 12px; border: 2px solid; border-radius: 4px; }
+@media (hover: hover) and (pointer: fine) { .tk-mail button:hover { translate: 0 -3px; } .tk-mail button:hover .tk-out { translate: 0 -7px; } .tk-mail button:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.24em; } }
 
 .tk-say { display: grid; justify-items: start; gap: 10px; max-inline-size: 62ch; }
 .tk-say strong { font-size: 1.25rem; }
 .tk .field textarea { min-block-size: 9.5rem; }
 .tk-both { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
 .tk-note { max-inline-size: 60ch; font-weight: 650; }
-.tk :is(.tk-place, .tk-coming > i) { border-radius: 6px; background: var(--tile) 0 0 / 984px 563px oklch(from var(--ground) calc(l * 0.95) calc(c * 1.1) h); background-blend-mode: soft-light; box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.42), 0 1.5px 0 oklch(from var(--ground) min(1, calc(l * 1.08)) c h); }
-[data-theme='dark'] .tk :is(.tk-place, .tk-coming > i) { background-color: oklch(from var(--ground) calc(l * 0.8) c h); box-shadow: inset 0 3px 8px oklch(0.05 0.02 20 / 0.8), inset 0 0 0 1px oklch(0.945 0.014 60 / 0.2); }
+.tk :is(.tk-new .tk-place, .tk-coming > i) { border-radius: 6px; background: var(--tile) 0 0 / 984px 563px oklch(from var(--ground) calc(l * 0.95) calc(c * 1.1) h); background-blend-mode: soft-light; box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.42), 0 1.5px 0 oklch(from var(--ground) min(1, calc(l * 1.08)) c h); }
+[data-theme='dark'] .tk :is(.tk-new .tk-place, .tk-coming > i) { background-color: oklch(from var(--ground) calc(l * 0.8) c h); box-shadow: inset 0 3px 8px oklch(0.05 0.02 20 / 0.8), inset 0 0 0 1px oklch(0.945 0.014 60 / 0.2); }
 .tk-coming { display: grid; gap: 14px; }
 .tk-coming > i { block-size: 76px; }
 .tk-coming[data-letters] > i { inline-size: min(100%, 560px); block-size: 130px; }
@@ -60,37 +78,57 @@
 .tk-other :is(li > *, bdi) { min-inline-size: 0; overflow-wrap: anywhere; }
 .tk-other li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding-block: 10px; }
 
-/* One conversation */
-.tk-one, .tk-new:not([data-first]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; max-inline-size: 1326px; margin-inline: var(--gutter); padding-block: 20px 8px; }
+/* One conversation. The messages lie in a calm hollow of the wall, without its grain, so that the eye can stay there for an hour. Its height is that of the
+   screen: the messages scroll inside it, and the place where the answer is written never moves. */
+.tk-one { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px var(--gutter) 24px; }
+.tk-new:not([data-first]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; max-inline-size: 1326px; margin-inline: var(--gutter); padding-block: 20px 8px; }
 .tk-back { justify-self: start; }
 .tk :is(h1, h2):focus-visible { outline: none; } /* where the reading goes on: it takes no key, so it needs no ring */
-.tk-one > header { display: grid; justify-items: start; gap: 6px; }
-.tk-one h1, .tk-new h1 { font-size: min(clamp(2.75rem, 6vw, 5.5rem), 14vw); overflow-wrap: anywhere; }
-:lang(ar) :is(.tk-one, .tk-new) h1 { padding-block-start: 0.16em; }
-.tk-one h1[data-long] { font: 700 clamp(1.5rem, 2.6vw, 2.25rem)/1.5 var(--text); max-inline-size: 44ch; }
-.tk-letters { display: grid; gap: 30px; }
-.tk-letters:empty { display: none; }
-.tk-letters > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
-.tk .tk-letters h2 { justify-self: center; font: 650 1.0625rem/1.5 var(--text); letter-spacing: 0; padding: 0; color: var(--soft); }
-.tk-letter { justify-self: start; inline-size: min(94%, 640px); }
-.tk-letter > div { display: grid; justify-items: start; gap: 8px; }
-.tk-letter[data-by='support_team'] { justify-self: end; }
-.tk-letter[data-by='support_team'] > div { padding: clamp(18px, 2vw, 28px) clamp(18px, 2.2vw, 32px) clamp(22px, 2.4vw, 34px); border-radius: 3px; }
-.tk .tk-letter h3 { font: 750 1.1875rem/1.5 var(--text); letter-spacing: 0; }
-.tk-letter time { margin-inline-start: 8px; font-size: 1rem; font-weight: 500; color: var(--soft); }
-.tk-letter p { justify-self: stretch; font-size: 1.1875rem; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
-.tk-photo { display: grid; gap: 4px; text-align: start; text-decoration: underline; text-underline-offset: 0.28em; min-block-size: 48px; }
-.tk-photo { inline-size: min(100%, 320px); }
-.tk-photo img { inline-size: 100%; block-size: auto; aspect-ratio: 1; object-fit: cover; background: var(--raised); border: 8px solid oklch(0.985 0.006 78); box-shadow: 0 8px 14px -6px oklch(0.2 0.05 30 / 0.5); }
-.tk-place { justify-self: end; display: grid; align-items: center; inline-size: min(94%, 640px); min-block-size: 120px; padding: 20px clamp(18px, 2.2vw, 32px); font-weight: 600; }
-.tk-answer { display: grid; justify-items: start; gap: 14px; inline-size: min(100%, 640px); padding-block: 14px 20px; }
-.tk-answer .field { justify-self: stretch; }
-.tk-answer label { font-size: 1.1875rem; }
-.tk-mine { display: grid; justify-items: start; gap: 4px; }
-.tk-mine img { max-inline-size: min(100%, 220px); max-block-size: 220px; border: 6px solid var(--raised); }
-.tk-end { padding-block-start: 10px; border-block-start: 1px solid var(--line); }
+.tk-one > header { display: grid; align-content: start; justify-items: start; gap: 4px; }
+.tk-one h1 { font-size: clamp(1.625rem, 3.2vw, 3.5rem); overflow-wrap: anywhere; }
+.tk-new h1 { font-size: min(clamp(2.75rem, 6vw, 5.5rem), 14vw); overflow-wrap: anywhere; }
+:lang(ar) :is(.tk-one, .tk-new) h1 { padding-block-start: 0.2em; }
+.tk-one h1[data-long] { font: 700 clamp(1.125rem, 1.7vw, 1.625rem)/1.5 var(--text); }
+.tk-pane { --hollow: oklch(0.95 0.008 78); --theirs: oklch(0.995 0.003 78); --mine: oklch(0.888 0.036 74); --raised: var(--theirs); display: flex; flex-direction: column; block-size: clamp(27rem, 100dvh - 8.75rem, 58rem); min-inline-size: 0; scroll-margin-block-end: 14px; border-radius: 10px; background: var(--hollow); box-shadow: inset 0 3px 8px oklch(0.2 0.05 30 / 0.3), inset 0 0 0 1px oklch(0.25 0.05 30 / 0.16), 0 1.5px 0 oklch(from var(--ground) min(1, calc(l * 1.08)) c h); }
+[data-theme='dark'] .tk-pane { --hollow: oklch(0.195 0.026 18); --theirs: oklch(0.3 0.03 20); --mine: oklch(0.39 0.075 14); box-shadow: inset 0 3px 8px oklch(0.05 0.02 20 / 0.8), inset 0 0 0 1px oklch(0.945 0.014 60 / 0.16); }
+.tk-read { position: relative; flex: 1 1 auto; min-block-size: 0; display: grid; }
+.tk-letters { overflow-y: auto; overscroll-behavior: contain; min-block-size: 0; padding-inline: clamp(16px, 2.4vw, 34px); scrollbar-width: thin; outline-offset: -5px; border-radius: 10px; }
+.tk-letters:focus:not(:focus-visible) { outline: none; }
+/* A short conversation begins near the answer, not far above it. */
+.tk-letters > div { display: flex; flex-direction: column; justify-content: end; gap: 6px; min-block-size: 100%; padding-block: 14px 20px; }
+.tk-letters section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.tk .tk-letters h2 { justify-self: center; margin-block: 14px 0; padding: 0; font: 650 1rem/1.6 var(--text); letter-spacing: 0; color: var(--soft); }
+.tk-letter { position: relative; justify-self: start; display: grid; justify-items: start; gap: 2px; max-inline-size: min(88%, 38rem); margin-block-start: 14px; padding: 9px 18px 8px; border-radius: 8px; background: var(--mine); box-shadow: 0 1px 2px oklch(0.2 0.05 30 / 0.2); }
+.tk-letter[data-by='support_team'] { justify-self: end; background: var(--theirs); }
+.tk-letter[data-on] { margin-block-start: 0; }
+/* The point of the first message shows whose side it comes from: one stone of the inlay. */
+.tk-letter:not([data-on])::before { content: ''; position: absolute; inset-block-start: 17px; inset-inline-start: -5px; inline-size: 12px; block-size: 12px; rotate: 45deg; background: inherit; }
+.tk-letter[data-by='support_team']:not([data-on])::before { inset-inline: auto -5px; }
+.tk .tk-letter h3:not(.sr) { font: 750 1rem/1.6 var(--text); letter-spacing: 0; }
+.tk-letter > div { justify-self: stretch; display: flex; flex-wrap: wrap; align-items: end; gap: 0 18px; }
+.tk-letter p { font-size: 1.125rem; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+.tk-letter time { margin-inline-start: auto; font-size: 0.9375rem; line-height: 1.5; color: var(--soft); }
+.tk-photo { display: grid; gap: 2px; inline-size: 240px; max-inline-size: 100%; min-block-size: 48px; margin-block-start: 4px; text-align: start; text-decoration: underline; text-underline-offset: 0.28em; }
+.tk-photo img { inline-size: 100%; block-size: auto; aspect-ratio: 1; object-fit: cover; border-radius: 5px; background: var(--hollow); }
+.tk-letters .tk-place { justify-self: end; align-self: end; margin-block-start: 14px; padding: 10px 18px; border-radius: 8px; background: none; box-shadow: inset 0 2px 5px oklch(0.2 0.05 30 / 0.34), inset 0 0 0 1px oklch(0.25 0.05 30 / 0.14); color: var(--soft); font-weight: 600; }
+[data-theme='dark'] .tk-letters .tk-place { box-shadow: inset 0 0 0 1px oklch(0.945 0.014 60 / 0.24); }
+.tk-below { position: absolute; inset-block-end: 12px; justify-self: center; z-index: 3; box-shadow: 0 6px 14px -4px oklch(0.2 0.05 30 / 0.5); }
+
+.tk-answer { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px 12px; max-block-size: 70%; overflow-y: auto; padding: 12px clamp(14px, 1.6vw, 24px) 16px; border-block-start: 1px solid var(--line); }
+.tk-answer > :is(.field, .tk-note, .tk-say, .tk-mine) { grid-column: 1 / -1; }
+.tk-answer .field { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 20px; }
+.tk-answer label { font-weight: 700; }
+.tk-answer .field-hint { justify-self: end; margin: 0; }
+.tk-answer .field :is(textarea, .field-error) { grid-column: 1 / -1; }
+.tk .tk-answer .field textarea { min-block-size: 3.5rem; max-block-size: 10.5rem; margin: 0; overflow-y: auto; background: var(--theirs); font-size: 1.125rem; }
+.tk-answer > .outline { justify-self: start; }
+.tk-answer > .solid { min-inline-size: 8rem; }
+.tk-answer .tk-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; max-inline-size: none; }
+.tk-mine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.tk-mine img { max-inline-size: 96px; max-block-size: 96px; border-radius: 5px; }
 
 /* The first letter */
+.tk-new .tk-place { justify-self: end; display: grid; align-items: center; inline-size: min(94%, 640px); min-block-size: 120px; padding: 20px clamp(18px, 2.2vw, 32px); font-weight: 600; }
 .tk-new header { display: grid; align-content: start; justify-items: start; gap: 10px; }
 .tk-new[data-first] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px clamp(32px, 5vw, 88px); padding: clamp(40px, 5vw, 76px) var(--gutter) 0; }
 .tk-new form { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 24px; inline-size: min(100%, 640px); }
@@ -103,25 +141,32 @@
 
 @media (max-width: 760px) {
   /* One line, always: the size follows the width of the screen and not the letters, so nothing can break the number. */
-  .tk-way { inline-size: min(100% - 12px, 74rem); }
-  .tk-digits { font-size: 9vw; line-height: 1.3; }
-  .tk-arrived > div { margin-inline-start: 20px; }
+  .tk-digits { font-size: min(6.6vw, 2.25rem); }
+  .tk-one > header p span { display: none; } /* every message of theirs says it */
+}
+@media (min-width: 761px) {
+  .tk-lines { grid-template-columns: auto auto; justify-content: space-between; }
+  .tk-letter { max-inline-size: min(76%, 38rem); }
+  /* With a keyboard and a wide screen the three stand in one line. */
+  .tk-answer { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .tk-answer > .field { grid-column: 1; }
 }
 /* Where the assistant's button stands in the margin, the phone's shape still reaches the edge of the wall, but what can be pressed ends before it. */
 @media (min-width: 1241px) {
-  .tk-way[data-other] { margin-inline-end: var(--gutter); inline-size: calc(min(100% - 20px, 74rem) - var(--gutter)); padding-inline-end: 0; }
+  .tk-way[data-other] { margin-inline-end: var(--gutter); padding-inline-end: 0; }
   .tk-way[data-other]::before { inset-inline-end: calc(-1 * var(--gutter)); }
 }
 @media (min-width: 901px) {
-  .tk-head { grid-template-columns: minmax(0, 1fr) auto; }
-  .tk-arrived { inline-size: min(44vw, 620px); }
   .tk-here { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
   .tk-new[data-first] { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
-  .tk-ledger button { grid-template-columns: minmax(0, 1fr) minmax(0, 15rem) minmax(0, 13rem); column-gap: 28px; }
-  .tk-ledger .tk-cut { grid-column: 1; grid-row: 2; }
-  .tk-ledger .tk-facts { grid-column: 2; grid-row: 1; }
-  .tk-ledger .tk-turn { grid-column: 3; grid-row: 1; }
   .tk-new:not([data-first]) { grid-template-columns: minmax(0, 640px) minmax(0, 1fr); column-gap: clamp(40px, 7vw, 120px); }
   .tk-new:not([data-first]) > header { grid-column: 1 / -1; }
   .tk-new .tk-place { align-self: start; justify-self: stretch; inline-size: auto; min-block-size: 320px; align-content: center; }
+}
+/* The subject stands beside its conversation, as the title of the addresses beside their sheets. */
+@media (min-width: 1101px) {
+  .tk-one { grid-template-columns: minmax(15rem, 1fr) minmax(0, 62rem); gap: clamp(28px, 3.4vw, 64px); }
+  .tk-one > header { gap: 12px; padding-block-start: 8px; }
+  .tk-one > header p span { display: block; }
+  .tk-pane { block-size: clamp(27rem, 100dvh - 7.5rem, 58rem); }
 }

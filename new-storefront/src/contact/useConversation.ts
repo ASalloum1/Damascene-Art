@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { errorText } from '../lib/answer';
 import { timeOf } from '../lib/date';
 import { useLang } from '../lib/lang';
@@ -51,22 +51,37 @@ export function useConversation({ conversation, justSent, turn, channel, keep, o
 
 /**
  * Keeps the newest message in sight: when the conversation opens and with each message after that. `messages` is the ref of
- * the element that holds them, `reply` of the form that follows. When the messages scroll in an element of their own, that
- * one scrolls and the page stays; otherwise the page goes to the reply.
+ * the element that scrolls (`overflow-y: auto`), with all of them in one element inside it; `reply` of the form that follows. Whoever has gone up to
+ * read something older is not pulled away from it by an answer: `below` is then what leads down to it. What they send
+ * themselves (`mine`) is always shown.
  */
-export function useNewestInSight(count: number) {
+export function useNewestInSight(count: number, mine: boolean) {
   const messages = useRef<HTMLDivElement>(null), reply = useRef<HTMLFormElement>(null);
-  const seen = useRef(false);
+  const seen = useRef(0), atEnd = useRef(true);
+  const [waits, setWaits] = useState(false);
+  const goDown = () => { const box = messages.current; if (box) box.scrollTop = box.scrollHeight; };
   useEffect(() => {
-    const box = messages.current, end = reply.current;
-    if (!count || !box) return;
-    if (getComputedStyle(box).overflowY !== 'auto') end?.scrollIntoView({ block: 'end', behavior: 'instant' });
-    else {
-      box.scrollTop = box.scrollHeight;
-      // Opened: the reply comes into sight too. Later messages leave the page where it is.
-      if (!seen.current) end?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'instant' : 'smooth' });
-    }
-    seen.current = true;
-  }, [count]);
-  return { messages, reply };
+    const box = messages.current;
+    if (!box) return;
+    let before = 0;
+    // Only going up leaves the end: a photo that takes its place later moves nobody.
+    const moved = () => {
+      if (box.scrollHeight - box.scrollTop - box.clientHeight < 60) { atEnd.current = true; setWaits(false); } else if (box.scrollTop < before) atEnd.current = false;
+      before = box.scrollTop;
+    };
+    box.addEventListener('scroll', moved, { passive: true });
+    // The field under the messages grows while a long answer is typed, and the newest message stays over it.
+    const grown = new ResizeObserver(() => { if (atEnd.current) box.scrollTop = box.scrollHeight; });
+    for (const one of [box, box.firstElementChild]) if (one) grown.observe(one);
+    return () => { box.removeEventListener('scroll', moved); grown.disconnect(); };
+  }, []);
+  useEffect(() => {
+    if (!count || count === seen.current) return;
+    const first = seen.current === 0;
+    seen.current = count;
+    if (first || mine || atEnd.current) goDown(); else setWaits(true);
+    // Opened: the place where the answer is written comes into sight too. Later messages leave the page where it is.
+    if (first) reply.current?.parentElement?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'instant' : 'smooth' });
+  }, [count, mine]);
+  return { messages, reply, below: waits ? () => { goDown(); setWaits(false); } : null };
 }
