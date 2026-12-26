@@ -123,7 +123,7 @@ return [
             'POST api/admin/treasury/deposits' => 'Record a deposit to the management treasury',
             'POST api/admin/treasury/funding' => 'Send cash from the management treasury to a site',
             'GET api/admin/treasury/counts' => 'List the cash counts',
-            'POST api/admin/treasury/counts' => 'Record a cash count of the management treasury',
+            'POST api/admin/treasury/counts' => 'Record a cash count of a store',
             'GET api/admin/treasury/counts/{count}' => 'Show one cash count',
             'POST api/admin/treasury/variance-adjustments' => 'Settle a cash count difference',
             'POST api/admin/treasury/reversals' => 'Reverse a treasury movement',
@@ -294,7 +294,7 @@ return [
             'GET api/store-manager/refused-parcels' => 'List the refused parcels coming to my branch',
             'POST api/store-manager/refused-parcels/{refusal}/receive' => 'Receive and inspect a refused parcel',
             'GET api/store-manager/damaged-inventory' => 'List the damaged units',
-            'POST api/store-manager/damaged-inventory' => 'Move damaged units to repair, supplier or write-off',
+            'POST api/store-manager/damaged-inventory' => 'Record units of my branch as damaged',
             'POST api/store-manager/damaged-inventory/{unit}/repair-receipt' => 'Receive a repaired unit',
         ],
         'Reports and treasury' => [

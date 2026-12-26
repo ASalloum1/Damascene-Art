@@ -42,7 +42,7 @@ return [
         'image_path' => ['type' => 'string'],
         'source' => ['type' => 'string'],
         'source_product_request_id' => ['type' => ['integer', 'null']],
-        'source_marketing_scene_draft_id' => ['type' => ['integer', 'null']],
+        'source_marketing_scene_draft_id' => ['type' => ['string', 'null'], 'format' => 'uuid'],
         'publication_key' => ['type' => ['string', 'null']],
         'created_by_user_id' => ['type' => ['integer', 'null']],
         'approved_by_user_id' => ['type' => ['integer', 'null']],

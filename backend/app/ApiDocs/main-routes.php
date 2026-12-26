@@ -14,7 +14,7 @@ return [
     'POST api/customers/products/details' => 'One product for its own page. `max_quantity` is how many one order may take now.',
 
     // Cart and checkout
-    'POST api/customers/product-carts' => 'Puts a product in the cart, and opens a cart when there is none. A cart expires seven days after its last change.',
+    'POST api/customers/product-carts' => 'Puts a product in the cart, and opens a cart when there is none. A cart that nobody changes for some days expires.',
     'POST api/customers/carts/apply-coupon' => 'Puts a coupon on the cart and prices the cart again.',
     'GET api/customers/carts/in-progres' => 'The open cart with today’s prices. When a price changed, `price_review_required` is true and checkout needs the `price_review_token` of the cart the customer saw.',
     'POST api/customers/checkout/quote' => 'Prices the cart for one of the customer’s addresses before the order is placed.',
@@ -31,7 +31,7 @@ return [
     'POST api/online-manager/orders/{order}/deliver' => 'Records that the customer has the order. The time to return it starts now.',
 
     // Point of sale
-    'POST api/store-manager/pos/draft/lease' => 'Opens the branch’s sale in one browser tab and keeps it open for 15 seconds at a time. Another tab is refused meanwhile.',
+    'POST api/store-manager/pos/draft/lease' => 'Opens the branch’s sale in one browser tab and keeps it open for a few seconds at a time; `lease_expires_at` says until when. Another tab is refused meanwhile.',
     'PUT api/store-manager/pos/draft/line' => 'Sets how many of a product are in the sale; zero takes it out. `revision` protects against an edit on an old copy.',
     'POST api/store-manager/pos/draft/review' => 'Freezes the sale, so the manager confirms exactly what is on the screen.',
     'POST api/store-manager/pos/draft/sale' => 'Confirms the sale: takes the products out of stock and records the cash in the branch’s treasury. The same `confirmation_key` again gives the same sale and never a second one.',
