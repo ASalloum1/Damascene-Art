@@ -18,7 +18,8 @@ class UpdatePasswordRequest extends ApiFormRequest
     public function endPortalSession(): void
     {
         if ($this->attributes->has('portal.scope')) {
-            // BootstrapPortalSession reads its own request; this one only has a copy of its attributes.
+            // BootstrapPortalSession reads its own request; this one only has a copy of its attributes
+            // (Illuminate\Http\Request::createFrom(), which FormRequestServiceProvider calls).
             request()->attributes->set('portal.ended', true);
         }
     }

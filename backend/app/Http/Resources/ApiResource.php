@@ -12,6 +12,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 abstract class ApiResource extends JsonResource
 {
-    /** Without it, Laravel turns an array whose keys are all numbers, such as counts by star, into a list. */
+    /**
+     * Without it, Laravel turns an array whose keys are all numbers, such as counts by star, into a list
+     * (Illuminate\Http\Resources\ConditionallyLoadsAttributes::removeMissingValues()).
+     */
     public bool $preserveKeys = true;
 }

@@ -17,7 +17,8 @@ class PortalSessionController extends Controller
 
     /**
      * The session is opened on the request that BootstrapPortalSession reads; the checked one is a copy.
-     * The plain request comes first: Laravel leaves it out behind a form request, which is a request too.
+     * The plain request comes first: Laravel leaves it out behind a form request, which is a request too
+     * (Illuminate\Routing\ResolvesRouteDependencies::alreadyInParameters()).
      */
     public function login(Request $request, LoginRequest $login): JsonResponse
     {

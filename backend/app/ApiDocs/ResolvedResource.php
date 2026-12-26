@@ -59,8 +59,9 @@ class ResolvedResource implements MethodReturnTypeExtension
     }
 
     /**
-     * Scramble gives a constructor's property the type of the value passed to it. Where it does not
-     * know that value, the type that the constructor declares still holds.
+     * Scramble gives a constructor's property the type of the value passed to it
+     * (Dedoc\Scramble\Infer\Services\ReferenceTypeResolver). Where it does not know that value, the type
+     * that the constructor declares still holds.
      */
     private static function withDeclaredTypes(ObjectType $resource): Generic
     {
