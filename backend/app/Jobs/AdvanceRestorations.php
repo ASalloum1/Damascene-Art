@@ -41,4 +41,13 @@ class AdvanceRestorations implements ShouldQueue
             }
         });
     }
+
+    /** The queue gives up a job that it could not even take, for instance while SQLite was busy (ADR 0054). */
+    public function failed(): void
+    {
+        $line = app(RestorationLine::class);
+        if ($line->isMovedBy($this->token)) {
+            $line->start();
+        }
+    }
 }

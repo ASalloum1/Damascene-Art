@@ -32,6 +32,12 @@ class RestorationLine
     /** Seconds without an answer about a running picture before it fails: a restart takes a few. */
     private const ENGINE_MAY_BE_AWAY = 60;
 
+    /**
+     * Seconds without a step before the line counts as stopped: longer than the slowest step, the longest wait
+     * and the jobs that may be before it in the queue. A line that was only late gets a second job, and one ends.
+     */
+    private const STOPPED_AFTER = 150;
+
     public function __construct(
         private readonly MosaicEngine $engine,
         private readonly RestorationPictures $pictures,
@@ -52,6 +58,21 @@ class RestorationLine
             $job->beforeCommit();
         } else {
             $job->afterCommit();
+        }
+    }
+
+    /**
+     * For a line that lost its job, while somebody looks at a waiting picture. `npm run dev` runs no scheduler
+     * (routes/console.php), so `restorations:tidy` alone would not do.
+     */
+    public function startIfStopped(): void
+    {
+        $steppedAt = DB::table('restoration_line')->where('id', self::ROW)->value('stepped_at');
+        if ($steppedAt !== null && now()->subSeconds(self::STOPPED_AFTER)->lessThan($steppedAt)) {
+            return;
+        }
+        if (Restoration::query()->whereIn('status', RestorationStatus::IN_PREPARATION)->exists()) {
+            DB::transaction(fn () => $this->start());
         }
     }
 
@@ -190,7 +211,14 @@ class RestorationLine
 
             return;
         }
-        $this->finish($restoration, RestorationStatus::Ready, ['result' => $result, 'damage_share' => $answer->damageShare]);
+        $saved = false;
+        try {
+            $saved = $this->finish($restoration, RestorationStatus::Ready, ['result' => $result, 'damage_share' => $answer->damageShare]);
+        } finally {
+            if (! $saved) {
+                $this->pictures->deleteResult($restoration, $result);
+            }
+        }
     }
 
     /** Every end but a finished picture. */
@@ -212,13 +240,18 @@ class RestorationLine
         $this->finish($restoration, $status, ['reason' => $reason, 'damage_share' => $answer->damageShare]);
     }
 
-    /** @param  array<string, mixed>  $outcome */
-    private function finish(Restoration $restoration, RestorationStatus $status, array $outcome): void
+    /**
+     * @param  array<string, mixed>  $outcome
+     * @return bool false when the restoration is no longer as this step found it
+     */
+    private function finish(Restoration $restoration, RestorationStatus $status, array $outcome): bool
     {
-        $this->move($restoration, [...$outcome, 'status' => $status, 'engine_job_id' => null, 'unreachable_since' => null, 'finished_at' => now()]);
+        $finished = $this->move($restoration, [...$outcome, 'status' => $status, 'engine_job_id' => null, 'unreachable_since' => null, 'finished_at' => now()]);
         if ($restoration->engine_job_id !== null) {
             $this->engine->forget($restoration->engine_job_id);
         }
+
+        return $finished;
     }
 
     /** @return ?list<array{float, float}> */

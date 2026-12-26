@@ -39,7 +39,7 @@ class RestorationController extends Controller
     public function show(Request $request, int $restoration): JsonResponse
     {
         return $this->handleRequestFailure(
-            fn (): JsonResponse => $this->answer('Restoration retrieved successfully.', $this->restorations->findFor($request->user()->customer, $restoration)),
+            fn (): JsonResponse => $this->answer('Restoration retrieved successfully.', $this->restorations->show($request->user()->customer, $restoration)),
             'Unable to retrieve this restoration right now.', 'RestorationController.show', context: ['restoration_id' => $restoration],
         );
     }

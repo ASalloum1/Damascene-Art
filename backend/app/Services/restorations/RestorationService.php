@@ -26,6 +26,8 @@ class RestorationService
     /** @return Collection<int, Restoration> newest first */
     public function listFor(Customer $customer): Collection
     {
+        $this->keepLineMoving();
+
         return Restoration::query()->where('customer_id', $customer->id)->latest('id')->get();
     }
 
@@ -44,6 +46,14 @@ class RestorationService
             'max_painted_share_of_picture' => DamageMask::MAX_SHARE_OF_PICTURE,
             'large_damage_share' => config('services.mosaic.large_damage_share'),
         ];
+    }
+
+    /** One picture as its owner looks at it. */
+    public function show(Customer $customer, int $id): Restoration
+    {
+        $this->keepLineMoving();
+
+        return $this->findFor($customer, $id);
     }
 
     /** Another customer's restoration is not found, like one that does not exist. */
@@ -91,6 +101,12 @@ class RestorationService
             $this->pictures->delete($folder);
             throw $exception;
         }
+    }
+
+    /** After the page's own transaction, which only reads: SQLite refuses a write after a read at once. */
+    private function keepLineMoving(): void
+    {
+        DB::afterCommit(fn () => rescue(fn () => $this->line->startIfStopped()));
     }
 
     private function refuseASecond(Customer $customer): void

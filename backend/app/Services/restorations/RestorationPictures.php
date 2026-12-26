@@ -66,6 +66,16 @@ class RestorationPictures
         return $file;
     }
 
+    /** A result that nobody waits for any more. Storing it may have made the folder of a deleted restoration again. */
+    public function deleteResult(Restoration $restoration, string $file): void
+    {
+        if (Restoration::query()->whereKey($restoration->id)->exists()) {
+            $this->disk()->delete(self::ROOT.'/'.$restoration->folder.'/'.$file);
+        } else {
+            $this->delete($restoration->folder);
+        }
+    }
+
     public function delete(string $folder): void
     {
         $this->disk()->deleteDirectory(self::ROOT.'/'.$folder);

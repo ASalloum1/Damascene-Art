@@ -2,12 +2,18 @@
 
 namespace Tests\Feature\customers;
 
+use App\Mail\AccountExistsMail;
+use App\Models\Restoration;
 use App\Models\User;
+use App\Services\restorations\RestorationLine;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\Concerns\ReadsSentEmails;
 use Tests\Concerns\SendsRestorations;
 use Tests\Fakes\FakeMosaicEngine;
@@ -247,6 +253,165 @@ class RestorationLineTest extends TestCase
         $this->engine->finish('ready', picture: $this->restored());
 
         $this->step(3600);
+
+        $this->assertSame('ready', $this->restoration($id)['status']);
+    }
+
+    public function test_the_queue_takes_an_email_between_two_steps(): void
+    {
+        $id = $this->sendAndStart();
+        $this->travel(1)->seconds();
+        Mail::to('reader@example.com')->send(new AccountExistsMail(null));
+
+        $this->runWorker();
+
+        $this->assertCount(1, $this->emailsTo('reader@example.com'));
+        $this->assertSame('processing', $this->restoration($id)['status']);
+        $line = DB::table('jobs')->sole();
+        $this->assertNull($line->reserved_at, 'The line holds the worker.');
+        $this->step();
+        $this->engine->finish('ready', picture: $this->restored());
+        $this->step();
+        $this->assertSame('ready', $this->restoration($id)['status']);
+    }
+
+    /** Each step costs the store two writes, so a slow picture is asked about less often. */
+    public function test_a_slow_picture_is_asked_about_less_often(): void
+    {
+        $this->sendAndStart();
+        $wait = fn (): int => DB::table('jobs')->value('available_at') - now()->timestamp;
+
+        $this->assertSame(3, $wait());
+        $this->step(50);
+        $this->assertSame(5, $wait());
+        $this->step(300);
+        $this->assertSame(10, $wait());
+    }
+
+    public function test_the_pictures_of_several_customers_go_one_after_another(): void
+    {
+        $ids = [];
+        foreach (['first', 'second', 'third'] as $name) {
+            $this->signedInCustomer($name.'@example.com');
+            $ids[$name] = $this->send()->assertStatus(202)->json('data.restoration.id');
+            $this->travel(1)->seconds();
+        }
+        $statuses = fn (): array => Restoration::query()->orderBy('id')->get()->map(fn ($restoration): string => $restoration->status->value)->all();
+
+        $this->step(0);
+        $this->assertSame(['processing', 'queued', 'queued'], $statuses());
+        $this->engine->finish('ready', picture: $this->restored());
+        $this->step();
+        $this->assertSame(['ready', 'processing', 'queued'], $statuses());
+        $this->engine->finish('image_unsuitable');
+        $this->step();
+        $this->assertSame(['ready', 'rejected', 'processing'], $statuses());
+        $this->engine->finish('ready', picture: $this->restored());
+        $this->step();
+        $this->assertSame(['ready', 'rejected', 'ready'], $statuses());
+        $this->assertCount(3, $this->engine->received);
+    }
+
+    /** The queue gives the job to the next worker after `retry_after`. */
+    public function test_a_killed_worker_does_not_end_the_line(): void
+    {
+        $id = $this->sendAndStart();
+        $this->travel(3)->seconds();
+        $this->assertNotNull(Queue::pop(), 'The worker has the step when it is killed.');
+        $this->engine->finish('ready', picture: $this->restored());
+
+        $this->travel(config('queue.connections.database.retry_after') - 1)->seconds();
+        $this->runWorker();
+        $this->assertSame('processing', $this->restoration($id)['status']);
+        $this->travel(1)->seconds();
+        $this->runWorker();
+
+        $this->assertSame('ready', $this->restoration($id)['status']);
+        $this->assertCount(1, $this->engine->received);
+        $this->assertSame(0, DB::table('jobs')->count());
+    }
+
+    public function test_however_often_the_line_is_started_one_job_moves_it(): void
+    {
+        $id = $this->sendAndStart();
+        foreach (range(1, 4) as $start) {
+            $this->app->make(RestorationLine::class)->start();
+        }
+        $this->assertSame(5, DB::table('jobs')->count());
+        $calls = Http::recorded()->count();
+
+        $this->step();
+
+        $this->assertSame(1, DB::table('jobs')->count());
+        $this->assertSame(1, Http::recorded()->count() - $calls, 'The older jobs took a step too.');
+
+        // A new picture comes while a step waits for the engine.
+        $this->engine->meanwhile = fn () => $this->app->make(RestorationLine::class)->start();
+        $this->step();
+        $this->assertNull($this->engine->meanwhile);
+        $this->assertSame(1, DB::table('jobs')->count());
+        $this->engine->finish('ready', picture: $this->restored());
+        $this->step();
+        $this->assertSame('ready', $this->restoration($id)['status']);
+    }
+
+    /** SQLite refuses a write while another writer keeps it waiting too long. */
+    public function test_a_step_that_fails_is_tried_again(): void
+    {
+        $id = $this->sendAndStart();
+        $this->engine->finish('ready', picture: $this->restored());
+        $refused = 0;
+        DB::beforeExecuting(function (string $query) use (&$refused): void {
+            if ($refused === 0 && str_starts_with($query, 'update "restorations"')) {
+                $refused++;
+                throw new RuntimeException('database is locked');
+            }
+        });
+
+        $this->step();
+        $this->assertSame([1, 'processing'], [$refused, $this->restoration($id)['status']]);
+        $this->step();
+
+        $ready = $this->restoration($id);
+        $this->assertSame('ready', $ready['status']);
+        $this->picture($ready['result_url']);
+        $this->assertCount(3, Storage::disk('local')->allFiles(), 'The refused step left its result behind.');
+    }
+
+    /** `npm run dev` runs no scheduler, so the customer's own page starts a line that lost its job. */
+    #[TestWith([''])]
+    #[TestWith(['/{id}'])]
+    public function test_looking_at_a_waiting_picture_starts_a_line_that_stopped(string $page): void
+    {
+        $id = $this->sendAndStart();
+        DB::table('jobs')->delete();
+        $page = '/api/customers/restorations'.str_replace('{id}', (string) $id, $page);
+
+        $this->travel(149)->seconds();
+        $this->getJson($page)->assertOk();
+        $this->assertSame(0, DB::table('jobs')->count(), 'A line that may still go on was started again.');
+        $this->travel(2)->seconds();
+        $this->getJson($page)->assertOk();
+        $this->getJson($page)->assertOk();
+        $this->assertSame(1, DB::table('jobs')->count());
+
+        $this->engine->finish('ready', picture: $this->restored());
+        $this->step(0);
+        $this->assertSame('ready', $this->restoration($id)['status']);
+        $this->travel(1)->hours();
+        $this->getJson($page)->assertOk();
+        $this->assertSame(0, DB::table('jobs')->count(), 'Nobody waits, and the line was started.');
+    }
+
+    /** The queue gives up a job that it could not even take, when SQLite was too busy. */
+    public function test_a_line_whose_job_the_queue_gave_up_goes_on(): void
+    {
+        $id = $this->sendAndStart();
+        $this->travel(3)->seconds();
+        Queue::pop()->fail(new RuntimeException('database is locked'));
+        $this->engine->finish('ready', picture: $this->restored());
+
+        $this->step();
 
         $this->assertSame('ready', $this->restoration($id)['status']);
     }
