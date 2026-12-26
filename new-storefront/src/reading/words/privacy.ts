@@ -13,8 +13,8 @@ export const PRIVACY: Part[] = [
     id: 'protection',
     title: { ar: 'حماية البيانات', en: 'Protecting your data' },
     text: {
-      ar: 'لا نشارك معلوماتك مع أطراف ثالثة.',
-      en: 'We do not share your information with third parties.',
+      ar: 'لا نبيع بياناتك. تعمل بعض ميزات الموقع بالذكاء الاصطناعي لدى شركات أخرى، فنرسل إليها ما تكتبه للمساعد، وصورة غرفتك عندما تجرّب المنتج فيها، ونص تقييمك، لتشغيل هذه الميزات فقط.',
+      en: 'We do not sell your data. Some features of the site use artificial intelligence run by other companies. We send them what you write to the assistant, the photo of your room when you try a product in it, and the text of your review, only to make these features work.',
     },
   },
   {
