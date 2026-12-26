@@ -39,6 +39,11 @@
 
 .offline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 16px; border-radius: 8px; background: var(--color-red-bg); color: var(--color-red); }
 
+/* What the linked phone just scanned. It lies over the page, so nothing moves under the hand. */
+.phoneScan { position: fixed; inset-block-start: calc(var(--bar, 4rem) + 12px); inset-inline: 0; z-index: 30; display: flex; align-items: center; gap: 10px; inline-size: fit-content; max-inline-size: calc(100% - 32px); margin: 0 auto; padding: 10px 20px; border-radius: var(--radius-full); background: var(--color-main); color: var(--color-on-main); box-shadow: var(--wb-shadow-overlay); font-weight: var(--font-weight-medium); }
+.phoneScan > svg { flex: none; }
+.phoneScan[data-refused='true'] { border: 1px solid var(--color-red); background: var(--wb-surface); color: var(--color-red); }
+
 /* The messages leave the corner of the total and the main button. */
 :global(body):has(.till) { --toast-start: var(--space-6); --toast-end: auto; }
 

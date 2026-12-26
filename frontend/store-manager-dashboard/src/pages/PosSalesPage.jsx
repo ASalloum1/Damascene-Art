@@ -23,7 +23,6 @@ import SaleReceipt from './pos/SaleReceipt.jsx';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
 import PosCouponPanel from './PosCouponPanel.jsx';
 import PhonePairingControls from './PhonePairingControls.jsx';
-import pairStyles from './PhonePairing.module.css';
 import styles from './PosSalesPage.module.css';
 
 const leaseReleaseKey = 'damascene-pos-lease-release';
@@ -600,9 +599,7 @@ export default function PosSalesPage({ onNavigate }) {
       </PageHead>
 
       {phoneToast ? (
-        <div className={`${pairStyles.phoneScanToast} ${phoneToast.kind === 'warn' ? pairStyles.phoneScanToastWarn : ''}`} role="status">
-          <span className={pairStyles.phoneScanToastMain}><Smartphone size={16} aria-hidden="true" /><span>{phoneToast.text}</span></span>
-        </div>
+        <p className={styles.phoneScan} data-refused={phoneToast.kind === 'warn'} role="status"><Smartphone size={17} strokeWidth={1.75} aria-hidden="true" /><span>{phoneToast.text}</span></p>
       ) : null}
 
       {leaseFailure !== null && !leaseBlocked ? (

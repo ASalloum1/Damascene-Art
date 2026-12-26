@@ -139,7 +139,7 @@ test('the phone returns to pairing after a 401 and clears the unavailable notice
   await expect.soft(unavailable).toBeHidden({ timeout: 10_000 });
 
   heartbeat = 401;
-  await expect(screen.getByRole('heading', 'الهاتف غير مقترن حالياً')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'الهاتف غير مربوط بعد')).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByRole('button', 'إنهاء الربط')).toBeHidden();
   expect(await browser.evaluate(() => localStorage.getItem('damascene-phone-scanner-token'))).toBeNull();
 });

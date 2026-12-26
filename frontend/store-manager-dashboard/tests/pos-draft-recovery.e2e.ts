@@ -96,10 +96,10 @@ test('a hidden product can be removed after reopening and a new sale can be comp
   await browser.reload();
   await openFromRail(screen, 'Point of Sale');
   const missingName = `Unavailable product #${tray.id}`;
-  await expect(browser.locator('[class*="desktopCart"] strong').first()).toHaveText(missingName, { timeout: 15000 });
-  await expect(browser.locator('[class*="desktopCart"]').getByText('Remove this item to continue')).toBeVisible();
+  await expect(browser.locator('[data-invoice-lines] strong').first()).toHaveText(missingName, { timeout: 15000 });
+  await expect(browser.locator('[data-invoice-lines]').getByText('Remove this item to continue')).toBeVisible();
   await expect(main.getByRole('button', 'Review invoice')).toBeDisabled();
-  await browser.locator('[class*="desktopCart"]').getByRole('button', `Remove ${missingName} from invoice`).tap();
+  await browser.locator('[data-invoice-lines]').getByRole('button', `Remove ${missingName} from invoice`).tap();
   await expect(main.getByText('Invoice is empty')).toBeVisible();
   omitProduct = false;
   await main.getByRole('button', 'Add Stock Transfer Test Tray').tap();

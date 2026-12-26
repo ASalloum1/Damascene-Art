@@ -556,9 +556,12 @@ test('the POS explains a draft held elsewhere and shows failed review, sale and 
   await app.open('/store/pos');
   await expect(main.getByRole('heading', 'بيع حضوري', { level: 1 })).toBeVisible({ timeout: 15_000 });
   const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
-  const heldElsewhere = toasts.filter({ hasText: 'نقطة البيع مفتوحة في تبويب أو جهاز آخر' });
+  // The reason and the way out stand where the invoice would be (#404), not in a message in the corner.
+  const heldElsewhere = main.getByRole('status').filter({ hasText: 'البيع مفتوح في مكان آخر' });
   await expect(heldElsewhere).toBeVisible({ timeout: 10_000 });
-  await expect(heldElsewhere.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
+  await expect(heldElsewhere).toContainText('أغلقها هناك');
+  await expect(toasts).toHaveCount(0);
+  await expect(main.getByRole('button', 'مراجعة الفاتورة')).toHaveCount(0);
   await expect(screen.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
   await expect(screen.getByText('POS is already open in another tab.', { exact: false })).toHaveCount(0);
 
