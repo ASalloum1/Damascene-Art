@@ -92,7 +92,7 @@ php artisan queue:retry all       # send them again; this also retries other kin
 php artisan queue:retry <id>      # or one of them
 ```
 
-To start a worker by hand, use `php artisan queue:listen --tries=1 --timeout=0`, as `npm run dev` does. A `queue:work` that keeps running stops sending until it is restarted if SQLite ever refuses one of its commits.
+To start a worker by hand, use `php artisan queue:listen --tries=1 --timeout=0`, as `npm run dev` does. A `queue:work` that keeps running ends when a job takes longer than its `$timeout`, and waiting for a customer's scene counts ([ADR 0060](../decisions/0060-restorations-one-line-in-the-queue.md)), so something would have to start it again.
 
 Queued emails are encrypted with `APP_KEY`, so changing the key makes the waiting ones unreadable.
 

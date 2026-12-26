@@ -165,6 +165,7 @@ class AppServiceProvider extends ServiceProvider
         // `queue:listen` starts one of these for each job.
         if ($this->app->runningConsoleCommand('queue:work')) {
             config([
+                // For a worker without the connection below, which takes more than this lock.
                 'database.connections.sqlite.transaction_mode' => 'IMMEDIATE',
                 'database.connections.sqlite.busy_timeout' => 5000,
             ]);

@@ -7,6 +7,7 @@ use App\Models\Admin;
 use App\Models\Customer;
 use App\Models\RateFeedback;
 use App\Models\User;
+use App\Queue\PoliteSqliteConnection;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Queue\Events\JobQueueing;
 use Illuminate\Support\Facades\Artisan;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\View;
 use PDO;
 use PDOException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Process\Process;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
@@ -181,7 +183,7 @@ class EmailOnSqliteTest extends TestCase
         $writer = new PDO('sqlite:'.$this->folder.'/store.sqlite');
         $writer->exec('BEGIN IMMEDIATE');
 
-        $worker = $this->startDevWorker('queue:work', '--once', '--sleep=0');
+        $worker = $this->startDevWorker(['queue:work', '--once', '--sleep=0']);
 
         // Asking for it would end after 5 seconds with "database is locked".
         $this->assertSame(0, $worker->wait(), $worker->getErrorOutput());
@@ -200,7 +202,7 @@ class EmailOnSqliteTest extends TestCase
         }
         $request = new PDO('sqlite:'.$this->folder.'/store.sqlite');
         $request->exec('PRAGMA busy_timeout = 250');
-        $worker = $this->startDevWorker('queue:work', '--stop-when-empty', '--sleep=0');
+        $worker = $this->startDevWorker(['queue:work', '--stop-when-empty', '--sleep=0']);
 
         $answers = ['saved' => 0, 'refused' => 0];
         while ($worker->isRunning()) {
@@ -223,30 +225,77 @@ class EmailOnSqliteTest extends TestCase
         $this->assertSame([0, 20], [DB::table('jobs')->count(), count(glob($this->folder.'/mail/*.json'))], $worker->getErrorOutput());
     }
 
-    public function test_an_email_leaves_even_when_somebody_reads_without_a_break(): void
+    /**
+     * A customer's scene reads first, waits for its service and then saves what was paid for (ADR 0054, "Not
+     * covered"). Nobody else can commit meanwhile, so a worker that insists gains nothing and costs the scene.
+     */
+    public function test_the_worker_lets_a_scene_save_its_picture_and_sends_the_email_afterwards(): void
     {
         Mail::to('customer@example.com')->send(new ReviewReplyMail('store', 1, 'شكراً لملاحظتك', 'نقدّر مشاركتك.', 'رنا'));
-        $reader = new PDO('sqlite:'.$this->folder.'/store.sqlite');
-        $reader->exec('BEGIN');
-        $reader->query('SELECT count(*) FROM users')->fetchAll();
-        $worker = $this->startDevWorker('queue:work', '--once', '--sleep=0');
+        $scene = $this->startReading();
+        $worker = $this->startDevWorker(['queue:work', '--once', '--sleep=0']);
 
-        usleep(4_000_000);
+        usleep(8_000_000);
         $this->assertTrue($worker->isRunning(), $worker->getErrorOutput());
-        $reader->exec('COMMIT');
+        $this->saveAndCommit($scene);
 
         $this->assertSame(0, $worker->wait(), $worker->getErrorOutput());
         $this->assertSame([0, 0, 1], [DB::table('jobs')->count(), DB::table('failed_jobs')->count(), count(glob($this->folder.'/mail/*.json'))]);
     }
 
+    /** A `queue:work` that goes on after a refused COMMIT would keep the store locked until it is restarted. */
+    public function test_a_worker_whose_patience_ends_in_a_refusal_leaves_no_lock_behind(): void
+    {
+        Mail::to('customer@example.com')->send(new ReviewReplyMail('store', 1, 'شكراً لملاحظتك', 'نقدّر مشاركتك.', 'رنا'));
+        $reader = $this->startReading();
+        $worker = $this->startDevWorker(['queue:work', '--max-jobs=1', '--sleep=0'], ['DB_QUEUE_PATIENCE' => '0']);
+
+        $worker->waitUntil(fn (string $type, string $output): bool => str_contains($output, 'database is locked'));
+        $this->saveAndCommit($reader);
+
+        $this->assertSame(0, $worker->wait(), $worker->getErrorOutput());
+        $this->assertSame([0, 0, 1], [DB::table('jobs')->count(), DB::table('failed_jobs')->count(), count(glob($this->folder.'/mail/*.json'))]);
+    }
+
+    #[TestWith([180])]
+    #[TestWith([600])]
+    public function test_the_workers_patience_outlasts_the_longest_scene(int $timeout): void
+    {
+        config(['services.scene.timeout' => $timeout]);
+
+        $this->assertGreaterThanOrEqual($timeout + 10, PoliteSqliteConnection::patience());
+    }
+
+    /** A request that has read and has not written yet, with the database settings of .env.example. */
+    private function startReading(): PDO
+    {
+        $request = new PDO('sqlite:'.$this->folder.'/store.sqlite');
+        $request->exec('PRAGMA busy_timeout = 250');
+        $request->exec('BEGIN');
+        $request->query('SELECT count(*) FROM users')->fetchAll();
+
+        return $request;
+    }
+
+    /** SQLite throws here when anybody else holds or waits for the write lock. */
+    private function saveAndCommit(PDO $request): void
+    {
+        $request->exec("INSERT INTO cache (key, value, expiration) VALUES ('request', '1', 1)");
+        $request->exec('COMMIT');
+    }
+
     /**
      * The worker of `npm run dev` (tools/dev/parts.mjs) with the database settings of .env.example.
      * `timeout` gives it a process group of its own, so stop() also ends the child it started.
+     *
+     * @param  list<string>  $command
+     * @param  array<string, string>  $settings
      */
-    private function startDevWorker(string ...$command): Process
+    private function startDevWorker(array $command = ['queue:listen', '--tries=1', '--timeout=0'], array $settings = []): Process
     {
         mkdir($this->folder.'/storage/framework/views', recursive: true);
-        $worker = new Process(['timeout', '90', PHP_BINARY, 'artisan', ...($command ?: ['queue:listen', '--tries=1', '--timeout=0'])], base_path(), [
+        $worker = new Process(['timeout', '90', PHP_BINARY, 'artisan', ...$command], base_path(), [
+            ...$settings,
             'APP_KEY' => config('app.key'),
             'DB_DATABASE' => $this->folder.'/store.sqlite',
             'DB_BUSY_TIMEOUT' => '250',
