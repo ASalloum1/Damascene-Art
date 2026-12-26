@@ -108,10 +108,7 @@ class ApiReferenceTest extends ApiReferenceTestCase
 
     public function test_request_fields_and_their_rules_come_from_the_code(): void
     {
-        // From validateApiRequest() inside a closure.
-        $checkout = $this->bodyFields('POST /api/customers/checkout');
-        $this->assertArrayHasKey('address_id', $checkout);
-        // From a private constant spread into the rules.
+        // From a constant of another class spread into the rules.
         $quote = $this->bodyFields('POST /api/admin/special-requests/{specialOrder}/quote');
         $this->assertSame('number', $quote['price']['type']);
         $this->assertSame(5000, $quote['message']['maxLength']);
@@ -119,6 +116,7 @@ class ApiReferenceTest extends ApiReferenceTestCase
         $this->assertSame(100, $this->bodyFields('POST /api/admin/categories')['name']['maxLength']);
         // From a form request.
         $this->assertArrayHasKey('product_cart_id', $this->bodyFields('POST /api/customers/product-carts/plus-one'));
+        $this->assertArrayHasKey('address_id', $this->bodyFields('POST /api/customers/checkout'));
         // From a helper that gets the field's name.
         $this->assertSame(['state', 'code'], array_keys($this->bodyFields('POST /api/customers/google/verify')));
         // From the query string that a controller hands to a service.
