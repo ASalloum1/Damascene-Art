@@ -193,7 +193,7 @@ test('a branch chooses an existing photo card and requests a stock addition', { 
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('existing-intake-picker-mobile');
   await mosaicRow.getByRole('button', 'خيارات').tap();
-  await mosaicRow.getByRole('menuitem', 'إضافة دفعة').tap();
+  await screen.getByRole('menuitem', 'إضافة دفعة').tap();
   const dialog = screen.getByRole('dialog', 'إضافة دفعة لمنتج موجود');
   await expect(dialog).toContainText('Mosaic Mirror');
   await expect(dialog).toContainText('QR-DA-001');
@@ -248,7 +248,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   const productPrice = (await productRow.getByRole('cell').nth(3).textContent()).trim();
   const labelPrice = `$${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')}`;
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'Print QR Labels').tap();
+  await screen.getByRole('menuitem', 'Print QR Labels').tap();
   const singleDialog = screen.getByRole('dialog', 'Print Single-Product QR Labels');
   await expect(singleDialog.getByRole('img', 'QR code for Mosaic Mirror')).toBeVisible();
   await expect(singleDialog).toContainText('Mosaic Mirror');
@@ -278,7 +278,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   expect(singleA4Download.suggestedFilename).toBe('damascene-art-qr-labels-a4.pdf');
   await expect(singleDialog).toHaveCount(0);
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'Print QR Labels').tap();
+  await screen.getByRole('menuitem', 'Print QR Labels').tap();
   await expect(singleDialog.getByRole('button', 'A4')).toHaveAttribute('aria-pressed', 'true');
   await singleDialog.getByRole('button', 'Thermal').tap();
   const singleThermalDownload = await browser.waitForDownload(
@@ -412,7 +412,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await browser.keyboard.press('Escape');
   await expect.poll(focusedText).toBe('خيارات');
   await arabicRow.getByRole('button', 'خيارات').tap();
-  await arabicRow.getByRole('menuitem', 'طباعة ملصقات QR').tap();
+  await screen.getByRole('menuitem', 'طباعة ملصقات QR').tap();
   const arabicDialog = screen.getByRole('dialog', 'طباعة ملصقات QR لمنتج واحد');
   await expect(arabicDialog.getByRole('button', 'A4')).toHaveAttribute('aria-pressed', 'true');
   await expect(arabicDialog).toContainText('QR-DA-001');
@@ -450,7 +450,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   expect(arabicA4Download.suggestedFilename).toBe('damascene-art-qr-labels-a4.pdf');
   await expect(arabicDialog).toHaveCount(0);
   await arabicRow.getByRole('button', 'خيارات').tap();
-  await arabicRow.getByRole('menuitem', 'طباعة ملصقات QR').tap();
+  await screen.getByRole('menuitem', 'طباعة ملصقات QR').tap();
   await arabicDialog.getByRole('button', 'حراري').tap();
   const arabicThermalDownload = await browser.waitForDownload(
     () => arabicDialog.getByRole('button', 'تنزيل PDF للمطبعة').tap(),
@@ -493,7 +493,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await findProduct(main, 'Mosaic Mirror');
   const arabicDarkRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await arabicDarkRow.getByRole('button', 'خيارات').tap();
-  await arabicDarkRow.getByRole('menuitem', 'طباعة ملصقات QR').tap();
+  await screen.getByRole('menuitem', 'طباعة ملصقات QR').tap();
   const arabicDarkDialog = screen.getByRole('dialog', 'طباعة ملصقات QR لمنتج واحد');
   await expect.poll(dialogTransitionsAreSettled).toBe(true);
   await expect.poll(arabicFooterActionsAreLeftAligned).toBe(true);
@@ -590,7 +590,7 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
   await findProduct(main, 'Mosaic Mirror', true);
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'Request Edit').tap();
+  await screen.getByRole('menuitem', 'Request Edit').tap();
   const editDialog = screen.getByRole('dialog', 'Request Edit: Mosaic Mirror');
   const branchGallery = editDialog.getByRole('region', 'Proposed Product Photos');
   const branchCard = (position: number) => branchGallery.getByRole('article', `Product photo ${position}`);

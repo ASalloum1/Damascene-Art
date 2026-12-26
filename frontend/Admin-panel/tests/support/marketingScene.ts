@@ -56,7 +56,7 @@ export async function setPreferences(app, browser, language: 'ar' | 'en', theme:
 export async function openScenePage(screen, english = false) {
   const main = screen.getByRole('main');
   await screen.getByRole('navigation').getByRole('link', english ? 'Marketing Scene' : AR.title).tap();
-  await expect(main.getByRole('heading', english ? 'Marketing Scene Generator' : AR.title, { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', english ? 'Marketing Scene' : AR.title, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('radio')).toHaveCount(7, { timeout: 10_000 });
   return main;
 }

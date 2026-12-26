@@ -284,7 +284,7 @@ test('Admin hides and restores a stocked card from the row menu', { session: 'ad
     await row.getByRole('button', 'خيارات').tap();
     const [response] = await Promise.all([
       browser.waitForResponse(`**/api/admin/products/${id}/status`),
-      row.getByRole('menuitem', action).tap(),
+      screen.getByRole('menuitem', action).tap(),
     ]);
     expect(response.status).toBe(200);
     expect((await response.json()).data.product.status).toBe(status);

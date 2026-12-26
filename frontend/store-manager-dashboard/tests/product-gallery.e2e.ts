@@ -138,7 +138,7 @@ test('the edit window explains a refused reorder entry in Arabic, never in the s
   });
 
   await productRow.getByRole('button', 'خيارات').tap();
-  await productRow.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
+  await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const gallery = screen.getByRole('dialog', 'تعديل المنتج وصوره: Mosaic Mirror').getByRole('region', 'إدارة صور المنتج');
   const initial = await savedGallery(browser, productId);
   await expect(gallery.getByRole('article')).toHaveCount(initial.length, { timeout: 10_000 });
@@ -193,7 +193,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   expect(initial.length).toBeLessThanOrEqual(2);
 
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'Edit Product & Photos').tap();
+  await screen.getByRole('menuitem', 'Edit Product & Photos').tap();
   const dialog = screen.getByRole('dialog', 'Edit Product & Photos: Mosaic Mirror');
   const gallery = dialog.getByRole('region', 'Manage Product Photos');
   const card = (position: number) => gallery.getByRole('article', `Product photo ${position}`);
@@ -248,7 +248,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   expect(persisted[0].is_primary).toBe(true);
   await dialog.getByRole('button', 'Close', { exact: true }).tap();
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'Edit Product & Photos').tap();
+  await screen.getByRole('menuitem', 'Edit Product & Photos').tap();
   await expect(gallery.getByRole('article')).toHaveCount(remaining.length);
   await expect(card(1).getByText('Primary Photo')).toBeVisible();
   expect((await savedGallery(browser, productId)).map((row) => [row.id, row.is_primary]))
@@ -321,7 +321,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   await dialog.getByRole('button', 'Close').tap();
   await expect(dialog).toHaveCount(0);
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'View Product').tap();
+  await screen.getByRole('menuitem', 'View Product').tap();
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
   await expect(details.getByLabel('Product photo gallery').getByRole('button')).toHaveCount(count);
 });

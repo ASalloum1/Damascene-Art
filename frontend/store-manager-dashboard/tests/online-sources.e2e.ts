@@ -100,7 +100,7 @@ test('an online manager controls global and per-product sales sources', { sessio
 
   // The Online Manager edits the card directly (#59 comment 7133833478), with no review request.
   await productRow.getByRole('button', 'خيارات').tap();
-  await productRow.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
+  await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const edit = screen.getByRole('dialog', 'تعديل المنتج وصوره: Mosaic Mirror');
   await edit.getByRole('tab', 'المعلومات').tap();
   await edit.getByLabel('المادة والمواصفات').fill('مرآة فسيفساء بإطار خشبي');
@@ -108,7 +108,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   await edit.getByRole('button', 'حفظ التعديلات').tap();
   await expect(edit).toHaveCount(0, { timeout: 10_000 });
   await productRow.getByRole('button', 'خيارات').tap();
-  await productRow.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
+  await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   await edit.getByRole('tab', 'المعلومات').tap();
   await expect(edit.getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveValue('Wood Framed Mosaic Mirror');
   await edit.getByRole('button', 'إغلاق', { exact: true }).tap();

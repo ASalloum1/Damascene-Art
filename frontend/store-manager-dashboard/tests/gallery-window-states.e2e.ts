@@ -160,7 +160,7 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   // The saved gallery fails to load: the scene section stays under it, waiting for a photo.
   await browser.route('**/api/store-manager/products/*/images', (route) => route.fulfill({ status: 500, json: { message: 'Gallery unavailable.' } }));
   await row.getByRole('button', 'Options').tap();
-  await row.getByRole('menuitem', 'Request Edit').tap();
+  await screen.getByRole('menuitem', 'Request Edit').tap();
   await expect(dialog.getByRole('alert').filter({ hasText: 'Could not load the current product gallery' })).toBeVisible();
   const waitingScene = dialog.getByRole('region', 'Marketing Scene');
   await expect(waitingScene.getByText('Waiting for product photo')).toBeVisible();
@@ -172,7 +172,7 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   await row.getByRole('button', 'Options').tap();
   const [snapshot] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/products/*/images'),
-    row.getByRole('menuitem', 'Request Edit').tap(),
+    screen.getByRole('menuitem', 'Request Edit').tap(),
   ]);
   const productId = Number(new URL(snapshot.url).pathname.split('/').at(-2));
   const published = await publishedPhotos(browser, productId);
@@ -191,7 +191,7 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   await dialog.getByRole('button', 'Close').first().tap();
   await expect(dialog).toHaveCount(0);
   await row.getByRole('button', 'Options').tap();
-  await row.getByRole('menuitem', 'Request Edit').tap();
+  await screen.getByRole('menuitem', 'Request Edit').tap();
   await expect(gallery.getByRole('article')).toHaveCount(saved, { timeout: 10_000 });
   await expect(scene.getByText('Source photo ready for scene generation')).toBeVisible();
   await expect(scene.getByRole('img', 'Proposed marketing scene preview')).toHaveCount(0);
@@ -300,7 +300,7 @@ test('the online add and edit windows show the scene section and raise toasts in
   await main.getByLabel('Search name or QR…').fill('Mosaic Mirror');
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'Edit Product & Photos').tap();
+  await screen.getByRole('menuitem', 'Edit Product & Photos').tap();
   const edit = screen.getByRole('dialog', 'Edit Product & Photos: Mosaic Mirror');
   const editScene = edit.getByRole('region', 'Marketing Scene');
   await expect(edit.getByRole('region', 'Manage Product Photos').getByRole('article').first()).toBeVisible({ timeout: 10_000 });

@@ -71,9 +71,9 @@ test('the branch\'s English label windows mirror the reference layout and the da
   const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await row.getByRole('button', 'Options').tap();
   await expect(screen.getByRole('menu')).toBeVisible();
-  expect(isDark(await effectiveBackground(browser, 'main [role="menu"]'))).toBe(true);
-  expect(isDark(await browser.evaluate(() => getComputedStyle(document.querySelector('main [role="menuitem"]')!).color))).toBe(false);
-  await row.getByRole('menuitem', 'Print QR Labels').tap();
+  expect(isDark(await effectiveBackground(browser, '[role="menu"]'))).toBe(true);
+  expect(isDark(await browser.evaluate(() => getComputedStyle(document.querySelector('[role="menuitem"]')!).color))).toBe(false);
+  await screen.getByRole('menuitem', 'Print QR Labels').tap();
   const single = screen.getByRole('dialog', 'Print Single-Product QR Labels');
   await expect(single.getByRole('img', 'QR code for Mosaic Mirror')).toBeVisible();
   await single.getByRole('button', 'A4').tap();
@@ -205,7 +205,7 @@ test('single QR labels use two copies without positive stock and stop at 1000', 
     await findProduct(main, 'Mosaic Mirror');
     const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
     await row.getByRole('button', 'خيارات').tap();
-    await row.getByRole('menuitem', 'طباعة ملصقات QR').tap();
+    await screen.getByRole('menuitem', 'طباعة ملصقات QR').tap();
     const dialog = screen.getByRole('dialog');
     const quantity = dialog.getByRole('group', 'عدد الملصقات');
     results.push(Number(await quantity.textContent()));

@@ -122,7 +122,7 @@ test('a branch manager proposes a generated scene in an English dark edit reques
   await main.getByLabel('Search name or QR…').fill(productName);
   const row = main.getByRole('row').filter({ hasText: productName });
   await row.getByRole('button', 'Options').tap();
-  await row.getByRole('menuitem', 'Request Edit').tap();
+  await screen.getByRole('menuitem', 'Request Edit').tap();
   const dialog = screen.getByRole('dialog', `Request Edit: ${productName}`);
   // The window follows the English direction (LTR), not only its content.
   await expect(dialog).toHaveAttribute('dir', 'ltr');
