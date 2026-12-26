@@ -67,7 +67,14 @@ test('a branch manager can keep an unsent task message or discard it on departur
   await expectWarning();
   await discard.tap();
   await expect(popup).toHaveCount(0);
+  // An opened task is a step of its own (#404): Back closes it, and the next Back leaves the page without a question.
+  await expect(browser).toHaveURL(/\/store\/fulfillment-tasks$/);
+  await expect(message).toHaveCount(0);
+  await browser.evaluate(() => window.history.back());
   await expect(browser).toHaveURL(/\/store\/$/);
+  await expect(popup).toHaveCount(0);
+  await browser.evaluate(() => window.history.forward());
+  await expect(browser).toHaveURL(/\/store\/fulfillment-tasks$/);
   await browser.evaluate(() => window.history.forward());
   await expect(browser).toHaveURL(taskUrl);
   await task.getByRole('button', /^رسائل التجهيز/).tap();
