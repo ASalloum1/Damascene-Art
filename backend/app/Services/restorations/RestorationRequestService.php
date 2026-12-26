@@ -55,17 +55,27 @@ class RestorationRequestService
     }
 
     /**
-     * Without a restoration: the damage in words, from a customer who cannot paint it.
+     * Without a restoration: from a customer who cannot paint the damage, or whose painting cannot become a
+     * restoration (it covers too much, or the day's pictures are used up).
      *
      * @param  string  $requestKey  a UUID that the page makes once for each form it shows
      * @param  mixed  $photo  the request's file
+     * @param  ?string  $note  the damage in words; the caller asks for it when there is no mask
+     * @param  mixed  $mask  the request's file with the damage painted on that photo, or null
      */
-    public function sendPhoto(Customer $customer, string $requestKey, mixed $photo, string $note): SpecialOrder
+    public function sendPhoto(Customer $customer, string $requestKey, mixed $photo, ?string $note, mixed $mask = null): SpecialOrder
     {
         $source = ['request_key' => $requestKey];
+        if ($sent = $this->alreadySent($customer, $source)) {
+            return $sent;
+        }
+        $photo = UprightPhoto::fromUpload($photo);
+        $pictures = [RestorationRequestPictures::ORIGINAL => $photo->jpeg];
+        if ($mask !== null) {
+            $pictures[RestorationRequestPictures::MARKED] = MarkedPhoto::draw($photo->jpeg, DamageMask::fromUpload($mask, $photo)->png);
+        }
 
-        return $this->alreadySent($customer, $source)
-            ?? $this->keep($customer, $source, $note, [RestorationRequestPictures::ORIGINAL => UprightPhoto::fromUpload($photo)->jpeg]);
+        return $this->keep($customer, $source, $note, $pictures);
     }
 
     /**

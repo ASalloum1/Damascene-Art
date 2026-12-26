@@ -14,8 +14,8 @@ use Illuminate\Http\UploadedFile;
 final readonly class DamageMask
 {
     /**
-     * The largest painted share of the whole PICTURE; more is refused here, before the engine. The share of
-     * the box's LID is another number, which only the engine knows (`damage_share`), with a limit of its
+     * The largest painted share of the whole PICTURE that becomes a restoration; RestorationService refuses more
+     * before the engine. The store takes any share (RestorationRequestService). The share of the box's LID is another number, which only the engine knows (`damage_share`), with a limit of its
      * own there and the page's warning in config/services.php (`mosaic.large_damage_share`).
      */
     public const MAX_SHARE_OF_PICTURE = 0.40;
@@ -25,7 +25,8 @@ final readonly class DamageMask
 
     private const LIGHT_FROM = 128;
 
-    private function __construct(public string $png) {}
+    /** @param  float  $share  the painted share of the picture, above 0 and up to 1 */
+    private function __construct(public string $png, public float $share) {}
 
     /** @param  mixed  $file  the request's `mask`, painted on the photo at any size */
     public static function fromUpload(mixed $file, UprightPhoto $photo): self
@@ -78,12 +79,9 @@ final readonly class DamageMask
         if ($damaged === 0) {
             throw new RestorationRefused('mask_empty', 422);
         }
-        if ($damaged > self::MAX_SHARE_OF_PICTURE * $width * $height) {
-            throw new RestorationRefused('mask_covers_too_much', 422, ['percent' => (int) round(100 * self::MAX_SHARE_OF_PICTURE)]);
-        }
         ob_start();
         imagepng($mask);
 
-        return new self(ob_get_clean());
+        return new self(ob_get_clean(), $damaged / ($width * $height));
     }
 }

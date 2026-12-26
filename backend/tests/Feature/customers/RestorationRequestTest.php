@@ -104,6 +104,56 @@ class RestorationRequestTest extends TestCase
         Http::assertNothingSent();
     }
 
+    /** The painting of a customer whose picture cannot become a restoration: too much of it is painted, or the day's pictures are used up. */
+    public function test_a_customer_who_painted_sends_the_painting_with_the_photo(): void
+    {
+        $this->signedInCustomer();
+        config(['services.mosaic.per_day' => 0]);
+
+        $request = $this->sendToStore([...$this->photoAndWords(), 'note' => null, 'mask' => $this->mask(share: 0.7)])
+            ->assertCreated()->json('data.special_order.restoration');
+
+        $this->assertNull($request['note']);
+        $this->assertFalse($request['has_proposal']);
+        $this->assertSame(['original', 'marked'], array_column($request['pictures'], 'kind'));
+        [$original, $marked] = array_map($this->picture(...), array_column($request['pictures'], 'url'));
+        $this->assertSame('red green / blue yellow', $this->seenIn($original));
+        $middle = fn ($image): int => imagecolorat($image, 195, 145);
+        $this->assertNotEquals($middle($original), $middle($marked));
+        $this->assertSame([], $this->getJson('/api/customers/restorations')->json('data.restorations'));
+        Http::assertNothingSent();
+    }
+
+    /** By the rules of a restoration's painting, and never left out in silence. */
+    public function test_a_painting_that_does_not_fit_the_photo_is_refused(): void
+    {
+        $this->signedInCustomer();
+        $refused = [
+            'mask_empty' => $this->mask(share: 0),
+            'mask_size_mismatch' => $this->mask(300, 400),
+            'mask_unreadable' => $this->file('mask.png', 'not a picture'),
+            'mask_required' => 'not a file',
+        ];
+
+        foreach ($refused as $code => $mask) {
+            $this->sendToStore([...$this->photoAndWords(), 'mask' => $mask])->assertUnprocessable()->assertJsonPath('error_code', $code);
+        }
+
+        $this->assertNothingWasSent();
+    }
+
+    public function test_a_restoration_brings_its_own_photo_and_painting(): void
+    {
+        $this->signedInCustomer();
+        $attempt = $this->inState('ready');
+
+        foreach ([['photo' => $this->photo()], ['mask' => $this->mask()], ['mask' => 'not a file']] as $extra) {
+            $this->sendToStore(['restoration_id' => $attempt, ...$extra])->assertUnprocessable()->assertJsonPath('error_code', 'request_invalid');
+        }
+
+        $this->assertNothingWasSent();
+    }
+
     /** @param  array<string, mixed>  $change */
     #[TestWith([['note' => null], 'note_required'])]
     #[TestWith([['note' => '   '], 'note_required'])]

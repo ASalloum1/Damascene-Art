@@ -30,10 +30,12 @@ class RestorationRequestController extends Controller
         }, 'Unable to send this request right now.', 'RestorationRequestController.store');
     }
 
-    /** Either `restoration_id`, or `photo` with the damage in words and a `request_key`; never both. */
+    /** Either `restoration_id`, or `photo` with a `request_key` and the damage painted (`mask`) or in words; never both. */
     private function send(Customer $customer, Request $request): SpecialOrder
     {
         $note = $this->note($request->input('note'));
+        // Also when it is no file: a painting that did not arrive as one is refused, never left out in silence.
+        $mask = $request->file('mask') ?? $request->input('mask');
         if ($request->input('restoration_id') === null) {
             $requestKey = $request->input('request_key');
 
@@ -41,11 +43,12 @@ class RestorationRequestController extends Controller
                 $customer,
                 Str::isUuid($requestKey) ? $requestKey : throw $this->invalid(),
                 $request->file('photo'),
-                $note ?? throw new RestorationRefused('note_required', 422),
+                $mask === null && $note === null ? throw new RestorationRefused('note_required', 422) : $note,
+                $mask,
             );
         }
         $restorationId = filter_var($request->input('restoration_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($restorationId === false || $request->files->has('photo')) {
+        if ($restorationId === false || $request->files->has('photo') || $mask !== null) {
             throw $this->invalid();
         }
 

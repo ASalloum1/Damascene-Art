@@ -1012,11 +1012,11 @@ A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message
 | `422` | `photo_too_many_pixels` | Over 65 megapixels |
 | `422` | `mask_unreadable`, `mask_size_mismatch` | Not a readable PNG, or not of the photo's shape |
 | `422` | `mask_empty` | Nothing is painted |
-| `422` | `mask_covers_too_much` | More than 40% of the picture is painted |
+| `422` | `mask_covers_too_much` | More than 40% of the picture is painted. The store still takes this painting ([`POST /customers/restoration-requests`](#post-customersrestoration-requests)) |
 | `422` | `corners_invalid` | Not 4 or 8 points around a lid |
-| `422` | `note_required`, `note_too_long` | A photo sent to the store without the damage in words, or a note over 2000 characters |
-| `422` | `request_invalid` | A page's mistake in a request to the store: both a restoration and a photo, or no valid `restoration_id` or `request_key` |
-| `429` | `daily_limit_reached` | The day's new pictures are used up. The day is the store's business day |
+| `422` | `note_required`, `note_too_long` | A photo sent to the store with the damage neither painted nor in words, or a note over 2000 characters |
+| `422` | `request_invalid` | A page's mistake in a request to the store: both a restoration and a photo or a mask, or no valid `restoration_id` or `request_key` |
+| `429` | `daily_limit_reached` | The day's new pictures are used up. The day is the store's business day. The store still takes the photo and the painting |
 | `429` | `rate_limited` | Too many of these `POST` requests in a minute, counted together; see `Retry-After` |
 | `503` | `store_busy` | The database was busy at every try. Nothing was saved; see `Retry-After` |
 
@@ -1121,11 +1121,12 @@ The picture itself, through the customer's session. There is no public address, 
 | --- | --- | --- |
 | From a restoration (JSON or a form) | `restoration_id` | One of the customer's own at `ready`, `needs_corners`, `rejected` or `failed`: with a proposed restoration or without one, also when the customer does not like it |
 | | `note` | Optional, at most 2000 characters |
-| Photo and words (`multipart/form-data`), for a customer who cannot paint | `photo` | As in `POST /customers/restorations`. It is not sent to the engine and is none of the day's ten |
-| | `note` | Required: where the box is broken, at most 2000 characters |
+| Photo (`multipart/form-data`), for a customer who cannot paint, or whose painting was refused with `mask_covers_too_much` or `daily_limit_reached` | `photo` | As in `POST /customers/restorations`. It is not sent to the engine and is none of the day's ten |
+| | `mask` | Optional: the painted damage, by the rules of `POST /customers/restorations` but of any share of the picture. Leave it out when nothing is painted |
+| | `note` | Where the box is broken, at most 2000 characters. Required without a `mask`, optional with one |
 | | `request_key` | Required: a UUID the page makes once per form (`crypto.randomUUID()`) and sends again when the customer presses again or the answer got lost |
 
-No budget and no products. The request gets copies of the photo and of the proposal, and a picture of the photo with the damage outlined. So deleting the restoration changes nothing in the request.
+No budget and no products. The request gets copies of the photo and of the proposal, and a picture of the photo with the damage outlined when there is a mask. So deleting the restoration changes nothing in the request.
 
 `201` with `{ "message": …, "data": { "special_order": … } }`, the shape of [`POST /customers/special-orders`](#post-customersspecial-orders) with `restoration` filled in. The same restoration or the same `request_key` a second time answers `200` with the request that exists, also when both arrive at the same moment.
 

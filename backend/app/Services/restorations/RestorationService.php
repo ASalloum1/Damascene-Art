@@ -79,6 +79,9 @@ class RestorationService
         }
         $photo = UprightPhoto::fromUpload($photo);
         $mask = DamageMask::fromUpload($mask, $photo);
+        if ($mask->share > DamageMask::MAX_SHARE_OF_PICTURE) {
+            throw new RestorationRefused('mask_covers_too_much', 422, ['percent' => (int) round(100 * DamageMask::MAX_SHARE_OF_PICTURE)]);
+        }
         $folder = $this->pictures->store($photo, $mask);
         try {
             return ShortTransaction::run(function () use ($customer, $photo, $folder): Restoration {
