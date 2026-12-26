@@ -43,7 +43,7 @@
 .card .table thead tr:first-child th:last-child { border-start-end-radius: var(--radius-card); }
 
 /* The head sticks to the top edge of the page's own scroll box, over the page's padding. */
-.sticky thead th { position: sticky; inset-block-start: calc(-1 * var(--page-top, 0px)); z-index: 2; }
+.sticky thead th { position: sticky; inset-block-start: calc(var(--bar-above, 0px) - var(--page-top, 0px)); z-index: 2; }
 @media (max-width: 1023px) { .sticky thead th { position: static; } }
 
 /* A number is read from the left in both languages, so its last digit stands at the right edge, under the one above it. */

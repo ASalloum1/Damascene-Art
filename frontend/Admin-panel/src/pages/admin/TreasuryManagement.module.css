@@ -135,6 +135,7 @@
   overflow-x: auto;
   scrollbar-width: thin;
 }
+@media (min-width: 1280px) { .tableWrap { overflow: visible; } } /* it fits here, and a scrolling box would keep the head from staying in sight */
 
 .number {
   color: var(--tm-text) !important;
@@ -622,6 +623,6 @@
 }
 
 .table {
-  composes: table from '../../../../shared/ui/table.module.css';
+  composes: table sticky from '../../../../shared/ui/table.module.css';
   min-inline-size: 40rem;
 }

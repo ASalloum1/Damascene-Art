@@ -41,7 +41,7 @@ function readinessReasonMessage(readiness, lang = 'ar') {
         : 'تم تثبيت الفاتورة السابقة على اللابتوب. اضغط «بيع جديد» هناك قبل مسح منتجات جديدة.';
     case 'away':
       return isEn
-        ? 'In-Store Sale is not open on the laptop. Open it before scanning.'
+        ? 'Point of Sale is not open on the laptop. Open it before scanning.'
         : 'شاشة «البيع الحضوري» غير مفتوحة على اللابتوب حالياً. افتح شاشة البيع أولاً ثم أعد المسح.';
     case 'logged_out':
       return isEn

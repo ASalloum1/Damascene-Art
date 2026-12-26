@@ -77,6 +77,8 @@
   min-width: 0;
   contain: inline-size;
 }
+/* On a wide screen it fits, and a scrolling box would keep the head from staying in sight. */
+@media (min-width: 1280px) { .vg-table-shell { overflow: visible; } }
 .vg-col-end {
   text-align: right;
   white-space: nowrap;

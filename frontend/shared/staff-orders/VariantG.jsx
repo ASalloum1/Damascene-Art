@@ -122,7 +122,7 @@ export default function VariantG({ rows, selected, select, close, details, sort,
     <div className="vg-ledger">
       <LedgerSummaryStrip rows={rows} />
       <div className="vg-table-shell">
-        <table className={`${table.table} vg-table`} data-row-open>
+        <table className={`${table.table} ${table.sticky} vg-table`} data-row-open>
           <thead>
             <tr>
               <th>{t('رقم الطلب', 'Order')}</th>

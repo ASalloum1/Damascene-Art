@@ -245,6 +245,7 @@
 }
 
 .tableWrap { composes: more from '../../../../shared/ui/table.module.css';  width: 100%; min-width: 0; overflow-x: auto; }
+@media (min-width: 1280px) { .tableWrap { overflow: visible; } } /* it fits here, and a scrolling box would keep the head from staying in sight */
 .moneyCell { color: var(--color-navy); font-weight: var(--font-weight-bold); white-space: nowrap; }
 
 .treasurySection { display: grid; gap: var(--space-4); }
@@ -282,7 +283,7 @@
 }
 
 .table {
-  composes: table from '../../../../shared/ui/table.module.css';
+  composes: table sticky from '../../../../shared/ui/table.module.css';
   min-inline-size: 680px;
 }
 

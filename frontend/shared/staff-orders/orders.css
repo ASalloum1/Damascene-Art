@@ -297,7 +297,7 @@
   .od-register-head {
     position: sticky;
     /* The page's own padding would hold it below the top bar. */
-    inset-block-start: calc(-1 * var(--space-6));
+    inset-block-start: calc(-1 * var(--page-top, 0px));
     z-index: 2;
     min-block-size: 38px;
     border-block-end: 1px solid var(--line);

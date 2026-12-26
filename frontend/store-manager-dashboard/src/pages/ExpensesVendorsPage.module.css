@@ -343,6 +343,7 @@
   min-width: 0;
   overflow-x: auto;
 }
+@media (min-width: 1280px) { .tableWrap { overflow: visible; } } /* it fits here, and a scrolling box would keep the head from staying in sight */
 
 .moneyCell {
   color: var(--color-text-primary) !important;
@@ -442,7 +443,7 @@
 .vendorHeader h3 { margin: 0; color: var(--color-ink); }
 .vendorHeader span { color: var(--color-text-secondary); }
 .table {
-  composes: table from '../../../shared/ui/table.module.css';
+  composes: table sticky from '../../../shared/ui/table.module.css';
   min-inline-size: 640px;
 }
 .table td small {

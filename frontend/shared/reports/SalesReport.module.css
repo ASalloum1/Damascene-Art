@@ -90,7 +90,7 @@
 
 .ledger { display: grid; gap: var(--space-4); }
 
-.day { border-radius: var(--radius-lg); background: var(--r-card); box-shadow: var(--shadow-card); overflow: hidden; }
+.day { border-radius: var(--radius-lg); background: var(--r-card); box-shadow: var(--shadow-card); overflow: clip; }
 
 .day header {
   display: flex;

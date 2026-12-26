@@ -223,12 +223,13 @@
 
 /* Tables shared by the variants */
 .tableWrap { composes: more from '../ui/table.module.css';  max-inline-size: 100%; overflow-x: auto; }
+@media (min-width: 1280px) { .tableWrap { overflow: visible; } } /* it fits here, and a scrolling box would keep the head from staying in sight */
 
 
 /* The last thing on a toolbar line stands at its end. */
 .lineEnd { margin-inline-start: auto; }
 .table {
-  composes: table from '../ui/table.module.css';
+  composes: table sticky from '../ui/table.module.css';
 }
 .table :is(td, th).num {
   text-align: right;

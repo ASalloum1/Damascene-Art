@@ -12,7 +12,7 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await browser.reload();
   await openFromRail(screen, 'Point of Sale');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'In-Store Sale (POS)')).toBeVisible();
+  await expect(main.getByRole('heading', 'Point of Sale')).toBeVisible();
   const pairingResponse = browser.waitForResponse('**/api/store-manager/pos/pairing-codes');
   await main.getByRole('button', 'Pair phone scanner').tap();
   const pairing = await (await pairingResponse).json();

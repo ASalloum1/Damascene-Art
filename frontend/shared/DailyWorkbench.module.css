@@ -177,7 +177,7 @@
   background: var(--wb-surface);
   border: 1px solid transparent;
   border-radius: 10px;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .panelHead {
@@ -491,6 +491,7 @@
   width: 100%;
   overflow-x: auto;
 }
+@media (min-width: 1360px) { .tableWrap { overflow: visible; } } /* it fits here, and a scrolling box would keep the head from staying in sight */
 
 /* One button of the page is solid: a row's own action is a tint of the same family. */
 
@@ -1206,7 +1207,7 @@
 }
 
 .dataTable {
-  composes: table from './ui/table.module.css';
+  composes: table sticky from './ui/table.module.css';
 }
 /* Its long heads take a second line before the last column leaves the screen. */
 .dataTable.dataTable th { white-space: normal; }

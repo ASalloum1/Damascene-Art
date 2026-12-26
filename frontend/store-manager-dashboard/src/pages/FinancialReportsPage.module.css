@@ -26,6 +26,7 @@
 .varianceMatch { color: var(--color-green) !important; }
 .varianceMismatch { color: var(--color-red) !important; }
 .tableWrap { composes: more from '../../../shared/ui/table.module.css';  max-inline-size: 100%; overflow: auto; border-block-start: 1px solid var(--color-cream-deep); }
+@media (min-width: 1280px) { .tableWrap { overflow: visible; } } /* it fits here, and a scrolling box would keep the head from staying in sight */
 .emptyCell { padding-block: var(--space-6) !important; color: var(--color-text-secondary) !important; text-align: center !important; }
 .inlineTotals { margin: calc(var(--space-3) * -1) 0 0; color: var(--color-text-secondary); }
 .loading { margin: 0; padding-block: var(--space-4); color: var(--color-text-secondary); }
@@ -47,6 +48,6 @@
   .countForm > div { grid-column: auto; }
 }
 
-.table { composes: table from '../../../shared/ui/table.module.css'; }
+.table { composes: table sticky from '../../../shared/ui/table.module.css'; }
 .balanceLine { composes: strip from '../../../shared/ui/figures.module.css'; }
 .balanceLine > div { gap: 2px; }

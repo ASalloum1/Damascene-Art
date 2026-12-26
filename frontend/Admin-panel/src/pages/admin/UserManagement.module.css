@@ -5,15 +5,19 @@
   justify-content: space-between;
   gap: 8px 16px;
   flex-wrap: wrap;
+  min-block-size: 50px;
   padding: 8px 16px;
   position: sticky;
-  top: 0;
+  inset-block-start: calc(-1 * var(--page-top, 0px));
   z-index: 100;
   border: 1px solid var(--wb-ink);
   border-radius: 12px;
   background: color-mix(in srgb, var(--color-gold) 26%, var(--wb-surface));
   color: var(--wb-ink);
 }
+
+/* The table's head stops under the bar. */
+.bulkActions ~ * { --bar-above: 50px; }
 
 .bulkInfo {
   display: flex;
