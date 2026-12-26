@@ -145,6 +145,19 @@ class DemoShopStoryTest extends TestCase
         }
     }
 
+    public function test_a_customer_finds_the_products_by_the_other_words_people_use(): void
+    {
+        config(['product_search.key' => '']);
+        $words = [
+            'مصب' => 'دلة', 'dallah' => 'دلة', 'سوار' => 'إسوارة', 'bangle' => 'إسوارة', 'قلادة' => 'عقد', 'pendant' => 'عقد',
+            'تعليقة مفاتيح' => 'بورتيكليه', 'keyring' => 'بورتيكليه', 'طربيزة' => 'طاولة', 'نرد' => 'طاولة زهر',
+        ];
+        foreach ($words as $typed => $name) {
+            $found = $this->getJson('/api/customers/search?q='.rawurlencode($typed))->assertOk()->json('data.products.0.name');
+            $this->assertStringContainsString($name, (string) $found, "«{$typed}»");
+        }
+    }
+
     public function test_the_products_come_in_waves_over_the_year(): void
     {
         $plan = ShopPlan::fromFile();
