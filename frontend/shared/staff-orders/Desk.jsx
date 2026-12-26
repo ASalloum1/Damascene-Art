@@ -38,7 +38,7 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
   // An opened order stands beside its list. `?variant=window` shows it as before #404, for the owner to compare.
   const windowed = query.variant === 'window';
   const active = tabs?.some(([id]) => id === query.tab) ? query.tab : tabs?.[0]?.[0];
-  const openTab = (id) =>
+  const openTab = (id, extra = {}) =>
     change({
       tab: id,
       q: null,
@@ -62,6 +62,7 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
       section: null,
       invoice: null,
       receipt: null,
+      ...extra,
     });
   return (
     <DeskContext.Provider
@@ -78,6 +79,7 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
         variant,
         windowed,
         activeTab: active,
+        openTab,
         setTabCount,
         lightbox,
         openPhoto: (src, name) => setLightbox({ src, name }),
@@ -96,7 +98,7 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
           <Tabs
             tabs={tabs.map(([id, ar, en]) => ({ id, label: t(ar, en), count: tabCounts[id] }))}
             activeTab={active}
-            onChange={openTab}
+            onChange={(id) => openTab(id)}
             panelId={() => 'desk-panel'}
             tabId={(id) => `desk-tab-${id}`}
             label={t('طلبات العملاء', 'Customer orders')}

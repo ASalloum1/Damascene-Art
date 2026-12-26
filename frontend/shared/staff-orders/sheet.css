@@ -96,6 +96,9 @@
   font-size: var(--od-fs-body);
   line-height: 1.55;
 }
+.order-turn:has(button) {
+  align-items: center;
+}
 .order-turn > svg {
   margin-block-start: 2px;
   color: var(--quiet);

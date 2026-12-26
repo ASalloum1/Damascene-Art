@@ -3,8 +3,8 @@ import { locationLabel, piecesOf, placesOf, stateOf } from './labels.js';
 /**
  * Who has to act on an order now, and what they do, in one line (#404).
  *
- * @returns {{ mine: boolean, who: string, act: string, also: string[] } | null} null when nobody has to. `also` names the
- *   places that still prepare their pieces at the same time.
+ * @returns {{ mine: boolean, who: string, act: string, also: string[], parcel?: number } | null} null when nobody has to.
+ *   `also` names the places that still prepare their pieces at the same time; `parcel` is the refused parcel to open.
  */
 export function turnOf(t, row, role) {
   const online = role === 'online';
@@ -22,9 +22,8 @@ export function turnOf(t, row, role) {
   if (row.status === 'refused' && !row.refusal?.received_at) {
     const place = row.refusal?.destination;
     const here = place?.kind === 'online';
-    return turn(online && here, here ? store : place?.name ?? '—', online && here
-      ? t('استلام الطرد المرفوض وفحصه من «المرتجعات»', 'receive and check the refused parcel under “Returns”')
-      : t('استلام الطرد المرفوض وفحصه', 'receive and check the refused parcel'));
+    const act = t('استلام الطرد المرفوض وفحصه', 'receive and check the refused parcel');
+    return online && here ? { ...turn(true, store, act), parcel: row.refusal.id } : turn(false, here ? store : place?.name ?? '—', act);
   }
   if (row.status === 'shipped') {
     // A parcel abroad cannot be refused at the door, and the admin does not record a refusal (#297).

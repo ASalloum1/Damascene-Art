@@ -1,10 +1,10 @@
-import { Hand, Hourglass } from 'lucide-react';
+import { Hand, Hourglass, PackageOpen } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { turnOf } from './turn.js';
 
 /** «دورك: …» or «الدور على فلان: …»: the first thing an opened order says. */
 export default function Turn({ order, role }) {
-  const { t } = useDesk();
+  const { t, Button, openTab } = useDesk();
   const turn = turnOf(t, order, role);
   if (!turn) return null;
   const Icon = turn.mine ? Hand : Hourglass;
@@ -19,6 +19,11 @@ export default function Turn({ order, role }) {
         {turn.act}.
         {turn.also.length ? <> {t('وما زال يجهّز:', 'Still preparing:')} <bdi>{turn.also.join(t('، ', ', '))}</bdi>.</> : null}
       </span>
+      {turn.parcel ? (
+        <Button variant="outline" size="sm" icon={PackageOpen} onClick={() => openTab('returns', { section: 'parcels', open: String(turn.parcel) })}>
+          {t('استلام وفحص', 'Receive and inspect')}
+        </Button>
+      ) : null}
     </p>
   );
 }
