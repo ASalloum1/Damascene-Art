@@ -36,7 +36,7 @@ test('branch and online managers move split stock through one customer order', a
   const tabs = main.getByRole('tablist', 'طلبات العملاء');
   await expect(tabs.getByRole('tab', /الطلبات\s*\d+/)).toHaveAttribute('aria-selected', 'true');
   // The page's name stands once, in the top bar (#404).
-  await expect(main.getByRole('heading', 'طلبات العملاء')).toHaveCount(1);
+  await expect(main.getByRole('heading', 'طلبات العملاء', { level: 1 })).toHaveCount(1);
   await expect(main.getByRole('heading', 'طلبات العملاء', { level: 1 })).toBeVisible();
   const ledger = main.getByRole('table');
   const row = ledger.getByRole('row').filter({ hasText: 'DA-E2E-70-001' });

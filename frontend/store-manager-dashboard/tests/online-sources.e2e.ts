@@ -67,7 +67,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   const allowance = async (product: string, count: number) => {
     const places = main.getByRole('row').filter({ hasText: product }).getByRole('button', new RegExp(`^مخزون ${product}: .*حسب الموقع$`));
     await places.tap();
-    await expect(screen.getByRole('dialog', new RegExp(`^مخزون ${product}: `))).toContainText(`منحة المستودع${count}`);
+    await expect(screen.getByRole('dialog', new RegExp(`^مخزون ${product}: `))).toContainText(`منحة المستودع ${count}`);
     await browser.keyboard.press('Escape');
     await expect(places).toBeFocused();
   };
