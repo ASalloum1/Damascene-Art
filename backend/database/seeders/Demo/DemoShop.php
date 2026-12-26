@@ -33,15 +33,13 @@ final readonly class DemoShop
     {
         $this->database->refuseUnlessOurs();
         $this->finished->refuseUnlessOurs();
-        $plan = ShopPlan::fromFile();
-        $photos = app(ProductPhotos::class, ['folder' => (string) config('demo.photos_path'), 'kept' => $this->database->path.'.photos']);
-        if ($problems = $plan->problems($photos)) {
+        if ($problems = $this->planProblems()) {
             throw new CannotBuild("The shop's plan is not complete:\n".implode("\n", $problems));
         }
         $this->leaveTheOutsideAlone();
 
         $this->unfinished->create(BusinessDay::containing($now)->date());
-        $this->files->collect(fn () => (new ShopStory($plan, $photos))->playUntil($now));
+        $this->files->collect(fn () => (new ShopStory(ShopPlan::fromFile(), $this->photos()))->playUntil($now));
         $this->finished->delete();
         $this->unfinished->moveTo($this->finished);
         $this->putInPlace();
@@ -60,6 +58,35 @@ final readonly class DemoShop
         $this->putInPlace();
 
         return true;
+    }
+
+    /** @return list<string> each photo or text the plan still needs */
+    public function planProblems(): array
+    {
+        return ShopPlan::fromFile()->problems($this->photos());
+    }
+
+    /** @return list<string> what does not agree or is missing in the built shop */
+    public function problems(): array
+    {
+        if (! $this->database->exists()) {
+            throw new CannotBuild("There is no demo shop in {$this->database->path}. Build it with demo:build.");
+        }
+        $this->database->refuseUnlessOurs();
+        $this->database->connect();
+
+        return [
+            ...array_map(
+                fn (array $difference): string => "{$difference['store']}, {$difference['what']}: {$difference['expected']} expected, {$difference['found']} found.",
+                app(ShopBooks::class)->differences(),
+            ),
+            ...app(ShopStates::class)->problems(),
+        ];
+    }
+
+    private function photos(): ProductPhotos
+    {
+        return app(ProductPhotos::class, ['folder' => (string) config('demo.photos_path'), 'kept' => $this->database->path.'.photos']);
     }
 
     private function putInPlace(): void

@@ -8,9 +8,10 @@ use Database\Seeders\Demo\DemoDatabase;
 use Database\Seeders\Demo\ProductPhotos;
 use Database\Seeders\Demo\ShopBooks;
 use Database\Seeders\Demo\ShopPlan;
+use Database\Seeders\Demo\ShopStates;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Testing\PendingCommand;
+use PDO;
 use Tests\TestCase;
 
 /** What the demo shop holds after its months were played (#420). One build serves every test here. */
@@ -29,7 +30,10 @@ class DemoShopStoryTest extends TestCase
         if (self::$folder === null) {
             self::$folder = sys_get_temp_dir().'/damascene-story-'.bin2hex(random_bytes(6));
             mkdir(self::$folder);
-            $this->build('demo.sqlite')->assertSuccessful();
+            $this->useStandInPhotos();
+            $this->artisan('demo:build', ['--database' => self::$folder.'/demo.sqlite', '--as-of' => self::AS_OF])->assertSuccessful();
+            // Every test starts with its own disks, and only the build fills them.
+            $this->app->offsetUnset(ProductPhotos::class);
         }
         (new DemoDatabase(self::$folder.'/demo.sqlite'))->connect();
         $this->travelTo(CarbonImmutable::parse(self::AS_OF, 'Asia/Damascus')->utc());
@@ -42,9 +46,24 @@ class DemoShopStoryTest extends TestCase
         parent::tearDownAfterClass();
     }
 
-    public function test_the_figures_of_every_place_agree(): void
+    public function test_the_figures_of_every_place_agree_and_every_stage_can_be_found(): void
     {
         $this->assertSame([], app(ShopBooks::class)->differences());
+        $this->assertSame([], app(ShopStates::class)->problems());
+    }
+
+    public function test_the_check_names_what_a_rehearsal_has_used_up(): void
+    {
+        $this->useStandInPhotos();
+        $this->artisan('demo:check', ['--database' => self::$folder.'/demo.sqlite'])
+            ->expectsOutputToContain('its figures agree')->assertSuccessful();
+
+        copy(self::$folder.'/demo.sqlite', self::$folder.'/used.sqlite');
+        (new DemoDatabase(self::$folder.'/used.sqlite'))->connect();
+        DB::table('carts')->where('status', 'refused')->update(['status' => 'completed']);
+        DB::table('store_stock_balances')->where('quantity', '>', 0)->limit(1)->update(['quantity' => 999]);
+        $this->artisan('demo:check', ['--database' => self::$folder.'/used.sqlite'])
+            ->expectsOutputToContain('999 found.')->expectsOutputToContain('The shop has no order that is refused.')->assertFailed();
     }
 
     public function test_every_product_of_the_plan_is_in_the_shop_with_its_photos_and_both_languages(): void
@@ -79,18 +98,47 @@ class DemoShopStoryTest extends TestCase
         $this->assertGreaterThan(5, $left->except(['Box with a star and circles in shell', 'Backgammon box with shell inlay'])->min());
     }
 
-    public function test_a_second_build_gives_the_same_shop(): void
+    public function test_a_reset_puts_the_shop_back_without_building_it(): void
     {
-        $this->build('second.sqlite')->assertSuccessful();
+        $path = self::$folder.'/demo.sqlite';
+        $running = new PDO('sqlite:'.$path);
+        $before = $this->content('demo.sqlite');
+        $photo = DB::table('product_images')->orderBy('id')->value('image_path');
+        Storage::disk('public')->put('product-images/1/of-another-database.jpg', 'kept');
 
-        $this->assertSame($this->content('demo.sqlite'), $this->content('second.sqlite'));
+        // What a rehearsal can do: sell, delete, and lose a photo of a product.
+        $running->exec('DELETE FROM in_store_sale_items; DELETE FROM in_store_sales; DROP TABLE wish_lists');
+        Storage::disk('public')->delete($photo);
+        config(['demo.photos_path' => self::$folder.'/nowhere']);
+        $this->artisan('demo:reset', ['--database' => $path, '--as-of' => '2027-01-09 23:30'])
+            ->expectsOutputToContain('is back as it was built today')->assertSuccessful();
+
+        $this->assertSame($before, $this->content('demo.sqlite'));
+        // The application that was open all along sees it.
+        $this->assertGreaterThan(0, $running->query('SELECT COUNT(*) FROM wish_lists')->fetchColumn());
+        Storage::disk('public')->assertExists($photo);
+        $this->assertSame('kept', Storage::disk('public')->get('product-images/1/of-another-database.jpg'));
+
+        // 00:30 on the 10th in Damascus is still the 9th in UTC. A later day needs a build, and here its photos are missing.
+        $this->artisan('demo:reset', ['--database' => $path, '--as-of' => '2027-01-10 00:30'])
+            ->expectsOutputToContain('is not in '.self::$folder.'/nowhere')->assertFailed();
     }
 
-    private function build(string $name): PendingCommand
+    public function test_a_reset_without_a_finished_copy_builds_the_same_shop_again(): void
     {
-        $this->app->bind(ProductPhotos::class, fn ($app, array $folders): StandInPhotos => new StandInPhotos(self::$folder.'/photos', self::$folder.'/photos'));
+        $this->useStandInPhotos();
+        $before = $this->content('demo.sqlite');
+        unlink(self::$folder.'/demo.sqlite.built');
 
-        return $this->artisan('demo:build', ['--database' => self::$folder.'/'.$name, '--as-of' => self::AS_OF]);
+        $this->artisan('demo:reset', ['--database' => self::$folder.'/demo.sqlite', '--as-of' => self::AS_OF])
+            ->expectsOutputToContain('was built again')->assertSuccessful();
+
+        $this->assertSame($before, $this->content('demo.sqlite'));
+    }
+
+    private function useStandInPhotos(): void
+    {
+        $this->app->bind(ProductPhotos::class, fn (): StandInPhotos => new StandInPhotos(self::$folder.'/photos', self::$folder.'/photos'));
     }
 
     /** @return array<string, string> a fingerprint of each table's rows, without the salted password hashes */

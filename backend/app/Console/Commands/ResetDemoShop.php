@@ -2,14 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Support\BusinessDay;
-use Carbon\CarbonImmutable;
-use Database\Seeders\Demo\CannotBuild;
 use Database\Seeders\Demo\DemoShop;
-use Illuminate\Console\Command;
 
 /** Puts the demo shop back as it was built, also while the application is using it (#420). */
-class ResetDemoShop extends Command
+class ResetDemoShop extends DemoShopCommand
 {
     protected $signature = 'demo:reset
         {--database= : The demo database, database/demo.sqlite when left out}
@@ -17,20 +13,15 @@ class ResetDemoShop extends Command
 
     protected $description = 'Put the demo shop back as it was built, or build it again when its dates end before today';
 
-    public function handle(): int
+    protected function work(DemoShop $shop): bool
     {
-        try {
-            $path = $this->option('database') ?: database_path('demo.sqlite');
-            $restored = (new DemoShop($path))->reset(CarbonImmutable::parse($this->option('as-of') ?: 'now', BusinessDay::timezone()));
-        } catch (CannotBuild $exception) {
-            $this->error($exception->getMessage());
-
-            return self::FAILURE;
+        if ($shop->reset($this->moment())) {
+            $this->info("The demo shop in {$this->path()} is back as it was built today.");
+        } else {
+            $this->warnAboutGaps($shop);
+            $this->info("The demo shop in {$this->path()} was built again, so its dates end today.");
         }
-        $this->info($restored
-            ? "The demo shop in {$path} is back as it was built today."
-            : "The demo shop in {$path} was built again, so its dates end today.");
 
-        return self::SUCCESS;
+        return true;
     }
 }

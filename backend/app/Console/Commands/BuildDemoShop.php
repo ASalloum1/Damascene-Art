@@ -2,14 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Support\BusinessDay;
-use Carbon\CarbonImmutable;
-use Database\Seeders\Demo\CannotBuild;
 use Database\Seeders\Demo\DemoShop;
-use Illuminate\Console\Command;
 
-/** Builds the shop of the defense in a database of its own (#420). It never uses the application's database. */
-class BuildDemoShop extends Command
+/** Builds the shop of the defense in a database of its own (#420). */
+class BuildDemoShop extends DemoShopCommand
 {
     protected $signature = 'demo:build
         {--database= : The demo database, database/demo.sqlite when left out}
@@ -17,18 +13,12 @@ class BuildDemoShop extends Command
 
     protected $description = 'Build the demo shop in its own database, with dates that end today';
 
-    public function handle(): int
+    protected function work(DemoShop $shop): bool
     {
-        try {
-            $path = $this->option('database') ?: database_path('demo.sqlite');
-            (new DemoShop($path))->build(CarbonImmutable::parse($this->option('as-of') ?: 'now', BusinessDay::timezone()));
-        } catch (CannotBuild $exception) {
-            $this->error($exception->getMessage());
+        $shop->build($this->moment());
+        $this->warnAboutGaps($shop);
+        $this->info("The demo shop is in {$this->path()}.");
 
-            return self::FAILURE;
-        }
-        $this->info("The demo shop is in {$path}.");
-
-        return self::SUCCESS;
+        return true;
     }
 }
