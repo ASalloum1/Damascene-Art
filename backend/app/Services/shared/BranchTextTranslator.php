@@ -58,10 +58,11 @@ class BranchTextTranslator
     /** Writes only while the Arabic text is the one translated and no English was written meanwhile. */
     private function write(int $storeId, string $field, string $source, array $values): void
     {
-        DB::table('stores')->where('id', $storeId)->where('kind', 'physical')
+        // A transaction for one write, so that the worker leaves staff requests alone (PoliteSqliteConnection).
+        DB::transaction(fn () => DB::table('stores')->where('id', $storeId)->where('kind', 'physical')
             ->where($field, $source)
             ->where(fn ($query) => $query->whereNull($field.'_en')->orWhere($field.'_en', ''))
-            ->update($values);
+            ->update($values));
     }
 
     private function usable(string $field, string $source, string $english): bool
