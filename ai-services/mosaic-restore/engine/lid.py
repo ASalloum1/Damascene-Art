@@ -116,7 +116,7 @@ def prepare(photo, mask, corners=None):
         agreed = bool(face) and not (mask & ~on_lid(mask, face)).any()
         face = face or look_again(photo, mask)
         if face is None:
-            return Job(mask, None, None)
+            raise Refused("geometry")
     else:
         try:
             face = from_corners(mask.shape, corners)

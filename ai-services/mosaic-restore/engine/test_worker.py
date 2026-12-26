@@ -13,6 +13,7 @@ from unittest.mock import patch
 import cv2 as cv
 import numpy as np
 import active
+import lid
 
 WORKER = active.ROOT.parent / "app/worker.py"
 spec = importlib.util.spec_from_file_location("mosaic_worker", WORKER)
@@ -148,9 +149,11 @@ class Worker(unittest.TestCase):
         ):
             with self.subTest(reason=reason, marked=marked):
                 (self.job / "corners.json").unlink(missing_ok=True)
-                answer = self.run_job(
-                    Engine(code=reason), small, corners if marked else None
-                )
+                # Without corners, the search finds the same lid here.
+                with patch.object(lid, "find", return_value=lid.from_corners((480, 640), FLAT)):
+                    answer = self.run_job(
+                        Engine(code=reason), small, corners if marked else None
+                    )
                 self.assertEqual((answer["code"], answer["detail"]), (code, reason))
 
     def test_nothing_found_tries_another_width(self):
@@ -268,6 +271,14 @@ class Worker(unittest.TestCase):
     def test_damage_beside_the_lid(self):
         answer = self.run_job(Engine(), box(5, 200, 120, 260), FLAT)
         self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "outside_lid"))
+
+    def test_no_lid_in_the_photo_asks_for_corners(self):
+        # Without a lid nothing says which pixels may change, so the engine does not start.
+        engine = Engine()
+        plain = np.full((480, 640, 3), 90, "uint8")
+        answer = self.run_job(engine, box(200, 200, 260, 250), image=plain)
+        self.assertEqual((answer["code"], answer["detail"]), ("corners_not_found", "geometry"))
+        self.assertFalse(hasattr(engine, "mask"))
 
     def test_unusable_corners(self):
         answer = self.run_job(Engine(), box(200, 200, 260, 250), [[1, 1], [9, 1], [9, 2], [1, 2]])
