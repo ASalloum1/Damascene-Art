@@ -49,7 +49,7 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
   expect(initial.period.from).toBe(day);
   expect(initial.period.to).toBe(day);
   expect(initial.period.today).toBe(day);
-  await expect(main.getByRole('row').filter({ hasText: `POS-${sold.payload.sale.id}` })).toBeVisible();
+  await expect(main.getByRole('row').filter({ hasText: sold.payload.sale.sale_number })).toBeVisible();
   await app.screenshot('business-day-branch-sales');
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
   await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue(day);
@@ -58,7 +58,7 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
   const dayReport = browser.waitForResponse(new RegExp(`/api/store-manager/reports/financial[?].*from=${day}`));
   await app.open(`/store/reports?tab=sales&date=${day}`);
   const report = (await (await dayReport).json()).data;
-  const sale = report.sales.find((item: { reference: string }) => item.reference === `POS-${sold.payload.sale.id}`);
+  const sale = report.sales.find((item: { reference: string }) => item.reference === sold.payload.sale.sale_number);
   expect(sale, 'the sale just made is in the report of its day').toBeTruthy();
   const summary = main.getByRole('region', 'ملخص الفترة');
   const inStore = report.sales_by_channel.in_store;

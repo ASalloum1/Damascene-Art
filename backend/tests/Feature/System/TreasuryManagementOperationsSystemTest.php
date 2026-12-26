@@ -321,8 +321,11 @@ class TreasuryManagementOperationsSystemTest extends TestCase
         $this->createStoreManagerWithStore('treasury-cash-site-two@example.com', 'Branch Two');
         $this->createStoreManagerWithStore('treasury-cash-site-three@example.com', 'Branch Three');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $this->recordStoreMovement($legacyOpenBranch, $admin, 'opening_cash', 1, '100.10');
+        $this->recordStoreMovement(Store::query()->where('system_key', 'online-store')->firstOrFail(), $admin, 'opening_cash', 2, '0.25');
 
-        $response = $this->signInPortal($admin)->getJson('/api/admin/treasury/management')->assertOk();
+        $response = $this->signInPortal($admin)->getJson('/api/admin/treasury/management')->assertOk()
+            ->assertJsonPath('data.sites_total', '100.35');
         $sites = collect($response->json('data.sites'));
 
         $this->assertCount(4, $sites);

@@ -149,7 +149,7 @@ class FinancialReportService
             $sales->push([
                 'id' => $sale->id,
                 'channel' => 'in_store',
-                'reference' => 'POS-'.$sale->id,
+                'reference' => $sale->invoiceNumber(),
                 'amount' => $this->money($this->cents($sale->total)),
                 'business_date' => BusinessDay::containing($sale->confirmed_at)->date(),
                 'sold_at' => $sale->confirmed_at?->toIso8601String(),
@@ -718,8 +718,10 @@ class FinancialReportService
         $this->ensureAdmin($actor, 'view the management treasury');
         $management = ManagementTreasury::query()->where('account_key', 'management')->firstOrFail();
         $asOfSql = CarbonImmutable::now()->format('Y-m-d H:i:s');
-        $sites = $this->cashSites()->map(function (Store $store) use ($asOfSql): array {
+        $sitesTotalCents = 0;
+        $sites = $this->cashSites()->map(function (Store $store) use ($asOfSql, &$sitesTotalCents): array {
             $balanceCents = $this->balanceCentsForStore($store->id);
+            $sitesTotalCents += $balanceCents;
             $latestCount = $this->latestCountThrough($store, $asOfSql);
             $adjustment = $latestCount ? $this->activeVarianceAdjustment($latestCount->id) : null;
 
@@ -748,6 +750,7 @@ class FinancialReportService
                 'today' => $this->managementToday($management->id),
             ],
             'sites' => $sites,
+            'sites_total' => $this->money($sitesTotalCents),
             'withdrawals' => $movements->map(fn (TreasuryWithdrawal $withdrawal): array => $this->mapWithdrawal($withdrawal))->all(),
             'movements' => $this->managementLedger($management->id),
             'spending_summary' => $this->managementSpendingSummary($management->id),
@@ -2002,11 +2005,20 @@ class FinancialReportService
             ];
         }
 
+        $running = $opening;
+
         return [
             'treasury' => $treasury,
             'latest_count' => $latestCount,
             'cash_count_status' => $cashCountStatus,
-            'movements' => $movements->map(fn (TreasuryMovement $movement): array => $this->mapWorkbenchMovement($movement, $settlementMap, $managementReferences))->all(),
+            'movements' => $movements->map(function (TreasuryMovement $movement) use ($settlementMap, $managementReferences, &$running): array {
+                $running += $this->cents($movement->signed_amount);
+
+                return [
+                    ...$this->mapWorkbenchMovement($movement, $settlementMap, $managementReferences),
+                    'balance_after' => $this->money($running),
+                ];
+            })->all(),
         ];
     }
 
@@ -2100,7 +2112,7 @@ class FinancialReportService
         $settlement = $type === 'branch_settlement_sent' ? $settlementMap->get($movement->source_id) : null;
 
         $ref = match ($type) {
-            'pos_sale' => 'POS-'.$movement->source_id,
+            'pos_sale' => InStoreSale::numberOf((int) $movement->source_id),
             'pos_return_refund' => 'POS-RET-'.$movement->source_id,
             'store_expense', 'store_expense_reversal' => 'EXP-'.$movement->source_id,
             'vendor_invoice_payment' => 'VND-'.$movement->source_id,

@@ -112,7 +112,7 @@ class DailyStockLogService
                 'actor' => $sale->confirmedBy
                     ? ApiPresenter::fullName($sale->confirmedBy->first_name, $sale->confirmedBy->last_name)
                     : '',
-                'reference' => $sale->sale_number ?? ('POS-'.$sale->id),
+                'reference' => $sale->invoiceNumber(),
             ]);
         }
 

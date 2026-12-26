@@ -148,6 +148,8 @@ class FinancialReportsSystemTest extends TestCase
         $this->assertSame('85.30', $report->json('data.sales_by_channel.in_store.sales_amount'));
         $this->assertSame('85.30', $report->json('data.sales_by_channel.in_store.net_amount'));
         $this->assertSame(2, count($report->json('data.sales')));
+        // A sale has one number: the one on its receipt.
+        $this->assertSame($sale->invoiceNumber(), collect($report->json('data.sales'))->firstWhere('channel', 'in_store')['reference']);
         $this->assertSame(1, count($report->json('data.returns')));
         $this->assertSame($branch->id, $report->json('data.returns.0.store.id'));
         // English pages name the online store and the warehouse by their kind.
