@@ -22,6 +22,7 @@ import { useStaffNotifications } from '../../shared/useStaffNotifications.js';
 import UnsavedChangesProvider from '../../shared/UnsavedChangesProvider.jsx';
 import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
 import StaffShell from '../../shared/staffShell/StaffShell.jsx';
+import { resolveImageUrl } from './utils/imageUrl.js';
 import StandaloneMain from './components/StandaloneMain.jsx';
 import { formatNumber } from './utils/formatters.js';
 import {
@@ -297,6 +298,15 @@ function Dashboard() {
     }
   }, [isOnlineManager, refreshNotifications, refreshMessagesUnread]);
 
+  const search = useMemo(() => {
+    const lists = {
+      orders: () => request('orders').then((data) => data?.orders),
+      tasks: () => request('orderFulfillmentTasks').then((data) => data?.tasks),
+      products: () => request('products').then((data) => data?.products),
+    };
+    return { load: (list) => lists[list](), imageUrl: resolveImageUrl };
+  }, [request]);
+
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
   const ActivePage = activePageId ? PAGES[activePageId] : null;
 
@@ -355,12 +365,14 @@ function Dashboard() {
           badges={{ messages: messagesUnreadCount }}
           identity={{
             role,
+            id: user?.id,
             name: user?.fullName,
             store: storeDisplayName({ name: user?.storeName, kind: role === 'online-manager' ? 'online' : 'branch' }, english),
           }}
           logout={() => leave(logout)}
           formatNumber={formatNumber}
           showToast={showToast}
+          search={search}
           feed={feed}
         >
           {page}

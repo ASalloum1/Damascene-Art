@@ -116,7 +116,15 @@
 .header button:disabled, .timeline button:disabled { cursor: default; }
 .header small { display: block; color: var(--muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-normal); }
 
-/* ── Bell and account ── */
+/* ── Search, bell and account ── */
+.controls .find { gap: .5rem; justify-content: flex-start; inline-size: 13rem; margin-inline-end: .5rem; padding-inline: .75rem .5rem; border: 1px solid var(--wb-border); border-radius: var(--radius-full); color: var(--muted); }
+.controls .find:hover { border-color: var(--wb-border-strong); }
+.find span { flex: 1; text-align: start; }
+.find kbd { padding: .125rem .5rem; border-radius: 1rem; background: var(--wb-surface-hover); font: inherit; font-size: var(--font-size-xs); }
+@media (max-width: 1280px) {
+  .controls .find { inline-size: auto; margin: 0; padding: 0; border: 0; color: inherit; justify-content: center; }
+  .find :is(span, kbd) { display: none; }
+}
 .controls { gap: .25rem; padding-inline: .75rem 1rem; }
 .controls .account { gap: .625rem; margin-inline-start: .25rem; padding: .25rem .5rem; font-size: var(--font-size-base); font-weight: var(--font-weight-medium); line-height: 1.35; text-align: start; }
 .account span { display: block; overflow: hidden; max-inline-size: 11rem; text-overflow: ellipsis; white-space: nowrap; }
@@ -351,7 +359,7 @@
   .rail { display: none; }
   .header .menu { display: inline-flex; margin-inline-start: .75rem; padding: .5rem; }
   .head { padding-inline-start: 8px; }
-  .header :is(.menu, .bell, .account, .drawerHead button, .preferenceOptions button) { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
+  .header :is(.menu, .find, .bell, .account, .drawerHead button, .preferenceOptions button) { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
   .account svg { display: none; }
   .header .alertPanel:popover-open { inset-inline-end: .75rem; }
   .day { grid-template-columns: minmax(0, 1fr); gap: .5rem; margin-block-start: .875rem; }

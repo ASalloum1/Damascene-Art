@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Bell, Check, ChevronDown, ChevronLeft, Languages, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Bell, Check, ChevronDown, ChevronLeft, Languages, LogOut, Menu, Monitor, Moon, Search, Sun, UserRound, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { profileInitials } from '../staffProfile.mjs';
 import { hasDraft } from '../staff-orders/useDraftNavigation.js';
@@ -9,7 +9,11 @@ import StaffLogo from './StaffLogo.jsx';
 import { NotificationPage, NotificationPreview } from './Notifications.jsx';
 import { HeadSlot } from './PageHead.jsx';
 import { groupMenu, PAGE_ICONS } from './menuGroups.js';
+import { forgetRecent } from './quickSearch.mjs';
 import s from './StaffShell.module.css';
+
+const loadQuickSearch = () => import('./QuickSearch.jsx');
+const QuickSearch = lazy(loadQuickSearch);
 
 function Brand() {
   return <strong className={s.brand}><StaffLogo className={s.logo} /><span><StoreName /></span></strong>;
@@ -92,7 +96,10 @@ function Account({ ui }) {
   async function signOut() {
     setPending(true);
     try {
-      if (await logout() !== false) return;
+      if (await logout() !== false) {
+        forgetRecent(identity);
+        return;
+      }
     } catch (error) {
       console.error('Account.signOut: sign-out request failed', { status: error?.status });
     } finally {
@@ -211,11 +218,50 @@ function Alerts({ ui }) {
   );
 }
 
+const SEARCH_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
+
+function SearchButton({ ui }) {
+  const { t, openSearch } = ui;
+  return (
+    <button type="button" className={s.find} data-testid="quick-search-open" aria-label={t('بحث سريع', 'Quick search')} aria-haspopup="dialog"
+      aria-keyshortcuts="Control+K Meta+K" onClick={openSearch} onPointerEnter={loadQuickSearch}>
+      <Search size={18} strokeWidth={1.75} aria-hidden="true" /><span>{t('بحث', 'Search')}</span><kbd dir="ltr">{SEARCH_KEY}</kbd>
+    </button>
+  );
+}
+
+/** Ctrl+K from anywhere on the page. The key is read by its place, so it works while the keyboard writes Arabic. */
+function useQuickSearch() {
+  const [open, setOpen] = useState(false);
+  const [used, setUsed] = useState(false);
+  const cameFrom = useRef(null);
+  const show = useCallback(() => {
+    cameFrom.current = document.activeElement;
+    // An open menu of the bar would lie over the search.
+    document.querySelector('header [popover]:popover-open')?.hidePopover();
+    setUsed(true);
+    setOpen(true);
+  }, []);
+  useEffect(() => {
+    function onKey(event) {
+      if (event.code !== 'KeyK' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      if (open) setOpen(false);
+      // A window with a form or a question goes first.
+      else if (!document.querySelector('dialog:modal, [role=dialog][aria-modal=true], [role=alertdialog]')) show();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, show]);
+  return { open, used, cameFrom, show, close: useCallback(() => setOpen(false), []) };
+}
+
 function ShellHeader({ ui }) {
   return (
     <header className={s.header}>
       <Navigation ui={ui} />
       <div className={s.controls}>
+        <SearchButton ui={ui} />
         <Alerts ui={ui} /><Account ui={ui} />
       </div>
     </header>
@@ -237,7 +283,7 @@ function useRestingMenu() {
   return [resting, () => setResting(true)];
 }
 
-export default function StaffShell({ children, identity = {}, navigationKey, showToast, ...props }) {
+export default function StaffShell({ children, identity = {}, navigationKey, showToast, search, ...props }) {
   const { preferences } = useAuthPreferences();
   const t = (ar, en) => preferences.language === 'en' ? en : ar;
   const role = {
@@ -246,7 +292,8 @@ export default function StaffShell({ children, identity = {}, navigationKey, sho
     'online-manager': t('مدير متجر إلكتروني', 'Online manager'),
   }[identity.role];
   const [resting, restMenu] = useRestingMenu();
-  const ui = { ...props, identity, t, role, restMenu, fail: message => showToast({ message, type: 'error' }) };
+  const finder = useQuickSearch();
+  const ui = { ...props, identity, t, role, restMenu, openSearch: finder.show, fail: message => showToast({ message, type: 'error' }) };
   const main = useRef(null);
   const body = useRef(null);
   const [headSlot, setHeadSlot] = useState(null);
@@ -288,6 +335,7 @@ export default function StaffShell({ children, identity = {}, navigationKey, sho
           </HeadSlot>
         </div>
       </main>
+      {finder.used ? <Suspense fallback={null}><QuickSearch open={finder.open} close={finder.close} cameFrom={finder.cameFrom} ui={ui} {...search} /></Suspense> : null}
     </div>
   );
 }

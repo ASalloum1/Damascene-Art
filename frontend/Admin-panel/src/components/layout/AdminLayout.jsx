@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEchoNotification } from '@laravel/echo-react';
 import {
   fetchNotifications,
+  fetchOrders,
+  fetchProducts,
   fetchSpecialRequests,
+  fetchUsers,
   markAllNotificationsRead,
   markNotificationRead,
 } from '../../api/adminApi.js';
@@ -16,7 +19,15 @@ import { useToast } from '../ui/Toast.jsx';
 import styles from './AdminLayout.module.css';
 import { NAV_ITEMS } from '../../constants/navigation.js';
 import { formatNumber } from '../../utils/formatters.js';
+import { resolveImageUrl } from '../../utils/imageUrl.js';
 import StaffShell from '../../../../shared/staffShell/StaffShell.jsx';
+
+const SEARCH_LISTS = {
+  orders: () => fetchOrders().then((data) => data?.orders),
+  products: () => fetchProducts().then((data) => data?.products),
+  users: () => fetchUsers().then((data) => data?.users),
+};
+const SEARCH = { load: (list) => SEARCH_LISTS[list](), imageUrl: resolveImageUrl };
 
 function AdminNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
   const onNotifyRef = useRef(onNotify);
@@ -177,10 +188,11 @@ export default function AdminLayout({
         navigationKey={navigationKey}
         items={NAV_ITEMS}
         badges={{ messages: messagesUnreadCount, specialRequests: specialRequestsCount }}
-        identity={{ role: 'admin', name: adminName }}
+        identity={{ role: 'admin', id: adminId, name: adminName }}
         logout={onLogout}
         formatNumber={formatNumber}
         showToast={showToast}
+        search={SEARCH}
         feed={feed}
       >
         {children}
