@@ -12,12 +12,13 @@ class FakeInput {
   hasAttribute(name) { return this.attributes.includes(name); }
   dispatchEvent() { this.inputs = (this.inputs ?? 0) + 1; }
 }
-const ARABIC = { Q: 'ض', R: 'ق', D: 'ي', A: 'ش' };
+const ARABIC = { Q: 'ض', R: 'ق', D: 'ي', A: 'ش', P: 'ح', O: 'خ', S: 'س' };
 
 /** Types like a keyboard: `pace` ms a key, `shift` before capitals, letters of the layout. */
-function type(text, { field = null, pace = 8, shift = false, arabic = false, enter = true } = {}) {
-  const heard = { codes: [], others: [] };
-  const keydown = createScannerKeys({ onCode: (code) => heard.codes.push(code), onOtherCode: (code) => heard.others.push(code) });
+function type(text, { field = null, pace = 8, shift = false, arabic = false, enter = true, invoices = false, again = null } = {}) {
+  const heard = { codes: [], others: [], invoices: [] };
+  const keydown = createScannerKeys({ onCode: (code) => heard.codes.push(code), onOtherCode: (code) => heard.others.push(code),
+    ...(invoices ? { onInvoice: (code) => heard.invoices.push(code) } : {}) });
   let time = 1000;
   const press = (key, code) => {
     let prevented = false;
@@ -32,7 +33,9 @@ function type(text, { field = null, pace = 8, shift = false, arabic = false, ent
     press(arabic && ARABIC[char] ? ARABIC[char] : char, letter ? `Key${char.toUpperCase()}` : char === '-' ? 'Minus' : `Digit${char}`);
     time += pace;
   }
-  return { ...heard, enter: enter ? press('Enter', 'Enter') : null };
+  const first = enter ? press('Enter', 'Enter') : null;
+  time += again ?? 0;
+  return { ...heard, enter: first, second: again === null ? null : press('Enter', 'Enter') };
 }
 
 test('a product code is read with Shift before its capitals, in small letters and on an Arabic keyboard', () => {
@@ -68,4 +71,27 @@ test('a hand that types and presses Enter is not a scanner', () => {
   const hand = type('mosaic box', { field, pace: 60 });
   assert.deepEqual([hand.codes, hand.others, hand.enter.prevented, field.value], [[], [], false, 'mosaic box']);
   assert.deepEqual(type('QR-DA-019', { pace: 200 }).codes, []);
+});
+
+test('the code on a receipt is an invoice where the page asks for invoices, and any other code elsewhere', () => {
+  for (const options of [{}, { shift: true }, { arabic: true }]) {
+    const field = new FakeInput();
+    const scan = type('POS-000027', { ...options, field, invoices: true });
+    assert.deepEqual([scan.invoices, scan.codes, scan.others, field.value], [['POS-000027'], [], [], ''], JSON.stringify(options));
+    assert.deepEqual(scan.enter, { prevented: true, stopped: true });
+  }
+  assert.deepEqual(type('pos-27', { invoices: true }).invoices, ['POS-27']);
+  assert.deepEqual(type('QR-DA-019', { invoices: true }).codes, ['QR-DA-019']);
+  assert.deepEqual([type('POS-000027').invoices, type('POS-000027').others], [[], ['POS-000027']]);
+});
+
+test('a hand that types an invoice number keeps it in the field with its Enter', () => {
+  const field = new FakeInput();
+  const hand = type('POS-27', { field, pace: 180, invoices: true });
+  assert.deepEqual([hand.invoices, field.value, hand.enter.prevented], [[], 'POS-27', false]);
+});
+
+test('the second Enter of a scanner that sends two presses nothing, and a later one is a hand', () => {
+  assert.deepEqual(type('QR-DA-019', { again: 4 }).second, { prevented: true, stopped: true });
+  assert.deepEqual(type('QR-DA-019', { again: 400 }).second, { prevented: false, stopped: false });
 });

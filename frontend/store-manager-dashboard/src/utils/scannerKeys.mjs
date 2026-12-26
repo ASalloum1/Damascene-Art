@@ -1,6 +1,7 @@
 // A code scanner is a very fast keyboard that ends with Enter. This tells its keys from a hand's.
 const CODE = /^QR-DA-\d{3,}$/i;
 const PREFIX = /^QR-DA-/i;
+const INVOICE = /^POS-\d{1,19}$/i; // the code on a sale's receipt
 const LONGEST_PAUSE = 120; // ms between two keys of one scan
 const SCAN_PACE = 35; // ms a key on average: no hand types six keys this fast
 const SCAN_LENGTH = 6;
@@ -22,14 +23,16 @@ function writeBack(field, value) {
  * A keydown listener for the whole page. A scan never presses the focused button and leaves no
  * letters in the focused field, unless the field takes scans itself (`data-takes-scans`).
  *
- * @param {{ onCode: (code: string) => void, onOtherCode: (code: string) => void }} answers —
- *   a product's code, and any other code that a scanner read
+ * @param {{ onCode: (code: string) => void, onOtherCode: (code: string) => void, onInvoice?: (number: string) => void }} answers —
+ *   a product's code, any other code that a scanner read, and the number on a sale's receipt. Without `onInvoice` a
+ *   receipt is one of the other codes. An invoice number typed by hand stays in its field.
  */
-export function createScannerKeys({ onCode, onOtherCode }) {
+export function createScannerKeys({ onCode, onOtherCode, onInvoice }) {
   let typed = '';
   let physical = '';
   let startedAt = 0;
   let lastAt = 0;
+  let readAt = -Infinity;
   let field = null;
   let before = '';
 
@@ -46,14 +49,20 @@ export function createScannerKeys({ onCode, onOtherCode }) {
     if (event.key === 'Enter') {
       const code = [typed, physical].find((text) => CODE.test(text));
       const scanned = typed.length >= SCAN_LENGTH && (lastAt - startedAt) / (typed.length - 1) <= SCAN_PACE;
+      const invoice = onInvoice && scanned && [typed, physical].find((text) => INVOICE.test(text));
       const other = typed;
       const [target, value] = [field, before];
+      // Some scanners end with two Enters. The second one belongs to the scan too.
+      const second = !typed && event.timeStamp - readAt <= LONGEST_PAUSE;
       reset();
-      if (!code && (!scanned || target?.hasAttribute('data-takes-scans'))) return;
+      if (!second && !code && (!scanned || target?.hasAttribute('data-takes-scans'))) return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      if (second) return;
+      readAt = event.timeStamp;
       writeBack(target, value);
       if (code) onCode(code.toUpperCase());
+      else if (invoice) onInvoice(invoice.toUpperCase());
       else onOtherCode(other);
       return;
     }
