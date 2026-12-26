@@ -99,8 +99,19 @@ Everything below was measured with the first version of the polite worker.
 ## Consequences
 
 - The queue must stay on the store's own database for "saved together" to hold, as in ADR 0054. On another queue the job is sent after the commit, and a line whose job got lost in between starts again as described above.
-- The worker's transactions behave differently from everybody else's, only for `php artisan queue:work` and only on SQLite. PostgreSQL needs none of this.
+- The worker's transactions behave differently from everybody else's, only for `php artisan queue:work` and only on SQLite.
 - The protection needs SQLite's rollback journal, its default and ours (`journal_mode` in `config/database.php`). In WAL mode the worker gets in beside a request that has read, and SQLite then refuses that request's write ([SQLite on transactions](https://www.sqlite.org/lang_transaction.html)).
 - PHP needs `gd` and `exif`.
 - An uploaded phone photo needs up to about half a gigabyte for two seconds. Several at the same moment add up, and the laptop's server, which answers one request at a time, answers nobody else meanwhile.
 - The E2E stacks run no queue worker, so a test there has to run the line's steps itself.
+
+## To remove with PostgreSQL (map #152)
+
+The owner approved the worker's waiting on 2026-12-27, as a rule for SQLite only: an email that leaves a little later is better than a staff member's lost save. On PostgreSQL a writer keeps nobody else from reading, or from writing other rows, so these go:
+
+- `PoliteSqliteConnection` and `PatientDatabaseConnector`, with the block in `AppServiceProvider` that installs them (`letTheQueueWorkerWaitForSqlite`)
+- `patience` in `config/queue.php`, with `DB_QUEUE_PATIENCE`
+- the worker's lock tests in `EmailOnSqliteTest`, and the cases about a busy store in `RestorationOnSqliteTest` and `RestorationRequestOnSqliteTest`
+- the rule that a queued job puts even a single write into a transaction, with `FindsWritesOutsideTransactions` and its line in `AGENTS.md`
+
+These stay useful there: asking a service before the transaction and never inside it (`QueuedJobWritesTest`), the short transactions, the one job that moves the line with its token, the partial unique index and the day's counter, and the tests that send at the same moment, which must then run on PostgreSQL.
