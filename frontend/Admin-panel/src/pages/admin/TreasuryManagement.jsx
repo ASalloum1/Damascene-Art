@@ -117,6 +117,8 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
   }));
   const spendingSummary = data?.spending_summary || { by_category: {}, total: '0.00' };
   const openTill = statement.status === 'ready' ? statement.sites.find((site) => site.store_id === statement.siteId) : null;
+  // ‹ and › in the panel follow the table; the server lists the tills of a day in an order of its own.
+  const tills = sites.map((site) => statement.sites.find((till) => till.store_id === site.store.id)).filter(Boolean);
   const siteById = (storeId) => sites.find((site) => site.store.id === storeId) ?? null;
 
   const refresh = () => {
@@ -327,7 +329,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
       />
       {openTill ? <TillPanel
         site={openTill}
-        sites={statement.sites}
+        sites={tills}
         lang={lang}
         theme={preferences.theme}
         businessDate={statement.businessDate}

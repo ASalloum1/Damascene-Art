@@ -375,6 +375,20 @@ test('a till shows loading and failure and works again after a failure', { sessi
   }
 });
 
+test('the steps in the till panel follow the order of the table', { session: 'admin', tags: ['treasury', 'issue-404'] }, async ({ app, screen }) => {
+  await app.open('/treasury-management');
+  const openers = screen.getByRole('main').getByTestId(/^treasury-site-/).getByRole('rowheader').getByRole('button');
+  await openers.first().waitFor();
+  const names = (await openers.allTextContents()).map((name) => name.trim());
+  await openers.first().tap();
+  const panel = screen.getByTestId('till-panel');
+  expect(names.length).toBeGreaterThan(2);
+  for (const [index, name] of names.entries()) {
+    if (index) await panel.getByRole('button', 'الخزينة التالية').tap();
+    await expect(panel.getByRole('heading', `خزينة: ${name}`)).toBeVisible();
+  }
+});
+
 // #243 13b: an English treasury page names the online store by its kind, in the sites table and in the
 // dialogs' store lists; a branch keeps its stored name.
 test('the English treasury page names the online store by kind', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
