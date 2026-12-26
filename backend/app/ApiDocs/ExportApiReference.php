@@ -16,7 +16,8 @@ final class ExportApiReference extends Command
     public function handle(ApiReference $reference): int
     {
         $path = $this->argument('file');
-        if (@file_put_contents($path, $reference->json(JSON_PRETTY_PRINT)."\n") === false) {
+        // Asked first, because reading the code takes a while.
+        if (! is_dir(dirname($path)) || ! is_writable(is_file($path) ? $path : dirname($path)) || file_put_contents($path, $reference->json(JSON_PRETTY_PRINT)."\n") === false) {
             $this->error("Cannot write $path.");
 
             return self::FAILURE;
