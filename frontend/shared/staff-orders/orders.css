@@ -400,6 +400,7 @@
    (branch tasks, which has no tabs). Same geometry as the app's Tabs count badge. */
 .od-list-count {
   display: inline-flex;
+  gap: 6px;
   align-items: center;
   margin-inline-start: auto;
   color: var(--muted);

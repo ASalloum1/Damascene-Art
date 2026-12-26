@@ -29,7 +29,8 @@
   block-size: 15rem;
 }
 
-.column { display: grid; grid-template-rows: calc(var(--up) * 100%) 1fr auto; min-inline-size: 0; }
+/* The day's name has its own place under the columns, so a full column never presses it away. */
+.column { position: relative; display: grid; grid-template-rows: calc(var(--up) * 100%) 1fr; min-inline-size: 0; padding-block-end: 1.5rem; }
 .up { display: flex; align-items: flex-end; border-block-end: 1px solid var(--r-line); }
 .down { display: flex; flex-direction: column; align-items: center; }
 .up { justify-content: center; }
@@ -37,7 +38,7 @@
 .up span { background: var(--r-accent-fill); min-block-size: 0; }
 .down span { border-radius: 0 0 3px 3px; background: var(--r-negative); opacity: 0.75; }
 .down span[data-deducts="no"] { background: var(--r-info); opacity: 0.55; }
-.column small { padding-block-start: var(--space-1); overflow: hidden; color: var(--r-muted); font-size: var(--font-size-tiny); text-align: center; white-space: nowrap; text-overflow: clip; }
+.column small { position: absolute; inset: auto 0 0; overflow: hidden; color: var(--r-muted); font-size: var(--font-size-tiny); text-align: center; white-space: nowrap; text-overflow: clip; }
 
 .legend { display: flex; flex-wrap: wrap; gap: var(--space-4); color: var(--r-muted); font-size: var(--font-size-xs); }
 .legend span { display: inline-flex; align-items: center; gap: var(--space-2); }

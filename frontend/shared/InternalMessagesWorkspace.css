@@ -104,8 +104,7 @@
   color: var(--im-text-muted);
   font-size: var(--font-size-sm);
 }
-.im-status-pill::before { content: ''; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--im-text-muted); }
-.im-status-pill[data-connected='true']::before { background: var(--im-success); }
+.im-status-pill[data-connected='true'] svg { color: var(--im-success); }
 
 .im-panel {
   display: flex;

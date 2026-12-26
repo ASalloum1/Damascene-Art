@@ -23,4 +23,6 @@
 .chip:is([aria-selected='true'], [aria-pressed='true'], [aria-checked='true'], [aria-current='page']) { border-color: var(--wb-ink); background: color-mix(in srgb, var(--color-gold) 26%, var(--wb-surface)); color: var(--wb-ink); }
 .sectionTab { composes: chip; }
 .count, .chipCount { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); font-variant-numeric: tabular-nums; }
+/* On the tint of the chosen chip the quiet ink would be a shade too faint in the dark. */
+[aria-pressed='true'] > :is(.count, .chipCount), [aria-selected='true'] > :is(.count, .chipCount), [aria-current] > :is(.count, .chipCount) { color: inherit; }
 @media (pointer: coarse) { .chip { min-block-size: 44px; } }

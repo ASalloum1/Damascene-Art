@@ -1,3 +1,4 @@
+.title { display: flex; align-items: center; gap: 4px; min-inline-size: 0; }
 .name {
   min-inline-size: 0;
   overflow: hidden;
@@ -40,10 +41,9 @@
   .branch { display: none; } /* the account menu names the shop */
   .actions {
     grid-column: 1 / -1;
-    overflow-x: auto;
+    flex-wrap: wrap;
     margin: 0;
     padding: 0 12px 10px;
-    scrollbar-width: none;
   }
   .actions > :global(*) { flex: 1 0 auto; }
 }

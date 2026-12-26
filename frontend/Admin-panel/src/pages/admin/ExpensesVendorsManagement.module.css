@@ -21,19 +21,7 @@
 }
 
 .storeFilter select {
-  min-height: 40px;
-  padding-inline: var(--space-3);
-  border: 1px solid var(--color-field-border);
-  border-radius: var(--radius-md);
-  background: var(--color-white);
-  color: var(--color-text-primary);
-  font: inherit;
-}
-
-.storeFilter select:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-  box-shadow: var(--glow-gold);
+  max-inline-size: 260px;
 }
 
 .notice {

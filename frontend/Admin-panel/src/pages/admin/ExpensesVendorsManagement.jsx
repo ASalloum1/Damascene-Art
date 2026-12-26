@@ -23,6 +23,7 @@ import { describeApiError, fetchExpenseVendorLedger, correctVendorDiscount, corr
 import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import '../../../../shared/staffSurface.css';
 import styles from './ExpensesVendorsManagement.module.css';
+import look from '../../../../shared/ui/controls.module.css';
 import { draftChanged } from '../../../../shared/draftChanged.mjs';
 import PageHead from '../../../../shared/staffShell/PageHead.jsx';
 import SearchInput from '../../../../shared/ui/SearchInput.jsx';
@@ -221,7 +222,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
       )}>
         <label className={styles.storeFilter}>
           <span className="visually-hidden">{t('الفرع', 'Branch')}</span>
-          <select name="store_id" aria-label={t('الفرع', 'Branch')} value={storeId} onChange={(event) => onFilterChange({ store_id: event.target.value })}>
+          <select className={look.field} name="store_id" aria-label={t('الفرع', 'Branch')} value={storeId} onChange={(event) => onFilterChange({ store_id: event.target.value })}>
             <option value="">{t('كل الفروع', 'All branches')}</option>
             {(data?.stores || []).map((store) => <option key={store.id} value={store.id}>{storeDisplayName(store, english)}</option>)}
           </select>

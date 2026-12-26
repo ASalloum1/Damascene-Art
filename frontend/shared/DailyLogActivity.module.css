@@ -1,4 +1,4 @@
-.page[aria-labelledby] {
+.page.page {
   container-type: inline-size;
   padding-block-end: 56px;
   gap: 20px;
@@ -7,10 +7,6 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   scrollbar-color: var(--wb-border-strong) var(--wb-surface);
-}
-
-.page > header {
-  padding: 16px 20px;
 }
 
 .page > section > header {
@@ -44,7 +40,7 @@
 }
 
 .table td:nth-child(2) {
-  overflow-wrap: anywhere;
+  min-inline-size: 180px;
 }
 
 .courierPayment bdi {
@@ -203,6 +199,7 @@
   }
 
   .table:not(.dialog table) td {
+    block-size: auto;
     border: 0;
     padding: 0;
     overflow-wrap: anywhere;

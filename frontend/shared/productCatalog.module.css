@@ -9,6 +9,7 @@
 .thumbWrap { position: relative; display: block; inline-size: 40px; }
 .thumbCountBadge { composes: centred-digits from global; position: absolute; inset-block-end: -4px; inset-inline-end: -4px; block-size: 18px; min-inline-size: 18px; padding-inline: 4px; border: 1px solid var(--wb-surface); border-radius: 10px; background: var(--wb-ink); color: var(--wb-surface); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
 .productName { display: grid; justify-items: start; gap: 0; padding: 0; border: 0; background: none; color: var(--wb-ink); font: inherit; text-align: start; cursor: pointer; }
+.productName { min-inline-size: 150px; }
 .productName strong { font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
 .productName small { color: var(--wb-ink-muted); font-size: var(--font-size-xs); white-space: nowrap; }
 .productName:hover strong { text-decoration: underline; text-underline-offset: 4px; }

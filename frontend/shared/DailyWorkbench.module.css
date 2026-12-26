@@ -487,6 +487,7 @@
 
 /* ─── Tables ───────────────────────────────────────────────────── */
 .tableWrap {
+  position: relative;
   width: 100%;
   overflow-x: auto;
 }
@@ -1118,7 +1119,6 @@
 
 @media (max-width: 768px) {
   .workbench {
-    padding: 12px 10px 44px;
     gap: 16px;
   }
 

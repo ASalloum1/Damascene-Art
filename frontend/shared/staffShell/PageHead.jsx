@@ -18,10 +18,12 @@ export default function PageHead({ title, scope, help, children, titleRef }) {
   if (!slot) return null;
   return createPortal(
     <>
-      <h1 className={s.name} ref={titleRef} tabIndex={titleRef ? -1 : undefined}>
-        {title ?? pageName}{scope ? <span className={s.scope}><span className={s.dot}> · </span><bdi>{scope}</bdi></span> : null}
-      </h1>
-      {help ? <Hint>{help}</Hint> : null}
+      <div className={s.title}>
+        <h1 className={s.name} ref={titleRef} tabIndex={titleRef ? -1 : undefined}>
+          {title ?? pageName}{scope ? <span className={s.scope}><span className={s.dot}> · </span><bdi>{scope}</bdi></span> : null}
+        </h1>
+        {help ? <Hint>{help}</Hint> : null}
+      </div>
       {branch ? <span className={s.branch}><bdi>{branch}</bdi></span> : null}
       {children ? <div className={s.actions}>{children}</div> : null}
     </>,
