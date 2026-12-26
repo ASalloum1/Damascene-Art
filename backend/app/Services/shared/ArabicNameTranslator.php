@@ -61,13 +61,14 @@ class ArabicNameTranslator
             return;
         }
 
-        DB::table($record->getTable())
+        // A transaction for one write, so that the worker leaves staff requests alone (PoliteSqliteConnection).
+        DB::transaction(fn () => DB::table($record->getTable())
             ->where($record->getKeyName(), $record->getKey())
             ->where('name', $source)
             ->where(fn ($query) => $query->whereNull('name_en')->orWhere('name_en', ''))
             ->update($answer->isUnusable()
                 ? ['name_en_auto_failed_source' => $source]
-                : ['name_en_auto' => $answer->english, 'name_en_auto_source' => $source, 'name_en_auto_failed_source' => null]);
+                : ['name_en_auto' => $answer->english, 'name_en_auto_source' => $source, 'name_en_auto_failed_source' => null]));
     }
 
     /** The service's answer, or null to try again later. */

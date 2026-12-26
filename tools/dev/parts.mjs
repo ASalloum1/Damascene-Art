@@ -17,6 +17,7 @@ const COLORS = {
   chatbot: '\x1b[93m',
   'visual-search': '\x1b[95m',
   'scene-generation': '\x1b[91m',
+  'mosaic-restore': '\x1b[94m',
 };
 
 // The frontends: one gateway on 5173 in front of the three Vite servers ('unified'), or each
@@ -78,8 +79,19 @@ const pinnedFrontendEnv = {
   REVERB_ORIGIN: `http://127.0.0.1:${PORTS.reverb}`,
 };
 
+// An optional service that fails a check is left out of the run instead of stopping it: its
+// failures become warnings, and buildParts skips the names in `leftOut`.
+export function leaveOutUnready(layout, findings) {
+  const optional = Object.values(layout.services).filter((service) => service.optional).map((service) => service.name);
+  const leftOut = new Set(findings.filter((finding) => finding.level === 'fail' && optional.includes(finding.part)).map((finding) => finding.part));
+  return {
+    leftOut,
+    findings: findings.map((finding) => (finding.level === 'fail' && leftOut.has(finding.part) ? { ...finding, level: 'warn' } : finding)),
+  };
+}
+
 // Every part of a run, with how to start it, its port, its health address and its fix.
-export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
+export function buildParts(layout, { ai = true, mode = 'unified', leftOut = new Set() } = {}) {
   const logOf = (name) => displayPath(layout, path.join(layout.stateDir, 'logs', `${name}.log`));
   const lookAt = (name, hint = '') => `look at ${logOf(name)}${hint}, fix what it reports, then restart npm run dev`;
   const backend = layout.backend.dir;
@@ -127,8 +139,8 @@ export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
 
   for (const service of Object.values(layout.services)) {
     const health = `http://127.0.0.1:${service.port}/health`;
-    if (!ai) {
-      parts.push({ name: service.name, skipped: 'started with --no-ai', port: service.port });
+    if (!ai || leftOut.has(service.name)) {
+      parts.push({ name: service.name, skipped: ai ? 'not set up; npm run doctor names what is missing' : 'started with --no-ai', port: service.port });
       continue;
     }
     parts.push({
@@ -143,7 +155,7 @@ export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
       essential: false,
       fix: lookAt(service.name, service.rebuildIndex
         ? ` (a 503 means its index is missing or empty: cd ${displayPath(layout, service.dir)} && ${service.rebuildIndex})`
-        : ''),
+        : service.unhealthy ? ` (${service.unhealthy})` : ''),
     });
   }
   return parts;

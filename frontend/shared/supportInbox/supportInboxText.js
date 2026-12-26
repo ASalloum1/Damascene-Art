@@ -13,14 +13,17 @@ const LINKED_RECORD_LABELS = {
   store_rating: ['تقييم المتجر', 'Store rating'],
 };
 
-// A custom order and a wholesale request share `special_order`; `order_type` tells them apart.
-const WHOLESALE_LABELS = ['طلب جملة', 'Wholesale request'];
+// Custom orders, wholesale requests and restoration requests share `special_order`; `order_type`
+// tells them apart. A custom order keeps the label above.
+const ORDER_TYPE_LABELS = {
+  wholesale: ['طلب جملة', 'Wholesale request'],
+  restoration: ['طلب ترميم', 'Restoration request'],
+};
 
 export function linkedRecordLabel(record, english) {
   if (!record) return null;
-  const labels = record.type === 'special_order' && record.order_type === 'wholesale'
-    ? WHOLESALE_LABELS
-    : LINKED_RECORD_LABELS[record.type] ?? LINKED_RECORD_LABELS.special_order;
+  const labels = (record.type === 'special_order' ? ORDER_TYPE_LABELS[record.order_type] : null)
+    ?? LINKED_RECORD_LABELS[record.type] ?? LINKED_RECORD_LABELS.special_order;
   return `${labels[english ? 1 : 0]} ${record.reference}`;
 }
 

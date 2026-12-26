@@ -1,5 +1,5 @@
 """
-Single-port launcher for the chatbot, visual-search, and scene-generation services.
+Single-port launcher for the AI services: chatbot, visual-search, scene-generation and mosaic-restore.
 
 Each service runs as its own subprocess (with its own Python interpreter, since
 they share the package name `app` and have different deps). A small FastAPI
@@ -11,19 +11,23 @@ reverse proxy binds port 8100 (PUBLIC_PORT) and forwards by path prefix:
     /                      -> service index
     /health                -> aggregated health
 
+mosaic-restore (:18004) gets no path: it holds customers' private pictures, only Laravel
+calls it, and the gateway may be opened to the internet. It is also optional: without its
+.venv it is left out, and when it stops the others keep running.
+
 Each service uses its own virtual environment, `<service>/.venv`, on Linux,
 macOS (`bin/python`) and Windows (`Scripts/python.exe`). The gateway process
 needs only `ai-services/requirements.txt`.
 
 Run from anywhere (Linux/macOS: `ai-services/start-ai-services.sh`):
 
-    python3.12 ai-services/serve_all.py                  # gateway + 3 services
-    python3.12 ai-services/serve_all.py --services-only  # 3 services, no gateway
+    python3.12 ai-services/serve_all.py                  # gateway + services
+    python3.12 ai-services/serve_all.py --services-only  # services, no gateway
 
 Laravel talks to the services directly (CHATBOT_URL :18001,
-VISUAL_SEARCH_SERVICE_URL :18002, SCENE_SERVICE_URL :18003), so the gateway is
-optional locally. Its default port 8100 keeps clear of Laravel's development
-server (8000).
+VISUAL_SEARCH_SERVICE_URL :18002, SCENE_SERVICE_URL :18003, MOSAIC_SERVICE_URL
+:18004), so the gateway is optional locally. Its default port 8100 keeps clear of
+Laravel's development server (8000).
 
 Stop with Ctrl+C — all subprocesses are terminated on shutdown.
 """
@@ -47,6 +51,7 @@ ROOT = Path(__file__).resolve().parent
 CHATBOT_DIR = ROOT / "damascene-chatbot"
 VS_DIR = ROOT / "visual-search"
 SCENE_DIR = ROOT / "scene-generation"
+MOSAIC_DIR = ROOT / "mosaic-restore"
 
 
 def venv_python(service_dir: Path) -> Path:
@@ -61,12 +66,16 @@ PUBLIC_PORT = int(os.getenv("PUBLIC_PORT", "8100"))
 CHATBOT_PORT = int(os.getenv("CHATBOT_PORT", "18001"))
 VS_PORT = int(os.getenv("VS_PORT", "18002"))
 SCENE_PORT = int(os.getenv("SCENE_PORT", "18003"))
+MOSAIC_PORT = int(os.getenv("MOSAIC_PORT", "18004"))
 
 CHATBOT_BASE = f"http://127.0.0.1:{CHATBOT_PORT}"
 VS_BASE = f"http://127.0.0.1:{VS_PORT}"
 SCENE_BASE = f"http://127.0.0.1:{SCENE_PORT}"
+MOSAIC_BASE = f"http://127.0.0.1:{MOSAIC_PORT}"
 
-_procs: list[subprocess.Popen] = []
+OPTIONAL = {"mosaic-restore"}
+
+_procs: dict[str, subprocess.Popen] = {}
 
 
 def _spawn_subservices() -> None:
@@ -74,8 +83,9 @@ def _spawn_subservices() -> None:
         ("chatbot", CHATBOT_DIR, CHATBOT_PORT),
         ("visual-search", VS_DIR, VS_PORT),
         ("scene-generation", SCENE_DIR, SCENE_PORT),
+        ("mosaic-restore", MOSAIC_DIR, MOSAIC_PORT),
     )
-    missing = [str(venv_python(d)) for _, d, _ in services if not venv_python(d).exists()]
+    missing = [str(venv_python(d)) for name, d, _ in services if name not in OPTIONAL and not venv_python(d).exists()]
     if missing:
         sys.exit(
             "Service virtualenv python not found: " + ", ".join(missing)
@@ -89,16 +99,19 @@ def _spawn_subservices() -> None:
         creationflags = subprocess.CREATE_NEW_PROCESS_GROUP
 
     for name, service_dir, port in services:
+        if not venv_python(service_dir).exists():
+            print(f"[serve_all] {name} has no .venv, so it is left out (see its README.md)", flush=True)
+            continue
         cmd = [
             str(venv_python(service_dir)), "-m", "uvicorn", "app.main:app",
             "--host", "127.0.0.1", "--port", str(port),
         ]
         print(f"[serve_all] starting {name:<17} -> http://127.0.0.1:{port}", flush=True)
-        _procs.append(subprocess.Popen(cmd, cwd=str(service_dir), creationflags=creationflags))
+        _procs[name] = subprocess.Popen(cmd, cwd=str(service_dir), creationflags=creationflags)
 
 
 def _terminate_subservices() -> None:
-    for p in _procs:
+    for p in _procs.values():
         if p.poll() is not None:
             continue
         try:
@@ -108,7 +121,7 @@ def _terminate_subservices() -> None:
                 p.terminate()
         except Exception:
             pass
-    for p in _procs:
+    for p in _procs.values():
         try:
             p.wait(timeout=10)
         except subprocess.TimeoutExpired:
@@ -165,6 +178,7 @@ async def aggregate_health(request: Request) -> JSONResponse:
         ("chatbot", CHATBOT_BASE),
         ("visual-search", VS_BASE),
         ("scene", SCENE_BASE),
+        ("mosaic-restore", MOSAIC_BASE),
     ):
         try:
             r = await client.get(f"{base}/health", timeout=5.0)
@@ -225,14 +239,18 @@ async def proxy_scene(path: str, request: Request) -> Response:
 
 
 def _run_services_only() -> None:
-    """Run the three services in the foreground without the gateway."""
+    """Run the services in the foreground without the gateway."""
     _spawn_subservices()
     try:
         while True:
-            for p in _procs:
-                if p.poll() is not None:
-                    print(f"[serve_all] a service exited with code {p.returncode}; stopping the rest", flush=True)
+            for name, p in list(_procs.items()):
+                if p.poll() is None:
+                    continue
+                if name not in OPTIONAL:
+                    print(f"[serve_all] {name} exited with code {p.returncode}; stopping the rest", flush=True)
                     return
+                print(f"[serve_all] {name} exited with code {p.returncode}; the rest keeps running", flush=True)
+                del _procs[name]
             time.sleep(1)
     except KeyboardInterrupt:
         pass
@@ -244,7 +262,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     parser.add_argument(
         "--services-only", action="store_true",
-        help="start the three services on 18001-18003 without the gateway",
+        help="start the services on 18001-18004 without the gateway",
     )
     if parser.parse_args().services_only:
         _run_services_only()

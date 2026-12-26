@@ -1,0 +1,9 @@
+{
+  "orders": [4, 6, 8, 10, 12, 16],
+  "min_face_area": 0.115,
+  "max_reprojection": 0.049,
+  "min_ring_correlation": 0.48,
+  "min_supported_rays": 0.75,
+  "max_gap_area": 0.18,
+  "min_hidden_area": 0.60
+}

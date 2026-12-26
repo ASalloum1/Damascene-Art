@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A custom order («طلب مخصص») or a wholesale request («طلب جملة»): spec #245.
- * Both types share one id space. `pudget` is the customer's approximate budget
- * (the column name predates the spec). Rows sent before #258 have no lines and
- * keep their single category/variants/description fields.
+ * A custom order («طلب مخصص») or a wholesale request («طلب جملة»): spec #245. A restoration
+ * request («طلب ترميم», #415) is a custom order with a mark and private pictures of its own
+ * (ADR 0061): whoever names a request asks kind(), not the `type` column. All share one id
+ * space. `pudget` is the customer's approximate budget (the column name predates the spec).
+ * Rows sent before #258 have no lines and keep their single category/variants/description fields.
  */
 class SpecialOrder extends Model
 {
@@ -20,6 +21,9 @@ class SpecialOrder extends Model
     public const TYPE_CUSTOM = 'custom';
 
     public const TYPE_WHOLESALE = 'wholesale';
+
+    /** What kind() says of a marked custom order; never in the `type` column. */
+    public const KIND_RESTORATION = 'restoration';
 
     /** A wholesale request asks for at least this many of each product (owner, 11 Dec 2026). */
     public const WHOLESALE_MIN_PER_PRODUCT = 2;
@@ -65,10 +69,16 @@ class SpecialOrder extends Model
         'quoted_price',
         'quoted_at',
         'quoted_by',
+        'is_restoration',
+        'restoration_id',
+        'request_key',
+        'pictures_folder',
+        'pictures',
     ];
 
     protected $attributes = [
         'type' => self::TYPE_CUSTOM,
+        'is_restoration' => false,
     ];
 
     protected $casts = [
@@ -80,17 +90,35 @@ class SpecialOrder extends Model
         'shipped_at' => 'datetime',
         'collected_at' => 'datetime',
         'quoted_at' => 'datetime',
+        'is_restoration' => 'boolean',
+        'pictures' => 'array',
     ];
 
-    /** «طلب مخصص» or «طلب جملة», by the request's type; no type is a custom order. */
-    public static function typeLabel(?string $type): string
+    /** What everybody calls the request; no type is a custom order. */
+    public function kind(): string
     {
-        return $type === self::TYPE_WHOLESALE ? 'طلب جملة' : 'طلب مخصص';
+        return $this->isRestoration() ? self::KIND_RESTORATION : ($this->isWholesale() ? self::TYPE_WHOLESALE : self::TYPE_CUSTOM);
+    }
+
+    /** «طلب ترميم», «طلب جملة» or «طلب مخصص». */
+    public function label(): string
+    {
+        return [
+            self::KIND_RESTORATION => 'طلب ترميم',
+            self::TYPE_WHOLESALE => 'طلب جملة',
+            self::TYPE_CUSTOM => 'طلب مخصص',
+        ][$this->kind()];
     }
 
     public function isWholesale(): bool
     {
         return $this->type === self::TYPE_WHOLESALE;
+    }
+
+    /** The customer wants a broken box restored, and sent its pictures instead of products (#415). */
+    public function isRestoration(): bool
+    {
+        return $this->is_restoration;
     }
 
     public function customer(): BelongsTo

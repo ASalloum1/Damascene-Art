@@ -1,0 +1,14 @@
+{
+  "lid":"289",
+  "landmarks_clockwise_from_top":[[-3,448.3,227.4],[-2,458.9,187.8],[-1,483.3,161.7],[0,517.0,152.7],[1,550.1,164.0],[2,573.6,192.8],[3,581.5,231.6]],
+  "order_candidates":[8,9,10,11,12,13,14,15,16],
+  "holdout_direction_in_periods":-0.5,
+  "holdout_radial_band":[0.45,0.68],
+  "holdout_half_width_in_periods":0.48,
+  "target_radial_band":[0.28,1.12],
+  "min_holdout_coverage":0.99,
+  "flank_tolerance_native_px":2,
+  "min_flank_fraction":0.70,
+  "flank_orientation_deg":8,
+  "flank_annotations_atlas":{"left":[[501,169],[500,191]],"right":[[503,170],[513,190]]}
+}

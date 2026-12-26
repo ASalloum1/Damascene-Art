@@ -170,8 +170,8 @@ class SupportConversationService
             ->map(fn (SpecialOrder $order): array => [
                 'type' => 'special_order',
                 'id' => $order->id,
-                // A custom order and a wholesale request share the table; the picker names each by its type.
-                'order_type' => $order->type ?: SpecialOrder::TYPE_CUSTOM,
+                // Custom orders, wholesale requests and restorations share the table; the picker names each by its kind.
+                'order_type' => $order->kind(),
                 'reference' => '#'.$order->id,
                 // What the customer sees, as in SpecialOrderPresenter::forCustomer; never the internal stage.
                 'customer_status' => SpecialOrderStatus::forCustomer($order->status),
@@ -1415,12 +1415,10 @@ class SupportConversationService
             ->count();
     }
 
-    /** «طلب مخصص #12» or «طلب جملة #12»: the subject of a conversation about that request. */
+    /** «طلب مخصص #12», «طلب جملة #12» or «طلب ترميم #12»: the subject of a conversation about that request. */
     private function specialOrderSubject(int $specialOrderId): string
     {
-        $type = SpecialOrder::query()->whereKey($specialOrderId)->value('type');
-
-        return SpecialOrder::typeLabel($type).' #'.$specialOrderId;
+        return SpecialOrder::query()->findOrNew($specialOrderId)->label().' #'.$specialOrderId;
     }
 
     /**
@@ -1448,9 +1446,9 @@ class SupportConversationService
             'reference' => $reference,
         ];
 
-        // A custom order and a wholesale request share the table; the label tells them apart.
+        // Custom orders, wholesale requests and restorations share the table; the label tells them apart.
         if ($conversation->linked_type === 'special_order') {
-            $record['order_type'] = SpecialOrder::query()->whereKey($conversation->linked_id)->value('type') ?: SpecialOrder::TYPE_CUSTOM;
+            $record['order_type'] = SpecialOrder::query()->findOrNew($conversation->linked_id)->kind();
         }
 
         return $record;

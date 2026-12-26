@@ -1,0 +1,16 @@
+{
+ "version":"1.22",
+ "minimum_remaining":0.015,
+ "maximum_frames":4,
+ "inner_scales":[1.0,0.92,0.82],
+ "minimum_mask_support":0.86,
+ "min_coarse":0.265,
+ "min_refined":0.13,
+ "min_correlation":0.45,
+ "min_rim_matches":12,
+ "min_checks":18,
+ "min_inlier_fraction":0.72,
+ "max_p90":8,
+ "min_support":0.93,
+ "min_added":0.01
+}

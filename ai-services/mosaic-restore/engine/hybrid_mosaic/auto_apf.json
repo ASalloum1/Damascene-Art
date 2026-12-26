@@ -1,0 +1,12 @@
+{
+  "radius_px": 300,
+  "threads": 2,
+  "probe_side": 24,
+  "min_support": 2,
+  "min_probes": 450,
+  "min_gradient": 0.48,
+  "max_mae": 44,
+  "min_contrast": 0.55,
+  "min_quality_gain": 0.055,
+  "min_component": 24
+}

@@ -50,6 +50,11 @@
         <server name="GOOGLE_CLIENT_SECRET" value=""/>
         <env name="TYPESAFE_API_KEY" value="" force="true"/>
         <server name="TYPESAFE_API_KEY" value=""/>
+        <!-- Nor the restoration engine: a test that needs it sets both and stands in for it. -->
+        <env name="MOSAIC_SERVICE_URL" value="" force="true"/>
+        <server name="MOSAIC_SERVICE_URL" value=""/>
+        <env name="MOSAIC_SERVICE_API_KEY" value="" force="true"/>
+        <server name="MOSAIC_SERVICE_API_KEY" value=""/>
         <!-- Saving an Arabic product name queues its translation (ADR 0038), which the sync
              queue would send to a real chatbot service; tests that need it set the URL. -->
         <env name="CHATBOT_URL" value=""/>

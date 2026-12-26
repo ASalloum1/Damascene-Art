@@ -1,0 +1,12 @@
+{
+  "template_radius": 16,
+  "search_radius": 24,
+  "patch_stride": 13,
+  "patch_min_correlation": 0.5,
+  "minimum_matches": 4,
+  "minimum_check_pixels": 40,
+  "minimum_correlation_gain": 0.01,
+  "minimum_color_gain": 0.5,
+  "color_limit": 74,
+  "maximum_color_grid_side": 480
+}

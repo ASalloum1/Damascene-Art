@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
-import { renderReport } from '../live/report.mjs';
+import { createLayout } from '../layout.mjs';
+import { renderReport, SETTING_NAMES } from '../live/report.mjs';
 
 // A test result as e2e's report.json writes it, trimmed to what the report reads.
 function result(title, tags, status, { steps = [], appLog = [] } = {}) {
@@ -215,6 +218,20 @@ test('each part\'s allowlisted settings are shown, and any other name it is give
   assert.match(report, /\| backend \| SCENE_SERVICE_URL: http:\/\/127\.0\.0\.1:18003, SCENE_SERVICE_TIMEOUT: 180 \|/);
   assert.match(report, /\| scene-generation \| GEMINI_MODEL: gemini-3\.1-flash-lite-image, GEMINI_THINKING_LEVEL: high \|/);
   assert.doesNotMatch(report, /API_KEY|sk-backend-secret|sk-gemini-secret/);
+});
+
+test('every setting the report asks for is one that its part reads', () => {
+  const { backend, services } = createLayout();
+  const code = {
+    backend: path.join(backend.dir, 'config/services.php'),
+    ...Object.fromEntries(Object.values(services).map((service) => [service.name, service.configFile])),
+  };
+  const unknown = Object.entries(SETTING_NAMES).flatMap(([part, names]) => {
+    const source = readFileSync(code[part], 'utf8');
+    // pydantic matches a setting's name in any case, and some services write theirs in lower case.
+    return names.filter((name) => !new RegExp(`\\b${name}\\b`, 'i').test(source)).map((name) => `${part}: ${name}`);
+  });
+  assert.deepEqual(unknown, []);
 });
 
 test('an AI service that answered no request while tests ran is flagged, since no case reached it', () => {

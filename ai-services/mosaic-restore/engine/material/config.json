@@ -1,0 +1,11 @@
+{
+  "version": "1.14",
+  "wood_light_limit": 19,
+  "wood_chroma_limit": 9,
+  "pearl_light_limit": 30,
+  "pearl_chroma_limit": 8,
+  "min_pairs": 24,
+  "pearl_chroma": 21,
+  "max_pairs": 5200,
+  "seed": 1416
+}

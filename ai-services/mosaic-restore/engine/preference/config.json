@@ -1,0 +1,11 @@
+{
+  "version": "1.16",
+  "window_fraction": 0.075,
+  "min_support": 0.68,
+  "gradient_retention": 0.76,
+  "detail_retention": 0.81,
+  "orientation_floor": 0.88,
+  "clip_increase": 0.10,
+  "min_damage_fraction": 0.004,
+  "global_revert_fraction": 0.42
+}

@@ -5,6 +5,8 @@ namespace App\ApiDocs;
 use App\Rules\NotUncategorizedName;
 use App\Rules\UniqueEmail;
 use Closure;
+use Dedoc\Scramble\Support\Generator\Types\ArrayType;
+use Dedoc\Scramble\Support\Generator\Types\MixedType;
 use Dedoc\Scramble\Support\Generator\Types\Type;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ConditionalRules;
@@ -66,11 +68,21 @@ final class FieldRules
         return $sentences === [] ? $told : [...$told, new self(implode(' ', $sentences))];
     }
 
-    private function __construct(private string $note) {}
+    /** A list whose items only our code checks. Scramble would call them texts (its ArrayType). */
+    public static function listOfAnything(): self
+    {
+        return new self(anyItems: true);
+    }
+
+    private function __construct(private string $note = '', private bool $anyItems = false) {}
 
     /** Scramble asks a rule that has this method what it adds to the field (its RuleSetToSchemaTransformer). */
     public function docs(Type $field): Type
     {
+        if ($this->anyItems && $field instanceof ArrayType) {
+            $field->setItems(new MixedType);
+        }
+
         return $field->setDescription(trim("$field->description $this->note"));
     }
 

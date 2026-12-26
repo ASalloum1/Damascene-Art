@@ -1,0 +1,11 @@
+{
+  "cases":[["development_1",-0.5],["development_2",1.5],["verification_3",-1.5],["fresh_4",0.5]],
+  "weights":{"flank":0.65,"inlay_color":0.35},
+  "min_support":0.99,
+  "inside_collar":[0.32,0.45],
+  "outside_collar":[0.68,0.85],
+  "min_flank_gradients":8,
+  "min_core_pixels":6,
+  "large_gate":"Both flanks pass on every strip, source and both collars supported on each proposed sector.",
+  "diagnostic":"Compare eligible donor outputs to the strip reference only after saving all choices. Never use this diagnostic for choosing a donor."
+}

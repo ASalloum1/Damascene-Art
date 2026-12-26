@@ -7,6 +7,7 @@ use App\Http\Middleware\PortalCsrf;
 use App\Http\Middleware\PortalProtectedRequests;
 use App\Http\Middleware\RefuseUnreadableRequest;
 use App\Http\Middleware\RejectScanToken;
+use App\Services\restorations\UprightPhoto;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -54,7 +55,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // A photo above post_max_size never reaches the controller.
         $exceptions->render(function (PostTooLargeException $exception, Request $request) {
-            return $request->is('api/visual-search') ? VisualSearchController::fileTooLargeResponse() : null;
+            return match (true) {
+                $request->is('api/visual-search') => VisualSearchController::fileTooLargeResponse(),
+                $request->is('api/customers/restorations', 'api/customers/restoration-requests') => UprightPhoto::tooLarge()->getResponse(),
+                default => null,
+            };
         });
         $exceptions->render(function (AuthenticationException $exception, Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {

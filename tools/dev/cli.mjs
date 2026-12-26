@@ -1,5 +1,5 @@
 // The commands behind the root package.json:
-//   npm run dev [-- --no-ai] [-- --ports]   check, prepare the database, start every part, report health
+//   npm run dev [-- --no-ai] [-- --ports]   check, prepare the database, tidy up, start every part, report health
 //   npm run stop                             stop what npm run dev started, from another terminal
 //   npm run doctor [-- --no-ai] [-- --ports] the same checks and, while npm run dev runs, its health
 //   npm run secrets:sync                     copy the shared keys, the search engine's key, the Jev key, the Gmail credentials and the Google keys into each .env
@@ -16,12 +16,12 @@ import { checkMail } from './checks/mail.mjs';
 import { checkPorts } from './checks/ports.mjs';
 import { checkSearchEngine } from './checks/search-engine.mjs';
 import { checkPythonEnvironments, checkSettingsDrift } from './checks/python.mjs';
-import { databaseStatus, prepareDatabase, readGallery } from './database.mjs';
+import { databaseStatus, prepareDatabase, readGallery, tidyRestorations } from './database.mjs';
 import { runDoctor } from './doctor.mjs';
 import { formatFindings, hasFailure, hasProblem } from './findings.mjs';
 import { formatHealth, waitForHealth } from './health.mjs';
 import { createLayout, displayPath } from './layout.mjs';
-import { buildParts, healthOf, jobsOf, portsOf } from './parts.mjs';
+import { buildParts, healthOf, jobsOf, leaveOutUnready, portsOf } from './parts.mjs';
 import { isTreeRunning } from './process-tree.mjs';
 import { redactStreams, secretValues } from './redact.mjs';
 import { installSearchEngine } from './search-engine.mjs';
@@ -103,8 +103,9 @@ async function dev(layout, { ai = true, mode = 'unified' }) {
     return 1;
   }
 
-  const parts = buildParts(layout, { ai, mode });
-  const findings = [...preflight(layout, { ai }), ...(await checkPorts(portsOf(parts)))];
+  const { findings: checked, leftOut } = leaveOutUnready(layout, preflight(layout, { ai }));
+  const parts = buildParts(layout, { ai, mode, leftOut });
+  const findings = [...checked, ...(await checkPorts(portsOf(parts)))];
   formatFindings(findings.filter((finding) => finding.level !== 'ok'));
   if (hasFailure(findings)) {
     console.error('\n✗ npm run dev started nothing. Fix the problems above and run it again; npm run doctor repeats these checks.');
@@ -118,6 +119,7 @@ async function dev(layout, { ai = true, mode = 'unified' }) {
     console.error(`✗ ${error.message}`);
     return 1;
   }
+  formatFindings(tidyRestorations(layout).filter((finding) => finding.level !== 'ok'));
   if (ai) {
     const services = Object.values(layout.services);
     formatFindings(checkIndexes(layout, { services, gallery: readGallery(layout) }).filter((finding) => finding.level !== 'ok'));

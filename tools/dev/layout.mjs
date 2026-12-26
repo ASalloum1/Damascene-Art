@@ -35,6 +35,7 @@ export const PORTS = {
   chatbot: 18001,
   visualSearch: 18002,
   scene: 18003,
+  mosaic: 18004,
 };
 
 function service(root, key, name, folder, port) {
@@ -89,6 +90,12 @@ export function createLayout({
       // CUDA builds of torch (see the service's requirements.txt).
       visualSearch: { ...service(root, 'visualSearch', 'visual-search', 'visual-search', PORTS.visualSearch), extraIndexUrl: 'https://download.pytorch.org/whl/cu121' },
       scene: service(root, 'scene', 'scene-generation', 'scene-generation', PORTS.scene),
+      // Optional: npm run dev leaves it out while it is not set up, instead of starting nothing.
+      mosaic: {
+        ...service(root, 'mosaic', 'mosaic-restore', 'mosaic-restore', PORTS.mosaic),
+        optional: true,
+        unhealthy: "a 503 means the engine's files differ from engine/ACTIVE.sha256: restore them with git",
+      },
     },
   };
 }
@@ -115,4 +122,5 @@ export const KEY_PAIRS = [
   { laravelKey: 'CHATBOT_API_KEY', service: 'chatbot', serviceKey: 'API_KEY' },
   { laravelKey: 'SCENE_SERVICE_API_KEY', service: 'scene', serviceKey: 'SCENE_SERVICE_API_KEY' },
   { laravelKey: 'VISUAL_SEARCH_API_KEY', service: 'visualSearch', serviceKey: 'VISUAL_SEARCH_API_KEY' },
+  { laravelKey: 'MOSAIC_SERVICE_API_KEY', service: 'mosaic', serviceKey: 'MOSAIC_SERVICE_API_KEY' },
 ];
