@@ -5,6 +5,7 @@ Laravel 13 API that serves the customer site, the admin panel, and the physical 
 ## Requirements
 
 - PHP 8.4 or newer, such as 8.5. `composer.json` requires `^8.4`, which matches the Symfony 8 packages pinned in `composer.lock`.
+- PHP's `gd` extension with JPEG, PNG and WebP, and `exif`: they turn and shrink the photos that customers send for a restoration ([ADR 0060](../decisions/0060-restorations-one-line-in-the-queue.md)).
 - Composer
 
 ## Setup
@@ -102,6 +103,16 @@ php artisan tinker --execute='file_put_contents("/tmp/email.html", (new App\Mail
 ```
 
 **Links in emails** open `STOREFRONT_URL`, or `APP_URL` when it is empty.
+
+### Restorations
+
+A customer's photo of a broken mosaic box waits in one line for the restoration service ([ADR 0060](../decisions/0060-restorations-one-line-in-the-queue.md), [API](../docs/api.md#restorations)). It needs three things:
+
+- the service, with the same `MOSAIC_SERVICE_API_KEY` on both sides ([its README](../ai-services/mosaic-restore/README.md)). While it is down, new pictures end as `failed` and their owners can repeat them;
+- the queue worker, the same one that sends emails. Without it every picture stays `queued`;
+- on a server, Laravel's scheduler. It runs `php artisan restorations:tidy`, which starts the line again if it stopped and deletes pictures that a crash left without a restoration. `npm run dev` runs no scheduler; there the line starts again when an owner opens a waiting picture.
+
+The pictures are under `storage/app/private/restorations/`. They are customers' private photos: never copy them out or commit them.
 
 ### Sign in with Google
 

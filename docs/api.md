@@ -288,6 +288,13 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/customers/special-orders` | «طلباتي»: the block of custom orders and wholesale requests. |
 | `GET` | `/customers/special-orders/{specialOrder}` | One of the customer's own requests. «طلباتي» shows each request as a row from the list and has no details page (owner, 13 Dec 2026). |
 | `POST` | `/customers/special-orders` | The stepped form: a custom order («طلب مخصص») or a wholesale request («طلب جملة»). |
+| `GET` | `/customers/restorations` | The restoration page: the customer's earlier pictures and today's limits ([Restorations](#restorations)). |
+| `POST` | `/customers/restorations` | Send the photo of a box with the painted damage. |
+| `GET` | `/customers/restorations/{id}` | The state of one picture, also when `restoration.updated` arrives. |
+| `POST` | `/customers/restorations/{id}/corners` | The corners of the lid, when the box was not found in the photo. |
+| `POST` | `/customers/restorations/{id}/retry` | Repeat a picture that failed. |
+| `DELETE` | `/customers/restorations/{id}` | Delete a picture and everything made from it. |
+| `GET` | `/customers/restorations/{id}/pictures/{kind}` | The photo, the painted damage (`mask`) or the result, for an `<img>` on the same origin. |
 
 ### Physical Store Manager
 
@@ -969,6 +976,143 @@ Success `200`:
 ```
 
 The scene is appended to the end of the product gallery (a retried direct-add scene returns to its arranged `scene_index` instead) without becoming the primary image (unless the gallery was empty) and counts toward the five-image limit. If the gallery is already full, the route returns `422` with an `images` error; the draft stays approved and the save can be retried after an image is deleted. If the draft is approved but image publication is temporarily unavailable, the route returns `503` with `{ "ok": false, "publication_pending": true, "error_code": "scene.publication_pending", "message": "<Arabic>" }`; retrying the same save publishes the scene once and never duplicates it (ADR 0011). Possible errors: `401`, `403`, `404`, `409`, `422`, `503`.
+
+## Restorations
+
+A signed-in customer photographs a mosaic box, paints the place of the break, and gets a picture of how the box could look restored (#414). Laravel keeps the pictures and moves them through the restoration service (`ai-services/mosaic-restore`, [ADR 0059](../decisions/0059-mosaic-restoration-as-its-own-service.md)) one after another in the background ([ADR 0060](../decisions/0060-restorations-one-line-in-the-queue.md)). The service, its address and its key never reach the browser. Only the owner can see a restoration: another customer gets `404`, and a guest or staff get `401`.
+
+Settings are `services.mosaic` in [`backend/config/services.php`](../backend/config/services.php). `MOSAIC_SERVICE_URL` and `MOSAIC_SERVICE_API_KEY` are in `backend/.env`. Without the key a picture is saved, sent nowhere and ends as `failed`.
+
+| Method | Path | Success | Errors besides `401` and `404` |
+| --- | --- | --- | --- |
+| `GET` | `/customers/restorations` | `200` | |
+| `POST` | `/customers/restorations` | `202` | `409`, `413`, `422`, `429`, `503` |
+| `GET` | `/customers/restorations/{id}` | `200` | |
+| `POST` | `/customers/restorations/{id}/corners` | `202` | `409`, `422`, `429`, `503` |
+| `POST` | `/customers/restorations/{id}/retry` | `202` | `409`, `429`, `503` |
+| `DELETE` | `/customers/restorations/{id}` | `200` | `503` |
+| `GET` | `/customers/restorations/{id}/pictures/{photo\|mask\|result}` | `200`, the picture | |
+
+A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message is for the customer, in the language of `Accept-Language` (Arabic unless English is asked for). Two answers have no code and an English message: `401`, and the `503` with `Retry-After: 1` that every customer change can get while the database is busy (ADR 0054).
+
+| Status | `error_code` | When |
+| --- | --- | --- |
+| `404` | `not_found` | The restoration or picture does not exist, was deleted, or belongs to another customer |
+| `409` | `restoration_in_progress` | The customer has another picture that is `queued` or `processing` |
+| `409` | `corners_not_expected` | Corners for a picture that is not `needs_corners` |
+| `409` | `retry_not_possible` | A repeat of a picture that is not `failed` |
+| `413` | `photo_too_large` | The photo is over 10 MB, or the whole request over PHP's limit |
+| `422` | `photo_required`, `mask_required` | A file is missing |
+| `422` | `photo_unsupported` | Not a readable JPG, PNG or WebP |
+| `422` | `photo_too_many_pixels` | Over 65 megapixels |
+| `422` | `mask_unreadable`, `mask_size_mismatch` | Not a readable PNG, or not of the photo's shape |
+| `422` | `mask_empty` | Nothing is painted |
+| `422` | `mask_covers_too_much` | More than 40% of the picture is painted |
+| `422` | `corners_invalid` | Not 4 or 8 points around a lid |
+| `429` | `daily_limit_reached` | The day's new pictures are used up. The day is the store's business day |
+| `429` | `rate_limited` | Too many of the three `POST` requests in a minute; see `Retry-After` |
+| `503` | `store_busy` | The database was busy at every try. Nothing was saved; see `Retry-After` |
+
+### The restoration
+
+```json
+{
+  "id": 12,
+  "status": "ready",
+  "reason": null,
+  "damage_share": 0.0725,
+  "width": 1200,
+  "height": 1600,
+  "corners": null,
+  "photo_url": "/api/customers/restorations/12/pictures/photo",
+  "mask_url": "/api/customers/restorations/12/pictures/mask",
+  "result_url": "/api/customers/restorations/12/pictures/result",
+  "created_at": "2026-12-26T02:15:00.000000Z",
+  "finished_at": "2026-12-26T02:16:20.000000Z"
+}
+```
+
+| `status` | Meaning | What the customer can do |
+| --- | --- | --- |
+| `queued` | Saved, waiting for its turn | Wait, delete |
+| `processing` | The engine works on it | Wait, delete |
+| `needs_corners` | The box was not found in the photo | Point at the corners, delete |
+| `ready` | `result_url` has the picture | Look, delete |
+| `rejected` | This photo cannot be restored; `reason` says why | Send another photo, delete |
+| `failed` | Our fault: the service was down or stopped | Repeat it without a new upload, delete |
+
+- `reason` is set only with `rejected`: `image_unsuitable` (the pattern could not be read or continued) or `damage_too_large` (too much of the lid is missing).
+- `damage_share` is the share of the **lid** that is damaged, 0 to 1. It comes with every end at which the engine knew the lid, a refusal included, and is `null` otherwise.
+- `width` and `height` are the size of all three pictures: the photo turned upright, at most 1600 px on its longest side.
+- `corners` are the points the customer gave, or `null`.
+
+### GET `/customers/restorations`
+
+All of the customer's restorations, newest first, and the limits, so that the page holds no number of its own.
+
+```json
+{
+  "message": "Restorations retrieved successfully.",
+  "data": {
+    "restorations": [],
+    "limits": {
+      "per_day": 10,
+      "left_today": 9,
+      "max_bytes": 10485760,
+      "types": ["image/jpeg", "image/png", "image/webp"],
+      "max_painted_share_of_picture": 0.4,
+      "large_damage_share": 0.4
+    }
+  }
+}
+```
+
+The last two are different rules. Above `max_painted_share_of_picture` a new picture is refused; it is a share of the whole photo. From `large_damage_share`, compared with `damage_share`, the page only warns that the proposal is less certain; it is a share of the lid.
+
+### POST `/customers/restorations`
+
+Body: `multipart/form-data`
+
+| Field | Rules |
+| --- | --- |
+| `photo` | JPG, PNG or WebP by content, at most 10 MB and 65 megapixels |
+| `mask` | PNG of the photo as the customer sees it (upright), at any size with the same shape. Light and visible pixels are the damage; dark or transparent ones are not |
+
+The photo is turned by its EXIF orientation, shrunk, and stored without its metadata, so neither the place nor the phone is kept. The answer comes before the engine starts: `202` with `{ "message": …, "data": { "restoration": … } }` and `status` `queued`. The page then follows the event below, or asks `GET /customers/restorations/{id}` every few seconds.
+
+A customer has one picture in preparation at a time and 10 new ones a day. Refused requests, corners and repeats use up none of the ten; deleting a picture gives none back.
+
+### POST `/customers/restorations/{id}/corners`
+
+Only while the status is `needs_corners`. JSON body with 4 or 8 corners of the lid, in order around it, each `[x, y]` as a share of the picture's width and height, so that the size on the screen does not matter:
+
+```json
+{ "corners": [[0.12, 0.2], [0.88, 0.21], [0.9, 0.83], [0.1, 0.8]] }
+```
+
+`202` with the restoration, `queued` again.
+
+### POST `/customers/restorations/{id}/retry`
+
+Only while the status is `failed`. No body. `202` with the restoration, `queued` again with the same photo, mask and corners.
+
+### DELETE `/customers/restorations/{id}`
+
+At every status, also while the engine works: it is told to stop. The photo, the mask, the corners and the result are deleted for good. `200` with `{ "message": "Restoration deleted." }`.
+
+### GET `/customers/restorations/{id}/pictures/{photo|mask|result}`
+
+The picture itself, through the customer's session. There is no public address, and the answer is `Cache-Control: private, no-store`. The photo and the result are JPEG. The mask is a PNG, white on a transparent ground, so it can be laid over the photo.
+
+### Event `restoration.updated`
+
+On the owner's private channels ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)), each time the status changes, the first `queued` included, after the change is committed:
+
+```json
+{ "id": 12, "status": "needs_corners" }
+```
+
+It carries no picture and no reason: the page reloads the restoration. A deletion sends none. A failed broadcast is logged and changes nothing.
 
 ## Admin
 
