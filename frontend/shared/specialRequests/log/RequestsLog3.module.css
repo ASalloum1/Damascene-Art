@@ -16,7 +16,7 @@
   max-block-size: calc(100dvh - 220px);
   overflow: hidden;
   border: 1px solid var(--rq-border);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--rq-surface);
 }
 
@@ -52,19 +52,19 @@
 .periodBtn:hover { background: var(--rq-subtle); }
 .periodBtn[aria-current='true'] { border-color: var(--rq-gold); background: var(--rq-selected); }
 
-.periodTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--rq-heading); font-size: 13px; font-weight: 800; }
+.periodTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--rq-heading); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 
 .nowTag {
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: 9999px;
   background: var(--rq-gold-soft);
   color: var(--rq-accent-text);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
-.periodTotal { align-self: center; grid-row: span 2; color: var(--rq-heading); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.periodCounts { color: var(--rq-muted); font-size: 12px; }
+.periodTotal { align-self: center; grid-row: span 2; color: var(--rq-heading); font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.periodCounts { color: var(--rq-muted); font-size: var(--font-size-xs); }
 
 .ledger {
   display: flex;
@@ -73,20 +73,20 @@
   min-inline-size: 0;
   padding: 16px 18px;
   border: 1px solid var(--rq-border);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--rq-surface);
 }
 
 .ledgerHead { display: grid; gap: 8px; padding-block-end: 12px; border-block-end: 1px solid var(--rq-border); }
-.ledgerTitle { margin: 0; color: var(--rq-heading); font-size: 19px; font-weight: 800; }
+.ledgerTitle { margin: 0; color: var(--rq-heading); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); }
 
 .day { display: grid; gap: 6px; }
 
 .dayTitle {
   margin: 0;
   color: var(--rq-muted);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.02em;
 }
 
@@ -102,12 +102,12 @@
   gap: 4px 10px;
   margin: 0;
   color: var(--rq-heading);
-  font-size: 15px;
-  font-weight: 800;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
 }
-.groupHint { color: var(--rq-muted); font-size: 12px; font-weight: 600; }
+.groupHint { color: var(--rq-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
 
-.ref { color: var(--rq-muted); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ref { color: var(--rq-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 
 /* Each row is one button that opens its request. */
 .cardRow {
@@ -123,11 +123,11 @@
 .cardRow:focus-visible { outline: 2px solid var(--rq-focus); outline-offset: 2px; }
 
 /* Amount block, shared */
-.amount { display: grid; justify-items: end; align-content: center; gap: 1px; min-inline-size: 92px; color: var(--rq-muted); font-size: 12px; font-weight: 600; text-align: end; }
-.amount strong { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amount { display: grid; justify-items: end; align-content: center; gap: 1px; min-inline-size: 92px; color: var(--rq-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-align: end; }
+.amount strong { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .amount[data-kind='collected'] strong { color: var(--rq-success-text); }
-.amount[data-kind='accepted'] strong { color: var(--rq-heading); font-weight: 700; }
-.amount[data-kind='none'] { font-size: 12px; }
+.amount[data-kind='accepted'] strong { color: var(--rq-heading); font-weight: var(--font-weight-semibold); }
+.amount[data-kind='none'] { font-size: var(--font-size-xs); }
 
 /* L2: card rows ------------------------------------------------------------- */
 .cardRow {
@@ -148,13 +148,13 @@
 .cardRow[data-kind='closed'] .cardIcon { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
 .cardMain { display: grid; gap: 3px; min-inline-size: 0; }
 .cardTop { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.cardWho { color: var(--rq-heading); font-size: 14px; font-weight: 800; }
-.cardTime { margin-inline-start: auto; color: var(--rq-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.cardWhat { overflow: hidden; color: var(--rq-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.cardNote { color: var(--rq-text); font-size: 13px; line-height: 1.6; }
+.cardWho { color: var(--rq-heading); font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); }
+.cardTime { margin-inline-start: auto; color: var(--rq-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
+.cardWhat { overflow: hidden; color: var(--rq-muted); font-size: var(--font-size-xs); text-overflow: ellipsis; white-space: nowrap; }
+.cardNote { color: var(--rq-text); font-size: var(--font-size-sm); line-height: 1.6; }
 /* Owner edit: the amount keeps L2's place at the card's end (left in RTL), centred vertically, with its word under it. */
 .cardRow .amount { align-self: center; }
-.cardRow .amount strong { font-size: 17px; }
+.cardRow .amount strong { font-size: var(--font-size-md); }
 
 /* Figures, L2: two groups ---------------------------------------------------- */
 .figGroups { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; }
@@ -170,13 +170,13 @@
 .figMoney > div, .figCounts > div { display: grid; align-content: start; gap: 2px; padding: 10px 12px; }
 .figMoney > div + div, .figCounts > div + div { border-inline-start: 1px solid var(--rq-border); }
 .figMoney > div[data-lead] { background: var(--rq-selected); }
-.figMoney dt, .figCounts dt { display: inline-flex; align-items: center; gap: 5px; color: var(--rq-muted); font-size: 12px; font-weight: 700; }
-.figMoney dt + dd, .figCounts dd { margin: 0; color: var(--rq-heading); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.figMoney > div[data-lead] dt + dd { color: var(--rq-accent-text); font-size: 26px; font-weight: 900; }
+.figMoney dt, .figCounts dt { display: inline-flex; align-items: center; gap: 5px; color: var(--rq-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+.figMoney dt + dd, .figCounts dd { margin: 0; color: var(--rq-heading); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.figMoney > div[data-lead] dt + dd { color: var(--rq-accent-text); font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); }
 .figCounts > div[data-kind='accepted'] dt svg { color: var(--rq-success-text); }
 .figCounts > div[data-kind='rejected'] dt svg, .figCounts > div[data-kind='cancelled'] dt svg { color: var(--rq-danger-text); }
 .figCounts > div[data-kind='closed'] dt svg { color: var(--rq-neutral-text); }
-.figNote { margin: 0; color: var(--rq-muted); font-size: 12px; }
+.figNote { margin: 0; color: var(--rq-muted); font-size: var(--font-size-xs); }
 
 /* The four count boxes (owner, 13 Dec 2026): the label, icon and word, centred across at the
    top; the number in the middle of the space below it. One number per box, so default figures
@@ -196,11 +196,11 @@
   border-radius: 10px;
   background: var(--rq-selected);
   color: var(--rq-heading);
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
 }
 
-.ledgerTotal strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.ledgerTotal strong { font-size: var(--font-size-lg); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 900px) {
   .wrap { grid-template-columns: minmax(0, 1fr); }

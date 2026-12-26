@@ -16,6 +16,7 @@ import {
 import { StartActions } from './StartPhotoField.jsx';
 import { formatSupportTime, linkedRecordLabel, previewText, supportGroups } from './supportInboxText.js';
 import s from './SupportInboxLayout.module.css';
+import ui from '../ui/controls.module.css';
 
 export default function SupportInboxLayout({ inbox, endRef, photoInputRef, startFormRef }) {
   const { english, list, start, active } = inbox;
@@ -119,7 +120,7 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef, start
           <>
             <div className={`im-support-header ${s.header}`}>
               <div className={s.titleWrap}>
-                <button type="button" className="im-secondary-btn im-back-btn" onClick={() => inbox.select(null)} aria-label={english ? 'Back to support list' : 'العودة إلى قائمة الدعم'}>
+                <button type="button" className={`${ui.outline} ${ui.sm} im-back-btn`} onClick={() => inbox.select(null)} aria-label={english ? 'Back to support list' : 'العودة إلى قائمة الدعم'}>
                   <BackIcon size={16} aria-hidden="true" />
                 </button>
                 <div className={s.headerMain}>
@@ -135,7 +136,7 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef, start
                 </div>
               </div>
               {inbox.can.close ? (
-                <button type="button" className="im-secondary-btn" disabled={inbox.busy} onClick={inbox.act.close}>
+                <button type="button" className={`${ui.outline} ${ui.sm}`} disabled={inbox.busy} onClick={inbox.act.close}>
                   {english ? 'Close' : 'إغلاق'}
                 </button>
               ) : null}
@@ -176,12 +177,12 @@ function ClaimBar({ inbox }) {
       <span className={s.claimText}>{text}</span>
       <span className={s.claimActions}>
         {can.claim ? (
-          <button type="button" className="im-primary-btn" disabled={busy} onClick={act.claim}>
+          <button type="button" className={`${ui.primary} ${ui.sm}`} disabled={busy} onClick={act.claim}>
             {english ? 'Claim conversation' : 'استلام المحادثة'}
           </button>
         ) : null}
         {can.takeover ? (
-          <button type="button" className="im-secondary-btn" disabled={busy} onClick={act.takeover}>
+          <button type="button" className={`${ui.outline} ${ui.sm}`} disabled={busy} onClick={act.takeover}>
             {english ? 'Take over' : 'تولّي الاستلام'}
           </button>
         ) : null}

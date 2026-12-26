@@ -12,46 +12,7 @@
 }
 
 /* «اللوحة» or «السجلّ», on the navy header. */
-.viewSwitch {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
-}
+.viewSwitch { composes: segments from '../ui/controls.module.css'; }
+.view { composes: segment from '../ui/controls.module.css'; }
+.viewCount { font-variant-numeric: tabular-nums; }
 
-.viewSwitch button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-block-size: 40px;
-  padding: 6px 16px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.86);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.viewSwitch button:hover:not([aria-pressed='true']) { background: rgba(255, 255, 255, 0.1); color: var(--color-text-on-navy); }
-.viewSwitch button[aria-pressed='true'] { background: var(--color-gold); color: var(--color-navy); }
-.viewSwitch button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-
-.viewCount {
-  min-inline-size: 20px;
-  block-size: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (max-width: 600px) {
-  .viewSwitch { inline-size: 100%; }
-  .viewSwitch button { flex: 1; justify-content: center; }
-}

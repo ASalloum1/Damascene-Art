@@ -11,7 +11,7 @@
   padding: 5px 8px;
   background: var(--color-navy);
   color: var(--color-cream);
-  border-radius: 6px;
+  border-radius: 8px;
   white-space: nowrap;
   font-size: var(--od-fs-meta);
 }
@@ -44,7 +44,7 @@
 .op-polished .op-journey article {
   background: var(--color-white);
   border: 1px solid var(--color-cream-deep);
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 16px 20px;
   margin-bottom: 0;
   transition: border-color 140ms ease, background-color 140ms ease;
@@ -189,7 +189,7 @@
   .op-polished .op-track > div[aria-current='step'] .op-stop-label strong::after {
     content: ' · هنا الآن';
     font-size: var(--od-fs-micro);
-    font-weight: 400;
+    font-weight: var(--font-weight-normal);
   }
   .op-polished .op-stop-label {
     gap: 2px;
@@ -246,7 +246,7 @@
 }
 .od .slip-heading h2 {
   font-size: var(--od-fs-section);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   line-height: 1.3;
 }
 .slip-body {
@@ -261,7 +261,7 @@
   margin-block-end: 12px;
 }
 .slip-assembly-tally {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--accent);
 }
 .slip-items-list {
@@ -334,7 +334,7 @@
   align-items: center;
   gap: 6px;
   font-size: var(--od-fs-meta);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--quiet);
 }
 .slip-contact-head h3 svg {
@@ -351,7 +351,7 @@
   padding: 2px 0;
   color: var(--ink);
   font-size: var(--od-fs-body);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   text-align: start;
   transition: color 150ms ease;
 }
@@ -381,7 +381,7 @@
 }
 .slip-recipient {
   font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--ink);
 }
 .slip-address {
@@ -413,7 +413,7 @@
   margin-inline-start: auto;
   text-align: end;
   font-size: var(--od-fs-body);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--quiet);
 }
 /* Plain helper text beside the action (owner, round 6): never a bordered pill. */
@@ -453,7 +453,7 @@
   background: transparent;
   color: var(--quiet);
   font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   transition: background-color 150ms ease, color 150ms ease;
 }
 .op-messages-toggle:hover,
@@ -472,7 +472,7 @@
   align-items: center;
   gap: 7px;
   font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   padding-block: 6px;
   color: var(--quiet);
@@ -533,8 +533,8 @@
 .op-shipping input[name='agreed_shipping_price'] {
   min-height: 40px;
   padding: 0 12px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
 }
 .op-shipping .od-dialog-form > header > .od-actions:first-child {
   flex: 1;
@@ -585,5 +585,5 @@
 .od[data-layout='G'] .piece-source-row > span:first-child {
   color: var(--ink);
   font-size: var(--od-fs-body);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }

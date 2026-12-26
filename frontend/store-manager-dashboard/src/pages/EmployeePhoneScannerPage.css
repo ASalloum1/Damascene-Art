@@ -17,5 +17,5 @@ body[data-theme='dark'] .employeePhoneBody > p { color: var(--color-gold-light);
 .employeeStockAlert { position: absolute; z-index: 2; inset-block-start: 12px; inset-inline: 12px; display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: var(--radius-md); background: var(--color-danger-fill); color: var(--color-on-danger); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3); }
 .employeeStockAlert > svg { flex: none; }
 .employeeStockAlert > div { display: grid; gap: 3px; }
-.employeeStockAlert strong { font-size: 14px; }
-.employeeStockAlert span { font-size: 12px; line-height: 1.4; }
+.employeeStockAlert strong { font-size: var(--font-size-base); }
+.employeeStockAlert span { font-size: var(--font-size-xs); line-height: 1.4; }

@@ -39,7 +39,7 @@
 .od .pos-recent .pos-sale-columns {
   color: var(--muted);
   font-size: var(--od-fs-meta);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 .od .pos-recent button.pos-sale-row {
   width: 100%;
@@ -60,7 +60,7 @@
 }
 .od .pos-recent .pos-sale-paid {
   text-align: end;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 .od .pos-recent .pos-sale-row svg:dir(rtl) {
   transform: rotate(180deg);
@@ -95,7 +95,7 @@
 .od[data-layout='D'] .receipt63 .pos-search .lookup input {
   min-height: 40px;
   height: 40px;
-  font-size: 14px;
+  font-size: var(--font-size-base);
 }
 .od[data-layout='D'] .receipt63 .pos-search .lookup button.primary {
   min-height: 38px;
@@ -103,7 +103,7 @@
   align-self: center;
 }
 .od[data-layout='D'] .receipt63 .search.pos-search label {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 .od .receipt63 .form-row .pos-piece-amount {
   display: grid;
@@ -121,7 +121,7 @@
   background: var(--color-white);
   color: var(--color-navy);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-base);
   font-variant-numeric: tabular-nums;
 }
 .pos-piece-amount input:focus-visible {
@@ -139,12 +139,12 @@
   background: transparent;
   border: 0;
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 .od .receipt63 .form-row .pos-piece-amount input {
   width: 10rem;
   height: 40px;
   padding: 0 12px;
-  font-size: 14px;
+  font-size: var(--font-size-base);
 }

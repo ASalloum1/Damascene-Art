@@ -36,7 +36,7 @@
 
 /* On a phone the actions take a line of their own under the name, and share its width. */
 @media (max-width: 760px) {
-  .name { font-size: 1.125rem; }
+  .name { font-size: var(--font-size-lg); }
   .branch { display: none; } /* the account menu names the shop */
   .actions {
     grid-column: 1 / -1;

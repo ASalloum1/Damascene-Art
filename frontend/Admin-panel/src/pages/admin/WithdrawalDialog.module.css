@@ -3,7 +3,7 @@ dialog.withdrawal {
   margin: auto;
   padding: 0;
   gap: 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   max-inline-size: calc(100vw - 28px);
 }
 
@@ -49,9 +49,9 @@ dialog.withdrawal:not([open]) {
 }
 
 .balanceLabel {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--wb-ink-muted);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 
 .balanceStrip > span {
@@ -72,8 +72,8 @@ dialog.withdrawal:not([open]) {
   padding: 6px 10px;
   margin-inline-start: -10px;
   border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-gold-text);
   display: inline-flex;
   align-items: center;
@@ -106,13 +106,13 @@ dialog.withdrawal:not([open]) {
 }
 
 .checkboxTitle {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
 .checkboxHint {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--wb-ink-muted);
   line-height: 1.45;
 }
@@ -130,8 +130,8 @@ dialog.withdrawal:not([open]) {
 }
 
 .balanceStripNum {
-  font-size: 20px;
-  font-weight: 800;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
   direction: ltr;
@@ -148,7 +148,7 @@ dialog.withdrawal:not([open]) {
   border-radius: 10px;
   background: var(--wb-surface-subtle);
   border: 1px solid var(--wb-border);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--wb-ink-muted);
 }
 
@@ -206,13 +206,13 @@ dialog.withdrawal:not([open]) {
 }
 
 .presetModeTitle {
-  font-size: 13px;
-  font-weight: 800;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
 .presetModeSub {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--wb-ink-muted);
   font-variant-numeric: tabular-nums;
 }

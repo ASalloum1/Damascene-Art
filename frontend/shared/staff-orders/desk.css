@@ -2,10 +2,10 @@
    data 14px, meta 13px, buttons 40px, section gap 16px. Inputs keep the app's 46px. */
 :is(.od, .od-portal) {
   --od-fs-title: 20px;
-  --od-fs-section: 17px;
-  --od-fs-sub: 15px;
+  --od-fs-section: 18px;
+  --od-fs-sub: 16px;
   --od-fs-body: 14px;
-  --od-fs-meta: 14px;
+  --od-fs-meta: 13px;
   --od-fs-micro: 12px;
   --od-fs-stat: 20px;
   --od-btn-h: 40px;
@@ -59,7 +59,7 @@
 }
 .od h1 {
   font-size: var(--od-fs-title);
-  font-weight: 800;
+  font-weight: var(--font-weight-semibold);
 }
 /* The tab's panel stacks its parts as the desk does. */
 .od-tab-panel {
@@ -70,7 +70,7 @@
 }
 /* The hub's tab strip: the shared look (tabLook.module.css) in this desk's own sizes. */
 .od h1 small {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   font-size: var(--od-fs-meta);
   color: var(--muted);
 }
@@ -139,11 +139,11 @@
 .od-field {
   gap: 7px;
   font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .od-field :is(input, textarea, select) {
   width: 100%;
-  font-weight: 400;
+  font-weight: var(--font-weight-normal);
 }
 .od-line,
 .od-actions {
@@ -181,7 +181,7 @@
   background: var(--paper);
   border: 1px solid var(--color-field-border);
   border-radius: 9999px;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 .od-link {

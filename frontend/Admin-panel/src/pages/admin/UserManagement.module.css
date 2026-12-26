@@ -233,8 +233,8 @@
 .formLegend {
   padding: 0;
   color: var(--wb-ink);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
 /* The divider lives on the legend: a fieldset border would be cut by its legend. */

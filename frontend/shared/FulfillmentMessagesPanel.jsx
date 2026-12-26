@@ -8,6 +8,7 @@ import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { shortDayTimeText } from './staffDateTime.mjs';
 import { useReplyDrafts } from './useReplyDrafts.js';
+import ui from './ui/controls.module.css';
 
 const sourceName = (thread, english) => storeDisplayName({ name: thread.source_store_name, kind: thread.source_store_kind }, english);
 
@@ -144,7 +145,7 @@ export default function FulfillmentMessagesPanel({
             <input
               dir="auto"
               type="search"
-              className="im-search-input"
+              className={ui.field}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={english ? 'Search fulfillment tasks…' : 'بحث في مهام التجهيز…'}
@@ -238,7 +239,7 @@ export default function FulfillmentMessagesPanel({
                 <div className="im-thread-peer">
                   <button
                     type="button"
-                    className="im-secondary-btn im-back-btn"
+                    className={`${ui.outline} ${ui.sm} im-back-btn`}
                     onClick={() => setSelectedAllocationId(null)}
                     aria-label={english ? 'Back to tasks' : 'العودة إلى المهام'}
                   >
@@ -255,7 +256,7 @@ export default function FulfillmentMessagesPanel({
                   {onNavigate && activeThread.target_page ? (
                     <button
                       type="button"
-                      className="im-secondary-btn"
+                      className={`${ui.outline} ${ui.sm}`}
                       onClick={() => onNavigate(activeThread.target_page, {
                         orderId: activeThread.order_id,
                         allocationId: activeThread.allocation_id,
@@ -264,7 +265,7 @@ export default function FulfillmentMessagesPanel({
                       {english ? 'Open task card' : 'فتح بطاقة المهمة'}
                     </button>
                   ) : (
-                    <a className="im-secondary-btn" href={activeThread.task_link}>
+                    <a className={`${ui.outline} ${ui.sm}`} href={activeThread.task_link}>
                       {english ? 'Open task card' : 'فتح بطاقة المهمة'}
                     </a>
                   )}

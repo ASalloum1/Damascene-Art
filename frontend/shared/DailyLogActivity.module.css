@@ -3,7 +3,7 @@
   padding-block-end: 56px;
   gap: 20px;
   min-inline-size: 0;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   scrollbar-color: var(--wb-border-strong) var(--wb-surface);
@@ -63,8 +63,8 @@
 
 .ref {
   position: relative;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-gold-text);
   background: transparent;
   border: 0;
@@ -91,7 +91,7 @@
 
 .pair {
   gap: 20px;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   margin-block-start: 4px;
   color: var(--wb-ink-muted);
 }
@@ -177,7 +177,7 @@
 
 .details dd {
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 
 @container (max-width: 660px) {

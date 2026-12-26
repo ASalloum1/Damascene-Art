@@ -283,7 +283,7 @@ export default function CouponsWorkspace({ api, ui, english, notify, audience, o
             <legend className={styles.fieldLegend}>{copy.typeLabel}</legend>
             <div className={styles.segment}>
               {['percentage', 'fixed'].map((type) => (
-                <label key={type} className={`${styles.segmentOption} ${form.type === type ? styles.segmentOn : ''}`}>
+                <label key={type} className={styles.segmentOption}>
                   <input
                     type="radio"
                     name="coupon-type"

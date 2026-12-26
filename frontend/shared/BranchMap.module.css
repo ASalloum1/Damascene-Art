@@ -14,7 +14,7 @@
   max-width: 100%;
   padding-inline: 8px;
   border-start-start-radius: 6px;
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   background: var(--map-credit-bg);
   color: var(--map-credit-text);
 }

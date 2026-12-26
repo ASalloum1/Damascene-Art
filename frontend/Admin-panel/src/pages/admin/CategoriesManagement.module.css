@@ -98,8 +98,8 @@
   gap: 5px;
   padding: 3px 9px;
   border-radius: 9999px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -126,7 +126,7 @@
 .panel {
   background: var(--wb-surface);
   border: 1px solid var(--wb-border);
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
 }
 
@@ -138,8 +138,8 @@
 }
 
 .fieldLabel {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
@@ -154,8 +154,8 @@
   border: 1px solid var(--color-field-border);
   background: var(--wb-surface);
   color: var(--wb-ink);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
 }
 
 .selectInput {
@@ -166,21 +166,21 @@
   border: 1px solid var(--color-field-border);
   background: var(--wb-surface);
   color: var(--wb-ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
 
 .fieldHint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--wb-ink-muted);
   line-height: 1.45;
 }
 
 .fieldError {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-danger);
 }
 
@@ -190,12 +190,12 @@
   min-width: 28px;
   height: 26px;
   padding-inline: 6px;
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--wb-surface-subtle);
   border: 1px solid var(--wb-border);
   color: var(--wb-ink);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -207,14 +207,14 @@
 }
 
 .categoryPrimaryName {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   overflow-wrap: anywhere;
 }
 
 .categorySecondaryName {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--wb-ink-muted);
   overflow-wrap: anywhere;
 }
@@ -222,12 +222,12 @@
 .tableMetricBtn {
   border: none;
   background: transparent;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   padding: 4px 8px;
   margin-inline-start: -8px;
-  border-radius: 6px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -324,8 +324,8 @@
 }
 
 .reorderBannerText {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
@@ -384,7 +384,7 @@
   background: var(--wb-warning-bg);
   border: 1px solid var(--wb-warning-border);
   color: var(--wb-ink);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.55;
   display: flex;
   align-items: flex-start;
@@ -401,7 +401,7 @@
   padding: 36px 20px;
   text-align: center;
   color: var(--wb-ink-muted);
-  font-size: 14px;
+  font-size: var(--font-size-base);
   display: flex;
   flex-direction: column;
   align-items: center;

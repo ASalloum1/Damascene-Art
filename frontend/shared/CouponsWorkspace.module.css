@@ -311,31 +311,8 @@
   gap: var(--space-3);
 }
 
-.segment {
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 3px;
-  border: 1px solid var(--color-cream-dark);
-  border-radius: var(--radius-md);
-  background: var(--color-cream);
-}
-
-.segmentOption {
-  position: relative;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-.segmentOn {
-  background: var(--color-white);
-  color: var(--color-navy);
-  box-shadow: 0 1px 3px var(--color-black-alpha-15);
-}
+.segment { composes: segments from './ui/controls.module.css'; align-self: flex-start; }
+.segmentOption { composes: segment from './ui/controls.module.css'; position: relative; }
 
 .activeRow {
   display: inline-flex;

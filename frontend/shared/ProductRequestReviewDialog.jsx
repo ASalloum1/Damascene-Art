@@ -15,6 +15,7 @@ import { impactRows } from './productImpact.mjs';
 import { productCode } from './productCode.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import styles from './ProductRequestReviewDialog.module.css';
+import ui from './ui/controls.module.css';
 import RequestCategoryField, { RequestCategoryLine } from './requestCategory/RequestCategoryField.jsx';
 import { requestCategoryPayload, requestCategoryStart } from './requestCategory/requestCategory.mjs';
 
@@ -503,7 +504,7 @@ export default function ProductRequestReviewDialog({
             <h3>{english ? 'Search and select matching product' : 'ابحث عن المنتج المطابق واختره'}</h3>
             <label>
               {english ? 'Search catalog' : 'البحث في الكتالوج'}
-              <input type="search" name="catalog_search" autoComplete="off" dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={english ? 'Name, number, or details…' : 'اسم المنتج أو رقمه أو مواصفاته…'} />
+              <input className={ui.field} type="search" name="catalog_search" autoComplete="off" dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={english ? 'Name, number, or details…' : 'اسم المنتج أو رقمه أو مواصفاته…'} />
             </label>
             <div className={styles.results}>
               {matches.map((product) => (

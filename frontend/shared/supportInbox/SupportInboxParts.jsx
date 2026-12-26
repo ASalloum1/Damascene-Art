@@ -10,6 +10,7 @@ import StartCustomerPicker from './StartCustomerPicker.jsx';
 import { formatPhotoSize, START_PHOTO_ACCEPT } from './useStartPhoto.js';
 import { formatSupportTime, linkedRecordLabel } from './supportInboxText.js';
 import s from './SupportInboxParts.module.css';
+import ui from '../ui/controls.module.css';
 
 export function SupportReplyComposer({ inbox }) {
   const { english, reply } = inbox;
@@ -113,7 +114,7 @@ export function ReplyBanner({ inbox }) {
     <div className={s.banner} role="status">
       <span>{banner.text}</span>
       {banner.kind === 'closed' && can.reopen ? (
-        <button type="button" className="im-primary-btn" disabled={busy} onClick={act.reopen}>
+        <button type="button" className={`${ui.primary} ${ui.sm}`} disabled={busy} onClick={act.reopen}>
           {english ? 'Reopen' : 'إعادة فتح'}
         </button>
       ) : null}
@@ -190,7 +191,7 @@ export function StartFields({ inbox }) {
           <input
             dir="auto"
             type="text"
-            className="im-search-input"
+            className={ui.field}
             value={start.subject}
             onChange={(e) => start.setSubject(e.target.value)}
             placeholder={english ? 'What is this conversation about?' : 'عن ماذا تتحدث مع العميل؟'}

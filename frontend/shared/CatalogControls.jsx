@@ -8,8 +8,8 @@ export function CatalogControls(props) {
   return (
     <>
       <div className={catalog.viewToggle} role="group" aria-label={english ? 'Product view' : 'طريقة عرض المنتجات'}>
-        <button type="button" aria-pressed={view === 'table'} aria-label={english ? 'Table view' : 'عرض الجدول'} onClick={() => setView('table')}><List size={18} aria-hidden="true" /></button>
-        <button type="button" aria-pressed={view === 'grid'} aria-label={english ? 'Grid view' : 'عرض الشبكة'} onClick={() => setView('grid')}><Grid2X2 size={18} aria-hidden="true" /></button>
+        <button type="button" className={catalog.view} aria-pressed={view === 'table'} aria-label={english ? 'Table view' : 'عرض الجدول'} onClick={() => setView('table')}><List size={18} aria-hidden="true" /></button>
+        <button type="button" className={catalog.view} aria-pressed={view === 'grid'} aria-label={english ? 'Grid view' : 'عرض الشبكة'} onClick={() => setView('grid')}><Grid2X2 size={18} aria-hidden="true" /></button>
       </div>
       <Button icon={Plus} onClick={onAdd}>
         {english ? 'Add Product' : 'إضافة منتج'}

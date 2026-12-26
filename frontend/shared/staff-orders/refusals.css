@@ -5,7 +5,7 @@
   margin: 0;
 }
 .od-options legend {
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--od-fs-meta);
   padding-inline-end: 12px;
 }
@@ -18,7 +18,7 @@
   margin-inline-end: 6px;
   font-size: var(--od-fs-meta);
   cursor: pointer;
-  border-radius: 7px;
+  border-radius: 8px;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 .od-options > label:has(:checked) {
@@ -30,7 +30,7 @@
 
 .od .od-options > label:not(.od-field) {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 8px;
   margin-block: 3px;
 }
 .od .od-options > label:has(:checked) {
@@ -47,7 +47,7 @@
   color: var(--quiet);
   background: var(--tint);
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: 9999px;
 }
 .refusal-count[data-flagged='true'] {
   background: color-mix(in srgb, var(--danger) 14%, var(--paper));
@@ -55,7 +55,7 @@
 }
 .refusal-count strong {
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   color: var(--ink);
 }
 
@@ -84,7 +84,7 @@
   width: min(680px, calc(100vw - 24px));
 }
 .od-dialog.od-dialog-form > header strong {
-  font-size: 17px;
+  font-size: var(--font-size-md);
 }
 .od-dialog-form .refusal-form {
   padding: 12px 0 0;
@@ -134,7 +134,7 @@
   background: var(--wash);
   color: var(--ink);
   font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .refusal-form .od-options > label:not(.od-field):hover {
   border-color: var(--accent);
@@ -171,7 +171,7 @@
 .od-section-card {
   background: var(--paper);
   border: 1px solid var(--rule);
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -194,10 +194,10 @@
 }
 .od-card-head h2 {
   font-size: var(--od-fs-section);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 .od-card-head h2 small {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   font-size: var(--od-fs-body);
   color: var(--quiet);
 }
@@ -216,7 +216,7 @@
 .parcel-incoming-badge {
   font-size: var(--od-fs-micro);
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: 9999px;
   background: var(--tint);
   border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
   color: var(--ink);
@@ -283,7 +283,7 @@
   padding: 0;
   background: var(--paper);
   border: 1px solid var(--rule);
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
   position: sticky;
   inset-block-start: 76px;
@@ -318,7 +318,7 @@
 }
 .parcel-sections-D .od-return-nav .return-nav-top strong {
   font-size: var(--od-fs-sub);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   background: transparent;
   color: inherit;
   padding: 0;
@@ -421,7 +421,7 @@
   background: var(--wash);
   color: var(--ink);
   font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
   position: relative;
@@ -475,7 +475,7 @@
 }
 .parcel-summary h3 {
   font-size: var(--od-fs-sub);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 .parcel-summary .od-field {
   font-size: var(--od-fs-meta);
@@ -493,7 +493,7 @@
 .parcel-summary progress {
   inline-size: 100%;
   height: 8px;
-  border-radius: 999px;
+  border-radius: 9999px;
 }
 .parcel-tally-grid {
   display: grid;
@@ -505,7 +505,7 @@
   justify-items: center;
   gap: 3px;
   padding: 9px 6px;
-  border-radius: 9px;
+  border-radius: 10px;
   border: 1px solid var(--rule);
   background: var(--paper);
   font-size: var(--od-fs-meta);
@@ -534,7 +534,7 @@
   align-items: center;
   gap: 8px;
   padding: 11px 13px;
-  border-radius: 9px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--color-green) 14%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--color-green) 42%, var(--rule));
   color: var(--ink);
@@ -567,7 +567,7 @@
 }
 .ret-request-head h3 {
   font-size: var(--od-fs-sub);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 .ret-customer-strip,
 .ret-promise-meta {
@@ -576,7 +576,7 @@
   align-items: center;
   gap: 10px 16px;
   padding: 10px 14px;
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--wash);
   font-size: var(--od-fs-body);
   color: var(--quiet);
@@ -670,7 +670,7 @@
 }
 .ret-confirm-inline small {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .ret-confirm-inline .od-actions {
   justify-content: flex-end;
@@ -772,7 +772,7 @@
 }
 .od-damage-meta dd {
   font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--ink);
 }
 .od-damage-repair {
@@ -829,7 +829,7 @@
   color: var(--color-gold-light);
   font: inherit;
   font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease;

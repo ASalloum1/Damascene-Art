@@ -27,6 +27,7 @@ import { useReplyDrafts } from './useReplyDrafts.js';
 import Tabs from './ui/Tabs.jsx';
 import './InternalMessagesWorkspace.css';
 import PageHead from './staffShell/PageHead.jsx';
+import ui from './ui/controls.module.css';
 
 const messageTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
 
@@ -795,7 +796,7 @@ export default function InternalMessagesWorkspace({
                 <input
                   dir="auto"
                   type="search"
-                  className="im-search-input"
+                  className={ui.field}
                   name="managerSearch"
                   autoComplete="off"
                   value={contactSearch}
@@ -931,7 +932,7 @@ export default function InternalMessagesWorkspace({
                   <div className="im-thread-peer">
                     <button
                       type="button"
-                      className="im-secondary-btn im-back-btn"
+                      className={`${ui.outline} ${ui.sm} im-back-btn`}
                       onClick={() => setSelectedId(null)}
                       aria-label={english ? 'Back to conversations' : 'العودة إلى المحادثات'}
                     >

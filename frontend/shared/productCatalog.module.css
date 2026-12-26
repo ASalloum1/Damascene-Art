@@ -1,15 +1,13 @@
 /* The products of both staff apps (#86, #98, #404): the table is shared/ui's; what is only here is the photo's count,
    the picture view and the order of the stores. */
-.viewToggle { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--wb-border-strong); border-radius: var(--radius-full); }
-.viewToggle button { display: grid; place-items: center; block-size: 32px; inline-size: 40px; border: 0; border-radius: var(--radius-full); background: none; color: var(--wb-ink-muted); cursor: pointer; }
-.viewToggle button:hover { background: var(--wb-surface-hover); color: var(--wb-ink); }
-.viewToggle button[aria-pressed='true'] { background: var(--color-gold-bg); color: var(--wb-ink); }
+.viewToggle { composes: segments from './ui/controls.module.css'; }
+.view { composes: segment from './ui/controls.module.css'; inline-size: 40px; padding: 0; }
 
 .none { color: var(--wb-ink-muted); }
 .qr[aria-pressed='true'] { background: var(--color-main); color: var(--color-on-main); }
 
 .thumbWrap { position: relative; display: block; inline-size: 40px; }
-.thumbCountBadge { composes: centred-digits from global; position: absolute; inset-block-end: -4px; inset-inline-end: -4px; block-size: 18px; min-inline-size: 18px; padding-inline: 4px; border: 1px solid var(--wb-surface); border-radius: 9px; background: var(--wb-ink); color: var(--wb-surface); font-size: 12px; font-weight: var(--font-weight-medium); }
+.thumbCountBadge { composes: centred-digits from global; position: absolute; inset-block-end: -4px; inset-inline-end: -4px; block-size: 18px; min-inline-size: 18px; padding-inline: 4px; border: 1px solid var(--wb-surface); border-radius: 10px; background: var(--wb-ink); color: var(--wb-surface); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
 .productName { display: grid; justify-items: start; gap: 0; padding: 0; border: 0; background: none; color: var(--wb-ink); font: inherit; text-align: start; cursor: pointer; }
 .productName strong { font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
 .productName small { color: var(--wb-ink-muted); font-size: var(--font-size-xs); white-space: nowrap; }

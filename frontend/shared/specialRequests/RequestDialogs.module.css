@@ -5,7 +5,7 @@
   max-block-size: calc(100dvh - 24px);
   margin: auto; /* the apps reset margins; a modal dialog centres through them */
   padding: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--rq-surface);
   color: var(--rq-text);
   box-shadow: var(--rq-shadow-raised);
@@ -50,12 +50,12 @@
 .headIcon[data-tone='neutral'] { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
 
 
-.title { margin: 0; color: var(--rq-heading); font-size: 17px; font-weight: 800; }
-.ref { margin: 2px 0 0; color: var(--rq-muted); font-size: 12px; font-weight: 600; }
+.title { margin: 0; color: var(--rq-heading); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.ref { margin: 2px 0 0; color: var(--rq-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
 
-.lead { margin: 0; color: var(--rq-muted); font-size: 13px; line-height: 1.8; }
+.lead { margin: 0; color: var(--rq-muted); font-size: var(--font-size-sm); line-height: 1.8; }
 
-.field { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--rq-heading); }
+.field { display: grid; gap: 6px; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--rq-heading); }
 
 .field :is(input, textarea) {
   inline-size: 100%;
@@ -65,17 +65,17 @@
   background: var(--rq-surface);
   color: var(--rq-text);
   font: inherit;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
 }
 
 .field input { direction: ltr; text-align: start; font-variant-numeric: tabular-nums; }
-.field textarea { resize: vertical; font-size: 14px; line-height: 1.7; }
+.field textarea { resize: vertical; font-size: var(--font-size-base); line-height: 1.7; }
 
 .field :is(input, textarea):focus-visible { outline: 2px solid var(--rq-focus); outline-offset: 1px; border-color: var(--rq-gold); }
 .field input[aria-invalid='true'] { border-color: var(--rq-danger-text); }
 
-.hint { color: var(--rq-muted); font-size: 12px; font-weight: 500; }
+.hint { color: var(--rq-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
 
 .error {
   display: flex;
@@ -83,8 +83,8 @@
   gap: 6px;
   margin: 0;
   color: var(--rq-danger-text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
 /* The buttons sit in a band out to the popup's edges (owner review, 2026-12-20); its colours are the

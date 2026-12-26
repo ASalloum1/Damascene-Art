@@ -9,6 +9,7 @@ import { ImageUp, LoaderCircle } from 'lucide-react';
 import { START_PHOTO_ACCEPT, formatPhotoSize, photoErrorText } from './useStartPhoto.js';
 import parts from './SupportInboxParts.module.css';
 import styles from './StartPhotoField.module.css';
+import ui from '../ui/controls.module.css';
 
 const LABEL_ID = 'support-start-photo-label';
 const ERROR_ID = 'support-start-photo-error';
@@ -124,10 +125,10 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
 export function StartActions({ english, submitting, onCancel }) {
   return (
     <div className={`im-thread-actions ${styles.actions}`} data-staff-dialog-footer="">
-      <button type="button" className="im-secondary-btn" onClick={onCancel} disabled={submitting}>
+      <button type="button" className={`${ui.outline} ${ui.sm}`} onClick={onCancel} disabled={submitting}>
         {english ? 'Cancel' : 'إلغاء'}
       </button>
-      <button type="submit" className="im-primary-btn" disabled={submitting} aria-busy={submitting}>
+      <button type="submit" className={`${ui.primary} ${ui.sm}`} disabled={submitting} aria-busy={submitting}>
         {submitting ? <LoaderCircle size={15} className={styles.spin} aria-hidden="true" /> : null}
         <span>{submitting ? (english ? 'Starting…' : 'جارٍ البدء…') : (english ? 'Start thread' : 'بدء المحادثة')}</span>
       </button>

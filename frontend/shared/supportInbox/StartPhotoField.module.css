@@ -12,13 +12,13 @@
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--im-text);
 }
 
 .fieldOptional {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   color: var(--im-text-muted);
 }
 
@@ -50,12 +50,12 @@
 }
 
 .dropTitle {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
 .dropHint {
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--im-text-muted);
 }
 
@@ -78,7 +78,7 @@
   flex: none;
   inline-size: 56px;
   block-size: 56px;
-  border-radius: 6px;
+  border-radius: 8px;
   object-fit: cover;
   background: var(--im-surface-muted);
 }
@@ -96,14 +96,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--im-text);
 }
 
 .fileSize {
   display: block;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   color: var(--im-text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -119,12 +119,12 @@
 .linkBtn {
   padding: 3px 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--im-accent);
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
 
@@ -154,8 +154,8 @@
   border-radius: 8px;
   background: var(--im-danger-bg);
   color: var(--im-danger);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   line-height: 1.5;
 }
 

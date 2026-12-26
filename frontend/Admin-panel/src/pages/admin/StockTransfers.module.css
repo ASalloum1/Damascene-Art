@@ -119,7 +119,7 @@
   .route { gap: 6px; }
   .stop { gap: 5px; }
   .stop strong { font-size: var(--font-size-sm); }
-  .stop small { font-size: 12px; }
+  .stop small { font-size: var(--font-size-xs); }
   .lostInputs { align-items: stretch; flex-direction: column; width: 100%; }
   .lostInputs input[type='text'] { min-width: 0; }
   .modalFooter > button { width: 100%; }

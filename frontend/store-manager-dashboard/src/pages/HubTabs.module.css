@@ -17,7 +17,7 @@
 
 .headingTitle {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-size-lg);
 }
 
 .errorAlert {
@@ -35,7 +35,7 @@
 .fieldLabel {
   display: grid;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .fieldControl {

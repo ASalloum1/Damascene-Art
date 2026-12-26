@@ -14,7 +14,7 @@
   cursor: pointer;
 }
 .switch:disabled { cursor: default; opacity: .55; }
-.track { flex: none; box-sizing: border-box; block-size: 22px; inline-size: 38px; padding: 2px; border: 1px solid var(--color-field-border); border-radius: 11px; background: var(--wb-surface-hover); transition: background-color 120ms ease, border-color 120ms ease; }
+.track { flex: none; box-sizing: border-box; block-size: 22px; inline-size: 38px; padding: 2px; border: 1px solid var(--color-field-border); border-radius: 10px; background: var(--wb-surface-hover); transition: background-color 120ms ease, border-color 120ms ease; }
 .track::before { content: ''; display: block; block-size: 16px; inline-size: 16px; border-radius: 50%; background: var(--color-field-border); transition: translate 120ms ease, background-color 120ms ease; }
 .switch[aria-checked='true'] .track { border-color: var(--color-main); background: var(--color-main); }
 .switch[aria-checked='true'] .track::before { background: var(--color-on-main); translate: 16px 0; }

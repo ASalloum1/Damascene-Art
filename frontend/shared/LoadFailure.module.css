@@ -15,7 +15,7 @@
 
 .card {
   border: 1px solid var(--wb-border);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--wb-surface);
 }
 
@@ -34,14 +34,14 @@
 }
 
 .title {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
 }
 
 .cause {
   max-inline-size: 320px;
   color: var(--wb-ink-muted);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.7;
 }
 
@@ -58,7 +58,7 @@
 }
 
 .compact .title {
-  font-size: 16px;
+  font-size: var(--font-size-md);
 }
 
 .retry {

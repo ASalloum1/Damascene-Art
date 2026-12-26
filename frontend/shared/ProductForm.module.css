@@ -1,16 +1,16 @@
 /* R-IMG ProductIntakeCardsPrototype, plus R-QR variant A */
 .form, .editPanels { --font-size-xs: 12px; --font-size-tiny: 12px; }
 .form{display:flex;flex-direction:column;gap:18px;color:var(--color-navy)}
-.field{color:var(--color-text-primary);display:flex;flex-direction:column;gap:8px;font-size:14px}
+.field{color:var(--color-text-primary);display:flex;flex-direction:column;gap:8px;font-size:var(--font-size-base)}
 .field input,.field textarea,.field select{min-height:48px;padding:12px;border:1px solid var(--color-field-border);border-radius:var(--radius-sm);background:var(--color-white);color:var(--color-navy);width:100%}
 .field input[readonly]{background:var(--color-cream)}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .summary{display:flex;align-items:center;gap:20px;padding-block-end:20px;border-block-end:1px solid var(--color-cream-mid)}
 .summary>.photo{width:120px;height:120px;object-fit:contain}
-.summary h3{font-size:18px;line-height:1.8}
-.summary p{font-size:13px;line-height:1.9;margin-block-start:6px}
+.summary h3{font-size:var(--font-size-lg);line-height:1.8}
+.summary p{font-size:var(--font-size-sm);line-height:1.9;margin-block-start:6px}
 .formFooter{width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px}
-.formFooter>span{font-size:12px;color:var(--color-text-secondary)}
+.formFooter>span{font-size:var(--font-size-xs);color:var(--color-text-secondary)}
 .formFooter > button:disabled { opacity:1; background:var(--color-cream-dark); color:var(--color-text-primary); border-color:var(--color-cream-deep); }
 
 .inlineQrBox {

@@ -58,7 +58,7 @@
 .photo { display: grid; place-items: center; overflow: hidden; block-size: 40px; inline-size: 40px; border-radius: 8px; background: var(--wb-surface-hover); color: var(--wb-ink-muted); object-fit: cover; }
 .actions { display: inline-flex; align-items: center; gap: 4px; }
 
-.skeleton { block-size: 12px; border-radius: 6px; background: var(--wb-surface-hover); }
+.skeleton { block-size: 12px; border-radius: 8px; background: var(--wb-surface-hover); }
 .blank td { padding: 0; }
 
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-block-size: 48px; padding: 6px 16px; border-block-start: 1px solid var(--wb-border); color: var(--wb-ink-muted); font-size: var(--font-size-sm); }

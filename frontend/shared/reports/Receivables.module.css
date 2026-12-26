@@ -27,11 +27,11 @@
   min-inline-size: 20px;
   block-size: 20px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: 9999px;
   background: var(--r-card);
   color: var(--r-muted);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -48,7 +48,7 @@
   min-inline-size: 0;
   border: 1px solid var(--r-line);
   border-block-start-width: 3px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--r-raised);
 }
 
@@ -62,8 +62,8 @@
   gap: 8px;
   margin: 0;
   color: var(--r-ink);
-  font-size: 15px;
-  font-weight: 800;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
 }
 
 .laneTitle .count { margin-inline-start: auto; }
@@ -93,7 +93,7 @@
   border: 1px dashed var(--r-line);
   border-radius: 10px;
   color: var(--r-muted);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   text-align: center;
 }
 
@@ -126,10 +126,10 @@
 
 .cardOpen:focus-visible { outline: 2px solid var(--r-focus); outline-offset: -2px; border-radius: 12px; }
 
-.cardTop { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-.cardRef { color: var(--r-muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cardTop { display: flex; align-items: center; gap: 6px; font-size: var(--font-size-xs); }
+.cardRef { color: var(--r-muted); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 
-.cardTitle { color: var(--r-ink); font-size: 14px; font-weight: 800; line-height: 1.4; }
+.cardTitle { color: var(--r-ink); font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); line-height: 1.4; }
 
 .phoneLanes { display: none; }
 .cardOpen strong { color: var(--r-ink); font-size: var(--font-size-lg); }

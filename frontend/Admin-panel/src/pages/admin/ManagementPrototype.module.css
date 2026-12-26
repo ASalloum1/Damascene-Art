@@ -43,7 +43,7 @@
 }
 
 .feedback {
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--wb-surface);
 }
 
@@ -97,7 +97,7 @@
   width: 100%;
   color: var(--wb-ink);
   text-align: start;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
   cursor: pointer;
 }

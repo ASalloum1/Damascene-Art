@@ -63,6 +63,29 @@
 .icon:hover:not(:disabled) { background: var(--wb-surface-hover); color: var(--wb-ink); }
 .icon:disabled { opacity: .4; cursor: default; }
 
+/* One of a few views or kinds, side by side: the chosen one stands on a tint. Its buttons carry aria-pressed. */
+.segments { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--wb-border-strong); border-radius: var(--radius-full); background: var(--wb-surface); }
+.segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: var(--control-sm);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--wb-ink-muted);
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.segment:hover { color: var(--wb-ink); }
+.segment:is([aria-pressed='true'], :has(:checked)) { background: var(--wb-surface-hover); color: var(--wb-ink); }
+
 .field {
   inline-size: 100%;
   min-block-size: var(--control);
@@ -81,6 +104,24 @@
 .field:disabled { background-color: var(--wb-surface-subtle); color: var(--wb-ink-muted); cursor: default; }
 .field:is([aria-invalid='true'], .wrong) { border-color: var(--color-red); }
 
+/* A search field drawn as a box round its glass and its input, where SearchInput does not fit (a list box, a scanner). */
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: var(--control);
+  padding-inline: 12px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-ink-muted);
+  transition: border-color 120ms ease;
+}
+.searchBox:focus-within { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: -1px; }
+.searchBox > svg { flex: none; }
+.searchBox input { flex: 1; min-inline-size: 0; align-self: stretch; padding: 0; border: 0; background: transparent; color: var(--wb-ink-body); font: inherit; font-size: var(--font-size-base); outline: none; }
+.searchBox input::placeholder { color: var(--wb-ink-muted); opacity: 1; }
+
 .label { color: var(--wb-ink); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
 .required { color: var(--color-red); }
 .hint { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
@@ -91,6 +132,6 @@
 .wrong { border-color: var(--color-red); }
 
 @media (pointer: coarse) {
-  .btn, .sm, .field { min-block-size: 44px; }
+  .btn, .sm, .field, .searchBox { min-block-size: 44px; }
   .icon { block-size: 44px; inline-size: 44px; }
 }

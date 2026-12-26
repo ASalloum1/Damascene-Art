@@ -143,12 +143,12 @@ export default function SpecialRequestsPage({
     <div className={`${scopeClass} ${s.page} page-enter`} data-approved-theme="" dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
       <PageHead>
         <div className={s.viewSwitch} role="group" aria-label={english ? 'View' : 'العرض'}>
-          <button type="button" aria-pressed={!inLog} onClick={showBoard}>
+          <button type="button" className={s.view} aria-pressed={!inLog} onClick={showBoard}>
             <LayoutGrid size={16} aria-hidden="true" />
             {english ? 'Board' : 'اللوحة'}
-            {status === 'ready' ? <span className={`${s.viewCount} centred-digits`}>{formatNumber(onBoardCount, english)}</span> : null}
+            {status === 'ready' ? <span className={s.viewCount}>{formatNumber(onBoardCount, english)}</span> : null}
           </button>
-          <button type="button" aria-pressed={inLog} onClick={() => showLog()}>
+          <button type="button" className={s.view} aria-pressed={inLog} onClick={() => showLog()}>
             <History size={16} aria-hidden="true" />
             {english ? 'Log' : 'السجلّ'}
           </button>

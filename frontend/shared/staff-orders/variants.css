@@ -94,7 +94,7 @@
   padding: 2px 4px;
   color: inherit;
   font: inherit;
-  border-radius: 5px;
+  border-radius: 8px;
 }
 .vg-th-sort[aria-pressed='true'],
 .vg-th-sort:hover {
@@ -105,7 +105,7 @@
   border: 0;
   padding: 0;
   color: var(--ink);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
 .vg-order-btn:hover {
@@ -146,7 +146,7 @@
 .vg-order-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: 8px;
 }
 
 /* ── Variant G: Ledger + Focused Stepper Workbench ───────────────────────── */
@@ -194,7 +194,7 @@
   min-height: var(--od-btn-h);
   padding: 0 14px;
   font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 .vg-back-btn:hover {
@@ -211,7 +211,7 @@
 }
 .vg-stepper-pos {
   font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--quiet);
   padding-inline: 6px;
 }
@@ -226,7 +226,7 @@
 .vg-workbench-body {
   background: var(--paper);
   border: 1px solid var(--rule);
-  border-radius: 14px;
+  border-radius: 12px;
   padding: var(--od-pad-card);
 }
 

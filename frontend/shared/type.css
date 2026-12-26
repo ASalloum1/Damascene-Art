@@ -3,7 +3,7 @@
    line 13px, the smallest text on any staff screen 12px, the page's name 20px, the one key figure 28px. */
 :root {
   --font-arabic: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', system-ui, sans-serif;
-  --digit-drop: .06em; /* Plex's digits, for .centred-digits (base.css) */
+  --digit-drop: .03em; /* Plex's digits sit .017em over the middle of their line (canvas metrics); for .centred-digits in base.css */
 
   --font-size-tiny: 12px;
   --font-size-xs: 12px;

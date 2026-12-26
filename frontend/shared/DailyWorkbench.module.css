@@ -57,8 +57,8 @@
 }
 
 .datePill {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink-muted);
   padding: 3px 8px;
   border-radius: 9999px;
@@ -78,8 +78,8 @@
   background: var(--wb-success-bg);
   border: 1px solid var(--wb-success-border);
   color: var(--wb-ink);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
 }
 
 .toastError {
@@ -91,8 +91,8 @@
 .toastDismiss {
   padding: 4px 10px;
   border-radius: 9999px;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   background: var(--wb-surface);
   border: 1px solid var(--wb-border);
@@ -125,8 +125,8 @@
   gap: 5px;
   padding: 2px 10px;
   border-radius: 9999px;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -199,14 +199,14 @@
 
 .panelTitle {
   margin: 0;
-  font-size: 17px;
-  font-weight: 800;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
 .panelHint {
   margin: 1px 0 0;
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--wb-ink-muted);
 }
 
@@ -245,8 +245,8 @@
   padding: 5px 18px;
   background: var(--wb-surface-subtle);
   border-block-end: 1px solid var(--wb-border);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   display: flex;
   align-items: center;
@@ -330,27 +330,27 @@
 }
 
 .taskRef {
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
 }
 
 .taskTitle {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   line-height: 1.4;
 }
 
 .taskSub {
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--wb-ink-muted);
   line-height: 1.5;
 }
 
 .taskTime {
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--wb-ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -386,14 +386,14 @@
 
 .emptyQueue h3 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
 .emptyQueue p {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--wb-ink-muted);
   max-width: 420px;
 }
@@ -416,7 +416,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--font-size-base);
 }
 
 .railRow strong {
@@ -428,8 +428,8 @@
 }
 
 .railBigNum {
-  font-size: 24px;
-  font-weight: 800;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
   direction: ltr;
@@ -501,7 +501,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   overflow-wrap: anywhere;
   min-inline-size: 7em;
@@ -524,13 +524,13 @@
   border: none;
   background: transparent;
   font: inherit;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
   padding: 4px 8px;
   margin-inline-start: -8px;
-  border-radius: 6px;
+  border-radius: 8px;
   direction: ltr;
   unicode-bidi: isolate;
 }
@@ -557,8 +557,8 @@
 }
 
 .field label {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
@@ -569,8 +569,8 @@
   border: 1px solid var(--color-field-border);
   background: var(--wb-surface);
   color: var(--wb-ink);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -580,7 +580,7 @@
 
 .priceError {
   color: var(--wb-danger, var(--danger));
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .selectWrap {
@@ -601,8 +601,8 @@
   border: 1px solid var(--color-field-border);
   background: var(--wb-surface);
   color: var(--wb-ink);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   transition: border-color 140ms ease, background-color 140ms ease;
 }
@@ -636,9 +636,9 @@
 .varianceNotice {
   padding: 10px 12px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: var(--font-size-base);
   line-height: 1.5;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .varianceMatch {
@@ -669,7 +669,7 @@
   width: min(680px, calc(100vw - 24px));
   max-height: min(88vh, 840px);
   background: var(--wb-surface);
-  border-radius: 14px;
+  border-radius: 12px;
   box-shadow: var(--wb-shadow-overlay);
   display: flex;
   flex-direction: column;
@@ -747,7 +747,7 @@
   gap: 12px;
   padding: 11px 14px;
   border-block-end: 1px solid var(--wb-border);
-  font-size: 14px;
+  font-size: var(--font-size-base);
 }
 
 .kvRow:last-child {
@@ -774,12 +774,12 @@
 
 .kvRowSubtotal {
   background: var(--wb-surface-subtle);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 
 .kvRowSubtotal span {
   color: var(--wb-ink);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 
 .acctSection {
@@ -810,8 +810,8 @@
 }
 
 .adminMovementRef {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
 }
@@ -831,8 +831,8 @@
 
 .acctSectionHead h3 {
   margin: 0;
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
@@ -856,14 +856,14 @@
 }
 
 .acctFinalLabel {
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
 .acctFinalValue {
-  font-size: 22px;
-  font-weight: 800;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
   direction: ltr;
@@ -871,7 +871,7 @@
 }
 
 .acctFinalFormula {
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--wb-ink-body);
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
@@ -896,7 +896,7 @@
   text-align: start;
   background: var(--wb-surface-subtle);
   color: var(--wb-ink);
-  border-radius: 11px;
+  border-radius: 10px;
   transition: background-color 140ms ease;
 }
 
@@ -918,14 +918,14 @@
 }
 
 .cashLogTitle {
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
 .cashLogSub {
   margin-block-start: 3px;
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--wb-ink-muted);
 }
 
@@ -947,22 +947,22 @@
 }
 
 .movementDesc {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
   line-height: 1.45;
 }
 
 .movementMeta {
   margin-block-start: 3px;
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--wb-ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .movementAmount {
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   direction: ltr;
@@ -973,7 +973,7 @@
   padding: 28px 20px;
   text-align: center;
   color: var(--wb-ink-muted);
-  font-size: 14px;
+  font-size: var(--font-size-base);
 }
 
 /* ─── Responsive (Tablet & 390x844 Mobile) ─────────────────────── */
@@ -1029,14 +1029,14 @@
 }
 
 .textSmInk {
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--wb-ink);
 }
 
 .textSmMuted {
   margin: 0;
   line-height: 1.55;
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--wb-ink-muted);
 }
 
@@ -1046,32 +1046,32 @@
 
 .textMutedBold {
   color: var(--wb-ink-muted);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 
 .textBoldInk {
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
 .textBold {
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 
 .textXs {
-  font-size: 14px;
+  font-size: var(--font-size-base);
 }
 
 .textSm {
-  font-size: 14px;
+  font-size: var(--font-size-base);
 }
 
 .textLgStrong {
-  font-size: 18px;
+  font-size: var(--font-size-lg);
 }
 
 .textMdStrong {
-  font-size: 17px;
+  font-size: var(--font-size-md);
 }
 
 .blockStrong {
@@ -1092,8 +1092,8 @@
 
 .subSectionHeading {
   margin: 0;
-  font-size: 14px;
-  font-weight: 800;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
@@ -1155,7 +1155,7 @@
 
 .railSubNote {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--wb-ink-muted);
   line-height: 1.45;
 }
@@ -1196,8 +1196,8 @@
   border: 1px solid var(--wb-danger-border);
   background: var(--wb-danger-bg);
   color: var(--wb-danger);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
   display: inline-flex;
   align-items: center;
   gap: 4px;

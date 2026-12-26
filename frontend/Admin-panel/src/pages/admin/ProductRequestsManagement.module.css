@@ -81,19 +81,3 @@
     grid-column: auto;
   }
 }
-
-.page[data-auth-theme='dark'] :is(.directForm input, .directForm textarea, .directForm select) {
-  border-color: var(--color-field-border);
-  background: var(--color-navy);
-  color: var(--color-cream);
-  color-scheme: dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  .page[data-auth-theme='system'] :is(.directForm input, .directForm textarea, .directForm select) {
-    border-color: var(--color-field-border);
-    background: var(--color-navy);
-    color: var(--color-cream);
-    color-scheme: dark;
-  }
-}
