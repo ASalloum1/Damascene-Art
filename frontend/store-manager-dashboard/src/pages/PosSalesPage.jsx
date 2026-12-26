@@ -87,6 +87,7 @@ export default function PosSalesPage({ onNavigate }) {
   const revisionRef = useRef(0);
   const queueRef = useRef(Promise.resolve());
   const activeRef = useRef(false);
+  const arrivedRef = useRef(false); // this visit to the page has read the invoice
   const realtimeRef = useRef(false);
   // Set from pagehide until a back/forward-cache restore: the lease was released.
   const leaseReleasedRef = useRef(false);
@@ -109,8 +110,16 @@ export default function PosSalesPage({ onNavigate }) {
     // https://html.spec.whatwg.org/multipage/document-lifecycle.html#unload-a-document).
     // Renewing then would take back the lease it just released and lock out the reloaded page.
     if (leaseReleasedRef.current) return null;
-    const snapshot = await request('posLease', { tab_id: tabIdRef.current, realtime_ready: realtimeRef.current && !document.hidden });
+    const lease = { tab_id: tabIdRef.current, realtime_ready: realtimeRef.current && !document.hidden };
+    let snapshot = await request('posLease', lease);
     if (!activeRef.current) return snapshot;
+    if (!arrivedRef.current && snapshot.state === 'review') {
+      // The payment was left open on an earlier visit. Its window must not wait for the next customer's Enter.
+      await request('posEdit', { tab_id: tabIdRef.current, revision: snapshot.revision });
+      snapshot = await request('posLease', lease);
+      if (!activeRef.current) return snapshot;
+    }
+    arrivedRef.current = true;
     setLeaseFailure(null);
     revisionRef.current = snapshot.revision;
     setDraftReady(snapshot.state === 'editing');
