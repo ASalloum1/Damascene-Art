@@ -10,7 +10,7 @@ import { missingText, restorationPictures } from './pictures.js';
 import { useRestorationVariant } from './variant.js';
 import s from './Restoration.module.css';
 
-const BODIES = { a: BodyA, b: BodyB };
+const BODIES = { a: BodyA, b: BodyB, c: BodyC };
 
 /** @param contact the panel for reaching the customer, beside the request */
 export default function RestorationBody(props) {
@@ -81,6 +81,38 @@ function BodyB({ request, english, contact }) {
               <RestorationPicture key={picture.kind} picture={picture} english={english} onEnlarge={() => setEnlarged(index)} />
             ))}
           </div>
+          <Missing request={request} english={english} />
+        </PicturesPanel>
+        <NotePanel request={request} english={english} />
+      </div>
+      <div className={b.aside}>{contact}</div>
+      <EnlargedPicture pictures={pictures} index={enlarged} onIndex={setEnlarged} english={english} />
+    </>
+  );
+}
+
+// C: one large picture, and a strip of small named ones that change it.
+function BodyC({ request, english, contact }) {
+  const [enlarged, setEnlarged] = useState(null);
+  const [shown, setShown] = useState(0);
+  const pictures = restorationPictures(request, english);
+  return (
+    <>
+      <div className={b.main}>
+        <PicturesPanel english={english}>
+          <div className={s.large}>
+            <RestorationPicture key={pictures[shown].kind} picture={pictures[shown]} english={english} onEnlarge={() => setEnlarged(shown)} />
+          </div>
+          {pictures.length > 1 ? (
+            <div className={s.strip} role="group" aria-label={english ? 'Choose a picture' : 'اختر صورة'}>
+              {pictures.map((picture, index) => (
+                <button key={picture.kind} type="button" aria-pressed={index === shown} onClick={() => setShown(index)}>
+                  <img src={picture.url} alt="" />
+                  <span>{picture.name}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
           <Missing request={request} english={english} />
         </PicturesPanel>
         <NotePanel request={request} english={english} />

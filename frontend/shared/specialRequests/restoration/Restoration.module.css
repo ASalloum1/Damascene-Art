@@ -27,3 +27,32 @@
 /* Three in a row, one under the other on a phone. A picture alone does not fill the panel. */
 .row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
 .row > .figure { flex: 1 1 180px; max-inline-size: 420px; }
+
+/* One large picture, at most as tall as leaves the strip in view, and its strip. */
+.large .picture img { max-block-size: 460px; object-fit: contain; }
+
+.strip { display: grid; grid-template-columns: repeat(3, minmax(0, 150px)); gap: 10px; }
+
+.strip button {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 6px;
+  border: 1px solid var(--rq-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--rq-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.strip button:hover { border-color: var(--rq-gold); }
+.strip button[aria-pressed='true'] { border-color: var(--rq-gold); background: var(--rq-selected); box-shadow: 0 0 0 1px var(--rq-gold); }
+.strip img { display: block; inline-size: 100%; aspect-ratio: 4 / 3; border-radius: 6px; background: var(--rq-sunk); object-fit: contain; }
+
+/* On a board card, beside the note. */
+.cardNote { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.cardNote img { flex: none; inline-size: 72px; aspect-ratio: 4 / 3; border: 1px solid var(--rq-border); border-radius: 8px; background: var(--rq-sunk); object-fit: cover; }

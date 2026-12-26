@@ -19,6 +19,7 @@ import { useTabKeys } from '../useTabKeys.js';
 import { ListState, NoMatches, StatusPill, TypeTag, UnreadDot, budgetText, useRequestActions, useSettledPress, whatLine } from './RequestParts.jsx';
 import RequestDialog from './RequestDialogs.jsx';
 import RequestPage from './RequestPage.jsx';
+import RestorationCardNote from './restoration/RestorationCardNote.jsx';
 import {
   LANES, LANE_META, countRequests, filterRequests, formatAge, formatMoney, formatNumber, laneLabel,
   laneRequests, mainAction, onBoard, requestKind, totalQuantity,
@@ -277,7 +278,9 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
           <span className={s.cardAge}>{formatAge(request.date, english)}</span>
         </span>
         <strong className={s.cardTitle}><bdi>{request.organization?.name ?? request.customer.name}</bdi></strong>
-        <span className={s.cardWhat}>{whatLine(request, english)}</span>
+        {kind === 'restoration'
+          ? <RestorationCardNote request={request} english={english} />
+          : <span className={s.cardWhat}>{whatLine(request, english)}</span>}
         <span className={s.cardFacts}>
           <StatusPill status={request.status} english={english} />
           {request.status === 'awaiting_customer' && request.quote ? (
