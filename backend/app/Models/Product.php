@@ -29,6 +29,7 @@ class Product extends Model
         'name',
         'name_en',
         'details',
+        'details_en',
         'old_price',
         'new_price',
         'max_quantity_per_order',

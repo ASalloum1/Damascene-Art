@@ -576,6 +576,7 @@ class CustomerPortalService
             'name' => $product->name,
             'english_name' => $product->english_name,
             'details' => $product->details,
+            'details_en' => $product->details_en,
             'image' => $product->image,
             'images' => $product->productImages
                 ->sortBy([['is_primary', 'desc'], ['sort_order', 'asc'], ['id', 'asc']])

@@ -543,7 +543,7 @@ class BackofficeService
     /**
      * Edit the shared catalog card without changing stock or status.
      *
-     * @param  array{name?:string,name_en?:string|null,details?:string|null,price?:float|int|string,category_id?:int|null,max_quantity_per_order?:int|null}  $data
+     * @param  array{name?:string,name_en?:string|null,details?:string|null,details_en?:string|null,price?:float|int|string,category_id?:int|null,max_quantity_per_order?:int|null}  $data
      * @return array<string, mixed>
      */
     public function updateCard(int $productId, array $data): array
@@ -552,7 +552,7 @@ class BackofficeService
         $product->forceFill(array_filter([
             'name' => $data['name'] ?? null,
             'new_price' => isset($data['price']) ? (float) $data['price'] : null,
-        ], fn ($value): bool => $value !== null) + array_intersect_key($data, array_flip(['name_en', 'details', 'max_quantity_per_order']))
+        ], fn ($value): bool => $value !== null) + array_intersect_key($data, array_flip(['name_en', 'details', 'details_en', 'max_quantity_per_order']))
             + (array_key_exists('category_id', $data) ? ['category_id' => $this->resolveCategoryId($data)] : []))->save();
 
         return $this->mapProduct($product->fresh('category'));
@@ -587,6 +587,7 @@ class BackofficeService
                 'name_en' => array_key_exists('name_en', $data) ? $data['name_en'] : $lockedProduct->name_en,
                 'max_quantity_per_order' => array_key_exists('max_quantity_per_order', $data) ? $data['max_quantity_per_order'] : $lockedProduct->max_quantity_per_order,
                 'details' => array_key_exists('details', $data) ? $data['details'] : $lockedProduct->details,
+                'details_en' => array_key_exists('details_en', $data) ? $data['details_en'] : $lockedProduct->details_en,
                 'old_price' => $data['old_price'] ?? $lockedProduct->old_price ?? $price,
                 'new_price' => $data['new_price'] ?? $price,
                 'amount' => $quantity,
@@ -1500,6 +1501,7 @@ class BackofficeService
             'max_quantity_per_order' => $product->max_quantity_per_order,
             'english_name' => $product->english_name,
             'details' => $product->details,
+            'details_en' => $product->details_en,
             'image' => $product->image,
             'images' => $product->images,
             'qr_enabled' => (bool) $product->qr_enabled,

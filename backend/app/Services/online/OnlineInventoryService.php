@@ -48,6 +48,7 @@ class OnlineInventoryService
                 'english_name' => $product->english_name,
                 'max_quantity_per_order' => $product->max_quantity_per_order,
                 'details' => $product->details,
+                'details_en' => $product->details_en,
                 'image' => $product->image,
                 'images' => $product->images,
                 'price' => (float) ($product->new_price ?? $product->old_price ?? 0),

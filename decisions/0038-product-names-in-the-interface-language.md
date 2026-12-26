@@ -1,7 +1,7 @@
 # 0038. A product shows its name in the interface language, with a queued translation as the fallback
 
 - **Status:** Accepted
-- **Date:** 2026-12-13, amended by the owner on 2026-12-21 (staff product dialogs, #341) and 2026-12-22 and 2026-12-23 (QR labels, #375)
+- **Date:** 2026-12-13, amended by the owner on 2026-12-21 (staff product dialogs, #341) and 2026-12-22 and 2026-12-23 (QR labels, #375) and 2026-12-26 (English description, #420)
 - **Scope:** Ticket #264 of spec #245 (custom orders and wholesale requests). The owner set the naming rule on #264 on 2026-12-13 ([decision](https://github.com/ASalloum1/Damascene-Art/issues/264#issuecomment-7669127305), [amendment](https://github.com/ASalloum1/Damascene-Art/issues/264#issuecomment-7669240409)). The owner left the translation mechanism to the implementation.
 
 ## Context
@@ -26,6 +26,7 @@ Before the fields were settled, the owner and the coordinator looked at how larg
   - Both staff catalogs return the manual value separately so editing never promotes a queued translation to a staff name.
   - The 70-character limit is enforced on the English name only. The Arabic name keeps its 255-character limit, so existing names stay valid.
 - **Customers get the name to show, not the fields.** Product JSON carries `english_name`: the staff's English name, else the translation of the current Arabic name, else null. `name_en` and the stored translation stay hidden. A request line's product carries the same `english_name`. The English interface shows `english_name` and falls back to `name`.
+- **A product can have an English description too (`details_en`, the owner, 2026-12-26).** The people who may write the English name may write it, on the same forms and decisions. Nothing translates it, so staff and customers get the same field, and the English interface shows the Arabic description when it is empty.
 - **The chatbot service translates, on the queue.**
   - Saving a product whose name contains Arabic letters and has no English name queues `TranslateProductName`, after the save commits. The job runs again when the Arabic name or the English name changes.
   - The service's URL and the shared key must both be set (`CHATBOT_URL`, `CHATBOT_API_KEY`); otherwise nothing is queued.

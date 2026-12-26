@@ -409,6 +409,7 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, [
                 'name' => ['sometimes', 'string', 'max:255'],
                 'name_en' => ['sometimes', ...ProductNameTranslator::englishNameRules()],
+                'details_en' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'max_quantity_per_order' => BackofficeService::orderLimitRules($product),
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 // Stock moves through intake and transfers, never a card edit (ADR 0043).
@@ -539,6 +540,7 @@ class PortalController extends Controller
                 'linked_product_id' => ['nullable', 'required_if:decision,link', 'integer', 'exists:products,id'],
                 'rejection_reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:2000'],
                 'name_en' => ['exclude_if:decision,reject', ...ProductNameTranslator::englishNameRules()],
+                'details_en' => ['exclude_if:decision,reject', 'nullable', 'string', 'max:10000'],
                 'max_quantity_per_order' => ['exclude_if:decision,reject', ...BackofficeService::orderLimitRules()],
                 'name' => ['sometimes', 'string', 'max:255'],
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
@@ -629,6 +631,7 @@ class PortalController extends Controller
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 // A new card's optional English name (ADR 0038); without it the queue translates.
                 'name_en' => [...ProductNameTranslator::englishNameRules(), 'prohibits:product_id'],
+                'details_en' => ['nullable', 'string', 'max:10000', 'prohibits:product_id'],
                 'max_quantity_per_order' => [...BackofficeService::orderLimitRules(), 'prohibits:product_id'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],

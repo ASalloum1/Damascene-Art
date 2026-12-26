@@ -432,6 +432,9 @@ class ProductRequestService
                     if (isset($data['name_en'])) {
                         throw ValidationException::withMessages(['name_en' => 'Only a new product can receive an English name during review.']);
                     }
+                    if (isset($data['details_en'])) {
+                        throw ValidationException::withMessages(['details_en' => 'Only a new product can receive an English description during review.']);
+                    }
                     if (isset($data['max_quantity_per_order'])) {
                         throw ValidationException::withMessages(['max_quantity_per_order' => 'Only a new product can receive an order limit during review.']);
                     }
@@ -511,6 +514,7 @@ class ProductRequestService
                     $product = $this->createProduct([
                         ...$proposal,
                         'name_en' => $data['name_en'] ?? null,
+                        'details_en' => $data['details_en'] ?? null,
                         'max_quantity_per_order' => $data['max_quantity_per_order'] ?? null,
                     ], $reviewer, $pendingInitialGalleryRequestId);
                 } elseif ($decision === 'edit') {
@@ -852,6 +856,7 @@ class ProductRequestService
             'name_en' => $proposal['name_en'] ?? null,
             'max_quantity_per_order' => $proposal['max_quantity_per_order'] ?? null,
             'details' => $proposal['details'] ?? null,
+            'details_en' => $proposal['details_en'] ?? null,
             'old_price' => $price,
             'new_price' => $price,
             'amount' => 0,
