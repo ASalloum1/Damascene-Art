@@ -1,13 +1,13 @@
 import { ClipboardList, ArrowLeft, UserRound } from 'lucide-react';
 import { useDesk } from './deskContext.js';
-import { contact, label } from './labels.js';
+import { contact, stateLabel } from './labels.js';
 import ProductLine, { ProductPhoto } from './ProductLine.jsx';
 
 function Status({ row }) {
   const { t } = useDesk();
   return (
     <span className="od-status" data-status={row.status}>
-      {row.can_ship && row.can_cancel ? t('جاهز للشحن', 'Ready to ship') : label(t, row.status)}
+      {stateLabel(t, row)}
     </span>
   );
 }

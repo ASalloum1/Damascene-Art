@@ -9,3 +9,19 @@ export function searchText(text) {
     .replace(/ى/g, 'ي')
     .replace(/ة/g, 'ه');
 }
+
+/** Whether every typed word stands somewhere in the texts, in any order. Nothing typed is in every text. */
+export function holdsWords(texts, typed) {
+  const words = searchText(typed).trim().split(/\s+/);
+  const saved = searchText(texts.filter(Boolean).join(' '));
+  return words.every((word) => saved.includes(word));
+}
+
+const phoneDigits = (text) => searchText(text).replace(/\D/g, '').replace(/^(00)?963/, '0');
+
+/** Whether one of the phones has the typed digits. A phone is typed with or without spaces and the country code. Fewer than 4 digits say nothing. */
+export function holdsPhone(phones, typed) {
+  if (!/^[\d\s()+-]+$/.test(searchText(typed).trim())) return false;
+  const digits = phoneDigits(typed);
+  return digits.length >= 4 && phones.some((phone) => phoneDigits(phone).includes(digits));
+}

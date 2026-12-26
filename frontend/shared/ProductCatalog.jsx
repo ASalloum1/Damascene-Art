@@ -6,6 +6,7 @@ import { Package, QrCode } from 'lucide-react';
 import SalesSourceOrder from './SalesSourceOrder.jsx';
 import VisibilitySwitch from './VisibilitySwitch.jsx';
 import { productCode } from './productCode.mjs';
+import { matchesProduct } from './productFilters.mjs';
 import Peek from './ui/Peek.jsx';
 import c from './ui/controls.module.css';
 import t from './ui/table.module.css';
@@ -103,13 +104,11 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
     return stock > 0 ? statuses.active : statuses.empty;
   }
 
-  const query = search.trim().toLocaleLowerCase(lang);
   const filtered = products.filter((product) => {
     const stock = stockAt(product, location);
     const member = !location || (product.locations.find((site) => String(site.key) === location)?.stocked ?? stock > 0); // ADR 0043: a 0 row stays
-    const haystack = `${product.name} ${product.id} ${productCode(product.id)} ${product.qr_code ?? ''} ${product.details ?? ''}`.toLocaleLowerCase(lang);
     return member
-      && (!query || haystack.includes(query))
+      && matchesProduct(product, search)
       && (!category || (category === '__uncategorized__' ? !product.categoryName : product.categoryName === category))
       && (!status || status === cardStatus(product, stock).value)
       && (!price || (price === 'low' ? Number(product.price) < LOW_PRICE : Number(product.price) >= LOW_PRICE));

@@ -1,4 +1,4 @@
-import { searchText } from '../searchText.mjs';
+import { holdsPhone, holdsWords } from '../searchText.mjs';
 import { siteParts } from '../staffDateTime.mjs';
 
 const labels = {
@@ -28,21 +28,17 @@ export function contact(order) {
     : { name: order.customer || order.shipping?.recipient_name, email: order.email };
 }
 
-function phoneDigits(text) {
-  return searchText(text).replace(/\D/g, '').replace(/^(00)?963/, '0');
+/** What an order's or a task's list says of its state. An order whose pieces all came waits only for its parcel. */
+export function stateLabel(t, row) {
+  return row.can_ship && row.can_cancel ? t('جاهز للشحن', 'Ready to ship') : label(t, row.status);
 }
 
-/** Whether an order or a task has the typed text in its number, names, email, products or phone. */
+/** Whether an order or a task has the typed words in its number, names, email or products, or the typed digits in a phone. */
 export function matchesSearch(row, typed) {
-  const text = searchText(typed).trim();
-  if (!text) return true;
+  if (!typed?.trim()) return true;
   const { name, email, phone } = contact(row);
-  const words = [row.order_number, row.product_name, row.source_name, name, email, ...(row.items?.map((item) => item.product_name) ?? [])];
-  if (searchText(words.join(' ')).includes(text)) return true;
-  // A phone is typed with or without spaces and the country code. Fewer than 4 digits say nothing.
-  if (!/^[\d\s()+-]+$/.test(text)) return false;
-  const digits = phoneDigits(text);
-  return digits.length >= 4 && [phone, row.shipping?.recipient_phone].some((number) => phoneDigits(number).includes(digits));
+  return holdsWords([row.order_number, row.product_name, row.source_name, name, email, ...(row.items?.map((item) => item.product_name) ?? [])], typed)
+    || holdsPhone([phone, row.shipping?.recipient_phone], typed);
 }
 
 export function locationLabel(t, name) {

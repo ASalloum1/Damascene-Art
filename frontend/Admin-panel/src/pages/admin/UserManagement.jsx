@@ -40,6 +40,7 @@ import {
 import { formatDate, relativeTime, toLatinNum } from '../../utils/formatters.js';
 import styles from './UserManagement.module.css';
 import { draftChanged } from '../../../../shared/draftChanged.mjs';
+import { holdsPhone, holdsWords } from '../../../../shared/searchText.mjs';
 
 const roles = {
   admin: ['مدير المتاجر', 'Stores Manager'],
@@ -273,10 +274,9 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
   }, []);
 
   const matchingUsers = useMemo(() => {
-    const term = search.trim().toLowerCase();
     return users.filter(user =>
       (!statusFilter || user.statusKey === statusFilter) &&
-      (!term || user.fullName.toLowerCase().includes(term) || user.email.toLowerCase().includes(term))
+      (holdsWords([user.fullName, user.email], search) || holdsPhone([user.phone], search))
     );
   }, [users, search, statusFilter]);
 
@@ -476,7 +476,9 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
     reload();
   }
 
-  const current = pagedRows.find(row => row.id === recordId) ?? pagedRows[0];
+  // A link (`?user=`) names the account whose details stand open; a row chosen since then wins.
+  const current = pagedRows.find(row => row.id === recordId)
+    ?? pagedRows.find(row => String(row.id) === navigationOptions.user) ?? pagedRows[0];
   const headers = [
     {
       key: 'user',

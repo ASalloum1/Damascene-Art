@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
-import { contact, label, locationLabel, matchesDateFilter, matchesSearch, merchandiseOrder, selectedRecord } from './labels.js';
+import { contact, label, locationLabel, matchesDateFilter, matchesSearch, merchandiseOrder, selectedRecord, stateLabel } from './labels.js';
 import OrderDetails from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
@@ -59,7 +59,7 @@ function RecordButton({ row, select, task, expanded }) {
         </small>
       </span>
       <span className="od-status" data-status={row.status}>
-        {row.can_ship && row.can_cancel ? t('جاهز للشحن', 'Ready to ship') : label(t, row.status)}
+        {stateLabel(t, row)}
       </span>
       <strong>
         {task ? (
