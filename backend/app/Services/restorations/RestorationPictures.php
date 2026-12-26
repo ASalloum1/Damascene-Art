@@ -22,6 +22,9 @@ class RestorationPictures
 
     private const MASK = 'mask.png';
 
+    /** A request writes its files some seconds before the row that owns them. */
+    private const LEFTOVER_AFTER_MINUTES = 60;
+
     /** @return string the new folder's name */
     public function store(UprightPhoto $photo, DamageMask $mask): string
     {
@@ -96,6 +99,22 @@ class RestorationPictures
         };
 
         return $file === null ? null : self::ROOT.'/'.$restoration->folder.'/'.$file;
+    }
+
+    /** @return int how many folders belonged to no restoration */
+    public function deleteLeftovers(): int
+    {
+        $deleted = 0;
+        foreach ($this->disk()->directories(self::ROOT) as $directory) {
+            $folder = basename($directory);
+            if ($this->disk()->lastModified($directory) < now()->subMinutes(self::LEFTOVER_AFTER_MINUTES)->timestamp
+                && ! Restoration::query()->where('folder', $folder)->exists()) {
+                $this->delete($folder);
+                $deleted++;
+            }
+        }
+
+        return $deleted;
     }
 
     /** The disk answers a failed write with false. */
