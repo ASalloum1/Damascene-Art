@@ -1121,7 +1121,7 @@ The picture itself, through the customer's session. There is no public address, 
 | --- | --- | --- |
 | From a restoration (JSON or a form) | `restoration_id` | One of the customer's own at `ready`, `needs_corners`, `rejected` or `failed`: with a proposed restoration or without one, also when the customer does not like it |
 | | `note` | Optional, at most 2000 characters |
-| Photo (`multipart/form-data`), for a customer who cannot paint, or whose painting was refused with `mask_covers_too_much` or `daily_limit_reached` | `photo` | As in `POST /customers/restorations`. It is not sent to the engine and is none of the day's ten |
+| Photo (`multipart/form-data`), for a customer who cannot paint, or whose painting was refused with `mask_covers_too_much` or `daily_limit_reached` | `photo` | As in `POST /customers/restorations`. It is not sent to the engine and does not count as one of the day's pictures |
 | | `mask` | Optional: the painted damage, by the rules of `POST /customers/restorations` but of any share of the picture. Leave it out when nothing is painted |
 | | `note` | Where the box is broken, at most 2000 characters. Required without a `mask`, optional with one |
 | | `request_key` | Required: a UUID the page makes once per form (`crypto.randomUUID()`) and sends again when the customer presses again or the answer got lost |

@@ -32,7 +32,7 @@ class RestorationPrivacyTest extends TestCase
         parent::setUp();
         Storage::fake('local');
         Storage::fake('public');
-        config(['queue.default' => 'database', 'services.mosaic.per_minute' => 100]);
+        config(['queue.default' => 'database']);
         $this->engine = new FakeMosaicEngine;
         $this->freezeSecond();
     }
@@ -116,7 +116,7 @@ class RestorationPrivacyTest extends TestCase
         $this->deleteJson("/api/customers/restorations/{$id}")->assertNotFound();
         $this->getJson('/api/customers/restorations')->assertJsonPath('data.restorations', [])
             // Deleting gives no picture of the day back.
-            ->assertJsonPath('data.limits.left_today', 9);
+            ->assertJsonPath('data.limits.left_today', config('services.mosaic.per_day') - 1);
         $this->assertSame($others, Storage::disk('local')->allFiles());
         $this->assertSame(1, Restoration::query()->count());
         $this->step(20);

@@ -64,7 +64,7 @@ class RestorationTest extends TestCase
         $this->engine->finish('ready', picture: $this->restored());
         $this->step();
         $this->assertSame('ready', $this->restoration($id)['status']);
-        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 9);
+        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', config('services.mosaic.per_day') - 1);
     }
 
     /** The engine is never asked to look for the box again, so this answer would be its mistake. */
@@ -139,7 +139,7 @@ class RestorationTest extends TestCase
         $this->engine->finish('ready', picture: $this->restored());
         $this->step();
         $this->assertSame('ready', $this->restoration($id)['status']);
-        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 9);
+        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', config('services.mosaic.per_day') - 1);
     }
 
     public function test_a_repeated_picture_keeps_its_corners(): void

@@ -14,6 +14,17 @@ trait SendsRestorations
     use CreatesPortalFixtures;
     use ReadsSentEmails;
 
+    /** Limits of the tests' own, so that nobody's backend/.env changes what they see. Laravel calls this before the test's setUp(). */
+    protected function setUpSendsRestorations(): void
+    {
+        config([
+            'services.mosaic.per_day' => 5,
+            'services.mosaic.per_minute' => 100,
+            'services.mosaic.give_up_after' => 700,
+            'services.mosaic.large_damage_share' => 0.35,
+        ]);
+    }
+
     private function signedInCustomer(string $email = 'customer@example.com'): User
     {
         [$user] = $this->createCustomer($email);

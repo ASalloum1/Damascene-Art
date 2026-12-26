@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\customers;
 
+use App\Services\restorations\DamageMask;
+use App\Services\restorations\UprightPhoto;
 use App\Support\AiPhoto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -123,7 +125,7 @@ class RestorationPicturesTest extends TestCase
             'a GIF' => [fn (self $test): array => ['photo' => $test->photo(400, 300, 'gif'), 'mask' => $test->mask()], 422, 'photo_unsupported'],
             'a text named photo.jpg' => [fn (self $test): array => ['photo' => $test->file('photo.jpg', 'not a photo'), 'mask' => $test->mask()], 422, 'photo_unsupported'],
             'a photo that ends in its header' => [fn (self $test): array => ['photo' => $test->file('photo.png', substr($test->photo(400, 300, 'png')->getContent(), 0, 40)), 'mask' => $test->mask()], 422, 'photo_unsupported'],
-            'a photo over 10 MB' => [fn (self $test): array => ['photo' => $test->file('photo.jpg', str_pad($test->photo()->getContent(), AiPhoto::MAX_KILOBYTES * 1024 + 1, "\0")), 'mask' => $test->mask()], 413, 'photo_too_large'],
+            'a photo over its limit in bytes' => [fn (self $test): array => ['photo' => $test->file('photo.jpg', str_pad($test->photo()->getContent(), AiPhoto::MAX_KILOBYTES * 1024 + 1, "\0")), 'mask' => $test->mask()], 413, 'photo_too_large'],
             'a photo over what PHP takes' => [fn (self $test): array => ['photo' => new UploadedFile($test->photo()->getPathname(), 'photo.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true), 'mask' => $test->mask()], 413, 'photo_too_large'],
             'an upload that broke off' => [fn (self $test): array => ['photo' => new UploadedFile($test->photo()->getPathname(), 'photo.jpg', 'image/jpeg', UPLOAD_ERR_PARTIAL, true), 'mask' => $test->mask()], 422, 'photo_unsupported'],
             'more pixels than the server can open' => [fn (self $test): array => ['photo' => $test->file('photo.png', $test->pngHeader(12000, 9000)), 'mask' => $test->mask()], 422, 'photo_too_many_pixels'],
@@ -133,7 +135,7 @@ class RestorationPicturesTest extends TestCase
             'a mask with more pixels than the server can open' => [fn (self $test): array => ['photo' => $test->photo(), 'mask' => $test->file('mask.png', $test->pngHeader(12000, 9000))], 422, 'mask_unreadable'],
             'a mask of another shape' => [fn (self $test): array => ['photo' => $test->photo(), 'mask' => $test->mask(300, 400)], 422, 'mask_size_mismatch'],
             'nothing painted' => [fn (self $test): array => ['photo' => $test->photo(), 'mask' => $test->mask(share: 0)], 422, 'mask_empty'],
-            'more than 40% of the picture painted' => [fn (self $test): array => ['photo' => $test->photo(), 'mask' => $test->mask(share: 0.42)], 422, 'mask_covers_too_much'],
+            'more of the picture painted than the engine takes' => [fn (self $test): array => ['photo' => $test->photo(), 'mask' => $test->mask(share: DamageMask::MAX_SHARE_OF_PICTURE + 0.02)], 422, 'mask_covers_too_much'],
         ];
     }
 
@@ -142,7 +144,7 @@ class RestorationPicturesTest extends TestCase
     {
         foreach (['ar', 'en'] as $language) {
             $this->withHeader('Accept-Language', $language);
-            $sentence = trans('restorations.'.$code, ['max' => 10, 'megapixels' => 65, 'percent' => 40], $language);
+            $sentence = trans('restorations.'.$code, ['max' => self::maxMegabytes(), 'megapixels' => intdiv(UprightPhoto::MAX_PIXELS, 1_000_000), 'percent' => (int) round(100 * DamageMask::MAX_SHARE_OF_PICTURE)], $language);
 
             $this->postRestoration($files($this))->assertStatus($status)
                 ->assertExactJson(['error_code' => $code, 'message' => $sentence]);
@@ -159,12 +161,12 @@ class RestorationPicturesTest extends TestCase
     {
         $answer = $this->withHeader('Accept-Language', 'en')->withServerVariables(['CONTENT_LENGTH' => (string) PHP_INT_MAX])->postRestoration([]);
 
-        $answer->assertStatus(413)->assertExactJson(['error_code' => 'photo_too_large', 'message' => 'The photo is larger than 10 MB. Choose a smaller one.']);
+        $answer->assertStatus(413)->assertExactJson(['error_code' => 'photo_too_large', 'message' => 'The photo is larger than '.self::maxMegabytes().' MB. Choose a smaller one.']);
     }
 
     public function test_damage_of_just_under_the_limit_is_taken(): void
     {
-        $this->send(mask: $this->mask(share: 0.39))->assertStatus(202);
+        $this->send(mask: $this->mask(share: DamageMask::MAX_SHARE_OF_PICTURE - 0.01))->assertStatus(202);
     }
 
     /** A phone cannot make a canvas of 48 megapixels, so the page may paint on a smaller one. */
@@ -205,6 +207,11 @@ class RestorationPicturesTest extends TestCase
         // Laid over the photo, it shows the damage alone.
         $this->assertSame(127, imagecolorsforindex($mask, imagecolorat($mask, 200, 200))['alpha']);
         $this->assertSame(0, imagecolorsforindex($mask, imagecolorat($mask, 50, 50))['alpha']);
+    }
+
+    private static function maxMegabytes(): int
+    {
+        return intdiv(AiPhoto::MAX_KILOBYTES, 1024);
     }
 
     private function turnedJpeg(int $orientation): UploadedFile

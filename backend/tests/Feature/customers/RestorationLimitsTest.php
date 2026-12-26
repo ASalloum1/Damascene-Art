@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\SendsRestorations;
 use Tests\TestCase;
 
-/** #414: one picture in preparation per customer, and ten new ones a day in the store's time zone. */
+/** #414: one picture in preparation per customer, and some new ones a day (`services.mosaic.per_day`) in the store's time zone. */
 class RestorationLimitsTest extends TestCase
 {
     use RefreshDatabase;
@@ -22,7 +22,7 @@ class RestorationLimitsTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
-        config(['queue.default' => 'database', 'services.mosaic.per_minute' => 100]);
+        config(['queue.default' => 'database']);
         $this->withHeader('Accept-Language', 'ar');
     }
 
@@ -40,12 +40,12 @@ class RestorationLimitsTest extends TestCase
         $this->assertSame([$second, $first], array_column($data['restorations'], 'id'));
         $this->assertSame($this->restoration($second), $data['restorations'][0]);
         $this->assertSame([
-            'per_day' => 10,
-            'left_today' => 8,
+            'per_day' => $this->perDay(),
+            'left_today' => $this->perDay() - 2,
             'max_bytes' => AiPhoto::MAX_KILOBYTES * 1024,
             'types' => ['image/jpeg', 'image/png', 'image/webp'],
             'max_painted_share_of_picture' => DamageMask::MAX_SHARE_OF_PICTURE,
-            'large_damage_share' => 0.4,
+            'large_damage_share' => config('services.mosaic.large_damage_share'),
         ], $data['limits']);
     }
 
@@ -76,24 +76,24 @@ class RestorationLimitsTest extends TestCase
 
         if ($second === 409) {
             $answer->assertExactJson(['error_code' => 'restoration_in_progress', 'message' => trans('restorations.restoration_in_progress', locale: 'ar')]);
-            $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 9);
+            $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', $this->perDay() - 1);
             $this->assertCount($files, Storage::disk('local')->allFiles());
         }
     }
 
-    public function test_the_eleventh_new_picture_of_a_day_waits_for_tomorrow_in_the_stores_time_zone(): void
+    public function test_one_new_picture_more_than_a_days_waits_for_tomorrow_in_the_stores_time_zone(): void
     {
         // 23:30 in Damascus; in UTC the day has three and a half hours left.
         $this->travelTo('2026-12-26 20:30:00');
         $this->signedInCustomer();
-        foreach (range(1, 10) as $number) {
+        foreach (range(1, $this->perDay()) as $number) {
             $this->send()->assertStatus(202);
             $this->finish('ready');
         }
         $files = count(Storage::disk('local')->allFiles());
 
         $this->withHeader('Accept-Language', 'en')->send()->assertStatus(429)
-            ->assertExactJson(['error_code' => 'daily_limit_reached', 'message' => 'You have sent 10 pictures today, the daily limit. You can send new ones tomorrow, or send this photo to the store as it is.']);
+            ->assertExactJson(['error_code' => 'daily_limit_reached', 'message' => 'You have sent '.$this->perDay().' pictures today, the daily limit. You can send new ones tomorrow, or send this photo to the store as it is.']);
         $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 0);
         $this->assertCount($files, Storage::disk('local')->allFiles());
 
@@ -101,9 +101,9 @@ class RestorationLimitsTest extends TestCase
         $this->send()->assertStatus(202);
         $this->signInPortal(User::query()->where('email', 'customer@example.com')->sole());
         $this->travelTo('2026-12-26 21:05:00');
-        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 10);
+        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', $this->perDay());
         $this->send()->assertStatus(202);
-        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 9);
+        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', $this->perDay() - 1);
     }
 
     /** The store takes the photo and the painting all the same (POST restoration-requests), and only this sentence tells the customer. */
@@ -113,7 +113,7 @@ class RestorationLimitsTest extends TestCase
     {
         $this->withHeader('Accept-Language', $language);
         $this->signedInCustomer();
-        $tooMuch = $this->send(mask: $this->mask(share: 0.5))->assertJsonPath('error_code', 'mask_covers_too_much')->json('message');
+        $tooMuch = $this->send(mask: $this->mask(share: DamageMask::MAX_SHARE_OF_PICTURE + 0.02))->assertJsonPath('error_code', 'mask_covers_too_much')->json('message');
         config(['services.mosaic.per_day' => 0]);
         $tooMany = $this->send()->assertJsonPath('error_code', 'daily_limit_reached')->json('message');
 
@@ -126,7 +126,7 @@ class RestorationLimitsTest extends TestCase
         $this->signedInCustomer();
         $this->send(mask: $this->mask(share: 0))->assertStatus(422);
 
-        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 10);
+        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', $this->perDay());
     }
 
     public function test_reading_pictures_has_a_limit_per_minute_too(): void
@@ -141,6 +141,11 @@ class RestorationLimitsTest extends TestCase
 
         $this->signedInCustomer('other@example.com');
         $this->send()->assertStatus(202);
+    }
+
+    private function perDay(): int
+    {
+        return config('services.mosaic.per_day');
     }
 
     /** Moves the newest picture on without the engine. */

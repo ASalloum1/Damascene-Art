@@ -82,7 +82,7 @@ class RestorationOnSqliteTest extends TestCase
         $other->exec('ROLLBACK');
         $this->assertSame([], Storage::disk('local')->allFiles());
         $this->assertSame(0, Restoration::query()->count());
-        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 10);
+        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', config('services.mosaic.per_day'));
         $this->send()->assertStatus(202);
     }
 
@@ -119,14 +119,15 @@ class RestorationOnSqliteTest extends TestCase
     }
 
     /** Each deletes its picture and sends the next one. */
-    public function test_however_many_send_at_once_ten_pictures_a_day_are_taken(): void
+    public function test_however_many_send_at_once_no_more_than_a_days_pictures_are_taken(): void
     {
         [, $customer] = $this->createCustomer();
 
         $answers = $this->sendFromProcesses(4, $customer->id, 'until the day ends');
 
-        $this->assertSame([10, 4], [$answers['taken'], $answers['daily_limit_reached']]);
-        $this->assertSame(10, (int) DB::table('restoration_days')->sum('sent'));
+        $perDay = config('services.mosaic.per_day');
+        $this->assertSame([$perDay, 4], [$answers['taken'], $answers['daily_limit_reached']]);
+        $this->assertSame($perDay, (int) DB::table('restoration_days')->sum('sent'));
         $this->assertSame([], $this->filesOfProcesses());
     }
 
@@ -163,6 +164,7 @@ class RestorationOnSqliteTest extends TestCase
                 'QUEUE_CONNECTION' => 'database',
                 'LARAVEL_STORAGE_PATH' => $this->folder.'/storage',
                 'LOG_CHANNEL' => 'stderr',
+                'MOSAIC_PER_DAY' => (string) config('services.mosaic.per_day'),
             ],
             timeout: 60,
         ), range(1, $processes));

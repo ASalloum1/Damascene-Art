@@ -237,7 +237,7 @@ class RestorationLineTest extends TestCase
     public function test_a_picture_that_never_ends_is_given_up_and_the_engine_is_freed(): void
     {
         $id = $this->signInAndStart();
-        $this->step(660);
+        $this->step(config('services.mosaic.give_up_after'));
         $this->assertSame('processing', $this->restoration($id)['status']);
 
         $this->step();

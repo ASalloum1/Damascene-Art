@@ -3,6 +3,7 @@
 namespace Tests\Feature\customers;
 
 use App\Models\SystemNotification;
+use App\Services\restorations\RestorationRequestService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -31,7 +32,7 @@ class RestorationRequestTest extends TestCase
         parent::setUp();
         Storage::fake('local');
         Storage::fake('public');
-        config(['queue.default' => 'database', 'services.mosaic.per_minute' => 100]);
+        config(['queue.default' => 'database']);
         $this->engine = new FakeMosaicEngine;
         $this->freezeSecond();
     }
@@ -171,17 +172,18 @@ class RestorationRequestTest extends TestCase
         $this->assertNothingWasSent();
     }
 
-    public function test_a_note_is_at_most_2000_characters(): void
+    public function test_a_note_is_no_longer_than_its_limit(): void
     {
         $this->signedInCustomer();
-        $this->sendPhoto(note: str_repeat('ك', 2001))->assertUnprocessable()
-            ->assertJsonPath('error_code', 'note_too_long')->assertJsonPath('message', 'The note is longer than 2000 characters. Shorten it.');
+        $longest = str_repeat('ك', RestorationRequestService::NOTE_MAX);
+        $this->sendPhoto(note: $longest.'ك')->assertUnprocessable()
+            ->assertJsonPath('error_code', 'note_too_long')->assertJsonPath('message', 'The note is longer than '.RestorationRequestService::NOTE_MAX.' characters. Shorten it.');
         $attempt = $this->inState('ready');
-        $this->sendToStore(['restoration_id' => $attempt, 'note' => str_repeat('ك', 2001)])
+        $this->sendToStore(['restoration_id' => $attempt, 'note' => $longest.'ك'])
             ->assertUnprocessable()->assertJsonPath('error_code', 'note_too_long');
         $this->assertNothingWasSent();
 
-        $this->sendPhoto(note: str_repeat('ك', 2000))->assertCreated();
+        $this->sendPhoto(note: $longest)->assertCreated();
     }
 
     #[TestWith(['twelve'])]
