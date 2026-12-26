@@ -14,7 +14,7 @@ import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
 import {
   TYPE_META, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney, formatNumber, productName,
-  requestReference, saveErrorText, statusLabel, totalQuantity,
+  requestKind, requestReference, saveErrorText, statusLabel, totalQuantity,
 } from './requestsModel.js';
 import { customizationLabel, organizationTypeLabel } from './wholesaleFields.js';
 import s from './RequestParts.module.css';
@@ -102,8 +102,16 @@ export function DeliveryFlag({ request, english }) {
   );
 }
 
-/** Isolate each product and description separately from the list punctuation. */
+const NO_NOTE = ['لم يكتب العميل ملاحظة', 'The customer wrote no note'];
+
+/**
+ * What the customer asks for in one line: the products, or a restoration's note, which has
+ * none. Isolate each product and description separately from the list punctuation.
+ */
 export function whatLine(request, english, Value = 'bdi') {
+  if (requestKind(request) === 'restoration') {
+    return request.restoration.note ? <Value>{request.restoration.note}</Value> : pick(english, ...NO_NOTE);
+  }
   return request.items.map((item, index) => {
     const name = productName(item, english);
     const other = !item.product && !item.product_name && item.description;
@@ -137,7 +145,14 @@ function Fact({ label, children, wide = false }) {
 
 const telHref = (phone) => `tel:${String(phone).replace(/\s/g, '')}`;
 
-/** Every field the customer sent, for either type. */
+/** What the customer wrote with a restoration: it asks for no product, quantity or budget. */
+export function RestorationNote({ request, english }) {
+  const { note } = request.restoration;
+  if (!note) return <p className={`${s.prose} ${s.none}`}>{pick(english, ...NO_NOTE)}</p>;
+  return <p className={s.prose} dir="auto">{note}</p>;
+}
+
+/** Every field the customer sent, for a custom or a wholesale request. */
 export function RequestFacts({ request, english }) {
   const none = <span className={s.none}>{pick(english, 'لم يُحدَّد', 'Not given')}</span>;
   if (request.type === 'wholesale' && request.organization) {
@@ -189,7 +204,7 @@ export function RequestFacts({ request, english }) {
   );
 }
 
-/** The product lines of either type: a catalog product or «أخرى», what the customer wrote, and the quantity. */
+/** The product lines of a custom or a wholesale request: a catalog product or «أخرى», what the customer wrote, and the quantity. */
 export function RequestItems({ request, english }) {
   const total = totalQuantity(request.items);
   return (

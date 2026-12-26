@@ -40,6 +40,7 @@ const EXPECTED = {
   ],
   special_request: [
     [{ type: 'custom', number: 12, customer: 'Rama Ali', organization: null }, 'New custom order', `New custom order #12 from ${n('Rama Ali')}.`],
+    [{ type: 'restoration', number: 14, customer: 'Rama Ali', organization: null }, 'New restoration request', `New restoration request #14 from ${n('Rama Ali')}.`],
     [{ type: 'wholesale', number: 13, customer: null, organization: 'فندق الياسمين' }, 'New wholesale request', `New wholesale request #13 from a customer: ${n('فندق الياسمين')}.`],
   ],
   low_stock: [

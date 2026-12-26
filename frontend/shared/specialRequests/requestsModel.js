@@ -1,6 +1,7 @@
 import { formatCurrency } from '../staffCurrency.mjs';
 import { listDayText, timeText } from '../staffDateTime.mjs';
-// The admin's board of custom («طلب مخصص») and wholesale («طلب جملة») requests (spec #245).
+// The admin's board of custom («طلب مخصص»), wholesale («طلب جملة») and restoration («طلب ترميم»)
+// requests (specs #245, #412).
 // The stage list mirrors backend/app/Support/SpecialOrderStatus.php; `fromApi` maps the admin
 // API's request (SpecialOrderPresenter::forAdmin) to the shape the board's components read.
 //
@@ -95,16 +96,24 @@ export const STATUS_META = {
   cancelled: { ar: 'ملغي', en: 'Cancelled' },
 };
 
-/** Keyed by the API's `type`. */
+/** Keyed by a request's kind (`requestKind`). */
 export const TYPE_META = {
   custom: { ar: 'طلب مخصص', en: 'Custom order', short: { ar: 'مخصص', en: 'Custom' } },
   wholesale: { ar: 'طلب جملة', en: 'Wholesale request', short: { ar: 'جملة', en: 'Wholesale' } },
+  restoration: { ar: 'طلب ترميم', en: 'Restoration request', short: { ar: 'ترميم', en: 'Restoration' } },
 };
 
 export const OTHER_PRODUCT = { ar: 'أخرى', en: 'Other' };
 
 export const statusLabel = (status, english) => STATUS_META[status]?.[english ? 'en' : 'ar'] ?? status;
 export const typeLabel = (type, english) => TYPE_META[type]?.[english ? 'en' : 'ar'] ?? type;
+
+/**
+ * What a request is called: `custom`, `wholesale` or `restoration`, as `SpecialOrder::kind()`
+ * says on the server. A restoration is a custom order in the API (`type`), counted and filtered
+ * as one, that carries `restoration` (ADR 0061).
+ */
+export const requestKind = (request) => (request.restoration ? 'restoration' : request.type);
 
 export const isOpen = (request) => STATUSES.includes(request.status);
 export const isExecuting = (request) => request.status === 'processing' || request.status === 'shipped';
@@ -128,9 +137,11 @@ export function customerStatusLabel(request, english) {
 /** The amount received at «تم التسليم» (#263), or null before delivery. */
 export const collectedAmount = (request) => request.collection?.amount ?? null;
 
+const QUOTE_REFERENCE = { custom: 'طلبك المخصص', wholesale: 'طلب الجملة', restoration: 'طلب الترميم' };
+
 // The Arabic quote the staff editor proposes before sending a message.
 export function quoteMessage(request, price) {
-  const reference = request.type === 'wholesale' ? 'طلب الجملة' : 'طلبك المخصص';
+  const reference = QUOTE_REFERENCE[requestKind(request)];
   const amount = price === null || price === undefined ? '…' : formatMoney(price, false);
   return `السعر المقترح ل${reference} #${request.id}: ${amount}. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.`;
 }
@@ -185,8 +196,8 @@ export function saveErrorText(error, english) {
   return SAVE_ERRORS.connection[lang];
 }
 
-/** «طلب مخصص #12»: both types share one table, so the id alone is unique. */
-export const requestReference = (request, english) => `${typeLabel(request.type, english)} #${request.id}`;
+/** «طلب مخصص #12»: every kind shares one table, so the id alone is unique. */
+export const requestReference = (request, english) => `${typeLabel(requestKind(request), english)} #${request.id}`;
 
 /**
  * A line's product name in the interface language: the catalog name (in English the
@@ -235,6 +246,7 @@ export function searchText(request) {
     request.customer?.email,
     request.organization?.name,
     request.notes,
+    request.restoration?.note,
     ...(request.items ?? []).flatMap((item) => [item.description, item.product?.name, item.product?.english_name, item.product_name]),
     `#${request.id}`,
   ].filter(Boolean).join(' ').toLowerCase();
