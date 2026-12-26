@@ -21,6 +21,7 @@ use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
 use App\Support\DomesticDelivery;
+use App\Support\OrderJourney;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -54,7 +55,9 @@ class OnlineOrderFulfillmentService
     /** @return array<string, mixed> */
     public function onlineOrder(int $orderId): array
     {
-        return $this->mapOrder($this->findOnlineOrder($orderId));
+        $cart = $this->findOnlineOrder($orderId);
+
+        return [...$this->mapOrder($cart), 'journey' => OrderJourney::of($cart)];
     }
 
     /** @return list<array<string, mixed>> */
@@ -69,7 +72,7 @@ class OnlineOrderFulfillmentService
                 ->whereNotNull('status')
                 ->where('status', '!=', 'in-progres'))
             ->with(['store', 'productCart.product', 'productCart.cart', 'messages'])
-            ->latest('id')
+            ->oldest('id')
             ->get()
             ->map(fn (OrderItemAllocation $allocation): array => $this->mapTask($allocation, $destination))
             ->values()
@@ -705,6 +708,11 @@ class OnlineOrderFulfillmentService
             'destination' => ['name' => $destination->name],
             'status' => $allocation->fulfillment_status,
             'status_label' => $this->statusLabel($allocation->fulfillment_status),
+            // When the piece reached each stop of its way, and since when it waits for the shop.
+            'reserved_at' => $allocation->created_at,
+            'handed_off_at' => $allocation->handed_off_at,
+            'received_at' => $allocation->received_at,
+            'shortage_reported_at' => $allocation->shortage_reported_at,
             'shortage_note' => $allocation->shortage_note,
             'messages' => $allocation->messages->map(fn (OrderFulfillmentMessage $message): array => $this->mapMessage($message))->values()->all(),
         ];
@@ -759,7 +767,7 @@ class OnlineOrderFulfillmentService
     private function statusLabel(string $status): string
     {
         return match ($status) {
-            'reserved' => 'محجوز في المصدر',
+            'reserved' => 'للتجهيز',
             'in_transit' => 'بالطريق إلى الأونلاين',
             'received' => 'مستلم لدى الأونلاين',
             'shortage' => 'نقص قيد التحقق',

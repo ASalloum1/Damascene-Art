@@ -38,6 +38,7 @@ use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
 use App\Support\DomesticDelivery;
+use App\Support\OrderJourney;
 use App\Support\ReviewAnalysis;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
@@ -677,7 +678,8 @@ class BackofficeService
             throw new HttpException(404, 'Order not found.');
         }
 
-        return $this->mapOrder($cart, $store);
+        // A branch sees its own lines of an order, not what the others did with it.
+        return [...$this->mapOrder($cart, $store), ...($store ? [] : ['journey' => OrderJourney::of($cart)])];
     }
 
     /**
@@ -1598,6 +1600,16 @@ class BackofficeService
                         ->map(fn ($group): array => [
                             'name' => $group->first()->store?->name,
                             'quantity' => (int) $group->sum('quantity'),
+                        ])
+                        ->values()
+                        ->all(),
+                    // Where each piece stands, to say whose turn it is. Read only: the admin does not act on pieces.
+                    'pieces' => $store ? [] : $productCart->allocations
+                        ->sortBy('id')
+                        ->map(fn ($allocation): array => [
+                            'source' => ['name' => $allocation->store?->name, 'kind' => $allocation->store?->kind],
+                            'quantity' => (int) $allocation->quantity,
+                            'status' => $allocation->fulfillment_status,
                         ])
                         ->values()
                         ->all(),

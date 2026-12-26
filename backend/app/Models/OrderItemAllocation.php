@@ -31,6 +31,10 @@ class OrderItemAllocation extends Model
     {
         return [
             'quantity' => 'integer',
+            'handed_off_at' => 'datetime',
+            'received_at' => 'datetime',
+            'shortage_reported_at' => 'datetime',
+            'replaced_at' => 'datetime',
         ];
     }
 
@@ -57,5 +61,26 @@ class OrderItemAllocation extends Model
     public function replacedBy(): BelongsTo
     {
         return $this->belongsTo(self::class, 'replaced_by_allocation_id');
+    }
+
+    public function handedOffBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'handed_off_by_user_id');
+    }
+
+    public function receivedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by_user_id');
+    }
+
+    public function shortageReportedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'shortage_reported_by_user_id');
+    }
+
+    /** The person who chose another source for this missing piece; `replacedBy` is that other piece. */
+    public function replacementChosenBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'replaced_by_user_id');
     }
 }

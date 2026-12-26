@@ -106,6 +106,22 @@ class Cart extends Model
         return $this->belongsTo(User::class, 'delivered_by_user_id');
     }
 
+    public function shippedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'shipped_by_user_id');
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by_user_id');
+    }
+
+    /** The visits in which a branch took pieces of this order back and paid the customer. */
+    public function returnVisits(): HasMany
+    {
+        return $this->hasMany(CustomerReturnVisit::class);
+    }
+
     public function refusal(): HasOne
     {
         // The parcel's units (#302) read the order's lines through refusal->cart without a query.
