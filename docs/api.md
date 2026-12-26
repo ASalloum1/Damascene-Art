@@ -5108,7 +5108,7 @@ Sales, returns and refused parcels include `image_urls` on each line. Transfers 
 | `pos_return` | Refund movement or unpaid receipt as described below | `amount`, `actor`, `invoice_number`, accepted `lines`. An unverified local invoice gives null and an empty list. |
 | `refused_parcel` | Refusal at receipt, referenced by order number | `actor`, `lines` grouped by item and `condition` (intact, damaged, missing), `courier_paid` (null for a legacy unknown), `courier_paid_max`. No `amount` or contribution to sales or returns. |
 | `expense` | Operating expense at payment | `description`, `category`, current corrected `amount`, `actor`, nullable `order_number` for linked courier payments |
-| `custom`, `wholesale` | Special request at creation | Current `status`, nullable `description`, `lines`, and `restoration`: `true` on a restoration request, which is a `custom` entry with the customer's note as its `description` and no `lines` |
+| `custom`, `restoration`, `wholesale` | Special request at creation | Current `status`, nullable `description` and `lines`. A `restoration` request has the customer's note as its `description` and no `lines`, and the page counts it with the custom orders |
 
 A `pos_return` entry uses `pos_return:<movement id>` on the payout day. A confirmed receipt with accepted units and no payout movement uses `pos_return_receipt:<return id>` on the confirmation day with amount `"0.00"`. It adds no treasury movement.
 

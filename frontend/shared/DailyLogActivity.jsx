@@ -68,10 +68,10 @@ function groupActivities(data, locations, en) {
   const stock = data.movements.filter(row => ['transfer_out', 'transfer_in', 'stock_intake'].includes(row.type));
   for (const row of [...data.entries, ...stock]) {
     const type = row.type;
-    // A restoration is a custom order, counted with them, under its own name (#415).
-    const key = row.restoration ? 'restoration' : row.category || type;
+    const key = row.category || type;
     const section = type === 'expense' ? 'expenses'
-      : type === 'custom' || type === 'wholesale' ? 'requests'
+      // A restoration is counted with the custom orders, under its own name (#415).
+      : type === 'custom' || type === 'restoration' || type === 'wholesale' ? 'requests'
         : type.startsWith('transfer_') ? 'transfers' : type === 'stock_intake' ? 'intake' : 'sales';
     const names = row.lines?.map(line => line.name).filter(Boolean) || [];
     // Keep detail searchable by every name, even when the table shows only the first.
