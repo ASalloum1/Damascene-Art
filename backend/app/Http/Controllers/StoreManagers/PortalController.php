@@ -9,7 +9,10 @@ use App\Http\Requests\DailyLogRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
 use App\Http\Requests\StoreManagers\BranchRequest;
+use App\Http\Requests\StoreManagers\FulfillmentMessageRequest;
 use App\Http\Requests\StoreManagers\GenerateRequestSceneRequest;
+use App\Http\Requests\StoreManagers\OrderStatusRequest;
+use App\Http\Requests\StoreManagers\ReportShortageRequest;
 use App\Http\Requests\StoreManagers\SubmitProductRequest;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
@@ -281,16 +284,14 @@ class PortalController extends Controller
 
     public function generateProductRequestScene(GenerateRequestSceneRequest $request, int $productRequest): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request, $productRequest): array {
-            return [
-                'request' => $this->productRequestService->generateRequestScene(
-                    $request->user(),
-                    $productRequest,
-                    $request->validated('theme_id'),
-                    $store,
-                ),
-            ];
-        }, 'Marketing scene attached to product request.', 'Unable to generate a scene for this request.');
+        return $this->respond($request, fn (Store $store): array => [
+            'request' => $this->productRequestService->generateRequestScene(
+                $request->user(),
+                $productRequest,
+                $request->validated('theme_id'),
+                $store,
+            ),
+        ], 'Marketing scene attached to product request.', 'Unable to generate a scene for this request.');
     }
 
     public function productRequests(Request $request): JsonResponse
@@ -328,30 +329,18 @@ class PortalController extends Controller
         ], 'Fulfillment handoff recorded successfully.', 'Unable to record fulfillment handoff right now.');
     }
 
-    public function reportOrderFulfillmentShortage(Request $request, int $allocation): JsonResponse
+    public function reportOrderFulfillmentShortage(ReportShortageRequest $request, int $allocation): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request, $allocation): array {
-            $data = $this->validateApiRequest($request, [
-                'note' => ['nullable', 'string', 'max:1000'],
-            ]);
-
-            return [
-                'task' => $this->orderFulfillmentService->reportShortage($store, $allocation, $request->user(), $data['note'] ?? null),
-            ];
-        }, 'Fulfillment shortage reported successfully.', 'Unable to report fulfillment shortage right now.');
+        return $this->respond($request, fn (Store $store): array => [
+            'task' => $this->orderFulfillmentService->reportShortage($store, $allocation, $request->user(), $request->validated('note')),
+        ], 'Fulfillment shortage reported successfully.', 'Unable to report fulfillment shortage right now.');
     }
 
-    public function addOrderFulfillmentMessage(Request $request, int $allocation): JsonResponse
+    public function addOrderFulfillmentMessage(FulfillmentMessageRequest $request, int $allocation): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request, $allocation): array {
-            $data = $this->validateApiRequest($request, [
-                'body' => ['required', 'string', 'max:2000'],
-            ]);
-
-            return [
-                'message_item' => $this->orderFulfillmentService->sourceMessage($store, $allocation, $request->user(), $data['body']),
-            ];
-        }, 'Fulfillment message sent successfully.', 'Unable to send fulfillment message right now.', 201);
+        return $this->respond($request, fn (Store $store): array => [
+            'message_item' => $this->orderFulfillmentService->sourceMessage($store, $allocation, $request->user(), $request->validated('body')),
+        ], 'Fulfillment message sent successfully.', 'Unable to send fulfillment message right now.', 201);
     }
 
     public function showOrder(Request $request, int $order): JsonResponse
@@ -361,17 +350,11 @@ class PortalController extends Controller
         ], 'Order retrieved successfully.', 'Unable to retrieve order right now.');
     }
 
-    public function updateOrderStatus(Request $request, int $order): JsonResponse
+    public function updateOrderStatus(OrderStatusRequest $request, int $order): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request, $order): array {
-            $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'max:255'],
-            ]);
-
-            return [
-                'order' => $this->backofficeService->updateOrderStatus($order, $data['status'], $store),
-            ];
-        }, 'Order status updated successfully.', 'Unable to update order status right now.');
+        return $this->respond($request, fn (Store $store): array => [
+            'order' => $this->backofficeService->updateOrderStatus($order, $request->validated('status'), $store),
+        ], 'Order status updated successfully.', 'Unable to update order status right now.');
     }
 
     public function messages(Request $request): JsonResponse
