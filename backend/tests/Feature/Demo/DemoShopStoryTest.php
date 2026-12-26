@@ -218,9 +218,10 @@ class DemoShopStoryTest extends TestCase
         $running = new PDO('sqlite:'.$path);
         $before = $this->content('demo.sqlite');
         $photo = DB::table('product_images')->orderBy('id')->value('image_path');
+        $sent = DB::table('conversation_message_attachments')->orderBy('id')->value('path');
         Storage::disk('public')->put('product-images/1/of-another-database.jpg', 'kept');
 
-        // What a rehearsal can do: sell, delete, and lose a photo of a product.
+        // What a rehearsal can do: sell, delete, and lose the photo of a product or of a message.
         $running->exec('DELETE FROM in_store_sale_items; DELETE FROM in_store_sales; DROP TABLE wish_lists');
         Storage::disk('public')->delete($photo);
         config(['demo.photos_path' => self::$folder.'/nowhere']);
@@ -231,6 +232,7 @@ class DemoShopStoryTest extends TestCase
         // The application that was open all along sees it.
         $this->assertGreaterThan(0, $running->query('SELECT COUNT(*) FROM wish_lists')->fetchColumn());
         Storage::disk('public')->assertExists($photo);
+        Storage::disk('local')->assertExists($sent);
         $this->assertSame('kept', Storage::disk('public')->get('product-images/1/of-another-database.jpg'));
 
         // 00:30 on the 10th in Damascus is still the 9th in UTC. A later day needs a build, and here its photos are missing.

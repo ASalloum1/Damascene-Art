@@ -55,7 +55,7 @@ final class ShopFloor
         $office = app(BackofficeService::class);
         $managers = [];
         foreach ($this->plan->staff as $key => $person) {
-            $this->people[$key] = $this->register($person['email'], $person['first_name'], $person['last_name'], '099900020'.count($this->people), $person['type']);
+            $this->people[$key] = $this->register($person['email'], $person['first_name'], $person['last_name'], sprintf('09990000%02d', count($this->people) + 1), $person['type']);
             $managers[$key] = $this->people[$key]->storeManager?->id;
         }
         foreach ($this->plan->branches as $key => $branch) {
@@ -105,6 +105,12 @@ final class ShopFloor
     public function photosOf(string $key): array
     {
         return $this->photos->uploads($this->plan->products[$key]['photos']);
+    }
+
+    /** The first photo of the product, as somebody sends it in a message. */
+    public function photoToSend(string $key): UploadedFile
+    {
+        return new UploadedFile($this->photosOf($key)[0]->getPathname(), "{$key}.jpg", 'image/jpeg', test: true);
     }
 
     /** From now on the product can be sold. */
