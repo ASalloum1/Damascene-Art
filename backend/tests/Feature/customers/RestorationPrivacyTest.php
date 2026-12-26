@@ -249,22 +249,6 @@ class RestorationPrivacyTest extends TestCase
         $this->assertStringNotContainsString($folder, implode($logged));
     }
 
-    private function inState(string $status): int
-    {
-        if ($status === 'queued') {
-            return $this->send()->json('data.restoration.id');
-        }
-        $id = $this->sendAndStart();
-        $end = ['needs_corners' => 'corners_not_found', 'ready' => 'ready', 'rejected' => 'image_unsuitable', 'failed' => 'error'][$status] ?? null;
-        if ($end !== null) {
-            $this->engine->finish($end, picture: $status === 'ready' ? $this->restored() : null);
-            $this->step();
-        }
-        $this->assertSame($status, $this->restoration($id)['status']);
-
-        return $id;
-    }
-
     /** What goes to the open pages from now on. */
     private function listen(?Closure $instead = null): object
     {

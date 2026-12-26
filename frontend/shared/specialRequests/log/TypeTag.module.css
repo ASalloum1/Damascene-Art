@@ -14,3 +14,4 @@
 
 .typeTag[data-type='special_order'] { background: var(--rq-special-bg); color: var(--rq-special-text); }
 .typeTag[data-type='wholesale'] { background: var(--rq-wholesale-bg); color: var(--rq-wholesale-text); }
+.typeTag[data-type='restoration'] { background: var(--rq-restoration-bg); color: var(--rq-restoration-text); }

@@ -8,6 +8,7 @@ use App\Services\admins\SpecialRequestLogService;
 use App\Services\admins\SpecialRequestQuoteService;
 use App\Services\admins\SpecialRequestStageService;
 use App\Services\messaging\SupportConversationService;
+use App\Services\restorations\RestorationRequestPictures;
 use App\Support\SpecialOrderPresenter;
 use App\Support\SpecialRequestLogPeriod;
 use App\Support\SupportConversationRules;
@@ -15,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The admin's board of custom orders and wholesale requests (spec #245, #258).
@@ -36,6 +38,7 @@ class SpecialRequestController extends Controller
         private readonly SupportConversationService $conversations,
         private readonly SpecialRequestLogService $log,
         private readonly SpecialRequestQuoteService $quotes,
+        private readonly RestorationRequestPictures $pictures,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -74,6 +77,12 @@ class SpecialRequestController extends Controller
             'message' => 'Special requests log retrieved successfully.',
             'data' => $this->log->forPeriod($period, $request->user()),
         ]), 'Unable to retrieve the special requests log right now.', 'Special requests log failed.');
+    }
+
+    /** A picture of a restoration request (#415), through this session; there is no public address. */
+    public function picture(SpecialOrder $specialOrder, string $kind): Response
+    {
+        return $this->pictures->response($specialOrder, $kind);
     }
 
     public function show(Request $request, SpecialOrder $specialOrder): JsonResponse

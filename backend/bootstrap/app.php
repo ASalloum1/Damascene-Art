@@ -55,7 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (PostTooLargeException $exception, Request $request) {
             return match (true) {
                 $request->is('api/visual-search') => VisualSearchController::fileTooLargeResponse(),
-                $request->is('api/customers/restorations') => UprightPhoto::tooLarge()->getResponse(),
+                $request->is('api/customers/restorations', 'api/customers/restoration-requests') => UprightPhoto::tooLarge()->getResponse(),
                 default => null,
             };
         });

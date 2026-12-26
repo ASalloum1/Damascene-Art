@@ -156,14 +156,14 @@ class NotificationService
         );
 
         $organization = $specialOrder->isWholesale() ? $specialOrder->organization_name : null;
-        $title = SpecialOrder::typeLabel($specialOrder->type).' جديد';
+        $title = $specialOrder->label().' جديد';
         $description = sprintf('%s #%d من %s', $title, $specialOrder->id, $this->customer($customerName))
             .($organization ? ': '.StaffText::name($organization).'.' : '.');
 
         $this->recordOnce(
             StaffNotificationKind::SpecialRequest,
             [
-                'type' => $specialOrder->type,
+                'type' => $specialOrder->kind(),
                 'number' => $specialOrder->id,
                 'customer' => $customerName ?: null,
                 'organization' => $organization,

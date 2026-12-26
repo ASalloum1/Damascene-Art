@@ -52,6 +52,23 @@ trait SendsRestorations
         return $id;
     }
 
+    /** A new picture, moved to this state by the test's `$engine` (FakeMosaicEngine). */
+    private function inState(string $status): int
+    {
+        if ($status === 'queued') {
+            return $this->send()->json('data.restoration.id');
+        }
+        $id = $this->sendAndStart();
+        $end = ['needs_corners' => 'corners_not_found', 'ready' => 'ready', 'rejected' => 'image_unsuitable', 'failed' => 'error'][$status] ?? null;
+        if ($end !== null) {
+            $this->engine->finish($end, picture: $status === 'ready' ? $this->restored() : null);
+            $this->step();
+        }
+        $this->assertSame($status, $this->restoration($id)['status']);
+
+        return $id;
+    }
+
     /** The engine's picture: easy to tell from the photo. */
     private function restored(int $width = 400, int $height = 300): string
     {

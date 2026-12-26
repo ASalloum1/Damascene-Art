@@ -15,8 +15,9 @@ import {
   ContactBlock, CustomerSees, DeliveryFlag, ReplyNote, RequestFacts, RequestItems, RequestPhoto, StatusPill, TypeTag,
   scopeClass, useSettledPress, whatLine,
 } from './RequestParts.jsx';
+import RestorationBody from './restoration/RestorationBody.jsx';
 import {
-  ROUTE, collectedAmount, formatDate, formatMoney, isExecuting, isOpen, mainAction, requestReference, routeStep, statusLabel,
+  ROUTE, collectedAmount, formatDate, formatMoney, isExecuting, isOpen, mainAction, requestKind, requestReference, routeStep, statusLabel,
 } from './requestsModel.js';
 import p from './RequestParts.module.css';
 import s from './RequestsBoard.module.css';
@@ -70,6 +71,13 @@ function endingOf(request) {
 export default function RequestPage({ request, english, actions, onDialog, onBack, backLabel, onMarkUnread, onShowLog }) {
   const BackIcon = english ? ArrowLeft : ArrowRight;
   const t = (ar, en) => pick(english, ar, en);
+  const kind = requestKind(request);
+  const contact = (
+    <section className={s.panel} aria-labelledby="rq-contact">
+      <h3 id="rq-contact" className={s.panelTitle}>{t('التواصل مع العميل', 'Contact the customer')}</h3>
+      <ContactBlock request={request} english={english} actions={actions} />
+    </section>
+  );
   return (
     <div className={`${scopeClass} ${s.page}`}>
       <nav className={s.crumbs} aria-label={t('مسار الصفحة', 'Breadcrumb')}>
@@ -84,12 +92,13 @@ export default function RequestPage({ request, english, actions, onDialog, onBac
       <header className={s.pageHead}>
         <div>
           <p className={s.pageRef}>
-            <TypeTag type={request.type} english={english} />
+            <TypeTag type={kind} english={english} />
             <StatusPill status={request.status} english={english} />
             <DeliveryFlag request={request} english={english} />
           </p>
           <h2 className={s.pageTitle}><bdi>{request.organization?.name ?? request.customer.name}</bdi></h2>
-          <p className={s.pageWhat}>{whatLine(request, english)}</p>
+          {/* A restoration's note is below, in RestorationBody. */}
+          {kind === 'restoration' ? null : <p className={s.pageWhat}>{whatLine(request, english)}</p>}
         </div>
         {onMarkUnread ? (
           <button type="button" className={s.unreadBtn} onClick={onMarkUnread}>
@@ -102,27 +111,30 @@ export default function RequestPage({ request, english, actions, onDialog, onBac
       <StatusBand request={request} english={english} actions={actions} onDialog={onDialog} onShowLog={onShowLog} />
 
       <div className={s.pageGrid}>
-        <div className={s.main}>
-          <section className={s.panel} aria-labelledby="rq-items">
-            <h3 id="rq-items" className={s.panelTitle}>{t('المنتجات المطلوبة', 'Requested products')}</h3>
-            <RequestItems request={request} english={english} />
-          </section>
-          <section className={s.panel} aria-labelledby="rq-details">
-            <h3 id="rq-details" className={s.panelTitle}>{t('تفاصيل الطلب', 'Request details')}</h3>
-            <RequestFacts request={request} english={english} />
-          </section>
-          <ReplyNote request={request} english={english} />
-        </div>
-        <div className={s.aside}>
-          <section className={s.panel} aria-labelledby="rq-contact">
-            <h3 id="rq-contact" className={s.panelTitle}>{t('التواصل مع العميل', 'Contact the customer')}</h3>
-            <ContactBlock request={request} english={english} actions={actions} />
-          </section>
-          <section className={s.panel} aria-labelledby="rq-photo">
-            <h3 id="rq-photo" className={s.panelTitle}>{t('الصورة المرجعية', 'Reference photo')}</h3>
-            <RequestPhoto request={request} english={english} />
-          </section>
-        </div>
+        {kind === 'restoration' ? (
+          <RestorationBody request={request} english={english} contact={contact} />
+        ) : (
+          <>
+            <div className={s.main}>
+              <section className={s.panel} aria-labelledby="rq-items">
+                <h3 id="rq-items" className={s.panelTitle}>{t('المنتجات المطلوبة', 'Requested products')}</h3>
+                <RequestItems request={request} english={english} />
+              </section>
+              <section className={s.panel} aria-labelledby="rq-details">
+                <h3 id="rq-details" className={s.panelTitle}>{t('تفاصيل الطلب', 'Request details')}</h3>
+                <RequestFacts request={request} english={english} />
+              </section>
+              <ReplyNote request={request} english={english} />
+            </div>
+            <div className={s.aside}>
+              {contact}
+              <section className={s.panel} aria-labelledby="rq-photo">
+                <h3 id="rq-photo" className={s.panelTitle}>{t('الصورة المرجعية', 'Reference photo')}</h3>
+                <RequestPhoto request={request} english={english} />
+              </section>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

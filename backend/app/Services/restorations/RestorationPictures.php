@@ -3,18 +3,10 @@
 namespace App\Services\restorations;
 
 use App\Models\Restoration;
-use Illuminate\Contracts\Filesystem\Filesystem;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use RuntimeException;
-use Throwable;
 
-/**
- * The pictures of the restorations, on the private disk: nothing there has a public address. Each
- * restoration has a folder of its own, so deleting it leaves nothing behind.
- */
-class RestorationPictures
+/** The pictures of the restorations. */
+class RestorationPictures extends PictureFolders
 {
     private const ROOT = 'restorations';
 
@@ -22,22 +14,10 @@ class RestorationPictures
 
     private const MASK = 'mask.png';
 
-    /** A request writes its files some seconds before the row that owns them. */
-    private const LEFTOVER_AFTER_MINUTES = 60;
-
     /** @return string the new folder's name */
     public function store(UprightPhoto $photo, DamageMask $mask): string
     {
-        $folder = (string) Str::uuid();
-        try {
-            $this->put($folder, self::PHOTO, $photo->jpeg);
-            $this->put($folder, self::MASK, $mask->png);
-        } catch (Throwable $exception) {
-            $this->delete($folder);
-            throw $exception;
-        }
-
-        return $folder;
+        return $this->putInNewFolder([self::PHOTO => $photo->jpeg, self::MASK => $mask->png]);
     }
 
     /** The photo as it goes to the engine, or null when the file is gone. */
@@ -50,6 +30,14 @@ class RestorationPictures
     public function mask(Restoration $restoration): ?string
     {
         return $this->disk()->get($this->path($restoration, 'mask'));
+    }
+
+    /** The restored box, or null when the engine made none or the file is gone. */
+    public function result(Restoration $restoration): ?string
+    {
+        $path = $this->path($restoration, 'result');
+
+        return $path === null ? null : $this->disk()->get($path);
     }
 
     /**
@@ -80,15 +68,6 @@ class RestorationPictures
         }
     }
 
-    /** What the disk refuses to delete now, `restorations:tidy` deletes later. */
-    public function delete(string $folder): void
-    {
-        $this->disk()->deleteDirectory(self::ROOT.'/'.$folder);
-        if ($this->disk()->directoryExists(self::ROOT.'/'.$folder)) {
-            Log::error('RestorationPictures.delete: the private disk kept the pictures of a deleted restoration.');
-        }
-    }
-
     /** @return ?string its path on the private disk, or null when the restoration has no such picture */
     public function path(Restoration $restoration, string $kind): ?string
     {
@@ -101,32 +80,13 @@ class RestorationPictures
         return $file === null ? null : self::ROOT.'/'.$restoration->folder.'/'.$file;
     }
 
-    /** @return int how many folders belonged to no restoration */
-    public function deleteLeftovers(): int
+    protected function root(): string
     {
-        $deleted = 0;
-        foreach ($this->disk()->directories(self::ROOT) as $directory) {
-            $folder = basename($directory);
-            if ($this->disk()->lastModified($directory) < now()->subMinutes(self::LEFTOVER_AFTER_MINUTES)->timestamp
-                && ! Restoration::query()->where('folder', $folder)->exists()) {
-                $this->delete($folder);
-                $deleted++;
-            }
-        }
-
-        return $deleted;
+        return self::ROOT;
     }
 
-    /** The disk answers a failed write with false. */
-    private function put(string $folder, string $file, string $contents): void
+    protected function hasOwner(string $folder): bool
     {
-        if (! $this->disk()->put(self::ROOT.'/'.$folder.'/'.$file, $contents)) {
-            throw new RuntimeException('The private disk did not take a restoration picture.');
-        }
-    }
-
-    private function disk(): Filesystem
-    {
-        return Storage::disk('local');
+        return Restoration::query()->where('folder', $folder)->exists();
     }
 }

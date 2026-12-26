@@ -66,8 +66,12 @@ class SpecialRequestQuoteService
      */
     public static function defaultMessage(SpecialOrder $order, float $price): string
     {
-        // The sentence's own wording of SpecialOrder::typeLabel: «لطلب الجملة», «لطلبك المخصص».
-        $reference = $order->isWholesale() ? 'طلب الجملة' : 'طلبك المخصص';
+        // The sentence's own wording of SpecialOrder::label.
+        $reference = [
+            SpecialOrder::KIND_RESTORATION => 'طلب الترميم',
+            SpecialOrder::TYPE_WHOLESALE => 'طلب الجملة',
+            SpecialOrder::TYPE_CUSTOM => 'طلبك المخصص',
+        ][$order->kind()];
         $amount = number_format($price, floor($price) === $price ? 0 : 2, '.', ',');
 
         return "السعر المقترح ل{$reference} #{$order->id}: \${$amount}. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.";
