@@ -96,25 +96,22 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
 
   await assertPopupDismissals(browser, screen, main.getByTestId('open-cash-count-popup'));
 
-  // Open centered Branch Treasury popup and verify 3 sections + collapsed chronological cash movements
+  // The till opens beside the page: its movements in sight, and the three parts of its balance under them.
   await main.getByTestId('open-treasury-popup').tap();
-  await expect(screen.getByTestId('centered-popup-dialog')).toBeVisible();
+  const till = screen.getByTestId('till-panel');
+  await expect(till).toBeVisible();
   await expect(screen.getByTestId('branch-treasury-section-1')).toBeVisible();
   await expect(screen.getByTestId('branch-treasury-section-2')).toBeVisible();
   await expect(screen.getByTestId('branch-treasury-section-3')).toBeVisible();
   await expect(screen.getByTestId('conditional-admin-section')).toHaveCount(0);
-  const movementsToggle = screen.getByTestId('cash-movements-toggle');
-  await expect(movementsToggle).toHaveAttribute('aria-expanded', 'false');
-  await movementsToggle.tap();
-  await expect(movementsToggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(screen.getByTestId('cash-movements-list')).toBeVisible();
+  await expect(till.getByTestId('cash-movements-list')).toBeVisible();
 
   // Save a persisted cash count from inside the popup and verify live status update persists after reload
-  const countInput = screen.getByTestId('centered-popup-dialog').getByRole('spinbutton');
+  const countInput = till.getByRole('spinbutton');
   await countInput.fill('0');
-  const saveCountBtn = screen.getByTestId('centered-popup-dialog').getByRole('button', 'حفظ العدّ الفعلي');
+  const saveCountBtn = till.getByRole('button', 'حفظ العدّ الفعلي');
   await saveCountBtn.tap();
-  await expect(screen.getByTestId('centered-popup-dialog')).toHaveCount(0);
+  await expect(till).toHaveCount(0);
   await expect(main.getByTestId('rail-cash-count-pill')).toContainText(/مطابق|فرق/);
 
   // Reload to confirm persistence from server
@@ -190,18 +187,16 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
 
   await assertPopupDismissals(browser, screen, payButton(browser));
 
-  // Open centered Online Treasury popup and verify 3 sections + collapsed movements
+  // The online till: its movements in sight, and the three parts of its balance under them.
   await main.getByTestId('open-treasury-popup').tap();
-  await expect(screen.getByTestId('centered-popup-dialog')).toBeVisible();
+  const till = screen.getByTestId('till-panel');
+  await expect(till).toBeVisible();
   await expect(screen.getByTestId('online-treasury-section-1')).toBeVisible();
   await expect(screen.getByTestId('online-treasury-section-2')).toBeVisible();
   await expect(screen.getByTestId('online-treasury-section-3')).toBeVisible();
-  const movementsToggle = screen.getByTestId('cash-movements-toggle');
-  await expect(movementsToggle).toHaveAttribute('aria-expanded', 'false');
-  await movementsToggle.tap();
-  await expect(movementsToggle).toHaveAttribute('aria-expanded', 'true');
-  await screen.getByTestId('centered-popup-dialog').getByRole('button', 'إغلاق النافذة المنبثقة').tap();
-  await expect(screen.getByTestId('centered-popup-dialog')).toHaveCount(0);
+  await expect(till.getByTestId('cash-movements-list')).toBeVisible();
+  await till.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  await expect(till).toHaveCount(0);
 
   // The product's name opens its order
   const incomingTask = main.getByTestId('dashboard-task-incoming_allocations_awaiting_receipt');
@@ -279,7 +274,7 @@ test('open online workbench automatically updates balance and stale count status
   await expect(main.getByTestId('rail-cash-count-pill')).toContainText('مطابق', { timeout: 12_000 });
 
   await main.getByTestId('open-treasury-popup').tap();
-  const draftCount = screen.getByTestId('centered-popup-dialog').getByRole('spinbutton');
+  const draftCount = screen.getByTestId('till-panel').getByRole('spinbutton');
   await draftCount.fill('123.45');
 
   // External session posts a store expense of 15.00; do NOT click Refresh.
@@ -295,7 +290,7 @@ test('open online workbench automatically updates balance and stale count status
   expect(expenseRes.status).toBe(201);
 
   // The open workbench refreshes on its own every 30 s and says what left the till since the count ("تغيّر الرصيد (−$15)").
-  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (−$15)', { timeout: 40_000 });
+  await expect(screen.getByTestId('till-panel')).toContainText('تغيّر الرصيد (−$15)', { timeout: 40_000 });
   await expect(draftCount).toHaveValue('123.45');
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('type'))).toBe('number');
 });
@@ -310,7 +305,7 @@ test('a failed cash count on the branch home explains itself in Arabic, never in
   await app.open('/store/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
   await main.getByTestId('open-treasury-popup').tap();
-  const popup = screen.getByTestId('centered-popup-dialog');
+  const popup = screen.getByTestId('till-panel');
   await popup.getByRole('spinbutton').fill('0');
   const [count] = await Promise.all([
     browser.waitForResponse(countRoute),

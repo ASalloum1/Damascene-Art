@@ -14,12 +14,13 @@ for (const { role, calculated } of [{ role: 'store-manager', calculated: '$200' 
   test(`the ${role} cash count opens empty and saves only a counted amount`, { session: role }, async ({ app, screen }) => {
     await openHome(app, screen);
     await screen.getByRole('main').getByTestId('open-treasury-popup').tap();
-    const count = popupOf(screen).getByRole('spinbutton');
-    const save = popupOf(screen).getByRole('button', 'حفظ العدّ الفعلي');
+    const till = screen.getByTestId('till-panel');
+    const count = till.getByRole('spinbutton');
+    const save = till.getByRole('button', 'حفظ العدّ الفعلي');
     await count.waitFor();
-    const opened = { value: await count.inputValue(), canSave: await save.isEnabled(), verdicts: await popupOf(screen).getByText(/^مطابق تماماً|^فرق قبل الحفظ/).count() };
+    const opened = { value: await count.inputValue(), canSave: await save.isEnabled(), verdicts: await till.getByText(/^مطابق تماماً|^فرق قبل الحفظ/).count() };
     // The calculated balance stays written beside the empty field.
-    const balance = await popupOf(screen).textContent();
+    const balance = await till.textContent();
 
     await count.fill('-3');
     const negative = { canSave: await save.isEnabled(), invalid: await count.getAttribute('aria-invalid') };

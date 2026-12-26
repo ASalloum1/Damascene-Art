@@ -10,6 +10,12 @@ const pageGround = (browser) => browser.evaluate(() => {
   return node ? getComputedStyle(node).backgroundColor : 'none';
 });
 
+/** The page's lesser operations wait in a menu beside its one main button (#404). */
+async function openOperation(screen, name, menu = 'عمليات أخرى') {
+  await screen.getByRole('main').getByRole('button', menu).tap();
+  await screen.getByRole('menuitem', name).tap();
+}
+
 test('admin records counted cash before withdrawing and can record a zero count without a transfer', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const counts = [];
@@ -215,7 +221,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await expect(main.getByText('Central warehouse', { exact: true })).toHaveCount(0);
   const treasuryCard = main.getByRole('region', 'إدارة الخزائن');
 
-  await main.getByRole('button', 'صرف').tap();
+  await openOperation(screen, 'صرف');
   dialog = screen.getByRole('dialog');
   await dialog.getByLabel('فئة الصرف').selectOption({ value: 'other' });
   await dialog.getByLabel('المبلغ').fill('10');
@@ -226,7 +232,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await expect(main.getByText('تم تسجيل الصرف من خزينة الإدارة.', { exact: true })).toBeVisible();
   expect(posted[0]).toMatchObject({ pathname: '/api/admin/treasury/spending', payload: { amount: '10.00', category: 'other', note: 'Replacement part', expected_balance: '100.00' } });
 
-  await main.getByRole('button', 'إيداع مباشر').tap();
+  await openOperation(screen, 'إيداع مباشر');
   dialog = screen.getByRole('dialog');
   await dialog.getByLabel('المبلغ').fill('5');
   await expect(dialog.getByRole('button', 'تأكيد الإيداع')).toBeDisabled();
@@ -236,7 +242,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   expect(posted[1]).toMatchObject({ pathname: '/api/admin/treasury/deposits', payload: { amount: '5.00', note: 'Cash added after office close', expected_balance: '90.00' } });
   await expect(treasuryCard).toContainText('$95');
 
-  await main.getByRole('button', 'تغذية متجر').tap();
+  await openOperation(screen, 'تغذية متجر');
   dialog = screen.getByRole('dialog');
   await dialog.getByLabel('المتجر / الفرع').selectOption({ value: '41' });
   await expect(dialog.getByLabel('المتجر / الفرع')).toHaveValue('41');
@@ -267,7 +273,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   state.managementBalance = -20;
   state.siteBalances.set(43, -4);
   await browser.reload();
-  await main.getByRole('button', 'تغذية متجر').tap();
+  await openOperation(screen, 'تغذية متجر');
   dialog = screen.getByRole('dialog');
   await dialog.getByLabel('المتجر / الفرع').selectOption({ value: '43' });
   await dialog.getByLabel('المبلغ').fill('10');
@@ -322,8 +328,8 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await expect.poll(() => browser.evaluate(() => document.body.dataset.adminTheme)).toBe('dark');
 });
 
-// #243: «كشف» shows that the statement is loading, says when it failed, and opens on the next click.
-test('the treasury statement button shows loading and failure and works again after a failure', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+// #243: a store's name opens its till. It shows that the till is loading, says when it failed, and opens on the next press.
+test('a till shows loading and failure and works again after a failure', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   let releaseHeld!: () => void;
   const held = new Promise<void>((done) => { releaseHeld = done; });
@@ -341,10 +347,10 @@ test('the treasury statement button shows loading and failure and works again af
     await app.open('/treasury-management');
     await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible({ timeout: 15_000 });
     const site = main.getByTestId(/^treasury-site-/).first();
-    const siteName = (await site.getByRole('rowheader').textContent())!.trim();
-    const statement = site.getByRole('button', 'كشف');
+    const siteName = (await site.getByRole('rowheader').getByRole('button').textContent())!.trim();
+    const statement = site.getByRole('rowheader').getByRole('button');
     await statement.tap();
-    await expect.soft(statement, 'the statement button shows it is loading').toHaveAttribute('aria-busy', 'true');
+    await expect.soft(statement, 'the till shows it is loading').toHaveAttribute('aria-busy', 'true');
     releaseHeld();
     const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل كشف' });
     await expect.soft(failure, 'the failed statement says so').toBeVisible();
@@ -360,7 +366,7 @@ test('the treasury statement button shows loading and failure and works again af
 
     gate.fail = false;
     await statement.tap();
-    const popup = screen.getByTestId('centered-popup-dialog');
+    const popup = screen.getByTestId('till-panel');
     await expect(popup).toBeVisible({ timeout: 10_000 });
     await expect(popup).toContainText(siteName);
     await expect(failure).toHaveCount(0);
@@ -379,10 +385,10 @@ test('the English treasury page names the online store by kind', { session: 'adm
     await browser.reload();
     await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible({ timeout: 15_000 });
     const sitesTable = main.getByRole('tabpanel', /Store treasuries/);
-    await expect.soft(sitesTable.getByRole('rowheader', 'Online Store')).toHaveCount(1);
+    await expect.soft(sitesTable.getByRole('rowheader').getByRole('button', 'Online Store')).toHaveCount(1);
     await expect.soft(sitesTable).not.toContainText('المتجر الإلكتروني');
 
-    await main.getByRole('button', 'Fund Store').tap();
+    await openOperation(screen, 'Fund Store', 'More operations');
     const funding = screen.getByRole('dialog');
     await expect(funding).toBeVisible();
     const options = await browser.evaluate(() => [...document.querySelectorAll('[role="dialog"] select option')].map((option) => option.textContent ?? ''));

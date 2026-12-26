@@ -26,121 +26,10 @@
   --tm-input: var(--dark-field);
 }
 
-.summary,
 .currentBalance,
 .preview > div {
   display: flex;
   align-items: center;
-}
-
-.rowActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.summary {
-  display: grid;
-  align-items: stretch;
-  gap: var(--space-4);
-  min-inline-size: 0;
-  padding: var(--space-5);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--radius-lg);
-  background: var(--tm-surface);
-  box-shadow: var(--shadow-card);
-}
-
-.summaryBalances {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
-  gap: var(--space-5);
-}
-
-.managementBalance,
-.siteBalance {
-  display: grid;
-  gap: var(--space-2);
-  min-inline-size: 0;
-  padding: var(--space-1) 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.managementBalance {
-  padding-inline-end: var(--space-4);
-  border-inline-end: 1px solid var(--tm-border);
-}
-
-.managementBalance span,
-.siteBalance span {
-  color: var(--tm-muted);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.managementBalance strong,
-.siteBalance strong {
-  overflow-wrap: anywhere;
-  color: var(--tm-text);
-  font-size: var(--font-size-2xl);
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
-  line-height: 1.25;
-}
-
-.managementBalance small,
-.siteBalance small {
-  color: var(--tm-muted);
-  font-size: var(--font-size-sm);
-  line-height: 1.5;
-}
-
-.tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-block-size: 2.65rem;
-  padding-inline: var(--space-4);
-  font-family: inherit;
-  font-size: inherit;
-  line-height: inherit;
-  white-space: nowrap;
-}
-
-.tableSection {
-  display: grid;
-  gap: var(--space-4);
-  min-inline-size: 0;
-  padding: var(--space-5);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--radius-lg);
-  background: var(--tm-surface);
-  box-shadow: var(--shadow-card);
-}
-
-.tableSection h2 {
-  margin: 0;
-  color: var(--tm-text);
-  font-size: var(--font-size-lg);
-}
-
-.tableWrap { composes: more from '../../../../shared/ui/table.module.css';
-  max-inline-size: 100%;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-@media (min-width: 1280px) { .tableWrap { overflow: visible; } } /* it fits here, and a scrolling box would keep the head from staying in sight */
-
-.number {
-  color: var(--tm-text) !important;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .empty,
@@ -153,8 +42,9 @@
   text-align: center;
 }
 
+.page .empty { background: none; }
+
 .success,
-.discrepancy,
 .validation {
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -164,12 +54,6 @@
 
 .success {
   background: var(--color-green-bg);
-  color: var(--tm-text);
-}
-
-.withdrawalForm {
-  display: grid;
-  gap: var(--space-3);
   color: var(--tm-text);
 }
 
@@ -194,64 +78,11 @@
   white-space: nowrap;
 }
 
-.modeOptions {
-  display: grid;
-  gap: var(--space-2);
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.modeOptions legend {
-  grid-column: 1 / -1;
-}
-
-.modeOptions legend,
 .field > span {
   margin-block-end: var(--space-2);
   color: var(--tm-text);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
-}
-
-.modeCard {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-inline-size: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--radius-md);
-  background: var(--tm-surface);
-  cursor: pointer;
-}
-
-.modeCard input {
-  flex: 0 0 auto;
-  inline-size: 1rem;
-  block-size: 1rem;
-  margin-block-start: 0.2rem;
-}
-
-.modeCard span {
-  display: grid;
-  gap: var(--space-1);
-  min-inline-size: 0;
-}
-
-.modeCard strong {
-  color: var(--tm-text);
-}
-
-.modeCard small {
-  color: var(--tm-muted);
-  line-height: 1.5;
-}
-
-.selectedMode {
-  border-color: var(--color-gold);
-  box-shadow: 0 0 0 1px var(--color-gold-alpha-25);
 }
 
 .field {
@@ -283,31 +114,6 @@
   opacity: 0.75;
 }
 
-.countDetails {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--radius-md);
-  background: var(--tm-surface);
-}
-
-.countDetails summary {
-  color: var(--tm-text);
-  cursor: pointer;
-  font-weight: var(--font-weight-semibold);
-  text-underline-offset: 0.2em;
-}
-
-.countDetails[open] summary {
-  margin-block-end: var(--space-3);
-}
-
-.countDetails p {
-  margin-block-start: var(--space-2);
-  color: var(--tm-muted);
-  font-size: var(--font-size-sm);
-  line-height: 1.65;
-}
-
 .preview {
   display: grid;
   gap: var(--space-2);
@@ -331,18 +137,6 @@
   font-weight: var(--font-weight-bold);
 }
 
-.attestation {
-  background: var(--color-gold-bg);
-  color: var(--tm-text);
-  font-size: var(--font-size-sm);
-}
-
-.discrepancy {
-  background: var(--color-orange-bg);
-  color: var(--tm-text);
-  font-size: var(--font-size-sm);
-}
-
 .validation {
   background: var(--color-red-bg);
   color: var(--tm-text);
@@ -360,8 +154,7 @@
   margin-block-start: calc(-1 * var(--space-2));
 }
 
-.noteHint,
-.summaryHint {
+.noteHint {
   margin: 0;
   color: var(--tm-muted);
   font-size: var(--font-size-sm);
@@ -378,29 +171,7 @@
   color: var(--color-navy);
 }
 
-/* #116 corrections: ported from the approved prototype's pill, notice, kv and reverse styles. */
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0.125rem 0.6rem;
-  border: 1px solid var(--tm-border);
-  border-radius: var(--radius-full, 9999px);
-  background: var(--tm-soft);
-  color: var(--tm-text);
-  font-size: var(--font-size-xs, 0.75rem);
-  font-weight: var(--font-weight-bold);
-  line-height: 1.5;
-  white-space: nowrap;
-}
-
-.pillSuccess { border-color: var(--color-green); background: var(--color-green-bg); }
-.pillDanger { border-color: var(--color-red); background: var(--color-red-bg); }
-.pillWarning { border-color: var(--color-orange); background: var(--color-orange-bg); }
-.pillInfo { border-color: var(--color-blue); background: var(--color-blue-bg); }
-.pillGold { border-color: var(--color-gold); background: var(--color-gold-bg); }
-.pillNeutral { color: var(--tm-muted); }
-
+/* #116 corrections: ported from the approved prototype's notice and kv styles. */
 .notice {
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -444,143 +215,31 @@
   text-align: end;
 }
 
+/* The tills: the balance leads, and what does not ask for anything is quiet. */
+.balance { font-weight: var(--font-weight-semibold); color: var(--wb-ink); }
+.kind { display: block; }
+.none { color: var(--wb-ink-muted); }
+.sites :is(time, bdi) { white-space: nowrap; }
+.opening { margin-inline-start: 8px; vertical-align: -2px; color: var(--wb-ink-muted); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+
+.ledger tbody :is(td, th) { padding-block: 6px; }
+.ledger tbody th { font-weight: var(--font-weight-medium); }
+.what { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.when { color: var(--wb-ink-muted); white-space: nowrap; }
+.why { max-inline-size: 22rem; }
+.narrow { max-inline-size: 36rem; }
+/* On a phone the counted sum and its time wait in the till's own panel. */
+@media (max-width: 640px) { .sites :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; } }
+
 .amountIn,
 .amountOut {
-  font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.amountIn { color: var(--color-green); }
-.amountOut { color: var(--color-red); }
-
-.reverseButton {
-  composes: outline sm from '../../../../shared/ui/controls.module.css';
-}
-
-.mutedLabel {
-  color: var(--tm-muted);
-  font-size: var(--font-size-xs, 0.75rem);
-  white-space: nowrap;
-}
-
-.statementSection {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-gold);
-  border-radius: var(--radius-md);
-}
-
-.statementSection h3 {
-  margin: 0;
-  font-size: var(--font-size-md, 1rem);
-}
-
-.statementSection header p {
-  margin: var(--space-1) 0 0;
-  color: var(--tm-muted);
-  font-size: var(--font-size-sm);
-}
-
-.movementList {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.movementItem {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-block: var(--space-3);
-  border-block-start: 1px solid var(--tm-border);
-}
-
-.movementItem > div:first-child {
-  min-inline-size: 0;
-}
-
-.movementTitleRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.movementTitleRow .pill {
-  white-space: normal;
-}
-
-.movementNote,
-.movementMeta {
-  margin: var(--space-1) 0 0;
-  overflow-wrap: anywhere;
-}
-
-.movementNote {
-  font-weight: var(--font-weight-bold);
-}
-
-.movementMeta {
-  color: var(--tm-muted);
-  font-size: var(--font-size-xs, 0.75rem);
-}
-
-.movementSide {
-  display: grid;
-  justify-items: end;
-  gap: var(--space-2);
-  flex: 0 0 auto;
-}
-
-@media (max-width: 768px) {
-
-  /* A finger needs more than the drawn 28px. */
-  .reverseButton {
-    position: relative;
-  }
-
-  .reverseButton::after {
-    content: '';
-    position: absolute;
-    inset: -6px 0;
-  }
-}
-
-@media (max-width: 720px) {
-
-  .summary {
-    padding: var(--space-4);
-  }
-
-  .summaryBalances {
-    grid-template-columns: 1fr;
-    gap: var(--space-3);
-  }
-
-  .managementBalance {
-    padding-inline-end: 0;
-    padding-block-end: var(--space-3);
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--tm-border);
-  }
-
-  .tableSection {
-    padding: var(--space-4);
-  }
-
-  .tab {
-    flex: 1;
-    min-inline-size: 0;
-    padding-inline: var(--space-2);
-    white-space: normal;
-  }
-}
+.amountIn { color: var(--wb-success); }
+.amountOut { color: var(--wb-danger); }
 
 @media (max-width: 420px) {
 
@@ -593,12 +252,6 @@
 
   .kvList dd {
     text-align: start;
-  }
-}
-
-@media (min-width: 681px) {
-  .modeOptions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -620,9 +273,4 @@
   *::after {
     scroll-behavior: auto !important;
   }
-}
-
-.table {
-  composes: table sticky from '../../../../shared/ui/table.module.css';
-  min-inline-size: 40rem;
 }

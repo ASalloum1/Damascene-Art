@@ -47,7 +47,8 @@ test('closing the withdrawal asks before a typed amount is lost', { session: 'ad
 test('a treasury amount with three decimals is refused under its field', { session: 'admin' }, async ({ app, screen }) => {
   const dialog = screen.getByRole('dialog');
   await openTreasury(app, screen);
-  await screen.getByRole('main').getByRole('button', 'صرف', { exact: true }).tap();
+  await screen.getByRole('main').getByRole('button', 'عمليات أخرى').tap();
+  await screen.getByRole('menuitem', 'صرف').tap();
   const amount = dialog.getByLabel('المبلغ', { exact: true });
   await amount.fill('1.234');
 
@@ -92,7 +93,7 @@ test('the expense sections and the coupon filter stay in the address', { session
 
 // A page that could not load says why. It shows dashes, never zeros or "nothing here".
 for (const page of [
-  { name: 'treasury management', address: '/treasury-management', api: /\/api\/admin\/treasury\/management(\?|$)/, title: 'تعذّر تحميل أرصدة الخزائن', back: /نقد الفرع/ },
+  { name: 'treasury management', address: '/treasury-management', api: /\/api\/admin\/treasury\/management(\?|$)/, title: 'تعذّر تحميل أرصدة الخزائن', back: /نقد المتاجر/ },
   { name: 'expenses', address: '/expenses-vendors', api: /\/api\/admin\/expenses-vendors(\?|$)/, title: 'تعذّر تحميل سجل المصاريف وفواتير التجار', back: /E2E Cedar Supplier/ },
   { name: 'coupons', address: '/coupons', api: /\/api\/admin\/coupons$/, title: 'تعذّر تحميل الكوبونات', back: /WELCOME10/ },
   { name: 'daily log', address: '/daily-log', api: /\/api\/admin\/daily-log(\?|$)/, title: 'تعذّر تحميل السجل اليومي', back: /المبيعات \$/ },

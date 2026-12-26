@@ -36,12 +36,12 @@ async function assertAuditTableAlignment(browser) {
   }), { message: 'cells stand under their heads, and the two actions of a store stand on its own line' }).toBe(true);
 }
 
-// B165-04 (R-HOME §3): a centred popup traps focus, and Escape, × and a click outside it
+// B165-04 (R-HOME §3): a till's panel traps focus, and Escape, × and a click outside it
 // each close it, returning focus to the button that opened it.
 async function assertPopupDismissals(browser, screen, opener) {
-  const dialog = screen.getByTestId('centered-popup-dialog');
+  const dialog = screen.getByTestId('till-panel');
   const focusInsideDialog = () => browser.evaluate(() => Boolean(
-    document.querySelector('[data-testid="centered-popup-dialog"]')?.contains(document.activeElement),
+    document.querySelector('[data-testid="till-panel"]')?.contains(document.activeElement),
   ));
   const focusOnOpener = (testId) => browser.evaluate((id) => document.activeElement?.getAttribute('data-testid') === id, testId);
   const openerId = await opener.getAttribute('data-testid');
@@ -58,7 +58,8 @@ async function assertPopupDismissals(browser, screen, opener) {
 
   await opener.tap();
   await expect(dialog).toBeVisible();
-  await screen.getByTestId('centered-popup-backdrop').tap({ position: { x: 4, y: 4 } });
+  // The panel stands at the end of the line, so the page's start is outside it.
+  await browser.locator('[data-staff-modal]').tap({ position: { x: 1200, y: 360 } });
   await expect(dialog).toHaveCount(0);
 
   await opener.tap();
@@ -129,19 +130,22 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   const audit = main.getByTestId(/^audit-site-/).first();
   await assertPopupDismissals(browser, screen, audit);
 
-  // Open centered Site Audit popup, verify switcher excludes warehouse and collapsed chronological movements
+  const tills = await main.getByTestId(/^audit-site-/).count();
+  // A till opens beside the list with its movements in sight, and ‹ › step through the tills without the warehouse.
   await audit.tap();
-  await expect(screen.getByTestId('centered-popup-dialog')).toBeVisible();
-  const switcher = screen.getByTestId('audit-site-switcher');
-  await expect(switcher).toBeVisible();
-  await expect(switcher).not.toContainText('Central Warehouse');
-  await expect(switcher).not.toContainText('المستودع المركزي');
-  const movementsToggle = screen.getByTestId('cash-movements-toggle');
-  await expect(movementsToggle).toHaveAttribute('aria-expanded', 'false');
-  await movementsToggle.tap();
-  await expect(movementsToggle).toHaveAttribute('aria-expanded', 'true');
-  await screen.getByTestId('centered-popup-dialog').getByRole('button', 'إغلاق النافذة المنبثقة').tap();
-  await expect(screen.getByTestId('centered-popup-dialog')).toHaveCount(0);
+  const till = screen.getByTestId('till-panel');
+  await expect(till).toBeVisible();
+  await expect(till.getByTestId('cash-movements-list')).toBeVisible();
+  const heads = [await till.getByRole('heading', { level: 2 }).textContent()];
+  for (let step = 1; step < tills; step += 1) {
+    await till.getByRole('button', 'الخزينة التالية').tap();
+    heads.push(await till.getByRole('heading', { level: 2 }).textContent());
+  }
+  await expect(till.getByRole('button', 'الخزينة التالية')).toHaveAttribute('aria-disabled', 'true');
+  expect(new Set(heads).size).toBe(tills);
+  expect(heads.join()).not.toMatch(/Central Warehouse|المستودع المركزي/);
+  await till.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  await expect(till).toHaveCount(0);
 
   // The name of the seeded settlement shortfall (BS-0002) opens its record
   const task = main.getByTestId('dashboard-task-settlements_with_shortfalls').filter({ hasText: 'BS-0002' });

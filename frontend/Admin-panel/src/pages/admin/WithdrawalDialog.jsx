@@ -224,7 +224,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
           <Button variant="ghost" onClick={requestClose} disabled={saveState.loading}>{copy.cancel}</Button>
           <Button className={styles.confirm} icon={ArrowDownToLine} loading={saveState.loading} disabled={blocked} data-testid="confirm-withdraw-btn"
             aria-describedby={isAmountValid && !countIsProvided ? 'withdraw-attest' : undefined} onClick={withdraw}>
-            {confirmation}
+            <span>{confirmation}</span>
           </Button>
         </>
       ) : null}

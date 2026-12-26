@@ -2,6 +2,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight }
 import { useDesk } from './deskContext.js';
 import { contact } from './labels.js';
 import { FirstPhoto, OrderState, OrderWhen, productNames } from './OrderCells.jsx';
+import { pressedRow } from '../pressedRow.mjs';
 import table from '../ui/table.module.css';
 
 function LedgerSummaryStrip({ rows }) {
@@ -99,9 +100,7 @@ export default function VariantG({ rows, selected, select, sort, sortBy }) {
   // Owner, round 8: the whole row opens processing; the order number stays the row's one
   // focusable control, so Tab + Enter opens it too.
   const openFromRow = (event, row) => {
-    if (event.target.closest('button, a, input, select, textarea, label, summary')) return;
-    if (window.getSelection()?.toString()) return;
-    select(row);
+    if (pressedRow(event)) select(row);
   };
 
   return (

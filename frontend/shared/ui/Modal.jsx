@@ -37,6 +37,7 @@ const SIZE_MAP = {
  * @param {'sheet'} [variant] — a record beside its list: it stands at the page's end, as high as the window
  * @param {function} [finalFocus] — gives the element that takes the focus on closing; by default the one that had it
  * @param {boolean} [closeOnBackdrop=true]
+ * @param {string} [testId]
  * @param {Element} [container=document.body] — where the dialog is drawn
  */
 export default function Modal({
@@ -61,6 +62,7 @@ export default function Modal({
   container,
   backdropClassName,
   backdropTheme,
+  testId,
 }) {
   // Every staff dialog follows the staff theme unless its caller names one (owner, 2026-12-20).
   // Read without throwing: a Modal may render outside the preferences provider.
@@ -107,6 +109,7 @@ export default function Modal({
             style={{ maxInlineSize: SIZE_MAP[variant] || SIZE_MAP[size] || SIZE_MAP.md }}
             data-variant={variant}
             data-theme={resolvedTheme}
+            data-testid={testId}
             aria-modal="true"
             {...(describedBy ? { 'aria-describedby': describedBy } : null)}
             lang={lang}

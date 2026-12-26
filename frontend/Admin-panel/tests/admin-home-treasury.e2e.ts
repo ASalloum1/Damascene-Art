@@ -130,12 +130,11 @@ test('admin home shows the management treasury card and withdraws or funds from 
   await expect(storeSelect(dialog)).toHaveValue(String(site!.id));
   await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
-  // Site audit popup action: withdraws the site shown in the popup.
-  await main.getByTestId(/^audit-site-/).first().tap();
-  const popup = screen.getByTestId('centered-popup-dialog');
-  await popup.getByLabel('المتجر').selectOption({ value: String(site!.id) });
+  // The till's own action withdraws from the till that is open.
+  await main.getByTestId(`audit-site-${site!.id}`).tap();
+  const popup = screen.getByTestId('till-panel');
   await popup.getByTestId('audit-modal-withdraw-btn').tap();
-  await expect(screen.getByTestId('centered-popup-dialog')).toHaveCount(0);
+  await expect(popup).toHaveCount(0);
   dialog = screen.getByRole('dialog');
   await expect(dialog.getByRole('heading', 'سحب نقد من متجر')).toBeVisible();
   await expect(storeSelect(dialog)).toHaveValue(String(site!.id));

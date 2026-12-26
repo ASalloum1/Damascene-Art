@@ -24,7 +24,8 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible();
     const treasuryCard = main.getByRole('region', 'إدارة الخزائن');
 
-    await main.getByRole('button', 'إيداع مباشر').tap();
+    await main.getByRole('button', 'عمليات أخرى').tap();
+    await screen.getByRole('menuitem', 'إيداع مباشر').tap();
     let dialog = screen.getByRole('dialog');
     await dialog.getByLabel('المبلغ').fill('100');
     await dialog.getByLabel('ملاحظة الإيداع (إلزامية)').fill('Cross-panel E2E opening cash');
@@ -35,7 +36,8 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(treasuryCard).toContainText('$100');
     await expect(main.getByRole('row').filter({ hasText: 'Damascene Art Downtown' })).toBeVisible();
 
-    await main.getByRole('button', 'تغذية متجر').tap();
+    await main.getByRole('button', 'عمليات أخرى').tap();
+    await screen.getByRole('menuitem', 'تغذية متجر').tap();
     dialog = screen.getByRole('dialog');
     const destinationOption = dialog.getByRole('option', /Damascene Art Downtown/);
     const destinationStoreId = await destinationOption.getAttribute('value');
@@ -80,12 +82,11 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     expect((await withdrawalResponse).status).toBe(201);
     await expect(main.getByText('تم تسجيل تسوية فرق الجرد والسحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
 
-    // The statement is the full site audit popup: management section plus reversible cash movements.
-    await branchRow.getByRole('button', 'كشف').tap();
-    dialog = screen.getByTestId('centered-popup-dialog');
-    await expect(dialog).toContainText('تدقيق وكشف خزينة: Damascene Art Downtown');
+    // The till opens beside the list: its movements, reversible, and the management's section.
+    await branchRow.getByRole('button', 'Damascene Art Downtown').tap();
+    dialog = screen.getByTestId('till-panel');
+    await expect(dialog).toContainText('خزينة: Damascene Art Downtown');
     await expect(dialog.getByTestId('conditional-admin-section')).toContainText(adjustmentReference);
-    await dialog.getByTestId('cash-movements-toggle').tap();
     await dialog.getByTestId(`reverse-movement-${adjustmentReference}`).tap();
     dialog = screen.getByRole('dialog');
     await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('−$5 ($220 → $215)');
@@ -146,7 +147,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     // The home workbench statement shows the funding only in its conditional management section (#95).
     await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
     await main.getByTestId('open-treasury-popup').tap();
-    const statement = screen.getByTestId('centered-popup-dialog');
+    const statement = screen.getByTestId('till-panel');
     const managementSection = statement.getByTestId('conditional-admin-section');
     await expect(managementSection).toContainText('حركات الإدارة على الخزينة اليوم');
     await expect(managementSection).toContainText('تغذية من خزينة الإدارة');
@@ -159,7 +160,6 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(statement.getByTestId('popup-cash-count-status')).toHaveText('$220 (فرق +$5 عن المحسوب $215)');
     await browser.evaluate(() => document.querySelector('[data-testid="conditional-admin-section"]')?.scrollIntoView({ block: 'center' }));
     await app.screenshot('manager-home-management-section');
-    await statement.getByTestId('cash-movements-toggle').tap();
     const fundingMovement = statement.getByTestId('cash-movement-item').filter({ hasText: reference });
     await expect(fundingMovement).toContainText('تغذية من خزينة الإدارة');
     await expect(fundingMovement).toContainText('Cross-panel E2E funding');
@@ -181,7 +181,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.colorMode)).toBe('dark');
     await browser.setViewport({ width: 390, height: 844 });
     await main.getByTestId('open-treasury-popup').tap();
-    const englishSection = screen.getByTestId('centered-popup-dialog').getByTestId('conditional-admin-section');
+    const englishSection = screen.getByTestId('till-panel').getByTestId('conditional-admin-section');
     await expect(englishSection).toContainText('Management Treasury Movements Today');
     await expect(englishSection).toContainText('Funding from Management Treasury');
     await expect(englishSection).toContainText('+$25');
@@ -195,7 +195,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
       return Boolean(section) && section.scrollWidth <= section.clientWidth && document.documentElement.scrollWidth <= window.innerWidth;
     })).toBe(true);
     await app.screenshot('manager-home-management-section-en-dark-390');
-    await screen.getByTestId('centered-popup-dialog').getByRole('button', 'Close popup window').tap();
+    await screen.getByTestId('till-panel').getByRole('button', 'Close popup window').tap();
     await browser.setViewport({ width: 1280, height: 720 });
     await choosePreference(screen, 'Appearance', 'Light');
     await choosePreference(screen, 'Language', 'العربية');

@@ -33,7 +33,7 @@ export default function StoresTable({ sites, onAudit, onWithdraw }) {
           <tbody>
             {rows.map((row) => (
               <tr key={row.site.store_id} data-site-kind={row.site.kind} data-testid={`admin-site-row-${row.site.store_id}`}>
-                <th scope="row"><button type="button" className={s.title} onClick={() => onAudit(row.site.store_id)}><bdi>{storeDisplayName(row.site, lang === 'en')}</bdi></button></th>
+                <th scope="row"><button type="button" className={s.title} data-till={row.site.store_id} onClick={() => onAudit(row.site.store_id)}><bdi>{storeDisplayName(row.site, lang === 'en')}</bdi></button></th>
                 <td className={t.end}><Cents>{row.sales}</Cents></td>
                 <td className={t.end}><Cents>{row.refunds}</Cents></td>
                 <td className={t.end}><Cents>{row.till}</Cents></td>

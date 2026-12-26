@@ -141,7 +141,7 @@ for (const role of ['store-manager', 'online-manager']) {
     await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await app.screenshot(`${role}-settled-en-dark-mobile`);
     await home.getByTestId('open-treasury-popup').tap();
-    await expect(screen.getByTestId('centered-popup-dialog')).toBeVisible();
+    await expect(screen.getByTestId('till-panel')).toBeVisible();
     await app.screenshot(`${role}-treasury-en-dark-mobile`);
     await browser.setViewport({ width: 1280, height: 720 });
   });

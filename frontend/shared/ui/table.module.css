@@ -67,6 +67,12 @@
 .table tbody tr:hover > :is(td, th) { background: var(--wb-surface-subtle); }
 .table tbody tr:is([aria-selected='true'], [data-selected='true']) > :is(td, th) { background: var(--color-gold-bg); }
 
+/* A row that opens its record beside the list, wherever it is pressed. Its first cell holds the button that does the same. */
+.opens tbody tr { cursor: pointer; }
+.open { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: var(--font-weight-medium); text-align: start; cursor: pointer; }
+.opens tbody tr:hover .open { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+@media (hover: none) { .open { text-decoration: underline; text-decoration-color: var(--wb-border-strong); text-decoration-thickness: 1px; text-underline-offset: 4px; } }
+
 .sort { display: inline-flex; align-items: center; gap: 4px; min-block-size: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .sort:hover, .sort[data-on='true'] { color: var(--wb-ink); }
 .sort > svg { flex: none; opacity: .55; }
