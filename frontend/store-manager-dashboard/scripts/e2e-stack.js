@@ -78,8 +78,8 @@ await stack.startBackend({
     'E2EDailyLogSalesSeeder',
     // A three-line invoice on its own day: two products with gallery photos and one without.
     'E2EDailyLogPhotoLinesSeeder',
-    // Owner comparison previews only: orders, returns, payouts, damage and analysed reviews in every state. E2E runs leave it out.
-    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewStaffSeeder', 'OwnerPreviewReviewAnalysisSeeder'] : []),
+    // Owner comparison previews only: orders, returns, payouts, damage and analysed reviews in every state, then a busy day (#404). E2E runs leave them out.
+    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewStaffSeeder', 'OwnerPreviewReviewAnalysisSeeder', 'OwnerPreviewBusyDaySeeder'] : []),
   ],
 });
 

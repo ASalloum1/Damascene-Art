@@ -55,8 +55,8 @@ await stack.startBackend({
     // Partial receipts across midnight test both transfer directions and the saved item name.
     'E2EDailyLogTransfersSeeder',
     // Owner comparison previews only: users and branches in every state /users and /stores show, then the
-    // branch map's locations, hours and English (#363) and a customer's countries (#374). E2E runs leave them out.
-    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewAdminUsersStoresSeeder', 'OwnerPreviewBranchMapSeeder', 'OwnerPreviewCountriesSeeder'] : []),
+    // branch map's locations, hours and English (#363), a customer's countries (#374) and a busy day (#404). E2E runs leave them out.
+    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewAdminUsersStoresSeeder', 'OwnerPreviewBranchMapSeeder', 'OwnerPreviewCountriesSeeder', 'OwnerPreviewBusyDaySeeder'] : []),
   ],
 });
 
