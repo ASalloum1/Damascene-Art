@@ -15,6 +15,7 @@ import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { requestFilters } from '../../../../shared/productFilters.mjs';
 import { hasDraft } from '../../../../shared/staff-orders/useDraftNavigation.js';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
+import { parsePositiveIntParam } from '../../../../shared/staffRouter.mjs';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import {
   addProductRequestSceneToGallery,
@@ -44,11 +45,16 @@ export default function ProductRequestsManagementPage({ onNavigate, navigationOp
   const [loadError, setLoadError] = useState(null);
   const [actionError, setActionError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
-  const [selectedRequestId, setSelectedRequestId] = useState(null);
+  const [pressedId, setSelectedRequestId] = useState(null);
+  // A link from the home names its request.
+  const selectedRequestId = pressedId ?? parsePositiveIntParam(navigationOptions.requestId);
   const [restockFeedback, setRestockFeedback] = useState(null);
   const feedbackRef = useRef(null);
-  const closeRequest = () => setSelectedRequestId(null);
-  const { requestClose } = useUnsavedChanges(true, closeRequest);
+  const closeRequest = () => {
+    setSelectedRequestId(null);
+    if (navigationOptions.requestId) onFilterChange({ requestId: undefined });
+  };
+  const { requestClose, closeSaved } = useUnsavedChanges(true, closeRequest);
   // Each line of a restock request keeps its own draft; the page's marks say whether one is open.
   const closeRestock = () => (hasDraft() ? requestClose() : closeRequest());
 
@@ -107,7 +113,7 @@ export default function ProductRequestsManagementPage({ onNavigate, navigationOp
           : (english ? 'Request resolved and its effect recorded once.' : 'حُسم الطلب وسُجّل أثره مرة واحدة'),
         type: 'success',
       });
-      setSelectedRequestId(null);
+      closeSaved();
       reload();
     } catch (error) {
       const invalid = productFieldErrors(error, english);
@@ -144,7 +150,7 @@ export default function ProductRequestsManagementPage({ onNavigate, navigationOp
         message: stillPending ? (english ? 'The product was approved, but the scene could not be published. Retry once storage is back.' : 'تم اعتماد المنتج، لكن تعذّر نشر المشهد. أعد المحاولة عند عودة التخزين.') : (english ? 'The marketing scene was published.' : 'اكتمل نشر المشهد التسويقي.'),
         type: stillPending ? 'warning' : 'success',
       });
-      setSelectedRequestId(null);
+      closeSaved();
       reload();
     } catch (error) {
       console.error('ProductRequestsManagementPage.retryScenePublication: retry failed', {

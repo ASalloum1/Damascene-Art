@@ -12,6 +12,8 @@ import { onlineLocationRows } from '../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
 import { requestFilters } from '../../../shared/productFilters.mjs';
+import { parsePositiveIntParam } from '../../../shared/staffRouter.mjs';
+import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 
 const REVIEW_TYPES = ['addition', 'modification'];
 
@@ -29,7 +31,15 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
   const [requestSort, setRequestSort] = useState('newest');
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
-  const [selectedRequestId, setSelectedRequestId] = useState(null);
+  const [pressedId, setSelectedRequestId] = useState(null);
+  // A link from the home names its request.
+  const selectedRequestId = pressedId ?? parsePositiveIntParam(navigationOptions.requestId);
+
+  function closeRequest() {
+    setSelectedRequestId(null);
+    if (navigationOptions.requestId) onFilterChange({ requestId: undefined });
+  }
+  const { closeSaved } = useUnsavedChanges(true, closeRequest);
 
   function openRequest(item) {
     setActionError('');
@@ -48,7 +58,7 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
           : (english ? 'Request resolved and its effect recorded once.' : 'حُسم الطلب وسُجّل أثره مرة واحدة'),
         type: 'success',
       });
-      setSelectedRequestId(null);
+      closeSaved();
       requestsResource.refresh();
       productsResource.refresh();
     } catch (error) {
@@ -89,7 +99,7 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
         message: stillPending ? (english ? 'The product was approved, but the scene could not be published. Retry once storage is back.' : 'تم اعتماد المنتج، لكن تعذّر نشر المشهد. أعد المحاولة عند عودة التخزين.') : (english ? 'The marketing scene was published.' : 'اكتمل نشر المشهد التسويقي.'),
         type: stillPending ? 'warning' : 'success',
       });
-      setSelectedRequestId(null);
+      closeSaved();
       requestsResource.refresh();
       productsResource.refresh();
     } catch (error) {
@@ -144,7 +154,7 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
           onDecide={(payload) => decide(item, payload)}
           onRetryScene={() => retryScenePublication(item)}
           onAddSceneToGallery={() => addSceneToGallery(item)}
-          onClose={() => setSelectedRequestId(null)}
+          onClose={closeRequest}
         />;
       })()}
 
