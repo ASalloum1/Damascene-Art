@@ -4,27 +4,9 @@
 
 @import '../../../shared/palette.css';
 @import '../../../shared/workbenchTokens.css';
+@import '../../../shared/type.css';
 
 :root {
-  /* ── Typography ── */
-  --font-arabic: 'Alyamama', 'Noto Sans Arabic', system-ui, sans-serif;
-  --digit-drop: .24em; /* Alyamama's digits, for .centred-digits (shared/base.css) */
-
-  --font-size-tiny: 12px; /* the smallest text on a staff screen (owner, 2026-12-22) */
-  --font-size-xs:   12px;
-  --font-size-sm:   13px;
-  --font-size-base: 14px;
-  --font-size-md:   16px;
-  --font-size-lg:   18px;
-  --font-size-xl:   20px;
-  --font-size-2xl:  28px;
-
-  --font-weight-normal: 450;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold:   700;
-  --font-weight-black:  800;
-
   /* ── Spacing ── */
   --space-1:  4px;
   --space-2:  8px;

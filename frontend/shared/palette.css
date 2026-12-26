@@ -72,6 +72,8 @@
   --color-navy-alpha-12: color-mix(in srgb, var(--color-navy) 12%, transparent);
   --color-navy-alpha-60: color-mix(in srgb, var(--color-navy) 60%, transparent);
 
+  --color-frame: #46191F; /* the side menu and a tooltip, the only dark parts of a light page */
+
   /* ── Cream and white ── */
   --color-cream: #E8E3DC;
   --color-cream-dark: #E1DAD2;
@@ -190,6 +192,7 @@
     --color-navy-light: var(--dark-surface);
     --color-navy-mid: var(--dark-line);
     --color-navy-deep: var(--dark-page);
+    --color-frame: var(--dark-bar);
     --color-cream: var(--dark-text);
     --color-cream-dark: var(--dark-text-2);
     --color-cream-mid: var(--dark-text-2);
