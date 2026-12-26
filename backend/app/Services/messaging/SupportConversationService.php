@@ -525,7 +525,7 @@ class SupportConversationService
             ->map(fn (User $user): array => [
                 'id' => $user->id,
                 'customer_id' => $user->customer?->id,
-                'full_name' => ApiPresenter::fullName($user->first_name, $user->last_name) ?: $user->email,
+                'full_name' => $user->nameOrEmail(),
                 'email' => $user->email,
                 'phone' => $user->phone,
             ])
@@ -1317,7 +1317,7 @@ class SupportConversationService
      */
     private function createStaffNotifications(Conversation $conversation, ConversationMessage $message, User $customerUser, string $eventType): array
     {
-        $customerName = ApiPresenter::fullName($customerUser->first_name, $customerUser->last_name) ?: $customerUser->email;
+        $customerName = $customerUser->nameOrEmail();
         $preview = $message->body !== null ? Str::limit($message->body, 140) : null;
         $title = match ($eventType) {
             'reopened' => 'إعادة فتح محادثة دعم من ',
@@ -1496,7 +1496,7 @@ class SupportConversationService
             'status' => $conversation->status,
             'claimed_by_user_id' => $conversation->claimed_by_user_id,
             'claimed_by_name' => $conversation->claimedBy
-                ? (ApiPresenter::fullName($conversation->claimedBy->first_name, $conversation->claimedBy->last_name) ?: $conversation->claimedBy->email)
+                ? $conversation->claimedBy->nameOrEmail()
                 : null,
             'last_message_at' => $conversation->last_message_at?->toISOString(),
             'message_id' => $messageId,

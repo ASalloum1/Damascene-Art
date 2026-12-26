@@ -9,7 +9,6 @@ use App\Models\OrderFulfillmentMessage;
 use App\Models\OrderItemAllocation;
 use App\Models\Store;
 use App\Models\User;
-use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -64,7 +63,7 @@ class FulfillmentMessageService
 
         $this->assertCanAccessAllocation($actor, $allocation);
 
-        $actorName = ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: $actor->email;
+        $actorName = $actor->nameOrEmail();
 
         $message = OrderFulfillmentMessage::query()->create([
             'order_item_allocation_id' => $allocation->id,
