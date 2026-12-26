@@ -124,7 +124,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
           onCorrectCourier={CourierDialog && ((parcel) => { setOpenId(null); setDialog(parcel); })} />
       ) : null}
       {dialog === 'summary' ? (
-        <SectionSummary section={section} rows={rows} totals={data.totals} place={place} date={date} english={english} onClose={() => setDialog(null)} />
+        <SectionSummary section={section} rows={rows} totals={data.totals} place={place} date={date} searching={searching} english={english} onClose={() => setDialog(null)} />
       ) : dialog && CourierDialog ? (
         <CourierDialog parcel={dialog} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); retry(); }} />
       ) : null}

@@ -38,6 +38,7 @@
 .lead > .kind { color: var(--wb-ink-muted); }
 .lead strong { color: var(--wb-ink); font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; line-height: var(--line-tight); }
 .facts { display: grid; margin: 0; }
+.scope { margin: 12px 0 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
 .facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 10px; }
 .facts > div + div { border-block-start: 1px solid var(--wb-border); }
 .facts dt { flex: none; color: var(--wb-ink-muted); }

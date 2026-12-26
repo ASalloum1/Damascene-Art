@@ -153,10 +153,11 @@ function Lines({ row, lines, english, say, onPreview }) {
               </tr>
             ))}
           </tbody>
-          {Number(row.coupon_discount) > 0 ? (
+          {/* Where the till took another sum than its lines add up to: a coupon, or a price agreed for the whole sale. */}
+          {row.subtotal != null && Number(row.subtotal) !== Number(row.amount) ? (
             <tfoot className={s.coupon}>
               <tr><th scope="row" colSpan="3">{say('مجموع البنود', 'Subtotal')}</th><td className={t.end}>{money(row.subtotal)}</td></tr>
-              <tr><th scope="row" colSpan="3">{say('حسم الكوبون', 'Coupon discount')} <bdi dir="ltr">{row.coupon_code}</bdi></th><td className={t.end}>{money(-Number(row.coupon_discount))}</td></tr>
+              {Number(row.coupon_discount) > 0 ? <tr><th scope="row" colSpan="3">{say('حسم الكوبون', 'Coupon discount')} <bdi dir="ltr">{row.coupon_code}</bdi></th><td className={t.end}>{money(-Number(row.coupon_discount))}</td></tr> : null}
               <tr><th scope="row" colSpan="3">{say('المبلغ المقبوض', 'Collected total')}</th><td className={t.end}>{money(row.amount)}</td></tr>
             </tfoot>
           ) : null}
