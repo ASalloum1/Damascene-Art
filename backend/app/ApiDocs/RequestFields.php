@@ -144,19 +144,12 @@ final class RequestFields
     {
         $name = AppCode::calledName($call);
         if ($call instanceof Expr\MethodCall) {
-            return match ($name) {
-                'validate' => $this->isRequest($call->var, $method) ? $call->args[0]->value : null,
-                'validateApiRequest' => $call->args[1]->value,
-                default => null,
-            };
+            return $name === 'validate' && $this->isRequest($call->var, $method) ? $call->args[0]->value : null;
         }
         if ($call instanceof Expr\StaticCall && $call->class instanceof Node\Name
             && ($call->class->toString() === Validator::class && $name === 'make' || $name === 'validate')
             && ($call->args[0]->value ?? null) instanceof Expr\MethodCall && $this->isRequest($call->args[0]->value->var, $method)) {
-            $rules = $call->args[1]->value;
-
-            // The helper behind validateApiRequest() gets its rules from the call above.
-            return $rules instanceof Expr\Variable && ! $this->code->assignedTo($rules->name, $call, $method) ? null : $rules;
+            return $call->args[1]->value;
         }
 
         return null;
