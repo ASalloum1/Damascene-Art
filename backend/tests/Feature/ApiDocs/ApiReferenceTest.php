@@ -4,7 +4,10 @@ namespace Tests\Feature\ApiDocs;
 
 use App\ApiDocs\ApiReference;
 use App\ApiDocs\FieldRules;
+use App\ApiDocs\RequestFields;
+use App\Http\Controllers\admins\PortalController;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Opis\JsonSchema\Errors\ErrorFormatter;
@@ -188,6 +191,14 @@ class ApiReferenceTest extends ApiReferenceTestCase
             'a condition without a comment' => [[Rule::when(true, ['max:100'])]],
             'an object nobody taught it' => [[Rule::dimensions()]],
         ];
+    }
+
+    public function test_reading_the_rules_sends_no_query_to_the_database(): void
+    {
+        DB::enableQueryLog();
+        app(RequestFields::class)->of(PortalController::class, 'updateStore'); // a partial change reads the stored hours
+
+        $this->assertSame([], DB::getQueryLog());
     }
 
     public function test_an_answer_that_the_code_only_calls_an_array_is_marked_as_not_described(): void

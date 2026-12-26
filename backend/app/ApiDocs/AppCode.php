@@ -4,6 +4,7 @@ namespace App\ApiDocs;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -102,6 +103,7 @@ final class AppCode
 
     /**
      * What an expression of a method is worth, with empty stand-ins for what only a real request knows.
+     * The database is one of them: no query of the expression is sent to it.
      *
      * @throws Throwable when it cannot be worked out without a real request
      */
@@ -123,7 +125,12 @@ final class AppCode
         // Reading a property of something a real request would have gives null here instead of a warning.
         $reporting = error_reporting(E_ERROR);
         try {
-            return $run->bindTo($method->instance(), $method->declaredIn)();
+            $value = null;
+            DB::pretend(function () use ($run, $method, &$value): void {
+                $value = $run->bindTo($method->instance(), $method->declaredIn)();
+            });
+
+            return $value;
         } finally {
             error_reporting($reporting);
         }
