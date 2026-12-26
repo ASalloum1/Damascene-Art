@@ -16,6 +16,9 @@ export const labelOf = (labels, key, english) => labels[key]?.[english ? 1 : 0] 
 /** The balance alone says what is owed. An invoice is closed by hand, whatever is left on it (#74). */
 export const isOwed = (invoice) => Number(invoice.remaining_amount) > 0;
 
+/** Nothing is left on it, and nobody closed it yet: «جارية» alone would look as if the payment had not worked. */
+export const isPaid = (invoice) => !isOwed(invoice) && invoice.status !== 'closed';
+
 /** An invoice whose next step is a payment. One on hold or closed waits for a decision first. */
 export const canPay = (invoice) => isOwed(invoice) && invoice.status === 'open';
 
@@ -47,9 +50,10 @@ export function owedText(invoices, now, english) {
   return english ? `${on}, the oldest from ${age}` : `${on}، أقدمها ${age}`;
 }
 
-/** Payments, discounts and notes of an invoice in one list, the newest first. */
+/** Everything that happened to an invoice in one list, the newest first: money, notes, and when it was held, closed or reopened. */
 export function entriesOf(invoice) {
   const of = (kind, list) => (list ?? []).map((entry) => ({ ...entry, kind, at: entry.created_at ?? entry.paid_at }));
-  return [...of('payment', invoice.payments), ...of('discount', invoice.discounts), ...of('note', invoice.notes)]
+  return [...of('payment', invoice.payments), ...of('discount', invoice.discounts), ...of('note', invoice.notes),
+    ...(invoice.status_changes ?? []).map((change) => ({ id: change.id, kind: 'status', at: change.changed_at, status: change.status_after, reason: change.hold_reason_after }))]
     .sort((a, b) => new Date(b.at ?? 0) - new Date(a.at ?? 0));
 }

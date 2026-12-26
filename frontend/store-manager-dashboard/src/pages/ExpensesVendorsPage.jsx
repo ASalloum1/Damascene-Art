@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Banknote, CheckCheck, FilePlus2, MessageSquarePlus, PauseCircle, PlayCircle, RotateCcw, TicketPercent } from 'lucide-react';
+import { Banknote, CheckCheck, CircleAlert, FilePlus2, MessageSquarePlus, PauseCircle, RotateCcw, TicketPercent } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { draftChanged } from '../../../shared/draftChanged.mjs';
@@ -14,7 +14,7 @@ import VendorsTable from '../../../shared/expenses/VendorsTable.jsx';
 import { CATEGORIES, isOwed, owedFirst, STATUS } from '../../../shared/expenses/invoices.mjs';
 import s from '../../../shared/expenses/expenses.module.css';
 import { focusFirstInvalid } from '../../../shared/focusFirstInvalid.mjs';
-import { isolateMoney } from '../../../shared/inlineValue.jsx';
+import { isolateMoney, nameAndMoney } from '../../../shared/inlineValue.jsx';
 import LoadFailure from '../../../shared/LoadFailure.jsx';
 import { isMoneyAmount, moneyAmountMessage } from '../../../shared/moneyAmount.mjs';
 import { tr } from '../../../shared/reports/reportFormat.js';
@@ -183,14 +183,15 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
           amount: Number(form.amount),
         });
         savedSection = 'expenses';
-        showToast({ message: t('سُجل المصروف وخروجه النقدي في الخزينة.', 'Expense and its cash out recorded in the treasury.'), type: 'success' });
+        showToast({ message: t(`سُجّل مصروف ${formatCurrency(form.amount)} وخرج من الخزينة.`, `Expense of ${formatCurrency(form.amount)} recorded and taken from the till.`), type: 'success' });
       } else if (dialog === 'payment' && target) {
         await request('createVendorPayment', target.id, {
           request_key: newRequestKey(),
           amount: Number(form.amount),
           note: form.note?.trim() || null,
         });
-        showToast({ message: t('سُجلت الدفعة وحركة الخزينة مرة واحدة.', 'Payment and its treasury movement recorded.'), type: 'success' });
+        const paid = formatCurrency(form.amount);
+        showToast({ message: nameAndMoney(target.vendor.name, (name) => t(`سُجّلت دفعة ${paid} للتاجر ${name}.`, `Payment of ${paid} to ${name} recorded.`)), type: 'success' });
       } else if (dialog === 'note' && target) {
         await request('createVendorNote', target.id, {
           request_key: newRequestKey(),
@@ -365,7 +366,7 @@ function InvoiceActions({ invoice, english, onPay, onAction }) {
   const discount = { label: t('تسجيل حسم', 'Record discount'), icon: TicketPercent, onClick: () => onAction('discount', { amount: '', reason: '' }) };
   const payment = { label: t('تسجيل دفعة', 'Record payment'), icon: Banknote, onClick: onPay };
   const [first, ...rest] = held
-    ? [{ label: t('متابعة الفاتورة', 'Resume invoice'), icon: PlayCircle, onClick: reopen }, payment, discount]
+    ? [{ label: t('إعادة فتح الفاتورة', 'Reopen invoice'), icon: RotateCcw, onClick: reopen }, payment, discount]
     : owed ? [payment, discount, hold, close] : [close, payment, discount, hold];
   return (
     <>
@@ -453,8 +454,10 @@ function LedgerDialog({ dialog, invoice, form, due, needsReason, formRef, edited
             <InputField label={t('المبلغ المدفوع', 'Amount paid')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required />
           </> : null}
           {dialog === 'payment' ? <>
+            {invoice.status === 'on_hold' ? <p className={s.hold}><CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" /><span>{t('الفاتورة معلّقة:', 'This invoice is on hold:')} <bdi>{invoice.hold_reason}</bdi></span></p> : null}
             <InputField label={t('مبلغ الدفعة', 'Payment amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required hint={isolateMoney(stillDueHint(english, due))} />
             <TextArea label={t('ملاحظة الدفعة', 'Payment note')} autoGrow maxLength={10000} value={form.note || ''} onChange={set('note')} error={needsReason ? errorOf('note') : undefined} required={needsReason} hint={needsReason ? isolateMoney(paymentReasonMessage(english, due)) : undefined} />
+            <p className={s.hint}>{t('تخرج الدفعة نقداً من خزينة متجرك.', 'The payment leaves your till in cash.')}</p>
             {needsReason ? <p className={s.hint}>{t('تُسجّل الدفعة التي تتجاوز المستحق مع ذكر سببها، مثل إكرامية للتاجر. يظهر الرصيد المتبقي بحد أدنى صفر.', 'A payment above the amount due is recorded with its reason, such as a tip for the vendor. The remaining balance never shows below zero.')}</p> : null}
           </> : null}
           {dialog === 'note' ? <TextArea label={t('ملاحظة الفاتورة', 'Invoice note')} autoGrow maxLength={10000} value={form.body || ''} onChange={set('body')} error={errorOf('body')} required hint={t('يمكن تسجيل استلام جزء من البضاعة هنا دون أثر مالي.', 'You can note a partial delivery here. It changes no amounts.')} /> : null}

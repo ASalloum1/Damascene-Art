@@ -8,7 +8,7 @@ import { storeDisplayName } from '../storeDisplayName.mjs';
 import Badge from '../ui/Badge.jsx';
 import Button from '../ui/Button.jsx';
 import t from '../ui/table.module.css';
-import { canPay, daysOwed, isOwed, labelOf, STATUS, STATUS_BADGE } from './invoices.mjs';
+import { canPay, daysOwed, isOwed, isPaid, labelOf, STATUS, STATUS_BADGE } from './invoices.mjs';
 import s from './expenses.module.css';
 
 const Money = ({ children }) => <bdi dir="ltr">{formatCurrency(children)}</bdi>;
@@ -64,7 +64,7 @@ export default function InvoicesTable({ invoices, english, openId, onOpen, onPay
                     {Number(invoice.discount_amount) > 0 ? <small className={s.under}>{say('منها حسم', 'incl. discount')} <Money>{invoice.discount_amount}</Money></small> : null}
                   </td>
                   <td className={`${t.end} ${s.wide}`}><Money>{invoice.paid_amount}</Money></td>
-                  <td className={t.end}><span className={owed ? s.owed : s.settled}><Money>{invoice.remaining_amount}</Money></span></td>
+                  <td className={t.end}><span className={owed ? s.owed : s.settled}><Money>{invoice.remaining_amount}</Money></span>{isPaid(invoice) ? <small className={s.under}>{say('مدفوعة بالكامل', 'Paid in full')}</small> : null}</td>
                   {onPay ? (
                     <td className={t.edge}>
                       {canPay(invoice) ? <Button size="sm" variant="outline" icon={Banknote} onClick={() => onPay(invoice)}>{say('تسجيل دفعة', 'Record payment')}</Button> : null}

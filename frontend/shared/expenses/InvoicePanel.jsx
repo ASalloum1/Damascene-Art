@@ -11,10 +11,11 @@ import Badge from '../ui/Badge.jsx';
 import Hint from '../ui/Hint.jsx';
 import Modal from '../ui/Modal.jsx';
 import RecordNav from '../ui/RecordNav.jsx';
-import { entriesOf, labelOf, STATUS, STATUS_BADGE } from './invoices.mjs';
+import { entriesOf, isPaid, labelOf, STATUS, STATUS_BADGE } from './invoices.mjs';
 import s from './expenses.module.css';
 
 const ENTRY = { payment: ['دفعة للتاجر', 'Vendor payment'], discount: ['حسم', 'Discount'], note: ['ملاحظة استلام', 'Receipt note'] };
+const STATUS_ENTRY = { on_hold: ['عُلّقت الفاتورة', 'Put on hold'], closed: ['أُغلقت الفاتورة', 'Closed'], open: ['أُعيد فتح الفاتورة', 'Reopened'] };
 
 /**
  * @param {object} invoice
@@ -67,28 +68,28 @@ export default function InvoicePanel({ invoice, invoices, english, withStore, su
           {balance(say('مدفوع للتاجر', 'Paid to vendor'), invoice.paid_amount)}
           {balance(say('الحسم', 'Discount'), invoice.discount_amount)}
         </div>
-        <p className={s.state}><span>{say('حالة الفاتورة', 'Invoice status')}</span> <Badge variant={STATUS_BADGE[invoice.status]} text={labelOf(STATUS, invoice.status, english)} /></p>
+        <p className={s.state}><span>{say('حالة الفاتورة', 'Invoice status')}</span> <Badge variant={STATUS_BADGE[invoice.status]} text={labelOf(STATUS, invoice.status, english)} />{isPaid(invoice) ? <small>{say('مدفوعة بالكامل', 'Paid in full')}</small> : null}</p>
         {invoice.hold_reason ? <p className={s.hold}><CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" /><span>{say('سبب التعليق:', 'Hold reason:')} <bdi>{invoice.hold_reason}</bdi></span></p> : null}
 
         <section className={s.part}>
-          <h3>{say(`الدفعات والملاحظات (${entries.length})`, `Payments and notes (${entries.length})`)} <Hint label={say('أثر القيود على النقد', 'What entries do to the cash')}>{rule}</Hint></h3>
+          <h3>{say(`سجل الفاتورة (${entries.length})`, `Invoice history (${entries.length})`)} <Hint label={say('أثر القيود على النقد', 'What entries do to the cash')}>{rule}</Hint></h3>
           {entries.length ? (
             <ol className={s.entries}>
               {entries.map((entry) => (
                 <li key={`${entry.kind}-${entry.id}`}>
-                  <b>{say(...ENTRY[entry.kind])}</b>
-                  {entry.kind === 'note' ? null : <strong><bdi dir="ltr">{formatCurrency(entry.amount)}</bdi></strong>}
+                  <b>{say(...(entry.kind === 'status' ? STATUS_ENTRY[entry.status] ?? [entry.status, entry.status] : ENTRY[entry.kind]))}</b>
+                  {entry.amount == null ? null : <strong><bdi dir="ltr">{formatCurrency(entry.amount)}</bdi></strong>}
                   {entry.kind === 'note' ? <p dir="auto">{entry.body}</p> : null}
                   <small>
                     <time dateTime={entry.at}>{dateTimeText(entry.at, english)}</time>
-                    {entry.kind === 'discount' ? <> · <bdi>{entry.reason}</bdi></> : null}
+                    {entry.kind !== 'payment' && entry.reason ? <> · <bdi>{entry.reason}</bdi></> : null}
                     {entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : null}
                   </small>
-                  {entryEnd?.(entry)}
+                  {entry.kind === 'status' ? null : entryEnd?.(entry)}
                 </li>
               ))}
             </ol>
-          ) : <p className={s.none}>{say('لم تُسجّل دفعات أو ملاحظات لهذه الفاتورة بعد.', 'This invoice has no payments or notes yet.')}</p>}
+          ) : <p className={s.none}>{say('لم يحدث شيء على هذه الفاتورة بعد.', 'Nothing has happened to this invoice yet.')}</p>}
         </section>
       </article>
     </Modal>

@@ -332,10 +332,30 @@ test('an owed invoice is paid from its row, with what is left filled in', { sess
   await dialog.getByRole('button', 'تسجيل دفعة $640.50').tap();
 
   await expect(row).toContainText('$0', { timeout: 10_000 });
+  await expect(row).toContainText('مدفوعة بالكامل');
   await expect(row.getByRole('button', 'تسجيل دفعة')).toHaveCount(0);
   await expect(dialog).toHaveCount(0);
   expect(untouched).toEqual([]);
   expect(posted).toEqual([640.5]);
+});
+
+// #404: the reason of a hold stays readable after the invoice is open again.
+test('an invoice keeps the history of its holds', { session: 'store-manager' }, async ({ app, screen }) => {
+  const vendor = `تاجر التعليق ${Date.now()}`;
+  const main = screen.getByRole('main');
+  const dialog = screen.getByRole('dialog').filter({ hasText: 'سبب التعليق' });
+  const panel = panelOf(screen);
+  await openPage(app, main);
+  await recordInvoice(main, screen, vendor, '80');
+  await fromMenu(screen, 'تعليق الفاتورة');
+  await dialog.getByLabel('سبب التعليق').fill('بضاعة ناقصة');
+  await dialog.getByRole('button', 'تعليق الفاتورة').tap();
+  await panel.getByText('عُلّقت الفاتورة').waitFor({ timeout: 10_000 });
+  await panel.getByRole('button', 'إعادة فتح الفاتورة').tap();
+  await screen.getByRole('dialog').filter({ hasText: 'أعد فتح الفاتورة لمتابعة' }).getByRole('button', 'إعادة فتح الفاتورة').tap();
+
+  await expect(panel.getByText('أُعيد فتح الفاتورة')).toBeVisible({ timeout: 10_000 });
+  await expect(panel.getByRole('listitem').filter({ hasText: 'عُلّقت الفاتورة' })).toContainText('بضاعة ناقصة');
 });
 
 // #62: a search survives a reload, and typing it adds no step for the Back button.
