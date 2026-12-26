@@ -22,7 +22,7 @@ Right before the work: 14 of 40. After it: 40 of 40 with the engine, and 40 of 4
 | مزهرية | كلمة تانية لـ«فازة» | 1, 5 | ✗ none | ✓ 1, 5 | ✓ 1, 5 |
 | مرايا | جمع، واسم تصنيف | 16, 22 | ✓ 16, 22 | ✓ 16, 22 | ✓ 16, 22 |
 | نجمة | بالاسم «بنجمة» | 10 (then 4, 11) | ✓ 10 | ✓ 10 | ✓ 10 |
-| مطعمة بالصدف | بالاسم «ومطعّمة» | 3 (then 6) | ✗ none | ✓ 3, 6 | ✓ 3 |
+| مطعمة بالصدف | بالاسم «ومطعّمة» | 3 (then 6) | ✗ none | ✓ 3, 6 | ✓ 3, 6 |
 | صدف | بالاسم «بالصدف» و«الصدف» | 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 15 (then 14) | ✗ 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14, 15 | ✓ 2, 3, 6, 7, 8, 10, 11, 12, 15, 9, 4, 14 | ✓ 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 15, 14 |
 | ابريق | ا بدل إ | 18 | ✗ none | ✓ 18 | ✓ 18 |
 | ٤٠ سم | أرقام عربية، والاسم 40 | 19 | ✗ none | ✓ 19 | ✓ 19 |
@@ -89,11 +89,11 @@ Measured on 2026-12-26 with the final code, Meilisearch 1.60.2 and 210 real prod
 
 | What | Result |
 | --- | --- |
-| Memory of the engine | 78 MB after 600 searches, 89 MB at most |
+| Memory of the engine | 73 MB after 600 searches, 86 MB at most |
 | Disk | 356 MB for the program (outside the repository), under 1 MB for the index |
-| The engine's answer to Laravel, 600 searches | median 1.3 ms, 95% within 2.2 ms |
-| The whole search with prices and stock, engine on | median 11 ms, 95% within 30 ms |
-| The same, database only | median 23 ms, 95% within 34 ms |
+| The engine's answer to Laravel, 600 searches | median 1.2 ms, 95% within 2.1 ms |
+| The whole search with prices and stock, engine on | median 12 ms, 95% within 29 ms |
+| The same, database only | median 21 ms, 95% within 29 ms |
 | First search while the engine hangs | under 0.8 s, once; the next ones under 0.2 s (`npm run test:search` checks both) |
 | Saving a product while the engine is stopped | 19 ms |
 | A product saved during an outage is in the index | 57 s after the engine was back, without anybody's help |

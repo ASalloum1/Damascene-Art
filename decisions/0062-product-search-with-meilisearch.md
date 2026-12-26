@@ -38,7 +38,7 @@ The shop's search looked for the typed text inside the Arabic names, letter by l
 
 ## Cost
 
-Measured on the laptop beside the three AI services: 78 MB of memory (89 MB at most), under 1 MB of disk for the index beside the 356 MB program, and 1.3 ms for the engine's answer. The whole search takes about 11 ms with the engine and 23 ms without it, with 210 products. [All numbers](../docs/qa/issue-418-product-search/README.md#on-the-laptop-beside-the-three-ai-services).
+Measured on the laptop beside the three AI services: 73 MB of memory (86 MB at most), under 1 MB of disk for the index beside the 356 MB program, and 1.2 ms for the engine's answer. The whole search takes about 12 ms with the engine and 21 ms without it, with 210 products. [All numbers](../docs/qa/issue-418-product-search/README.md#on-the-laptop-beside-the-three-ai-services).
 
 With a shop of this size the database search is fast enough alone. It reads every visible product for each search, so its time grows with the shop. The engine's hardly does.
 
