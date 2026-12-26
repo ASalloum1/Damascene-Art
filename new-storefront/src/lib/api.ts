@@ -10,14 +10,19 @@ type Options = {
   passive?: boolean;
 };
 
-/** Asks the server's API and gives its answer, or throws an ApiError (answer.ts words it). */
+/** What an answer says: `{}` when it is empty, null when it is not JSON (the page of a proxy). */
+const read = (text: string) => { if (!text) return {}; try { return JSON.parse(text); } catch { return null; } };
+
+/** Asks the server's API and gives its answer, or throws an ApiError, or the browser's own error when no whole answer came (answer.ts words both). */
 export async function api<T>(path: string, { method = 'GET', body, form, signal, guest, passive }: Options = {}): Promise<T> {
   const headers: Record<string, string> = { 'Accept-Language': document.documentElement.lang };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (passive) headers['X-Portal-Activity'] = 'passive';
   const answer = await customerFetch(`/api${path}`, { method, headers, body: form ?? (body === undefined ? undefined : JSON.stringify(body)), signal }, { purpose: guest ? 'guest' : 'protected' });
-  const data = await answer.json().catch(() => ({}));
-  if (!answer.ok) throw new ApiError(answer.status, data.code ?? data.error_code ?? null, data.message ?? answer.statusText, data, Number(answer.headers.get('Retry-After')) || null);
+  // An answer that breaks off on its way is like one that never came: that error goes on to the page, and never passes for an empty answer.
+  const data = read(await answer.text());
+  if (answer.ok && !data) throw new ApiError(502, null, 'The answer is not JSON', {});
+  if (!answer.ok) throw new ApiError(answer.status, data?.code ?? data?.error_code ?? null, data?.message ?? answer.statusText, data ?? {}, Number(answer.headers.get('Retry-After')) || null);
   return data as T;
 }
 
