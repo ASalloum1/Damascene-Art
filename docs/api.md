@@ -4476,6 +4476,10 @@ The online manager can configure physical branches and warehouse as sales source
 
 The stores manager has the same online-visibility actions in the Admin Products tab (#59 comment 7133954258), over the same preferences: `GET /admin/online-catalog` (the Online Manager's `sources` and `products`), `PUT /admin/online-sources/{store}/status` (`enabled`), `PUT /admin/online-sources/order` (`store_ids`), `PUT /admin/products/{product}/online-sources/{store}` (`visible`) and `PUT /admin/products/{product}/online-visibility` (`visible`). `PUT /admin/products/{product}` also accepts `details`.
 
+### The order's journey
+
+`GET /admin/orders/{order}` and `GET /online-manager/orders/{order}` return `order.journey` (#404): what happened to the order, who did it and when, read from the order, its allocations, its refusal and its return visits. Each entry has `step`, `at` and `by` (`{ id, name }`), and both are `null` when the step happened but no date or person was kept. The steps are `placed`, `own_stock`, `shortage`, `replaced`, `handed_off`, `received`, `shipped`, `delivered`, `refused`, `parcel_received`, `refunded` and `cancelled`. A step about pieces adds `place`, `place_kind`, `quantity` and `piece` (the allocation's id), and `replaced` adds `to`. `shipped` adds the agreed shipping price as `amount`. `refunded` adds the cash given back as `amount`, with the part of it for shipping in `shipping`. The lists leave `journey` out. Each item of an Admin order also has `pieces` (`id`, `source`, `quantity`, `status`), to read where its allocations stand; the Admin does not act on them.
+
 ### Online order outcome: deliver and refuse
 
 A domestic shipped parcel ends in one of two ways (#297). The Admin and online order payloads expose `is_domestic`. For a shipment outside Syria, the online manager sees `can_deliver: true` and `can_refuse: false` while shipped, and a refusal attempt returns `422` on `international_order`. Both answer `409` unless the order is `shipped`, so a second delivery, a refusal after delivery, a delivery after refusal and a second refusal are all refused. Each sends `fulfillment.status.changed` after commit.
