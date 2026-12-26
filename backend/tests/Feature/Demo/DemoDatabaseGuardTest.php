@@ -48,6 +48,20 @@ class DemoDatabaseGuardTest extends TestCase
     }
 
     #[DataProvider('commands')]
+    public function test_somebody_elses_folder_beside_the_database_is_refused_and_stays_as_it_was(string $command): void
+    {
+        mkdir($this->folder.'/demo.sqlite.files');
+        file_put_contents($this->folder.'/demo.sqlite.files/holiday.jpg', 'a photo');
+
+        $this->artisan($command, ['--database' => $this->folder.'/demo.sqlite'])
+            ->expectsOutputToContain('demo.sqlite.files was not made by demo:build')
+            ->assertFailed();
+
+        $this->assertSame('a photo', file_get_contents($this->folder.'/demo.sqlite.files/holiday.jpg'));
+        $this->assertFileDoesNotExist($this->folder.'/demo.sqlite');
+    }
+
+    #[DataProvider('commands')]
     public function test_a_file_that_is_no_database_is_refused_and_stays_as_it_was(string $command): void
     {
         foreach (['empty.sqlite' => '', 'notes.txt' => str_repeat('my notes ', 200)] as $name => $contents) {

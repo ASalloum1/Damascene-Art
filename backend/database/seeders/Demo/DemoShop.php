@@ -3,12 +3,13 @@
 namespace Database\Seeders\Demo;
 
 use App\Support\BusinessDay;
+use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 
 /**
  * The shop of the defense in a database of its own (#420). It is built beside its final place and
- * kept there as a finished copy, so a reset on the same day only copies it back.
+ * kept there as a finished copy, so a reset only copies it back until its last day is over.
  */
 final readonly class DemoShop
 {
@@ -33,12 +34,13 @@ final readonly class DemoShop
     {
         $this->database->refuseUnlessOurs();
         $this->finished->refuseUnlessOurs();
+        $this->files->refuseUnlessOurs();
         if ($problems = $this->planProblems()) {
             throw new CannotBuild("The shop's plan is not complete:\n".implode("\n", $problems));
         }
         $this->leaveTheOutsideAlone();
 
-        $this->unfinished->create(BusinessDay::containing($now)->date());
+        $this->unfinished->create($now);
         $this->files->collect(fn () => (new ShopStory(ShopPlan::fromFile(), $this->photos()))->playUntil($now));
         $this->finished->delete();
         $this->unfinished->moveTo($this->finished);
@@ -46,11 +48,12 @@ final readonly class DemoShop
         $this->database->connect();
     }
 
-    /** @return bool whether the finished copy of the day was enough */
+    /** @return bool whether the finished copy was enough: it can be of this day, or built the evening before for the next one */
     public function reset(CarbonImmutable $now): bool
     {
         $this->database->refuseUnlessOurs();
-        if ($this->finished->builtOn() !== BusinessDay::containing($now)->date()) {
+        $builtAt = $this->finished->builtAt();
+        if ($builtAt === null || BusinessDay::containing($builtAt)->date() < BusinessDay::containing($now)->date()) {
             $this->build($now);
 
             return false;
@@ -75,13 +78,14 @@ final readonly class DemoShop
         $this->database->refuseUnlessOurs();
         $this->database->connect();
 
-        return [
+        // A shop built for tomorrow morning holds rows that are still to come on this machine's clock.
+        return Carbon::withTestNow(max(CarbonImmutable::now(), $this->database->builtAt()), fn (): array => [
             ...array_map(
                 fn (array $difference): string => "{$difference['store']}, {$difference['what']}: {$difference['expected']} expected, {$difference['found']} found.",
                 app(ShopBooks::class)->differences(),
             ),
             ...app(ShopStates::class)->problems(),
-        ];
+        ]);
     }
 
     private function photos(): ProductPhotos

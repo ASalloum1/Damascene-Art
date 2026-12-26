@@ -26,6 +26,7 @@ class DemoShopStoryTest extends TestCase
     /** A machine that works for the real shop: each of these reaches a service when it is used. */
     private const REAL_SETTINGS = [
         'mail.default' => 'gmail',
+        'queue.default' => 'database',
         'services.typesafe.api_key' => 'a-real-key',
         'services.chatbot.url' => 'http://chatbot.test',
         'services.chatbot.api_key' => 'a-real-key',
@@ -81,6 +82,30 @@ class DemoShopStoryTest extends TestCase
     {
         $this->assertSame([], array_unique(self::$reached));
         $this->assertSame(0, DB::table('jobs')->count());
+    }
+
+    public function test_a_shop_built_in_the_evening_for_the_next_morning_is_complete_and_can_be_put_back(): void
+    {
+        $this->useStandInPhotos();
+        $this->travelTo(CarbonImmutable::parse('2027-01-08 20:00', 'Asia/Damascus')->utc());
+
+        $this->artisan('demo:check', ['--database' => self::$folder.'/demo.sqlite'])
+            ->expectsOutputToContain('its figures agree')->assertSuccessful();
+        $this->artisan('demo:reset', ['--database' => self::$folder.'/demo.sqlite'])
+            ->expectsOutputToContain('is back as it was built')->assertSuccessful();
+    }
+
+    public function test_a_reset_during_somebody_elses_write_changes_nothing_and_says_so(): void
+    {
+        $writer = new PDO('sqlite:'.self::$folder.'/demo.sqlite');
+        $writer->exec('BEGIN IMMEDIATE');
+        $before = $this->content('demo.sqlite');
+
+        $this->artisan('demo:reset', ['--database' => self::$folder.'/demo.sqlite', '--as-of' => self::AS_OF])
+            ->expectsOutputToContain('Try again.')->assertFailed();
+
+        $writer->exec('ROLLBACK');
+        $this->assertSame($before, $this->content('demo.sqlite'));
     }
 
     public function test_the_check_names_what_a_rehearsal_has_used_up(): void
@@ -150,7 +175,7 @@ class DemoShopStoryTest extends TestCase
         Storage::disk('public')->delete($photo);
         config(['demo.photos_path' => self::$folder.'/nowhere']);
         $this->artisan('demo:reset', ['--database' => $path, '--as-of' => '2027-01-09 23:30'])
-            ->expectsOutputToContain('is back as it was built today')->assertSuccessful();
+            ->expectsOutputToContain('is back as it was built')->assertSuccessful();
 
         $this->assertSame($before, $this->content('demo.sqlite'));
         // The application that was open all along sees it.

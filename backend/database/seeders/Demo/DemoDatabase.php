@@ -5,6 +5,7 @@ namespace Database\Seeders\Demo;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use SQLite3;
+use SQLite3Exception;
 use Throwable;
 
 /**
@@ -16,6 +17,9 @@ final readonly class DemoDatabase
 {
     /** "DAMA" in ASCII. */
     private const APPLICATION_ID = 0x44414D41;
+
+    /** Milliseconds for an application that is writing into the file to finish. */
+    private const WAIT_FOR_OTHERS = 2000;
 
     public function __construct(public string $path) {}
 
@@ -34,21 +38,21 @@ final readonly class DemoDatabase
     }
 
     /** The moment the content was built for: its dates end there. */
-    public function builtOn(): ?string
+    public function builtAt(): ?CarbonImmutable
     {
-        $day = $this->exists() ? $this->header('user_version') : 0;
+        $second = $this->exists() ? $this->header('user_version') : 0;
 
-        return $day ? CarbonImmutable::createFromFormat('!Ymd', (string) $day)->toDateString() : null;
+        return $second ? CarbonImmutable::createFromTimestamp($second) : null;
     }
 
-    /** Starts an empty marked file here and makes it the application's database. */
-    public function create(string $day): void
+    /** Starts an empty marked file here for a shop whose dates end at this moment, and makes it the application's database. */
+    public function create(CarbonImmutable $moment): void
     {
         $this->refuseUnlessOurs();
         $this->delete();
         $file = new SQLite3($this->path);
         $file->enableExceptions(true);
-        $file->exec('PRAGMA application_id = '.self::APPLICATION_ID.'; PRAGMA user_version = '.str_replace('-', '', $day));
+        $file->exec('PRAGMA application_id = '.self::APPLICATION_ID.'; PRAGMA user_version = '.$moment->getTimestamp());
         $file->close();
         $this->connect();
     }
@@ -67,14 +71,16 @@ final readonly class DemoDatabase
     {
         $other->refuseUnlessOurs();
         $from = new SQLite3($this->path, SQLITE3_OPEN_READONLY);
+        $from->enableExceptions(true);
         $to = new SQLite3($other->path);
-        $to->enableExceptions(true);
-        $to->busyTimeout(5000);
-        $copied = $from->backup($to);
-        $from->close();
-        $to->close();
-        if (! $copied) {
-            throw new CannotBuild("{$other->path} is busy, so it was not replaced. Try again.");
+        $to->busyTimeout(self::WAIT_FOR_OTHERS);
+        try {
+            $from->backup($to);
+        } catch (SQLite3Exception $exception) {
+            throw new CannotBuild("{$other->path} was not replaced and holds what it held before. Try again. SQLite says: {$exception->getMessage()}", previous: $exception);
+        } finally {
+            $from->close();
+            $to->close();
         }
     }
 
