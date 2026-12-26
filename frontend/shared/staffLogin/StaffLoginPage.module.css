@@ -21,7 +21,7 @@
   margin-inline: auto;
   border-radius: 16px;
   background: var(--wb-surface);
-  box-shadow: 0 12px 36px rgb(43 18 22 / 12%);
+  box-shadow: 0 12px 36px color-mix(in srgb, var(--color-frame) 12%, transparent);
 }
 .surface[data-mode='dark'] .frame { box-shadow: 0 0 0 1px var(--wb-border); }
 
@@ -33,7 +33,7 @@
   padding: 20px 24px;
   padding-inline-end: 48px;
   background: var(--color-frame);
-  color: #F6F1E9;
+  color: var(--color-text-on-navy);
 }
 .pattern {
   position: absolute;
