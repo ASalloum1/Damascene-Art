@@ -153,6 +153,8 @@ export function Dialog({
     node.showModal();
     // The first thing read is which record this is, not one of its buttons.
     if (sheet) node.focus();
+    // A window with a form is opened to fill it.
+    else node.querySelector(':scope > form :is(input, select, textarea)')?.focus();
     return () => {
       node.close();
       const back = (sheet && returnFocus?.current) || opener;
@@ -197,7 +199,7 @@ export function Dialog({
 }
 
 /** @param {boolean | Error} [error] — the failed request's error adds the reason. */
-export function State({ loading, error, empty, retry, compact }) {
+export function State({ loading, error, empty, retry, compact, children }) {
   const { t, english } = useDesk();
   if (error && !loading) {
     return (
@@ -223,6 +225,7 @@ export function State({ loading, error, empty, retry, compact }) {
       <strong>
         {loading ? t('جارٍ تحميل السجل…', 'Loading records…') : empty || t('لا توجد نتائج', 'No results')}
       </strong>
+      {children}
     </div>
   );
 }

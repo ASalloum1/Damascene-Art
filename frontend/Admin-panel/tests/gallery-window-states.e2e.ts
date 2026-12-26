@@ -94,7 +94,7 @@ test('the Admin add and edit windows show the scene section under the gallery an
     intake.getByRole('button', 'Add & Approve Now').tap(),
   ]);
   expect(created.status).toBe(201);
-  await expectToast(screen, browser, { english: true, text: 'The quantity was added to the selected location.' });
+  await expectToast(screen, browser, { english: true, text: 'The product was added with its quantity.' });
 
   // «تعديل المنتج وصوره»: live gallery, then the scene section, then the card fields.
   const row = main.getByRole('row').filter({ hasText: productName });

@@ -39,6 +39,10 @@ export default function ProductDetailsDialog(props) {
   const place = useNeighbours(list, product.id);
   const online = rows.some((row) => row.online);
   const pieces = (count) => countWords('piece', count, lang);
+  // The switch of the whole product alone sells nothing: a place that has pieces must sell online too.
+  const stocked = rows.filter((row) => row.quantity > 0);
+  const soldNowhere = online && product.onlineVisible !== false && stocked.length > 0
+    && stocked.every((row) => row.online && row.online !== 'always' && !row.online.checked);
 
   // The row of the product that is open now, found when it is asked for: the list may have been drawn again since.
   const shown = useRef(product.id);
@@ -111,6 +115,7 @@ export default function ProductDetailsDialog(props) {
           <h3>{stockTitle}</h3>
           {productSwitch}
         </div>
+        {soldNowhere ? <p className={styles.warning}>{english ? 'No place that has pieces sells them online.' : 'لا موقع لديه قطع يبيعها أونلاين.'}</p> : null}
         <table className={table.table} data-num="2">
           <thead>
             <tr>

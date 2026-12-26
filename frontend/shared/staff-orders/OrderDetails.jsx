@@ -34,6 +34,11 @@ gsap.registerPlugin(useGSAP, Flip);
 
 let pendingFlipState = null;
 
+// «التالي» stands where the next piece has «تأكيد التسليم»: the second press of a double press must not hand it over unseen.
+const once = (act) => (event) => {
+  if (event.detail < 2) act();
+};
+
 function captureRouteFlip() {
   if (typeof window === 'undefined') return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -178,7 +183,7 @@ export function PieceActions({ piece, order, run, pending, next }) {
     return done;
   }
   const handoffButton = (
-    <Button disabled={pending} onClick={() => runWithFlip('handoffFulfillmentTask', id)}>
+    <Button disabled={pending} onClick={once(() => runWithFlip('handoffFulfillmentTask', id))}>
       {t('تأكيد التسليم للنقل', 'Confirm handoff')}
     </Button>
   );
@@ -275,7 +280,7 @@ export function PieceActions({ piece, order, run, pending, next }) {
                   )
                 : t('عند وصول القطع، عدّها ثم أكّد الاستلام.', 'Count the pieces before confirming receipt.')}
             </span>
-            <Button disabled={pending} onClick={() => runWithFlip('receiveOrderAllocation', order.id, id)}>
+            <Button disabled={pending} onClick={once(() => runWithFlip('receiveOrderAllocation', order.id, id))}>
               {t('تأكيد الاستلام بعد العدّ', 'Confirm counted receipt')}
             </Button>
           </div>
@@ -597,7 +602,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer, ne
         })),
       );
   const active = pieces.filter((piece) => piece.status !== 'replaced');
-  const received = active.filter((piece) => piece.status === 'received').length;
+  const count = (some) => some.reduce((sum, piece) => sum + Number(piece.quantity ?? 1), 0);
   const sheet = !task && !windowed;
   const splitLayout = !task && variant === 'G' && windowed;
 
@@ -666,9 +671,9 @@ export default function OrderDetails({ row, role, run, pending, openCustomer, ne
             <h3>{task ? t('المنتجات المطلوبة', 'Products to prepare') : sheet ? t('المنتجات', 'Products') : t('ملخّص الطلب', 'Order summary')}</h3>
             {online && row.can_cancel && active.length > 0 && (
               <small role="status" className="slip-assembly-tally">
-                {t('المستلم بعد العدّ', 'Counted')}{' '}
+                {t('القطع المستلمة بعد العدّ', 'Pieces counted')}{' '}
                 <bdi dir="ltr">
-                  {received} / {active.length}
+                  {count(active.filter((piece) => piece.status === 'received'))} / {count(active)}
                 </bdi>
               </small>
             )}

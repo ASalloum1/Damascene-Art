@@ -7,10 +7,11 @@ export function hasDraft(part = document) {
   return Boolean(part?.querySelector('[data-edited=true]'));
 }
 
-// Opening or closing a record leaves the page under it as it is: only what was typed in a window is lost.
+// Opening or closing a record leaves the page under it as it is: only what was typed in a window is lost, or in the
+// part of the page that shows one record at a time.
 function losesDraft(target) {
   return samePageUnder(currentUrl(), target)
-    ? Boolean(document.querySelector(':is(dialog[open], [role="dialog"]) [data-edited=true]'))
+    ? Boolean(document.querySelector(':is(dialog[open], [role="dialog"], [data-record-pane]) [data-edited=true]'))
     : hasDraft();
 }
 

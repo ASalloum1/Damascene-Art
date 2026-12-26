@@ -57,11 +57,12 @@ function RowActions({ product, english, qrSelected, onToggleQr, actions, ui }) {
  * @param listed those of them under the filters, from `catalogList`; the opened product steps through the same list
  * @param openId the product that is open beside the list: its row is marked, and the table turns to its page
  * @param requested what was asked for and has not come yet, from `openRestocks`
+ * @param stockHead what the stock counts, where that is not simply the pieces on the shelves
  * @param filters what `catalogFilters` read from the address; `onFilterChange({ field: value })` writes it back
  * @param publication roles that manage online visibility: `{ sources, onToggleStore, onMoveStore, onToggleProduct, busyKey }`
  * @param ui the app's `{ ActionMenu, DataTable, FilterBar }`; `onToggleQr` adds the #129 QR row button
  */
-export default function ProductCatalog({ english, products, listed, openId = null, requested, view, filters, onFilterChange, selectedQrIds = [], onToggleQr = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
+export default function ProductCatalog({ english, products, listed, openId = null, requested, stockHead, view, filters, onFilterChange, selectedQrIds = [], onToggleQr = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
   const { DataTable, FilterBar } = ui;
   const [selectedId, setSelectedId] = useState(null);
   function cardActions(product) {
@@ -130,7 +131,7 @@ export default function ProductCatalog({ english, products, listed, openId = nul
     const parts = canPublish && product.locations.length
       ? product.locations.map((site) => ({ key: site.key, label: <bdi>{english ? site.nameEn : site.name}</bdi>, value: site.quantity }))
       : null;
-    // The column says «المخزون»; the unit is there for a reader who hears the row.
+    // The column says what is counted; the unit is there for a reader who hears the row.
     const words = countWords('piece', count, english ? 'en' : 'ar');
     const unit = /^[\d,]+( .+)$/.exec(words)?.[1]; // «قطعة واحدة» and «قطعتان» carry no digit
     const level = stockLevel(count);
@@ -162,7 +163,7 @@ export default function ProductCatalog({ english, products, listed, openId = nul
     },
     { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => (product.categoryName ? <bdi>{english ? product.categoryNameEn : product.categoryName}</bdi> : <span className={catalog.none}>{english ? 'Uncategorized' : 'غير مصنف'}</span>) },
     { key: 'price', label: english ? 'Price' : 'السعر', end: true, render: (_, product) => <bdi dir="ltr">{formatCurrency(product.price)}</bdi> },
-    { key: 'stock', label: english ? 'Stock' : 'المخزون', end: true, render: (_, product) => stockFigure(product) },
+    { key: 'stock', label: stockHead ?? (english ? 'Stock' : 'المخزون'), end: true, render: (_, product) => stockFigure(product) },
     {
       key: 'status',
       label: english ? 'Status' : 'الحالة',

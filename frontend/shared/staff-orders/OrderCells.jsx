@@ -1,5 +1,5 @@
 import { useDesk } from './deskContext.js';
-import { label, locationLabel, piecesOf, placesOf, shownState, toIsoDay } from './labels.js';
+import { foundFor, label, locationLabel, piecesOf, placesOf, stateOf, toIsoDay } from './labels.js';
 import Thumb from '../ui/Thumb.jsx';
 import { fullDateText, timeText } from '../staffDateTime.mjs';
 
@@ -28,13 +28,15 @@ export function OrderWhen({ row }) {
 /** The state of an order and, while it is being prepared, the place that holds it. */
 export function OrderState({ row, wanted }) {
   const { t } = useDesk();
-  const state = shownState(row, wanted);
-  const places = placesOf(row, ['shortage', 'in_transit'].includes(state) ? state : 'reserved');
+  const state = stateOf(row);
+  const other = foundFor(row, wanted);
+  const held = other ?? state;
+  const places = placesOf(row, ['shortage', 'in_transit'].includes(held) ? held : 'reserved').map((name) => locationLabel(t, name));
   const cancelledOnTheWay = state === 'cancelled' && piecesOf(row).some((piece) => piece.status === 'in_transit');
   const more = cancelledOnTheWay
     ? t('قطعه بالطريق', 'pieces on the way')
     : ['new', 'processing', 'shortage', 'in_transit'].includes(state) && places.length
-      ? places.map((name) => locationLabel(t, name)).join(t('، ', ', '))
+      ? `${other ? `${label(t, other)}: ` : ''}${places.join(t('، ', ', '))}`
       : null;
   return (
     <span className="od-status" data-status={state}>

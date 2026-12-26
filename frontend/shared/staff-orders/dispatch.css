@@ -279,6 +279,14 @@
   .dispatch-desk[data-open='false'] .dispatch-sheet {
     display: none;
   }
+  /* The list stands alone here, with no task open beside it. */
+  .dispatch-queue .queue-entry:has(.queue-select[aria-current='true']) {
+    border-color: var(--rule);
+    outline: 0;
+  }
+  .dispatch-queue .queue-select[aria-current='true'] {
+    background: none;
+  }
   .dispatch-sheet > .dispatch-back {
     display: inline-flex;
   }

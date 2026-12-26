@@ -67,6 +67,9 @@
   gap: 2px 14px;
   font-size: var(--od-fs-meta);
 }
+.od-sheet-title .od-sheet-customer {
+  color: var(--muted);
+}
 .od .od-sheet > :not(header) {
   flex: 1;
   min-block-size: 0;

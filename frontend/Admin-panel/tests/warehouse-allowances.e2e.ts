@@ -57,7 +57,8 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await main.getByLabel('بحث في أرصدة المنتجات').fill('');
 
   // Nothing in stock and nothing left of its grant: no row action, and not offered in the batch list.
-  await expect(levels.getByRole('button', 'تعديل المنحة: Fulfillment Test Bowl')).toBeDisabled();
+  await expect(levels.getByRole('button', 'تعديل المنحة: Fulfillment Test Bowl')).toHaveCount(0);
+  await expect(levels.getByRole('row').filter({ hasText: 'Fulfillment Test Bowl' })).toContainText('لا رصيد في المستودع');
   await screen.getByRole('button', 'منح المتجر الإلكتروني').tap();
   const offered = screen.getByRole('dialog', 'منح المتجر الإلكتروني من المستودع');
   await expect(offered.getByRole('article').filter({ hasText: 'Mosaic Mirror' })).toHaveCount(1);

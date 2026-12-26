@@ -818,7 +818,7 @@ test('the direct-add gallery rejects a wrong format and an oversized photo, and 
   await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي' });
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(screen.getByText('أُضيف المنتج، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل المنتج وصوره».')).toBeVisible();
-  await expect(screen.getByText('أُضيفت الكمية إلى الموقع المختار')).toHaveCount(0);
+  await expect(screen.getByText('أُضيف المنتج مع كميته')).toHaveCount(0);
 });
 
 test('an admin reviews a card-edit request in the editable proposal gallery', { session: 'admin' }, async ({ app, browser, screen }) => {

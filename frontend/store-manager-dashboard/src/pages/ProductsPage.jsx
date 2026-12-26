@@ -465,6 +465,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             listed={listed}
             openId={openId}
             requested={requested}
+            stockHead={onlineManager ? (english ? 'Available' : 'المتاح') : undefined}
             view={view}
             filters={filters}
             onFilterChange={onFilterChange}

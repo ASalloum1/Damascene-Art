@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useDesk } from './deskContext.js';
 import { Dialog } from './Desk.jsx';
-import { label, shownState } from './labels.js';
+import { contact, label, stateOf } from './labels.js';
 import { dateTimeText } from '../staffDateTime.mjs';
 import { focusWasLost } from '../focusWasLost.js';
 import RecordNav from '../ui/RecordNav.jsx';
@@ -13,7 +13,7 @@ import './sheet.css';
  * J, go to the order before and after it without going back to the list.
  */
 export default function OrderSheet({ row, rows, select, close, children }) {
-  const { t, english, query } = useDesk();
+  const { t, english } = useDesk();
   const place = useNeighbours(rows, row.id);
   const number = row.order_number;
   const shown = useRef(number);
@@ -34,7 +34,9 @@ export default function OrderSheet({ row, rows, select, close, children }) {
     if (focusWasLost()) document.querySelector('dialog.od-sheet[open]')?.focus();
   }, [row]);
 
-  const state = shownState(row, query.status);
+  const state = stateOf(row);
+  const { name, phone } = contact(row);
+  const reach = row.shipping?.recipient_phone || phone;
   return (
     <Dialog
       sheet
@@ -47,6 +49,11 @@ export default function OrderSheet({ row, rows, select, close, children }) {
           <p>
             <span className="od-status" data-status={state}>{label(t, state)}</span>
             <time dateTime={row.date ?? row.placed_at}>{dateTimeText(row.date ?? row.placed_at, english)}</time>
+          </p>
+          {/* Whose order it is stays in sight: an order of several products pushes the customer's part down. */}
+          <p className="od-sheet-customer">
+            <bdi>{name}</bdi>
+            {reach ? <bdi dir="ltr">{reach}</bdi> : null}
           </p>
         </div>
       }

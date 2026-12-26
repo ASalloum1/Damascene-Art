@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isInState, label, locationLabel, contact, merchandiseOrder, matchesDateFilter, matchesSearch, shownState, stateOf, toIsoDay, selectedRecord } from './staff-orders/labels.js';
+import { isInState, label, locationLabel, contact, merchandiseOrder, matchesDateFilter, matchesSearch, foundFor, stateOf, toIsoDay, selectedRecord } from './staff-orders/labels.js';
 import { turnOf } from './staff-orders/turn.js';
 import { journeySteps } from './staff-orders/journeySteps.js';
 
@@ -89,8 +89,10 @@ test('an order in preparation reads by its pieces, for the admin too, who gets t
   assert.equal(stateOf(admin('new')), 'new');
   assert.equal(stateOf(admin('cancelled', 'in_transit')), 'cancelled');
   const both = admin('processing', 'in_transit', 'shortage');
-  assert.equal(shownState(both, 'in_transit'), 'in_transit');
-  assert.equal(shownState(both, undefined), 'shortage');
+  // The state is one under every filter; the filter's own find is said beside it.
+  assert.equal(stateOf(both), 'shortage');
+  assert.equal(foundFor(both, 'in_transit'), 'in_transit');
+  for (const wanted of ['shortage', 'ready', 'new', undefined]) assert.equal(foundFor(both, wanted), null, wanted);
 });
 
 test('the turn names one actor, by the role that reads it', () => {
@@ -114,9 +116,14 @@ test('the turn names one actor, by the role that reads it', () => {
   const short = (alternatives) => order('processing', [piece('shortage', 'فرع حلب', 'physical', { alternatives })]);
   assert.match(turnOf(ar, short([]), 'online').act, /لا مصدر آخر/);
   assert.match(turnOf(ar, short([{ store_id: 1 }]), 'online').act, /مصدر بديل/);
+  // The admin's rows do not know the other sources, so neither way out is promised.
+  assert.match(turnOf(ar, short(undefined), 'admin').act, /مصدر بديل، أو الاتفاق مع العميل/);
 
   assert.equal(mine(order('processing', [piece('received')], { can_ship: true, can_cancel: true }), 'online'), true);
   assert.equal(turnOf(ar, order('shipped', [], { can_deliver: true }), 'admin').who, 'شركة الشحن');
+  // Only who can record a refusal is asked for the whole outcome.
+  assert.match(turnOf(ar, order('shipped', [], { can_deliver: true }), 'admin').act, /الرفض فيسجّله المتجر الإلكتروني/);
+  assert.match(turnOf(ar, order('shipped', [], { can_deliver: true, can_refuse: true }), 'online').act, /سجّل النتيجة هنا/);
   assert.equal(turnOf(ar, order('completed', [piece('received')]), 'online'), null);
   assert.equal(turnOf(ar, order('cancelled', [piece('cancelled_at_source')]), 'online'), null);
   // A cancelled order whose pieces are still on the road waits for them to come back into stock.
@@ -160,7 +167,7 @@ test('the journey stands by its dates, keeps an undated step after the one befor
   assert.match(finished[0].more, /Cash/);
 });
 
-test('the journey joins two products that one person moved together, and names the products only in an order of several', () => {
+test('the journey joins two products that one person moved together, and names the products of a part of the order only', () => {
   const en = (_, english) => english;
   const moved = (piece, at, place = 'A', by = { id: 7, name: 'Sami' }) => ({ step: 'handed_off', at, by, place, quantity: 1, piece });
   const order = {
@@ -173,6 +180,8 @@ test('the journey joins two products that one person moved together, and names t
   assert.deepEqual(said(order), [['2 pieces handed over by A', 'Vase, Tray'], ['1 piece handed over by A', 'Box']]);
   // Another branch or another person in the same minute is another step.
   assert.equal(said({ ...order, journey: [moved(1, '2026-12-01T08:00:05Z'), moved(2, '2026-12-01T08:00:05Z', 'B'), moved(3, '2026-12-01T08:00:05Z', 'A', { id: 8, name: 'Rana' })] }).length, 3);
+  const whole = order.journey.map((step) => ({ ...step, at: '2026-12-01T08:00:05Z' }));
+  assert.deepEqual(said({ ...order, journey: whole }), [['3 pieces handed over by A', undefined]]);
   assert.deepEqual(said({ ...order, items: order.items.slice(0, 1), journey: order.journey.slice(0, 1) }), [['1 piece handed over by A', undefined]]);
 });
 

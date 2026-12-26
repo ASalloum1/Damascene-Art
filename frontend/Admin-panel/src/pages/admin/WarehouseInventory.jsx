@@ -77,7 +77,7 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
   // The approved details actions; editing and transfers continue in their own tabs.
   const detailActions = (product) => [
     { label: english ? 'Add Stock' : 'إضافة كمية', onClick: () => setAddFor(product) },
-    { label: english ? 'Edit Card' : 'تعديل البطاقة', onClick: () => onProductAction?.('edit', product.id) },
+    { label: english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره', onClick: () => onProductAction?.('edit', product.id) },
     { label: english ? 'Transfer Stock' : 'نقل بضاعة', onClick: () => onProductAction?.('transfer', product.id) },
   ];
 
@@ -85,8 +85,8 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
   const list = inventoryList(products ?? [], filters, lang);
   const requested = useOpenRestocks(reloadKey);
   const label = english
-    ? { grant: 'Online grant', editGrant: 'Edit grant', batch: 'Grant to online store' }
-    : { grant: 'منحة المتجر الإلكتروني', editGrant: 'تعديل المنحة', batch: 'منح المتجر الإلكتروني' };
+    ? { grant: 'Online grant', editGrant: 'Edit grant', nothing: 'None in the warehouse', batch: 'Grant to online store' }
+    : { grant: 'منحة المتجر الإلكتروني', editGrant: 'تعديل المنحة', nothing: 'لا رصيد في المستودع', batch: 'منح المتجر الإلكتروني' };
 
   return (
     <div className={styles.page} lang={lang} dir={english ? 'ltr' : 'rtl'} data-approved-theme="" data-approved-type-scale="">
@@ -99,11 +99,11 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
         toLatinNum={toLatinNum} onDetails={openProduct}
         filters={filters} onFilterChange={onFilterChange}
         actionColumn={{
-          key: 'grant', label: label.grant, render: (_, product) => (
-            <Button size="sm" variant="outline" disabled={!canBeGranted(allowances.get(product.id))} aria-label={`${label.editGrant}: ${product.name}`} onClick={() => setGrantId(product.id)}>
+          key: 'grant', label: label.grant, render: (_, product) => (canBeGranted(allowances.get(product.id)) ? (
+            <Button size="sm" variant="outline" aria-label={`${label.editGrant}: ${product.name}`} onClick={() => setGrantId(product.id)}>
               {label.editGrant}
             </Button>
-          ),
+          ) : <small>{label.nothing}</small>),
         }}
       />
 

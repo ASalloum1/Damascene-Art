@@ -167,7 +167,7 @@ test('inventory details reopen «تعديل البطاقة» on every click and 
 
   for (let round = 1; round <= 2; round += 1) {
     const details = await openInventoryDetails(screen, product!);
-    await details.getByRole('button', 'تعديل البطاقة').tap();
+    await details.getByRole('button', 'تعديل المنتج وصوره').tap();
     await expect.soft(editWindow, `round ${round}: the edit window opens`).toBeVisible({ timeout: 10_000 });
     if (await editWindow.isVisible()) {
       await editWindow.getByRole('button', 'إغلاق').first().tap();
@@ -263,7 +263,7 @@ test('Admin can edit a warehouse card without assigning a store or category', { 
   expect(original.hasStore).toBe(false);
   expect(original.category).toBeNull();
   const details = await openInventoryDetails(screen, name);
-  await details.getByRole('button', 'تعديل البطاقة').tap();
+  await details.getByRole('button', 'تعديل المنتج وصوره').tap();
   const dialog = screen.getByRole('dialog', `تعديل المنتج وصوره: ${name}`);
   await dialog.getByLabel('السعر').fill('235');
   const [response] = await Promise.all([

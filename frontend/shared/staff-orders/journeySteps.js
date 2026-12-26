@@ -39,9 +39,12 @@ export function journeySteps(t, order, money, english) {
   // An amount keeps its own order inside an Arabic sentence: $12.50, never 12.50$.
   const sum = (value) => `\u2066${money(value)}\u2069`;
   const place = (name) => locationLabel(t, name) ?? '—';
-  // Which product it was, only where the order has more than one.
-  const items = order.items?.length > 1 ? order.items : [];
-  const products = (pieces) => items.filter((item) => (item.allocations ?? item.pieces ?? []).some(({ id }) => pieces.includes(id))).map((item) => item.product_name);
+  // Which products it was, only for a part of the order.
+  const items = order.items ?? [];
+  const products = (pieces) => {
+    const moved = items.filter((item) => (item.allocations ?? item.pieces ?? []).some(({ id }) => pieces.includes(id)));
+    return moved.length < items.length ? moved.map((item) => item.product_name) : [];
+  };
   const say = {
     placed: () => ({ title: t('وصل الطلب', 'Order placed'), by: contact(order).name }),
     own_stock: ({ pieces }) => ({ title: t(`${pieces} من رصيد المتجر الإلكتروني`, `${pieces} from the online store's own stock`) }),

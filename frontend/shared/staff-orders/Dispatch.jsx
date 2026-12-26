@@ -16,7 +16,8 @@ function Back({ close }) {
   );
 }
 
-const waits = (task) => task.status === 'reserved' && !task.order_cancelled;
+/** Whether a task still waits for the shop to prepare it. */
+export const waits = (task) => task.status === 'reserved' && !task.order_cancelled;
 
 /** The tasks as they are worked: those that wait for the shop first, the oldest of them on top, as on the home (#404). */
 export function inTurn(tasks) {
@@ -82,7 +83,7 @@ export function Queue({ rows, all, selected, select, close, details }) {
           );
         })}
       </nav>
-      <div className="dispatch-sheet" ref={sheet}>
+      <div className="dispatch-sheet" data-record-pane ref={sheet}>
         <Back close={close} />
         {details(active, following ? { name: following.product_name, open: openNext } : null)}
       </div>

@@ -101,7 +101,9 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
     try {
       const result = await directAddProductRequest(body);
       // ADR 0011: the card may exist while its approved scene still awaits publication.
-      showToast(directAddResultToast(result, { english, success: { en: 'The quantity was added to the selected location.', ar: 'أُضيفت الكمية إلى الموقع المختار' } }));
+      showToast(directAddResultToast(result, { english, success: product
+        ? { en: 'The quantity was added to the selected location.', ar: 'أُضيفت الكمية إلى الموقع المختار' }
+        : { en: 'The product was added with its quantity.', ar: 'أُضيف المنتج مع كميته' } }));
       onAdded?.();
       onClose();
     } catch (error) {

@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import { turnOf } from './turn.js';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
 import { contact, isInState, label, locationLabel, matchesDateFilter, matchesSearch, merchandiseOrder, selectedRecord, WAITS } from './labels.js';
@@ -20,7 +21,7 @@ import './orders.css';
 import './variants.css';
 
 import DateFilter from './DateFilter.jsx';
-import { Queue } from './Dispatch.jsx';
+import { Queue, waits } from './Dispatch.jsx';
 import OrderSheet from './OrderSheet.jsx';
 import { FirstPhoto, OrderState, OrderWhen, productNames } from './OrderCells.jsx';
 import VariantG, { FocusedWorkbench } from './VariantG.jsx';
@@ -356,15 +357,23 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, defaultMode,
 const STATES = ['reserved', 'new', 'processing', 'shortage', 'in_transit', 'received', 'ready', 'shipped', 'completed', 'refused', 'returned',
   'cancelled', 'replaced', 'cancelled_shortage', 'cancelled_at_source', 'cancelled_received'];
 
+const MINE = 'mine';
+
 // titleInHeader: the app header already names this list (store app), so the list drops its h1.
 export default function Orders({ records, role, request, refresh, notify, listError, orderError, titleInHeader = false }) {
-  const { query, change, t, variant, windowed, english, lightbox, activeTab, setTabCount } = useDesk();
+  const { Button, query, change, t, variant, windowed, english, lightbox, activeTab, setTabCount } = useDesk();
   const [pending, setPending] = useState(false);
   const task = role === 'task';
   const admin = role === 'admin';
   const online = role === 'online';
   const rows = task ? records : records.map(merchandiseOrder);
-  const sort = { key: query.sort, direction: query.direction || 'desc' };
+  // «بانتظارك»: the orders whose next step is the online manager's own, whatever their state is.
+  const onlyMine = online && query.status === MINE;
+  const isMine = (row) => Boolean(turnOf(t, row, role)?.mine);
+  const mineCount = online ? rows.filter(isMine).length : 0;
+  // What waits is worked from its oldest, as on the home, until the reader sorts it another way.
+  const oldestFirst = online && !query.sort && (onlyMine || WAITS.includes(query.status));
+  const sort = oldestFirst ? { key: 'date', direction: 'asc' } : { key: query.sort, direction: query.direction || 'desc' };
   const filter = (values) =>
     change({
       open: null,
@@ -389,7 +398,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
   const onlyToday = admin && (query.dateMode || defaultMode) === 'today';
   const results = rows.filter(
     (row) =>
-      (!query.status || isInState(row, query.status)) &&
+      (onlyMine ? isMine(row) : !query.status || isInState(row, query.status)) &&
       (!query.store || row.stores?.some((store) => store.name === query.store)) &&
       (!query.payment || row.payment_method === query.payment) &&
       (!admin || matchesDateFilter(row.date ?? row.placed_at, query, defaultMode)) &&
@@ -539,7 +548,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
                 placeholder={
                   task
                     ? t('رقم الطلب أو المنتج…', 'Order or product…')
-                    : t('رقم الطلب، العميل أو المنتج…', 'Order, customer or product…')
+                    : t('رقم الطلب، العميل، الهاتف أو المنتج…', 'Order, customer, phone or product…')
                 }
               />
             </label>
@@ -547,7 +556,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
                 autoComplete="off"
                 name="status"
                 aria-label={t('الحالة', 'Status')}
-                value={query.status || ''}
+                value={onlyMine ? '' : query.status || ''}
                 onChange={(event) => filter({ status: event.target.value })}
               >
                 <option value="">{t('كل الحالات', 'All statuses')}</option>
@@ -557,9 +566,20 @@ export default function Orders({ records, role, request, refresh, notify, listEr
                   </option>
                 ))}
             </select>
+            {online ? (
+              <button type="button" className={look.chip} aria-pressed={onlyMine} onClick={() => filter({ status: onlyMine ? null : MINE })}>
+                {t('بانتظارك', 'Waiting for you')} <span className={look.chipCount}>{mineCount}</span>
+              </button>
+            ) : null}
             {task && repeatsHeader ? (
               <span className="od-list-count">
-                {title}
+                {query.status || query.q ? title : (
+                  <>
+                    {label(t, 'reserved')}
+                    <span className={look.count}>{rows.filter(waits).length}</span>
+                    {t('من', 'of')}
+                  </>
+                )}
                 <span className={look.count}>{results.length}</span>
               </span>
             ) : null}
@@ -576,7 +596,14 @@ export default function Orders({ records, role, request, refresh, notify, listEr
             'لا توجد طلبات مطابقة. جرّب رقماً آخر أو غيّر الفلاتر.',
             'No matches. Try another number or change your filters.',
           )}
-        />
+        >
+          {/* The admin's tasks are the warehouse's own; a customer's order is in the other tab. */}
+          {task && !repeatsHeader && query.q?.trim() ? (
+            <Button variant="outline" onClick={() => change({ tab: 'all-orders', status: null })}>
+              {t('ابحث في كل الطلبات', 'Search all orders')}
+            </Button>
+          ) : null}
+        </State>
       ) : variant === 'B' ? (
         <section className="od-register">
           <div className="od-register-head" aria-hidden="true">

@@ -59,14 +59,14 @@ export function isInState(row, state) {
   return stateOf(row) === state || (WAITS.includes(state) && piecesOf(row).some((piece) => piece.status === state));
 }
 
-/** The word of a row under a filter: what was asked for, where the order is in it, and its own state otherwise. */
-export function shownState(row, wanted) {
-  return WAITS.includes(wanted) && inPreparation(row) && isInState(row, wanted) ? wanted : stateOf(row);
-}
-
 /** Where the pieces in one state are, each place once. */
 export function placesOf(row, state) {
   return [...new Set(piecesOf(row).filter((piece) => piece.status === state).map((piece) => piece.source?.name).filter(Boolean))];
+}
+
+/** What a filter found a row for when the row's own state is another: a shortage comes first, though other pieces are on the way. */
+export function foundFor(row, wanted) {
+  return WAITS.includes(wanted) && stateOf(row) !== wanted && isInState(row, wanted) ? wanted : null;
 }
 
 /** Whether an order or a task has the typed words in its number, names, email or products, or the typed digits in a phone. */

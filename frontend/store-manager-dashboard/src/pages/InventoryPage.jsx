@@ -24,6 +24,7 @@ import StaffCatalogPicker, { PickerFooter } from '../../../shared/StaffCatalogPi
 import useProductPicker from '../../../shared/useProductPicker.js';
 import { productCode } from '../../../shared/productCode.mjs';
 import { inventoryFilters, inventoryList } from '../../../shared/productFilters.mjs';
+import StockRequested from '../../../shared/StockRequested.jsx';
 import { openRestocks } from '../../../shared/openRestock.mjs';
 import { stockLevel } from '../../../shared/stockLevel.mjs';
 
@@ -118,7 +119,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
     { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', disabled: !product.qr_code, onClick: () => runElsewhere('print', product.id) },
     { label: english ? 'Add Stock' : 'إضافة كمية', onClick: () => runElsewhere('batch', product.id) },
     { label: english ? 'Refill Request' : 'طلب تعبئة', onClick: () => refill(product.id) },
-    { label: onlineManager ? (english ? 'Edit Card' : 'تعديل البطاقة') : (english ? 'Request Edit' : 'طلب تعديل'), onClick: () => runElsewhere('edit', product.id) },
+    { label: onlineManager ? (english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره') : (english ? 'Request Edit' : 'طلب تعديل'), onClick: () => runElsewhere('edit', product.id) },
     {
       label: english ? 'Transfer Stock' : 'نقل بضاعة',
       disabledReason: balanceFor(product) === 0 ? (english ? 'No stock at this site' : 'لا رصيد في هذا الموقع') : null,
@@ -300,6 +301,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
                       <div className={styles.modalProductMeta}>
                         <small><bdi dir="ltr">{productCode(product.id)}</bdi></small>
                         <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={BALANCE_VARIANTS[stockLevel(balance)]} />
+                        <StockRequested requests={requested.get(product.id)} english={english} />
                       </div>
                     </div>
                   </div>

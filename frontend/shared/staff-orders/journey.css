@@ -187,7 +187,9 @@
     display: none;
   }
   .op-polished .op-track > div[aria-current='step'] .op-stop-label strong::after {
-    content: ' · هنا الآن';
+    content: 'هنا الآن';
+    display: inline-block;
+    margin-inline-start: 8px;
     font-size: var(--od-fs-micro);
     font-weight: var(--font-weight-normal);
   }
@@ -203,7 +205,7 @@
     transform-origin: center top;
   }
   .op-polished:dir(ltr) .op-track > div[aria-current='step'] .op-stop-label strong::after {
-    content: ' · Here now';
+    content: 'Here now';
   }
 }
 .od[data-dark='true'] .op-polished {

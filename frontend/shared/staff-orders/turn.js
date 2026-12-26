@@ -25,16 +25,19 @@ export function turnOf(t, row, role) {
     return turn(online && here, here ? store : place?.name ?? '—', t('استلام الطرد المرفوض وفحصه', 'receive and check the refused parcel'));
   }
   if (row.status === 'shipped') {
-    return turn(false, t('شركة الشحن', 'the carrier'), row.can_deliver
+    const record = row.can_refuse
       ? t('توصيل الطرد. سجّل النتيجة هنا حين تصلك', 'deliver the parcel. Record the outcome here when you hear')
-      : t('توصيل الطرد إلى العميل', 'deliver the parcel to the customer'));
+      : t('توصيل الطرد. سجّل وصوله هنا، أما الرفض فيسجّله المتجر الإلكتروني', 'deliver the parcel. Record its arrival here; the online store records a refusal');
+    return turn(false, t('شركة الشحن', 'the carrier'), row.can_deliver ? record : t('توصيل الطرد إلى العميل', 'deliver the parcel to the customer'));
   }
   if (!['new', 'processing'].includes(row.status)) return null;
 
   const short = placesOf(row, 'shortage');
   if (short.length) {
-    const stuck = online && piecesOf(row).some((piece) => piece.status === 'shortage' && !piece.alternatives?.length);
-    return turn(online, store, stuck
+    // Only the online manager's rows know whether another source has the pieces, so the admin reads both ways out.
+    if (!online) return turn(false, store, t(`حلّ النقص في ${named(short)}: مصدر بديل، أو الاتفاق مع العميل`, `settle the shortage at ${named(short)}: another source, or an agreement with the customer`), preparing);
+    const stuck = piecesOf(row).some((piece) => piece.status === 'shortage' && !piece.alternatives?.length);
+    return turn(true, store, stuck
       ? t('لا مصدر آخر يملك الكمية. اتفق مع العميل أو ألغِ الطلب', 'no other source has the pieces. Agree with the customer or cancel the order')
       : t(`اختيار مصدر بديل بعد نقص في ${named(short)}`, `choose another source, ${named(short)} is short`), preparing);
   }
