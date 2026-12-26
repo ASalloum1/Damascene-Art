@@ -23,13 +23,13 @@
 
 .dialog {
   background-color: var(--color-white);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-elevated);
   width: 100%;
   max-height: 90svh;
   display: flex;
   flex-direction: column;
-  animation: dialogIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: dialogIn 140ms ease-out forwards;
   overflow: hidden;
   border-block-start: 2px solid var(--color-gold);
 }
@@ -37,11 +37,11 @@
 @keyframes dialogIn {
   from {
     opacity: 0;
-    transform: scale(0.94) translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: none;
   }
 }
 

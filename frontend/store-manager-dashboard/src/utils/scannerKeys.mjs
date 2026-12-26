@@ -1,0 +1,79 @@
+// A code scanner is a very fast keyboard that ends with Enter. This tells its keys from a hand's.
+const CODE = /^QR-DA-\d{3,}$/i;
+const PREFIX = /^QR-DA-/i;
+const LONGEST_PAUSE = 120; // ms between two keys of one scan
+const SCAN_PACE = 35; // ms a key on average: no hand types six keys this fast
+const SCAN_LENGTH = 6;
+
+/** The key's Latin letter, digit or dash, whatever the keyboard's language: on an Arabic layout a scanner's Q arrives as «ض». */
+function physicalKey(code = '') {
+  if (code === 'Minus' || code === 'NumpadSubtract') return '-';
+  return /^(?:Key|Digit|Numpad)([A-Z0-9])$/.exec(code)?.[1] ?? '';
+}
+
+function writeBack(field, value) {
+  if (!field || field.value === value) return;
+  // React listens to the native setter's `input` event, not to a plain assignment.
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value').set.call(field, value);
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/**
+ * A keydown listener for the whole page. A scan never presses the focused button and leaves no
+ * letters in the focused field, unless the field takes scans itself (`data-takes-scans`).
+ *
+ * @param {{ onCode: (code: string) => void, onOtherCode: (code: string) => void }} answers —
+ *   a product's code, and any other code that a scanner read
+ */
+export function createScannerKeys({ onCode, onOtherCode }) {
+  let typed = '';
+  let physical = '';
+  let startedAt = 0;
+  let lastAt = 0;
+  let field = null;
+  let before = '';
+
+  function reset() {
+    typed = '';
+    physical = '';
+    field = null;
+  }
+
+  return function handleKeydown(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+    // A scanner holds Shift for each capital letter.
+    if (['Shift', 'CapsLock', 'AltGraph'].includes(event.key)) return;
+    if (event.key === 'Enter') {
+      const code = [typed, physical].find((text) => CODE.test(text));
+      const scanned = typed.length >= SCAN_LENGTH && (lastAt - startedAt) / (typed.length - 1) <= SCAN_PACE;
+      const other = typed;
+      const [target, value] = [field, before];
+      reset();
+      if (!code && (!scanned || target?.hasAttribute('data-takes-scans'))) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      writeBack(target, value);
+      if (code) onCode(code.toUpperCase());
+      else onOtherCode(other);
+      return;
+    }
+    if (event.key.length !== 1) {
+      reset();
+      return;
+    }
+
+    // The time the key was pressed. The time this runs is later when the page is busy, which split scans in two.
+    const now = event.timeStamp;
+    if (!typed || now - lastAt > LONGEST_PAUSE) {
+      reset();
+      startedAt = now;
+      field = 'value' in (event.target ?? {}) && event.target.tagName !== 'BUTTON' ? event.target : null;
+      before = field?.value ?? '';
+    }
+    lastAt = now;
+    typed += event.key;
+    physical += physicalKey(event.code);
+    if (typed.length > 64) reset();
+    else if (PREFIX.test(typed) || PREFIX.test(physical)) event.preventDefault();
+  };
+}

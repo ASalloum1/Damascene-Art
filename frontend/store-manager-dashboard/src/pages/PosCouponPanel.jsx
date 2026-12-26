@@ -60,11 +60,13 @@ export default function PosCouponPanel({ english: isEn, appliedCoupon, onChange,
           dir="ltr"
           placeholder={isEn ? 'Coupon code' : 'رمز الكوبون'}
           autoComplete="off"
+          data-takes-scans=""
+          onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); submit(normalizeCouponCode(couponCode)); } }}
           aria-invalid={couponError === invalid}
           aria-describedby={couponError ? 'coupon-error' : undefined}
           disabled={Boolean(appliedCoupon) || busy || disabled}
         />
-        <Button variant="outline" size="sm" icon={TicketPercent} onClick={() => submit(normalizeCouponCode(couponCode))} disabled={Boolean(appliedCoupon) || busy || disabled}>
+        <Button variant="outline" icon={TicketPercent} onClick={() => submit(normalizeCouponCode(couponCode))} disabled={Boolean(appliedCoupon) || busy || disabled}>
           {isEn ? 'Apply' : 'تطبيق الكوبون'}
         </Button>
       </div>

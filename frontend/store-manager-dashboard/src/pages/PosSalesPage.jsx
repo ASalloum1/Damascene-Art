@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { echo } from '@laravel/echo-react';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
-import { Camera, Check, Minus, Package, Plus, Printer, RotateCcw, ScanLine, Search, Smartphone, Trash2, Undo2 } from 'lucide-react';
+import { Camera, Check, Minus, Package, Plus, Printer, RotateCcw, Search, Smartphone, Trash2, Undo2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
 import { productCategoryNames } from '../../../shared/displayCategoryName.mjs';
+import { isMoneyAmount, moneyAmountMessage } from '../../../shared/moneyAmount.mjs';
+import { searchText } from '../../../shared/searchText.mjs';
 import { dateTimeText } from '../../../shared/staffDateTime.mjs';
+import { STORE_NAME } from '../../../shared/storeBrand.mjs';
+import { toLatinDecimal } from '../../../shared/toLatinDigits.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import LoadFailure from '../../../shared/LoadFailure.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -15,10 +19,10 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { formatCurrency as displayCurrency, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
+import { createScannerKeys } from '../utils/scannerKeys.mjs';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
 import PosCouponPanel from './PosCouponPanel.jsx';
 import PhonePairingControls from './PhonePairingControls.jsx';
-import hub from '../../../shared/ProductsHubChrome.module.css';
 import pairStyles from './PhonePairing.module.css';
 import styles from './PosSalesPage.module.css';
 
@@ -62,7 +66,34 @@ function ProductPhoto({ product }) {
     : <Package size={22} aria-label={`لا توجد صورة لـ ${product.name}`} />}</span>;
 }
 
+/** What the customer handed over and what goes back to them. Worked out here only: the sale never stores it. */
+function CashChange({ total, cash, setCash, english }) {
+  const typed = cash.trim();
+  const valid = isMoneyAmount(typed, { zero: true });
+  const change = valid ? Math.round(Number(typed) * 100 - total * 100) / 100 : null;
+  return (
+    <div className={styles.cashChange}>
+      <label className={styles.moneyField}>
+        <span>{english ? 'Cash from the customer' : 'أعطاك العميل'} <small>({english ? 'optional' : 'اختياري'})</small></span>
+        <span className={styles.moneyInputWrap}>
+          <input type="text" dir="ltr" inputMode="decimal" autoComplete="off" value={cash} onChange={(event) => setCash(toLatinDecimal(event.target.value))} />
+          <small>$</small>
+        </span>
+      </label>
+      <p className={styles.changeAnswer} role="status" data-short={change < 0}>
+        {typed && !valid ? moneyAmountMessage(english, { zero: true }) : null}
+        {change === null ? null : <>
+          <span>{change < 0 ? (english ? 'Still missing' : 'ينقص') : (english ? 'Give back' : 'أعد له')}</span>{' '}
+          <strong><bdi dir="ltr">{displayCurrency(Math.abs(change))}</bdi></strong>
+        </>}
+      </p>
+    </div>
+  );
+}
+
 function ReviewDialog({
+  cash,
+  setCash,
   isOpen,
   onClose,
   lines,
@@ -88,8 +119,8 @@ function ReviewDialog({
       closeOnBackdrop={false}
       footer={(
         <div className={styles.modalActions}>
-          <Button variant="ghost" onClick={onClose} disabled={isConfirming}>{english ? 'Back to editing' : 'العودة للتعديل'}</Button>
-          <Button icon={Check} onClick={onConfirm} loading={isConfirming}>{english ? 'Confirm sale' : 'تثبيت البيع'}</Button>
+          <Button variant="ghost" size="lg" onClick={onClose} disabled={isConfirming}>{english ? 'Back to editing' : 'العودة للتعديل'}</Button>
+          <Button size="lg" icon={Check} onClick={onConfirm} loading={isConfirming}>{english ? 'Confirm sale' : 'تثبيت البيع'}</Button>
         </div>
       )}
     >
@@ -148,11 +179,15 @@ function ReviewDialog({
               <small>$</small>
             </span>
           </label> : null}
+        </section>
+        {/* In sight however many lines the invoice has. */}
+        <div className={styles.settle}>
           <div className={styles.finalTotal}>
             <span>{english ? 'Final total' : 'الإجمالي النهائي'}</span>
             <strong>{displayCurrency(total)}</strong>
           </div>
-        </section>
+          <CashChange total={total} cash={cash} setCash={setCash} english={english} />
+        </div>
       </div>
     </Modal>
   );
@@ -167,7 +202,7 @@ function QuantityControl({ line, onChange, english }) {
         onClick={() => onChange(line.quantity - 1)}
         disabled={line.product.unavailable || line.quantity <= 1}
       >
-        <Minus size={14} aria-hidden="true" />
+        <Minus size={18} aria-hidden="true" />
       </button>
       <span aria-live="polite">{displayNumber(line.quantity)}</span>
       <button
@@ -176,7 +211,7 @@ function QuantityControl({ line, onChange, english }) {
         onClick={() => onChange(line.quantity + 1)}
         disabled={line.quantity >= line.product.available_quantity}
       >
-        <Plus size={14} aria-hidden="true" />
+        <Plus size={18} aria-hidden="true" />
       </button>
     </div>
   );
@@ -209,7 +244,7 @@ function useReceiptPaper() {
   return receipt;
 }
 
-function SaleReceipt({ sale, onNewSale, english }) {
+function SaleReceipt({ sale, onNewSale, cash, setCash, english }) {
   const receipt = useReceiptPaper();
   return (
     <section className={styles.receiptPanel} aria-labelledby="confirmed-sale-title">
@@ -218,16 +253,17 @@ function SaleReceipt({ sale, onNewSale, english }) {
           <strong>{english ? `Sale ${sale.sale_number} confirmed` : `تم تثبيت البيع ${sale.sale_number}`}</strong>
           <span>{english ? 'Branch stock and treasury were updated.' : 'تم تحديث رصيد الفرع والخزينة.'}</span>
         </div>
+        <CashChange total={Number(sale.total)} cash={cash} setCash={setCash} english={english} />
         <div className={styles.receiptActions}>
-          <Button variant="outline" icon={Printer} onClick={() => window.print()}>{english ? 'Print receipt' : 'طباعة الفاتورة'}</Button>
-          <Button variant="ghost" onClick={onNewSale}>{english ? 'New sale' : 'بيع جديد'}</Button>
+          <Button variant="outline" size="lg" icon={Printer} onClick={() => window.print()}>{english ? 'Print receipt' : 'طباعة الفاتورة'}</Button>
+          <Button size="lg" icon={Plus} onClick={onNewSale}>{english ? 'New sale' : 'بيع جديد'}</Button>
         </div>
       </div>
 
       <article ref={receipt} className={styles.printReceipt} aria-label={english ? 'Confirmed sale receipt' : 'فاتورة البيع المؤكد'}>
         <header className={styles.receiptHeader}>
           <div>
-            <h2 id="confirmed-sale-title">{english ? 'Damascene Art' : 'الفن الدمشقي'}</h2>
+            <h2 id="confirmed-sale-title">{STORE_NAME}</h2>
             <p><bdi>{sale.store.name}</bdi></p>
           </div>
           <div className={styles.receiptMeta}>
@@ -286,13 +322,16 @@ export default function PosSalesPage({ onNavigate }) {
   const [highlightedId, setHighlightedId] = useState(null);
   const phoneToastTimerRef = useRef(null);
   const highlightTimerRef = useRef(null);
-  const [products, setProducts] = useState([]);
+  // The products in stock, and the server's answer to the last typed text.
+  const [catalog, setCatalog] = useState([]);
+  const [found, setFound] = useState({ term: '', products: [] });
   const [isSearching, setIsSearching] = useState(true);
   const [catalogError, setCatalogError] = useState(null);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const [cart, setCart] = useState([]);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [manualTotal, setManualTotal] = useState('');
+  const [cash, setCash] = useState('');
   const [reviewOpen, setReviewOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [sale, setSale] = useState(null);
@@ -300,7 +339,6 @@ export default function PosSalesPage({ onNavigate }) {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [showCameraButton, setShowCameraButton] = useState(() => window.matchMedia('(max-width: 760px)').matches);
   const scannerActionRef = useRef(null);
-  const searchValueRef = useRef(search);
   const cartRef = useRef(cart);
   const tabIdRef = useRef(window.crypto.randomUUID());
   const revisionRef = useRef(0);
@@ -314,7 +352,6 @@ export default function PosSalesPage({ onNavigate }) {
   // device), or null while this tab holds the lease.
   const [leaseFailure, setLeaseFailure] = useState(null);
   const leaseBlocked = leaseFailure === 409;
-  searchValueRef.current = search;
   cartRef.current = cart;
 
   const enqueueDraft = useCallback((action) => {
@@ -346,6 +383,10 @@ export default function PosSalesPage({ onNavigate }) {
       const old = cartRef.current.find((item) => item.product.id === line.product_id);
       return { product, quantity: line.quantity, unitPrice: snapshot.coupon ? '' : old?.unitPrice ?? '' };
     });
+    // The server moves a changed line to the end. Here each line keeps its place, so a second press on
+    // the same spot changes the same product.
+    const places = new Map(cartRef.current.map((line, index) => [line.product.id, index]));
+    nextCart.sort((a, b) => (places.get(a.product.id) ?? places.size) - (places.get(b.product.id) ?? places.size));
     cartRef.current = nextCart;
     setCart(nextCart);
     return snapshot;
@@ -414,6 +455,17 @@ export default function PosSalesPage({ onNavigate }) {
     };
   }, [enqueueDraft, refreshDraft, request]);
 
+  // Marks the line that a scan or an «إضافة» just changed, and brings it into sight.
+  const showLine = useCallback((productId) => {
+    setHighlightedId(productId);
+    window.clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = window.setTimeout(() => setHighlightedId(null), 1400);
+  }, []);
+  useEffect(() => {
+    if (highlightedId === null) return;
+    document.querySelector(`.${styles.desktopCart} [data-line="${highlightedId}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [highlightedId, cart]);
+
   const showPhoneScan = useCallback((result) => {
     if (!result?.outcome) return;
     const name = result.name ?? '';
@@ -425,12 +477,8 @@ export default function PosSalesPage({ onNavigate }) {
     setPhoneToast({ kind: result.outcome === 'added' ? 'ok' : 'warn', text });
     window.clearTimeout(phoneToastTimerRef.current);
     phoneToastTimerRef.current = window.setTimeout(() => setPhoneToast(null), 4200);
-    if (result.outcome === 'added' && result.product_id) {
-      setHighlightedId(result.product_id);
-      window.clearTimeout(highlightTimerRef.current);
-      highlightTimerRef.current = window.setTimeout(() => setHighlightedId(null), 1400);
-    }
-  }, [english]);
+    if (result.outcome === 'added' && result.product_id) showLine(result.product_id);
+  }, [english, showLine]);
   useEffect(() => () => { window.clearTimeout(phoneToastTimerRef.current); window.clearTimeout(highlightTimerRef.current); }, []);
 
   useEffect(() => {
@@ -480,13 +528,15 @@ export default function PosSalesPage({ onNavigate }) {
     setIsSearching(true);
     request('posProducts', term, controller.signal)
       .then((data) => {
-        setProducts(data?.products || []);
+        const products = data?.products || [];
+        setFound({ term, products });
+        if (!term) setCatalog(products);
         setCatalogError(null);
       })
       .catch((error) => {
         if (error?.name === 'AbortError') return;
         console.error('PosSalesPage.searchProducts: failed', { status: error?.status });
-        setProducts([]);
+        setFound({ term, products: [] });
         setCatalogError({ status: error?.status });
       })
       .finally(() => {
@@ -495,6 +545,18 @@ export default function PosSalesPage({ onNavigate }) {
 
     return () => controller.abort();
   }, [request, search, sale, catalogAttempt]);
+
+  const typedTerm = search.trim();
+  // The server compares names letter by letter. The products already here answer at once and also match
+  // without vowel marks or by code; the server's answer adds what is out of stock.
+  const products = useMemo(() => {
+    if (!typedTerm) return catalog;
+    const answer = new Map((found.term === typedTerm ? found.products : []).map((product) => [product.id, product]));
+    const text = searchText(typedTerm);
+    const here = catalog.filter((product) => searchText(`${product.name} ${product.qr_code ?? ''}`).includes(text));
+    const hereIds = new Set(here.map((product) => product.id));
+    return [...here.map((product) => answer.get(product.id) ?? product), ...[...answer.values()].filter((product) => !hereIds.has(product.id))];
+  }, [catalog, found, typedTerm]);
 
   const agreedPricesTyped = !sale && cart.length > 0 && (manualTotal !== '' || cart.some((line) => line.unitPrice !== ''));
   const subtotal = useMemo(
@@ -538,24 +600,48 @@ export default function PosSalesPage({ onNavigate }) {
   function addProduct(product) {
     const existing = cartRef.current.find((line) => line.product.id === product.id);
     if (!draftReady || (existing?.quantity ?? 0) >= product.available_quantity) return;
-    return setDraftQuantity(product.id, (quantity) => quantity + 1);
+    return setDraftQuantity(product.id, (quantity) => quantity + 1).then(() => showLine(product.id));
+  }
+
+  // Enter in the search adds the product when only one is left.
+  function addOnlyResult(event) {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing || !typedTerm || products.length !== 1) return;
+    event.preventDefault();
+    addProduct(products[0]);
+    event.currentTarget.select();
   }
 
   async function handleScannedCode(rawCode) {
-    if (sale || reviewOpen || !draftReady) return;
     const code = String(rawCode).trim().toUpperCase();
     if (!/^QR-DA-\d{3,}$/.test(code)) return;
+    // ADR 0016 keeps scans out of a reviewed invoice and a receipt. Say so, or the piece leaves unsold.
+    if (sale || reviewOpen || !draftReady) {
+      showToast({
+        type: 'warning',
+        message: sale
+          ? (english ? 'Not added. Press “New sale” first, then scan again.' : 'لم يُضف المنتج. اضغط «بيع جديد» أولاً، ثم أعد المسح.')
+          : reviewOpen
+            ? (english ? 'Not added. Go back to editing, then scan again.' : 'لم يُضف المنتج. عُد إلى تعديل الفاتورة، ثم أعد المسح.')
+            : (english ? 'Not added. The invoice is not ready yet, scan again in a moment.' : 'لم يُضف المنتج. الفاتورة غير جاهزة بعد، أعد المسح بعد لحظة.'),
+      });
+      return;
+    }
 
     try {
       const result = await request('posProducts', code);
       const product = result?.products?.find((item) => item.qr_code?.toUpperCase() === code);
       if (!product) {
-        showToast({ message: english ? 'No sellable branch product matches this QR code.' : 'لا يوجد منتج مطابق لهذا الرمز ومتاح للبيع في الفرع.', type: 'warning' });
+        showToast({ message: english ? <>No product for sale in this branch has the code <bdi dir="ltr">{code}</bdi>.</> : <>لا يوجد في الفرع منتج للبيع برمز <bdi dir="ltr">{code}</bdi>.</>, type: 'warning' });
         return;
       }
       const existing = cartRef.current.find((line) => line.product.id === product.id);
       if (product.available_quantity < 1 || existing?.quantity >= product.available_quantity) {
-        showToast({ message: english ? 'The available branch quantity has been reached.' : 'وصلت إلى الكمية المتاحة في الفرع.', type: 'warning' });
+        showToast({
+          type: 'warning',
+          message: product.available_quantity < 1
+            ? (english ? <>“<bdi>{product.name}</bdi>” is out of stock in this branch.</> : <>«<bdi>{product.name}</bdi>» غير متوفر في الفرع الآن.</>)
+            : (english ? <>All {displayNumber(product.available_quantity)} of “<bdi>{product.name}</bdi>” are already in the invoice.</> : <>أضفت كل المتاح من «<bdi>{product.name}</bdi>» ({displayNumber(product.available_quantity)}).</>),
+        });
         return;
       }
       await addProduct(product);
@@ -565,47 +651,19 @@ export default function PosSalesPage({ onNavigate }) {
     }
   }
 
-  scannerActionRef.current = handleScannedCode;
+  function handleOtherCode(code) {
+    showToast({ message: english ? <>The code <bdi dir="ltr">{code}</bdi> is not one of the store's products.</> : <>الرمز <bdi dir="ltr">{code}</bdi> ليس لمنتج من منتجاتنا.</>, type: 'warning' });
+  }
+
+  scannerActionRef.current = { onCode: handleScannedCode, onOtherCode: handleOtherCode };
 
   useEffect(() => {
-    let buffer = '';
-    let lastKeyAt = 0;
-    let searchBeforeScan = '';
-
-    function captureScannerInput(event) {
-      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-      if (event.key === 'Enter') {
-        const code = buffer.trim();
-        buffer = '';
-        lastKeyAt = 0;
-        if (/^QR-DA-\d{3,}$/i.test(code)) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          scannerActionRef.current?.(code);
-          searchValueRef.current = searchBeforeScan;
-          setSearch(searchBeforeScan);
-        }
-        return;
-      }
-      if (event.key.length !== 1) {
-        buffer = '';
-        lastKeyAt = 0;
-        return;
-      }
-
-      const now = performance.now();
-      if (!buffer || now - lastKeyAt > 120) {
-        buffer = '';
-        searchBeforeScan = searchValueRef.current;
-      }
-      lastKeyAt = now;
-      buffer += event.key;
-      if (buffer.length > 32) buffer = '';
-      if (/^QR-DA-/i.test(buffer)) event.preventDefault();
-    }
-
-    document.addEventListener('keydown', captureScannerInput, true);
-    return () => document.removeEventListener('keydown', captureScannerInput, true);
+    const handleKeydown = createScannerKeys({
+      onCode: (code) => scannerActionRef.current.onCode(code),
+      onOtherCode: (code) => scannerActionRef.current.onOtherCode(code),
+    });
+    document.addEventListener('keydown', handleKeydown, true);
+    return () => document.removeEventListener('keydown', handleKeydown, true);
   }, []);
 
   function changeQuantity(productId, quantity) {
@@ -680,6 +738,7 @@ export default function PosSalesPage({ onNavigate }) {
     setCart([]);
     setSearch('');
     setManualTotal('');
+    setCash('');
     setReviewOpen(false);
     setCurrentConfirmationKey(confirmationKey());
   }
@@ -709,7 +768,7 @@ export default function PosSalesPage({ onNavigate }) {
 
   const cartList = <ul className={styles.cartLines} aria-label={english ? 'Products in invoice' : 'المنتجات المضافة للفاتورة'}>
     {cart.map((line) => (
-      <li className={`${styles.cartLine} ${highlightedId === line.product.id ? styles.lineHighlighted : ''}`} key={line.product.id}>
+      <li className={`${styles.cartLine} ${highlightedId === line.product.id ? styles.lineHighlighted : ''}`} data-line={line.product.id} key={line.product.id}>
         <div className={styles.cartLineInfo}>
           <ProductPhoto product={line.product} />
           <div className={styles.cartLineDetails}>
@@ -723,7 +782,7 @@ export default function PosSalesPage({ onNavigate }) {
         </div>
         <div className={styles.cartLineActions}>
           <QuantityControl line={line} english={english} onChange={(quantity) => changeQuantity(line.product.id, quantity)} />
-          <button type="button" className={styles.removeButton} aria-label={english ? `Remove ${line.product.name} from invoice` : `حذف ${line.product.name} من الفاتورة`} onClick={() => removeProduct(line.product.id)}><Trash2 size={16} aria-hidden="true" /></button>
+          <button type="button" className={styles.removeButton} aria-label={english ? `Remove ${line.product.name} from invoice` : `حذف ${line.product.name} من الفاتورة`} onClick={() => removeProduct(line.product.id)}><Trash2 size={18} aria-hidden="true" /></button>
         </div>
       </li>
     ))}
@@ -732,23 +791,18 @@ export default function PosSalesPage({ onNavigate }) {
   return (
     // The invoice lines are kept on the server; the agreed prices are only here until the sale is confirmed.
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme} data-edited={agreedPricesTyped}>
-      <div className={hub.chrome} data-approved-theme="">
-        <header className={hub.pageHeader}>
-          <div className={hub.headerTitleBlock}>
-            <div className={hub.headerIcon}><ScanLine size={32} aria-hidden="true" /></div>
-            <div>
-              <h1 className={hub.pageTitle}>{english ? 'In-Store Sale (POS)' : 'البيع الحضوري'}</h1>
-              <p className={hub.pageSubtitle}>{english ? 'In-store cash sale, physical QR scanner & mobile camera' : 'تسجيل البيع الحضوري ومسح QR وإصدار الفاتورة'}</p>
-            </div>
-          </div>
-          <div className={`${hub.headerActions} ${styles.bandActions}`}>
-            <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
-            <Button icon={Undo2} onClick={() => onNavigate('returns')}>
-              {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
-            </Button>
-          </div>
-        </header>
-      </div>
+      <header className={styles.pageHeader}>
+        <div className={styles.pageHeading}>
+          <h1>{english ? 'In-Store Sale (POS)' : 'البيع الحضوري'}</h1>
+          <p>{english ? 'In-store cash sale, physical QR scanner & mobile camera' : 'تسجيل البيع الحضوري ومسح QR وإصدار الفاتورة'}</p>
+        </div>
+        <div className={styles.bandActions}>
+          <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
+          <Button variant="outline" icon={Undo2} onClick={() => onNavigate('returns')}>
+            {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
+          </Button>
+        </div>
+      </header>
 
       {phoneToast ? (
         <div className={`${pairStyles.phoneScanToast} ${phoneToast.kind === 'warn' ? pairStyles.phoneScanToastWarn : ''}`} role="status">
@@ -764,15 +818,12 @@ export default function PosSalesPage({ onNavigate }) {
       ) : null}
 
       {sale ? (
-        <SaleReceipt sale={sale} onNewSale={startNewSale} english={english} />
+        <SaleReceipt sale={sale} onNewSale={startNewSale} cash={cash} setCash={setCash} english={english} />
       ) : (
         <div className={styles.workbench}>
           <section className={styles.catalogPanel} aria-labelledby="pos-catalog-title">
             <div className={styles.sectionHeading}>
-              <div>
-                <h2 id="pos-catalog-title">{english ? 'Branch Products' : 'منتجات الفرع'}</h2>
-                <p>{english ? 'Search by product name, then add the available quantity.' : 'ابحث باسم المنتج، واختر الكمية المتاحة.'}</p>
-              </div>
+              <h2 id="pos-catalog-title">{english ? 'Branch Products' : 'منتجات الفرع'}</h2>
               <span className={styles.countLabel}>{catalogError || (isSearching && !products.length) ? '—' : countWords('product', products.length, english ? 'en' : 'ar')}</span>
             </div>
 
@@ -785,7 +836,8 @@ export default function PosSalesPage({ onNavigate }) {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder={english ? 'Search product name' : 'ابحث باسم المنتج'}
+                onKeyDown={addOnlyResult}
+                placeholder={english ? 'Product name or code, or scan it' : 'اسم المنتج أو رمزه، أو امسح الرمز بالقارئ'}
                 autoComplete="off"
               />
             </label>
@@ -800,7 +852,7 @@ export default function PosSalesPage({ onNavigate }) {
                 retrying={isSearching}
               />
             ) : null}
-            {isSearching && !catalogError ? <p className={styles.loadingMessage} role="status">{english ? 'Searching…' : 'جارٍ البحث…'}</p> : null}
+            {isSearching && !catalogError && products.length === 0 ? <p className={styles.loadingMessage} role="status">{english ? 'Searching…' : 'جارٍ البحث…'}</p> : null}
             {!isSearching && !catalogError && products.length === 0 ? (
               <p className={styles.emptyMessage}>{english ? (search.trim() ? 'No matching product was found in this branch.' : 'No products are available in this branch.') : search.trim() ? 'لا يوجد منتج بهذا الاسم في فرعك.' : 'لا توجد منتجات متاحة في فرعك.'}</p>
             ) : null}
@@ -825,7 +877,6 @@ export default function PosSalesPage({ onNavigate }) {
                     <strong className={styles.productPrice}>{displayCurrency(product.price)}</strong>
                     <Button
                       variant="outline"
-                      size="sm"
                       icon={Plus}
                       aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`}
                       onClick={() => addProduct(product)}
@@ -842,7 +893,7 @@ export default function PosSalesPage({ onNavigate }) {
           <section className={styles.ticketPanel} aria-labelledby="pos-ticket-title">
             <section className={styles.mobileQuick} aria-label={english ? 'Quick add from catalog' : 'إضافة سريعة من الكتالوج'}>
               <strong>{english ? 'Add a product from the catalog' : 'أضف منتجاً من الكتالوج'}</strong>
-              <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input dir="auto" aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={english ? 'Search product name' : 'ابحث باسم المنتج'} autoComplete="off" /></label>
+              <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input dir="auto" aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={addOnlyResult} placeholder={english ? 'Product name or code' : 'اسم المنتج أو رمزه'} autoComplete="off" /></label>
               {products.slice(0, 2).map((product) => {
                 const inCart = cart.find((line) => line.product.id === product.id);
                 return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span><bdi>{product.name}</bdi></span><strong>{displayCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
@@ -853,7 +904,7 @@ export default function PosSalesPage({ onNavigate }) {
                 <h2 id="pos-ticket-title">{english ? 'Current Invoice' : 'الفاتورة الحالية'}</h2>
                 <p>{countWords('piece', itemCount, english ? 'en' : 'ar')}</p>
               </div>
-              {showCameraButton ? <Button size="sm" variant="outline" icon={Camera} onClick={() => setCameraOpen(true)}>{english ? 'Scan with camera' : 'مسح بالكاميرا'}</Button> : null}
+              {showCameraButton ? <Button variant="outline" icon={Camera} onClick={() => setCameraOpen(true)}>{english ? 'Scan with camera' : 'مسح بالكاميرا'}</Button> : null}
               <strong className={styles.invoiceSubtotal}>{displayCurrency(total)}</strong>
             </div>
 
@@ -899,9 +950,9 @@ export default function PosSalesPage({ onNavigate }) {
                   </div>
                 </div>
               </section>
-              <Button fullWidth icon={Check} onClick={appliedCoupon ? confirmSale : openReview} loading={isConfirming}
+              <Button fullWidth size="lg" icon={Check} onClick={appliedCoupon ? confirmSale : openReview} loading={isConfirming}
                 disabled={!draftReady || !cart.length || cart.some((line) => line.product.unavailable)}>
-                {appliedCoupon ? (english ? 'Print Receipt' : 'طباعة الفاتورة') : (english ? 'Review invoice' : 'مراجعة الفاتورة')}
+                {appliedCoupon ? (english ? 'Confirm sale' : 'تثبيت البيع') : (english ? 'Review invoice' : 'مراجعة الفاتورة')}
               </Button>
             </div>
           </section>
@@ -910,6 +961,8 @@ export default function PosSalesPage({ onNavigate }) {
 
       <ReviewDialog
         isOpen={reviewOpen}
+        cash={cash}
+        setCash={setCash}
         onClose={closeReview}
         lines={cart}
         updateLinePrice={updateLinePrice}

@@ -1,3 +1,4 @@
+import { searchText } from '../searchText.mjs';
 import { siteParts } from '../staffDateTime.mjs';
 
 const labels = {
@@ -27,28 +28,17 @@ export function contact(order) {
     : { name: order.customer || order.shipping?.recipient_name, email: order.email };
 }
 
-// One form for typed words and a record's words: no vowel marks, one alef, yeh and teh, digits 0-9.
-function plain(text) {
-  return String(text ?? '')
-    .toLowerCase()
-    .replace(/[\u064B-\u0652\u0640]/g, '')
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه')
-    .replace(/[\u0660-\u0669]/g, (digit) => digit.charCodeAt(0) - 0x660);
-}
-
 function phoneDigits(text) {
-  return plain(text).replace(/\D/g, '').replace(/^(00)?963/, '0');
+  return searchText(text).replace(/\D/g, '').replace(/^(00)?963/, '0');
 }
 
 /** Whether an order or a task has the typed text in its number, names, email, products or phone. */
 export function matchesSearch(row, typed) {
-  const text = plain(typed).trim();
+  const text = searchText(typed).trim();
   if (!text) return true;
   const { name, email, phone } = contact(row);
   const words = [row.order_number, row.product_name, row.source_name, name, email, ...(row.items?.map((item) => item.product_name) ?? [])];
-  if (plain(words.join(' ')).includes(text)) return true;
+  if (searchText(words.join(' ')).includes(text)) return true;
   // A phone is typed with or without spaces and the country code. Fewer than 4 digits say nothing.
   if (!/^[\d\s()+-]+$/.test(text)) return false;
   const digits = phoneDigits(text);

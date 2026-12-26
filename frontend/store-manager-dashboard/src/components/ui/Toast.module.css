@@ -21,8 +21,9 @@
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-normal);
   line-height: 1.6;
-  inset-block-end: var(--space-6);
-  inset-inline-end: var(--space-6);
+  /* A page whose main button lives in this corner moves the messages away from it. */
+  inset-block-end: var(--toast-block-end, var(--space-6));
+  inset-inline: var(--toast-start, auto) var(--toast-end, var(--space-6));
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -142,7 +143,7 @@
 
 .toastMessage {
   flex: 1;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
   color: var(--toast-text, var(--color-text-primary));
   line-height: 1.4;
 }

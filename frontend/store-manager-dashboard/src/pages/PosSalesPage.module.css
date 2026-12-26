@@ -1,7 +1,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-3);
   color: var(--color-text-primary);
   background: var(--color-cream);
 }
@@ -62,26 +62,52 @@
   gap: var(--space-4);
 }
 
-/* The band's two buttons stay side by side; on a phone they fill the row under the title and wrap when they must. */
-.bandActions.bandActions {
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.pageHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+}
+
+.pageHeading h1 {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-2xl);
+  line-height: 1.35;
+}
+
+.pageHeading p {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+}
+
+/* The two buttons stay side by side; on a phone they fill the row under the title and wrap when they must. */
+.bandActions {
+  display: flex;
   flex-flow: row wrap;
   align-items: center;
-  justify-content: flex-start;
   gap: var(--space-2);
 }
 
-/* As bold as the gold button in the band of the users page. */
-.bandActions.bandActions > button {
-  font-weight: var(--font-weight-bold);
-}
-
 @media (max-width: 480px) {
+  .bandActions {
+    inline-size: 100%;
+  }
+
   /* One width for both, with the icon beside its words. */
-  .bandActions.bandActions > button {
+  .bandActions > button {
     flex: 1 1 0;
   }
 
-  .bandActions.bandActions > button > span:last-child {
+  .bandActions > button > span:last-child {
     flex: none;
   }
 }
@@ -93,53 +119,113 @@
 
 .workbench {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.9fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(380px, 1fr);
   grid-template-areas: "catalog ticket";
-  align-items: start;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 .catalogPanel,
 .ticketPanel,
 .receiptPanel {
   min-width: 0;
-  border: 1px solid var(--color-cream-deep);
   border-radius: var(--radius-lg);
   background: var(--color-white);
 }
 
+.catalogPanel,
+.ticketPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
 .catalogPanel {
   grid-area: catalog;
-  padding: var(--space-5);
+  container-type: inline-size;
 }
 
 .ticketPanel {
   grid-area: ticket;
-  position: sticky;
-  inset-block-start: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5);
+}
+
+/* The messages leave the corner of the total and the main button. */
+:global(body):has(.workbench) {
+  --toast-start: var(--space-6);
+  --toast-end: auto;
+}
+
+/* A sale happens on one screen: the products and the invoice scroll inside their own panels, and the total
+   with the main button never leaves its place. */
+@media (min-width: 761px) and (min-height: 540px) {
+  :global(#main-content#main-content):has(.page) {
+    padding: var(--space-4) var(--space-6);
+  }
+
+  .page:has(.workbench) {
+    block-size: calc(100dvh - var(--bar, 4rem) - 2 * var(--space-4));
+  }
+
+  .workbench {
+    flex: 1;
+    min-block-size: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .catalogPanel,
+  .ticketPanel {
+    min-block-size: 0;
+  }
+
+  .productList,
+  .desktopCart {
+    flex: 1;
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    /* Room for the focus ring, which the scrolling edge would cut. */
+    margin-inline: calc(-1 * var(--space-1));
+    padding-inline: var(--space-1);
+  }
+
+  .emptyCart {
+    flex: 1;
+  }
+
+  /* The footer already says it, with its name beside it. */
+  .invoiceSubtotal {
+    display: none;
+  }
 }
 
 .sectionHeading {
-  align-items: flex-start;
-  margin-block-end: var(--space-4);
+  align-items: center;
+  min-block-size: 32px;
 }
 
 .sectionHeading h2 {
   margin: 0;
   color: var(--color-navy);
-  font-size: var(--font-size-lg);
+  font-size: 18px;
   font-weight: var(--font-weight-bold);
 }
 
+.sectionHeading > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.sectionHeading p {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+}
+
 .countLabel {
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--color-cream);
-  color: var(--color-stone-dark);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -147,11 +233,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 46px;
+  min-height: 48px;
   padding-inline: var(--space-3);
   border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md);
-  background: var(--color-white);
+  background: var(--color-field-bg, var(--color-white));
   color: var(--color-stone-mid);
 }
 
@@ -167,28 +253,80 @@
 .searchField input {
   width: 100%;
   min-width: 0;
+  min-height: 44px;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--color-navy);
   font: inherit;
+  font-size: var(--font-size-lg);
   caret-color: var(--color-gold-dark);
 }
 
 .productList,
 .cartLines {
   padding: 0;
-  margin: var(--space-4) 0 0;
+  margin: 0;
   list-style: none;
 }
 
 .productRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--space-4);
-  padding-block: var(--space-4);
+  gap: var(--space-3);
+  padding-block: 10px;
   border-block-end: 1px solid var(--color-cream-dark);
+}
+
+.productRow > button {
+  min-inline-size: 132px;
+  block-size: 44px;
+}
+
+/* One column of numbers, whatever the buttons say. */
+.productRow > .productPrice {
+  min-inline-size: 5rem;
+  text-align: right;
+}
+
+/* A narrow list gives the name the whole first line, and the button goes under the price. */
+@container (max-width: 520px) {
+  .productRow {
+    grid-template-columns: 52px minmax(0, 1fr) auto 4.75rem;
+    row-gap: 2px;
+  }
+
+  .productRow > .productPhoto {
+    grid-area: 1 / 1 / 3;
+  }
+
+  .productRow > .productInfo {
+    display: contents;
+  }
+
+  .productRow > .productInfo > strong {
+    grid-area: 1 / 2 / auto / 4;
+  }
+
+  .productRow > .productInfo > span {
+    grid-area: 2 / 2;
+  }
+
+  .productRow > .productPrice {
+    grid-area: 1 / 4;
+    min-inline-size: 0;
+    text-align: end;
+  }
+
+  .productRow > button {
+    grid-area: 2 / 3 / auto / 5;
+    min-inline-size: 0;
+  }
+}
+
+.productInfo code {
+  white-space: nowrap;
 }
 
 .productRow:last-child,
@@ -200,7 +338,7 @@
 .reviewProduct {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
   min-width: 0;
 }
 
@@ -209,8 +347,9 @@
 .reviewProduct h3 {
   margin: 0;
   color: var(--color-navy);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -218,13 +357,14 @@
 .cartLineInfo span,
 .reviewProduct span {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
 }
 
 .productPrice,
 .cartLineTotal,
 .invoiceSubtotal {
   color: var(--color-navy);
+  font-size: var(--font-size-lg);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -236,30 +376,31 @@
   text-align: center;
 }
 
-.cartLines {
-  margin: 0;
-}
-
+/* The photo, then the name over the unit price, then the line's total over its buttons. */
 .cartLine {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-block: var(--space-3);
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto 5.25rem;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding-block: 10px;
   border-block-end: 1px solid var(--color-cream-dark);
 }
 
 /* R-PH (QrPosLabelsPrototype.module.css .lineHighlighted): the line a phone scan just changed. */
 .lineHighlighted {
   outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
   background: var(--color-gold-bg);
   transition: background-color 250ms ease;
 }
 
 .cartLineActions {
+  grid-area: 2 / 3 / auto / 5;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  justify-content: flex-end;
+  /* The bin stands apart from the plus and the minus, so a thumb does not meet it by mistake. */
+  gap: var(--space-4);
   color: var(--color-navy);
   font-variant-numeric: tabular-nums;
 }
@@ -267,7 +408,14 @@
 .quantityControl {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+}
+
+.quantityControl > span {
+  min-inline-size: 2ch;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
 }
 
 .quantityControl button,
@@ -275,13 +423,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-sm);
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
   background: var(--color-white);
   color: var(--color-navy);
   cursor: pointer;
+}
+
+.quantityControl button:hover:not(:disabled) {
+  background: var(--color-gold-bg);
 }
 
 .quantityControl button:disabled {
@@ -297,8 +449,19 @@
   outline-offset: 2px;
 }
 
+.searchField input:focus-visible {
+  outline: 0;
+}
+
 .removeButton {
-  color: var(--color-stone-dark);
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.removeButton:hover {
+  background: var(--color-red-bg);
+  color: var(--color-red);
 }
 
 .emptyCart {
@@ -310,11 +473,13 @@
 .emptyCart p {
   margin: 0;
   color: var(--color-navy);
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
 }
 
 .emptyCart span {
   display: block;
+  font-size: var(--font-size-md);
   margin-block-start: var(--space-1);
 }
 
@@ -322,11 +487,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.ticketFooter strong {
-  font-size: var(--font-size-lg);
-  font-variant-numeric: tabular-nums;
 }
 
 .reviewContent {
@@ -349,7 +509,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(180px, 0.9fr) auto;
   align-items: end;
   gap: var(--space-4);
-  padding-block: var(--space-4);
+  padding-block: var(--space-3);
   border-block-end: 1px solid var(--color-cream-dark);
 }
 
@@ -358,7 +518,7 @@
   flex-direction: column;
   gap: var(--space-2);
   color: var(--color-stone-dark);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
 }
 
 .moneyField small {
@@ -370,9 +530,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 42px;
+  min-height: 46px;
   padding-inline: var(--space-3);
-  border: 1px solid var(--color-stone-light);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md);
   background: var(--color-white);
   color: var(--color-stone-mid);
@@ -389,8 +549,10 @@
   border: 0;
   outline: 0;
   background: transparent;
+  min-height: 42px;
   color: var(--color-navy);
   font: inherit;
+  font-size: var(--font-size-lg);
   font-variant-numeric: tabular-nums;
 }
 
@@ -406,15 +568,18 @@
 
 .reviewLineTotal span {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
+}
+
+.reviewLineTotal strong {
+  font-size: var(--font-size-lg);
 }
 
 .reviewTotals {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(190px, 0.75fr);
+  align-items: end;
   gap: var(--space-4);
-  padding-block: var(--space-4);
-  border-block-end: 1px solid var(--color-cream-dark);
 }
 
 .reviewTotals > div {
@@ -430,15 +595,64 @@
   font-variant-numeric: tabular-nums;
 }
 
-.reviewTotals .finalTotal {
-  grid-column: 1 / -1;
-  flex-direction: row;
+/* The final total and the change stay in sight at the dialog's foot, however many lines the invoice has. */
+.settle {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--space-6));
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding-block-start: var(--space-3);
+  gap: var(--space-3) var(--space-6);
+  margin-inline: calc(-1 * var(--space-6));
+  margin-block-end: calc(-1 * var(--space-6));
+  padding: var(--space-3) var(--space-6);
   border-block-start: 1px solid var(--color-cream-dark);
+  background: var(--color-white);
+}
+
+.finalTotal {
+  display: flex;
+  flex-direction: column;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+}
+
+.finalTotal strong {
   color: var(--color-navy);
-  font-weight: var(--font-weight-semibold);
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.cashChange {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-4);
+}
+
+.cashChange .moneyField {
+  inline-size: 190px;
+}
+
+.changeAnswer {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 120px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
+}
+
+.changeAnswer strong {
+  color: var(--color-green, var(--color-success));
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.changeAnswer[data-short='true'] strong {
+  color: var(--color-red);
 }
 
 .errorMessage {
@@ -471,7 +685,8 @@
 }
 
 .confirmationBanner {
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   margin-block-end: var(--space-5);
   padding-block-end: var(--space-4);
   border-block-end: 1px solid var(--color-cream-dark);
@@ -483,12 +698,14 @@
   gap: var(--space-1);
 }
 
-.confirmationBanner strong {
+.confirmationBanner > div:first-child strong {
   color: var(--color-navy);
+  font-size: var(--font-size-xl);
 }
 
-.confirmationBanner span {
+.confirmationBanner > div:first-child span {
   color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
 }
 
 .receiptActions {
@@ -578,7 +795,7 @@
 
 @media (max-width: 900px) {
   .workbench {
-    grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr);
   }
 
   .reviewLine {
@@ -599,44 +816,12 @@
     flex-direction: column;
   }
 
-  .workbench {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "catalog"
-      "ticket";
-  }
-
-  .ticketPanel {
-    position: static;
-  }
-
-  .catalogPanel,
-  .ticketPanel,
-  .receiptPanel {
-    padding: var(--space-4);
-  }
-
-  .productRow {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-2) var(--space-3);
-  }
-
-  .productPrice {
-    justify-self: end;
-  }
-
-  .productRow > button {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-
   .reviewLine,
   .reviewTotals {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .reviewLineTotal,
-  .reviewTotals .finalTotal {
+  .reviewLineTotal {
     grid-column: auto;
   }
 
@@ -722,9 +907,8 @@
   }
 }
 
-.productPhoto { display: grid; place-items: center; inline-size: 52px; block-size: 52px; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-cream); color: var(--color-gold-dark); }
+.productPhoto { display: grid; flex: none; place-items: center; inline-size: 52px; block-size: 52px; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-cream); color: var(--color-gold-dark); }
 .productPhoto img { inline-size: 100%; block-size: 100%; object-fit: cover; }
-.productRow { grid-template-columns: auto minmax(0, 1fr) auto auto; }
 .mobileQuick, .mobileCart { display: none; }
 @media (max-width: 760px) {
   .workbench { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ticket" "catalog"; }
@@ -738,37 +922,34 @@
   .mobileCartLine { display: flex; justify-content: space-between; gap: var(--space-2); overflow-wrap: anywhere; }
   .mobileCartLine strong { white-space: nowrap; }
   .mobileCart summary { cursor: pointer; color: var(--color-navy); font-weight: var(--font-weight-semibold); }
-  .productRow { grid-template-columns: auto minmax(0, 1fr) auto; }
+  :global(body):has(.workbench) { --toast-block-end: 11rem; }
+  .sectionHeading > div { flex-direction: column; gap: 0; }
+  /* The total and the button stay under the thumb while the invoice grows. */
+  .ticketFooter { position: sticky; inset-block-end: -1rem; margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4); border-block-start: 1px solid var(--color-cream-dark); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--color-white); }
+  .mobileCart .cartLineActions { grid-area: 3 / 1 / auto / -1; justify-content: space-between; }
 }
 
-.cartLineInfo { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.cartLineInfo .productPhoto { flex: none; }
-.cartLineDetails {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--space-3);
-  flex: 1;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
+/* Its parts sit in the line's own grid. */
+.cartLineInfo,
+.cartLineDetails { display: contents; }
+.cartLineInfo .productPhoto { grid-area: 1 / 1 / 3; }
+.cartLineDetails > strong { grid-area: 1 / 2 / auto / 4; }
+.cartLineDetails > .cartLineTotal { grid-area: 1 / 4; text-align: end; }
 
 .cartLineDetails p {
-  grid-column: 1 / -1;
+  grid-area: 2 / 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  margin-block-start: var(--space-1);
+  gap: 0 var(--space-2);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
   font-variant-numeric: tabular-nums;
 }
 .qrCodeText {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
-  letter-spacing: 0.03em;
-  margin-inline-start: 6px;
 }
 
 /* R-PH PosPrototypePage invoice and coupon controls. */
@@ -803,7 +984,7 @@
 
 .couponHeading span {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
 }
 
 .couponEntry {
@@ -816,10 +997,10 @@
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;
-  min-height: 40px;
+  min-height: 44px;
   padding-inline: var(--space-3);
   border: 1px solid var(--color-field-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-white);
   color: var(--color-navy);
   font: inherit;
@@ -842,7 +1023,7 @@
 .couponError {
   margin: 0;
   color: var(--color-error);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
 }
 
 .couponApplied {
@@ -854,10 +1035,9 @@
 .summaryRows {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding-block: var(--space-3);
-  border-block-start: 1px solid var(--color-cream-dark);
+  gap: 2px;
   color: var(--color-text-secondary);
+  font-size: var(--font-size-md);
 }
 
 .summaryRows > div {
@@ -874,20 +1054,25 @@
 
 .summaryRows .summaryTotal {
   color: var(--color-navy);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
+}
+
+.summaryRows .summaryTotal strong {
+  font-size: 28px;
+  line-height: 1.3;
 }
 
 .summaryRows .summaryTotal > div {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-1);
+  flex-flow: row-reverse wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
 }
 
 .summaryRows .summaryTotal small {
   color: var(--color-green, var(--color-success));
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
 }
 
@@ -896,7 +1081,7 @@
   border: 0;
   font: inherit;
   cursor: pointer;
-  min-height: 38px;
+  min-height: 32px;
   padding-inline: var(--space-2);
   color: var(--color-navy);
   font-weight: var(--font-weight-semibold);
@@ -908,25 +1093,31 @@
   text-underline-offset: 3px;
 }
 
-.ticketPanel .couponPanel { margin-inline: 0; padding: var(--space-4) 0; border: 0; border-block-start: 1px solid var(--color-cream-dark); border-radius: 0; background: transparent; }
-.ticketPanel .couponEntry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
-.ticketPanel .couponEntry input { min-width: 0; width: 100%; }
+/* One row: the name, the code, the button. */
+.ticketPanel .couponPanel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-block-start: 1px solid var(--color-cream-dark);
+  border-radius: 0;
+  background: transparent;
+}
+
+.ticketPanel .couponHeading > div {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
 .ticketPanel .couponEntry > button {
-  block-size: auto;
-  background-color: var(--color-gold);
-  border-color: var(--color-gold-dark);
-  color: var(--color-text-on-gold);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
+  block-size: 44px;
 }
 
-.ticketPanel .couponEntry > button:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--color-gold) 75%, var(--color-gold-dark));
-}
-
-.ticketPanel .couponEntry > button:focus-visible {
-  outline: 2px solid var(--color-navy);
-  outline-offset: 2px;
+.ticketPanel .couponPanel > p {
+  grid-column: 1 / -1;
 }
 
 .couponEntry > button { flex-shrink: 0; }

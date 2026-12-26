@@ -73,7 +73,7 @@ test('the POS rejects VIP codes, removes the discount, and prints one discounted
   await expect(totals).toContainText('$90');
   await browser.setViewport({ width: 390, height: 844 });
   await expect(panel.getByRole('status')).toContainText('COAST5');
-  await main.getByRole('button', 'طباعة الفاتورة').tap();
+  await main.getByRole('button', 'تثبيت البيع').tap();
   const receipt = main.getByRole('article', 'فاتورة البيع المؤكد');
   await expect(receipt).toContainText('COAST5');
   await expect(receipt).toContainText('1 × $95');

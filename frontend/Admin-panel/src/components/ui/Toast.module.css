@@ -142,7 +142,7 @@
 
 .toastMessage {
   flex: 1;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
   color: var(--toast-text, var(--color-text-primary));
   line-height: 1.4;
 }
