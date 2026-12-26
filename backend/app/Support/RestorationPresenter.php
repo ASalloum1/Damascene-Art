@@ -23,6 +23,8 @@ class RestorationPresenter
             'photo_url' => $pictures.'photo',
             'mask_url' => $pictures.'mask',
             'result_url' => $restoration->result === null ? null : $pictures.'result',
+            // The request it was sent to the store as (GET special-orders/{id}), or null: it is sent once.
+            'request_id' => $restoration->request?->id,
             'created_at' => $restoration->created_at?->toISOString(),
             'finished_at' => $restoration->finished_at?->toISOString(),
         ];

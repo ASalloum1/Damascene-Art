@@ -28,7 +28,7 @@ class RestorationService
     {
         $this->keepLineMoving();
 
-        return Restoration::query()->where('customer_id', $customer->id)->latest('id')->get();
+        return Restoration::query()->where('customer_id', $customer->id)->with('request:id,restoration_id')->latest('id')->get();
     }
 
     /**

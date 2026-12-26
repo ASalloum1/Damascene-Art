@@ -381,6 +381,8 @@ class CustomerWritesOnSqliteTest extends TestCase
             'POST restorations/{restoration}/corners' => [202, $restoration('needs_corners', ['corners' => [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]]])],
             'POST restorations/{restoration}/retry' => [202, $restoration('failed')],
             'DELETE restorations/{restoration}' => [200, $restoration('processing')],
+            // Commits its own changes, and only after the pictures: RestorationRequestOnSqliteTest has the rest.
+            'POST restoration-requests' => [201, $customer(fn (): array => [['photo' => self::photo(), 'note' => 'The lid is broken.', 'request_key' => (string) Str::uuid()]])],
             'POST contact-us' => [201, $customer(fn (): array => [['subject' => 'Delivery', 'message' => 'When?', 'image' => self::photo()]])],
             'POST support-conversations' => [201, $customer(fn (): array => [['subject' => 'Delivery', 'body' => 'When?', 'image' => self::photo()]])],
             'POST support-conversations/{conversation}/messages' => [201, $customer(fn (Customer $customer, User $user, self $test): array => [

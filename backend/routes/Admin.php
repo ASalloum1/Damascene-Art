@@ -9,6 +9,7 @@ use App\Http\Controllers\admins\StoreManagerController;
 use App\Http\Controllers\FinancialReportsController;
 use App\Http\Controllers\shared\ProductImageGalleryController;
 use App\Http\Controllers\StockTransfers\StockTransferController;
+use App\Services\restorations\RestorationRequestPictures;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
@@ -121,6 +122,8 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     // #263: the log by week or month, `?period=2026-12|w2026-12-05` (current month by default).
     Route::get('special-requests/log', [SpecialRequestController::class, 'log']);
     Route::get('special-requests/{specialOrder}', [SpecialRequestController::class, 'show'])->whereNumber('specialOrder');
+    Route::get('special-requests/{specialOrder}/pictures/{kind}', [SpecialRequestController::class, 'picture'])
+        ->whereNumber('specialOrder')->whereIn('kind', RestorationRequestPictures::KINDS);
     Route::patch('special-requests/{specialOrder}/read', [SpecialRequestController::class, 'markRead'])->whereNumber('specialOrder');
     // #260: stages and the decision; a refused move is 409 with a `code`.
     Route::post('special-requests/{specialOrder}/quote', [SpecialRequestController::class, 'quote'])->whereNumber('specialOrder');

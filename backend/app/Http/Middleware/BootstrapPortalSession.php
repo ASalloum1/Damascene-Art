@@ -38,6 +38,7 @@ class BootstrapPortalSession
      */
     private const COMMITS_ITSELF = [
         'api/customers/restorations',
+        'api/customers/restoration-requests',
         'api/customers/google/verify',
         'api/customers/profile/photo/google',
         'api/staff/scene/marketing/*/save',
