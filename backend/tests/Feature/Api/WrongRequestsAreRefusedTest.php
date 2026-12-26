@@ -3,6 +3,9 @@
 namespace Tests\Feature\Api;
 
 use App\Http\Middleware\RefuseUnreadableRequest;
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Router;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -34,6 +37,15 @@ class WrongRequestsAreRefusedTest extends TestCase
         }
     }
 
+    private function createOnlineManager(): User
+    {
+        $user = User::factory()->create(['type' => 'online-manager', 'password' => 'password123']);
+        $manager = StoreManager::query()->create(['user_id' => $user->id, 'status' => 'active']);
+        Store::query()->where('system_key', 'online-store')->update(['store_manager_id' => $manager->id]);
+
+        return $user;
+    }
+
     private function isNumber(ReflectionParameter $parameter): bool
     {
         return ltrim((string) $parameter->getType(), '?') === 'int';
@@ -47,6 +59,8 @@ class WrongRequestsAreRefusedTest extends TestCase
         yield 'a word, with wrong fields' => ['POST', '/api/admin/users/abc/status', []];
         yield 'a number too long for one' => ['GET', '/api/admin/orders/99999999999999999999', []];
         yield 'too long, on a route that takes digits only' => ['GET', '/api/admin/products/99999999999999999999/images', []];
+        yield 'a product that is not there' => ['PUT', '/api/admin/products/999999/online-visibility', ['visible' => true]];
+        yield 'a request that is not there' => ['GET', '/api/admin/product-requests/restock/999999/comparison', []];
     }
 
     #[DataProvider('addressesOfNothing')]
@@ -55,6 +69,14 @@ class WrongRequestsAreRefusedTest extends TestCase
         $this->signInPortal($this->createAdmin());
 
         $this->json($method, $address, $fields)->assertNotFound()->assertExactJson(['message' => 'Resource not found.']);
+    }
+
+    public function test_managers_hear_that_a_record_is_not_there(): void
+    {
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager)->postJson('/api/store-manager/order-fulfillment-tasks/999999/messages', ['body' => 'Hello'])->assertNotFound();
+
+        $this->signInPortal($this->createOnlineManager())->getJson('/api/online-manager/orders/999999')->assertNotFound();
     }
 
     public function test_a_guest_still_hears_to_sign_in_first(): void

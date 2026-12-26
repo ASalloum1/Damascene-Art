@@ -525,7 +525,7 @@ class PortalController extends Controller
                 'message' => $message,
                 'data' => $callback(),
             ], $status);
-        }, $errorMessage, $errorMessage, translateHttpExceptions: true);
+        }, $errorMessage, $errorMessage, translateHttpExceptions: true, translateModelNotFound: true);
     }
 
     private function warehouseStore(): Store
