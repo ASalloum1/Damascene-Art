@@ -5,7 +5,6 @@ namespace Database\Seeders\Demo;
 use App\Models\Cart;
 use App\Services\customers\ProductCartService;
 use App\Services\customers\WishListService;
-use App\Services\online\OnlineOrderFulfillmentService;
 use Closure;
 
 /**
@@ -101,9 +100,8 @@ final readonly class CustomerScenes
         if ($part === null) {
             return;
         }
-        $messages = app(OnlineOrderFulfillmentService::class);
-        $this->floor->onDay(0, 0.4, fn () => $messages->onlineMessage($order->id, $part->id, $this->floor->onlineManager(), 'الطلب هدية. غلّفوه بعلبة هدايا لو سمحتم.'));
-        $this->floor->onDay(0, 0.6, fn () => $messages->sourceMessage($part->store, $part->id, $this->floor->keeperOf($this->floor->placeOf($part->store_id)), 'جاهز، يخرج مع مندوب المساء.'));
+        $this->floor->onDay(0, 0.4, fn () => $this->orders->write($order, $part, 'الطلب هدية. غلّفوه بعلبة هدايا لو سمحتم.'));
+        $this->floor->onDay(0, 0.6, fn () => $this->orders->answer($part, 'جاهز، يخرج مع مندوب المساء.'));
     }
 
     private function planUnfinishedOrders(): void

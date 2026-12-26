@@ -8,7 +8,10 @@ use Carbon\CarbonImmutable;
 /** How the products came to the shop: most of them on its first day, the others in waves, some of which a branch proposed. */
 final readonly class Arrivals
 {
-    public function __construct(private ShopFloor $floor, private StockRooms $stockRooms) {}
+    /** What a branch buys of a product before it asks for a card. */
+    private const PROPOSED_PIECES = 6;
+
+    public function __construct(private ShopFloor $floor, private StockRooms $stockRooms, private BranchPapers $papers) {}
 
     public function open(): void
     {
@@ -47,8 +50,9 @@ final readonly class Arrivals
             $requests = app(ProductRequestService::class);
             $card = $this->floor->card($product);
             $hasOtherPrice = $number === 1;
+            $this->papers->receiveProposed($branch, $this->floor->plan->products[$product], self::PROPOSED_PIECES);
             $request = $requests->submit($this->floor->keeperOf($branch), $this->floor->place($branch), [
-                ...$card, 'type' => 'addition', 'quantity' => 6, 'price' => $hasOtherPrice ? $card['price'] - 10 : $card['price'],
+                ...$card, 'type' => 'addition', 'quantity' => self::PROPOSED_PIECES, 'price' => $hasOtherPrice ? $card['price'] - 10 : $card['price'],
             ], null, $this->floor->photosOf($product));
             $this->floor->timeline->at($this->floor->nextTime(ShopFloor::WAREHOUSE, CarbonImmutable::now()->addHours(12), 0.4 + $number / 10), function () use ($requests, $request, $product, $card, $hasOtherPrice): void {
                 $answer = $requests->review($this->floor->admin(), $request['id'], [

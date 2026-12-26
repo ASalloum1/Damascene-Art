@@ -22,7 +22,8 @@ use Illuminate\Support\Collection;
 
 /**
  * Compares what the pages of each location say with each other (#420): its stock with everything
- * that went in and out, its treasury with the papers behind it, and its report with its daily log.
+ * that went in and out, its treasury with the papers behind it, and its report of the whole time and of each
+ * month with its daily log.
  */
 final class ShopBooks
 {
@@ -45,13 +46,18 @@ final class ShopBooks
         foreach ($days as $day) {
             $log = $this->dailyLog->forAdmin(date: $day);
             $moved->push(...$log['movements']);
-            $logged->push(...$log['entries']);
+            $logged->push(...array_map(fn (array $entry): array => [...$entry, 'month' => substr($day, 0, 7)], $log['entries']));
         }
+        $months = collect($days)->groupBy(fn (string $day): string => substr($day, 0, 7));
 
         foreach (Store::query()->orderBy('id')->get() as $store) {
             $this->compareStock($store, $moved->where('store_id', $store->id));
             $report = $this->reports->report($admin, $days[0], end($days), $store->id);
-            $this->compareReport($store, $report, $logged->where('store_id', $store->id));
+            $entries = $logged->where('store_id', $store->id);
+            $this->compareReport($store, $report, $entries);
+            foreach ($months as $month => $itsDays) {
+                $this->compareReport($store, $this->reports->report($admin, $itsDays->first(), $itsDays->last(), $store->id), $entries->where('month', $month), " in {$month}");
+            }
             $this->compareTreasury($store, $report, $this->reports->treasury($admin, end($days), $store->id));
         }
 
@@ -116,7 +122,7 @@ final class ShopBooks
      * @param  array<string, mixed>  $report
      * @param  Collection<int, array<string, mixed>>  $entries  the location's activity in the daily log
      */
-    private function compareReport(Store $store, array $report, Collection $entries): void
+    private function compareReport(Store $store, array $report, Collection $entries, string $when = ''): void
     {
         $inBranch = $report['sales_by_channel']['in_store'];
         $online = $report['sales_by_channel']['online'];
@@ -130,7 +136,7 @@ final class ShopBooks
             $pairs['refunds of online orders'] = [$online['refunds_amount'], 'online_return'];
         }
         foreach ($pairs as $what => [$reported, $type]) {
-            $this->compareMoney($store, "{$what}, report and daily log", $this->cents($reported), $this->sum($entries->where('type', $type), 'amount'));
+            $this->compareMoney($store, "{$what}, report and daily log{$when}", $this->cents($reported), $this->sum($entries->where('type', $type), 'amount'));
         }
     }
 

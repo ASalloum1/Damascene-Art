@@ -15,13 +15,16 @@ return [
         'ورقة نقد من يوم سابق كانت تحت الدرج.',
     ],
 
-    // In days before the last one. Each is taken back on the same day or the next one.
+    /*
+     * In days before the last one. Each is taken back in the same hour. The cash count that was right after all
+     * is one of a branch's weekly ones, so `counted` is a number of weeks, in days.
+     */
     'taken_back' => [
         ['days_ago' => 301, 'what' => 'withdrawal', 'place' => 'salihiyah', 'reason' => 'سُجّل السحب على فرع الصالحية وهو من فرع الحميدية.'],
-        ['days_ago' => 219, 'what' => 'funding', 'place' => 'online', 'reason' => 'سُجّل التمويل مرتين.'],
+        ['days_ago' => 219, 'what' => 'funding', 'place' => 'online', 'reason' => 'سُجّلت التغذية مرتين.'],
         ['days_ago' => 151, 'what' => 'spending', 'reason' => 'فاتورة المحاسب مدفوعة من الشهر الماضي.'],
-        ['days_ago' => 97, 'what' => 'deposit', 'reason' => 'المبلغ المودع 1000 وليس 10000، نسجله من جديد.'],
-        ['days_ago' => 26, 'what' => 'settlement', 'place' => 'hamidiyah', 'reason' => 'وجدنا الفاتورة الناقصة، والجرد كان صحيحاً.'],
+        ['days_ago' => 97, 'what' => 'deposit', 'reason' => 'المبلغ المودع $1,000 وليس $10,000، نسجله من جديد.'],
+        ['days_ago' => 26, 'what' => 'variance_adjustment', 'place' => 'hamidiyah', 'counted' => 28, 'difference' => -7_50, 'reason' => 'وجدنا الفاتورة الناقصة، والجرد كان صحيحاً.'],
         ['days_ago' => 5, 'what' => 'withdrawal', 'place' => 'bab-sharqi', 'reason' => 'تأجل السحب إلى نهاية الأسبوع، والمبلغ بقي في الفرع.'],
     ],
 

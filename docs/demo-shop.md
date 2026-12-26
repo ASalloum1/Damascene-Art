@@ -51,11 +51,18 @@ Every account has the password of the [local test accounts](../backend/README.md
 
 `customer2@example.com`, `customer3@example.com` and so on are the other customers. Each registers when the story first needs them, so how many there are depends on the day of the build. Every person is invented. On a branch's day off, its work of today is with a branch that is open.
 
+## What it leaves empty
+
+- **Marketing scenes, and the scenes customers make of a product:** each one is a paid picture.
+- **The emotions of a review** are written by hand and marked so (`analysis_model_id` is `demo`), because the analysis is a paid call.
+- **A paired phone at the till:** it needs an open session on both devices.
+- **A hidden product:** the owner approved all of them for the website.
+
 ## Changing it
 
 - **A product:** put its photos in the photo folder and write one entry in `backend/database/demo/products.php`. Its stock and its past sales follow. The top of the file lists what an entry can say.
 - **Branches, staff and the strength of each month:** `backend/database/demo/shop.php`.
-- **The year around the sales:** in the same folder, `papers.php` (invoices and expenses), `transfers.php`, `supply.php` (why the warehouse says no), `treasury.php`, `proposals.php` (what branches ask to change or to add) and `coupons.php`.
+- **The year around the sales:** in the same folder, `papers.php` (invoices and expenses), `transfers.php`, `supply.php` (why the warehouse says no), `mishaps.php` (what can break, by what a piece is made of), `treasury.php`, `proposals.php` (what branches ask to change or to add) and `coupons.php`.
 - **Texts:** `reviews.php`, `messages.php`, `requests.php` and `customers.php`.
 - **Sections:** `ShopSections` in `backend/database/seeders/Demo/` counts the work of each section. Add a line there when the app gets a new one.
 

@@ -8,7 +8,7 @@ use App\Services\backoffice\ProductRequestService;
 use Carbon\CarbonImmutable;
 use Closure;
 
-/** What the branches buy: small expenses, and the invoices of the workshops and shops, with the mistakes the admin puts right. */
+/** What the branches and the online store buy: small expenses, and the invoices of workshops and shops, with the mistakes the admin puts right. */
 final readonly class BranchPapers
 {
     /** A branch keeps this much for change, in cents, whatever it pays. */
@@ -20,18 +20,26 @@ final readonly class BranchPapers
     /** @var array<string, mixed> */
     private array $papers;
 
-    public function __construct(private ShopFloor $floor, private StockRooms $stockRooms, private Management $management)
+    public function __construct(private ShopFloor $floor, private Management $management)
     {
         $this->papers = require database_path('demo/papers.php');
     }
 
     public function plan(): void
     {
-        foreach ($this->floor->branches() as $branch) {
+        foreach ($this->floor->branches() as $number => $branch) {
             foreach ($this->floor->calendar->months() as $index => $month) {
                 $dice = new Dice("papers {$branch} {$month->format('Y-m')}");
                 $this->planExpenses($branch, $month, $dice);
-                $this->planInvoices($branch, $index, $month, $dice);
+                $this->planInvoices($branch, 3 * $number + 2 * $index, $index, $month, $dice);
+            }
+        }
+        foreach ($this->floor->calendar->months() as $index => $month) {
+            $dice = new Dice("papers online {$month->format('Y-m')}");
+            $day = $this->floor->workingDay(ShopFloor::ONLINE, $month->addDays($dice->between(6, 24)));
+            // The online store buys what it packs with every other month.
+            if ($index % 2 === 0) {
+                $this->floor->at(ShopFloor::ONLINE, $day, 0.3, fn () => $this->buyFrom($this->turnOf('online_vendors', intdiv($index, 2)), ShopFloor::ONLINE, $day, $dice));
             }
         }
     }
@@ -76,36 +84,44 @@ final readonly class BranchPapers
         ]));
     }
 
-    private function planInvoices(string $branch, int $index, CarbonImmutable $month, Dice $dice): void
+    /** @param int $turn whose turn it is among the vendors at the start of this month */
+    private function planInvoices(string $branch, int $turn, int $index, CarbonImmutable $month, Dice $dice): void
     {
         $purchases = intdiv($this->floor->demand->sales[$branch][$index] + $dice->between(0, self::SALES_PER_PURCHASE - 1), self::SALES_PER_PURCHASE);
         foreach (range(1, $purchases + $dice->between(1, 2)) as $number) {
             $day = $this->floor->workingDay($branch, $month->addDays($dice->between(1, 26)));
             $invoice = new Dice("invoice {$branch} {$month->format('Y-m')} {$number}");
-            $this->at($branch, $day, 0.1 + 0.3 * $invoice->share(), fn () => $number <= $purchases ? $this->buyPieces($branch, $day, $invoice) : $this->buySupplies($branch, $day, $invoice));
+            $this->at($branch, $day, 0.1 + 0.3 * $invoice->share(), fn () => ($number <= $purchases && $this->buyPieces($branch, $day, $invoice)) || $this->buyFrom($this->turnOf('vendors', $turn + $number), $branch, $day, $invoice));
         }
     }
 
-    private function buySupplies(string $branch, CarbonImmutable $day, Dice $dice): void
+    /** @return array{string, string, int, int} the shop whose turn it is in this list of the file */
+    private function turnOf(string $list, int $turn): array
     {
-        [$name, $received, $least, $most] = $dice->pick($this->papers['suppliers']);
-        $this->receiveInvoice($branch, $day, $name, $received, intdiv($dice->between($least, $most), 5) * 5, $dice);
+        return $this->papers[$list][$turn % count($this->papers[$list])];
+    }
+
+    /** @param array{string, string, int, int} $vendor */
+    private function buyFrom(array $vendor, string $place, CarbonImmutable $day, Dice $dice): bool
+    {
+        [$name, $received, $least, $most] = $vendor;
+        $this->receiveInvoice($place, $day, $name, $received, intdiv($dice->between($least, $most), 5) * 5, $dice);
+
+        return true;
     }
 
     /** A few pieces of one product, which the branch asks the admin to add to its stock. */
-    private function buyPieces(string $branch, CarbonImmutable $day, Dice $dice): void
+    private function buyPieces(string $branch, CarbonImmutable $day, Dice $dice): bool
     {
-        [$name, $categories] = $dice->pick($this->papers['workshops']);
-        $products = array_filter($this->floor->plan->products, fn (array $entry, string $product): bool => in_array($entry['category'], $categories, true)
+        $workshop = $dice->pick($this->papers['workshops']);
+        $products = array_filter($this->floor->plan->products, fn (array $entry, string $product): bool => in_array($entry['category'], $workshop[1], true)
             && ! $this->floor->plan->runsOut($product) && $this->floor->has($product) && $this->floor->plan->isSoldAt($product, $branch), ARRAY_FILTER_USE_BOTH);
         if ($products === []) {
-            $this->buySupplies($branch, $day, $dice);
-
-            return;
+            return false;
         }
         $product = $dice->pick(array_keys($products));
         $pieces = $dice->between(3, 6);
-        $this->receiveInvoice($branch, $day, $name, "{$pieces} قطع: {$products[$product]['name']}.", max(20, (int) round($products[$product]['price'] * StockRooms::COST * $pieces / 5) * 5), $dice);
+        $this->receivePieces($branch, $workshop[0], $products[$product], $pieces, $dice);
         $requests = app(ProductRequestService::class);
         $this->floor->at($branch, $day, 0.5, function () use ($requests, $branch, $product, $pieces): void {
             $request = $requests->submit($this->floor->keeperOf($branch), $this->floor->place($branch), [
@@ -113,6 +129,26 @@ final readonly class BranchPapers
             ]);
             $this->floor->timeline->at($this->floor->nextTime(ShopFloor::WAREHOUSE, CarbonImmutable::now()->addHours(3), 0.25), fn () => $requests->review($this->floor->admin(), $request['id'], ['decision' => 'approve']));
         });
+
+        return true;
+    }
+
+    /**
+     * The invoice of a workshop for pieces of a product that a branch proposes: they come with it, today.
+     *
+     * @param  array{name: string, price: int|float, category: string}  $card
+     */
+    public function receiveProposed(string $branch, array $card, int $pieces): void
+    {
+        $workshop = array_find($this->papers['workshops'], fn (array $workshop): bool => in_array($card['category'], $workshop[1], true));
+        $this->receivePieces($branch, $workshop[0], $card, $pieces, new Dice("invoice of the proposed {$card['name']}"));
+    }
+
+    /** @param array<string, mixed> $card */
+    private function receivePieces(string $branch, string $workshop, array $card, int $pieces, Dice $dice): void
+    {
+        $total = max(20, (int) round($card['price'] * StockRooms::COST * $pieces / 5) * 5);
+        $this->receiveInvoice($branch, $this->floor->calendar->dayPlayed(), $workshop, "{$pieces} قطع: {$card['name']}.", $total, $dice);
     }
 
     private function receiveInvoice(string $branch, CarbonImmutable $day, string $vendor, string $received, int $total, Dice $dice): void
@@ -120,6 +156,10 @@ final readonly class BranchPapers
         $papers = app(ExpensesVendorsService::class);
         $store = $this->floor->place($branch);
         $manager = $this->floor->keeperOf($branch);
+        if ($branch === ShopFloor::ONLINE) {
+            // It has no sales of its own to pay with.
+            $this->management->cover($branch, $total * 100 + self::CHANGE, 'لفواتير المتجر الإلكتروني.');
+        }
         $invoice = $papers->createVendorInvoice($store, $manager, [
             'request_key' => $dice->uuid(), 'vendor_name' => $vendor, 'total_amount' => (string) $total, 'received_note' => $received,
         ])['invoice']['id'];

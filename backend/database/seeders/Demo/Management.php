@@ -25,7 +25,9 @@ final readonly class Management
     private const LEAST_COLLECTION = 300_00;
 
     /** Customers pay the courier, so the online store lives on what the admin sends it. */
-    private const ONLINE_EXPENSES = 100_00;
+    public const ONLINE_EXPENSES = 100_00;
+
+    public const ONLINE_EXPENSES_NOTE = 'مصاريف التغليف والشحن لهذا الشهر.';
 
     /** The owner takes a share of what the management has over this, in the middle of each month. */
     private const RESERVE = 3_000_00;
@@ -73,7 +75,7 @@ final readonly class Management
                 $salaries = $this->papers['salaries'][$index - 1] * 100;
                 $at(2, 0.8, fn () => $this->spend('salaries', $salaries, 'رواتب الشهر الماضي.', $dice->uuid()));
             }
-            $at(3, 0.3, fn () => $this->fund(ShopFloor::ONLINE, self::ONLINE_EXPENSES, 'مصاريف التغليف والشحن لهذا الشهر.', "demo-online-{$month->format('Y-m')}"));
+            $at(3, 0.3, fn () => $this->fund(ShopFloor::ONLINE, self::ONLINE_EXPENSES, self::ONLINE_EXPENSES_NOTE, "demo-online-{$month->format('Y-m')}"));
             foreach ($this->papers['online_expenses'] as $number => $expense) {
                 $at(6 + 7 * $number, 0.6, fn () => $this->payOnline($expense, $dice));
             }

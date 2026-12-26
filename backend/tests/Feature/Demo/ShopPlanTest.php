@@ -105,4 +105,20 @@ class ShopPlanTest extends TestCase
 
         return new ShopPlan($plan);
     }
+
+    public function test_nobody_writes_about_a_product_before_it_came_to_the_shop(): void
+    {
+        $arrivals = ShopPlan::fromFile()->arrivals();
+        $words = require database_path('demo/messages.php');
+        $named = 0;
+        foreach ([...$words['support'], ...$words['team']] as $conversation) {
+            foreach ($conversation['messages'] as $message) {
+                if (isset($message[3], $arrivals[$message[3]])) {
+                    $named++;
+                    $this->assertLessThan($arrivals[$message[3]], $message[0], $message[2]);
+                }
+            }
+        }
+        $this->assertGreaterThan(2, $named);
+    }
 }

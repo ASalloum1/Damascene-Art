@@ -31,6 +31,8 @@ final readonly class CashCounts
     {
         $calendar = $this->floor->calendar;
         $first = $this->floor->branches()[0];
+        // This one is settled too, and the admin takes that back: see TreasuryEvents.
+        $right = array_find($this->words['taken_back'], fn (array $mistake): bool => $mistake['what'] === 'variance_adjustment');
         foreach ($this->floor->branches() as $branch) {
             foreach (range(0, count($calendar->days()) - 1, 7) as $daysAgo) {
                 $day = $this->floor->workingDayBefore($branch, $calendar->daysAgo($daysAgo));
@@ -38,19 +40,19 @@ final readonly class CashCounts
                     continue;
                 }
                 $dice = new Dice("count {$branch} {$day->toDateString()}");
+                $isRight = $branch === $right['place'] && $daysAgo === $right['counted'];
                 $difference = match (true) {
                     $daysAgo === 0 => $branch === $first ? -12_00 : 0,
-                    // This one and the one it was settled with are opened again: see settleTwice.
-                    $branch === $first && $daysAgo === 28 => -7_50,
+                    $isRight => $right['difference'],
                     default => $this->difference($dice),
                 };
-                $this->floor->at($branch, $day, 1, fn () => $this->count($branch, $difference, $daysAgo === 28 || $dice->happens(80), $dice));
+                $this->floor->at($branch, $day, 1, fn () => $this->count($branch, $difference, $isRight || $dice->happens(80), $dice));
             }
         }
         foreach ($calendar->months() as $month) {
             $dice = new Dice("count online {$month->format('Y-m')}");
             $day = $this->floor->workingDay(ShopFloor::ONLINE, $month->addDays(3));
-            $this->floor->timeline->at($calendar->during($day, 0.95), fn () => $this->countOnline($this->difference($dice), $month));
+            $this->floor->at(ShopFloor::ONLINE, $day, 0.95, fn () => $this->countOnline($this->difference($dice), $month));
         }
     }
 

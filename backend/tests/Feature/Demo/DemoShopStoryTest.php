@@ -85,6 +85,62 @@ class DemoShopStoryTest extends TestCase
     public function test_every_section_has_work_over_the_year_and_today(): void
     {
         $this->assertSame([], app(ShopSections::class)->problems());
+        // What waits is a part of the year: a filter that lets every row through would say that all of it waits.
+        foreach (app(ShopSections::class)->counts() as $section => $count) {
+            $this->assertLessThan($count['year'], $count['waiting'] ?? 0, $section);
+        }
+    }
+
+    public function test_the_office_and_the_branches_rest_on_their_days_off(): void
+    {
+        $papers = [
+            ['conversation_messages', 'created_at', 'sender_user_id'], ['stock_transfers', 'created_at', 'created_by_user_id'],
+            ['treasury_movements', 'posted_at', 'recorded_by_user_id'], ['vendor_invoices', 'received_at', 'recorded_by_user_id'],
+        ];
+        // The office and two branches rest on Friday, and the third branch on Sunday.
+        $off = ['admin@example.com' => '5', 'online.manager@example.com' => '5', 'manager1@example.com' => '5', 'manager2@example.com' => '5', 'manager3@example.com' => '0'];
+        foreach ($papers as [$table, $date, $who]) {
+            foreach ($off as $email => $weekday) {
+                // The last day has something from everybody, whichever weekday it is.
+                $worked = DB::table($table)->join('users', 'users.id', '=', $who)->where('email', $email)->where("{$table}.{$date}", '<', '2027-01-08 21:00:00');
+                $this->assertSame(0, $worked->whereRaw("strftime('%w', {$table}.{$date}, '+3 hours') = ?", [$weekday])->count(), "{$table} {$email}");
+            }
+        }
+    }
+
+    public function test_who_writes_about_an_order_is_somebody_it_happened_to(): void
+    {
+        $about = DB::table('conversations')->join('conversation_messages', 'conversation_id', '=', 'conversations.id')
+            ->leftJoin('customer_return_requests', fn ($join) => $join->on('customer_return_requests.id', '=', 'linked_id')->where('linked_type', 'return_request'))
+            ->join('carts', fn ($join) => $join->on('carts.id', '=', DB::raw("CASE linked_type WHEN 'order' THEN linked_id ELSE customer_return_requests.cart_id END")))
+            ->leftJoin('customer_return_visits', 'customer_return_visits.cart_id', '=', 'carts.id')
+            ->selectRaw('subject, shipped_at, completed_at, customer_return_visits.confirmed_at AS came_back_at, MIN(conversation_messages.created_at) AS first, MAX(conversation_messages.created_at) AS last')
+            ->groupBy('conversations.id')->get()->keyBy('subject');
+
+        foreach (['تأخر الطلب', 'تغيير عنوان التسليم', 'إلغاء قطعة من الطلب', 'المندوب لم يتصل', 'تأكيد موعد التسليم'] as $onItsWay) {
+            $this->assertTrue($about[$onItsWay]->shipped_at < $about[$onItsWay]->first && $about[$onItsWay]->first < $about[$onItsWay]->completed_at, $onItsWay);
+        }
+        // This one ends with «it has just arrived», and the others before the parcel does.
+        $this->assertGreaterThan($about['تأخر الطلب']->completed_at, $about['تأخر الطلب']->last);
+        foreach (['شكر', 'لم تصل القطعة الثانية', 'وصلت قطعة متضررة', 'سؤال عن المرتجع'] as $received) {
+            $this->assertGreaterThan($about[$received]->completed_at, $about[$received]->first, $received);
+        }
+        foreach (['وصلت قطعة متضررة', 'سؤال عن المرتجع'] as $toReturn) {
+            $this->assertGreaterThan($about[$toReturn]->last, $about[$toReturn]->came_back_at, $toReturn);
+        }
+        $this->assertGreaterThan($about['المبلغ المرتجع ناقص']->came_back_at, $about['المبلغ المرتجع ناقص']->first);
+    }
+
+    public function test_what_happened_to_a_piece_fits_what_it_is_made_of(): void
+    {
+        $ceramic = DB::table('products')->join('categories', 'categories.id', '=', 'category_id')->whereIn('categories.name_en', ['Ceramic vases', 'Ceramic cups'])->select('products.id');
+        $words = [
+            ...DB::table('damaged_inventory_units')->whereIn('product_id', $ceramic)->pluck('repair_note'),
+            ...DB::table('customer_return_visit_items')->join('product_carts', 'product_carts.id', '=', 'product_cart_id')->whereIn('product_id', $ceramic)->pluck('customer_return_visit_items.note'),
+        ];
+
+        $this->assertGreaterThan(8, count(array_filter($words)));
+        $this->assertSame([], array_values(preg_grep('/خشب|صدف|غطاء|نحاس/u', array_filter($words))));
     }
 
     public function test_the_build_reaches_no_mailer_and_no_service_whatever_the_machine_is_set_to(): void
@@ -128,9 +184,11 @@ class DemoShopStoryTest extends TestCase
         DB::table('carts')->where('status', 'refused')->update(['status' => 'completed']);
         DB::table('store_stock_balances')->where('quantity', '>', 0)->limit(1)->update(['quantity' => 999]);
         DB::table('vendor_invoices')->update(['status' => 'closed']);
+        DB::table('branch_settlements')->update(['sent_amount' => DB::raw('(SELECT SUM(amount) FROM branch_settlement_events WHERE branch_settlement_id = branch_settlements.id)')]);
         $this->artisan('demo:check', ['--database' => self::$folder.'/used.sqlite'])
             ->expectsOutputToContain('999 found.')->expectsOutputToContain('The shop has no order that is refused.')
-            ->expectsOutputToContain('Invoices of the workshops: nothing waits for somebody.')->assertFailed();
+            ->expectsOutputToContain('The shop has no payment that arrived short and waits for the admin.')
+            ->expectsOutputToContain('Vendor invoices: nothing waits for somebody.')->assertFailed();
     }
 
     public function test_every_product_of_the_plan_is_in_the_shop_with_its_photos_and_both_languages(): void

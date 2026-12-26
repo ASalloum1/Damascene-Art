@@ -9,7 +9,7 @@ use Closure;
 /** What the branches asked the admin to change in the catalogue, and the new products that did not make it (database/demo/proposals.php). */
 final readonly class Proposals
 {
-    public function __construct(private ShopFloor $floor, private ProductRequestService $requests) {}
+    public function __construct(private ShopFloor $floor, private ProductRequestService $requests, private BranchPapers $papers) {}
 
     public function plan(): void
     {
@@ -30,7 +30,7 @@ final readonly class Proposals
                 'type' => 'addition', 'name' => $card['name'], 'details' => $card['details'], 'price' => $card['price'], 'category_id' => $this->floor->categoryId($card['category']), 'quantity' => $card['pieces'],
             ], fn (int $request) => match (true) {
                 isset($card['refused']) => $this->answer($request, ['decision' => 'reject', 'rejection_reason' => $card['refused']]),
-                isset($card['same_as']) => $this->answer($request, ['decision' => 'link', 'linked_product_id' => $this->floor->productId($card['same_as'])]),
+                isset($card['same_as']) => $this->takeAsKnown($card, $request),
                 default => null,
             });
         }
@@ -50,6 +50,13 @@ final readonly class Proposals
             }
             $next($this->requests->submit($this->floor->keeperOf($proposal['by']), $this->floor->place($proposal['by']), $data, null, $photos)['id']);
         });
+    }
+
+    /** @param array<string, mixed> $card a product the shop has already, whose pieces the branch keeps */
+    private function takeAsKnown(array $card, int $request): void
+    {
+        $this->papers->receiveProposed($card['by'], $card, $card['pieces']);
+        $this->answer($request, ['decision' => 'link', 'linked_product_id' => $this->floor->productId($card['same_as'])]);
     }
 
     /**

@@ -33,28 +33,24 @@ final readonly class ShopSections
         return $problems;
     }
 
-    /**
-     * `least` is how many rows the year must have, and `everyDay` says whether today must have some. `waiting` is
-     * null where nothing of this kind ever waits.
-     *
-     * @return array<string, array{year: int, least: int, today: int, everyDay: bool, waiting: ?int}>
-     */
+    /** @return array<string, array{year: int, least: int, today: int, everyDay: bool, waiting: ?int}> */
     public function counts(): array
     {
         $today = BusinessDay::containing(now())->startUtc();
         $counts = [];
-        foreach ($this->sections() as $section => [$rows, $date, $least, $everyDay, $waiting]) {
-            $counts[$section] = [
-                'year' => (clone $rows)->count(), 'least' => $least,
-                'today' => (clone $rows)->where($date, '>=', $today)->count(), 'everyDay' => $everyDay,
-                'waiting' => $waiting === null ? null : (clone $rows)->where($waiting)->count(),
+        foreach ($this->sections() as $name => $section) {
+            $rows = fn (): Builder => clone $section['rows'];
+            $counts[$name] = [
+                'year' => $rows()->count(), 'least' => $section['least'],
+                'today' => $rows()->where($section['date'], '>=', $today)->count(), 'everyDay' => $section['everyDay'],
+                'waiting' => $section['waiting'] === null ? null : $rows()->where($section['waiting'])->count(),
             ];
         }
 
         return $counts;
     }
 
-    /** @return array<string, array{Builder, string, int, bool, ?Closure}> the rows, their date, the least of a year, whether today has some, and which of them wait */
+    /** @return array<string, array{rows: Builder, date: string, least: int, everyDay: bool, waiting: ?Closure}> */
     private function sections(): array
     {
         $is = fn (string ...$states): Closure => fn (Builder $rows) => $rows->whereIn('status', $states);
@@ -62,61 +58,70 @@ final readonly class ShopSections
         $betweenBranches = fn (Builder $rows) => $rows->whereIn('from_store_id', $places('physical'))->whereIn('to_store_id', $places('physical'));
 
         return [
-            'Sales in the branches' => [DB::table('in_store_sales'), 'confirmed_at', 700, true, null],
-            'Returned sales of the branches' => [DB::table('in_store_sale_returns'), 'created_at', 24, true, $is('draft')],
-            'Online orders' => [DB::table('carts')->whereNotNull('placed_at'), 'placed_at', 200, true, $is('new', 'processing', 'shipped')],
-            'Parts of online orders the branches prepare' => [
-                DB::table('order_item_allocations')->whereIn('store_id', $places('physical')), 'created_at', 60, true,
-                fn (Builder $rows) => $rows->whereIn('fulfillment_status', ['reserved', 'shortage']),
-            ],
-            'Parcels refused at the door' => [DB::table('order_refusals'), 'refused_at', 8, false, fn (Builder $rows) => $rows->whereNull('received_at')],
-            'Return requests from the website' => [DB::table('customer_return_requests'), 'submitted_at', 18, false, $is('open')],
-            'Visits to return an online order' => [DB::table('customer_return_visits'), 'created_at', 20, false, $is('draft')],
-            'Pieces a customer promised to bring' => [DB::table('customer_return_visit_items')->where('decision', 'promised'), 'created_at', 3, false, fn (Builder $rows) => $rows->whereNull('promise_resolution')],
-            'Payments of the online store to the branches' => [
-                DB::table('branch_settlements'), 'sent_at', 15, false, fn (Builder $rows) => $rows->whereNotIn('id', DB::table('branch_settlement_events')->select('branch_settlement_id')),
-            ],
-            'Restock requests' => [DB::table('product_requests')->where('type', 'restock'), 'created_at', 200, true, $is('pending', 'awaiting_purchase', 'partially_fulfilled')],
-            'Pieces and products the branches asked to add' => [DB::table('product_requests')->where('type', 'addition')->where('decision', 'is not', 'direct_add'), 'created_at', 5, false, $is('pending')],
-            'Changes of products the branches proposed' => [DB::table('product_requests')->where('type', 'modification'), 'created_at', 8, false, $is('pending')],
-            'Pieces that came into the warehouse' => [DB::table('product_requests')->where('type', 'addition')->where('decision', 'direct_add'), 'created_at', 100, false, null],
-            'Transfers from the warehouse' => [DB::table('stock_transfers')->whereIn('from_store_id', $places('warehouse')), 'created_at', 200, false, $is('awaiting_sender', 'in_transit', 'shortage')],
-            'Transfers between the branches' => [DB::table('stock_transfers')->where($betweenBranches), 'created_at', 25, true, $is('awaiting_sender', 'in_transit', 'shortage')],
-            'Damaged pieces' => [DB::table('damaged_inventory_units'), 'created_at', 40, true, $is('damaged')],
-            'Invoices of the workshops' => [DB::table('vendor_invoices'), 'received_at', 60, true, $is('open', 'on_hold')],
-            'Payments to the workshops' => [DB::table('vendor_invoice_payments'), 'paid_at', 80, true, null],
-            'Expenses' => [DB::table('store_expenses'), 'paid_at', 150, true, null],
-            'Corrected expenses' => [DB::table('store_expense_corrections'), 'corrected_at', 10, false, null],
-            'Corrected invoices' => [
+            'Sales in the branches' => $this->section(DB::table('in_store_sales'), 'confirmed_at', 700, everyDay: true),
+            'Returned sales of the branches' => $this->section(DB::table('in_store_sale_returns'), 'created_at', 24, everyDay: true, waiting: $is('draft')),
+            'Online orders' => $this->section(DB::table('carts')->whereNotNull('placed_at'), 'placed_at', 200, everyDay: true, waiting: $is('new', 'processing', 'shipped')),
+            'Parts of online orders the branches prepare' => $this->section(
+                DB::table('order_item_allocations')->whereIn('store_id', $places('physical')), 'created_at', 60, everyDay: true, waiting: fn (Builder $rows) => $rows->whereIn('fulfillment_status', ['reserved', 'shortage']),
+            ),
+            'Messages about a part of an online order' => $this->section(DB::table('order_fulfillment_messages'), 'created_at', 30, everyDay: true),
+            'Parcels refused at the door' => $this->section(DB::table('order_refusals'), 'refused_at', 8, waiting: fn (Builder $rows) => $rows->whereNull('received_at')),
+            'Return requests from the website' => $this->section(DB::table('customer_return_requests'), 'submitted_at', 18, waiting: $is('open')),
+            'Visits to return an online order' => $this->section(DB::table('customer_return_visits'), 'created_at', 20, waiting: $is('draft')),
+            'Pieces a customer promised to bring' => $this->section(DB::table('customer_return_visit_items')->where('decision', 'promised'), 'created_at', 3, waiting: fn (Builder $rows) => $rows->whereNull('promise_resolution')),
+            'Payments of the online store to the branches' => $this->section(DB::table('branch_settlements'), 'sent_at', 15, waiting: fn (Builder $rows) => $rows->whereNotIn('id', DB::table('branch_settlement_events')->select('branch_settlement_id'))),
+            'Restock requests' => $this->section(DB::table('product_requests')->where('type', 'restock'), 'created_at', 200, everyDay: true, waiting: $is('pending', 'awaiting_purchase', 'partially_fulfilled')),
+            'Pieces and products the branches asked to add' => $this->section(DB::table('product_requests')->where('type', 'addition')->where('decision', 'is not', 'direct_add'), 'created_at', 5, waiting: $is('pending')),
+            'Changes of products the branches proposed' => $this->section(DB::table('product_requests')->where('type', 'modification'), 'created_at', 8, waiting: $is('pending')),
+            'Pieces that came into the warehouse' => $this->section(DB::table('product_requests')->where('type', 'addition')->where('decision', 'direct_add'), 'created_at', 100),
+            'Transfers from the warehouse' => $this->section(DB::table('stock_transfers')->whereIn('from_store_id', $places('warehouse')), 'created_at', 200, waiting: $is('awaiting_sender', 'in_transit', 'shortage')),
+            'Transfers between the branches' => $this->section(DB::table('stock_transfers')->where($betweenBranches), 'created_at', 25, everyDay: true, waiting: $is('awaiting_sender', 'in_transit', 'shortage')),
+            'Damaged pieces' => $this->section(DB::table('damaged_inventory_units'), 'created_at', 40, everyDay: true, waiting: $is('damaged')),
+            'Vendor invoices' => $this->section(DB::table('vendor_invoices'), 'received_at', 60, everyDay: true, waiting: $is('open', 'on_hold')),
+            'Vendor invoices of the online store' => $this->section(DB::table('vendor_invoices')->whereIn('store_id', $places('online')), 'received_at', 4),
+            'Payments to vendors' => $this->section(DB::table('vendor_invoice_payments'), 'paid_at', 80, everyDay: true),
+            'Expenses' => $this->section(DB::table('store_expenses'), 'paid_at', 150, everyDay: true),
+            'Corrected expenses' => $this->section(DB::table('store_expense_corrections'), 'corrected_at', 10),
+            'Corrected vendor invoices' => $this->section(
                 DB::query()->fromSub(DB::table('vendor_invoice_payment_corrections')->select('created_at')
-                    ->unionAll(DB::table('vendor_invoice_discount_corrections')->select('created_at'))->unionAll(DB::table('vendor_invoice_note_corrections')->select('created_at')), 'corrections'),
-                'created_at', 10, false, null,
-            ],
-            'Cash counts' => [
-                DB::table('treasury_cash_counts'), 'counted_at', 100, true,
-                fn (Builder $rows) => $rows->where('variance_amount', '!=', 0)->whereNotIn('id', DB::table('treasury_variance_adjustments')->select('treasury_cash_count_id')),
-            ],
-            'Money from the branches to the management' => [DB::table('treasury_withdrawals'), 'posted_at', 80, false, null],
-            'Money from the management to the branches' => [DB::table('treasury_fundings'), 'posted_at', 12, false, null],
-            'Deposits of the management' => [DB::table('management_treasury_deposits'), 'posted_at', 12, false, null],
-            'Spendings of the management' => [DB::table('management_treasury_spendings'), 'posted_at', 40, true, null],
-            'Movements of money taken back' => [DB::table('treasury_movement_reversals'), 'posted_at', 4, false, null],
-            'Custom orders' => [DB::table('special_orders')->where('type', 'custom'), 'created_at', 20, true, $is(...SpecialOrderStatus::OPEN)],
-            'Wholesale requests' => [DB::table('special_orders')->where('type', 'wholesale'), 'created_at', 12, true, $is(...SpecialOrderStatus::OPEN)],
-            'Messages of the customers' => [
-                DB::table('conversation_messages')->whereIn('conversation_id', DB::table('conversations')->where('kind', 'customer_support')->select('id')), 'created_at', 150, true, $this->isUnanswered(...),
-            ],
-            'Messages inside the team' => [DB::table('conversation_messages')->whereIn('conversation_id', DB::table('conversations')->where('kind', 'direct_staff')->select('id')), 'created_at', 30, true, null],
-            'Messages from the contact page' => [DB::table('contact_us'), 'created_at', 10, false, $is('new')],
-            'Reviews of the products' => [DB::table('rate_feedback_products'), 'created_at', 90, true, $is('pending')],
-            'Reviews of the store' => [DB::table('rate_feedbacks'), 'created_at', 18, true, $is('pending')],
-            'Discount codes' => [DB::table('coupons'), 'created_at', 6, false, fn (Builder $rows) => $rows->where('is_active', true)],
-            'Discount codes of one customer' => [DB::table('special_coupons'), 'created_at', 4, false, fn (Builder $rows) => $rows->where('is_active', true)],
-            'Customers' => [DB::table('customers'), 'created_at', 100, true, null],
-            'Wishes' => [DB::table('wish_lists'), 'created_at', 100, true, null],
-            'Carts that were not ordered' => [DB::table('carts')->where('status', 'in-progres'), 'created_at', 8, true, null],
-            'Notifications' => [DB::table('system_notifications'), 'created_at', 1000, true, null],
+                    ->unionAll(DB::table('vendor_invoice_discount_corrections')->select('created_at'))->unionAll(DB::table('vendor_invoice_note_corrections')->select('created_at')), 'corrections'), 'created_at', 10,
+            ),
+            'Cash counts' => $this->section(
+                DB::table('treasury_cash_counts'), 'counted_at', 100, everyDay: true, waiting: fn (Builder $rows) => $rows->where('variance_amount', '!=', 0)->whereNotIn('id', DB::table('treasury_variance_adjustments')->select('treasury_cash_count_id')),
+            ),
+            'Money from the branches to the management' => $this->section(DB::table('treasury_withdrawals'), 'posted_at', 80),
+            'Money from the management to the branches' => $this->section(DB::table('treasury_fundings'), 'posted_at', 12),
+            'Deposits of the management' => $this->section(DB::table('management_treasury_deposits'), 'posted_at', 12),
+            'Spendings of the management' => $this->section(DB::table('management_treasury_spendings'), 'posted_at', 40, everyDay: true),
+            'Movements of money taken back' => $this->section(DB::table('treasury_movement_reversals'), 'posted_at', 4),
+            'Custom orders' => $this->section(DB::table('special_orders')->where('type', 'custom'), 'created_at', 20, everyDay: true, waiting: $is(...SpecialOrderStatus::OPEN)),
+            'Wholesale requests' => $this->section(DB::table('special_orders')->where('type', 'wholesale'), 'created_at', 12, everyDay: true, waiting: $is(...SpecialOrderStatus::OPEN)),
+            'Messages of the customers' => $this->section(
+                DB::table('conversation_messages')->whereIn('conversation_id', DB::table('conversations')->where('kind', 'customer_support')->select('id')), 'created_at', 150, everyDay: true, waiting: $this->isUnanswered(...),
+            ),
+            'Messages inside the team' => $this->section(DB::table('conversation_messages')->whereIn('conversation_id', DB::table('conversations')->where('kind', 'direct_staff')->select('id')), 'created_at', 30, everyDay: true),
+            'Messages from the contact page' => $this->section(DB::table('contact_us'), 'created_at', 10, waiting: $is('new')),
+            'Reviews of the products' => $this->section(DB::table('rate_feedback_products'), 'created_at', 90, everyDay: true, waiting: $is('pending')),
+            'Reviews of the store' => $this->section(DB::table('rate_feedbacks'), 'created_at', 18, everyDay: true, waiting: $is('pending')),
+            'Discount codes' => $this->section(DB::table('coupons'), 'created_at', 6, waiting: fn (Builder $rows) => $rows->where('is_active', true)),
+            'Discount codes of one customer' => $this->section(DB::table('special_coupons'), 'created_at', 4, waiting: fn (Builder $rows) => $rows->where('is_active', true)),
+            'Customers' => $this->section(DB::table('customers'), 'created_at', 100, everyDay: true),
+            'Wishes' => $this->section(DB::table('wish_lists'), 'created_at', 100, everyDay: true),
+            'Carts that were not ordered' => $this->section(DB::table('carts')->where('status', 'in-progres'), 'created_at', 8, everyDay: true),
+            'Notifications' => $this->section(DB::table('system_notifications'), 'created_at', 1000, everyDay: true),
         ];
+    }
+
+    /**
+     * @param  string  $date  the column that says when a row happened
+     * @param  int  $least  how many the year must have
+     * @param  bool  $everyDay  whether today must have some
+     * @param  Closure(Builder): mixed|null  $waiting  picks the rows that wait for somebody, null where nothing of this kind ever waits
+     * @return array{rows: Builder, date: string, least: int, everyDay: bool, waiting: ?Closure}
+     */
+    private function section(Builder $rows, string $date, int $least, bool $everyDay = false, ?Closure $waiting = null): array
+    {
+        return ['rows' => $rows, 'date' => $date, 'least' => $least, 'everyDay' => $everyDay, 'waiting' => $waiting];
     }
 
     /** The last word of an open conversation is the customer's. */

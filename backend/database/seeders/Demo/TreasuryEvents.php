@@ -8,6 +8,8 @@ use App\Services\treasury\FinancialReportService;
 /** What is out of the ordinary in the treasury: movements the admin takes back, and the day a branch hands over all its cash. */
 final readonly class TreasuryEvents
 {
+    private const SEASON_DEPOSIT = 'إيداع من صاحب المتجر قبل موسم الشتاء.';
+
     /** @var array<string, mixed> */
     private array $words;
 
@@ -35,22 +37,19 @@ final readonly class TreasuryEvents
     /** The movement that should not have been made, or null when the drawer had nothing to take out. */
     private function mistake(string $what, ?string $place, string $key): ?TreasuryMovement
     {
-        if ($what === 'settlement') {
+        if ($what === 'variance_adjustment') {
             // Made by CashCounts, on the morning after the branch counted.
             return TreasuryMovement::query()->where('store_id', $this->floor->place($place)->id)->where('movement_type', 'treasury_variance_adjustment')->latest('id')->first();
         }
-        if ($what === 'withdrawal') {
-            $cents = intdiv($this->floor->cash($place), 2 * 50_00) * 50_00;
-            if ($cents <= 0) {
-                return null;
-            }
-            $this->management->withdraw($place, $cents, $key);
+        $half = $what === 'withdrawal' ? intdiv($this->floor->cash($place), 2 * 50_00) * 50_00 : null;
+        if ($half !== null && $half <= 0) {
+            return null;
         }
         match ($what) {
-            'withdrawal' => null,
-            'funding' => $this->management->fund($place, 100_00, 'مصاريف التغليف والشحن لهذا الشهر.', $key),
+            'withdrawal' => $this->management->withdraw($place, $half, $key),
+            'funding' => $this->management->fund($place, Management::ONLINE_EXPENSES, Management::ONLINE_EXPENSES_NOTE, $key),
             'spending' => $this->management->spend('general_admin', 180_00, 'محاسب ورسوم.', $key),
-            'deposit' => $this->management->deposit(10_000_00, 'إيداع من صاحب المتجر قبل موسم الشتاء.', $key),
+            'deposit' => $this->management->deposit(10_000_00, self::SEASON_DEPOSIT, $key),
         };
 
         return TreasuryMovement::query()->latest('id')->firstOrFail();
@@ -63,10 +62,10 @@ final readonly class TreasuryEvents
         app(FinancialReportService::class)->reverseTreasuryMovement($this->floor->admin(), [
             'movement_id' => $movement->id, 'reason' => $mistake['reason'], 'idempotency_key' => "{$key}-back",
             ...($place === null ? [] : ['store_expected_balance' => Money::text($this->floor->cash($place))]),
-            ...($mistake['what'] === 'settlement' ? [] : ['management_expected_balance' => Money::text($this->management->balance())]),
+            ...($mistake['what'] === 'variance_adjustment' ? [] : ['management_expected_balance' => Money::text($this->management->balance())]),
         ]);
         if ($mistake['what'] === 'deposit') {
-            $this->management->deposit(1_000_00, 'إيداع من صاحب المتجر قبل موسم الشتاء.', "{$key}-again");
+            $this->management->deposit(1_000_00, self::SEASON_DEPOSIT, "{$key}-again");
         }
     }
 

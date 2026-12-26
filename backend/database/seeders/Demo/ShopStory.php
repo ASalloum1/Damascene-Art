@@ -24,8 +24,9 @@ final readonly class ShopStory
         $timeline = new Timeline($calendar->now);
         $floor = new ShopFloor($this->plan, $calendar, new Demand($this->plan, $calendar), $timeline, $this->photos);
         $stockRooms = new StockRooms($floor);
-        $arrivals = new Arrivals($floor, $stockRooms);
         $management = new Management($floor, $stockRooms);
+        $papers = new BranchPapers($floor, $management);
+        $arrivals = new Arrivals($floor, $stockRooms, $papers);
         $occasions = new Occasions;
         $returns = new Returns($floor, $management, $occasions);
         $customers = new Customers($floor);
@@ -36,7 +37,7 @@ final readonly class ShopStory
             $arrivals,
             $stockRooms,
             new BranchDays($floor, $stockRooms, $returns, $coupons),
-            new BranchPapers($floor, $stockRooms, $management),
+            $papers,
             $management,
             new CashCounts($floor),
             new TreasuryEvents($floor, $management),
@@ -48,7 +49,7 @@ final readonly class ShopStory
             new Conversations($floor, $customers, $occasions),
             new CustomerScenes($floor, $customers, $orders, $returns, $reviews),
             new BranchTransfers($floor, $stockRooms),
-            new Proposals($floor, app(ProductRequestService::class)),
+            new Proposals($floor, app(ProductRequestService::class), $papers),
             new Damages($floor, app(DamagedInventoryService::class)),
             new BranchScenes($floor, $returns, $management),
         ];

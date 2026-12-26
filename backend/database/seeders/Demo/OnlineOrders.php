@@ -23,6 +23,12 @@ final readonly class OnlineOrders
     /** Nobody takes more pieces of one product, so a product with this many left can still be ordered. */
     private const MOST_PIECES = 3;
 
+    /** Of a hundred parts that a branch sends, about how many the online manager writes to it about. */
+    private const TALKED_ABOUT = 18;
+
+    /** @var array{before_it_leaves: non-empty-list<array{string, string}>, replaced: string, given_up: string} */
+    private array $words;
+
     public function __construct(
         private ShopFloor $floor,
         private StockRooms $stockRooms,
@@ -32,7 +38,9 @@ final readonly class OnlineOrders
         private Returns $returns,
         private Reviews $reviews,
         private Occasions $occasions,
-    ) {}
+    ) {
+        $this->words = (require database_path('demo/messages.php'))['parts'];
+    }
 
     public function plan(): void
     {
@@ -101,7 +109,11 @@ final readonly class OnlineOrders
         $lacking = $fate <= 9;
         $parts = $this->parts($order, 'reserved');
         foreach ($parts as $part) {
-            $this->floor->timeline->at($this->nextTime($this->sourceOf($part), $this->now(), 0.3 + $dice->share() * 0.4), function () use ($order, $part, $customer, $fate, $dice, $lacking): void {
+            $leaves = $this->nextTime($this->sourceOf($part), $this->now(), 0.3 + $dice->share() * 0.4);
+            if (! $lacking && $dice->happens(self::TALKED_ABOUT)) {
+                $this->talkAbout($order, $part, $leaves, $dice);
+            }
+            $this->floor->timeline->at($leaves, function () use ($order, $part, $customer, $fate, $dice, $lacking): void {
                 if ($lacking && $this->stockRooms->anotherSource($part) !== null) {
                     $this->reportShortage($part, 'القطعة المعروضة فيها خدش، ولا يوجد غيرها على الرف.');
                     $this->floor->timeline->at($this->officeTime($this->now(), 0.7), fn () => $this->replaceOrCancel($order, $part, $customer, $fate, $dice));
@@ -113,6 +125,34 @@ final readonly class OnlineOrders
         if ($parts->isEmpty()) {
             $this->sendToCustomer($order, $customer, $fate, $dice);
         }
+    }
+
+    /** The online manager writes to the branch shortly before it sends its part, and the branch answers. */
+    private function talkAbout(Cart $order, OrderItemAllocation $part, CarbonImmutable $leaves, Dice $dice): void
+    {
+        $asked = $leaves->subMinutes(50);
+        if ($part->store->kind !== 'physical' || $asked <= $this->now() || ! $this->floor->isOpen(ShopFloor::ONLINE, $leaves->startOfDay())) {
+            return;
+        }
+        [$question, $answer] = $dice->pick($this->words['before_it_leaves']);
+        $this->floor->timeline->at($asked, function () use ($order, $part, $asked, $question, $answer, $dice): void {
+            // The customer may have given the order up in between.
+            if ($part->refresh()->fulfillment_status === 'reserved') {
+                $this->write($order, $part, $question);
+                $this->floor->timeline->at($asked->addMinutes($dice->between(8, 35)), fn () => $this->answer($part, $answer));
+            }
+        });
+    }
+
+    /** The online manager writes to the place that sends a part of the order. */
+    public function write(Cart $order, OrderItemAllocation $part, string $words): void
+    {
+        app(OnlineOrderFulfillmentService::class)->onlineMessage($order->id, $part->id, $this->floor->onlineManager(), $words);
+    }
+
+    public function answer(OrderItemAllocation $part, string $words): void
+    {
+        app(OnlineOrderFulfillmentService::class)->sourceMessage($part->store, $part->id, $this->floor->keeperOf($this->sourceOf($part)), $words);
     }
 
     /** The source gives its part to the courier, and the online store has it on its next working day. */
@@ -140,10 +180,12 @@ final readonly class OnlineOrders
         $source = $this->stockRooms->anotherSource($part);
         // Some customers do not want to wait for another piece.
         if ($source === null || $dice->happens(35)) {
+            $this->write($order, $part, $this->words['given_up']);
             $this->cancel($order);
 
             return;
         }
+        $this->write($order, $part, $this->words['replaced']);
         $this->replace($order, $part, $source);
         $new = OrderItemAllocation::query()->where('replacement_for_allocation_id', $part->id)->firstOrFail();
         if ($new->fulfillment_status === 'received') {
