@@ -3,6 +3,7 @@
 namespace Tests\Feature\ApiDocs;
 
 use App\ApiDocs\ApiReference;
+use App\ApiDocs\Schemas;
 use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\Store;
@@ -223,7 +224,7 @@ class MainRoutesTest extends ApiReferenceTestCase
     {
         $answer = $this->json($method, '/'.($address ?? $uri).($query ? '?'.http_build_query($query) : ''), $body);
         $this->assertTrue($answer->isSuccessful(), "$method $uri: {$answer->getStatusCode()} ".substr($answer->getContent(), 0, 400));
-        $this->calls["$method $uri"] = ['fields' => $body, 'status' => $answer->getStatusCode(), 'answer' => ApiReference::decoded($answer->getContent())];
+        $this->calls["$method $uri"] = ['fields' => $body, 'status' => $answer->getStatusCode(), 'answer' => Schemas::decoded($answer->getContent())];
 
         return $answer;
     }

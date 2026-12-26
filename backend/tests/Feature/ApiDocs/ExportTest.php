@@ -3,6 +3,7 @@
 namespace Tests\Feature\ApiDocs;
 
 use App\ApiDocs\ApiReference;
+use App\ApiDocs\Schemas;
 use Illuminate\Support\Facades\Artisan;
 
 /**
@@ -22,7 +23,7 @@ class ExportTest extends ApiReferenceTestCase
     public function test_one_command_writes_the_document_of_the_page_and_counts_its_routes(): void
     {
         $this->assertSame(0, Artisan::call('api-docs:export', ['file' => $this->file, '--counts' => true]));
-        $this->assertEquals($this->reference(), ApiReference::decoded(file_get_contents($this->file)));
+        $this->assertEquals($this->reference(), Schemas::decoded(file_get_contents($this->file)));
 
         preg_match_all('/^\| \**([^|*]+)\** \| \**([^|*]*)\** ?\| \**(\d+)\** \|$/m', Artisan::output(), $rows, PREG_SET_ORDER);
         $counts = collect($rows)->mapWithKeys(fn (array $row): array => [trim("$row[1]: ".trim($row[2])) => (int) $row[3]]);
