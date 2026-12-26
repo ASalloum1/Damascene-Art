@@ -47,13 +47,15 @@ On the development laptop on 2026-12-26, with the worker of `npm run dev` and a 
 | One every 100 ms | 0 of 450 | 1 of 450 | 0 of 450 |
 | Without a pause | 0 of 2,563 | 7 of 2,564 | 0 of 2,572 |
 
-The worker found a free moment every time, also beside the writes without a pause.
+The worker found a free moment every time, also beside the writes without a pause. Three open pages that asked for their pictures every 3 seconds changed nothing. (The laptop's server answers one request at a time, so there only the worker can be in a staff request's way.)
+
+A small chance stays, because each try holds the lock for some microseconds: in a loop made to meet it, 12 of 27,595 writes were refused.
 
 - **Emails:** one every 4 seconds left after 1.7 seconds at the median and 2.9 at most without a restoration, 1.8 and 3.4 with one.
 - **Worker killed in the middle of a step:** the picture was ready after 102 seconds instead of 45, because the queue waits 90 seconds before it gives the job out again. It was sent to the engine once. An email left 0.2 seconds after the new worker started.
 - **Everything killed at once and started again:** sent to the engine a second time, one result, counted once.
 - **Service killed twice:** `failed` 2 seconds after its second start.
-- **The largest phone photo** (48 megapixels, exactly 10 MB, progressive, lying on its side): accepted in 2.3 seconds. The PHP process reached 405 MB.
+- **The largest phone photo** (48 megapixels, exactly 10 MB, progressive, lying on its side): accepted in 2.3 seconds. The PHP process reached 405 MB. The largest that is accepted at all, 65 megapixels: 2.5 seconds and 511 MB.
 - **The real engine, from the API:** that photo was finished 58 seconds after sending. A box that was not found asked for its corners after 6 seconds and was finished 13 seconds after they came. A picture deleted while the engine worked was gone at once, and the engine stopped 2 seconds later.
 
 ## Alternatives rejected
@@ -71,5 +73,5 @@ The worker found a free moment every time, also beside the writes without a paus
 - The queue must stay on the store's own database for "saved together" to hold, as in ADR 0054. On another queue the job is sent after the commit, and a line whose job got lost in between starts again as described above.
 - The worker's transactions behave differently from everybody else's, only for `php artisan queue:work` and only on SQLite. PostgreSQL needs none of this.
 - PHP needs `gd` and `exif`.
-- An uploaded phone photo needs up to 405 MB for two seconds. Several at the same moment add up.
+- An uploaded phone photo needs up to about half a gigabyte for two seconds. Several at the same moment add up, and the laptop's server, which answers one request at a time, answers nobody else meanwhile.
 - The E2E stacks run no queue worker, so a test there has to run the line's steps itself.
