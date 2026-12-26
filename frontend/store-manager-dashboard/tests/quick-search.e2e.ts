@@ -54,5 +54,5 @@ test('the online manager finds an order by its number, and a list that fails say
   await failure.getByRole('button', 'إعادة المحاولة').tap();
   await expect(searchOf(screen).getByTestId(/^quick-result-order-/)).toHaveCount(1);
   await fieldOf(screen).press('Enter');
-  await expect(screen.getByRole('main').getByRole('region', 'معالجة السجل').getByRole('heading', 'DA-E2E-70-001', { level: 2 })).toBeVisible();
+  await expect(screen.getByRole('dialog', 'الطلب DA-E2E-70-001').getByRole('heading', 'DA-E2E-70-001', { level: 2 })).toBeVisible();
 });

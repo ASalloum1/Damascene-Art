@@ -121,6 +121,8 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await app.open('/store/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByTestId('rail-cash-count-pill')).not.toContainText('بلا عدّ');
+  // The browser keeps the first 250 files of a page; the pages below load more before the report does.
+  await browser.evaluate(() => performance.setResourceTimingBufferSize(2000));
 
   // The product's name opens the fulfillment task
   const dashboardTask = main.getByTestId('dashboard-task-order_allocations_awaiting_handoff');
@@ -209,9 +211,12 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
 
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
     .some((entry) => new URL(entry.name).pathname.endsWith('/OnlineOrdersPage.jsx')))).toBe(true);
-  const processing = main.getByRole('region', 'معالجة السجل');
-  await expect(processing.getByRole('heading', 'DA-E2E-70-001', { level: 2 })).toBeVisible();
-  await expect(processing.getByRole('image', 'Fulfillment Test Bowl')).toBeVisible();
+  // The order opens beside its list (#404).
+  const opened = screen.getByRole('dialog', 'الطلب DA-E2E-70-001');
+  await expect(opened.getByRole('heading', 'DA-E2E-70-001', { level: 2 })).toBeVisible();
+  await expect(opened.getByRole('image', 'Fulfillment Test Bowl')).toBeVisible();
+  await opened.press('Escape');
+  await expect(opened).toHaveCount(0);
 
   await openFromRail(screen, 'الرئيسية');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
@@ -312,7 +317,8 @@ test('a failed cash count on the branch home explains itself in Arabic, never in
     popup.getByRole('button', 'حفظ العدّ الفعلي').tap(),
   ]);
   expect(count.status).toBe(503);
-  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert')).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  // The reason stands in the window, beside the count that was not saved (#404).
+  await expect(popup.getByRole('alert')).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
   await expect(screen.getByText(serverText)).toHaveCount(0);
   await browser.unroute(countRoute);
 });
