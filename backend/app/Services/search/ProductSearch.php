@@ -13,12 +13,21 @@ class ProductSearch
     /** Shorter words have too many neighbours: «علكة» is not «علبة» with a mistake. */
     private const LETTERS_FOR_A_MISTAKE = 5;
 
-    /** @return list<int> product ids */
+    public function __construct(
+        private readonly ProductSearchIndex $index,
+    ) {}
+
+    /**
+     * The engine answers when it can. Words it has nothing for are looked up in the database
+     * too: a mistake in a word's first letter, or a word too many, is more than it forgives.
+     *
+     * @return list<int> product ids
+     */
     public function ids(string $query): array
     {
         $words = SearchText::typed($query);
 
-        return $words === [] ? [] : $this->fromTheDatabase($words);
+        return $words === [] ? [] : ($this->index->find(array_map(SearchText::singular(...), $words)) ?: $this->fromTheDatabase($words));
     }
 
     /**
@@ -35,7 +44,11 @@ class ProductSearch
         $products = Product::query()->customerVisible()->with('category')->orderBy('id')->get();
         foreach ($products as $product) {
             $document = ProductSearchDocument::of($product);
-            $distances = array_filter(array_map(fn (string $word): ?int => $this->distance($word, $document), $words), is_int(...));
+            // The word as typed counts too: the end of «brsas» is no plural, it is «brass» with a mistake.
+            $distances = array_filter(array_map(
+                fn (string $word): ?int => $this->distance(SearchText::singular($word), $document) ?? $this->distance($word, $document),
+                $words,
+            ), is_int(...));
             if ($distances !== []) {
                 $found[count($distances)][$document['id']] = [array_key_first($distances), array_sum($distances)];
             }

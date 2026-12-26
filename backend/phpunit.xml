@@ -47,6 +47,9 @@
         <server name="GOOGLE_CLIENT_SECRET" value=""/>
         <env name="TYPESAFE_API_KEY" value="" force="true"/>
         <server name="TYPESAFE_API_KEY" value=""/>
+        <!-- Tests never reach the search engine of the running app; the real one has its own check (ADR 0062). -->
+        <env name="MEILISEARCH_KEY" value="" force="true"/>
+        <server name="MEILISEARCH_KEY" value=""/>
         <!-- Saving an Arabic product name queues its translation (ADR 0038), which the sync
              queue would send to a real chatbot service; tests that need it set the URL. -->
         <env name="CHATBOT_URL" value=""/>

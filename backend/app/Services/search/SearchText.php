@@ -27,22 +27,22 @@ final class SearchText
         '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
     ];
 
-    /** @return list<string> the words of a name, in order */
+    /** @return list<string> the words of a name, in order, each without a plural's end */
     public static function words(string $text): array
     {
-        return array_map(self::bare(...), self::fold($text));
+        return array_map(self::singular(...), self::fold($text));
     }
 
-    /** @return list<string> the words to look for, without the ones that only link others */
+    /** @return list<string> the words to look for, as typed, without the ones that only link others */
     public static function typed(string $text): array
     {
-        $linking = self::words(implode(' ', config('product_search.linking_words')));
-        $words = array_diff(self::words(mb_substr(mb_scrub($text), 0, self::TYPED_LETTERS)), $linking);
+        $linking = self::fold(implode(' ', config('product_search.linking_words')));
+        $words = array_diff(self::fold(mb_substr(mb_scrub($text), 0, self::TYPED_LETTERS)), $linking);
 
         return array_slice(array_values(array_unique($words)), 0, self::TYPED_WORDS);
     }
 
-    /** @return list<string> the words with one spelling for each letter, «ال» and plurals left on */
+    /** @return list<string> the words with one spelling for each letter, without «ال» (also after و and ب, and as «لل») */
     public static function fold(string $text): array
     {
         // Taking the marks off أ إ آ ؤ ئ é leaves ا ا ا و ي e.
@@ -50,14 +50,12 @@ final class SearchText
         $letters = strtr((string) preg_replace('/\p{M}+/u', '', $letters), self::LETTERS);
         preg_match_all('/\p{L}+|\p{N}+/u', mb_strtolower($letters), $words);
 
-        return $words[0];
+        return (array) preg_replace('/^(?:و?ب?ال|و?لل)(?=.{3})/u', '', $words[0]);
     }
 
-    /** A folded word without «ال» (also after و and ب, and as «لل») and without a plural's end. */
-    private static function bare(string $word): string
+    /** A folded word without the plural's end that «ات» and an English `s` are. */
+    public static function singular(string $word): string
     {
-        $word = (string) preg_replace('/^(?:و?ب?ال|و?لل)(?=.{3})/u', '', $word);
-
         return (string) preg_replace(
             ['/(?<=.{3})ات$/u', '/(?<=[a-z]{2})ies$/', '/(?<=ss|sh|ch|x|z)es$/', '/(?<=[a-z]{2}[^sui])s$/'],
             ['ه', 'y', '', ''],

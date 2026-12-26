@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Jobs\TranslateProductName;
+use App\Models\Concerns\FoundByProductSearch;
 use App\Models\Concerns\TranslatesArabicName;
 use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Product extends Model
 {
+    use FoundByProductSearch;
     use HasFactory;
     use TranslatesArabicName;
 

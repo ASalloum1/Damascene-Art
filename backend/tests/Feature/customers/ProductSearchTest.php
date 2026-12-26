@@ -110,24 +110,4 @@ class ProductSearchTest extends TestCase
 
         $this->assertSame([13, 6], $this->search('صندوق موزاييك', "&category_id={$mosaic}"));
     }
-
-    /**
-     * What the answers do wrong, by the words typed.
-     *
-     * @return array<string, string>
-     */
-    private function wrongAnswers(): array
-    {
-        $wrong = [];
-        foreach (self::shopFixture()['queries'] as ['q' => $words, 'first' => $first, 'after' => $after]) {
-            $found = $this->search($words);
-            $leading = array_slice($found, 0, count($first));
-            sort($leading);
-            if ($leading !== $first || array_diff(array_slice($found, count($first)), $after) !== []) {
-                $wrong[$words] = 'found '.json_encode($found).', expected '.json_encode($first).' and then only '.json_encode($after);
-            }
-        }
-
-        return $wrong;
-    }
 }

@@ -3,6 +3,13 @@
 return [
 
     /*
+     * The search engine, Meilisearch (ADR 0062). It is optional: without a URL or a key, and
+     * while it does not answer, the search reads the database.
+     */
+    'url' => env('MEILISEARCH_URL', ''),
+    'key' => env('MEILISEARCH_KEY', ''),
+
+    /*
      * Words that customers use for the same product or material, one group a line (#418).
      * A product whose name or category has one of them is found by all of them, with the
      * search engine and without it. Spelling is free here: «ال», signs, ة/ه, ى/ي and plurals

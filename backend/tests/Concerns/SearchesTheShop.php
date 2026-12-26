@@ -54,4 +54,24 @@ trait SearchesTheShop
     {
         return $this->getJson('/api/customers/search?q='.rawurlencode($words).$more)->assertOk()->json('data.products.*.id');
     }
+
+    /**
+     * What the answers do wrong, by the words typed.
+     *
+     * @return array<string, string>
+     */
+    protected function wrongAnswers(): array
+    {
+        $wrong = [];
+        foreach (self::shopFixture()['queries'] as ['q' => $words, 'first' => $first, 'after' => $after]) {
+            $found = $this->search($words);
+            $leading = array_slice($found, 0, count($first));
+            sort($leading);
+            if ($leading !== $first || array_diff(array_slice($found, count($first)), $after) !== []) {
+                $wrong[$words] = 'found '.json_encode($found).', expected '.json_encode($first).' and then only '.json_encode($after);
+            }
+        }
+
+        return $wrong;
+    }
 }

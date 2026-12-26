@@ -2,6 +2,7 @@
 
 namespace App\Services\shared;
 
+use App\Jobs\SyncProductSearch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +69,8 @@ class ArabicNameTranslator
             ->update($answer->isUnusable()
                 ? ['name_en_auto_failed_source' => $source]
                 : ['name_en_auto' => $answer->english, 'name_en_auto_source' => $source, 'name_en_auto_failed_source' => null]);
+        // Written past the model's events, so the search is told here (ADR 0062).
+        SyncProductSearch::whenConfigured();
     }
 
     /** The service's answer, or null to try again later. */
