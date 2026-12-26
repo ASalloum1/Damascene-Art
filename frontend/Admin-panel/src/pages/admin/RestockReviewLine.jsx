@@ -7,6 +7,7 @@ import ProductLoadFailure from '../../../../shared/ProductLoadFailure.jsx';
 import RestockLineSummary from '../../../../shared/RestockLineSummary.jsx';
 import { isLineOpen, qtyText } from '../../../../shared/productRequestLabels.js';
 import { comparisonLocations } from '../../../../shared/restockLineLocations.mjs';
+import { lineState } from '../../../../shared/requestModel.mjs';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import Button from '../../../../shared/ui/Button.jsx';
 import c from '../../../../shared/ui/controls.module.css';
@@ -232,8 +233,8 @@ export default function RestockReviewLine({ line, requesterName, english, starts
           ) : null}
           {line.status === 'awaiting_purchase' ? (
             <Button size="sm" variant="ghost" icon={RotateCcw} disabled={busy} onClick={() => afterAsking(() => runLineAction('reopen'))}>{tx('إعادة لبانتظار المعالجة', 'Revert to Pending')}</Button>
-          ) : (
-            <Button size="sm" variant="ghost" icon={Clock} disabled={busy} onClick={() => afterAsking(() => runLineAction('awaiting-purchase'))}>{tx('بانتظار الشراء', 'Awaiting Purchase')}</Button>
+          ) : lineState(line) === 'moving' ? null : (
+            <Button size="sm" variant="ghost" icon={Clock} disabled={busy} onClick={() => afterAsking(() => runLineAction('awaiting-purchase'))}>{tx('ضعه بانتظار الشراء', 'Mark Awaiting Purchase')}</Button>
           )}
           {canClose ? (
             <button type="button" className={`${c.dangerQuiet} ${c.sm}`} aria-expanded={panel === 'close'} onClick={() => afterAsking(() => togglePanel('close'))}>
@@ -280,7 +281,7 @@ export default function RestockReviewLine({ line, requesterName, english, starts
                       <td className={table.edge}>
                         {location.is_requester ? null : location.available_quantity > 0 ? (
                           <Button size="sm" variant={first || (!best && !source) ? 'primary' : 'outline'} aria-pressed={sourceId === location.id} disabled={busy || Boolean(allocationKey)} onClick={() => startTransfer(location)}>
-                            {tx('تحويل من هذا الفرع', 'Transfer from here')}<span className="visually-hidden">: <bdi>{storeDisplayName(location, english)}</bdi></span>
+                            {tx('تحويل من هنا', 'Transfer from here')}<span className="visually-hidden">: <bdi>{storeDisplayName(location, english)}</bdi></span>
                           </Button>
                         ) : <span className={styles.quiet}>{tx('لا رصيد', 'None left')}</span>}
                       </td>

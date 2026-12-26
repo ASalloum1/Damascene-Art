@@ -25,7 +25,8 @@
   .list thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
   .list tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 14px 12px; border-block-end: 1px solid var(--wb-border); }
   .list tbody tr:last-child { border-block-end: 0; }
-  .list.list tbody :is(td, th) { block-size: auto; padding: 0; border: 0; }
+  .list.list.list tbody :is(td, th) { block-size: auto; padding: 0; border: 0; background: none; }
+  .list tbody tr[data-selected] { background: var(--color-gold-bg); }
   .list tbody th { grid-column: 1 / -1; }
   .product .name { max-inline-size: 100%; }
   .list td:nth-child(2) { grid-area: 2 / 2; text-align: end; color: var(--wb-ink-muted); }

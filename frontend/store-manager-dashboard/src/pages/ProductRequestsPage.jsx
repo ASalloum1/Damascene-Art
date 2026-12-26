@@ -12,6 +12,7 @@ import { onlineLocationRows } from '../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
 import { openedRequest } from '../../../shared/requestModel.mjs';
+import { decisionText } from '../../../shared/requestWords.mjs';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 
 const REVIEW_TYPES = ['addition', 'modification'];
@@ -44,9 +45,7 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
     try {
       await request('reviewProductRequest', item.id, reviewRequestBody(payload));
       showToast({
-        message: payload.decision === 'reject'
-          ? (english ? 'Request rejected and the reason saved.' : 'رُفض الطلب مع حفظ السبب')
-          : (english ? 'Request resolved and its effect recorded once.' : 'حُسم الطلب وسُجّل أثره مرة واحدة'),
+        message: decisionText(item, payload.decision, english),
         type: 'success',
       });
       closeSaved();

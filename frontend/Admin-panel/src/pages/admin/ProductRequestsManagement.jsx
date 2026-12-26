@@ -12,6 +12,7 @@ import { reviewRequestBody } from '../../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { NO_PRODUCT_FILTERS } from '../../../../shared/productFilters.mjs';
 import { lineNeedsDecision, openedRequest, requestFilters, requestList } from '../../../../shared/requestModel.mjs';
+import { decisionText } from '../../../../shared/requestWords.mjs';
 import { hasDraft } from '../../../../shared/staff-orders/useDraftNavigation.js';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
@@ -91,9 +92,7 @@ export default function ProductRequestsManagementPage({ navigationOptions = {}, 
       // An edited proposal gallery travels as multipart, as in the store-manager reviewer.
       await reviewProductRequest(item.id, reviewRequestBody(payload));
       showToast({
-        message: payload.decision === 'reject'
-          ? (english ? 'Request rejected and the reason saved.' : 'رُفض الطلب مع حفظ السبب')
-          : (english ? 'Request resolved and its effect recorded once.' : 'حُسم الطلب وسُجّل أثره مرة واحدة'),
+        message: decisionText(item, payload.decision, english),
         type: 'success',
       });
       closeSaved();

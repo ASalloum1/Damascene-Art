@@ -1,8 +1,9 @@
 // The product requests of both staff apps (#86, #130, #404): one short row each with what is asked, whose turn it is and
 // since when. Pages bring the data of their role and open the request beside the list.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Inbox } from 'lucide-react';
 import { countWords } from './countWords.mjs';
+import { focusWasLost } from './focusWasLost.js';
 import { ageOf } from './home/homeModel.mjs';
 import { pressedRow } from './pressedRow.mjs';
 import { moneyText, qtyText, requestDateText, requestImage, requestTitle } from './productRequestLabels.js';
@@ -48,6 +49,14 @@ export default function ProductRequestQueue({
   const tx = (ar, en) => (english ? en : ar);
   const filters = requestFilters(query, types);
   const { rows, counts } = requestList(requests, filters, types, lang);
+  // A decided request leaves the open ones and takes the focus with it: the one in its place gets it.
+  const body = useRef(null);
+  const place = useRef(null);
+  useEffect(() => {
+    if (place.current === null || openId !== null || !focusWasLost()) return;
+    const names = [...(body.current?.querySelectorAll('[data-request]') ?? [])];
+    names[Math.min(place.current, names.length - 1)]?.focus();
+  }, [requests, openId]);
   const heading = readOnly ? tx('طلباتي المرسلة', 'My Submitted Requests') : tx('الطلبات الواردة للمراجعة', 'Incoming Requests for Review');
   const storeName = (item) => storeDisplayName(item.store ?? item.requester?.store, english) || fallbackStoreName;
   const filtered = Boolean(filters.q.trim()) || filters.type !== 'all';
@@ -96,7 +105,7 @@ export default function ProductRequestQueue({
                   <th scope="col"><span className="visually-hidden">{tx('الإجراء', 'Action')}</span></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={body} onFocus={(event) => { place.current = event.target.closest('tr').rowIndex - 1; }}>
                 {rows.map(({ key, item, line }) => {
                   const title = line?.product?.name ?? requestTitle(item, english);
                   const { done, total, state } = requestProgress(item);

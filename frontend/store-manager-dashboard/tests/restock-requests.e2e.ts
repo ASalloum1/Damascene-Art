@@ -28,7 +28,10 @@ test('a branch manager submits a multi-item restock with an optional manager est
   const stockPanel = main.getByRole('region', 'أرصدة المنتجات');
   await expect(stockPanel.getByRole('table')).toBeVisible();
   await expect(stockPanel.getByRole('heading', /^أرصدة /, { level: 2 })).toBeVisible();
-  await expect(stockPanel).toContainText('تنبيه عند 5 قطع أو أقل');
+  // What counts as low waits behind the «i» (#404).
+  await stockPanel.getByRole('button', 'متى يُعدّ المخزون منخفضاً').tap();
+  await expect(screen.getByRole('dialog')).toContainText('5 قطع أو أقل');
+  await browser.keyboard.press('Escape');
   await main.getByLabel('بحث في أرصدة المنتجات').fill('no-such-product');
   await expect(stockPanel).toContainText('لا توجد منتجات مطابقة للبحث');
   await stockPanel.getByRole('table').getByRole('button', 'مسح البحث').tap();
@@ -345,7 +348,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   for (const source of [warehouseSource, branchSource]) {
     if (source === branchSource) await mosaicReview.getByRole('button', 'مقارنة الفروع').tap();
     const sourceRow = comparisonPanel.getByRole('row').filter({ hasText: source.name });
-    await sourceRow.getByRole('button', /^تحويل من هذا الفرع/).tap();
+    await sourceRow.getByRole('button', /^تحويل من هنا/).tap();
     await mosaicReview.getByLabel(/الكمية/).fill('2');
     await mosaicReview.getByRole('button', 'تأكيد وإشعار المرسل').tap();
     await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: `قطعتان من ${source.name} إلى` })).toBeVisible();
@@ -373,7 +376,14 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await main.getByRole('tab', 'التحويلات', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 10_000 });
   const transferRow = (reference: string) => main.getByRole('row').filter({ hasText: reference });
-  await transferRow(warehouseTransfer.reference).getByRole('button', /^تأكيد إرسال/).tap();
+  const send = async (reference: string) => {
+    await transferRow(reference).getByRole('button', `إرسال ${reference}`).tap();
+    const opened = screen.getByRole('dialog', 'Mosaic Mirror');
+    await opened.getByRole('button', 'تأكيد إرسال قطعتين').tap();
+    await expect(opened).toContainText('بالطريق');
+    await opened.press('Escape');
+  };
+  await send(warehouseTransfer.reference);
   await expect(transferRow(warehouseTransfer.reference)).toContainText('بالطريق');
 
   await switchStaff({ app, browser, screen }, sourceManager);
@@ -384,7 +394,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await main.getByRole('tab', 'التحويلات', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
 
-  await transferRow(branchTransfer.reference).getByRole('button', /^تأكيد إرسال/).tap();
+  await send(branchTransfer.reference);
   await expect(transferRow(branchTransfer.reference)).toContainText('بالطريق');
 
   await switchStaff({ app, browser, screen }, manager);
@@ -400,7 +410,9 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
     await expect(transferCard.getByRole('button', 'تأكيد استلام الكمية')).toBeVisible();
     const receipt = transferCard.getByLabel(`الكمية المستلمة الآن ${transfer.reference}`);
     const confirm = transferCard.getByRole('button', 'تأكيد استلام الكمية');
-    await expect(receipt).toHaveValue('1');
+    // Nobody has counted yet, so nothing stands there to confirm.
+    await expect(receipt).toHaveValue('');
+    await expect(confirm).toBeDisabled();
     await receipt.fill('3');
     await expect(confirm).toBeDisabled();
     await expect(transferCard.getByRole('alert')).toContainText('بين 1 و2');
@@ -408,9 +420,11 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
       await receipt.fill('1');
       await confirm.tap();
       await expect(transferCard).toContainText('نقص قيد التحقق');
-      await expect(receipt).toHaveValue('1');
+      await expect(receipt).toHaveValue('');
       await expect(receipt).toHaveAttribute('max', '1');
       await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'قيد التحقق: قطعة واحدة، وتبقى الكمية محجوزة.' })).toBeVisible();
+      // The missing piece turns up later.
+      await receipt.fill('1');
     } else {
       await receipt.fill('2');
     }
@@ -446,10 +460,10 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   const finalTrayReview = finalReviewDialog.getByRole('group', 'بند التعبئة: Stock Transfer Test Tray');
   await finalMosaicReview.getByRole('button', 'تأكيد اكتمال التلبية').tap();
   await expect(finalMosaicReview).toContainText('تمت التلبية بتحويل');
-  await finalTrayReview.getByRole('button', 'بانتظار الشراء').tap();
+  await finalTrayReview.getByRole('button', 'ضعه بانتظار الشراء').tap();
   await expect(finalTrayReview.getByRole('button', 'إعادة لبانتظار المعالجة')).toBeVisible();
   await finalTrayReview.getByRole('button', 'إعادة لبانتظار المعالجة').tap();
-  await expect(finalTrayReview.getByRole('button', 'بانتظار الشراء')).toBeVisible();
+  await expect(finalTrayReview.getByRole('button', 'ضعه بانتظار الشراء')).toBeVisible();
   await finalTrayReview.getByRole('button', 'إغلاق دون تلبية').tap();
   await finalTrayReview.getByLabel(/^سبب الإغلاق/).fill('Not available for this cycle');
   await finalTrayReview.getByRole('button', 'تأكيد الإغلاق').tap();
@@ -463,7 +477,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await main.getByRole('row').filter({ hasText: overRequest.number }).getByRole('button', /مراجعة الطلب/).tap();
   const overLine = screen.getByRole('dialog', /طلب التعبئة/).getByRole('group', 'بند التعبئة: Mosaic Mirror');
   const overPanel = overLine.getByRole('region', 'مقارنة الفروع');
-  await overPanel.getByRole('row').filter({ hasText: overSource.name }).getByRole('button', /^تحويل من هذا الفرع/).tap();
+  await overPanel.getByRole('row').filter({ hasText: overSource.name }).getByRole('button', /^تحويل من هنا/).tap();
   await expect(overLine.getByRole('note')).toHaveCount(0);
   await overLine.getByLabel(/الكمية/).fill('2');
   await expect(overLine.getByRole('note')).toContainText('تتجاوز المتبقي المطلوب');

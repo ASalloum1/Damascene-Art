@@ -280,7 +280,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(mosaicLine).toContainText('بانتظار المعالجة');
   await expect.poll(() => browser.evaluate(() => document.querySelector('[role="dialog"] [role="group"] img')?.naturalWidth ?? 0)).toBeGreaterThan(0);
   await expect(restockDetails.getByRole('button', 'تأكيد اكتمال التلبية')).toHaveCount(0);
-  await expect(restockDetails.getByRole('button', 'بانتظار الشراء')).toBeVisible();
+  await expect(restockDetails.getByRole('button', 'ضعه بانتظار الشراء')).toBeVisible();
   const comparison = restockDetails.getByRole('region', 'مقارنة الفروع');
   await expect(comparison.getByRole('table')).toBeVisible();
   await expect(comparison.getByRole('button', 'آخر 30 يوماً')).toHaveAttribute('aria-pressed', 'true');
@@ -290,7 +290,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(restockDetails.getByLabel(/^سبب الإغلاق/)).toBeVisible();
   await restockDetails.getByRole('button', 'إلغاء').tap();
   await restockDetails.getByRole('button', 'مقارنة الفروع').tap();
-  const transferSourceButton = comparison.getByRole('button', /^تحويل من هذا الفرع/).first();
+  const transferSourceButton = comparison.getByRole('button', /^تحويل من هنا/).first();
   await transferSourceButton.tap();
   const transferFormLayout = await browser.evaluate(() => {
     const form = document.querySelector('[role="dialog"] form');

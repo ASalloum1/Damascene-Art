@@ -1071,7 +1071,7 @@ class ProductRequestService
                 return [
                     'id' => (int) $allocation->id,
                     'quantity' => (int) $allocation->quantity,
-                    'source' => ['id' => (int) $allocation->source_store_id, 'name' => $allocation->source->name],
+                    'source' => ApiPresenter::storeRef($allocation->source),
                     'transfer' => [
                         'id' => (int) $transfer->id,
                         'reference' => $transfer->reference(),

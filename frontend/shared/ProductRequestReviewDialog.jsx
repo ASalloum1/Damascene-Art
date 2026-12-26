@@ -200,7 +200,7 @@ function resolutionText(item, english) {
   }
 }
 
-function RejectionPanel({ english, reason, note, onReason, onNote, onConfirm, onBack, busy }) {
+function RejectionPanel({ english, reason, note, onReason, onNote }) {
   const panelRef = useRef(null);
   const selectRef = useRef(null);
   useEffect(() => {
@@ -213,12 +213,6 @@ function RejectionPanel({ english, reason, note, onReason, onNote, onConfirm, on
 
   return (
     <section ref={panelRef} className={styles.decisionPanel} aria-label={english ? 'Review Decision' : 'قرار المراجعة'}>
-      <div className={styles.sectionHeading}>
-        <div>
-          <h3>{english ? 'Review Decision' : 'قرار المراجعة'}</h3>
-          <p>{english ? 'Recorded once and visible to the other reviewer along with its impact.' : 'يُسجَّل القرار مرة واحدة، ويظهر للمراجع الثاني مع أثره.'}</p>
-        </div>
-      </div>
       <div className={styles.rejectionForm}>
         <label className={productForm.field}>
           <span>{english ? 'Rejection Reason' : 'سبب الرفض'}</span>
@@ -231,10 +225,6 @@ function RejectionPanel({ english, reason, note, onReason, onNote, onConfirm, on
           <DescriptionField name="rejection_details" label={english ? 'Rejection reason details' : 'توضيح سبب الرفض'}
             maxLength={2000} value={note} onChange={onNote} />
         )}
-        <div className={styles.actionButtons}>
-          <button type="button" className={styles.dangerButton} onClick={onConfirm} disabled={busy || !reason || (reason === OTHER_REASON && !note.trim())}>{english ? 'Confirm Rejection' : 'تأكيد الرفض'}</button>
-          <button type="button" className={styles.secondaryButton} onClick={onBack} disabled={busy}>{english ? 'Cancel' : 'رجوع'}</button>
-        </div>
       </div>
     </section>
   );
@@ -395,7 +385,7 @@ export default function ProductRequestReviewDialog({
   }
 
   const rejectButton = <button type="button" className={styles.reject} disabled={busy} onClick={() => setRejecting(true)}><X size={17} aria-hidden="true" />{english ? 'Reject with Reason' : 'رفض مع السبب'}</button>;
-  const rejectionPanel = rejecting ? <RejectionPanel english={english} reason={reason} note={note} onReason={setReason} onNote={setNote} onConfirm={() => decide('reject')} onBack={() => setRejecting(false)} busy={busy} /> : null;
+  const rejectionPanel = rejecting ? <RejectionPanel english={english} reason={reason} note={note} onReason={setReason} onNote={setNote} /> : null;
 
   const footerDir = english ? 'ltr' : 'rtl';
   const footerContext = addition ? <div className={styles.footerContext}>
@@ -410,8 +400,10 @@ export default function ProductRequestReviewDialog({
 
   const footer = !reviewing ? null : rejecting ? (
     <div className={`${styles.footer} ${styles.rejectFooter}`} dir={footerDir}>
-      <span className={styles.footerHint}><CircleAlert size={16} aria-hidden="true" />{english ? 'Choose a rejection reason above to confirm, or cancel to go back.' : 'اختر سبب الرفض في النموذج أعلاه للتأكيد، أو اضغط إلغاء للرجوع.'}</span>
-      <button type="button" className={styles.secondary} onClick={() => setRejecting(false)}>{english ? 'Cancel & Go Back' : 'إلغاء والرجوع'}</button>
+      <div className={styles.footerActions}>
+        <button type="button" className={styles.dangerButton} onClick={() => decide('reject')} disabled={busy || !reason || (reason === OTHER_REASON && !note.trim())}>{english ? 'Confirm Rejection' : 'تأكيد الرفض'}</button>
+        <button type="button" className={styles.secondaryButton} onClick={() => setRejecting(false)} disabled={busy}>{english ? 'Cancel' : 'رجوع'}</button>
+      </div>
     </div>
   ) : (
     <div className={`${styles.footer} ${linking ? styles.linkingFooter : styles.decisionFooter} ${addition ? '' : styles.modificationFooter}`} dir={footerDir}>

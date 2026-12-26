@@ -36,6 +36,13 @@ export function waitingFor(item, state, english, line = null) {
   return english ? 'With the Stores Manager or the Online Manager' : 'عند مدير المتاجر أو مدير المتجر الإلكتروني';
 }
 
+/** What a decision did, for the message after it. */
+export function decisionText({ number }, decision, english) {
+  if (decision === 'reject') return english ? `Request ${number} was rejected and the reason saved.` : `رُفض الطلب ${number} وحُفظ السبب.`;
+  if (decision === 'link') return english ? `Request ${number} was linked to a product, and its pieces were added.` : `رُبط الطلب ${number} بمنتج موجود وأُضيفت كميته.`;
+  return english ? `Request ${number} was approved.` : `اعتُمد الطلب ${number}.`;
+}
+
 const FIELDS = { name: ['الاسم', 'Name'], price: ['السعر', 'Price'], details: ['المواصفات', 'Details'], category: ['التصنيف', 'Category'], photos: ['الصور', 'Photos'] };
 export const changedFieldName = (field, english) => FIELDS[field][english ? 1 : 0];
 
