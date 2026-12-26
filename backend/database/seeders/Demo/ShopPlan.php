@@ -54,6 +54,9 @@ final readonly class ShopPlan
     /** @var array<string, list<array<string, mixed>>> what the branches asked to change or to add */
     public array $proposals;
 
+    /** @var list<string> the products of the demo film, which the online store always has on its own shelf */
+    public array $filmBoxes;
+
     /** @var array<string, array{arrived: non-empty-list<string>, unlike: string, accidents: non-empty-list<array{string, string}>, repaired: non-empty-list<string>}> what can happen to a piece of each category */
     private array $mishaps;
 
@@ -76,6 +79,7 @@ final readonly class ShopPlan
         $this->waves = $plan['waves'];
         $this->proposals = $plan['proposals'];
         $this->mishaps = $plan['mishaps'];
+        $this->filmBoxes = $plan['film_boxes'];
         $this->phone = $plan['phone'];
         $this->landline = $plan['landline'];
         $this->products = array_map(fn (array $product): array => [

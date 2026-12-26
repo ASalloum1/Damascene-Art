@@ -42,7 +42,7 @@ Every account has the password of the [local test accounts](../backend/README.md
 
 | Account | Who | What to show |
 | --- | --- | --- |
-| `customer1@example.com` | ليان, a customer | A year of orders with one at every stage and one placed today, a finished return, a refused order, reviews of their own, a custom order with a price to accept, wishes, a filled cart and a personal discount code |
+| `customer1@example.com` | ليان, a customer | A year of orders with one at every stage and one placed today, a finished return, a refused order, reviews of their own, a custom order with a price to accept, wishes and a personal discount code. The cart is empty, for the film |
 | `admin@example.com` | سامر, the admin | Things to follow up on the home page (a transfer that lacks a piece, a cash count that is short), requests of the branches, custom orders and wholesale requests at every stage, reports over the whole year, the treasury with its withdrawals, deposits and spending, discount codes that run, are planned or are over |
 | `online.manager@example.com` | لين, the online manager | Orders to prepare, a part a branch does not have, a parcel on its way back, return requests, reviews that wait for a decision, messages of customers |
 | `manager1@example.com` | مازن, الحميدية | The strongest branch: in-store sales, a transfer on its way to it, a short cash count |
@@ -51,10 +51,15 @@ Every account has the password of the [local test accounts](../backend/README.md
 
 `customer2@example.com`, `customer3@example.com` and so on are the other customers. Each registers when the story first needs them, so how many there are depends on the day of the build. Every person is invented. On a branch's day off, its work of today is with a branch that is open.
 
+## The film
+
+The demo film ([#410](https://github.com/ASalloum1/Damascene-Art/issues/410)) is played with `customer1@example.com` and `online.manager@example.com`. Its three mosaic boxes are alike and cost $95, $115 and $150. The online store always has them on its own shelf, so its manager can send and complete the order without waiting for a branch, and ليان has reviewed none of them. The boxes are `film_boxes` in `backend/database/demo/shop.php`, and `demo:check` names one that is used up. Run `demo:reset` before each take.
+
 ## What it leaves empty
 
 - **Marketing scenes, and the scenes customers make of a product:** each one is a paid picture.
 - **The emotions of a review** are written by hand and marked so (`analysis_model_id` is `demo`), because the analysis is a paid call.
+- **A restoration of a customer's box:** it needs a photo of a damaged box and the restoration service.
 - **A paired phone at the till:** it needs an open session on both devices.
 - **A hidden product:** the owner approved all of them for the website.
 

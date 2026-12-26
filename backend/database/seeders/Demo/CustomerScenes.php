@@ -3,7 +3,6 @@
 namespace Database\Seeders\Demo;
 
 use App\Models\Cart;
-use App\Services\customers\ProductCartService;
 use App\Services\customers\WishListService;
 use Closure;
 
@@ -64,11 +63,6 @@ final readonly class CustomerScenes
         $this->order($main, ['verse-vase' => 1], ordered: 6, arrived: 3, shipped: 2);
         $this->order($main, ['pearl-star-box' => 1], ordered: 4, arrived: 1);
         $this->floor->onDay(0, 0.2, fn () => $this->orderToday($main));
-        $this->floor->onDay(0, 0.8, function () use ($main): void {
-            foreach (['octagon-box', 'star-clutch'] as $product) {
-                app(ProductCartService::class)->store($this->customers->get($main), $this->floor->productId($product));
-            }
-        });
         foreach (['blue-chest' => 60, 'handle-bag' => 31, 'amber-chest' => 12, 'star-clutch' => 3] as $product => $daysAgo) {
             $this->floor->onDay($daysAgo, 0.95, fn () => app(WishListService::class)->store($this->customers->get($main), $this->floor->productId($product)));
         }

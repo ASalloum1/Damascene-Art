@@ -35,6 +35,9 @@ final class StockRooms
     /** The online store keeps its best sellers itself and leaves the others to the warehouse and the branches. */
     private const ONLINE_SHELF = 7;
 
+    /** Pieces of each box of the film on the online shelf at the end. */
+    private const FILM_PIECES = 4;
+
     /** A product that ends sold out or nearly so gets no new goods in its last days. */
     private const LAST_SUPPLY_DAYS = 40;
 
@@ -107,6 +110,7 @@ final class StockRooms
             $this->floor->at(ShopFloor::WAREHOUSE, $this->floor->workingDay(ShopFloor::WAREHOUSE, $delivery->addDay()), 0.4, $this->sendWhatWaited(...));
         }
         $this->floor->at(ShopFloor::WAREHOUSE, $this->lastSupplyDay(), 0.5, $this->sendLastPieces(...));
+        $this->floor->inOffice(1, 0.95, $this->fillFilmBoxes(...));
         foreach ($calendar->days() as $day) {
             // Each place looks over its shelves on its own day of the week.
             foreach ([...$this->floor->branches(), ShopFloor::ONLINE] as $number => $place) {
@@ -235,10 +239,21 @@ final class StockRooms
     private function fillOnlineShelf(int $month): void
     {
         $online = $this->floor->stock(ShopFloor::ONLINE);
-        foreach ($this->onlineBestSellers() as $product) {
+        foreach ($this->onOnlineShelf() as $product) {
             $pieces = $this->onlineShelf($product, $month) - $online[$product];
             $this->add(ShopFloor::ONLINE, $product, $pieces);
             $this->owe($product, max(0, $pieces));
+        }
+    }
+
+    /** Whatever was sold this week, the film can be made today. */
+    private function fillFilmBoxes(): void
+    {
+        $online = $this->floor->stock(ShopFloor::ONLINE);
+        foreach ($this->floor->plan->filmBoxes as $product) {
+            $pieces = max(0, self::FILM_PIECES - $online[$product]);
+            $this->add(ShopFloor::ONLINE, $product, $pieces);
+            $this->owe($product, $pieces);
         }
     }
 
@@ -396,7 +411,7 @@ final class StockRooms
     private function wantedShelf(string $place, string $product): int
     {
         if ($place === ShopFloor::ONLINE) {
-            return in_array($product, $this->onlineBestSellers(), true) ? $this->onlineShelf($product, $this->floor->calendar->monthOf($this->floor->calendar->dayPlayed())) : 0;
+            return in_array($product, $this->onOnlineShelf(), true) ? $this->onlineShelf($product, $this->floor->calendar->monthOf($this->floor->calendar->dayPlayed())) : 0;
         }
 
         return $this->floor->plan->isSoldAt($product, $place) ? $this->fullShelf($place, $product) : 0;
@@ -407,8 +422,8 @@ final class StockRooms
         return (int) ceil($this->floor->demand->pieces($product, ShopFloor::ONLINE, $month)) + 2;
     }
 
-    /** @return list<string> */
-    private function onlineBestSellers(): array
+    /** @return list<string> what the online store keeps itself: its best sellers and the boxes of the film */
+    private function onOnlineShelf(): array
     {
         $weights = array_map(
             fn (array $product): int => $product['ends'] === null ? $product['sells'][ShopFloor::ONLINE] : 0,
@@ -416,14 +431,14 @@ final class StockRooms
         );
         arsort($weights);
 
-        return array_slice(array_keys($weights), 0, self::ONLINE_SHELF);
+        return array_values(array_unique([...array_slice(array_keys($weights), 0, self::ONLINE_SHELF), ...array_filter($this->floor->plan->filmBoxes, $this->floor->has(...))]));
     }
 
     /** The warehouse lends the online store a few pieces of what it does not keep on its own shelf. */
     private function offerWarehouseOnline(): void
     {
         $stock = $this->floor->stock(ShopFloor::WAREHOUSE);
-        foreach (array_diff(array_keys($stock), $this->onlineBestSellers()) as $product) {
+        foreach (array_diff(array_keys($stock), $this->onOnlineShelf()) as $product) {
             if (! $this->isEnding($product, now()->toImmutable())) {
                 app(OnlineInventoryService::class)->setWarehouseAllowance($this->floor->productId($product), min(3, $stock[$product]));
             }

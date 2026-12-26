@@ -21,7 +21,12 @@ final readonly class ShopStates
     /** More unread notifications than this look like a shop nobody works in. */
     private const MOST_UNREAD = 40;
 
-    public function __construct(private BackofficeService $office) {}
+    private ShopPlan $plan;
+
+    public function __construct(private BackofficeService $office)
+    {
+        $this->plan = ShopPlan::fromFile();
+    }
 
     /** @return list<string> what is missing or does not belong, empty when the shop is ready to be shown */
     public function problems(): array
@@ -63,6 +68,11 @@ final readonly class ShopStates
             ->join('stores', 'stores.id', '=', 'order_item_allocations.store_id')->where('stores.kind', 'physical')->whereIn('carts.status', ['new', 'processing']);
         foreach (['reserved' => 'a branch prepares', 'in_transit' => 'is on its way from a branch', 'shortage' => 'a branch does not have'] as $stage => $words) {
             $states["part of an order that {$words}"] = (clone $parts)->where('fulfillment_status', $stage)->count();
+        }
+
+        $shelf = DB::table('store_stock_balances')->join('stores', 'stores.id', '=', 'store_id')->join('products', 'products.id', '=', 'product_id')->where('system_key', 'online-store');
+        foreach ($this->plan->filmBoxes as $box) {
+            $states["«{$this->plan->products[$box]['name']}» on the online store's own shelf, for the film"] = (int) (clone $shelf)->where('products.name', $this->plan->products[$box]['name'])->sum('quantity');
         }
 
         return $states + [

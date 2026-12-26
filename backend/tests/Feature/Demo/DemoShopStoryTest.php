@@ -3,6 +3,12 @@
 namespace Tests\Feature\Demo;
 
 use App\Models\Product;
+use App\Models\User;
+use App\Services\customers\CustomerPortalService;
+use App\Services\customers\CustomerReviewService;
+use App\Services\customers\ProductCartService;
+use App\Services\online\OnlineInventoryService;
+use App\Services\online\OnlineOrderFulfillmentService;
 use App\Support\SpecialOrderStatus;
 use Carbon\CarbonImmutable;
 use Database\Seeders\Demo\Demand;
@@ -26,6 +32,9 @@ class DemoShopStoryTest extends TestCase
 {
     /** The defense is on this day, a Saturday early in its month. */
     private const AS_OF = '2027-01-09 12:30';
+
+    /** What the customer of the film writes in the end (#410). */
+    private const FILM_REVIEW = 'مفاجأة رائعة! الصندوق يشبه صندوق جدتي تماماً، وأمي فرحت به كثيراً. صنعة متقنة تفوق ما توقعت، شكراً لكم.';
 
     /** A machine that works for the real shop: each of these reaches a service when it is used. */
     private const REAL_SETTINGS = [
@@ -289,6 +298,36 @@ class DemoShopStoryTest extends TestCase
 
         $this->assertGreaterThan(15, $finished->count());
         $this->assertSame(['closed'], $finished->unique()->all());
+    }
+
+    public function test_the_story_of_the_film_can_be_played(): void
+    {
+        copy(self::$folder.'/demo.sqlite', self::$folder.'/film.sqlite');
+        (new DemoDatabase(self::$folder.'/film.sqlite'))->connect();
+        $plan = ShopPlan::fromFile();
+        $boxes = Product::query()->whereIn('name', array_map(fn (string $box): string => $plan->products[$box]['name'], $plan->filmBoxes))->orderBy('new_price')->get();
+        $prices = $boxes->pluck('new_price')->map(fn ($price): float => (float) $price);
+        $this->assertGreaterThanOrEqual(3, $prices->count());
+        $this->assertSame([], $prices->sliding(2)->filter(fn ($two): bool => $two->last() - $two->first() < 15)->all());
+        $this->assertSame([], array_filter(app(OnlineInventoryService::class)->customerAvailability($boxes), fn (int $pieces): bool => $pieces < 1));
+
+        $layan = User::query()->where('email', 'customer1@example.com')->firstOrFail()->customer;
+        $online = User::query()->where('type', 'online-manager')->firstOrFail();
+        foreach ($boxes as $box) {
+            $this->assertFalse(DB::table('rate_feedback_products')->where('customer_id', $layan->id)->where('product_id', $box->id)->exists());
+            app(ProductCartService::class)->store($layan, $box->id);
+            $order = app(CustomerPortalService::class)->checkout($layan->fresh(), [
+                'first_name' => 'ليان', 'last_name' => 'الأحمد', 'phone' => '0999000100', 'address_id' => $layan->addresses()->oldest('id')->value('id'),
+                'payment_method' => 'cash_on_delivery', 'language' => 'ar', 'note' => null,
+            ]);
+            // Nothing else was in the cart, and no branch has to send anything first.
+            $this->assertSame([$box->id], DB::table('product_carts')->where('cart_id', $order['id'])->pluck('product_id')->all());
+            app(OnlineOrderFulfillmentService::class)->shipOrder($order['id'], $online, 4);
+            app(OnlineOrderFulfillmentService::class)->deliverOrder($order['id'], $online);
+            app(CustomerReviewService::class)->submitProductReview($layan, $box->id, ['rating' => 5, 'text' => self::FILM_REVIEW]);
+        }
+        $this->assertSame($boxes->count(), DB::table('rate_feedback_products')->where('feedback', self::FILM_REVIEW)->where('status', 'pending')->count());
+        $this->assertStringNotContainsString('صندوق جدتي', (string) file_get_contents(database_path('demo/reviews.php')));
     }
 
     public function test_nobody_shares_a_phone_number(): void

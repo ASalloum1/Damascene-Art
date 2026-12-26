@@ -88,6 +88,13 @@ return [
 
     'proposals' => require __DIR__.'/proposals.php',
 
+    /*
+     * The boxes of the demo film (#410): alike, at clearly different prices, and always on the online store's own
+     * shelf, so its manager can send one without waiting for a branch. The main customer has bought and
+     * reviewed none of them.
+     */
+    'film_boxes' => ['sun-box', 'square-star-box', 'mosaic-chest'],
+
     'mishaps' => require __DIR__.'/mishaps.php',
 
     /*
