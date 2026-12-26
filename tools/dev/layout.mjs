@@ -16,9 +16,13 @@ export const DEFAULT_GMAIL_SECRETS_FILE = path.join(homedir(), '.config/damascen
 // The site's client at Google, for «الدخول عبر Google» (ADR 0057).
 export const DEFAULT_GOOGLE_SECRETS_FILE = path.join(homedir(), '.config/damascene-art/google.env');
 
+// The search engine's program, installed outside the repository by npm run search:install.
+export const DEFAULT_SEARCH_ENGINE_DIR = path.join(homedir(), '.local/share/damascene-art/meilisearch');
+
 export const PORTS = {
   backend: 8000,
   reverb: 8080,
+  search: 7700,
   // Unified mode: the gateway is the public origin; the apps' Vite servers sit behind it.
   gateway: 5173,
   customerBehindGateway: 5176,
@@ -54,6 +58,7 @@ export function createLayout({
   jevSecretsFile = process.env.DAMASCENE_JEV_SECRETS_FILE || DEFAULT_JEV_SECRETS_FILE,
   gmailSecretsFile = process.env.DAMASCENE_GMAIL_SECRETS_FILE || DEFAULT_GMAIL_SECRETS_FILE,
   googleSecretsFile = process.env.DAMASCENE_GOOGLE_SECRETS_FILE || DEFAULT_GOOGLE_SECRETS_FILE,
+  searchEngineDir = process.env.DAMASCENE_SEARCH_ENGINE_DIR || DEFAULT_SEARCH_ENGINE_DIR,
   stateDir,
 } = {}) {
   const backendDir = path.join(root, 'backend');
@@ -65,6 +70,7 @@ export function createLayout({
     jevSecretsFile,
     gmailSecretsFile,
     googleSecretsFile,
+    searchEngineDir,
     stateDir: stateDir ?? path.join(root, '.dev'),
     backend: {
       dir: backendDir,
@@ -98,6 +104,10 @@ export const GMAIL_KEYS = ['GMAIL_ADDRESS', 'GMAIL_APP_PASSWORD'];
 
 // What Google sign-in needs in backend/.env, kept in the Google secrets file.
 export const GOOGLE_KEYS = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'];
+
+// The product search engine's key in backend/.env, for the engine and for Laravel (ADR 0062). It is
+// kept in the secrets file.
+export const SEARCH_KEY = 'MEILISEARCH_KEY';
 
 // Keys that must hold the same value in backend/.env and in a service's .env. Each pair's
 // value is kept in the secrets file outside the repository under its Laravel key.

@@ -7,8 +7,10 @@
     "stop": "node tools/dev/cli.mjs stop",
     "doctor": "node tools/dev/cli.mjs doctor",
     "secrets:sync": "node tools/dev/cli.mjs secrets:sync",
+    "search:install": "node tools/dev/cli.mjs search:install",
     "live:ai": "node tools/dev/live-round.mjs",
-    "test:dev-tools": "node --test tools/dev/tests/*.test.mjs"
+    "test:dev-tools": "node --test tools/dev/tests/*.test.mjs",
+    "test:search": "node tools/dev/test-search.mjs"
   },
   "engines": {
     "node": ">=22"

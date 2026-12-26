@@ -2,6 +2,7 @@
 
 namespace App\Services\admins;
 
+use App\Jobs\SyncProductSearch;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\ColumnDefinition;
 use Illuminate\Support\Facades\DB;
@@ -82,6 +83,9 @@ class DatabaseTableService
         $row = $this->prepareInsertPayload($tableName, $data['data']);
 
         $insertedId = DB::table($tableName)->insertGetId($row);
+        if (in_array($tableName, ['products', 'categories'], true)) {
+            SyncProductSearch::whenConfigured();
+        }
 
         $insertedRow = DB::table($tableName)
             ->where('id', $insertedId)
