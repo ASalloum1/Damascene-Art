@@ -65,6 +65,8 @@ export default function PosSalesPage({ onNavigate }) {
   const [cart, setCart] = useState([]);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [manualTotal, setManualTotal] = useState('');
+  const agreedTotal = useRef('');
+  agreedTotal.current = manualTotal;
   const [cash, setCash] = useState('');
   const [reviewOpen, setReviewOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -129,11 +131,19 @@ export default function PosSalesPage({ onNavigate }) {
     // The server moves a changed line to the end. Here each line keeps its place, so a second press on
     // the same spot changes the same product.
     const places = new Map(cartRef.current.map((line, index) => [line.product.id, index]));
+    const changed = nextCart.length !== cartRef.current.length
+      || nextCart.some((line) => cartRef.current.find((item) => item.product.id === line.product.id)?.quantity !== line.quantity);
+    // A round sum was agreed for these pieces, not for others.
+    if (changed && snapshot.state === 'editing' && agreedTotal.current.trim() !== '') {
+      setManualTotal('');
+      const agreed = <bdi dir="ltr">{formatCurrency(typedAmount(agreedTotal.current) ?? 0)}</bdi>;
+      if (!snapshot.coupon) showToast({ type: 'warning', message: english ? <>The invoice changed, so the agreed total of {agreed} no longer applies.</> : <>تغيّرت قطع الفاتورة، فأُلغي الإجمالي المتفق عليه {agreed}.</> });
+    }
     nextCart.sort((a, b) => (places.get(a.product.id) ?? places.size) - (places.get(b.product.id) ?? places.size));
     cartRef.current = nextCart;
     setCart(nextCart);
     return snapshot;
-  }, [english, request]);
+  }, [english, request, showToast]);
 
   const refreshDraft = useCallback(() => enqueueDraft(syncDraft).catch((error) => {
     if (!activeRef.current) return;
@@ -287,7 +297,7 @@ export default function PosSalesPage({ onNavigate }) {
   const inInvoice = useMemo(() => new Map(cart.map((line) => [line.product.id, line.quantity])), [cart]);
 
   const agreedPricesTyped = !sale && cart.length > 0 && (manualTotal !== '' || cart.some((line) => line.unitPrice !== ''));
-  const { subtotal, total, discountPercent } = useMemo(() => saleTotals(cart, appliedCoupon, manualTotal), [cart, appliedCoupon, manualTotal]);
+  const { subtotal, total, catalogTotal, discountPercent } = useMemo(() => saleTotals(cart, appliedCoupon, manualTotal), [cart, appliedCoupon, manualTotal]);
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
 
   async function changeCoupon(code) {
@@ -706,7 +716,7 @@ export default function PosSalesPage({ onNavigate }) {
                     </div>
                   ) : null}
                   <div className={styles.total}>
-                    <span>{english ? 'Invoice total' : 'إجمالي الفاتورة'}{discountPercent ? <small>{english ? `Total disc ${discountPercent}` : `حسم إجمالي ${discountPercent}`}</small> : null}</span>
+                    <span>{english ? 'Invoice total' : 'إجمالي الفاتورة'}{discountPercent ? <small>{english ? `Total disc ${discountPercent}` : `حسم إجمالي ${discountPercent}`}{catalogTotal === subtotal ? null : <> {english ? 'off' : 'عن'} <bdi dir="ltr">{formatCurrency(catalogTotal)}</bdi></>}</small> : null}</span>
                     <strong><bdi dir="ltr">{formatCurrency(total)}</bdi></strong>
                   </div>
                 </section>

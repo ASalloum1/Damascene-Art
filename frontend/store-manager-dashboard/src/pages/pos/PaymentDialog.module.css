@@ -14,6 +14,7 @@
 .price > span:first-child { min-block-size: 40px; }
 .price input { min-block-size: 38px; font-size: var(--font-size-md); }
 .lineTotal { color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.above { color: var(--color-orange); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
 .wrong { display: block; margin-block-start: 4px; color: var(--color-red); font-size: var(--font-size-sm); }
 
 /* The money stands still while a long list of lines moves. */

@@ -37,5 +37,5 @@ export function saleTotals(lines, coupon = null, agreedTotal = '') {
   const value = Math.round((coupon?.value ?? 0) * 100);
   const total = !coupon ? typedAmount(agreedTotal) ?? subtotal
     : coupon.type === 'percentage' ? Math.round(cents * (10_000 - value) / 10_000) / 100 : Math.max(0, cents - value) / 100;
-  return { subtotal, total, discountPercent: percentBelow(original, total) };
+  return { subtotal, total, catalogTotal: Math.round(original * 100) / 100, discountPercent: percentBelow(original, total) };
 }

@@ -91,6 +91,7 @@ export default function PaymentDialog({ isOpen, lines, coupon, totals, agreedTot
         <span><label htmlFor="agreed-invoice-total">{english ? 'Agreed invoice total' : 'الإجمالي المتفق عليه'}</label> <small>({english ? 'optional' : 'اختياري'})</small></span>
         <AgreedAmount id="agreed-invoice-total" english={english} value={agreedTotal} onChange={onAgreedTotal} onEnter={toCash}
           placeholder={english ? 'Unchanged' : 'كما هو'} />
+        {totals.total > totals.subtotal ? <span className={styles.above} role="status">{english ? 'Above the items by' : 'أعلى من مجموع البنود بـ'} <bdi dir="ltr">{formatCurrency(Math.round((totals.total - totals.subtotal) * 100) / 100)}</bdi></span> : null}
       </div>}
       <CashChange total={totals.total} cash={cash} setCash={onCash} english={english} field={cashField} onEnter={enterInCash} />
     </section>
