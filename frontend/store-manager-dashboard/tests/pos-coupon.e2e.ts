@@ -68,8 +68,8 @@ test('the POS rejects VIP codes, removes the discount, and prints one discounted
   await review.getByLabel('سعر البيع المتفق عليه لـ Mosaic Mirror').fill('80');
   await review.getByLabel('الإجمالي المتفق عليه').fill('70');
   await review.getByRole('button', 'العودة للتعديل').tap();
-  await expect(panel).toContainText('الكوبون يُلغي الأسعار التي اتفقت عليها.');
   await field.fill('COAST5');
+  await expect(panel).toContainText('الكوبون يُلغي الأسعار التي اتفقت عليها.');
   await apply.tap();
   await expect(totals).toContainText('$90');
   await browser.setViewport({ width: 390, height: 844 });
