@@ -1893,7 +1893,7 @@ class BackofficeService
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
     private function topProducts(): Collection
     {

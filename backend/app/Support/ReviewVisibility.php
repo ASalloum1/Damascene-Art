@@ -94,6 +94,8 @@ final class ReviewVisibility
     /**
      * When a review nobody decided on publishes itself; null for one that never will:
      * a decided review, or one no received order stands behind.
+     *
+     * @scramble-return \Illuminate\Support\Carbon|null
      */
     public static function autoPublishAt(Model $review): ?CarbonInterface
     {
@@ -104,6 +106,7 @@ final class ReviewVisibility
         return self::submittedAt($review)?->copy()->addDays(self::AUTO_PUBLISH_DAYS);
     }
 
+    /** @scramble-return \Illuminate\Support\Carbon|null */
     public static function decisionDueAt(Model $review): ?CarbonInterface
     {
         return self::submittedAt($review)?->copy()->addHours(self::DECISION_HOURS);

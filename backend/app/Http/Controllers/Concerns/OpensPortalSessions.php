@@ -74,6 +74,13 @@ trait OpensPortalSessions
         return response()->json(['message' => 'A different account is already signed in.', 'code' => 'already_authenticated'], 409);
     }
 
+    /**
+     * @scramble-return JsonResponse<array{data: array{user: array{
+     *     id: int, type: string, first_name: string, last_name: string, email: string, phone: string|null,
+     *     address: string|null, broadcast_channel_key: string|null, profile_photo_url?: string|null,
+     *     google_picture_waiting?: bool, has_password?: bool, actor_profile_id?: int|null, store_id?: int|null
+     * }}}, 200, array{}>
+     */
     private function identity(Request $request, User $user, string $scope): JsonResponse
     {
         $identity = $user->only(['id', 'type', 'first_name', 'last_name', 'email', 'phone', 'address']);

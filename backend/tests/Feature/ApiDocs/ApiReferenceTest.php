@@ -1,0 +1,174 @@
+<?php
+
+namespace Tests\Feature\ApiDocs;
+
+use App\ApiDocs\ApiReference;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Route;
+use Opis\JsonSchema\Errors\ErrorFormatter;
+use Opis\JsonSchema\Validator;
+use Tests\Concerns\BootsApplicationInEnvironment;
+use Tests\Concerns\ReadsApiReference;
+use Tests\TestCase;
+
+/**
+ * The API reference (#419) says what the server really does.
+ */
+class ApiReferenceTest extends TestCase
+{
+    use BootsApplicationInEnvironment;
+    use ReadsApiReference;
+    use RefreshDatabase;
+
+    public function test_every_route_of_the_server_is_on_the_page(): void
+    {
+        $missing = [];
+        foreach (app('router')->getRoutes() as $route) {
+            /** @var Route $route */
+            $name = $route->methods()[0].' '.$route->uri();
+            if (! isset($this->reference()['paths'][ApiReference::address($route)][strtolower($route->methods()[0])]) && ApiReference::reasonToLeaveOut($route) === null) {
+                $missing[] = $name;
+            }
+        }
+
+        $this->assertSame([], $missing, 'Add a line for each of these to app/ApiDocs/contents.php, under the role that calls it.');
+    }
+
+    public function test_the_table_of_contents_names_only_routes_that_exist_and_each_once(): void
+    {
+        $routes = collect(app('router')->getRoutes())->map(fn (Route $route): string => $route->methods()[0].' '.$route->uri());
+        $named = collect(ApiReference::contents())->collapse()->flatMap(fn (array $titles): array => array_keys($titles));
+
+        $this->assertSame([], $named->diff($routes)->values()->all(), 'These routes are gone. Remove their lines from app/ApiDocs/contents.php.');
+        $this->assertSame([], $named->duplicates()->values()->all());
+    }
+
+    public function test_every_route_says_its_name_its_role_and_topic_and_who_may_call_it(): void
+    {
+        $topics = array_column($this->reference()['tags'], 'x-displayName', 'name');
+        $groups = [];
+        foreach ($this->reference()['x-tagGroups'] as $group) {
+            $groups += array_fill_keys($group['tags'], $group['name']);
+        }
+        $this->assertEqualsCanonicalizing(['Customer', 'Admin', 'Branch manager', 'Online manager', 'General'], array_unique(array_values($groups)));
+
+        foreach ($this->operations() as $route => $operation) {
+            $this->assertNotEmpty($operation['summary'], $route);
+            $this->assertCount(1, $operation['tags'], $route);
+            $this->assertArrayHasKey($operation['tags'][0], $groups, $route);
+            $this->assertArrayHasKey($operation['tags'][0], $topics, $route);
+            $this->assertStringStartsWith('**Who may call it:** ', $operation['description'], $route);
+            $this->assertArrayHasKey('security', $operation, $route);
+        }
+    }
+
+    public function test_sign_in_is_described_as_it_is(): void
+    {
+        $schemes = $this->reference()['components']['securitySchemes'];
+        $this->assertSame(['type' => 'apiKey', 'in' => 'cookie', 'name' => 'damascene_customer_session'], array_diff_key($schemes['customerSession'], ['description' => 0]));
+        $this->assertSame(['type' => 'apiKey', 'in' => 'cookie', 'name' => 'damascene_staff_session'], array_diff_key($schemes['staffSession'], ['description' => 0]));
+        $this->assertSame(['type' => 'apiKey', 'in' => 'header', 'name' => 'X-XSRF-TOKEN'], array_diff_key($schemes['csrfToken'], ['description' => 0]));
+        $this->assertSame(['type' => 'http', 'scheme' => 'bearer'], array_diff_key($schemes['scannerKey'], ['description' => 0]));
+
+        // A customer's page needs the customer session, and the CSRF header only to change something.
+        $this->assertSame([['customerSession' => []]], $this->operation('GET /api/customers/orders')['security']);
+        $this->assertSame([['customerSession' => [], 'csrfToken' => []]], $this->operation('POST /api/customers/checkout')['security']);
+        $this->assertSame([['staffSession' => [], 'csrfToken' => []]], $this->operation('POST /api/admin/products')['security']);
+        // Signing in itself needs the guest session that the CSRF route gives, not an account.
+        $this->assertStringContainsString('Anyone', $this->operation('POST /api/staff/login')['description']);
+        $this->assertSame([['staffSession' => [], 'csrfToken' => []]], $this->operation('POST /api/staff/login')['security']);
+        $this->assertSame([['scannerKey' => []]], $this->operation('GET /api/pos/phone')['security']);
+        $this->assertSame([], $this->operation('GET /api/customers/products')['security']);
+        $this->assertStringContainsString('admin', $this->operation('GET /api/admin/dashboard')['description']);
+
+        $signed = array_column($this->operation('GET /api/scene/marketing-drafts/{draft}/preview')['parameters'], 'required', 'name');
+        $this->assertTrue($signed['signature'] && $signed['expires']);
+    }
+
+    public function test_request_fields_and_their_rules_come_from_the_code(): void
+    {
+        // From validateApiRequest() inside a closure.
+        $checkout = $this->bodyFields('POST /api/customers/checkout');
+        $this->assertArrayHasKey('address_id', $checkout);
+        // From a private constant spread into the rules.
+        $quote = $this->bodyFields('POST /api/admin/special-requests/{specialOrder}/quote');
+        $this->assertSame('number', $quote['price']['type']);
+        $this->assertSame(5000, $quote['message']['maxLength']);
+        // From a service that checks the request itself.
+        $this->assertSame(100, $this->bodyFields('POST /api/admin/categories')['name']['maxLength']);
+        // From a form request.
+        $this->assertArrayHasKey('product_cart_id', $this->bodyFields('POST /api/customers/product-carts/plus-one'));
+        // From a helper that gets the field's name.
+        $this->assertSame(['state', 'code'], array_keys($this->bodyFields('POST /api/customers/google/verify')));
+        // From the query string that a controller hands to a service.
+        $this->assertEqualsCanonicalizing(['search', 'role', 'status'], array_column($this->operation('GET /api/admin/users')['parameters'], 'name'));
+    }
+
+    public function test_known_refusals_come_from_the_code(): void
+    {
+        $checkout = $this->operation('POST /api/customers/checkout')['responses'];
+        $this->assertStringContainsString('The requested quantity is unavailable for some products.', $checkout['409']['description']);
+        $this->assertSame(['insufficient_stock'], array_intersect(['insufficient_stock'], $checkout['409']['content']['application/json']['schema']['properties']['code']['examples']));
+        foreach (['401', '403', '419', '422'] as $status) {
+            $this->assertArrayHasKey($status, $checkout);
+        }
+        // A text that a helper gets from its caller.
+        $this->assertStringContainsString('Only a transfer awaiting its sender can be cancelled.',
+            $this->operation('POST /api/admin/transfers/{transfer}/cancel')['responses']['409']['description']);
+        // The rate limit in front of a route.
+        $this->assertArrayHasKey('429', $this->operation('POST /api/customers/login')['responses']);
+        // Reading needs no CSRF token.
+        $this->assertArrayNotHasKey('419', $this->operation('GET /api/customers/orders')['responses']);
+    }
+
+    public function test_a_list_keeps_its_fields_whatever_was_read_before_it(): void
+    {
+        $answer = $this->operation('GET /api/admin/stores')['responses']['200']['content']['application/json']['schema'];
+        $store = $this->resolved($answer['properties']['data']['properties']['stores']['items']);
+
+        $this->assertArrayHasKey('name', $store['properties']);
+    }
+
+    public function test_the_document_follows_the_openapi_standard(): void
+    {
+        $validator = new Validator;
+        // The official schema, unchanged. The validator does not follow its one dynamic reference.
+        $validator->parser()->setOption('allowDefaults', false); // it would write them into the document
+        $validator->resolver()->registerRaw(str_replace('"$dynamicRef": "#meta"', '"$ref": "#/$defs/schema"',
+            (string) file_get_contents(base_path('tests/Fixtures/openapi-3.1-schema.json'))));
+        $result = $validator->validate(json_decode($this->openapi()), 'https://spec.openapis.org/oas/3.1/schema/2025-09-15');
+
+        $this->assertTrue($result->isValid(), $result->isValid() ? '' : json_encode((new ErrorFormatter)->format($result->error()), JSON_PRETTY_PRINT));
+
+        $ids = array_column(iterator_to_array($this->operations()), 'operationId');
+        $this->assertSame($ids, array_values(array_unique($ids)));
+        $references = [];
+        $document = $this->reference();
+        array_walk_recursive($document, function (mixed $value, int|string $key) use (&$references): void {
+            if ($key === '$ref') {
+                $references[$value] = true;
+            }
+        });
+        foreach (array_keys($references) as $reference) {
+            $this->assertNotNull(data_get($this->reference(), str_replace('/', '.', substr($reference, 2))), "$reference is missing.");
+        }
+    }
+
+    public function test_the_document_holds_no_key_no_real_address_and_no_path_of_this_machine(): void
+    {
+        $document = $this->openapi();
+
+        $this->assertStringNotContainsString(base_path(), $document);
+        $this->assertStringNotContainsString((string) getenv('HOME'), $document);
+        $this->assertStringNotContainsString((string) config('app.key'), $document);
+        preg_match_all('/[\w.+-]+@[\w-]+(\.[\w-]+)+/', $document, $addresses);
+        $this->assertSame([], array_values(array_filter($addresses[0], fn (string $address): bool => ! preg_match('/@example\.(com|org|net)$/', $address))));
+        foreach (['services', 'mail', 'broadcasting', 'database'] as $file) {
+            foreach (collect(config($file))->dot() as $name => $value) {
+                if (is_string($value) && strlen($value) > 7 && preg_match('/(key|secret|password|token|credential)/i', $name)) {
+                    $this->assertStringNotContainsString($value, $document, "The value of $file.$name is in the document.");
+                }
+            }
+        }
+    }
+}
