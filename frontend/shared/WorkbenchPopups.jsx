@@ -56,14 +56,18 @@ const calculatedBalance = (site) => site?.treasury?.calculated_balance;
 const balanceText = (site, lang) => (calculatedBalance(site) == null ? '—' : formatMoney(calculatedBalance(site), lang));
 const isCount = (value) => isMoneyAmount(value, { zero: true });
 
-function SaveCountButton({ site, value, isEn, busy, onSave }) {
+const countFormId = (site) => `cash-count-form-${site.store_id}`;
+const canSaveCount = (site, value) => isCount(value) && calculatedBalance(site) != null;
+
+/** Sends the count's form from wherever it stands, in the form or in the popup's footer. */
+function SaveCountButton({ site, value, isEn, busy }) {
   return (
     <button
-      type="button"
+      type="submit"
+      form={countFormId(site)}
       className={styles.primaryBtn}
       data-testid={`cash-count-submit-${site.store_id}`}
-      disabled={busy || !isCount(value) || calculatedBalance(site) == null}
-      onClick={() => onSave(value, calculatedBalance(site))}
+      disabled={busy || !canSaveCount(site, value)}
     >
       {busy
         ? (isEn ? 'Saving…' : 'جارٍ الحفظ…')
@@ -72,14 +76,20 @@ function SaveCountButton({ site, value, isEn, busy, onSave }) {
   );
 }
 
-/** Opens empty, so the count is never the calculated balance by default (ADR 0013). Without `onSave` the popup's footer saves. */
-function CashCountForm({ site, value, onChange, lang, isEn, busy, onSave }) {
+/** Opens empty, so the count is never the calculated balance by default (ADR 0013). With `leads` the count is what the popup is for: its
+    field has the focus and the button stands in the footer. */
+function CashCountForm({ site, value, onChange, lang, isEn, busy, onSave, leads = false }) {
   const calculatedCents = toCents(calculatedBalance(site));
   const calculatedText = balanceText(site, lang);
   const diffCents = isCount(value) && calculatedCents !== null ? toCents(value) - calculatedCents : null;
 
+  function submit(event) {
+    event.preventDefault();
+    if (!busy && canSaveCount(site, value)) onSave(value, calculatedBalance(site));
+  }
+
   return (
-    <div className={styles.stack10}>
+    <form id={countFormId(site)} className={styles.stack10} noValidate onSubmit={submit}>
       <div className={styles.formRow}>
         <div className={styles.field}>
           <label htmlFor={`cash-count-${site.store_id}`}>
@@ -91,12 +101,13 @@ function CashCountForm({ site, value, onChange, lang, isEn, busy, onSave }) {
             testId={`cash-count-input-${site.store_id}`}
             value={value}
             limits={{ zero: true }}
+            first={leads}
             isEn={isEn}
             busy={busy}
             onChange={onChange}
           />
         </div>
-        {onSave ? <SaveCountButton site={site} value={value} isEn={isEn} busy={busy} onSave={onSave} /> : null}
+        {leads ? null : <SaveCountButton site={site} value={value} isEn={isEn} busy={busy} />}
       </div>
 
       {diffCents !== null ? (
@@ -112,7 +123,7 @@ function CashCountForm({ site, value, onChange, lang, isEn, busy, onSave }) {
           ))}
         </div>
       ) : null}
-    </div>
+    </form>
   );
 }
 
@@ -572,7 +583,9 @@ function CenteredPopupModal({
     const dialogEl = dialogRef.current;
     if (dialogEl) {
       const focusables = dialogEl.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])');
-      if (focusables.length > 0) focusables[0].focus();
+      // The field that the popup asks for, but not under a finger: the screen keyboard would cover what is above it.
+      const field = window.matchMedia('(pointer: fine)').matches ? dialogEl.querySelector('[data-first-field=true]') : null;
+      (field ?? focusables[0])?.focus();
     }
 
     const listen = (event) => onKeyDown(event);
@@ -606,10 +619,10 @@ function CenteredPopupModal({
           <span>{isEn ? 'Last count' : 'آخر عدّ'}</span>
           <span>{isolateMoney(cashStatus.detail)}</span>
         </p>
-        <CashCountForm site={site} value={count} onChange={setCount} lang={lang} isEn={isEn} busy={busy} />
+        <CashCountForm leads site={site} value={count} onChange={setCount} lang={lang} isEn={isEn} busy={busy} onSave={onSaveCashCount} />
       </>
     );
-    footer = <SaveCountButton site={site} value={count} isEn={isEn} busy={busy} onSave={onSaveCashCount} />;
+    footer = <SaveCountButton site={site} value={count} isEn={isEn} busy={busy} />;
   } else if (modal.type === 'receivables') {
     title = isEn ? 'Branch Receivables & Settlements' : 'مستحقات الفروع ودفعات التسديد';
     subtitle = isEn
@@ -617,14 +630,10 @@ function CenteredPopupModal({
       : 'دفعات التسديد تُخصم من خزينة الأونلاين عند الدفع الفعلي للفرع فقط وتظهر ضمن حركات الدفع اليوم.';
     compact = true;
     const maxAvail = Number(selectedRec?.available_amount || 0);
+    const canPay = !busy && isMoneyAmount(settleAmount, { max: maxAvail });
     if (role === 'online' && selectedRec) {
       footer = (
-        <button
-          type="button"
-          className={styles.primaryBtn}
-          disabled={busy || !isMoneyAmount(settleAmount, { max: maxAvail })}
-          onClick={() => onSendSettlement(selectedRec.store_id, settleAmount)}
-        >
+        <button type="submit" form="settle-form" className={styles.primaryBtn} disabled={!canPay}>
           <SendIcon size={15} aria-hidden="true" />
           <span>{isEn ? 'Confirm Payment' : 'تأكيد الدفع والإرسال'}</span>
         </button>
@@ -653,7 +662,8 @@ function CenteredPopupModal({
         </div>
 
         {role === 'online' && selectedRec ? (
-          <div className={styles.sectionDividerStack}>
+          <form id="settle-form" className={styles.sectionDividerStack} noValidate
+            onSubmit={(event) => { event.preventDefault(); if (canPay) onSendSettlement(selectedRec.store_id, settleAmount); }}>
             <h3 className={styles.subSectionHeading}>
               {isEn ? 'Pay & Dispatch New Settlement' : 'دفع وإرسال دفعة تسديد جديدة'}
             </h3>
@@ -690,13 +700,14 @@ function CenteredPopupModal({
                   value={settleAmount}
                   limits={{ max: maxAvail }}
                   untouched={settleAmount === available}
+                  first
                   isEn={isEn}
                   busy={busy}
                   onChange={setSettleDraft}
                 />
               </div>
             </div>
-          </div>
+          </form>
         ) : null}
       </>
     );

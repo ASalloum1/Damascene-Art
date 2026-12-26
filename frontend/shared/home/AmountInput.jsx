@@ -3,7 +3,7 @@ import { isolateMoney } from '../inlineValue.jsx';
 import c from '../ui/controls.module.css';
 
 /** The amount field, with our own message under it while the typed amount is not allowed. */
-export default function AmountInput({ id, name, value, limits, untouched = value === '', isEn, busy, onChange, testId }) {
+export default function AmountInput({ id, name, value, limits, untouched = value === '', isEn, busy, onChange, testId, first }) {
   const invalid = !untouched && !isMoneyAmount(value, limits);
   return (
     <>
@@ -13,6 +13,7 @@ export default function AmountInput({ id, name, value, limits, untouched = value
         autoComplete="off"
         inputMode="decimal"
         data-testid={testId}
+        data-first-field={first}
         type="number"
         min={limits.zero ? '0' : '0.01'}
         max={limits.max}
