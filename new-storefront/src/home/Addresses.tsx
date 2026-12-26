@@ -7,11 +7,11 @@ import { useLang } from '../lib/lang';
 import { Dialog } from '../parts/Dialog';
 import { Help } from '../parts/Help';
 import { Failed } from '../parts/States';
-import { Label, LabelFields } from './Paper';
+import { LabelFields, Paper, Written } from './Paper';
 
 type Book = ReturnType<typeof useAddressBook>;
 
-/** The addresses as the courier reads them: labels of parcels, lying on the table. One is written on the label itself. */
+/** The addresses, each written on a sheet of paper on the table. A new one is written on such a sheet too. */
 export function Addresses() {
   const { t, lang } = useLang();
   const { addControl, editControl, deleteControl, ...book } = useAddressBook(), words = ADDRESSES_COPY[lang];
@@ -34,7 +34,7 @@ export function Addresses() {
           {adding && book.editor && <li key="new"><Editor of={book.editor} /></li>}
           {book.addresses.map((one) => (
             <li key={one.id} data-leaving={book.leaving === one.id || undefined}>
-              {book.editing === one.id && book.editor ? <Editor of={book.editor} /> : <><Label of={one} />
+              {book.editing === one.id && book.editor ? <Editor of={book.editor} /> : <><Paper><Written of={one} /></Paper>
                 <div className="ad-do">
                   <button type="button" className="outline" ref={editControl(one.id)} onClick={() => book.edit(one.id)} aria-label={`${t('تعديل العنوان', 'Edit the address')}: ${one.name}`} aria-disabled={book.busy || undefined}>{t('تعديل العنوان', 'Edit the address')}</button>
                   <button type="button" className="link" ref={deleteControl(one.id)} onClick={() => book.askToDelete(one.id)} aria-label={`${words.delete}: ${one.name}`} aria-disabled={book.busy || undefined}>{words.delete}</button>
@@ -49,7 +49,7 @@ export function Addresses() {
   );
 }
 
-/** The same label while it is written. */
+/** The same sheet while it is written. */
 function Editor({ of }: { of: NonNullable<Book['editor']> }) {
   const { t, lang } = useLang();
   const { form, country, field, ...editor } = useAddressEditor(of), words = ADDRESSES_COPY[lang];

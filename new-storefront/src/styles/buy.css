@@ -18,21 +18,22 @@
 .by-note { display: block; font-weight: 500; font-size: 0.9em; }
 .by-name { font-size: 1.25rem; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
 
-/* Where it goes: the chosen address lies on the paper of the parcel. Nothing moves when another one is chosen. */
-.by-places { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
-.by-place { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; padding: 14px 20px; border-radius: 3px; cursor: pointer; color: var(--ink); }
-.by-place input { inline-size: 1.625rem; block-size: 1.625rem; margin: 0; accent-color: var(--fill); }
-.by-place > span { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
-.by-place strong { font: 700 1.875rem/1.45 var(--display); }
-.by-place > span > span { font-size: 1.125rem; font-weight: 550; line-height: 1.5; }
-.by-place small { font-size: 1.0625rem; }
-.by-place:has(:checked) { --paper: oklch(0.985 0.006 78); --ink: oklch(0.245 0.055 14); --fill: oklch(0.285 0.07 14); color-scheme: light; background: var(--paper); box-shadow: 0 16px 24px -14px oklch(0.2 0.05 30 / 0.42); }
-[data-theme='dark'] .by-place:has(:checked) { --paper: oklch(0.9 0.02 78); }
-.by-place:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* Where it goes: every address is a sheet (addresses-paper.css), with its button in the margin. The chosen one is picked up; the others do not move. */
+.by-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); align-items: start; gap: 26px 28px; margin: 0; padding: 8px 6px 14px; border: 0; min-inline-size: 0; }
+.by-place { position: relative; display: block; border-radius: 4px; cursor: pointer; transition: translate 200ms var(--ease-out); }
+.by-place .ad-paper { --rule: 40px; --head: 26px; padding: var(--head) 20px 14px; padding-inline-start: 62px; }
+.by-place .ad-line { font-size: 1.3125rem; }
+.by-place .ad-city { font-size: 2rem; }
+.by-place .ad-far { font-size: 1.1875rem; }
+.by-place input { position: absolute; inset-block-start: calc(var(--head) + 9px); inset-inline-start: 19px; inline-size: 1.625rem; block-size: 1.625rem; margin: 0; accent-color: var(--fill); }
+.by-place .ad-sheet { border-radius: 3px; transition: filter 200ms ease; }
+.by-place:has(:checked) { translate: 0 -4px; }
+.by-place:has(:checked) .ad-sheet { outline: 3px solid var(--ink); outline-offset: 5px; filter: drop-shadow(0 1px 1px oklch(0.2 0.05 30 / 0.3)) drop-shadow(0 20px 18px oklch(0.2 0.05 30 / 0.42)); }
+.by-place:has(:focus-visible) { outline: 3px dashed var(--ink); outline-offset: 13px; }
 .by-place input:focus-visible { outline: none; }
-/* It stands under the words of the addresses, not under their buttons. */
-.by-more { justify-self: start; margin-inline-start: calc(38px + 1.625rem); }
-@media (hover: hover) { .by-place:not(:has(:checked)):hover { box-shadow: inset 0 0 0 1.5px var(--line); } }
+.by-more { grid-column: 1 / -1; justify-self: start; }
+@media (hover: hover) { .by-place:not(:has(:checked)):hover { translate: 0 -2px; } }
+@media (prefers-reduced-motion: reduce) { .by-place, .by-place .ad-sheet { transition: none; } }
 
 /* The bill. On a low screen it scrolls by itself, so the button to confirm is never out of reach. */
 @media (min-width: 901px) { .by-bill { max-block-size: calc(100svh - 48px); overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; } }
@@ -63,8 +64,8 @@
   .by-sum[aria-expanded='true'] svg { transform: rotate(180deg); }
   .by-done { grid-template-columns: minmax(0, 1fr); }
   .by-done .link { justify-self: start; margin-block: 0; text-align: start; }
-  .by-place { padding: 12px 14px; gap: 14px; }
-  .by-more { margin-inline-start: calc(28px + 1.625rem); }
+  .by-places { gap: 20px; }
+  .by-place .ad-paper { --rule: 36px; --head: 20px; padding-block-end: 10px; }
 }
 
 /* After ordering */

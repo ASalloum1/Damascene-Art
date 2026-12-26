@@ -1,29 +1,29 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { countries, type addressField, type countryField } from '../account/addressField';
 import { ADDRESS_FIELD_WORDS, ADDRESSES_COPY } from '../account/words/addresses';
 import { useLang } from '../lib/lang';
 import { Field, Select, Words } from '../parts/Field';
+import '@fontsource/aref-ruqaa/arabic-400.css';
+import '@fontsource/aref-ruqaa/latin-400.css';
 import '../styles/addresses-paper.css';
 
-/** How small the city must be written, so that its longest word stays on the label. */
-const rootOf = (city: string) => Math.max(5, city.length * 0.62, ...city.split(/\s+/).map((word) => word.length)).toFixed(1);
-/** The label of a parcel. */
-export const Paper = ({ city, children }: { city: string; children: ReactNode }) => <div className="ad-paper" style={{ '--root': rootOf(city) } as CSSProperties}>{children}</div>;
+/** A sheet of the writing pad. Inside a <label> it is made of spans. */
+export const Paper = ({ as: Tag = 'div', children }: { as?: 'div' | 'span'; children: ReactNode }) => <Tag className="ad-sheet"><Tag className="ad-paper">{children}</Tag></Tag>;
 
-/** An address as the courier reads it. */
-export function Label({ of }: { of: { city: string; street: string; country: string; postalCode: string } }) {
+/** An address written by hand, one part on each line. */
+export function Written({ of }: { of: { city: string; street: string; country: string; postalCode: string } }) {
   const { lang } = useLang();
   return (
-    <Paper city={of.city}>
-      <p className="ad-city"><bdi>{of.city}</bdi></p>
-      <p className="ad-street"><bdi>{of.street}</bdi></p>
-      <p className="ad-far"><span>{of.country}</span><span>{ADDRESSES_COPY[lang].zip} <b><bdi dir="ltr">{of.postalCode}</bdi></b></span></p>
-    </Paper>
+    <>
+      <span className="ad-line ad-city"><bdi>{of.city}</bdi></span>
+      <span className="ad-line"><bdi>{of.street}</bdi></span>
+      <span className="ad-line ad-far"><bdi>{of.country}</bdi><span>{ADDRESSES_COPY[lang].zip} <b><bdi dir="ltr">{of.postalCode}</bdi></b></span></span>
+    </>
   );
 }
 
 type Typed = Parameters<typeof addressField>[0];
-/** The same label while it is written, on /addresses and at the checkout: what is typed stands there at once as the courier will read it. */
+/** The same sheet while the address is typed, on /addresses and at the checkout. */
 export function LabelFields({ country, field, children }: { country: ReturnType<typeof countryField>; field: (name: Typed) => ReturnType<typeof addressField>; children: ReactNode }) {
   const { t, lang } = useLang();
   const { value: countryNow, label: countryName, ...rest } = country;
@@ -31,7 +31,7 @@ export function LabelFields({ country, field, children }: { country: ReturnType<
   const given = (name: Typed) => { const { placeholder, ...props } = field(name); return { ...props, hint: t(`مثلاً: ${placeholder}`, `For example: ${placeholder}`) }; };
   const { value: street, error: streetWrong, hint: streetHint, label: streetName, onChange: writeStreet, readOnly } = given('street');
   return (
-    <Paper city={field('city').value}>
+    <Paper>
       {children}
       <Select {...rest} label={countryName} value={countryNow} className="ad-in-country"><option value="" disabled>{ADDRESS_FIELD_WORDS[lang].chooseCountry}</option>{countries(lang).map((one) => <option key={one.value} value={one.value}>{one.label}</option>)}</Select>
       <Field {...given('city')} className="ad-in-city" />
