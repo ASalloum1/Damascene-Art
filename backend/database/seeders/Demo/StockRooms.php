@@ -78,7 +78,7 @@ final class StockRooms
     /** New goods: the warehouse gets them, sends each branch its shelf, and lends the online store a few. */
     public function introduce(string $product): void
     {
-        $day = $this->today();
+        $day = $this->floor->calendar->dayPlayed();
         $branches = $this->floor->plan->branchesWith($product);
         $shelves = array_combine($branches, array_map(fn (string $branch): int => $this->fullShelf($branch, $product), $branches));
         $quantity = $this->floor->demand->warehouseStock($product, $this->floor->calendar->monthOf($day)) + array_sum($shelves);
@@ -102,15 +102,16 @@ final class StockRooms
     {
         $calendar = $this->floor->calendar;
         foreach (array_slice($calendar->months(), 1, preserve_keys: true) as $index => $month) {
-            $this->floor->timeline->at($calendar->during($month->addDays(1), 0.1), fn () => $this->receiveFromWorkshops($index));
-            $this->floor->timeline->at($calendar->during($month->addDays(2), 0.4), $this->sendWhatWaited(...));
+            $delivery = $this->floor->workingDay(ShopFloor::WAREHOUSE, $month->addDays(1));
+            $this->floor->at(ShopFloor::WAREHOUSE, $delivery, 0.1, fn () => $this->receiveFromWorkshops($index));
+            $this->floor->at(ShopFloor::WAREHOUSE, $this->floor->workingDay(ShopFloor::WAREHOUSE, $delivery->addDay()), 0.4, $this->sendWhatWaited(...));
         }
-        $this->floor->timeline->at($calendar->during($calendar->daysAgo(self::LAST_SUPPLY_DAYS), 0.5), $this->sendLastPieces(...));
+        $this->floor->at(ShopFloor::WAREHOUSE, $this->lastSupplyDay(), 0.5, $this->sendLastPieces(...));
         foreach ($calendar->days() as $day) {
             // Each place looks over its shelves on its own day of the week.
             foreach ([...$this->floor->branches(), ShopFloor::ONLINE] as $number => $place) {
                 if ($day->dayOfWeek === 1 + $number) {
-                    $this->floor->timeline->at($calendar->during($day, 0.15, $this->floor->hoursOf($place)), fn () => $this->askForMore($place, $day));
+                    $this->floor->at($place, $day, 0.15, fn () => $this->askForMore($place, $day));
                 }
             }
         }
@@ -137,14 +138,13 @@ final class StockRooms
     /** Whether the last pieces of the product are being sold, so nothing new comes in. */
     public function isEnding(string $product, CarbonImmutable $day): bool
     {
-        return $this->floor->plan->products[$product]['ends'] !== null
-            && $day->greaterThan($this->floor->calendar->daysAgo(self::LAST_SUPPLY_DAYS));
+        return $this->floor->plan->runsOut($product) && $day->greaterThan($this->lastSupplyDay());
     }
 
     /** What a branch has on its shelf of a product after new goods arrive. */
     public function fullShelf(string $branch, string $product): int
     {
-        if ($this->floor->plan->products[$product]['ends'] !== null) {
+        if ($this->floor->plan->runsOut($product)) {
             return self::ENDING_SHELF;
         }
 
@@ -165,8 +165,8 @@ final class StockRooms
         $calendar = $this->floor->calendar;
         $leaves = $this->floor->workingDay($from, $day);
         $arrives = $this->floor->workingDay($to, $leaves->addDay());
-        $this->floor->timeline->at($calendar->during($leaves, 0.9, $this->floor->hoursOf($from)), fn () => app(StockTransferService::class)->ship($this->floor->keeperOf($from), $transfer, "demo-ship-{$transfer}"));
-        $this->floor->timeline->at($calendar->during($arrives, 0.1, $this->floor->hoursOf($to)), function () use ($to, $transfer, $next, $missing): void {
+        $this->floor->at($from, $leaves, 0.9, fn () => app(StockTransferService::class)->ship($this->floor->keeperOf($from), $transfer, "demo-ship-{$transfer}"));
+        $this->floor->at($to, $arrives, 0.1, function () use ($to, $transfer, $next, $missing): void {
             $quantity = StockTransfer::query()->findOrFail($transfer)->receivableQuantity() - $missing;
             app(StockTransferService::class)->receive($this->floor->keeperOf($to), $transfer, $quantity, "demo-receive-{$transfer}");
             if ($next !== null) {
@@ -257,7 +257,7 @@ final class StockRooms
             return;
         }
         $request = app(ProductRequestService::class)->submitRestock($this->floor->keeperOf($place), $this->floor->place($place), $items);
-        $this->floor->timeline->at($this->floor->calendar->during($day, 0.6), fn () => $this->answer($place, $day, $request, $dice));
+        $this->floor->at(ShopFloor::WAREHOUSE, $day, 0.6, fn () => $this->answer($place, $day, $request, $dice));
     }
 
     /**
@@ -321,7 +321,7 @@ final class StockRooms
             if ($line->status === 'awaiting_purchase') {
                 $review->transition($this->floor->admin(), $lineId, 'reopened', "demo-reopen-{$lineId}");
             }
-            $this->allocate($place, $this->today(), $lineId, ShopFloor::WAREHOUSE, $quantity);
+            $this->allocate($place, $this->floor->calendar->dayPlayed(), $lineId, ShopFloor::WAREHOUSE, $quantity);
             $stock[$product] -= $quantity;
             if ($quantity === $rest) {
                 unset($this->waiting[$lineId]);
@@ -354,7 +354,7 @@ final class StockRooms
             foreach ($branches as $number => $branch) {
                 $quantity = intdiv($stock[$product] + $number, count($branches));
                 if ($quantity > 0) {
-                    $this->move(ShopFloor::WAREHOUSE, $branch, $this->today(), $this->transfer(ShopFloor::WAREHOUSE, $branch, $product, $quantity));
+                    $this->move(ShopFloor::WAREHOUSE, $branch, $this->floor->calendar->dayPlayed(), $this->transfer(ShopFloor::WAREHOUSE, $branch, $product, $quantity));
                 }
             }
         }
@@ -396,7 +396,7 @@ final class StockRooms
     private function wantedShelf(string $place, string $product): int
     {
         if ($place === ShopFloor::ONLINE) {
-            return in_array($product, $this->onlineBestSellers(), true) ? $this->onlineShelf($product, $this->floor->calendar->monthOf($this->today())) : 0;
+            return in_array($product, $this->onlineBestSellers(), true) ? $this->onlineShelf($product, $this->floor->calendar->monthOf($this->floor->calendar->dayPlayed())) : 0;
         }
 
         return $this->floor->plan->isSoldAt($product, $place) ? $this->fullShelf($place, $product) : 0;
@@ -430,8 +430,8 @@ final class StockRooms
         }
     }
 
-    private function today(): CarbonImmutable
+    private function lastSupplyDay(): CarbonImmutable
     {
-        return CarbonImmutable::now($this->floor->calendar->now->timezone)->startOfDay();
+        return $this->floor->workingDayBefore(ShopFloor::WAREHOUSE, $this->floor->calendar->daysAgo(self::LAST_SUPPLY_DAYS));
     }
 }

@@ -22,14 +22,14 @@ final readonly class Returns
     /** An envelope with less than this, in cents, is counted right. */
     private const LEAST_SHORT_ENVELOPE = 60_00;
 
-    public function __construct(private ShopFloor $floor, private Management $management) {}
+    public function __construct(private ShopFloor $floor, private Management $management, private Occasions $occasions) {}
 
     /** Every Monday the online store sends each branch what it paid back for online orders. */
     public function plan(): void
     {
         foreach ($this->floor->calendar->days() as $day) {
             if ($day->dayOfWeek === CarbonImmutable::MONDAY) {
-                $this->floor->timeline->at($this->floor->calendar->during($day, 0.5), fn () => $this->settle());
+                $this->floor->at(ShopFloor::ONLINE, $day, 0.5, fn () => $this->settle());
             }
         }
     }
@@ -37,36 +37,62 @@ final readonly class Returns
     /** One piece of a delivered order comes back to a branch while its return window is open. Some customers come without asking first. */
     public function bringBack(Cart $order, Dice $dice): void
     {
-        [$reason, $decision, $note] = $dice->pick([
-            ['store_error', 'promised', 'نسي العميل القطعة في البيت، ويحضرها خلال أيام.'],
-            ['customer_preference', 'accepted_sellable', 'لون الخشب أغمق من المتوقع.'],
-            ['customer_preference', 'accepted_sellable', null],
-            ['arrival_damage', 'accepted_damaged', 'خدش طويل على الغطاء.'],
-            ['arrival_damage', 'accepted_damaged', 'انكسرت الزاوية في الطريق.'],
-            ['store_error', 'accepted_sellable', 'وصل منتج غير المطلوب.'],
-            ['customer_preference', 'rejected', 'عليها آثار استعمال.'],
+        $mishaps = $this->floor->plan->mishapsOf($this->floor->productsOf($order)[0]);
+        // What the customer writes when they ask, and what the branch writes when it sees the piece.
+        [$reason, $decision, $asked, $seen] = $dice->pick([
+            ['store_error', 'promised', null, 'نسي العميل القطعة في البيت، ويحضرها خلال أيام.'],
+            ['customer_preference', 'accepted_sellable', $mishaps['unlike'], $mishaps['unlike']],
+            ['customer_preference', 'accepted_sellable', null, null],
+            ['arrival_damage', 'accepted_damaged', ...array_fill(0, 2, $dice->pick($mishaps['arrived']))],
+            ['arrival_damage', 'accepted_damaged', null, $dice->pick($mishaps['arrived'])],
+            ['store_error', 'accepted_sellable', 'وصل منتج غير المطلوب.', 'وصل منتج غير المطلوب.'],
+            ['customer_preference', 'rejected', null, 'عليها آثار استعمال.'],
         ]);
-        $delivered = $this->floor->calendar->now->setTimestamp(now()->getTimestamp());
-        if ($dice->happens(80)) {
-            $this->floor->timeline->at($delivered->addHours($dice->between(2, 9)), fn () => $this->request($order, [[$reason, $decision === 'promised' ? null : $note]]));
+        $visit = $this->visitDay($order, $dice);
+        if ($visit === null) {
+            return;
         }
-        // The branch that sells the product can put it back on its shelf.
+        [$branch, $moment] = $visit;
+        if ($reason === 'arrival_damage') {
+            $this->occasions->tell(Occasions::BROKEN, $order, $moment);
+        }
+        if ($dice->happens(80)) {
+            $this->floor->timeline->at(CarbonImmutable::now()->addHours($dice->between(1, 5)), function () use ($order, $reason, $decision, $asked, $moment): void {
+                $this->request($order, [[$reason, $asked]]);
+                if ($reason === 'customer_preference' && $decision !== 'rejected') {
+                    $this->occasions->tell(Occasions::RETURN_ASKED, $order, $moment);
+                }
+            });
+        }
+        $this->floor->timeline->at($moment, function () use ($order, $branch, $decision, $reason, $seen, $dice): void {
+            $this->visit($order, $branch, [[$decision, $decision === 'rejected' ? 'customer_damage' : $reason, $seen]]);
+            if ($decision === 'promised') {
+                $this->floor->timeline->at($this->floor->nextTime($branch, CarbonImmutable::now()->addDays($dice->between(2, 6)), 0.5), fn () => $this->keepOrForget($order, $branch, $dice->happens(60)));
+            } elseif ($decision === 'accepted_sellable' && $reason === 'customer_preference') {
+                $this->occasions->tell(Occasions::REFUNDED, $order, CarbonImmutable::now());
+            }
+        });
+    }
+
+    /**
+     * When the customer comes to a branch that sells the product and can put it back on its shelf.
+     *
+     * @return array{string, CarbonImmutable}|null null when none is open while the piece can still come back
+     */
+    private function visitDay(Cart $order, Dice $dice): ?array
+    {
         $theirs = $this->floor->branchesSelling($order);
         foreach ($dice->happens(50) ? [1, 2, 3] : [2, 3] as $days) {
-            $day = $delivered->startOfDay()->addDays($days);
-            $branches = array_filter($theirs, fn (string $branch): bool => $this->floor->isOpen($branch, $day));
-            if ($days <= ReturnWindow::DAYS && $branches !== []) {
-                $branch = $dice->pick($branches);
-                $this->floor->timeline->at($this->floor->calendar->during($day, 0.1 + $dice->share() * 0.8, $this->floor->hoursOf($branch)), function () use ($order, $branch, $decision, $reason, $note, $dice): void {
-                    $this->visit($order, $branch, [[$decision, $decision === 'rejected' ? 'customer_damage' : $reason, $note]]);
-                    if ($decision === 'promised') {
-                        $this->floor->timeline->at($this->floor->nextTime($branch, CarbonImmutable::now()->addDays($dice->between(2, 6)), 0.5), fn () => $this->keepOrForget($order, $branch, $dice->happens(60)));
-                    }
-                });
+            $day = $this->floor->calendar->dayPlayed()->addDays($days);
+            $open = array_filter($theirs, fn (string $branch): bool => $this->floor->isOpen($branch, $day));
+            if ($days <= ReturnWindow::DAYS && $open !== []) {
+                $branch = $dice->pick($open);
 
-                return;
+                return [$branch, $this->floor->moment($branch, $day, 0.1 + $dice->share() * 0.8)];
             }
         }
+
+        return null;
     }
 
     /**
@@ -178,7 +204,7 @@ final readonly class Returns
             $settlements->receive($this->floor->keeperOf($branch), $settlement, ['amount' => Money::text($cents - $missing), 'idempotency_key' => $key]);
             if ($missing > 0 && ! $staysShort) {
                 $this->floor->timeline->at($this->floor->nextTime(ShopFloor::WAREHOUSE, CarbonImmutable::now()->addDay(), 0.4), fn () => $settlements->releaseShortfall($this->floor->admin(), $settlement, [
-                    'amount' => Money::text($missing), 'reason' => 'نقصت ورقة 10 دولارات في المغلّف، ويدفعها المتجر الإلكتروني مع الدفعة القادمة.', 'idempotency_key' => "{$key}-release",
+                    'amount' => Money::text($missing), 'reason' => 'نقصت ورقة $10 في المغلّف، ويدفعها المتجر الإلكتروني مع الدفعة القادمة.', 'idempotency_key' => "{$key}-release",
                 ]));
             }
         });

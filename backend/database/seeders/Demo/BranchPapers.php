@@ -97,7 +97,7 @@ final readonly class BranchPapers
     {
         [$name, $categories] = $dice->pick($this->papers['workshops']);
         $products = array_filter($this->floor->plan->products, fn (array $entry, string $product): bool => in_array($entry['category'], $categories, true)
-            && $entry['ends'] === null && $this->floor->has($product) && $this->floor->plan->isSoldAt($product, $branch), ARRAY_FILTER_USE_BOTH);
+            && ! $this->floor->plan->runsOut($product) && $this->floor->has($product) && $this->floor->plan->isSoldAt($product, $branch), ARRAY_FILTER_USE_BOTH);
         if ($products === []) {
             $this->buySupplies($branch, $day, $dice);
 
@@ -107,7 +107,7 @@ final readonly class BranchPapers
         $pieces = $dice->between(3, 6);
         $this->receiveInvoice($branch, $day, $name, "{$pieces} قطع: {$products[$product]['name']}.", max(20, (int) round($products[$product]['price'] * StockRooms::COST * $pieces / 5) * 5), $dice);
         $requests = app(ProductRequestService::class);
-        $this->floor->timeline->at($this->floor->calendar->during($day, 0.5, $this->floor->hoursOf($branch)), function () use ($requests, $branch, $product, $pieces): void {
+        $this->floor->at($branch, $day, 0.5, function () use ($requests, $branch, $product, $pieces): void {
             $request = $requests->submit($this->floor->keeperOf($branch), $this->floor->place($branch), [
                 'type' => 'addition', 'product_id' => $this->floor->productId($product), 'quantity' => $pieces,
             ]);
@@ -207,6 +207,6 @@ final readonly class BranchPapers
 
     private function at(string $branch, CarbonImmutable $day, float $share, Closure $event): void
     {
-        $this->floor->timeline->at($this->floor->calendar->during($day, $share, $this->floor->hoursOf($branch)), $event);
+        $this->floor->at($branch, $day, $share, $event);
     }
 }

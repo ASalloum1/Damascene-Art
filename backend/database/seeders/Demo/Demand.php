@@ -64,8 +64,7 @@ final class Demand
         $strength = [];
         foreach (range(0, $first->daysInMonth - 1) as $number) {
             $day = $first->addDays($number);
-            // Carbon's week starts on Sunday, and the plan's on Saturday.
-            $strength[$number] = $this->plan->sales[$place]['pace'][($day->dayOfWeek + 1) % 7] * $this->aroundFeasts($place, $day) * $dice->between(45, 155);
+            $strength[$number] = $this->plan->sales[$place]['pace'][$day->dayOfWeek] * $this->aroundFeasts($place, $day) * $dice->between(45, 155);
         }
         $moments = [];
         for ($sale = 0; $sale < $this->sales[$place][$month]; $sale++) {
@@ -88,7 +87,7 @@ final class Demand
     {
         $pieces = array_sum(array_map(fn (string $place): float => $this->pieces($product, $place, $month), array_keys($this->sales)));
 
-        return (int) ceil($this->plan->products[$product]['ends'] === null ? $pieces * self::RESERVE + self::RESERVE_PIECES : $pieces);
+        return (int) ceil($this->plan->runsOut($product) ? $pieces : $pieces * self::RESERVE + self::RESERVE_PIECES);
     }
 
     private function aroundFeasts(string $place, CarbonImmutable $day): float

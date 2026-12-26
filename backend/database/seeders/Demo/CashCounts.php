@@ -44,7 +44,7 @@ final readonly class CashCounts
                     $branch === $first && $daysAgo === 28 => -7_50,
                     default => $this->difference($dice),
                 };
-                $this->floor->timeline->at($calendar->during($day, 1, $this->floor->hoursOf($branch)), fn () => $this->count($branch, $difference, $daysAgo === 28 || $dice->happens(80), $dice));
+                $this->floor->at($branch, $day, 1, fn () => $this->count($branch, $difference, $daysAgo === 28 || $dice->happens(80), $dice));
             }
         }
         foreach ($calendar->months() as $month) {

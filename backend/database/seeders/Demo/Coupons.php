@@ -23,22 +23,22 @@ final readonly class Coupons
         foreach ($this->coupons['public'] as $coupon) {
             if (! isset($coupon['on'])) {
                 $day = array_key_exists('on', $coupon) ? $this->floor->calendar->daysAgo(2) : $this->floor->calendar->firstDay;
-                $this->floor->timeline->at($this->floor->calendar->during($day, 0.02), fn () => $this->create('public', $coupon, isActive: ! array_key_exists('on', $coupon)));
+                $this->floor->at(ShopFloor::WAREHOUSE, $this->floor->workingDayBefore(ShopFloor::WAREHOUSE, $day), 0.02, fn () => $this->create('public', $coupon, isActive: ! array_key_exists('on', $coupon)));
 
                 continue;
             }
             // Only the last season is told: the code of an earlier one is not in the shop any more.
             [$on, $off] = $this->lastSeason($coupon['on'], $coupon['off']);
-            $this->floor->timeline->at($this->floor->calendar->during($on, 0.02), function () use ($coupon, $off): void {
+            $this->floor->at(ShopFloor::WAREHOUSE, $this->floor->workingDayBefore(ShopFloor::WAREHOUSE, $on), 0.02, function () use ($coupon, $off): void {
                 $id = $this->create('public', $coupon, isActive: true);
-                $this->floor->timeline->at($this->floor->calendar->during($off, 0.02), fn () => $this->switchOff('public', $id));
+                $this->floor->at(ShopFloor::WAREHOUSE, $this->floor->workingDay(ShopFloor::WAREHOUSE, $off), 0.02, fn () => $this->switchOff('public', $id));
             });
         }
         foreach ($this->coupons['personal'] as $coupon) {
-            $this->floor->onDay($coupon['days_ago'], 0.5, function () use ($coupon): void {
+            $this->floor->inOffice($coupon['days_ago'], 0.5, function () use ($coupon): void {
                 $id = $this->create('vip', $coupon, isActive: true);
                 if (isset($coupon['off'])) {
-                    $this->floor->onDay($coupon['off'], 0.5, fn () => $this->switchOff('vip', $id));
+                    $this->floor->inOffice($coupon['off'], 0.5, fn () => $this->switchOff('vip', $id));
                 }
             });
         }

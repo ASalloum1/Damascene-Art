@@ -18,11 +18,15 @@ final readonly class SpecialRequests
         $calendar = $this->floor->calendar;
         foreach (require database_path('demo/requests.php') as $number => $request) {
             $dice = new Dice("request {$number}");
-            $this->floor->timeline->at($calendar->during($calendar->daysAgo($request['asked']), 0.5 * $dice->share()), function () use ($request, $calendar): void {
+            $this->floor->onDay($request['asked'], 0.5 * $dice->share(), function () use ($request, $calendar): void {
                 $order = $this->ask($request);
+                $day = $calendar->dayPlayed();
                 foreach ($request['steps'] as $index => $step) {
                     $share = 0.55 + 0.4 * ($index + 1) / count($request['steps']);
-                    $this->floor->timeline->at($calendar->during($calendar->daysAgo($step[0]), $share), fn () => $this->follow($order->fresh(), $step[1], $step[2] ?? null));
+                    // The customer writes on any day, and the admin when the office is open.
+                    $day = $calendar->daysAgo($step[0])->max($day);
+                    $day = $step[1] === 'answer' ? $day : $this->floor->workingDay(ShopFloor::WAREHOUSE, $day);
+                    $this->floor->timeline->at($calendar->during($day, $share), fn () => $this->follow($order->fresh(), $step[1], $step[2] ?? null));
                 }
             });
         }

@@ -26,11 +26,12 @@ final readonly class ShopStory
         $stockRooms = new StockRooms($floor);
         $arrivals = new Arrivals($floor, $stockRooms);
         $management = new Management($floor, $stockRooms);
-        $returns = new Returns($floor, $management);
+        $occasions = new Occasions;
+        $returns = new Returns($floor, $management, $occasions);
         $customers = new Customers($floor);
         $coupons = new Coupons($floor, $customers);
         $reviews = new Reviews($floor);
-        $orders = new OnlineOrders($floor, $stockRooms, $customers, $coupons, $management, $returns, $reviews);
+        $orders = new OnlineOrders($floor, $stockRooms, $customers, $coupons, $management, $returns, $reviews, $occasions);
         $parts = [
             $arrivals,
             $stockRooms,
@@ -44,7 +45,7 @@ final readonly class ShopStory
             $coupons,
             $orders,
             new SpecialRequests($floor, $customers),
-            new Conversations($floor, $customers),
+            new Conversations($floor, $customers, $occasions),
             new CustomerScenes($floor, $customers, $orders, $returns, $reviews),
             new BranchTransfers($floor, $stockRooms),
             new Proposals($floor, app(ProductRequestService::class)),

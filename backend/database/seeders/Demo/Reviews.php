@@ -35,7 +35,7 @@ final class Reviews
     /** Many customers of a delivered order write something in the days after it. */
     public function mayFollow(Cart $order, Dice $dice): void
     {
-        $today = CarbonImmutable::now($this->floor->calendar->now->timezone)->startOfDay();
+        $today = $this->floor->calendar->dayPlayed();
         $later = fn (): CarbonImmutable => $this->floor->calendar->during($today->addDays($dice->between(1, 4)), $dice->share(), ShopCalendar::ONLINE_HOURS);
         foreach ($order->productCarts()->orderBy('id')->pluck('product_id') as $productId) {
             if ($dice->happens(self::ABOUT_THE_PRODUCT)) {

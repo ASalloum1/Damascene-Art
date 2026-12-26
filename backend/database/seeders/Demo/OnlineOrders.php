@@ -31,6 +31,7 @@ final readonly class OnlineOrders
         private Management $management,
         private Returns $returns,
         private Reviews $reviews,
+        private Occasions $occasions,
     ) {}
 
     public function plan(): void
@@ -160,9 +161,15 @@ final readonly class OnlineOrders
             default => [$dice->between(6, 11), $dice->between(2, 4)],
         };
         $shipped = $this->officeTime($this->now(), 0.75 + $dice->share() * 0.2);
-        $this->floor->timeline->at($shipped, fn () => $this->ship($order, $price));
-        $this->floor->timeline->at($this->officeTime($shipped->addDays($days)->startOfDay(), 0.2 + $dice->share() * 0.7), function () use ($order, $customer, $fate, $dice): void {
-            $canComeBack = ! $this->customers->isAbroad($customer);
+        $arrives = $this->officeTime($shipped->addDays($days)->startOfDay(), 0.2 + $dice->share() * 0.7);
+        $canComeBack = ! $this->customers->isAbroad($customer);
+        $this->floor->timeline->at($shipped, function () use ($order, $price, $arrives, $canComeBack, $fate): void {
+            $this->ship($order, $price);
+            if ($canComeBack && $fate > 22) {
+                $this->occasions->tell(Occasions::SHIPPED, $order, $arrives);
+            }
+        });
+        $this->floor->timeline->at($arrives, function () use ($order, $canComeBack, $fate, $dice): void {
             if ($canComeBack && $fate > 9 && $fate <= 13) {
                 $this->refuse($order, $dice->pick([ShopFloor::ONLINE, ...$this->floor->branchesSelling($order)]), $dice->happens(35), $dice);
 
@@ -173,6 +180,7 @@ final readonly class OnlineOrders
                 $this->returns->bringBack($order, $dice);
             } else {
                 $this->reviews->mayFollow($order, $dice);
+                $this->occasions->tell(Occasions::DELIVERED, $order, $this->now());
             }
         });
     }
@@ -222,7 +230,7 @@ final readonly class OnlineOrders
     {
         app(OrderRefusalService::class)->refuse($order->id, $this->floor->onlineManager(), [
             'reason' => $defect ? 'defect' : 'no_defect', 'destination_store_id' => $this->floor->place($back)->id,
-            'note' => $defect ? 'فتح العميل الطرد ووجد كسراً في الزاوية.' : $dice->pick(['غيّر العميل رأيه عند الباب.', 'لم يكن في البيت أحد يدفع المبلغ.', 'قال إن المقاس لا يناسبه.']),
+            'note' => $defect ? 'فتح العميل الطرد ووجد قطعة متضررة.' : $dice->pick(['غيّر العميل رأيه عند الباب.', 'لم يكن في البيت أحد يدفع المبلغ.', 'قال إن المقاس لا يناسبه.']),
         ]);
         if ($comesBack) {
             $arrival = $this->nextTime($back, $this->now()->addDays($dice->between(1, 2)), 0.3);
@@ -239,7 +247,7 @@ final readonly class OnlineOrders
             }
         }
         if ($defect) {
-            $pieces[0] = [...$pieces[0], 'condition' => 'damaged', 'note' => 'كسر في زاوية الغطاء.'];
+            $pieces[0] = [...$pieces[0], 'condition' => 'damaged', 'note' => $dice->pick($this->floor->plan->mishapsOf($this->floor->productsOf($order)[0])['arrived'])];
         }
         if (count($pieces) > 1 && $dice->happens(30)) {
             $pieces[1] = [...$pieces[1], 'condition' => 'missing', 'note' => 'وصل الطرد مفتوحاً، وهذه القطعة ليست فيه.'];

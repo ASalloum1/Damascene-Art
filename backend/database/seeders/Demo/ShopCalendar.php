@@ -55,6 +55,12 @@ final readonly class ShopCalendar
         return (int) $this->firstDay->diffInMonths($day->startOfMonth());
     }
 
+    /** The day the story has reached while it is played. */
+    public function dayPlayed(): CarbonImmutable
+    {
+        return CarbonImmutable::now($this->now->timezone)->startOfDay();
+    }
+
     public function daysAgo(int $days): CarbonImmutable
     {
         return $this->today->subDays($days);

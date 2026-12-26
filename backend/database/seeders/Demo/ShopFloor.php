@@ -165,6 +165,16 @@ final class ShopFloor
         };
     }
 
+    /** Where somebody of the staff works. */
+    public function workplaceOf(string $person): string
+    {
+        return match ($person) {
+            'admin' => self::WAREHOUSE,
+            'online' => self::ONLINE,
+            default => array_find_key($this->plan->branches, fn (array $branch): bool => $branch['manager'] === $person) ?? throw new RuntimeException("The demo shop has no branch of {$person}."),
+        };
+    }
+
     public function place(string $key): Store
     {
         return $this->places[$key];
@@ -186,10 +196,16 @@ final class ShopFloor
         return array_keys($this->plan->branches);
     }
 
+    /** @return non-empty-list<string> the products of an order, as the customer put them in the cart */
+    public function productsOf(Cart $order): array
+    {
+        return array_map(fn (int $id): string => array_search($id, $this->productIds, true), $order->productCarts()->orderBy('id')->pluck('product_id')->all());
+    }
+
     /** @return list<string> the branches that sell every product of the order */
     public function branchesSelling(Cart $order): array
     {
-        $products = array_keys(array_intersect($this->productIds, $order->productCarts()->pluck('product_id')->all()));
+        $products = $this->productsOf($order);
 
         return array_values(array_filter($this->branches(), fn (string $branch): bool => array_all($products, fn (string $product): bool => $this->plan->isSoldAt($product, $branch))));
     }
@@ -234,7 +250,7 @@ final class ShopFloor
         return array_find([$branch, ...$this->branches()], fn (string $place): bool => $this->isOpen($place, $day)) ?? $branch;
     }
 
-    /** Plans what the office or a customer does on this day. */
+    /** Plans what a customer does on this day. */
     public function onDay(int $daysAgo, float $share, Closure $event): void
     {
         $this->timeline->at($this->calendar->during($this->calendar->daysAgo($daysAgo), $share), $event);
@@ -243,8 +259,25 @@ final class ShopFloor
     /** Plans what a place does on this day, or on its last working day before it. */
     public function atPlace(string $place, int $daysAgo, float $share, Closure $event): void
     {
-        $day = $this->workingDayBefore($place, $this->calendar->daysAgo($daysAgo));
-        $this->timeline->at($this->calendar->during($day, $share, $this->hoursOf($place)), $event);
+        $this->at($place, $this->workingDayBefore($place, $this->calendar->daysAgo($daysAgo)), $share, $event);
+    }
+
+    /** Plans what the admin does on this day, or on the last one before it that the office is open. */
+    public function inOffice(int $daysAgo, float $share, Closure $event): void
+    {
+        $this->atPlace(self::WAREHOUSE, $daysAgo, $share, $event);
+    }
+
+    /** Plans something for this part of the place's working hours on a day. */
+    public function at(string $place, CarbonImmutable $day, float $share, Closure $event): void
+    {
+        $this->timeline->at($this->moment($place, $day, $share), $event);
+    }
+
+    /** This part of the place's working hours on a day. */
+    public function moment(string $place, CarbonImmutable $day, float $share): CarbonImmutable
+    {
+        return $this->calendar->during($day, $share, $this->hoursOf($place));
     }
 
     /** This part of the place's working day, on the first day it is still to come. */
@@ -252,9 +285,9 @@ final class ShopFloor
     {
         $from = $from->setTimezone($this->calendar->now->timezone);
         $day = $this->workingDay($place, $from->startOfDay());
-        $moment = $this->calendar->during($day, $share, $this->hoursOf($place));
+        $moment = $this->moment($place, $day, $share);
 
-        return $moment->greaterThan($from) ? $moment : $this->calendar->during($this->workingDay($place, $day->addDay()), $share, $this->hoursOf($place));
+        return $moment->greaterThan($from) ? $moment : $this->moment($place, $this->workingDay($place, $day->addDay()), $share);
     }
 
     public function productId(string $key): int

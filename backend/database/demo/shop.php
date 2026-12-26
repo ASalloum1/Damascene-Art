@@ -38,21 +38,21 @@ return [
             'name' => 'فرع الحميدية', 'name_en' => 'Hamidiyah Branch',
             'address' => 'دمشق القديمة، سوق الحميدية', 'address_en' => 'Al Hamidiyah Souq, Old Damascus',
             'description' => 'في آخر السوق باتجاه الجامع الأموي.', 'description_en' => 'At the end of the souq, towards the Umayyad Mosque.',
-            'lat' => 33.5116, 'lng' => 36.3041, 'opens' => '10:00', 'closes' => '20:00', 'off' => [5],
+            'lat' => 33.5116, 'lng' => 36.3041, 'opens' => '10:00', 'closes' => '20:00',
             'manager' => 'mazen',
         ],
         'salihiyah' => [
             'name' => 'فرع الصالحية', 'name_en' => 'Salihiyah Branch',
             'address' => 'دمشق، شارع الصالحية، قرب ساحة عرنوس', 'address_en' => 'Al Salihiyah Street, near Arnous Square, Damascus',
             'description' => 'المدخل من جهة السوق، بجانب ممر المشاة.', 'description_en' => 'Enter from the market side, beside the pedestrian entrance.',
-            'lat' => 33.5217, 'lng' => 36.2929, 'opens' => '10:00', 'closes' => '22:00', 'off' => [5],
+            'lat' => 33.5217, 'lng' => 36.2929, 'opens' => '10:00', 'closes' => '22:00',
             'manager' => 'rana',
         ],
         'bab-sharqi' => [
             'name' => 'فرع باب شرقي', 'name_en' => 'Bab Sharqi Branch',
             'address' => 'دمشق القديمة، الشارع المستقيم', 'address_en' => 'Straight Street, Old Damascus',
             'description' => 'على يمينك بعد الدخول من باب شرقي.', 'description_en' => 'On your right as you enter through the Eastern Gate.',
-            'lat' => 33.5087, 'lng' => 36.3155, 'opens' => '11:00', 'closes' => '21:00', 'off' => [0],
+            'lat' => 33.5087, 'lng' => 36.3155, 'opens' => '11:00', 'closes' => '21:00',
             'manager' => 'george',
         ],
     ],
@@ -87,6 +87,8 @@ return [
     ],
 
     'proposals' => require __DIR__.'/proposals.php',
+
+    'mishaps' => require __DIR__.'/mishaps.php',
 
     /*
      * How much each place sells. `year` is its invoices or online orders in each month of the calendar, January

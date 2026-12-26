@@ -58,15 +58,16 @@ final readonly class Management
     {
         $calendar = $this->floor->calendar;
         foreach ($calendar->days() as $day) {
-            if ($day->dayOfWeek === 0 && $day->greaterThan($calendar->firstDay)) {
+            if ($day->dayOfWeek === CarbonImmutable::SUNDAY && $day->greaterThan($calendar->firstDay)) {
                 foreach ($this->floor->branches() as $number => $branch) {
-                    $this->floor->timeline->at($calendar->during($day, 0.5 + $number / 20), fn () => $this->collect($branch, "demo-collect-{$branch}-{$day->toDateString()}"));
+                    // The branch that rests on Sunday hands over its cash on Monday.
+                    $this->floor->at(ShopFloor::WAREHOUSE, $this->floor->workingDay($branch, $day), 0.5 + $number / 20, fn () => $this->collect($branch, "demo-collect-{$branch}-{$day->toDateString()}"));
                 }
             }
         }
         foreach ($calendar->months() as $index => $month) {
             $dice = new Dice("management {$month->format('Y-m')}");
-            $at = fn (int $day, float $share, Closure $event) => $this->floor->timeline->at($calendar->during($month->addDays($day - 1), $share), $event);
+            $at = fn (int $day, float $share, Closure $event) => $this->floor->at(ShopFloor::WAREHOUSE, $this->officeDay($month, $day), $share, $event);
             if ($index > 0) {
                 // The staff grew with the shop.
                 $salaries = $this->papers['salaries'][$index - 1] * 100;
@@ -80,7 +81,7 @@ final readonly class Management
                 $at(5 + 6 * $number, 0.7, fn () => $this->spend($category, $dice->between($least, $most) * 100, $note, $dice->uuid()));
             }
             foreach (self::PAYING_DAYS as $day) {
-                $at($day, 0.4, fn () => $this->collectFromCourier($month->addDays($day - 1)));
+                $at($day, 0.4, fn () => $this->collectFromCourier($month, $day));
                 $at($day, 0.75, fn () => $this->payWorkshops($dice));
             }
             $at(15, 0.8, fn () => $this->payOwner($dice));
@@ -142,14 +143,19 @@ final readonly class Management
     }
 
     /** What the customers paid at the door since the courier came last. */
-    private function collectFromCourier(CarbonImmutable $day): void
+    private function collectFromCourier(CarbonImmutable $month, int $day): void
     {
-        $calendar = $this->floor->calendar;
-        $before = $day->day === self::PAYING_DAYS[0] ? $day->subMonth()->setDay(self::PAYING_DAYS[1]) : $day->setDay(self::PAYING_DAYS[0]);
-        $paid = (int) round(Cart::query()->where('completed_at', '>=', $calendar->during($before, 0.4)->utc())->where('completed_at', '<', now())->sum('total_price_after_coupon') * 100);
+        $before = $day === self::PAYING_DAYS[0] ? $this->officeDay($month->subMonth(), self::PAYING_DAYS[1]) : $this->officeDay($month, self::PAYING_DAYS[0]);
+        $paid = (int) round(Cart::query()->where('completed_at', '>=', $this->floor->moment(ShopFloor::WAREHOUSE, $before, 0.4)->utc())->where('completed_at', '<', now())->sum('total_price_after_coupon') * 100);
         if ($paid > 0) {
-            $this->deposit($paid, 'ما سلّمه مكتب الشحن من ثمن الطلبات الإلكترونية.', "demo-courier-{$day->toDateString()}");
+            $this->deposit($paid, 'ما سلّمه مكتب الشحن من ثمن الطلبات الإلكترونية.', "demo-courier-{$month->format('Y-m')}-{$day}");
         }
+    }
+
+    /** This day of the month, or the first one after it that the office is open. */
+    private function officeDay(CarbonImmutable $month, int $day): CarbonImmutable
+    {
+        return $this->floor->workingDay(ShopFloor::WAREHOUSE, $month->addDays($day - 1));
     }
 
     private function payWorkshops(Dice $dice): void

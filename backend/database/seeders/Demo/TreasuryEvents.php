@@ -4,7 +4,6 @@ namespace Database\Seeders\Demo;
 
 use App\Models\TreasuryMovement;
 use App\Services\treasury\FinancialReportService;
-use Closure;
 
 /** What is out of the ordinary in the treasury: movements the admin takes back, and the day a branch hands over all its cash. */
 final readonly class TreasuryEvents
@@ -21,7 +20,7 @@ final readonly class TreasuryEvents
     {
         foreach ($this->words['taken_back'] as $number => $mistake) {
             $key = "demo-mistake-{$number}";
-            $this->inOffice($mistake['days_ago'], 0.42, function () use ($mistake, $key): void {
+            $this->floor->inOffice($mistake['days_ago'], 0.42, function () use ($mistake, $key): void {
                 $wrong = $this->mistake($mistake['what'], $mistake['place'] ?? null, $key);
                 if ($wrong !== null) {
                     $this->floor->timeline->at(now()->toImmutable()->addMinutes(25), fn () => $this->takeBack($wrong, $mistake, $key));
@@ -84,10 +83,5 @@ final readonly class TreasuryEvents
             'store_id' => $this->floor->place($branch)->id, 'mode' => 'full', 'cash_count_id' => $count['id'], 'note' => $words['note'], 'expected_balance' => Money::text($cash), 'idempotency_key' => 'demo-emptied',
         ]);
         $this->floor->timeline->at($this->floor->nextTime($branch, now()->toImmutable(), 0), fn () => $this->management->fund($branch, Management::FLOAT, $words['float'], 'demo-new-float'));
-    }
-
-    private function inOffice(int $daysAgo, float $share, Closure $event): void
-    {
-        $this->floor->atPlace(ShopFloor::WAREHOUSE, $daysAgo, $share, $event);
     }
 }

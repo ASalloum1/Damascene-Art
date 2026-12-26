@@ -33,7 +33,7 @@ final readonly class BranchDays
         }
         // A quiet branch may not have had enough customers for its last pieces, and one can come back in
         // the last days, so yesterday and today somebody comes for what is still over.
-        foreach (array_keys(array_filter($this->floor->plan->products, fn (array $entry): bool => $entry['ends'] !== null)) as $product) {
+        foreach (array_keys(array_filter($this->floor->plan->products, $this->floor->plan->runsOut(...), ARRAY_FILTER_USE_KEY)) as $product) {
             foreach ([1, 0] as $daysAgo) {
                 $dice = new Dice("last {$product} {$branch} {$daysAgo}");
                 $this->floor->atPlace($branch, $daysAgo, 0.75 + $dice->share() * 0.2, function () use ($branch, $product, $dice): void {
@@ -79,7 +79,7 @@ final readonly class BranchDays
     private function lastPieces(string $branch): array
     {
         $calendar = $this->floor->calendar;
-        $daysAgo = (int) round(CarbonImmutable::now($calendar->now->timezone)->startOfDay()->diffInDays($calendar->today));
+        $daysAgo = (int) round($calendar->dayPlayed()->diffInDays($calendar->today));
         if ($daysAgo > self::LAST_PIECES_DAYS) {
             return [];
         }

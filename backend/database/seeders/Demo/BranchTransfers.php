@@ -3,6 +3,7 @@
 namespace Database\Seeders\Demo;
 
 use App\Services\inventory\StockTransferService;
+use App\Services\shared\NotificationService;
 use Carbon\CarbonImmutable;
 use Closure;
 
@@ -10,7 +11,7 @@ use Closure;
 final readonly class BranchTransfers
 {
     /** Who sends pieces keeps more of them than the app calls low. */
-    private const STAYS = 6;
+    private const STAYS = NotificationService::LOW_STOCK + 1;
 
     /** @var array<string, mixed> */
     private array $words;
@@ -27,7 +28,7 @@ final readonly class BranchTransfers
         for ($day = $calendar->firstDay->addDays(12); $day < $calendar->today; $day = $day->addDays($dice->between(4, 8))) {
             [$from, $to] = $dice->pick($this->words['routes']);
             $leaves = $this->floor->workingDay($from, $day);
-            $this->floor->timeline->at($calendar->during($leaves, 0.2 + 0.3 * $dice->share(), $this->floor->hoursOf($from)), fn () => $this->send($from, $to, $leaves, new Dice("transfer {$leaves->toDateString()}")));
+            $this->floor->at($from, $leaves, 0.2 + 0.3 * $dice->share(), fn () => $this->send($from, $to, $leaves, new Dice("transfer {$leaves->toDateString()}")));
         }
         foreach ($this->words['open'] as $number => $transfer) {
             $this->planOpen($transfer, $number);
@@ -40,7 +41,7 @@ final readonly class BranchTransfers
         if ($product === null) {
             return;
         }
-        $transfer = $this->ask($from, $to, $product, min($dice->between(2, 5), $this->stockRooms->freeToSend($from)[$product] - self::STAYS + 1));
+        $transfer = $this->ask($from, $to, $product, min($dice->between(2, 5), $this->stockRooms->freeToSend($from)[$product] - self::STAYS));
         $fate = $dice->between(1, 100);
         if ($fate <= 8) {
             $this->at($from, 0.75, fn () => app(StockTransferService::class)->cancel($this->floor->keeperOf($from), $transfer, "demo-cancel-{$transfer}"));
@@ -102,7 +103,7 @@ final readonly class BranchTransfers
         $isBranch = in_array($to, $this->floor->branches(), true);
         $there = $this->floor->stock($to);
         $plenty = array_filter($this->stockRooms->freeToSend($from), fn (int $pieces, string $product): bool => $pieces > self::STAYS && $there[$product] <= $pieces
-            && (! $isBranch || $this->floor->plan->isSoldAt($product, $to)) && $this->floor->plan->products[$product]['ends'] === null, ARRAY_FILTER_USE_BOTH);
+            && (! $isBranch || $this->floor->plan->isSoldAt($product, $to)) && ! $this->floor->plan->runsOut($product), ARRAY_FILTER_USE_BOTH);
 
         return $plenty === [] ? null : $dice->pick(array_keys($plenty));
     }

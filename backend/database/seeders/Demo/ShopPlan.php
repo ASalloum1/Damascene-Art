@@ -39,7 +39,7 @@ final readonly class ShopPlan
     /** @var array<string, array<string, string>> */
     public array $staff;
 
-    /** @var array<string, array{at_first: float, pace: list<float>, year: list<int>}> how much each place sells */
+    /** @var array<string, array{at_first: float, pace: list<float>, year: list<int>}> how much each place sells, its pace from Sunday on */
     public array $sales;
 
     /** @var array<string, list<string>> the days of each feast */
@@ -54,6 +54,9 @@ final readonly class ShopPlan
     /** @var array<string, list<array<string, mixed>>> what the branches asked to change or to add */
     public array $proposals;
 
+    /** @var array<string, array{arrived: non-empty-list<string>, unlike: string, accidents: non-empty-list<array{string, string}>, repaired: non-empty-list<string>}> what can happen to a piece of each category */
+    private array $mishaps;
+
     public string $phone;
 
     public string $landline;
@@ -62,13 +65,17 @@ final readonly class ShopPlan
     public function __construct(array $plan)
     {
         $this->categories = $plan['categories'];
-        $this->branches = $plan['branches'];
         $this->staff = $plan['staff'];
-        $this->sales = $plan['sales'];
+        // The plan's week starts on Saturday, and Carbon's on Sunday.
+        $this->sales = array_map(fn (array $sales): array => [...$sales, 'pace' => [...array_slice($sales['pace'], 1), $sales['pace'][0]]], $plan['sales']);
+        $this->branches = array_combine(array_keys($plan['branches']), array_map(
+            fn (string $key, array $branch): array => [...$branch, 'off' => array_keys($this->sales[$key]['pace'], 0)], array_keys($plan['branches']), $plan['branches'],
+        ));
         $this->feasts = $plan['feasts'];
         $this->feastDays = $plan['feast_days'];
         $this->waves = $plan['waves'];
         $this->proposals = $plan['proposals'];
+        $this->mishaps = $plan['mishaps'];
         $this->phone = $plan['phone'];
         $this->landline = $plan['landline'];
         $this->products = array_map(fn (array $product): array => [
@@ -134,6 +141,18 @@ final readonly class ShopPlan
     public function firstCard(string $product): array
     {
         return array_column($this->proposals['agreed'], 'was', 'product')[$product] ?? [];
+    }
+
+    /** Whether the shop sells the last pieces of the product in the story's last weeks. */
+    public function runsOut(string $product): bool
+    {
+        return $this->products[$product]['ends'] !== null;
+    }
+
+    /** @return array{arrived: non-empty-list<string>, unlike: string, accidents: non-empty-list<array{string, string}>, repaired: non-empty-list<string>} */
+    public function mishapsOf(string $product): array
+    {
+        return $this->mishaps[$this->products[$product]['category']];
     }
 
     /** Whether the place has the product at all: the big tables stand in one branch each. */
