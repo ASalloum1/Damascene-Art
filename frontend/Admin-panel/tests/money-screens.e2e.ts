@@ -144,7 +144,8 @@ for (const correction of [
     await browser.route(/\/api\/admin\/expenses-vendors\/.*\/correction$/, (route) => route.fulfill({ status: 422, json: { message: 'refused', errors: { amount: ['refused'] } } }));
     await app.open(`/expenses-vendors?section=${correction.section}`);
     if (correction.invoice) await main.getByRole('button', correction.invoice).tap({ timeout: 15_000 });
-    await main.getByRole('button', correction.open).first().tap({ timeout: 15_000 });
+    const place = correction.invoice ? screen.getByTestId('invoice-panel') : main;
+    await place.getByRole('button', correction.open).first().tap({ timeout: 15_000 });
     const amount = dialog.getByLabel('المبلغ المصحح');
     await amount.fill('12');
     await dialog.getByLabel('سبب التصحيح').fill('Counted again');

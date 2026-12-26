@@ -97,6 +97,7 @@ class ExpensesVendorsSystemTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.expenses.0.id', $expenseId)
             ->assertJsonPath('data.totals.expenses_paid', 85_000)
+            ->assertJsonPath('data.totals.cash_out', 85_000)
             ->assertJsonCount(1, 'data.treasury_movements')
             ->assertJsonPath('data.treasury_movements.0.source_type', 'store_expense')
             ->assertJsonPath('data.treasury_movements.0.movement_type', 'store_expense')
@@ -135,6 +136,8 @@ class ExpensesVendorsSystemTest extends TestCase
             ->assertJsonPath('data.invoices.0.paid_amount', 900_000)
             ->assertJsonPath('data.invoices.0.discount_amount', 100_000)
             ->assertJsonPath('data.invoices.0.remaining_amount', 0)
+            // The discount lowers what is owed and takes no cash.
+            ->assertJsonPath('data.totals.cash_out', 900_000)
             ->assertJsonCount(1, 'data.treasury_movements')
             ->assertJsonPath('data.treasury_movements.0.signed_amount', -900_000);
 
@@ -533,7 +536,8 @@ class ExpensesVendorsSystemTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2, 'data.invoices')
             ->assertJsonCount(1, 'data.vendors')
-            ->assertJsonPath('data.totals.vendor_outstanding', 1_200_000);
+            ->assertJsonPath('data.totals.vendor_outstanding', 1_200_000)
+            ->assertJsonPath('data.totals.cash_out', 385_000);
 
         $this->patchJson("/api/admin/expenses-vendors/vendor-payments/{$paymentId}/correction", [
             'amount' => 250_000,

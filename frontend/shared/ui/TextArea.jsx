@@ -4,9 +4,9 @@ import c from './controls.module.css';
 import styles from './field.module.css';
 
 /**
- * TextArea — a longer text with its name above it, and a counter when it has a limit.
+ * TextArea — a longer text with its name above it, and a counter once its limit is near.
  *
- * @param {number} [maxLength] — shows the counter
+ * @param {number} [maxLength] — the counter stands there from four fifths of it on
  * @param {boolean} [autoGrow=false] — starts at one line and grows with its text (`growing-note` in shared/base.css)
  * @param {string} [aria-describedby] — ids of text that describes the field
  */
@@ -29,6 +29,7 @@ export default function TextArea({
   const reactId = useId();
   const areaId = id || reactId;
   const length = value?.length || 0;
+  const nearLimit = maxLength && length >= maxLength * .8;
   return (
     <div className={c.group}>
       {label ? (
@@ -51,11 +52,11 @@ export default function TextArea({
         aria-describedby={[error ? `${areaId}-error` : hint ? `${areaId}-hint` : null, describedBy].filter(Boolean).join(' ') || undefined}
         className={autoGrow ? `${styles.area} growing-note` : styles.area}
       />
-      {error || hint || maxLength ? (
+      {error || hint || nearLimit ? (
         <div className={styles.foot}>
           {error ? <span id={`${areaId}-error`} className={c.error} role="alert">{error}</span>
             : hint ? <span id={`${areaId}-hint`} className={c.hint}>{hint}</span> : null}
-          {maxLength ? (
+          {nearLimit ? (
             <span className={length >= maxLength ? `${styles.counter} ${styles.counterMax}` : styles.counter}>
               {toLatinNum(length)}/{toLatinNum(maxLength)}
             </span>

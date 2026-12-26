@@ -16,6 +16,14 @@ async function expectRtlViewport(browser, width: number) {
     .toBeLessThanOrEqual(width);
 }
 
+/** An open invoice stands beside its list. Its next step is a button, the rarer ones wait in a menu. */
+const panelOf = (screen) => screen.getByTestId('invoice-panel');
+const closePanel = (screen) => panelOf(screen).getByRole('button', 'إغلاق').tap();
+async function fromMenu(screen, name: string) {
+  await panelOf(screen).getByRole('button', 'إجراءات أخرى').tap();
+  await screen.getByRole('menuitem', name).tap();
+}
+
 test('a branch records expenses and vendor invoices in its treasury', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const supplier = `E2E مورد ${Date.now()}`;
   const main = screen.getByRole('main');
@@ -38,48 +46,49 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await invoiceDialog.getByLabel('ملاحظة الاستلام').fill('استلام نصف البضاعة');
   await invoiceDialog.getByRole('button', 'حفظ الفاتورة').tap();
 
-  const invoiceButton = () => main.getByRole('button', new RegExp(supplier));
-  await expect(invoiceButton()).toBeVisible({ timeout: 10_000 });
-  await invoiceButton().tap();
-  const invoiceDetails = main.getByRole('article').filter({ hasText: supplier });
-  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر').getByText('$1,000,000', { exact: true })).toBeVisible();
-  await expect(invoiceDetails.getByRole('group', 'إجمالي الفاتورة').getByText('$1,000,000', { exact: true })).toBeVisible();
-  await expect(main.getByText('استلام نصف البضاعة', { exact: true })).toBeVisible();
+  // The new invoice opens by itself, with everything that was written.
+  const panel = panelOf(screen);
+  await expect(panel.getByRole('heading', `فاتورة ${supplier}`)).toBeVisible({ timeout: 10_000 });
+  await expect(panel.getByRole('group', 'المتبقي للتاجر').getByText('$1,000,000', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('group', 'إجمالي الفاتورة').getByText('$1,000,000', { exact: true })).toBeVisible();
+  await expect(panel.getByText('استلام نصف البضاعة', { exact: true })).toBeVisible();
+  await closePanel(screen);
 
+  // A vendor's row shows that vendor's invoices.
   await main.getByRole('tab', /سجل التجار/).tap();
-  const vendor = main.getByRole('region', `فواتير ${supplier}`);
-  await expect(vendor).toContainText('$1,000,000');
+  await expect(main.getByRole('row').filter({ hasText: supplier })).toContainText('$1,000,000');
   await app.screenshot('expenses-vendor-ledger-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expectMobileDrawerClosed(screen);
   await expectRtlViewport(browser, 390);
-  await browser.evaluate(() => document.querySelector('section[aria-label^="فواتير "]')?.scrollIntoView());
   await app.screenshot('expenses-vendor-ledger-mobile');
-  await vendor.getByRole('button', new RegExp(`فتح فاتورة ${supplier}`)).tap();
-  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر')).toContainText('$1,000,000');
+  await main.getByRole('button', `فواتير ${supplier}`).tap();
+  await main.getByRole('button', new RegExp(`فتح فاتورة ${supplier}`)).tap();
+  await expect(panel.getByRole('group', 'المتبقي للتاجر')).toContainText('$1,000,000');
   await browser.setViewport({ width: 1440, height: 900 });
 
-  await main.getByRole('button', 'تسجيل دفعة').tap();
+  await panel.getByRole('button', 'تسجيل دفعة').tap();
   const paymentDialog = screen.getByRole('dialog');
   await paymentDialog.getByLabel('مبلغ الدفعة').fill('900000');
   await paymentDialog.getByLabel('ملاحظة الدفعة').fill('دفعة أولى');
-  await paymentDialog.getByRole('button', 'حفظ الدفعة').tap();
-  await expect(invoiceDetails.getByRole('group', 'مدفوع للتاجر').getByText('$900,000', { exact: true })).toBeVisible();
-  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر').getByText('$100,000', { exact: true })).toBeVisible();
+  await paymentDialog.getByRole('button', 'تسجيل دفعة $900,000').tap();
+  await expect(panel.getByRole('group', 'مدفوع للتاجر').getByText('$900,000', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('group', 'المتبقي للتاجر').getByText('$100,000', { exact: true })).toBeVisible();
 
-  await main.getByRole('button', 'تسجيل حسم').tap();
+  await fromMenu(screen, 'تسجيل حسم');
   const discountDialog = screen.getByRole('dialog');
   await discountDialog.getByLabel('مبلغ الحسم').fill('100000');
   await discountDialog.getByLabel('سبب الحسم').fill('تعويض عن القطع الناقصة');
   await discountDialog.getByRole('button', 'حفظ الحسم').tap();
-  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر').getByText('$0', { exact: true })).toBeVisible();
-  await expect(invoiceDetails.getByRole('listitem').filter({ hasText: 'تعويض عن القطع الناقصة' })).toBeVisible();
+  await expect(panel.getByRole('group', 'المتبقي للتاجر').getByText('$0', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('listitem').filter({ hasText: 'تعويض عن القطع الناقصة' })).toBeVisible();
 
-  await main.getByRole('button', 'إضافة ملاحظة').tap();
+  await panel.getByRole('button', 'إضافة ملاحظة').tap();
   const noteDialog = screen.getByRole('dialog');
   await noteDialog.getByLabel('ملاحظة الفاتورة').fill('وصلت بقية القطع');
   await noteDialog.getByRole('button', 'حفظ الملاحظة').tap();
-  await expect(main.getByText('وصلت بقية القطع', { exact: true })).toBeVisible();
+  await expect(panel.getByText('وصلت بقية القطع', { exact: true })).toBeVisible();
+  await closePanel(screen);
 
   await main.getByRole('button', 'تسجيل مصروف').tap();
   const expenseDialog = screen.getByRole('dialog');
@@ -89,10 +98,12 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await expenseDialog.getByRole('button', 'حفظ المصروف').tap();
 
   await main.getByRole('tab', 'حركة الخزينة').tap();
-  await expect(main.getByText('دفعة تاجر')).toBeVisible();
-  await expect(main.getByText('مصروف')).toBeVisible();
-  await expect(main.getByText('إجمالي الخروج النقدي الظاهر')).toBeVisible();
-  await expect(main.getByText('$985,000', { exact: true })).toBeVisible();
+  // The search still names this vendor, and the total is of all the rows.
+  await expect(main.getByRole('rowheader', 'إجمالي الخروج النقدي')).toHaveCount(0);
+  await main.getByRole('searchbox', 'بحث في السجلات').fill('');
+  await expect(main.getByRole('cell', 'دفعة تاجر')).toBeVisible();
+  await expect(main.getByRole('cell', 'مصروف')).toBeVisible();
+  await expect(main.getByRole('row').filter({ hasText: 'إجمالي الخروج النقدي' })).toContainText('$985,000');
   const treasuryRows = main.getByRole('table').getByRole('row');
   await expect(treasuryRows.filter({ hasText: 'مواد تغليف E2E' })).toHaveCount(1);
   await expect(treasuryRows.filter({ hasText: supplier })).toHaveCount(1);
@@ -138,7 +149,7 @@ for (const persona of [
     await dialog.getByRole('button', 'حفظ المصروف').tap();
     const row = main.getByRole('table').getByRole('row').filter({ hasText: description });
     await expect(row).toHaveCount(1, { timeout: 10_000 });
-    await expect(row.getByRole('cell').nth(1)).toHaveText('نقل');
+    await expect(row.getByRole('cell').first()).toHaveText('نقل');
     await expect(screen.getByRole('dialog')).toBeHidden();
     expect(posted).toHaveLength(1);
   });
@@ -155,10 +166,9 @@ async function recordInvoice(main, screen, vendor: string, total: string) {
   await dialog.getByLabel('اسم التاجر').fill(vendor);
   await dialog.getByLabel('إجمالي الفاتورة').fill(total);
   await dialog.getByRole('button', 'حفظ الفاتورة').tap();
-  await main.getByRole('button', new RegExp(vendor)).tap();
-  const details = main.getByRole('article').filter({ hasText: vendor });
-  await expect(details).toBeVisible({ timeout: 10_000 });
-  return details;
+  const panel = panelOf(screen);
+  await expect(panel.getByRole('heading', `فاتورة ${vendor}`)).toBeVisible({ timeout: 10_000 });
+  return panel;
 }
 
 /** Someone else records an entry on the newest invoice while this page still shows the old balance. */
@@ -182,7 +192,7 @@ test('a discount stops at what the invoice still owes', { session: 'store-manage
   await openPage(app, main);
   const details = await recordInvoice(main, screen, vendor, '500');
 
-  await main.getByRole('button', 'تسجيل حسم').tap();
+  await fromMenu(screen, 'تسجيل حسم');
   const dialog = screen.getByRole('dialog');
   const amount = dialog.getByLabel('مبلغ الحسم');
   await expect(dialog.getByText('المتبقي للتاجر: $500')).toBeVisible();
@@ -205,7 +215,7 @@ test('a discount stops at what the invoice still owes', { session: 'store-manage
   await dialog.getByRole('button', 'حفظ الحسم').tap();
   await expect(details.getByRole('group', 'المتبقي للتاجر').getByText('$0', { exact: true })).toBeVisible();
 
-  await main.getByRole('button', 'تسجيل حسم').tap();
+  await fromMenu(screen, 'تسجيل حسم');
   await amount.fill('1');
   await dialog.getByRole('button', 'حفظ الحسم').tap();
   await expect(dialog.getByRole('alert').first()).toHaveText('لم يبقَ على الفاتورة مبلغ لحسمه. يمكنك تسجيل السبب في ملاحظة.');
@@ -223,11 +233,11 @@ for (const role of ['store-manager', 'online-manager'] as const) {
       await route.continue();
     });
 
-    await main.getByRole('button', 'تسجيل دفعة').tap();
+    await details.getByRole('button', 'تسجيل دفعة').tap();
     const dialog = screen.getByRole('dialog');
     const amount = dialog.getByLabel('مبلغ الدفعة');
     const note = dialog.getByLabel('ملاحظة الدفعة');
-    const save = dialog.getByRole('button', 'حفظ الدفعة');
+    const save = dialog.getByRole('button', /^تسجيل دفعة/);
     const why = 'المبلغ أكبر من المتبقي للتاجر ($500). اكتب سبب الزيادة.';
     await expect(dialog.getByText('المتبقي للتاجر: $500')).toBeVisible();
     await amount.fill('500.01');
@@ -256,8 +266,11 @@ for (const role of ['store-manager', 'online-manager'] as const) {
     await expect(details.getByRole('group', 'المتبقي للتاجر').getByText('$0', { exact: true })).toBeVisible();
     await expect(details.getByRole('listitem').filter({ hasText: 'إكرامية للتاجر' })).toBeVisible();
 
-    await main.getByRole('button', 'تسجيل دفعة').tap();
+    // Nothing is due, so the next step is closing the invoice, and a payment starts empty.
+    await expect(details.getByRole('button', 'إغلاق الفاتورة')).toBeVisible();
+    await fromMenu(screen, 'تسجيل دفعة');
     await expect(dialog.getByText('المتبقي للتاجر: $0')).toBeVisible();
+    await expect(amount).toHaveValue('');
     await amount.fill('5');
     await expect(dialog.getByText('لم يبقَ للتاجر مبلغ مستحق على الفاتورة. اكتب سبب الدفعة.')).toBeVisible();
   });
@@ -270,21 +283,60 @@ for (const [role, width] of [['store-manager', 1440], ['online-manager', 390]] a
     const dialog = screen.getByRole('dialog');
     await browser.setViewport({ width, height: 900 });
     await openPage(app, main);
-    await recordInvoice(main, screen, `تاجر الملاحظات ${role} ${Date.now()}`, '70');
-    for (const [button, note] of [
-      ['فاتورة تاجر جديدة', 'ملاحظة الاستلام'],
-      ['تسجيل دفعة', 'ملاحظة الدفعة'],
-      ['تسجيل حسم', 'سبب الحسم'],
-      ['إضافة ملاحظة', 'ملاحظة الفاتورة'],
-      ['تعليق الفاتورة', 'سبب التعليق'],
-    ]) {
-      await main.getByRole('button', button).tap();
+    const panel = await recordInvoice(main, screen, `تاجر الملاحظات ${role} ${Date.now()}`, '70');
+    const check = async (note: string) => {
       expect.soft({ note, problems: await growingNoteProblems(browser, dialog.getByLabel(note)) }).toEqual({ note, problems: [] });
       await dialog.getByRole('button', 'إلغاء').tap();
-      await expect(dialog).toHaveCount(0);
-    }
+    };
+    await panel.getByRole('button', 'تسجيل دفعة').tap();
+    await check('ملاحظة الدفعة');
+    await panel.getByRole('button', 'إضافة ملاحظة').tap();
+    await check('ملاحظة الفاتورة');
+    await fromMenu(screen, 'تسجيل حسم');
+    await check('سبب الحسم');
+    await fromMenu(screen, 'تعليق الفاتورة');
+    await check('سبب التعليق');
+    await closePanel(screen);
+    await main.getByRole('button', 'فاتورة تاجر جديدة').tap();
+    await check('ملاحظة الاستلام');
+    await expect(dialog).toHaveCount(0);
   });
 }
+
+// #404: what is owed stands on top, and paying it takes the row's button and one that names the sum.
+test('an owed invoice is paid from its row, with what is left filled in', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const vendor = `تاجر السطر ${Date.now()}`;
+  const main = screen.getByRole('main');
+  const dialog = screen.getByRole('dialog');
+  await openPage(app, main);
+  await recordInvoice(main, screen, vendor, '640.5');
+  await closePanel(screen);
+  const row = main.getByRole('row').filter({ hasText: vendor });
+  const posted: unknown[] = [];
+  await browser.route('**/payments', async (route) => {
+    posted.push(JSON.parse(route.request.postData ?? '{}').amount);
+    await route.continue();
+  });
+
+  await row.getByRole('button', 'تسجيل دفعة').tap();
+  await expect(dialog.getByLabel('مبلغ الدفعة')).toHaveValue('640.5');
+  await expect(dialog.getByRole('heading', 'تسجيل دفعة للتاجر')).toBeVisible();
+  await expect(dialog).toContainText(vendor);
+  // Neither opening the window nor leaving it pays anything.
+  await browser.keyboard.press('Enter');
+  await dialog.getByRole('button', 'إلغاء').tap();
+  await expect(dialog).toHaveCount(0);
+  const untouched = [...posted];
+
+  await row.getByRole('button', 'تسجيل دفعة').tap();
+  await dialog.getByRole('button', 'تسجيل دفعة $640.50').tap();
+
+  await expect(row).toContainText('$0', { timeout: 10_000 });
+  await expect(row.getByRole('button', 'تسجيل دفعة')).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+  expect(untouched).toEqual([]);
+  expect(posted).toEqual([640.5]);
+});
 
 // #62: a search survives a reload, and typing it adds no step for the Back button.
 test('the search of the expenses page stays in the address', { session: 'store-manager' }, async ({ app, browser, screen }) => {
@@ -292,6 +344,7 @@ test('the search of the expenses page stays in the address', { session: 'store-m
   const main = screen.getByRole('main');
   await openPage(app, main);
   await recordInvoice(main, screen, vendor, '70');
+  await closePanel(screen);
   const search = main.getByRole('searchbox', 'بحث في السجلات');
   const steps = () => browser.evaluate(() => history.length);
   const asked = () => browser.evaluate(() => new URLSearchParams(location.search).get('q'));
@@ -306,13 +359,14 @@ test('the search of the expenses page stays in the address', { session: 'store-m
   await expect(search).toHaveValue(vendor);
   await expect(main.getByRole('button', /^فتح فاتورة/)).toHaveCount(1);
 
-  // Opening the invoice from the vendor ledger shows it among all of them again.
+  // A vendor's row shows that vendor's invoices, and the search says so.
+  await search.fill('');
   await main.getByRole('tab', /سجل التجار/).tap();
+  await main.getByRole('button', `فواتير ${vendor}`).tap();
   await expect(search).toHaveValue(vendor);
   await main.getByRole('button', new RegExp(`فتح فاتورة ${vendor}`)).tap();
-  await expect(main.getByRole('article').filter({ hasText: vendor })).toBeVisible();
-  await expect(search).toHaveValue('');
-  expect(await browser.evaluate(() => location.search)).toBe('');
+  await expect(panelOf(screen).getByRole('heading', `فاتورة ${vendor}`)).toBeVisible();
+  expect(await browser.evaluate(() => [...new URLSearchParams(location.search).keys()].join())).toBe('q');
 });
 
 // Only the Stores Manager corrects (#74), so the two corrections are added to the server's answer here.
@@ -334,7 +388,7 @@ test('a branch sees what the Stores Manager corrected', { session: 'store-manage
   await browser.reload();
   await main.getByRole('button', new RegExp(vendor)).tap({ timeout: 15_000 });
 
-  const entries = main.getByRole('article').getByRole('listitem');
+  const entries = panelOf(screen).getByRole('article').getByRole('listitem');
   await expect(entries.filter({ hasText: 'قطعة معيبة' })).toContainText('تصحيح بواسطة مدير المتاجر: قطعة لا قطعتان · $80 ← $40');
   const note = entries.filter({ hasText: 'وصل نصف الطلب' });
   await expect(note).toContainText('تصحيح بواسطة مدير المتاجر: بعد العدّ');

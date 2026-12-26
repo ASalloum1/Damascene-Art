@@ -1,0 +1,62 @@
+/* The page: the figures, the parts, and one line of search and filters over each table. */
+.page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; color: var(--wb-ink-body); }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.search { flex: 1 1 260px; max-inline-size: 420px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.loading { display: grid; min-block-size: 150px; margin: 0; place-items: center; color: var(--wb-ink-muted); }
+
+/* The tables. A second line under a value keeps the row at its height. */
+.under { display: block; font-weight: var(--font-weight-normal); }
+.owed { color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.settled { color: var(--wb-ink-muted); }
+.invoices :is(time, bdi[dir]) { white-space: nowrap; }
+.expenses time { white-space: nowrap; }
+.expenses tbody th { font-weight: var(--font-weight-medium); }
+
+/* The panel of one invoice. */
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; color: var(--wb-ink-body); font-size: var(--font-size-base); }
+.balances { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; }
+.balances > div { display: grid; align-content: start; gap: 2px; }
+.balances span { color: var(--wb-ink-muted); }
+.balances strong { color: var(--wb-ink); font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums; line-height: var(--line-tight); }
+/* What is zero asks for nobody. */
+.balances [data-quiet] strong { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); }
+.balances .lead { grid-column: 1 / -1; }
+.balances .lead strong { font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); }
+.state { display: flex; align-items: center; gap: 10px; margin: 0; }
+.state > :first-child { color: var(--wb-ink-muted); }
+.hold { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--color-orange-bg); color: var(--wb-ink); line-height: 1.5; }
+.hold > svg { flex: none; margin-block-start: 4px; color: var(--color-orange); }
+
+.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.part > h3 { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.none { margin: 0; color: var(--wb-ink-muted); }
+.entries { display: grid; margin: 0; padding: 0; list-style: none; }
+.entries > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding-block: 12px; border-block-start: 1px solid var(--wb-border); }
+.entries > li:first-child { border-block-start: 0; }
+.entries > li > :not(b, strong) { grid-column: 1 / -1; }
+.entries b { color: var(--wb-ink); font-weight: var(--font-weight-medium); }
+.entries strong { color: var(--wb-ink); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.entries p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+.entries small { color: var(--wb-ink-muted); font-size: var(--font-size-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.entries button { justify-self: start; margin-block-start: 6px; }
+
+/* What the Stores Manager changed later, under the entry it changed. */
+.trail { display: grid; gap: 6px; margin-block-start: 6px; padding: 8px 12px; border-radius: 8px; background: var(--wb-surface-subtle); color: var(--wb-ink-body); font-size: var(--font-size-sm); font-weight: var(--font-weight-normal); line-height: 1.5; }
+.trail > div { display: grid; }
+.trail > div + div { padding-block-start: 6px; border-block-start: 1px solid var(--wb-border); }
+.trail span { overflow-wrap: anywhere; }
+
+/* The forms of the page. */
+.form { display: grid; gap: 16px; }
+.hint { margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); line-height: 1.5; }
+.wrong { margin: 0; color: var(--wb-danger); }
+
+@media (max-width: 560px) {
+  .page { gap: 16px; }
+  .search { flex-basis: 100%; max-inline-size: none; }
+  /* What is left and its button stay; the rest of the row is in the panel. */
+  .wide { display: none; }
+  .invoices :is(th, td) { padding-inline: 8px; }
+}
