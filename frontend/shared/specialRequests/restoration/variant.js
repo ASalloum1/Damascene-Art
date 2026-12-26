@@ -6,6 +6,7 @@ export const VARIANTS = {
   a: ['مثل اليوم', 'As today'],
   b: ['ثلاث صور في صفّ', 'Three in a row'],
   c: ['صورة كبيرة', 'One large picture'],
+  d: ['الأصل بجانب التصوّر', 'Original beside proposal'],
 };
 const DEFAULT = 'b';
 

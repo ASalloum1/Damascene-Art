@@ -10,7 +10,7 @@ import { missingText, restorationPictures } from './pictures.js';
 import { useRestorationVariant } from './variant.js';
 import s from './Restoration.module.css';
 
-const BODIES = { a: BodyA, b: BodyB, c: BodyC };
+const BODIES = { a: BodyA, b: BodyB, c: BodyC, d: BodyD };
 
 /** @param contact the panel for reaching the customer, beside the request */
 export default function RestorationBody(props) {
@@ -116,6 +116,37 @@ function BodyC({ request, english, contact }) {
           <Missing request={request} english={english} />
         </PicturesPanel>
         <NotePanel request={request} english={english} />
+      </div>
+      <div className={b.aside}>{contact}</div>
+      <EnlargedPicture pictures={pictures} index={enlarged} onIndex={setEnlarged} english={english} />
+    </>
+  );
+}
+
+// D: a comparison in two columns: the original beside the proposal, and under them where the
+// damage is, beside what the customer wrote. Without a proposal the rest moves up.
+function BodyD({ request, english, contact }) {
+  const [enlarged, setEnlarged] = useState(null);
+  const pictures = restorationPictures(request, english);
+  const pair = ['original', 'proposal', 'marked'].flatMap((kind) => {
+    const index = pictures.findIndex((picture) => picture.kind === kind);
+    return index < 0 ? [] : [index];
+  });
+  return (
+    <>
+      <div className={b.main}>
+        <PicturesPanel english={english}>
+          <div className={s.pairs}>
+            {pair.map((index) => (
+              <RestorationPicture key={pictures[index].kind} picture={pictures[index]} english={english} onEnlarge={() => setEnlarged(index)} />
+            ))}
+            <div className={s.figure}>
+              <h4 className={s.noteTitle}>{english ? 'Customer note' : 'ملاحظة العميل'}</h4>
+              <RestorationNote request={request} english={english} />
+              <Missing request={request} english={english} />
+            </div>
+          </div>
+        </PicturesPanel>
       </div>
       <div className={b.aside}>{contact}</div>
       <EnlargedPicture pictures={pictures} index={enlarged} onIndex={setEnlarged} english={english} />

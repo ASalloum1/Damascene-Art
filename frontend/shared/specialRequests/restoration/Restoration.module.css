@@ -56,3 +56,13 @@
 /* On a board card, beside the note. */
 .cardNote { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .cardNote img { flex: none; inline-size: 72px; aspect-ratio: 4 / 3; border: 1px solid var(--rq-border); border-radius: 8px; background: var(--rq-sunk); object-fit: cover; }
+
+/* Two columns to compare, one on a phone. */
+.pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px 14px; }
+.noteTitle { margin: 0; color: var(--rq-heading); font-size: 13px; font-weight: 700; }
+
+.cardProposal { color: var(--rq-text); font-size: 12px; font-weight: 700; }
+
+@media (max-width: 560px) {
+  .pairs { grid-template-columns: minmax(0, 1fr); }
+}
