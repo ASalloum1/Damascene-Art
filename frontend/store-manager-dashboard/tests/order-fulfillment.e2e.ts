@@ -211,7 +211,11 @@ test('branch and online managers move split stock through one customer order', a
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
-  expect(await above('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
+  // With the letters of #404 the two fit beside each other at 390, and stack from 360 down.
+  expect(await leftOf('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
+  await browser.setViewport({ width: 360, height: 844 });
+  await expect.poll(() => above('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
+  await browser.setViewport({ width: 390, height: 844 });
   await ship.tap();
   const shipDialog = screen.getByRole('dialog', 'شحن الطلب DA-E2E-70-001');
   const price = shipDialog.getByLabel('سعر الشحن المتفق عليه بالدولار');
