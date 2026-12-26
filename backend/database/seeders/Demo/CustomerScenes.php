@@ -14,6 +14,9 @@ use Closure;
  */
 final readonly class CustomerScenes
 {
+    /** A vase that each branch is the first to send for the online store. */
+    private const VASES = ['bab-sharqi' => 'blue-flower-vase', 'hamidiyah' => 'crown-vase', 'salihiyah' => 'love-vase'];
+
     public function __construct(
         private ShopFloor $floor,
         private Customers $customers,
@@ -65,7 +68,7 @@ final readonly class CustomerScenes
     /** A branch that works today has the order in front of it, and talks with the online manager about it. */
     private function orderToday(int $customer): void
     {
-        $order = $this->orders->order($this->customers->get($customer), [$this->floor->openOn(0, 'bab-sharqi') === 'bab-sharqi' ? 'crown-vase' : 'amber-chest' => 1], note: 'هدية، لو سمحتم بلا فاتورة داخل العلبة.');
+        $order = $this->orders->order($this->customers->get($customer), [self::VASES[$this->floor->openOn(0, 'bab-sharqi')] => 1], note: 'هدية، لو سمحتم بلا فاتورة داخل العلبة.');
         $part = $this->orders->parts($order, 'reserved')->first();
         if ($part === null) {
             return;

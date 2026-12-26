@@ -25,6 +25,9 @@ final readonly class OnlineOrders
     /** How strong each weekday is online, Sunday first: people shop at the weekend. */
     private const PACE = [0.9, 0.8, 0.9, 1.0, 1.2, 1.7, 1.4];
 
+    /** Nobody takes more pieces of one product, so a product with this many left can still be ordered. */
+    private const MOST_PIECES = 3;
+
     public function __construct(
         private ShopFloor $floor,
         private StockRooms $stockRooms,
@@ -54,23 +57,25 @@ final readonly class OnlineOrders
         $number = $this->customers->somebody($dice);
         $isFirstOrder = $this->customers->isNew($number);
         $customer = $this->customers->get($number);
-        $weights = [];
-        foreach ($this->stockRooms->onlinePieces() as $product => $pieces) {
-            $entry = $this->floor->plan->products[$product];
-            if ($pieces > 2 && $entry['ends'] === null) {
-                $weights[$product] = $entry['sells'][ShopFloor::ONLINE];
-            }
-        }
-        $lines = [];
-        foreach (range(1, $dice->happens(28) ? 2 : 1) as $_) {
-            $product = $dice->weighted(array_diff_key($weights, $lines));
-            $lines[$product] = $dice->happens(8) ? 2 : 1;
-        }
+        $lines = $this->choose($dice);
         // The form takes a few minutes, and more for somebody who makes an account first.
         $this->floor->timeline->at($this->now()->addMinutes($dice->between(2, $isFirstOrder ? 20 : 8)), function () use ($customer, $number, $lines, $isFirstOrder, $dice): void {
             $order = $this->order($customer, $lines, $isFirstOrder && $dice->happens(40) ? Coupons::ONLINE : null);
             $this->letItRun($order, $number, $dice);
         });
+    }
+
+    /** @return array<string, int> what the customer takes: they look for something else where hardly any piece is left */
+    private function choose(Dice $dice): array
+    {
+        $offered = array_filter($this->floor->plan->products, fn (string $product): bool => ! $this->stockRooms->isEnding($product, now()->toImmutable()), ARRAY_FILTER_USE_KEY);
+        do {
+            $lines = $this->floor->plan->basket(ShopFloor::ONLINE, array_fill_keys(array_keys($offered), self::MOST_PIECES), $dice);
+            $scarce = array_filter($this->stockRooms->onlinePieces(array_keys($lines)), fn (int $pieces): bool => $pieces < self::MOST_PIECES);
+            $offered = array_diff_key($offered, $scarce);
+        } while ($scarce !== []);
+
+        return $lines;
     }
 
     /** @param array<string, int> $lines */

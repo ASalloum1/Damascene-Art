@@ -30,7 +30,7 @@ return [
     // On the way to the customer, and being made.
     [
         'customer' => 21, 'type' => 'custom', 'budget' => 700, 'asked' => 47,
-        'lines' => [['backgammon', 1, 'مع لوح شطرنج على الوجه الخلفي وأحجار من خشب الجوز.']],
+        'lines' => [['backgammon', 1, 'بأحجار من خشب الجوز، والحرفان ب و غ محفوران على الوجه الخارجي.']],
         'steps' => [[46, 'open'], [45, 'quote', 540], [44, 'answer', 'السعر مناسب، ابدؤوا العمل.'], [44, 'accept', 540], [3, 'ship']],
     ],
     [

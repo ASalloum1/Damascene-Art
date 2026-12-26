@@ -5,13 +5,23 @@ namespace Database\Seeders\Demo;
 use App\Services\shared\ProductImageGalleryService;
 
 /**
- * What database/demo/shop.php says, with the parts a product may leave out filled in. A new product
- * needs one entry there and its photos in the photo folder: its stock and its past sales follow.
+ * What database/demo/shop.php and products.php say, with the parts a product may leave out filled in. A
+ * new product needs one entry in products.php and its photos in the photo folder: its stock and its past
+ * sales follow.
  */
 final readonly class ShopPlan
 {
     /** How often a product is picked when its entry does not say. */
     private const USUAL_WEIGHT = 7;
+
+    /** Customers take up to this price, in dollars, by the two and three: cups, keychains, pocket mirrors. */
+    private const SMALL_GIFT = 40;
+
+    /** Of a hundred customers, how many take two pieces of a product that is no small gift. */
+    private const TWO_PIECES = 14;
+
+    /** Of a hundred customers, how many take a second product too. */
+    private const SECOND_PRODUCT = 35;
 
     private const TEXTS = ['name', 'name_en', 'details', 'details_en'];
 
@@ -30,8 +40,6 @@ final readonly class ShopPlan
     /** @var array<string, list<int>> sales of each place in each month, the running month last */
     public array $months;
 
-    public float $unitsPerSale;
-
     public string $phone;
 
     public string $landline;
@@ -43,7 +51,6 @@ final readonly class ShopPlan
         $this->branches = $plan['branches'];
         $this->staff = $plan['staff'];
         $this->months = $plan['months'];
-        $this->unitsPerSale = $plan['units_per_sale'];
         $this->phone = $plan['phone'];
         $this->landline = $plan['landline'];
         $this->products = array_map(fn (array $product): array => [
@@ -91,12 +98,47 @@ final readonly class ShopPlan
         return $problems;
     }
 
+    /** Whether the place has the product at all: the big tables stand in one branch each. */
+    public function isSoldAt(string $product, string $place): bool
+    {
+        return $this->products[$product]['sells'][$place] > 0;
+    }
+
+    /** @return list<string> */
+    public function branchesWith(string $product): array
+    {
+        return array_values(array_filter(array_keys($this->branches), fn (string $branch): bool => $this->isSoldAt($product, $branch)));
+    }
+
+    /**
+     * What one customer of a place takes.
+     *
+     * @param  array<string, int>  $stock  the pieces they can choose from
+     * @return array<string, int> pieces by product, empty when there is nothing to choose from
+     */
+    public function basket(string $place, array $stock, Dice $dice): array
+    {
+        $weights = array_filter(array_map(fn (array $product): int => $product['sells'][$place], array_intersect_key($this->products, array_filter($stock))));
+        $basket = [];
+        foreach (range(1, $dice->happens(self::SECOND_PRODUCT) ? 2 : 1) as $_) {
+            $left = array_diff_key($weights, $basket);
+            if ($left !== []) {
+                $product = $dice->weighted($left);
+                $pieces = $this->isSmallGift($product) ? $dice->between(1, 3) : ($dice->happens(self::TWO_PIECES) ? 2 : 1);
+                $basket[$product] = min($pieces, $stock[$product]);
+            }
+        }
+
+        return $basket;
+    }
+
     /** Pieces of the product a place expects to sell in one full month of the plan. */
     public function monthlyDemand(string $product, string $place, int $month): float
     {
         $all = array_sum(array_map(fn (array $other): int => $other['sells'][$place], $this->products));
+        $timesTaken = $this->months[$place][$month] * (1 + self::SECOND_PRODUCT / 100) * $this->products[$product]['sells'][$place] / $all;
 
-        return $this->months[$place][$month] * $this->unitsPerSale * $this->products[$product]['sells'][$place] / $all;
+        return $timesTaken * ($this->isSmallGift($product) ? 2 : 1 + self::TWO_PIECES / 100);
     }
 
     public function demandEverywhere(string $product, int $month): float
@@ -104,9 +146,16 @@ final readonly class ShopPlan
         return array_sum(array_map(fn (string $place): float => $this->monthlyDemand($product, $place, $month), array_keys($this->months)));
     }
 
-    /** What the warehouse wants to hold at the start of a month: what every place will ask for, and a little more. */
+    /** What the warehouse wants to hold at the start of a month: what every place will ask for, and a little more unless the product ends. */
     public function warehouseStock(string $product, int $month): int
     {
-        return (int) ceil($this->demandEverywhere($product, $month) * 1.4) + 5;
+        $demand = $this->demandEverywhere($product, $month);
+
+        return (int) ceil($this->products[$product]['ends'] === null ? $demand * 1.4 + 5 : $demand);
+    }
+
+    private function isSmallGift(string $product): bool
+    {
+        return $this->products[$product]['price'] <= self::SMALL_GIFT;
     }
 }

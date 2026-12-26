@@ -88,14 +88,22 @@ class DemoShopStoryTest extends TestCase
         $this->assertGreaterThan(3 * $days->min(), $days->max());
     }
 
-    public function test_one_product_is_sold_out_and_one_has_a_few_pieces_left(): void
+    public function test_two_products_are_sold_out_and_one_has_a_few_pieces_left(): void
     {
         $left = DB::table('store_stock_balances')->join('products', 'products.id', '=', 'product_id')
             ->selectRaw('products.name_en, SUM(quantity) AS pieces')->groupBy('product_id')->pluck('pieces', 'name_en');
 
-        $this->assertSame(0, (int) $left['Box with a star and circles in shell']);
-        $this->assertSame(3, (int) $left['Backgammon box with shell inlay']);
-        $this->assertGreaterThan(5, $left->except(['Box with a star and circles in shell', 'Backgammon box with shell inlay'])->min());
+        $ending = ['Box with a star and circles in shell' => 0, 'Cup with a swan-shaped saucer' => 0, 'Backgammon box with shell inlay' => 3];
+        $this->assertEquals($ending, $left->only(array_keys($ending))->all());
+        $this->assertGreaterThan(5, $left->except(array_keys($ending))->min());
+    }
+
+    public function test_the_big_tables_stand_only_in_the_branch_that_sells_them(): void
+    {
+        $places = DB::table('store_stock_balances')->join('stores', 'stores.id', '=', 'store_id')->join('products', 'products.id', '=', 'product_id')
+            ->where('stores.kind', 'physical')->where('store_stock_balances.quantity', '>', 0)->where('products.name_en', 'Round table with shell roses')->pluck('stores.name_en');
+
+        $this->assertSame(['Bab Sharqi Branch'], $places->all());
     }
 
     public function test_a_reset_puts_the_shop_back_without_building_it(): void

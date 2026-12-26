@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Demo;
 
+use Database\Seeders\Demo\Dice;
 use Database\Seeders\Demo\ProductPhotos;
 use Database\Seeders\Demo\ShopPlan;
 use Tests\TestCase;
@@ -36,7 +37,7 @@ class ShopPlanTest extends TestCase
         $this->assertSame(['new-tray: it has no photo.'], $this->problemsWith(['photos' => []]));
         $this->assertSame(['new-tray: details_en is empty.'], $this->problemsWith(['details_en' => ' ']));
         $this->assertSame(['new-tray: name is empty.', 'new-tray: the price is not a positive number.'], $this->problemsWith(['name' => null, 'price' => 0]));
-        $this->assertSame(['new-tray: there is no category called tables.'], $this->problemsWith(['category' => 'tables']));
+        $this->assertSame(['new-tray: there is no category called carpets.'], $this->problemsWith(['category' => 'carpets']));
         $this->assertSame(['new-tray: it has 6 photos, and a gallery holds 5.'], $this->problemsWith(['photos' => array_fill(0, 6, 'new/tray.png')]));
     }
 
@@ -46,6 +47,18 @@ class ShopPlanTest extends TestCase
 
         $this->assertGreaterThan(0, $plan->monthlyDemand('new-tray', 'hamidiyah', 0));
         $this->assertGreaterThan(0, $plan->monthlyDemand('new-tray', 'online', 3));
+    }
+
+    public function test_a_customer_takes_only_what_the_place_has(): void
+    {
+        $plan = $this->planWith(['price' => 20, 'sells' => ['hamidiyah' => 0]]);
+
+        foreach (range(1, 20) as $customer) {
+            $this->assertSame([], $plan->basket('hamidiyah', ['new-tray' => 5], new Dice("customer {$customer}")));
+            $this->assertSame([], $plan->basket('salihiyah', ['new-tray' => 0], new Dice("customer {$customer}")));
+            $this->assertSame(['new-tray' => 1], $plan->basket('salihiyah', ['new-tray' => 1], new Dice("customer {$customer}")));
+        }
+        $this->assertSame(['salihiyah', 'bab-sharqi'], $plan->branchesWith('new-tray'));
     }
 
     /** @return list<string> */
@@ -58,7 +71,7 @@ class ShopPlanTest extends TestCase
     {
         $plan = require database_path('demo/shop.php');
         $plan['products'] = ['new-tray' => array_filter([
-            'name' => 'صينية جديدة', 'name_en' => 'New tray', 'category' => 'trays', 'price' => 70,
+            'name' => 'صينية جديدة', 'name_en' => 'New tray', 'category' => 'shell-trays', 'price' => 70,
             'details' => 'وصف', 'details_en' => 'Description', 'photos' => ['new/tray.png'],
             ...$changes,
         ], fn ($value): bool => $value !== null)];

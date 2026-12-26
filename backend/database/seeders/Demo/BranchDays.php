@@ -64,16 +64,10 @@ final class BranchDays
 
     private function sell(string $branch, Dice $dice): void
     {
-        $stock = array_filter($this->floor->stock($branch), fn (int $quantity, string $product): bool => $quantity > 0 && ! $this->stockRooms->isEnding($product, now()->toImmutable()), ARRAY_FILTER_USE_BOTH);
-        $weights = array_intersect_key(array_map(fn (array $product): int => $product['sells'][$branch], $this->floor->plan->products), $stock);
-        if ($weights === []) {
+        $stock = array_filter($this->floor->stock($branch), fn (string $product): bool => ! $this->stockRooms->isEnding($product, now()->toImmutable()), ARRAY_FILTER_USE_KEY);
+        $quantities = $this->floor->plan->basket($branch, $stock, $dice);
+        if ($quantities === []) {
             return;
-        }
-        $product = $dice->weighted($weights);
-        $quantities = [$product => $dice->happens(14) ? min(2, $stock[$product]) : 1];
-        unset($weights[$product]);
-        if ($weights !== [] && $dice->happens(12)) {
-            $quantities[$dice->weighted($weights)] = 1;
         }
         $terms = match (true) {
             $dice->happens(6) => ['coupon_code' => Coupons::BRANCH],

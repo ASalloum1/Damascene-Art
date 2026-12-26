@@ -48,9 +48,10 @@ final class Reviews
     /** @return array<int|string, mixed> a product whose texts are used up, or that has none, gets a rating alone */
     private function wordsAbout(int $productId, Dice $dice): array
     {
-        $product = array_search($productId, $this->floor->productIds, true);
+        $texts = &$this->texts['products'][array_search($productId, $this->floor->productIds, true)];
+        $texts ??= [];
 
-        return array_shift($this->texts['products'][$product]) ?? [$dice->pick($this->texts['stars_alone']), null, []];
+        return array_shift($texts) ?? [$dice->pick($this->texts['stars_alone']), null, []];
     }
 
     /** @param array<int|string, mixed> $words */
