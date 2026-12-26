@@ -250,6 +250,49 @@ class Worker(unittest.TestCase):
         )
         self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "no_match"))
 
+    def large(self, engine, corners=FLAT, tall=2):
+        """The same box in a photo longer than SIDE, so that a smaller try is possible."""
+        size = 640 * tall, 480 * tall
+        image = cv.resize(photo(), size, interpolation=cv.INTER_NEAREST)
+        mask = cv.resize(box(200, 200, 260, 250), size, interpolation=cv.INTER_NEAREST)
+        corners = [[x * tall, y * tall] for x, y in corners]
+        return self.run_job(engine, mask, corners, image), image, mask > 0
+
+    def sizes(self, *reasons):
+        """The engine refuses for these reasons in turn, then finishes. Returns the sizes it saw."""
+        seen, reasons = [], list(reasons)
+
+        def moody(action, image, mask, dest, **options):
+            seen.append(cv.imread(str(image)).shape[1])
+            engine = Engine(code=reasons.pop(0)) if reasons else Engine()
+            return engine(action, image, mask, dest, **options)
+
+        return moody, seen
+
+    def test_a_large_photo_is_tried_smaller_before_it_is_refused(self):
+        engine, seen = self.sizes("no_match", "boundary", "no_match")
+        answer, image, damaged = self.large(engine)
+        self.assertEqual((answer["code"], answer["width"], answer["height"]), ("ready", 1280, 960))
+        self.assertEqual(seen, [1280, 1280, 1280, worker.SIDE])
+        # The customer gets the photo back at its own size, changed only at the damage.
+        out = cv.imread(str(self.job / "restored.png"))
+        self.assertEqual(out.shape, image.shape)
+        changed = np.any(out != image, 2)
+        self.assertTrue(changed[damaged].all())
+        self.assertFalse((changed & (cv.dilate(np.uint8(damaged), np.ones((25, 25))) == 0)).any())
+
+    def test_a_smaller_try_that_fails_too_keeps_the_first_reason(self):
+        engine, seen = self.sizes("no_match", "no_match", "no_match", "boundary")
+        answer, _, _ = self.large(engine)
+        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "no_match"))
+        self.assertEqual(seen, [1280] * 3 + [worker.SIDE])
+
+    def test_no_smaller_try_when_it_cannot_help(self):
+        for reason in ("geometry", "quality", "area_limit"):
+            engine, seen = self.sizes(reason)
+            self.assertNotEqual(self.large(engine)[0]["code"], "ready")
+            self.assertEqual(seen, [1280], reason)
+
     def test_no_second_try_when_it_cannot_help(self):
         for reason in ("geometry", "quality", "area_limit"):
             calls = []

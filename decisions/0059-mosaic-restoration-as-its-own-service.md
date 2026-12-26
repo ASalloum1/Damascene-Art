@@ -55,9 +55,11 @@ On the development laptop, on 2026-12-26: twelve photos of real boxes and three 
 | about 20% | 4 of 6 | 2 of 3 |
 | 24 to 28% | 2 of 5 | 1 of 3 |
 
+**A picture refused at 1600 px gets one more try at 1120 px**, when the engine found nothing to continue the pattern with or left a hole. The restored part is then a little less sharp, and the rest of the photo stays at its full size. Of four refused pictures it saved one (a tenth of the lid, over the rim) and could not save three of 20% and more, not even with the other two widths, so it uses one width. It adds up to about a minute to a refusal.
+
 So the engine is dependable up to about a tenth of the lid and unsure from a fifth on. Its own limit of 40% is measured after it trims the rim and comes to 31 to 34% of the lid as the customer sees it.
 
-**Time at 1600 px:** typically 75 seconds, from 48 to 267. Asking for the corners takes 4 to 10. A third width starts only within the first 240 seconds, so a picture ends well inside the limit of 600.
+**Time at 1600 px:** typically 75 seconds, from 48 to 267, and up to 323 when the last try at 1120 px is needed. Asking for the corners takes 4 to 10. A third width starts only within the first 240 seconds, so a picture ends well inside the limit of 600.
 
 **Memory of one worker at its peak:** 0.2 GB for a small photo that needs no calculation, 1.2 GB at 1600 px with small damage (the CPU build of torch the service installs). Three tries on a large damage reached 1.8 GB with the CUDA build.
 
