@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownToLine } from 'lucide-react';
 import { formatMoney, formatNum, toCents } from '../dailyWorkbenchHelpers.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
 import LoadFailure from '../LoadFailure.jsx';
@@ -11,7 +10,7 @@ import Button from '../ui/Button.jsx';
 import { HomePopups } from '../WorkbenchPopups.jsx';
 import { HomeContext } from './homeContext.js';
 import HomeSkeleton from './HomeSkeleton.jsx';
-import { workGroups } from './homeModel.mjs';
+import { countedRight, workGroups } from './homeModel.mjs';
 import ManagementCash from './ManagementCash.jsx';
 import { BranchDues, CardHead, Cents, CountState, FigureLink, OwedToBranch, TillButtons, TillLines } from './Money.jsx';
 import SalesPace from './SalesPace.jsx';
@@ -51,13 +50,7 @@ export default function StaffHome({
   return (
     <HomeContext value={home}>
       <div className={s.home} data-role={role} data-testid="daily-workbench" lang={lang} dir={lang === 'en' ? 'ltr' : 'rtl'}>
-        <PageHead scope={role === 'admin' && sites.length ? say(`جميع المتاجر (${formatNum(sites.length)})`, `All stores (${formatNum(sites.length)})`) : null}>
-          {role === 'admin' && !managementTreasuryError ? (
-            <Button variant="outline" icon={ArrowDownToLine} data-testid="open-withdraw-dialog" disabled={!sites.length || !parts.withdraw} onClick={() => parts.withdraw(null)}>
-              {say('سحب نقد من متجر', 'Withdraw cash from a store')}
-            </Button>
-          ) : null}
-        </PageHead>
+        <PageHead scope={role === 'admin' && sites.length ? say(`جميع المتاجر (${formatNum(sites.length)})`, `All stores (${formatNum(sites.length)})`) : null} />
         {error && !workbench ? (
           <LoadFailure title={say('تعذّر تحميل الرئيسية', 'Could not load the home')} cause={errorMessage || undefined} onRetry={onRefresh} />
         ) : !workbench ? <HomeSkeleton role={role} label={isLoading ? say('جارٍ تحميل الرئيسية…', 'Loading the home…') : ''} /> : (
@@ -84,14 +77,20 @@ export default function StaffHome({
 }
 
 function WorkCard({ role, groups, boxProps, work, edited }) {
-  const [kind, setKind] = useState('all');
+  // Kept with this entry of the browser's history, so Back from an opened record finds the same kind. It is not in the
+  // address: a new address asks about typed text, and a filter leaves that text where it is.
+  const [kind, setKind] = useState(() => window.history.state?.homeWork ?? 'all');
+  function choose(next) {
+    setKind(next);
+    window.history.replaceState({ ...window.history.state, homeWork: next }, '');
+  }
   const shown = groups.some((group) => group.key === kind) ? kind : 'all';
   const visible = shown === 'all' ? groups : groups.filter((group) => group.key === shown);
   return (
     <section className={t.card} aria-labelledby="home-work" data-edited={edited}>
       <div className={s.workHead}>
         <Verdict role={role} groups={groups} />
-        <KindFilter groups={groups} value={shown} onChange={setKind} />
+        <KindFilter groups={groups} value={shown} onChange={choose} />
       </div>
       <div {...boxProps}>{visible.map((group, i) => <WorkGroup key={group.key} group={group} first={i === 0} work={work} />)}</div>
     </section>
@@ -105,12 +104,18 @@ function Pace({ workbench, openSales, ...rest }) {
 /* A manager's home: the work leads and takes the width, and the money of the day stands beside it. */
 function ManagerHome({ role, site, workbench, say, lang, openCount, openStatement, payBranch, openSales, ...work }) {
   const branch = role === 'branch';
+  const goTo = (id) => document.getElementById(id).scrollIntoView({ block: 'center' });
   return (
     <div className={s.split}>
+      {/* Where the money stands under the work, its two figures stay in sight above it. */}
+      <div className={s.glance}>
+        <button type="button" onClick={() => goTo('home-sales')}><span>{say('صافي المبيعات', 'Net sales')}</span><b><bdi dir="ltr">{formatMoney(workbench.sales_pace?.today_amount)}</bdi></b></button>
+        <button type="button" onClick={() => goTo('home-till')}><span>{say('في الخزينة', 'In the till')}</span><b><bdi dir="ltr">{formatMoney(site.treasury?.calculated_balance)}</bdi></b></button>
+      </div>
       <WorkCard role={role} {...work} />
       <div className={s.side}>
-        <section className={`${t.card} ${s.pad}`}>
-          <Pace workbench={workbench} openSales={openSales} label={branch ? say('مبيعات الفرع اليوم', 'Branch sales today') : say('مبيعات الأونلاين اليوم', 'Online sales today')}
+        <section className={`${t.card} ${s.pad}`} id="home-sales">
+          <Pace workbench={workbench} openSales={openSales} label={branch ? say('صافي مبيعات الفرع اليوم', 'Branch net sales today') : say('صافي مبيعات الأونلاين اليوم', 'Online net sales today')}
             testId={branch ? 'dashboard-metric-today_pos_sales' : 'dashboard-metric-today_online_sales'} />
         </section>
         <section className={`${t.card} ${s.pad}`} aria-labelledby="home-till">
@@ -134,14 +139,14 @@ function ManagerHome({ role, site, workbench, say, lang, openCount, openStatemen
 /* The admin's home: the figures of the day in one strip, what needs a decision, then every store. */
 function AdminHome({ sites, workbench, say, openStatement, withdraw, openSales, openDues, management, ...work }) {
   const { totals, receivables } = workbench;
-  const counted = sites.filter((site) => site.cash_count_status?.state === 'matched').length;
+  const counted = sites.filter(countedRight).length;
   return (
     <>
       <section className={s.strip} aria-label={say('أرقام اليوم', 'Figures of the day')}>
         <div className={s.figure}>
-          <Pace workbench={workbench} openSales={openSales} testId="dashboard-metric-today_online_sales" label={say('مبيعات اليوم', 'Sales today')}>
+          <Pace workbench={workbench} openSales={openSales} testId="dashboard-metric-today_online_sales" label={say('صافي المبيعات اليوم', 'Net sales today')}>
             <p className={s.note}>
-              {say('أونلاين', 'Online')} <bdi dir="ltr">{formatMoney(totals.online_direct_net_sales)}</bdi>{' · '}
+              {say('أونلاين', 'Online')} <bdi dir="ltr">{formatMoney(totals.online_net_sales)}</bdi>{' · '}
               {say('الفروع', 'Branches')} <bdi dir="ltr">{formatMoney(totals.branch_pos_net_sales)}</bdi>
             </p>
           </Pace>

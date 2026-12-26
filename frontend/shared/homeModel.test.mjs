@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ageOf, changeWords, hourText, oldestSince, paceLine, paceOf, storeRows, sumOf, tillSum, totalOf, workGroups } from './home/homeModel.mjs';
+import { ageOf, changeWords, countedRight, hourText, oldestSince, paceLine, paceOf, storeRows, sumOf, tillSum, totalOf, workGroups } from './home/homeModel.mjs';
 
 const sum = (lines) => lines.reduce((total, line) => total + line.cents, 0);
 
@@ -15,7 +15,7 @@ const branch = {
 };
 const online = {
   kind: 'online',
-  sales: { today_sales: '9544.80', direct_daily_net_sales: '9444.80' },
+  sales: { today_sales: '9544.80', direct_daily_net_sales: '9444.80', net_sales: '9037.80' },
   treasury: {
     opening_balance: '0.00', recorded_cash_inflows: '1000.00', direct_shipping_refunds: '100.00', operating_expenses: '0.00', other_non_settlement_outflows: '0.00',
     paid_to_branches_today: '300.00', net_management_impact: '0.00', calculated_balance: '600.00',
@@ -46,10 +46,15 @@ test('a till without a balance shows no sum, and an empty day still shows its fi
 
 test('the stores table adds up to the figures over it', () => {
   const rows = storeRows([online, branch]);
-  assert.equal(sumOf(rows, 'sales'), 944480 + 82010);
+  assert.equal(sumOf(rows, 'sales'), 903780 + 82010);
   assert.equal(sumOf(rows, 'refunds'), 10000 + 1210 + 40700);
   assert.equal(sumOf(rows, 'till'), 60000 + 339816);
   assert.equal(sumOf(rows, 'due'), 19700, 'money on its way is not owed twice (#76)');
+});
+
+test('a till that was counted right stays right after later sales, and a short one stays short', () => {
+  const site = (state, variance_at_count) => ({ cash_count_status: { state, variance_at_count } });
+  assert.deepEqual([site('matched', '0.00'), site('stale', '0.00'), site('stale', '-10.00'), site('mismatch', '-10.00'), site('none')].map(countedRight), [true, true, false, false, false]);
 });
 
 test('a group says how many wait in all, not how many rows came', () => {

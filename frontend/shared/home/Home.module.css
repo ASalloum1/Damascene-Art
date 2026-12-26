@@ -9,6 +9,11 @@
 .side, .stack { display: grid; gap: 16px; min-inline-size: 0; }
 .pad { padding: 16px 20px; }
 
+/* Only where the money stands under the work. */
+.glance { display: none; }
+.glance button { display: grid; gap: 2px; min-inline-size: 0; padding: 10px 14px; border: 0; background: var(--wb-surface); color: var(--wb-ink-muted); font: inherit; font-size: var(--font-size-sm); text-align: start; cursor: pointer; }
+.glance b { color: var(--wb-ink); font-size: var(--font-size-md, 16px); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+
 .stale { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 8px 8px 16px; border: 1px solid var(--wb-warning-border); border-radius: var(--radius-card); background: var(--wb-warning-bg); color: var(--wb-ink); }
 .stale:dir(rtl) { padding: 8px 16px 8px 8px; }
 
@@ -136,8 +141,15 @@ section > .cardHead:dir(rtl):has(+ div table), section > .cardHead:dir(rtl):has(
 
 .skeleton { display: block; block-size: 12px; margin-block: 6px; border-radius: 8px; background: var(--wb-surface-hover); }
 
+/* A finger has no pointer to show that a name opens its record, and needs more than a line of text to press. */
+@media (hover: none) {
+  .title { position: relative; overflow: visible; text-decoration: underline; text-decoration-color: var(--wb-border-strong); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .title::after { content: ''; position: absolute; inset: -11px -6px; }
+}
+
 @media (max-width: 1100px) {
   .split { grid-template-columns: minmax(0, 1fr); }
+  .glance { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; overflow: clip; border: 1px solid var(--wb-border); border-radius: var(--radius-card); background: var(--wb-border); }
   .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .strip > :first-child { grid-column: 1 / -1; }
 }

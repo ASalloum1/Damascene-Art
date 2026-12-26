@@ -16,10 +16,18 @@ const CHANGED = [
   'The treasury balance changed before saving. The dashboard has been refreshed; review the updated balance and retry.',
 ];
 
+/** What a counted payment did: all of it came, some of it, or nothing. A shortage says who knows about it. */
+function receiptWords({ amount, missing }) {
+  const [came, left] = [amount, missing].map(formatMoney);
+  if (!(missing > 0)) return [`تم تأكيد استلام ${came} وتحديث خزينة الفرع والمستحق.`, `Confirmed receipt of ${came} and updated branch treasury.`];
+  if (Number(amount) === 0) return [`سُجّل أن الدفعة لم تصل: ${left} قيد التحقق، وأُبلغ مدير المتاجر.`, `Recorded that the payment did not come: ${left} is under verification, and the stores manager was told.`];
+  return [`سُجّل استلام ${came}. الباقي ${left} قيد التحقق، وأُبلغ مدير المتاجر.`, `Recorded receipt of ${came}. The other ${left} is under verification, and the stores manager was told.`];
+}
+
 /** What each kind of work sends, and what the toast says when it is done. */
 const TASK_ACTIONS = {
   confirm_settlement_receipt: (actions, p) => [() => actions.confirmSettlementReceipt?.(p.settlementId, p.amount),
-    `تم تأكيد استلام ${formatMoney(p.amount)} وتحديث خزينة الفرع والمستحق.`, `Confirmed receipt of ${formatMoney(p.amount)} and updated branch treasury.`],
+    ...receiptWords(p)],
   ship_transfer: (actions, p) => [() => actions.shipTransfer?.(p.transfer_id), 'تم تأكيد إرسال التحويل بنجاح.', 'Transfer dispatch confirmed.'],
   receive_transfer: (actions, p) => [() => actions.receiveTransfer?.(p.transferId, p.quantity),
     `تم تأكيد استلام ${countWords('piece', p.quantity, 'ar', { afterPreposition: true })} على التحويل.`, `Confirmed receipt of ${countWords('piece', p.quantity, 'en')} on transfer.`],

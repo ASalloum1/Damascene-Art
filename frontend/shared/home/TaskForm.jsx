@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { countWords } from '../countWords.mjs';
 import { formatMoney, formatNum } from '../dailyWorkbenchHelpers.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
@@ -18,10 +18,18 @@ const FORMS = {
   resolve_settlement_shortfall: SettleShortfall,
 };
 
-/** The fields under a row whose work needs a number or a reason. Enter sends them. */
-export default function TaskForm({ id, task, ...props }) {
+/** The fields under a row whose work needs a number or a reason. They take the keyboard, Enter sends them and Escape folds them. */
+export default function TaskForm({ id, task, onClose, ...props }) {
   const Form = FORMS[task.action_type];
-  return <div id={id} className={s.form}><Form task={task} payload={task.action_payload} {...props} /></div>;
+  const box = useRef(null);
+  // Not under a finger: the screen keyboard would cover the row before it is read.
+  useEffect(() => { if (window.matchMedia('(pointer: fine)').matches) box.current.querySelector('input')?.focus(); }, []);
+  function onKeyDown(event) {
+    if (event.key === 'Escape') onClose();
+    // Enter held down on the row's button opens the fields; it must not also send them.
+    if (event.key === 'Enter' && event.repeat) event.preventDefault();
+  }
+  return <div id={id} ref={box} className={s.form} onKeyDown={onKeyDown}><Form task={task} payload={task.action_payload} {...props} /></div>;
 }
 
 function Fields({ onSubmit, children }) {
@@ -39,14 +47,16 @@ function ReceivePayment({ task, payload, drafts, onType, busy, onAction }) {
   const typed = taskField(drafts, task, 'cash');
   const valid = isMoneyAmount(typed, limits);
   const missing = Math.max(0, expected - Number(typed));
-  const submit = () => { if (valid) onAction(task, { settlementId: payload.settlement_id, amount: typed }); };
+  const submit = () => { if (valid) onAction(task, { settlementId: payload.settlement_id, amount: typed, missing }); };
   return (
     <Fields onSubmit={submit}>
       <div className={s.fieldBox}>
         <label className={c.label} htmlFor={`recv-${task.id}`}>{t('المبلغ الذي عددته', 'The amount you counted')}</label>
         <AmountInput id={`recv-${task.id}`} name="received_amount" value={typed} limits={limits} isEn={lang === 'en'} busy={busy} onChange={(text) => onType(task, 'cash', text)} />
       </div>
-      <Button type="submit" loading={busy} disabled={!valid}>{t('تأكيد الاستلام', 'Confirm receipt')}</Button>
+      <Button type="submit" loading={busy} disabled={!valid}>
+        {valid && Number(typed) === 0 ? t('تسجيل أنها لم تصل', 'Record that it did not come') : t('تأكيد الاستلام', 'Confirm receipt')}
+      </Button>
       <p className={s.outcome} data-tone={valid && missing > 0 ? 'warning' : undefined} role="status">
         {!valid ? null : isolateMoney(missing > 0
           ? t(`ناقص ${formatMoney(missing)}: يبقى قيد التحقق ويُبلَّغ مدير المتاجر.`, `${formatMoney(missing)} short: it stays under verification and the stores manager is told.`)

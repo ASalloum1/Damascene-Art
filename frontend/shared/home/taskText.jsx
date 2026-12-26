@@ -5,6 +5,13 @@ import { isolateMoney } from '../inlineValue.jsx';
 
 const pieces = (task, lang) => (task.quantity ? countWords('piece', task.quantity, lang) : null);
 
+/** What a request asks for: more pieces of a product, a new product, or other words and photos on one. */
+function requestWords({ action_payload: { request_type: type }, quantity }, t, lang) {
+  if (type === 'addition') return t('إضافة منتج جديد', 'New product');
+  if (type !== 'restock') return t('تعديل بيانات', 'Edit details');
+  return quantity ? t(`تعبئة ${countWords('piece', quantity, 'ar', { afterPreposition: true })}`, `Restock ${countWords('piece', quantity, lang)}`) : t('تعبئة مخزون', 'Restock');
+}
+
 /**
  * How each kind of work reads in its row. `title` names the thing, `amount` is what the hands need (how many, how
  * much), `about` is the rest in quiet ink. `press` is one press; `form` opens the fields under the row; `open` goes there.
@@ -13,12 +20,13 @@ const TEXTS = {
   order_allocations_awaiting_handoff: { glyph: PackageCheck, press: ['تأكيد التسليم', 'Confirm handoff'], done: ['سُلّم للأونلاين', 'Handed over'] },
   branch_settlements_awaiting_receipt: {
     glyph: ReceiptText,
-    form: ['عدّ واستلام', 'Count & receive'],
+    form: ({ action_payload: payment }) => (payment.reported_short ? ['وصل الباقي', 'The rest came'] : ['عدّ واستلام', 'Count & receive']),
     title: (task, t) => t('دفعة من المتجر الإلكتروني', 'Payment from the online store'),
-    amount: (task) => formatMoney(task.action_payload.outstanding_amount),
-    about: (task, t) => (task.action_payload.outstanding_amount === task.action_payload.sent_amount
-      ? null
-      : t(`باقية من ${formatMoney(task.action_payload.sent_amount)}`, `left of ${formatMoney(task.action_payload.sent_amount)}`)),
+    amount: ({ action_payload: payment }, t) => {
+      const [left, sent] = [payment.outstanding_amount, payment.sent_amount].map(formatMoney);
+      return payment.reported_short ? t(`ناقص ${left} من ${sent}`, `${left} of ${sent} missing`) : left;
+    },
+    about: ({ action_payload: payment }, t) => (payment.reported_short ? t('أُبلغ مدير المتاجر', 'The stores manager was told') : null),
     done: ['سُجّل الاستلام', 'Received'],
   },
   incoming_transfers_awaiting_receipt: { glyph: Truck, form: ['عدّ واستلام', 'Count & receive'], from: true, done: ['سُجّل الاستلام', 'Received'] },
@@ -40,7 +48,7 @@ const TEXTS = {
   product_requests_awaiting_review: {
     glyph: ClipboardCheck,
     open: ['مراجعة', 'Review'],
-    amount: (task, t, lang) => (task.action_payload.request_type === 'restock' ? pieces(task, lang) ?? t('تعبئة مخزون', 'Restock') : null),
+    amount: (task, t, lang) => requestWords(task, t, lang),
     from: true,
     noRef: true,
   },
@@ -65,7 +73,7 @@ export function taskText(task, lang) {
     // A warehouse row's own number means nothing to its reader; the order's does.
     reference: kind.noRef ? null : task.action_payload?.order_ref ?? task.ref,
     how,
-    action: kind[how][lang === 'en' ? 1 : 0],
+    action: (typeof kind[how] === 'function' ? kind[how](task) : kind[how])[lang === 'en' ? 1 : 0],
     done: kind.done?.[lang === 'en' ? 1 : 0],
   };
 }

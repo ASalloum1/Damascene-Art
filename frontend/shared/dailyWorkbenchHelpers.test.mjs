@@ -42,18 +42,26 @@ test('describes dynamic cash count states cleanly (none, matched, mismatch, stal
   const stale = describeCashCountStatus({
     treasury: { calculated_balance: '285.00' },
     latest_count: { actual_amount: '300.00', counted_at: '2026-11-26T13:10:00+03:00' },
-    cash_count_status: { state: 'stale', current_diff: '15.00', has_alert: true },
+    cash_count_status: { state: 'stale', current_diff: '15.00', variance_at_count: '0.00', change_since_count: '-15.00', has_alert: false },
   }, 'ar');
   assert.equal(stale.state, 'stale');
   assert.equal(stale.tone, 'warning');
-  assert.match(stale.pill, /تغيّر الرصيد/);
+  assert.equal(stale.pill, 'تغيّر الرصيد (−$15)', 'money that went out is a minus');
+
+  const short = describeCashCountStatus({
+    treasury: { calculated_balance: '330.00' },
+    latest_count: { actual_amount: '300.00', counted_at: '2026-11-26T13:10:00+03:00' },
+    cash_count_status: { state: 'stale', current_diff: '-30.00', variance_at_count: '-10.00', change_since_count: '20.00', has_alert: true },
+  }, 'ar');
+  assert.deepEqual([short.pill, short.tone, short.hasAlert], ['فرق −$10', 'danger', true], 'a later sale does not cover what was missing');
+  assert.equal(short.detail, 'عُدّ $300 الساعة 01:10 م بفرق −$10 · الرصيد الآن $330 (+$20)');
 });
 
 test('the time of a cash count is the store clock, with ص/م or AM/PM', () => {
   const site = (state) => ({
     treasury: { calculated_balance: '300.00' },
     latest_count: { actual_amount: '300.00', counted_at: '2026-11-26T20:10:00Z' },
-    cash_count_status: { state, current_diff: '0.00', has_alert: false },
+    cash_count_status: { state, current_diff: '0.00', variance_at_count: '0.00', change_since_count: '0.00', has_alert: false },
   });
   assert.equal(describeCashCountStatus(site('matched'), 'ar').detail, '$300 (مطابق · 11:10 م)');
   assert.equal(describeCashCountStatus(site('matched'), 'en').detail, '$300 (Matched at 11:10 PM)');

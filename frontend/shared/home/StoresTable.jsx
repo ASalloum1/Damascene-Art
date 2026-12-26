@@ -16,7 +16,7 @@ export default function StoresTable({ sites, onAudit, onWithdraw }) {
   return (
     <section className={t.card} aria-labelledby="admin-sites-heading">
       <CardHead id="admin-sites-heading" title={say(`المتاجر اليوم (${formatNum(rows.length)})`, `Stores today (${formatNum(rows.length)})`)}
-        help={say('الخزينة هنا نقد الأونلاين والفروع. المستودع المركزي وخزينة الإدارة ليسا في هذا الجدول.', 'The till here is the cash of the online store and the branches. The central warehouse and the management treasury are not in this table.')} />
+        help={say('صافي المبيعات هو المبيعات بعد طرح المرتجعات. مرتجع طلب الأونلاين يُطرح من مبيعات الأونلاين ولو دفعه فرع من خزينته. المستودع المركزي وخزينة الإدارة ليسا في هذا الجدول.', 'Net sales are the sales less the returns. The return of an online order is taken off the online sales, also when a branch paid it from its till. The central warehouse and the management treasury are not in this table.')} />
       <div className={t.scroll}>
         <table className={`${t.table} ${s.stores}`} data-testid="admin-sites-table">
           <thead>

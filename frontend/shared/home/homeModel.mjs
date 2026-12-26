@@ -11,22 +11,22 @@ import { siteParts, weekdayText } from '../staffDateTime.mjs';
  */
 export const WORK_KINDS = {
   branch: [
-    { key: 'order_allocations_awaiting_handoff', page: ['order-fulfillment-tasks'], ar: 'للتجهيز والتسليم للأونلاين', en: 'To prepare for Online', chip: ['للتجهيز', 'To prepare'] },
+    { key: 'order_allocations_awaiting_handoff', page: ['order-fulfillment-tasks', { status: 'reserved' }], ar: 'للتجهيز والتسليم للأونلاين', en: 'To prepare for Online', chip: ['للتجهيز', 'To prepare'] },
     { key: 'branch_settlements_awaiting_receipt', page: ['settlements'], ar: 'دفعات للعدّ والاستلام', en: 'Payments to count', chip: ['دفعات', 'Payments'] },
     { key: 'incoming_transfers_awaiting_receipt', page: ['stock-transfers'], ar: 'تحويلات قادمة للاستلام', en: 'Transfers to receive', chip: ['تحويلات قادمة', 'Incoming'] },
     { key: 'outgoing_transfers_awaiting_dispatch', page: ['stock-transfers'], ar: 'تحويلات للإرسال', en: 'Transfers to send', chip: ['تحويلات للإرسال', 'To send'] },
   ],
   online: [
-    { key: 'order_shortages_awaiting_decision', page: ['online-orders', { status: 'processing' }], urgent: true, ar: 'نقص يوقف طلبات', en: 'Shortages holding orders', chip: ['نقص', 'Shortages'] },
-    { key: 'orders_ready_to_ship', page: ['online-orders', { status: 'processing' }], ar: 'جاهز للشحن', en: 'Ready to ship', chip: ['جاهز للشحن', 'Ready to ship'] },
-    { key: 'incoming_allocations_awaiting_receipt', page: ['online-orders', { status: 'processing' }], ar: 'منتجات واردة للاستلام', en: 'Arriving, to receive', chip: ['وارد', 'Arriving'] },
+    { key: 'order_shortages_awaiting_decision', page: ['online-orders', { status: 'shortage' }], urgent: true, ar: 'نقص يوقف طلبات', en: 'Shortages holding orders', chip: ['نقص', 'Shortages'] },
+    { key: 'orders_ready_to_ship', page: ['online-orders', { status: 'ready' }], ar: 'جاهز للشحن', en: 'Ready to ship', chip: ['جاهز للشحن', 'Ready to ship'] },
+    { key: 'incoming_allocations_awaiting_receipt', page: ['online-orders', { status: 'in_transit' }], ar: 'منتجات واردة للاستلام', en: 'Arriving, to receive', chip: ['وارد', 'Arriving'] },
     { key: 'product_requests_awaiting_review', page: ['product-requests'], ar: 'طلبات منتجات للمراجعة', en: 'Product requests to review', chip: ['مراجعة', 'To review'] },
   ],
   admin: [
     { key: 'transfer_differences_awaiting_review', page: ['stock-transfers'], urgent: true, ar: 'فروقات في التحويلات', en: 'Transfer differences', chip: ['فروقات تحويلات', 'Transfer differences'] },
     { key: 'settlements_with_shortfalls', page: ['branch-settlements'], urgent: true, ar: 'نقص في دفعات التسديد', en: 'Short payments', chip: ['نقص دفعات', 'Short payments'] },
     { key: 'cash_count_discrepancies', page: ['treasury-management'], urgent: true, ar: 'فروقات في عدّ الخزائن', en: 'Cash count differences', chip: ['فروقات عدّ', 'Count differences'] },
-    { key: 'warehouse_allocations_awaiting_handoff', page: ['warehouse-fulfillment'], ar: 'منتجات المستودع للتسليم للأونلاين', en: 'Warehouse products to hand over', chip: ['تجهيز المستودع', 'Warehouse'] },
+    { key: 'warehouse_allocations_awaiting_handoff', page: ['warehouse-fulfillment', { status: 'reserved' }], ar: 'منتجات المستودع للتسليم للأونلاين', en: 'Warehouse products to hand over', chip: ['تجهيز المستودع', 'Warehouse'] },
     { key: 'product_requests_awaiting_review', page: ['product-requests'], ar: 'طلبات منتجات للمراجعة', en: 'Product requests to review', chip: ['طلبات منتجات', 'Product requests'] },
   ],
 };
@@ -110,7 +110,7 @@ export function storeRows(sites) {
     const online = site.kind === 'online';
     return {
       site,
-      sales: toCents(online ? site.sales?.direct_daily_net_sales : treasury.net_pos_sales ?? site.sales?.today_sales) ?? 0,
+      sales: toCents(online ? site.sales?.net_sales : treasury.net_pos_sales ?? site.sales?.today_sales) ?? 0,
       refunds: online
         ? toCents(treasury.direct_shipping_refunds) ?? 0
         : (toCents(treasury.online_returns_paid) ?? 0) + (toCents(treasury.pos_returns) ?? 0),
@@ -120,6 +120,9 @@ export function storeRows(sites) {
     };
   });
 }
+
+/** A count that found the till right. Later sales do not make it wrong. */
+export const countedRight = ({ cash_count_status: count }) => count?.state === 'matched' || (count?.state === 'stale' && Number(count.variance_at_count) === 0);
 
 export const sumOf = (rows, field) => rows.reduce((sum, row) => sum + (row[field] ?? 0), 0);
 

@@ -1,4 +1,4 @@
-import { ArrowUpFromLine, BarChart2, PlusCircle } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, BarChart2, PlusCircle } from 'lucide-react';
 import { formatMoney, toCents } from '../dailyWorkbenchHelpers.mjs';
 import LoadFailure from '../LoadFailure.jsx';
 import SendIcon from '../SendIcon.jsx';
@@ -8,7 +8,7 @@ import { centsText } from './homeModel.mjs';
 import { useHome } from './homeContext.js';
 import s from './Home.module.css';
 
-/** The management's own cash: its figure, what moved today, and its four actions behind one button. */
+/** The management's own cash: its figure, what moved today, and its actions behind one button. */
 export default function ManagementCash({ treasury, error, onRetry, actions }) {
   const { t } = useHome();
   if (!treasury) {
@@ -32,6 +32,7 @@ export default function ManagementCash({ treasury, error, onRetry, actions }) {
           <span className={s.figureMenu}>
             <ActionMenu label={t('إجراءات خزينة الإدارة', 'Management treasury actions')} actions={[
               { label: t('صرف', 'Spend'), icon: ArrowUpFromLine, onClick: () => actions.openOperation('spending') },
+              { label: t('سحب نقد من متجر', 'Withdraw from a store'), icon: ArrowDownToLine, onClick: () => actions.withdrawSite(null) },
               { label: t('تغذية متجر', 'Fund a store'), icon: SendIcon, onClick: () => actions.openOperation('funding') },
               { label: t('إيداع مباشر', 'Direct deposit'), icon: PlusCircle, onClick: () => actions.openOperation('deposit') },
               { label: t('فتح السجل', 'Open the ledger'), icon: BarChart2, onClick: actions.openLedger },

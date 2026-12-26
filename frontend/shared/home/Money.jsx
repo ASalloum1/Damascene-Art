@@ -60,7 +60,7 @@ export function OwedToBranch({ receivables }) {
   const parts = [
     ['available', say('جاهز للتسديد', 'Ready to be paid'), receivables?.available_amount, true],
     ['review', say('قيد التحقق', 'Under verification'), receivables?.under_review_amount],
-    ['transit', say('بالطريق إليك، فوق المستحق', 'On its way, on top of this'), receivables?.in_transit_amount],
+    ['transit', say('بالطريق إليك، غير محسوب هنا', 'On its way, not counted here'), receivables?.in_transit_amount],
   ].filter(([, , amount, always]) => always || toCents(amount) > 0);
   return (
     <dl className={s.sum}>

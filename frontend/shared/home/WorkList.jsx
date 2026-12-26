@@ -87,6 +87,15 @@ function WorkRow({ row: { task, done }, lead, work }) {
   const busy = work.pending === task.id;
   const expanded = work.openId === task.id && !done;
   const openRecord = () => open(task.destination, task.options);
+  const button = useRef(null);
+  const wasExpanded = useRef(false);
+  const label = done ? text.done : expanded ? t('إغلاق', 'Close') : text.action;
+
+  useEffect(() => {
+    // The fields went away with the focus in them, sent or closed: the row's button takes it, and hands it to the next row.
+    if (wasExpanded.current && !expanded && document.activeElement === document.body) button.current?.focus({ preventScroll: true });
+    wasExpanded.current = expanded;
+  }, [expanded]);
 
   function act() {
     if (text.how === 'press') work.act(task, task.action_payload);
@@ -116,13 +125,16 @@ function WorkRow({ row: { task, done }, lead, work }) {
         aria-disabled={done || undefined}
         aria-expanded={text.how === 'form' && !done ? expanded : undefined}
         aria-controls={expanded ? formId : undefined}
+        // Many rows have the same button: a screen reader hears whose it is.
+        aria-label={[label, text.title, text.reference].filter(Boolean).join(t('، ', ', '))}
+        ref={button}
         data-act=""
         data-testid={`dashboard-task-item-${task.item_id}`}
         onClick={done ? undefined : act}
       >
-        {done ? text.done : expanded ? t('إغلاق', 'Close') : text.action}
+        {label}
       </Button>
-      {expanded ? <TaskForm id={formId} task={task} drafts={work.drafts} onType={work.type} busy={busy} onAction={work.act} /> : null}
+      {expanded ? <TaskForm id={formId} task={task} onClose={() => work.toggle(task.id)} drafts={work.drafts} onType={work.type} busy={busy} onAction={work.act} /> : null}
     </li>
   );
 }

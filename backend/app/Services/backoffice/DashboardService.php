@@ -137,6 +137,8 @@ class DashboardService
                     'settlement_id' => $settlement['id'],
                     'sent_amount' => $sent,
                     'outstanding_amount' => $outstanding,
+                    // The branch has counted it once and it was short: the stores manager knows, and the rest may still come.
+                    'reported_short' => $settlement['status'] === 'shortage',
                 ],
                 'ar' => [
                     'type_label' => 'دفعة بانتظار الاستلام',
