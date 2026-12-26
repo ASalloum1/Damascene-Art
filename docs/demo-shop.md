@@ -1,6 +1,6 @@
 # The demo shop
 
-A complete shop for the graduation defense ([#420](https://github.com/ASalloum1/Damascene-Art/issues/420)): the owner's products, three branches and the online store, and more than three months of work that ends today. It lives in a SQLite file of its own, `backend/database/demo.sqlite`, beside the database you work with. The commands refuse any database they did not make.
+A complete shop for the graduation defense ([#420](https://github.com/ASalloum1/Damascene-Art/issues/420)): the owner's products, three branches and the online store, and a year of work that ends today: twelve full months and the running one, with work in every section of the staff panels and the storefront. It lives in a SQLite file of its own, `backend/database/demo.sqlite`, beside the database you work with. The commands refuse any database they did not make.
 
 ## Commands
 
@@ -8,9 +8,9 @@ Run them in `backend/`.
 
 | Command | What it does | Time |
 | --- | --- | --- |
-| `php artisan demo:build` | Builds the shop. Its dates end now. | under a minute |
+| `php artisan demo:build` | Builds the shop. Its dates end now. | about a minute and a half on the laptop |
 | `php artisan demo:reset` | Puts the shop back after a rehearsal, also while the app is open. It copies the finished shop back until the day its dates end on is over, and then it builds the shop again. | under a second, or a build |
-| `php artisan demo:check` | Names a missing product photo or text, a figure that does not agree, and a stage that nobody can find any more. | a second |
+| `php artisan demo:check` | Prints how much work each section has: over the year, on the last day, and still waiting for somebody. Names a missing product photo or text, a figure that does not agree, a stage that nobody can find any more, and a section without work. | two seconds |
 
 - `--database=<file>` works on another file, so a preview can have a shop of its own.
 - `--as-of="2027-01-09 09:00"` ends the shop's dates at that moment. Run the build with the next morning's time the evening before, and every reset until the end of the next day is a copy. Show such a shop after that moment: before it, some of its rows are still to come.
@@ -42,8 +42,8 @@ Every account has the password of the [local test accounts](../backend/README.md
 
 | Account | Who | What to show |
 | --- | --- | --- |
-| `customer1@example.com` | ليان, a customer | An order at every stage, one of them placed today, a finished return, a custom order with a price to accept, wishes, a filled cart and a personal discount code |
-| `admin@example.com` | سامر, the admin | Things to follow up on the home page (a transfer that lacks a piece, a cash count that is short), requests of the branches, custom orders and wholesale requests at every stage, reports over four months, the treasury |
+| `customer1@example.com` | ليان, a customer | A year of orders with one at every stage and one placed today, a finished return, a refused order, reviews of their own, a custom order with a price to accept, wishes, a filled cart and a personal discount code |
+| `admin@example.com` | سامر, the admin | Things to follow up on the home page (a transfer that lacks a piece, a cash count that is short), requests of the branches, custom orders and wholesale requests at every stage, reports over the whole year, the treasury with its withdrawals, deposits and spending, discount codes that run, are planned or are over |
 | `online.manager@example.com` | لين, the online manager | Orders to prepare, a part a branch does not have, a parcel on its way back, return requests, reviews that wait for a decision, messages of customers |
 | `manager1@example.com` | مازن, الحميدية | The strongest branch: in-store sales, a transfer on its way to it, a short cash count |
 | `manager2@example.com` | رنا, الصالحية | A vendor invoice on hold, a price change that waits for the admin, a return of an online order |
@@ -55,8 +55,10 @@ Every account has the password of the [local test accounts](../backend/README.md
 
 - **A product:** put its photos in the photo folder and write one entry in `backend/database/demo/products.php`. Its stock and its past sales follow. The top of the file lists what an entry can say.
 - **Branches, staff and the strength of each month:** `backend/database/demo/shop.php`.
-- **Texts:** `reviews.php`, `messages.php`, `requests.php`, `papers.php` and `customers.php` in the same folder.
+- **The year around the sales:** in the same folder, `papers.php` (invoices and expenses), `transfers.php`, `supply.php` (why the warehouse says no), `treasury.php`, `proposals.php` (what branches ask to change or to add) and `coupons.php`.
+- **Texts:** `reviews.php`, `messages.php`, `requests.php` and `customers.php`.
+- **Sections:** `ShopSections` in `backend/database/seeders/Demo/` counts the work of each section. Add a line there when the app gets a new one.
 
 Run `php artisan demo:check` and build again after a change.
 
-The build plays the months from the first day to now through the app's own services, with the clock set to each moment. So every sale has its invoice, stock movement and treasury entry, and what would come after now stays undone: that is how orders and transfers are left at every stage. The same moment and the same files always give the same shop, whichever machine builds it.
+The build plays the year from its first day to now through the app's own services, with the clock set to each moment. So every sale has its invoice, stock movement and treasury entry, and what would come after now stays undone: that is how orders and transfers are left at every stage. The same moment and the same files always give the same shop, whichever machine builds it.
