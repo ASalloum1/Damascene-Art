@@ -8,6 +8,10 @@ use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Requests\DailyLogRequest;
+use App\Http\Requests\Online\OnlineVisibilityRequest;
+use App\Http\Requests\Online\SourceOrderRequest;
+use App\Http\Requests\Online\SourceStatusRequest;
+use App\Http\Requests\OnlineManagers\UpdateProductRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
 use App\Models\OrderRefusal;
@@ -292,74 +296,39 @@ class PortalController extends Controller
         }, 'Stock added successfully.', 'Unable to add stock right now.', 201);
     }
 
-    public function updateSourceStatus(Request $request, int $store): JsonResponse
+    public function updateSourceStatus(SourceStatusRequest $request, int $store): JsonResponse
     {
-        return $this->respond(function () use ($request, $store): array {
-            $data = $this->validateApiRequest($request, [
-                'enabled' => ['required', 'boolean'],
-            ]);
-
-            return [
-                'source' => $this->onlineInventoryService->setSourceEnabled($store, (bool) $data['enabled']),
-            ];
-        }, 'Source status updated successfully.', 'Unable to update source status right now.');
+        return $this->respond(fn (): array => [
+            'source' => $this->onlineInventoryService->setSourceEnabled($store, (bool) $request->validated('enabled')),
+        ], 'Source status updated successfully.', 'Unable to update source status right now.');
     }
 
-    public function updateSourceOrder(Request $request): JsonResponse
+    public function updateSourceOrder(SourceOrderRequest $request): JsonResponse
     {
-        return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'store_ids' => ['required', 'array', 'min:1'],
-                'store_ids.*' => ['required', 'integer', 'distinct', 'exists:stores,id'],
-            ]);
-
-            return [
-                'sources' => $this->onlineInventoryService->setSourceOrder($data['store_ids']),
-            ];
-        }, 'Source order updated successfully.', 'Unable to update source order right now.');
+        return $this->respond(fn (): array => [
+            'sources' => $this->onlineInventoryService->setSourceOrder($request->validated('store_ids')),
+        ], 'Source order updated successfully.', 'Unable to update source order right now.');
     }
 
-    public function updateProduct(Request $request, int $product): JsonResponse
+    public function updateProduct(UpdateProductRequest $request, int $product): JsonResponse
     {
-        return $this->respond(function () use ($request, $product): array {
-            $data = $this->validateApiRequest($request, [
-                'name' => ['sometimes', 'string', 'max:255'],
-                'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
-                'price' => ['sometimes', 'numeric', 'min:0'],
-                'name_en' => ['sometimes', ...ProductNameTranslator::englishNameRules()],
-                'max_quantity_per_order' => BackofficeService::orderLimitRules($product),
-                // The same picker as the add form (#325): an inactive category is allowed, null is «غير مصنف».
-                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
-            ]);
-
-            return ['product' => $this->backofficeService->updateCard($product, $data)];
-        }, 'Product updated successfully.', 'Unable to update the product right now.');
+        return $this->respond(fn (): array => [
+            'product' => $this->backofficeService->updateCard($product, $request->validated()),
+        ], 'Product updated successfully.', 'Unable to update the product right now.');
     }
 
-    public function updateProductOnlineVisibility(Request $request, int $product): JsonResponse
+    public function updateProductOnlineVisibility(OnlineVisibilityRequest $request, int $product): JsonResponse
     {
-        return $this->respond(function () use ($request, $product): array {
-            $data = $this->validateApiRequest($request, [
-                'visible' => ['required', 'boolean'],
-            ]);
-
-            return [
-                'product' => $this->onlineInventoryService->setProductOnlineVisible($product, (bool) $data['visible']),
-            ];
-        }, 'Product online visibility updated successfully.', 'Unable to update product visibility right now.');
+        return $this->respond(fn (): array => [
+            'product' => $this->onlineInventoryService->setProductOnlineVisible($product, (bool) $request->validated('visible')),
+        ], 'Product online visibility updated successfully.', 'Unable to update product visibility right now.');
     }
 
-    public function updateProductSource(Request $request, int $product, int $store): JsonResponse
+    public function updateProductSource(OnlineVisibilityRequest $request, int $product, int $store): JsonResponse
     {
-        return $this->respond(function () use ($request, $product, $store): array {
-            $data = $this->validateApiRequest($request, [
-                'visible' => ['required', 'boolean'],
-            ]);
-
-            return [
-                'source' => $this->onlineInventoryService->setProductSourceVisible($product, $store, (bool) $data['visible']),
-            ];
-        }, 'Product source updated successfully.', 'Unable to update product source right now.');
+        return $this->respond(fn (): array => [
+            'source' => $this->onlineInventoryService->setProductSourceVisible($product, $store, (bool) $request->validated('visible')),
+        ], 'Product source updated successfully.', 'Unable to update product source right now.');
     }
 
     public function orders(): JsonResponse

@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers\admins;
 
-use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\admins\CategoryRequest;
+use App\Http\Requests\admins\DeleteCategoryRequest;
+use App\Http\Requests\admins\ReorderCategoriesRequest;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\backoffice\CategoryCreator;
 use Closure;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -19,8 +20,6 @@ use Illuminate\Validation\ValidationException;
  */
 class CategoryController extends Controller
 {
-    use ValidatesApiRequests;
-
     public function __construct(
         private readonly CategoryCreator $categoryCreator,
     ) {}
@@ -33,16 +32,10 @@ class CategoryController extends Controller
         ]), 'Unable to retrieve categories right now.', 'CategoryController.index');
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(CategoryRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = CategoryCreator::validate($request->all(), [
-                'name' => CategoryCreator::nameRules(),
-                'name_en' => CategoryCreator::englishNameRules(),
-                'is_active' => ['sometimes', 'boolean'],
-            ]);
-
-            $category = $this->categoryCreator->create($data);
+            $category = $this->categoryCreator->create($request->validated());
 
             $category->loadCount('products');
 
@@ -55,16 +48,10 @@ class CategoryController extends Controller
         }, 'Unable to create category right now.', 'CategoryController.store');
     }
 
-    public function update(Request $request, Category $category): JsonResponse
+    public function update(CategoryRequest $request, Category $category): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $category): JsonResponse {
-            $data = CategoryCreator::validate($request->all(), [
-                'name' => CategoryCreator::nameRules($category),
-                'name_en' => CategoryCreator::englishNameRules($category),
-                'is_active' => ['sometimes', 'boolean'],
-            ]);
-
-            $category->fill($data)->save();
+            $category->fill($request->validated())->save();
 
             $category->loadCount('products')->load($this->previewProducts());
 
@@ -77,15 +64,10 @@ class CategoryController extends Controller
         }, 'Unable to update category right now.', 'CategoryController.update', context: ['category_id' => $category->id]);
     }
 
-    public function reorder(Request $request): JsonResponse
+    public function reorder(ReorderCategoriesRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'category_ids' => ['required', 'array', 'min:1'],
-                'category_ids.*' => ['required', 'integer'],
-            ]);
-
-            $orderedIds = array_map('intval', $data['category_ids']);
+            $orderedIds = array_map('intval', $request->validated('category_ids'));
 
             DB::transaction(function () use ($orderedIds): void {
                 $existingIds = Category::query()
@@ -112,12 +94,10 @@ class CategoryController extends Controller
         }, 'Unable to update category order right now.', 'CategoryController.reorder');
     }
 
-    public function destroy(Request $request, Category $category): JsonResponse
+    public function destroy(DeleteCategoryRequest $request, Category $category): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $category): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'target_category_id' => ['nullable', 'integer', 'exists:categories,id'],
-            ]);
+            $data = $request->validated();
 
             $targetCategoryId = isset($data['target_category_id']) ? (int) $data['target_category_id'] : null;
 
