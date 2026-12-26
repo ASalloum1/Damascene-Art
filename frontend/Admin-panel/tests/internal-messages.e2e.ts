@@ -90,12 +90,12 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
   await expect(screen.getByRole('tab', 'Internal conversations')).toBeVisible({ timeout: 5_000 });
   await expect(screen.getByRole('tab', 'Customer support')).toBeVisible();
 
-  const subtabsBg = await browser.evaluate(() => {
-    const el = document.querySelector('.im-subtabs');
-    return el ? getComputedStyle(el).backgroundColor : '';
-  });
-  expect(subtabsBg).not.toBe('rgba(0, 0, 0, 0)');
-  expect(subtabsBg).not.toBe('transparent');
+  // Each choice stands on its own ground (#404).
+  const subtabGrounds = await browser.evaluate(() => (
+    Array.from(document.querySelectorAll('.im-subtabs button')).map((tab) => getComputedStyle(tab).backgroundColor)
+  ));
+  expect(subtabGrounds.length).toBeGreaterThan(0);
+  expect(subtabGrounds).not.toContain('rgba(0, 0, 0, 0)');
 
   await browser.setViewport({ width: 390, height: 844 });
   await expect(screen.getByRole('button', 'Back to conversations')).toBeVisible({ timeout: 5_000 });
