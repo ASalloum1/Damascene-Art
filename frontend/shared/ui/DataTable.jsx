@@ -5,12 +5,15 @@ import c from './controls.module.css';
 import t from './table.module.css';
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
+const look = (column) => (column.end ? t.end : column.edge ? t.edge : column.fit ? t.fit : undefined);
 
 /**
  * DataTable — the one table of the staff apps: sorting, choosing rows and pages.
  *
- * @param {Array<{key, label, sortable?, render?, end?, edge?, hideLabel?}>} headers — `end` for amounts and counts:
- *   their last digits stand under each other; `edge` for the buttons of a row, at the row's end; `hideLabel` keeps the
+ * @param {Array<{key, label, sortable?, render?, end?, edge?, fit?, width?, hideLabel?}>} headers — `end` for amounts and counts:
+ *   their last digits stand under each other; `edge` for the buttons of a row, at the row's end; `fit` for a column no wider
+ *   than what is in it; `width` for the share of the first column, so the gaps between the others stay even;
+ *   `hideLabel` keeps the
  *   column's name for screen readers only
  * @param {Array<object>} rows
  * @param {function} [onSort] — (key, direction)
@@ -83,7 +86,7 @@ export default function DataTable({
           </td>
         ) : null}
         {headers.map((column) => (
-          <td key={column.key} className={column.end ? t.end : column.edge ? t.edge : undefined}>
+          <td key={column.key} className={look(column)}>
             {column.render ? column.render(row[column.key], row) : row[column.key] ?? '—'}
           </td>
         ))}
@@ -107,7 +110,7 @@ export default function DataTable({
                 const on = sortKey === column.key;
                 const Arrow = on ? (sortDirection === 'asc' ? ArrowUp : ArrowDown) : ChevronsUpDown;
                 return (
-                  <th key={column.key} scope="col" className={column.end ? t.end : column.edge ? t.edge : undefined}
+                  <th key={column.key} scope="col" className={look(column)} style={column.width ? { inlineSize: column.width } : undefined}
                     aria-sort={on ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}>
                     {column.sortable
                       ? <button type="button" className={t.sort} data-on={on} onClick={() => sort(column.key)}>{column.label}<Arrow size={14} aria-hidden="true" /></button>

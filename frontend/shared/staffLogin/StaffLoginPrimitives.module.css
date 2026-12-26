@@ -18,8 +18,7 @@
 .fieldError { composes: error from '../ui/controls.module.css'; margin: 0; }
 .fieldHint { composes: hint from '../ui/controls.module.css'; margin: 0; }
 
-.remember { display: inline-flex; align-items: center; justify-self: start; gap: 10px; min-block-size: 32px; color: var(--wb-ink-body); cursor: pointer; }
-.remember input { flex: none; block-size: 18px; inline-size: 18px; margin: 0; }
+.remember { justify-self: start; }
 
 .submitBtn { composes: primary lg from '../ui/controls.module.css'; inline-size: 100%; }
 
@@ -68,4 +67,4 @@
 @keyframes staffLoginSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
 
-@media (pointer: coarse) { .selectField select { min-block-size: 44px; } .remember { min-block-size: 44px; } }
+@media (pointer: coarse) { .selectField select { min-block-size: 44px; } }

@@ -147,6 +147,7 @@ export default function ProductCatalog({ english, products, listed, openId = nul
     {
       key: 'name',
       label: english ? 'Product' : 'اسم المنتج',
+      width: '30%',
       render: (_, card) => (
         <div className={catalog.product}>
           <div className={catalog.thumbWrap}>
@@ -169,7 +170,7 @@ export default function ProductCatalog({ english, products, listed, openId = nul
       label: english ? 'Status' : 'الحالة',
       render: (_, product) => <>{statusBadge(product)}<StockRequested requests={requested?.get(product.id)} english={english} named={canPublish} /></>,
     },
-    ...(canPublish ? [{ key: 'publication', label: english ? 'Online' : 'الظهور أونلاين', render: (_, product) => productSwitch(product, true) }] : []),
+    ...(canPublish ? [{ key: 'publication', label: english ? 'Online' : 'الظهور أونلاين', fit: true, render: (_, product) => productSwitch(product, true) }] : []),
     {
       key: 'actions',
       label: english ? 'Actions' : 'إجراءات',

@@ -64,7 +64,7 @@ test('admin standalone staff session survives reload and ends on logout', async 
   await expect(screen.getByRole('complementary').getByText('Damascene Art')).toBeVisible();
   const backToStore = screen.getByRole('link', 'العودة إلى المتجر');
   await expect(backToStore).toBeVisible();
-  await screen.getByRole('checkbox', 'تذكرني').check();
+  await screen.getByRole('switch', 'تذكرني').tap();
   await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
   await screen.getByLabel('كلمة المرور').fill(admin.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();

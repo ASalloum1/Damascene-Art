@@ -12,6 +12,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
+import Switch from '../ui/Switch.jsx';
 import { STAFF_LOGIN_COPY } from './staffLoginCopy.js';
 import styles from './StaffLoginPrimitives.module.css';
 
@@ -252,14 +253,7 @@ export function StaffCredentialsForm({ login, lang, customerLoginHref }) {
         <p id={passwordHintId} className={styles.fieldHint} role="status" hidden={!passwordHint}>{passwordHint}</p>
       </div>
 
-      <label className={styles.remember}>
-        <input
-          type="checkbox"
-          checked={login.remember}
-          onChange={(event) => login.setRemember(event.target.checked)}
-        />
-        <span>{copy.rememberLabel}</span>
-      </label>
+      <Switch className={styles.remember} name={copy.rememberLabel} label={copy.rememberLabel} checked={login.remember} onChange={() => login.setRemember(!login.remember)} />
 
       <button type="submit" className={styles.submitBtn} disabled={login.submitting || Boolean(wait)}>
         {login.submitting ? <LoaderCircle size={18} aria-hidden="true" className={styles.spin} /> : null}

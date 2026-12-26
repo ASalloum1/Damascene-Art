@@ -41,6 +41,11 @@
 .table :is(th, td):last-child { padding-inline-end: 16px; }
 .card .table thead tr:first-child th:first-child { border-start-start-radius: var(--radius-card); }
 .card .table thead tr:first-child th:last-child { border-start-end-radius: var(--radius-card); }
+/* What lies on the card keeps its round corners. */
+.card > .scroll:first-child { border-start-start-radius: inherit; border-start-end-radius: inherit; }
+.card > .scroll:last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
+.card > .scroll:last-child .table > :last-child > tr:last-child > :first-child { border-end-start-radius: var(--radius-card); }
+.card > .scroll:last-child .table > :last-child > tr:last-child > :last-child { border-end-end-radius: var(--radius-card); }
 
 /* The head sticks to the top edge of the page's own scroll box, over the page's padding. */
 .sticky thead th { position: sticky; inset-block-start: calc(var(--bar-above, 0px) - var(--page-top, 0px)); z-index: 2; }
@@ -48,7 +53,9 @@
 
 /* A number is read from the left in both languages, so its last digit stands at the right edge, under the one above it. */
 .table .end { text-align: right; }
-.table .edge { text-align: end; }
+.table .edge { inline-size: 1%; text-align: end; white-space: nowrap; }
+/* A switch or a button needs no more room than its name; the words of the row take the rest. */
+.table .fit { inline-size: 1%; }
 /* The same for a table written by hand: data-num='4 5' names its columns of numbers. */
 .table[data-num~='2'] :is(th, td):nth-child(2),
 .table[data-num~='3'] :is(th, td):nth-child(3),
@@ -57,8 +64,8 @@
 .table[data-num~='6'] :is(th, td):nth-child(6),
 .table[data-num~='7'] :is(th, td):nth-child(7) { text-align: right; }
 .table td:has(.photo) { padding-block: 1px; }
-.table tbody tr:hover > td { background: var(--wb-surface-subtle); }
-.table tbody tr:is([aria-selected='true'], [data-selected='true']) > td { background: var(--color-gold-bg); }
+.table tbody tr:hover > :is(td, th) { background: var(--wb-surface-subtle); }
+.table tbody tr:is([aria-selected='true'], [data-selected='true']) > :is(td, th) { background: var(--color-gold-bg); }
 
 .sort { display: inline-flex; align-items: center; gap: 4px; min-block-size: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .sort:hover, .sort[data-on='true'] { color: var(--wb-ink); }
