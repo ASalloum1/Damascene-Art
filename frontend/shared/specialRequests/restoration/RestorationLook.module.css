@@ -1,0 +1,33 @@
+/* Development only, removed with variant.js. */
+.bar {
+  position: fixed;
+  inset-block-end: 12px;
+  inset-inline: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  inline-size: fit-content;
+  max-inline-size: calc(100vw - 24px);
+  margin-inline: auto;
+  padding: 6px;
+  border: 1px solid var(--dark-line-strong);
+  border-radius: 12px;
+  background: var(--dark-page);
+}
+
+.bar button {
+  min-block-size: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dark-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bar button[aria-pressed='true'] { background: var(--dark-gold); color: var(--dark-on-gold); }
