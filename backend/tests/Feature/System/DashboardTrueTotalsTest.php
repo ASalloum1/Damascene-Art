@@ -36,11 +36,11 @@ class DashboardTrueTotalsTest extends TestCase
         $this->travelTo($this->at(self::NOON));
     }
 
-    public function test_the_branch_home_counts_every_task_as_its_pages_do_and_lists_the_oldest_five(): void
+    public function test_the_branch_home_counts_every_task_as_its_pages_do_and_lists_the_eight_that_waited_longest(): void
     {
         [$manager, , $branch] = $this->createStoreManagerWithStore();
         $online = $this->systemStore('online-store');
-        $pieces = $this->allocations(7, $branch, 'reserved');
+        $pieces = $this->allocations(10, $branch, 'reserved');
         $this->allocations(1, $branch, 'in_transit');
         $incoming = $this->transfers(6, $manager, $online, $branch, 'in_transit');
         $this->transfers(8, $manager, $branch, $online, 'awaiting_sender');
@@ -51,16 +51,16 @@ class DashboardTrueTotalsTest extends TestCase
             'branch_settlements_awaiting_receipt' => 0,
             'outgoing_transfers_awaiting_dispatch' => 8,
             'incoming_transfers_awaiting_receipt' => 6,
-            'order_allocations_awaiting_handoff' => 7,
+            'order_allocations_awaiting_handoff' => 10,
         ], $home['counts']);
-        $this->assertSame(array_slice($pieces, 0, 5), $this->ids($home, 'order_allocations_awaiting_handoff'));
-        $this->assertSame(array_slice($incoming, 0, 5), $this->ids($home, 'incoming_transfers_awaiting_receipt'));
+        $this->assertSame(array_slice($pieces, 0, 8), $this->ids($home, 'order_allocations_awaiting_handoff'));
+        $this->assertSame($incoming, $this->ids($home, 'incoming_transfers_awaiting_receipt'));
 
         $page = collect($this->signInPortal($manager)->getJson('/api/store-manager/order-fulfillment-tasks')->assertOk()->json('data.tasks'));
         $this->assertSame($page->where('status', 'reserved')->count(), $home['counts']['order_allocations_awaiting_handoff']);
 
         $oldest = collect($home['tasks'])->firstWhere('key', 'order_allocations_awaiting_handoff');
-        $this->assertTrue($this->at(self::NOON)->subDays(7)->equalTo($oldest['since']), $oldest['since']);
+        $this->assertTrue($this->at(self::NOON)->subDays(10)->equalTo($oldest['since']), $oldest['since']);
         $this->assertSame(1, $oldest['quantity']);
     }
 
@@ -89,7 +89,7 @@ class DashboardTrueTotalsTest extends TestCase
             'branch_settlements_available' => 0,
         ], $home['counts']);
         $this->assertSame($missing, $this->ids($home, 'order_shortages_awaiting_decision'));
-        $this->assertSame(array_slice($arriving, 0, 5), $this->ids($home, 'incoming_allocations_awaiting_receipt'));
+        $this->assertSame($arriving, $this->ids($home, 'incoming_allocations_awaiting_receipt'));
         $page = collect($this->signInPortal($manager)->getJson('/api/online-manager/product-requests')->assertOk()->json('data.requests'));
         $this->assertCount($page->where('status', 'pending')->count(), $this->ids($home, 'product_requests_awaiting_review'));
     }
@@ -100,7 +100,7 @@ class DashboardTrueTotalsTest extends TestCase
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
         $warehouse = $this->systemStore('central-warehouse');
         $differences = $this->transfers(6, $branchManager, $warehouse, $branch, 'shortage');
-        $this->allocations(9, $warehouse, 'reserved');
+        $pieces = $this->allocations(9, $warehouse, 'reserved');
         $product = $this->createLegacyProduct($branch);
         for ($index = 0; $index < 6; $index++) {
             ProductRequest::query()->create([
@@ -119,6 +119,8 @@ class DashboardTrueTotalsTest extends TestCase
             'warehouse_allocations_awaiting_handoff' => 9,
         ], $home['counts']);
         $this->assertSame(array_slice($differences, 0, 5), $this->ids($home, 'transfer_differences_awaiting_review'));
+        $this->assertSame(array_slice($pieces, 0, 5), $this->ids($home, 'warehouse_allocations_awaiting_handoff'));
+        $this->assertSame('Inlaid Box', collect($home['tasks'])->firstWhere('key', 'warehouse_allocations_awaiting_handoff')['product_name']);
         $request = collect($home['tasks'])->firstWhere('key', 'product_requests_awaiting_review');
         $this->assertSame([$product->name, 12], [$request['ar']['title'], $request['quantity']], 'A restock request says its product, not only its number.');
     }
@@ -195,11 +197,11 @@ class DashboardTrueTotalsTest extends TestCase
         ])->id, range(1, $count));
     }
 
-    /** @return list<int> the oldest first, one a day until yesterday */
+    /** @return list<int> the longest waiting first, one a day until yesterday; made in the other order, so their numbers say nothing about it */
     private function allocations(int $count, Store $from, string $status): array
     {
         $ids = [];
-        for ($days = $count; $days > 0; $days--) {
+        for ($days = 1; $days <= $count; $days++) {
             $time = $this->at(self::NOON)->subDays($days);
             $line = ProductCart::query()->create([
                 'cart_id' => $this->order('10.00', null)->id, 'count' => 1, 'sum_price' => '10.00', 'product_snapshot' => ['name' => 'Inlaid Box'],
@@ -208,7 +210,7 @@ class DashboardTrueTotalsTest extends TestCase
                 'product_cart_id' => $line->id, 'store_id' => $from->id, 'quantity' => 1, 'stock_type' => 'location', 'fulfillment_status' => $status,
             ]);
             $allocation->forceFill(['created_at' => $time, 'updated_at' => $time])->saveQuietly();
-            $ids[] = $allocation->id;
+            array_unshift($ids, $allocation->id);
         }
 
         return $ids;

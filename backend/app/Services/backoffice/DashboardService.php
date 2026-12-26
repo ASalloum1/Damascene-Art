@@ -21,8 +21,11 @@ use Illuminate\Support\Collection;
 
 class DashboardService
 {
-    /** How many tasks of one kind a home lists. `workbench.counts` always holds the whole number (#404). */
-    private const LISTED = 5;
+    /** How many rows of each kind of work a home lists, the longest waiting first. The counts are always of all that waits. */
+    private const LISTED = 8;
+
+    /** Fewer for the admin, whose table of stores stands under the list. */
+    private const LISTED_FOR_ADMIN = 5;
 
     public function __construct(
         private readonly BranchSettlementService $branchSettlementService,
@@ -51,6 +54,7 @@ class DashboardService
             ->where('from_store_id', $branch->id)
             ->where('status', 'awaiting_sender')
             ->with('toStore:id,name,kind')
+            ->oldest()
             ->oldest('id');
         $transferItems = $transferQuery->limit(self::LISTED)->get();
 
@@ -65,7 +69,7 @@ class DashboardService
         $settlementData = $this->branchSettlementService->branchIndex($actor);
         $openSettlements = collect($settlementData['settlements'])
             ->whereIn('status', ['in_transit', 'shortage'])
-            ->sortBy('id')
+            ->sortBy([['sent_at', 'asc'], ['id', 'asc']])
             ->values();
         $settlementItems = $openSettlements->take(self::LISTED)->map(fn (array $settlement): array => [
             'id' => $settlement['id'],
@@ -82,6 +86,7 @@ class DashboardService
                 ->whereNotNull('status')
                 ->whereNotIn('status', ['in-progres', 'in_progress', 'cart', 'cancelled', 'canceled', 'ملغي']))
             ->with(['productCart.cart:id,order_number', 'productCart:id,cart_id,product_id,product_snapshot', 'productCart.product:id,image'])
+            ->oldest()
             ->oldest('id');
         $allocationModels = $allocationQuery->limit(self::LISTED)->get();
         $allocationItems = $allocationModels->map(fn (OrderItemAllocation $allocation): array => [
@@ -414,6 +419,7 @@ class DashboardService
             ->where('status', 'pending')
             ->whereNull('restock_request_id')
             ->with(['store:id,name,kind', 'product:id,name,image'])
+            ->oldest()
             ->oldest('id');
         $pendingRequests = $requestQuery->limit(self::LISTED)->get();
 
@@ -742,13 +748,14 @@ class DashboardService
         $transferQuery = StockTransfer::query()
             ->where('status', 'shortage')
             ->with(['fromStore:id,name,kind', 'toStore:id,name,kind'])
+            ->oldest('updated_at')
             ->oldest('id');
-        $transferItems = $transferQuery->limit(self::LISTED)->get();
+        $transferItems = $transferQuery->limit(self::LISTED_FOR_ADMIN)->get();
 
         $settlementData = $this->branchSettlementService->adminIndex($actor);
         $shortSettlements = collect($settlementData['settlements'])
             ->where('status', 'shortage')
-            ->sortBy('id')
+            ->sortBy([['sent_at', 'asc'], ['id', 'asc']])
             ->values();
 
         // Explicit sales-site scope: Online Store + active physical branches ONLY (Central Warehouse excluded)
@@ -912,8 +919,9 @@ class DashboardService
         $requestQuery = ProductRequest::query()
             ->where('status', 'pending')
             ->with(['store:id,name,kind', 'product:id,name,image'])
+            ->oldest()
             ->oldest('id');
-        $pendingRequests = $requestQuery->limit(self::LISTED)->get();
+        $pendingRequests = $requestQuery->limit(self::LISTED_FOR_ADMIN)->get();
 
         $warehouseStore = Store::query()->where('system_key', 'central-warehouse')->first();
         $warehouseQuery = $warehouseStore
@@ -924,9 +932,10 @@ class DashboardService
                     ->whereNotNull('status')
                     ->whereNotIn('status', ['in-progres', 'in_progress', 'cart', 'cancelled', 'canceled', 'ملغي']))
                 ->with(['productCart.cart:id,order_number', 'productCart:id,cart_id,product_id,product_snapshot', 'productCart.product:id,image'])
+                ->oldest()
                 ->oldest('id')
             : null;
-        $warehouseAllocations = $warehouseQuery?->limit(self::LISTED)->get() ?? collect();
+        $warehouseAllocations = $warehouseQuery?->limit(self::LISTED_FOR_ADMIN)->get() ?? collect();
 
         $workbenchTasks = [];
         foreach ($transferItems as $transfer) {
@@ -974,7 +983,7 @@ class DashboardService
             ];
         }
 
-        foreach ($shortSettlements->take(self::LISTED) as $settlement) {
+        foreach ($shortSettlements->take(self::LISTED_FOR_ADMIN) as $settlement) {
             $outstanding = $this->moneyString($this->cents($settlement['outstanding_amount'] ?? 0));
             $sent = $this->moneyString($this->cents($settlement['sent_amount'] ?? 0));
             $received = $this->moneyString($this->cents($settlement['received_amount'] ?? 0));
@@ -1067,6 +1076,7 @@ class DashboardService
 
         foreach ($warehouseAllocations as $allocation) {
             $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
+            $productName = $allocation->productCart?->product_snapshot['name'] ?? $orderRef;
             $pieces = StaffText::count('piece', $allocation->quantity);
             $piecesEn = StaffText::count('piece', $allocation->quantity, 'en');
             $workbenchTasks[] = [
@@ -1081,6 +1091,7 @@ class DashboardService
                 'since' => $this->since($allocation->created_at),
                 'image' => $allocation->productCart?->product?->image,
                 'quantity' => $allocation->quantity,
+                'product_name' => $productName,
                 'site_id' => $onlineStore?->id,
                 'destination' => 'warehouse-fulfillment',
                 'options' => ['allocationId' => $allocation->id],
@@ -1124,7 +1135,7 @@ class DashboardService
                     'destination' => 'stock-transfers',
                     'options' => ['transferId' => $transfer->id],
                 ])),
-                $this->task('settlements_with_shortfalls', $shortSettlements->count(), 'branch-settlements', $shortSettlements->take(self::LISTED)->map(fn (array $settlement): array => [
+                $this->task('settlements_with_shortfalls', $shortSettlements->count(), 'branch-settlements', $shortSettlements->take(self::LISTED_FOR_ADMIN)->map(fn (array $settlement): array => [
                     'id' => $settlement['id'],
                     'reference' => $settlement['reference'],
                     'label' => $settlement['branch']['name'].' · '.$settlement['reference'],
