@@ -14,9 +14,9 @@ class LidCorners
      * What the engine accepts as a lid (`from_corners` in ai-services/mosaic-restore/engine/lid.py). Asked
      * here first, so that points in a wrong place are put right at once and not after a turn in the line.
      */
-    private const SHORTEST_SIDE = 8;
+    public const SHORTEST_SIDE = 8;
 
-    private const SMALLEST_SHARE = 0.01;
+    public const SMALLEST_SHARE = 0.01;
 
     /**
      * @param  mixed  $corners  what the request says; from any corner, in either direction
