@@ -5,17 +5,21 @@ namespace Tests\Feature\ApiDocs;
 use App\ApiDocs\ApiReference;
 use App\ApiDocs\FieldRules;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
+use Tests\Concerns\CreatesPortalFixtures;
 
 /**
  * The API reference (#419) says what the server really does.
  */
 class ApiReferenceTest extends ApiReferenceTestCase
 {
+    use CreatesPortalFixtures;
+
     public function test_every_route_of_the_server_is_on_the_page(): void
     {
         $missing = [];
@@ -79,6 +83,23 @@ class ApiReferenceTest extends ApiReferenceTestCase
 
         $signed = array_column($this->operation('GET /api/scene/marketing-drafts/{draft}/preview')['parameters'], 'required', 'name');
         $this->assertTrue($signed['signature'] && $signed['expires']);
+    }
+
+    public function test_a_route_that_refuses_a_part_of_the_staff_says_so(): void
+    {
+        $this->signInPortal($this->createStoreManagerWithStore()[0]);
+        $refused = [];
+        foreach ($this->operations() as $route => $operation) {
+            [$method, $uri] = explode(' ', $route);
+            $isForStaff = $operation['security'] === [['staffSession' => []]] && Str::startsWith($uri, '/api/staff/') && ! str_contains($uri, '{');
+            if ($isForStaff || $uri === '/api/staff/support-conversations/{conversation}/claim' || $uri === '/api/staff/scene/marketing/{draft}/save') {
+                $status = $this->json($method, strtr($uri, ['{conversation}' => '1', '{draft}' => (string) Str::uuid()]))->status();
+                $this->assertSame($status === 403, ! preg_match('/branch manager|Anyone|Any signed-in member/', $operation['description']), "$route answers a branch manager with $status.");
+                $refused[$status === 403][] = $route;
+            }
+        }
+        $this->assertContains('GET /api/staff/support-conversations', $refused[true]);
+        $this->assertContains('GET /api/staff/internal-conversations', $refused[false]);
     }
 
     public function test_request_fields_and_their_rules_come_from_the_code(): void

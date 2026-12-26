@@ -57,6 +57,12 @@ final class RouteAccess
         'staff' => 'Any signed-in member of the staff: an admin, a branch manager or the online manager.',
     ];
 
+    /** Routes of the whole staff whose own code then refuses a part of it. */
+    private const NARROWER = [
+        'api/staff/support-conversations*' => 'A signed-in admin or the signed-in manager of the online store.',
+        'api/staff/scene/marketing/{draft}/save' => 'A signed-in admin or the signed-in manager of the online store.',
+    ];
+
     public function __construct(
         private Router $router,
         private RateLimiter $limiter,
@@ -124,6 +130,7 @@ final class RouteAccess
                     throw new RuntimeException("The API reference does not know the middleware {$class} of «{$route->uri()}».");
             }
         }
+        $who = array_find(self::NARROWER, fn (string $narrower, string $uri): bool => Str::is($uri, $route->uri())) ?? $who;
         if ($session) {
             // The CSRF route starts the session, so it needs none.
             $starts = Str::endsWith($route->uri(), 'csrf-cookie');
