@@ -1,4 +1,5 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { forget } from '../assistant/chat';
 import { api, photo } from './api';
 import { clearCustomer, confirmCustomer, customerSession, notifyCustomerChange, onCustomerSession, watchCustomerSession, type Customer, type Session } from './customer';
 import { takeGooglePicture } from './google-picture';
@@ -67,6 +68,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setSigningOut(true);
         try {
           await api('/customers/logout', { method: 'POST' });
+          forget();
           disconnectRealtime();
           clearCustomer();
           notifyCustomerChange();

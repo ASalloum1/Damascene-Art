@@ -1,5 +1,6 @@
 // The conversation with the assistant. It lives outside React, so an answer keeps coming while the window is closed.
-// The conversation stays in this browser for 7 days, under the keys the shop has always used, and all open tabs show the same one.
+// The conversation stays in this browser for 7 days or until the customer signs out, under the keys the shop has always used,
+// and all open tabs show the same one.
 import { useSyncExternalStore } from 'react';
 import { api } from '../lib/api';
 import { ApiError } from '../lib/answer';
@@ -170,6 +171,13 @@ export function clear() {
   session = newId();
   write(SESSION, session);
   change({ messages: [], status: 'idle' });
+}
+
+/** Signing out: whoever uses this browser next finds nothing of the conversation, in any tab. */
+export function forget() {
+  setDraft('');
+  clear();
+  keep();
 }
 
 const listen = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
