@@ -91,10 +91,10 @@ test('a restoration goes from the board to the log like a custom order, under it
   await expect(notice).toContainText(`سُلّم طلب الترميم #${id}`, { timeout: 15_000 });
 
   await notice.getByRole('button', 'فتح السجلّ').tap();
-  const delivered = main.getByRole('region', 'السجلّ').getByRole('listitem').filter({ hasText: `#${id}` }).filter({ hasText: 'قُبض عند التسليم' });
+  const delivered = main.getByRole('region', 'السجلّ').getByRole('listitem').filter({ hasText: note }).filter({ hasText: 'قُبض عند التسليم' });
   await expect(delivered).toContainText('$450', { timeout: 15_000 });
   await expect(delivered).toContainText('ترميم');
-  await expect(delivered).toContainText(note);
+  await expect(delivered).toContainText(`#${id}`);
 
   // The customer reads the price under the same name.
   const { conversations } = (await (await api('/api/customers/support-conversations')).json()).data;
@@ -105,11 +105,12 @@ test('an English phone says that a restoration has no proposal', { session: 'adm
   const id = await sendRestoration(await customerApi(app.baseUrl), { withProposal: false });
   await openIn('en', 'dark', { app, browser }, '/special-requests', PHONE);
   const main = screen.getByRole('main');
-  const card = main.getByRole('article').filter({ hasText: `#${id}` });
+  // By the button's name: in a card's bare text «#1» and «2 min. ago» read «#12».
+  const card = main.getByRole('button', { name: new RegExp(`#${id} `) });
   await expect(card).toContainText('Restoration', { timeout: 15_000 });
   await expect(card).toContainText('The customer wrote no note');
   expect(await sidewaysScroll(browser)).toBe(0);
-  await card.getByRole('button', new RegExp(`#${id}`)).tap();
+  await card.tap();
 
   const pictures = main.getByRole('region', 'Request pictures');
   await expect(main.getByRole('navigation', 'Breadcrumb').getByText(`Restoration request #${id}`)).toBeVisible({ timeout: 15_000 });
