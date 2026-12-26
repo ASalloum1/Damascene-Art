@@ -19,16 +19,16 @@ test('Back closes an opened receipt, and asks once when a decision would be lost
   await recent.getByRole('button', 'إرجاع من ' + invoice).tap();
   await expect(heading).toBeFocused();
   await expect(browser).toHaveURL(new RegExp('receipt=' + invoice));
-  await browser.goBack();
+  await browser.back();
   await expect(recent).toBeVisible();
   await expect(heading).toHaveCount(0);
   await expect(browser).not.toHaveURL(/receipt=/);
-  await browser.goForward();
+  await browser.forward();
   await expect(heading).toBeVisible();
 
   await main.getByRole('button', 'قبول: سليمة إلى المخزون Mosaic Mirror، القطعة 1').tap();
-  await browser.goBack();
-  await expect(heading).toBeVisible();
+  await browser.back();
+  await expect(browser.locator('#return-title')).toHaveText('منتجات الفاتورة ' + invoice);
   await discardTyped(screen);
   await expect(recent.getByRole('button', 'إرجاع من ' + invoice)).toBeVisible();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -125,7 +125,7 @@ test('the number of a refused parcel leads to its inspection, and the keyboard k
   const open = main.getByRole('button', 'استلام وفحص ' + number);
   await open.press('Enter');
   await expect(main.getByRole('heading', 'فحص الطرد ' + number)).toBeFocused();
-  await browser.goBack();
+  await browser.back();
   await expect(open).toBeFocused();
 });
 

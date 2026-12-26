@@ -121,14 +121,14 @@ test('a scan of the receipt or of the product finds the sale, and so does the pr
   const field = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
   await expect(field).toBeFocused();
   await expect(main.getByRole('listitem').filter({ hasText: second })).toBeVisible();
-  await field.fill('mosaic');
+  await field.fill('transfer test');
   await expect(main.getByRole('region', 'مبيعات آخر 3 أيام').getByRole('listitem')).toHaveCount(1);
   await field.press('Enter');
-  await expect(main.getByRole('heading', 'منتجات الفاتورة ' + first)).toBeVisible();
-  // The digits of the number are enough.
-  await field.fill(String(Number(second.replace('POS-', ''))));
-  await field.press('Enter');
   await expect(main.getByRole('heading', 'منتجات الفاتورة ' + second)).toBeVisible();
+  // The digits of the number are enough.
+  await field.fill(String(Number(first.replace('POS-', ''))));
+  await field.press('Enter');
+  await expect(main.getByRole('heading', 'منتجات الفاتورة ' + first)).toBeVisible();
 });
 
 test('Enter goes into the results when several products fit, and the arrows choose one', { session: 'store-manager' }, async ({ app, browser, screen }) => {

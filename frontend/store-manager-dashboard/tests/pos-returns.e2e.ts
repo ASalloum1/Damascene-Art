@@ -284,6 +284,11 @@ test('leaving a reason edit unsaved keeps the mixed reasons on the online draft'
   await app.open('/store/returns?section=receipt&invoice=' + draft.id);
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   const reason = refund.getByRole('combobox', 'سبب الإرجاع');
+  // The draft opens on its pieces, all three decided as they were saved; the reason belongs to the refund.
+  const main = screen.getByRole('main');
+  await expect(main.getByText('القطع المختارة: 3، الجاهز: 3', { exact: true })).toBeVisible();
+  await expect(refund).toHaveCount(0);
+  await main.getByRole('button', 'تأكيد القرار').tap();
   await expect(reason).toHaveValue('');
   await reason.selectOption({ value: 'store_error' });
   await expect(reason).toHaveValue('store_error');
@@ -292,6 +297,8 @@ test('leaving a reason edit unsaved keeps the mixed reasons on the online draft'
   const saved = (await browserApi(browser, path)).payload.data.drafts.find(row => row.id === draft.id);
   expect(saved.preview_fingerprint).toBe(draft.preview_fingerprint);
   expect(saved.items.map(item => item.reason)).toEqual(['customer_preference', 'arrival_damage', 'other']);
+  // The order's number would go on with this draft in the next test.
+  expect((await browserApi(browser, path + '/' + draft.id, 'DELETE')).status).toBeLessThan(300);
 });
 
 test('online inspection shows each saved share and one payout for the visit', { session: 'store-manager' }, async ({ app, browser, screen }) => {
