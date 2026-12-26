@@ -23,3 +23,7 @@
 .broken { margin: 0; }
 
 .missing { margin: 0; color: var(--rq-text); font-size: 13px; font-weight: 600; line-height: 1.7; }
+
+/* Three in a row, one under the other on a phone. A picture alone does not fill the panel. */
+.row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
+.row > .figure { flex: 1 1 180px; max-inline-size: 420px; }

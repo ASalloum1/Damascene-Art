@@ -10,7 +10,7 @@ import { missingText, restorationPictures } from './pictures.js';
 import { useRestorationVariant } from './variant.js';
 import s from './Restoration.module.css';
 
-const BODIES = { a: BodyA };
+const BODIES = { a: BodyA, b: BodyB };
 
 /** @param contact the panel for reaching the customer, beside the request */
 export default function RestorationBody(props) {
@@ -63,6 +63,29 @@ function BodyA({ request, english, contact }) {
           <Missing request={request} english={english} />
         </PicturesPanel>
       </div>
+      <EnlargedPicture pictures={pictures} index={enlarged} onIndex={setEnlarged} english={english} />
+    </>
+  );
+}
+
+// B: the three pictures in one row, first on the page, the note under them.
+function BodyB({ request, english, contact }) {
+  const [enlarged, setEnlarged] = useState(null);
+  const pictures = restorationPictures(request, english);
+  return (
+    <>
+      <div className={b.main}>
+        <PicturesPanel english={english}>
+          <div className={s.row}>
+            {pictures.map((picture, index) => (
+              <RestorationPicture key={picture.kind} picture={picture} english={english} onEnlarge={() => setEnlarged(index)} />
+            ))}
+          </div>
+          <Missing request={request} english={english} />
+        </PicturesPanel>
+        <NotePanel request={request} english={english} />
+      </div>
+      <div className={b.aside}>{contact}</div>
       <EnlargedPicture pictures={pictures} index={enlarged} onIndex={setEnlarged} english={english} />
     </>
   );

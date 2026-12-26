@@ -4,8 +4,9 @@ import { createContext, use } from 'react';
 
 export const VARIANTS = {
   a: ['مثل اليوم', 'As today'],
+  b: ['ثلاث صور في صفّ', 'Three in a row'],
 };
-const DEFAULT = 'a';
+const DEFAULT = 'b';
 
 export function restorationVariant(asked) {
   return import.meta.env.DEV && Object.hasOwn(VARIANTS, asked ?? '') ? asked : DEFAULT;

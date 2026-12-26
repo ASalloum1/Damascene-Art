@@ -6,7 +6,7 @@
 import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle, Boxes, CalendarClock, ImageOff, Mail, MessageSquareText,
-  MessagesSquare, Phone, Sparkles, ZoomIn,
+  MessagesSquare, Phone, Sparkles, Wrench, ZoomIn,
 } from 'lucide-react';
 import ImageLightbox from '../ImageLightbox.jsx';
 import LoadFailure from '../LoadFailure.jsx';
@@ -16,6 +16,7 @@ import {
   TYPE_META, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney, formatNumber, productName,
   requestKind, requestReference, saveErrorText, statusLabel, totalQuantity,
 } from './requestsModel.js';
+import { useRestorationVariant } from './restoration/variant.js';
 import { customizationLabel, organizationTypeLabel } from './wholesaleFields.js';
 import s from './RequestParts.module.css';
 
@@ -23,12 +24,17 @@ export const scopeClass = s.scope;
 
 const pick = (english, ar, en) => (english ? en : ar);
 
+const MARK_ICONS = { wholesale: Boxes, restoration: Wrench };
+
 export function TypeTag({ type, english, compact = false }) {
-  const Icon = type === 'wholesale' ? Boxes : Sparkles;
+  // Option A of #415 leaves a restoration in the custom order's colours.
+  const asCustom = useRestorationVariant() === 'a' && type === 'restoration';
+  const mark = asCustom ? 'custom' : type;
+  const Icon = MARK_ICONS[mark] ?? Sparkles;
   const meta = TYPE_META[type] ?? TYPE_META.custom;
   return (
     // The pill's colours are keyed by round 3's type names: a custom order is `special_order`.
-    <span className={s.typeTag} data-type={type === 'wholesale' ? 'wholesale' : 'special_order'}>
+    <span className={s.typeTag} data-type={MARK_ICONS[mark] ? mark : 'special_order'}>
       <Icon size={compact ? 12 : 14} aria-hidden="true" />
       {compact ? meta.short[english ? 'en' : 'ar'] : meta[english ? 'en' : 'ar']}
     </span>
