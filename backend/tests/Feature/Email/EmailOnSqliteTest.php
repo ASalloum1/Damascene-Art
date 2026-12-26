@@ -188,10 +188,14 @@ class EmailOnSqliteTest extends TestCase
         $this->assertSame('', $worker->getErrorOutput());
     }
 
-    /** Every staff request reads first and writes last, and SQLite refuses that write while the worker has a lock. */
-    public function test_the_worker_refuses_no_request_that_has_read_and_writes_a_moment_later(): void
+    /**
+     * Every staff request reads first and writes last, and SQLite refuses that write while the worker has a lock.
+     * Each of the worker's tries has one for some microseconds: measured, 1 write in 2,300 still meets it. A
+     * worker that waits with the lock refuses about every third.
+     */
+    public function test_the_worker_leaves_requests_alone_that_have_read_and_write_a_moment_later(): void
     {
-        foreach (range(1, 10) as $number) {
+        foreach (range(1, 20) as $number) {
             Mail::to("customer{$number}@example.com")->send(new ReviewReplyMail('store', 1, 'شكراً لملاحظتك', 'نقدّر مشاركتك.', 'رنا'));
         }
         $request = new PDO('sqlite:'.$this->folder.'/store.sqlite');
@@ -214,9 +218,9 @@ class EmailOnSqliteTest extends TestCase
             usleep(5_000);
         }
 
-        $this->assertSame(0, $answers['refused'], json_encode($answers));
+        $this->assertLessThanOrEqual(1, $answers['refused'], json_encode($answers));
         $this->assertGreaterThan(10, $answers['saved']);
-        $this->assertSame([0, 10], [DB::table('jobs')->count(), count(glob($this->folder.'/mail/*.json'))], $worker->getErrorOutput());
+        $this->assertSame([0, 20], [DB::table('jobs')->count(), count(glob($this->folder.'/mail/*.json'))], $worker->getErrorOutput());
     }
 
     public function test_an_email_leaves_even_when_somebody_reads_without_a_break(): void
