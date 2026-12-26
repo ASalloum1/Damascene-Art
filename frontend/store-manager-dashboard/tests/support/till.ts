@@ -17,6 +17,23 @@ export async function holdEnter(browser: Browser, reached: () => Promise<void>) 
   await browser.keyboard.up('Enter');
 }
 
+/**
+ * Doubles Enter: once `reached` holds after the first, a second one comes that says it was pressed 100 ms after it. The
+ * page reads the time from the key itself, so a slow machine changes nothing.
+ */
+export async function doubleEnter(browser: Browser, reached: () => Promise<void>) {
+  await afterLastEnter();
+  const enter = (at?: number) => browser.evaluate((time: number | undefined) => {
+    const key = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    if (time !== undefined) Object.defineProperty(key, 'timeStamp', { value: time });
+    document.activeElement!.dispatchEvent(key);
+    return key.timeStamp;
+  }, at);
+  const first = await enter();
+  await reached();
+  await enter(first + 100);
+}
+
 const afterLastEnter = () => new Promise((resolve) => { setTimeout(resolve, 350); });
 
 /** A code scanner: a very fast keyboard that ends with Enter. */
