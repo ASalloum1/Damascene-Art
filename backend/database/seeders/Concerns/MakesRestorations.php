@@ -26,7 +26,6 @@ trait MakesRestorations
         $restoration = Restoration::query()->create([
             'customer_id' => $customer->id,
             'status' => $withProposal ? RestorationStatus::Ready : RestorationStatus::Failed,
-            'reason' => $withProposal ? null : 'error',
             'folder' => $pictures->store($photo, DamageMask::fromUpload($this->damageMask($width, $height), $photo)),
             'width' => $photo->width,
             'height' => $photo->height,

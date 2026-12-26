@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\System;
 
+use App\Models\Restoration;
 use App\Models\User;
 use Database\Seeders\E2ERestorationsSeeder;
 use Database\Seeders\OwnerPreviewRestorationsSeeder;
@@ -34,6 +35,9 @@ class RestorationSeedersTest extends TestCase
         $this->assertCount($before, $this->requests());
         $this->assertDatabaseCount('restorations', 7);
         $this->assertDatabaseCount('jobs', 0);
+        // `failed` never has a reason: the queue's worker writes one only for `rejected` (RestorationLine).
+        $this->assertEqualsCanonicalizing(['ready', 'failed'], Restoration::query()->distinct()->pluck('status')->map->value->all());
+        $this->assertSame([null], Restoration::query()->distinct()->pluck('reason')->all());
     }
 
     public function test_the_owner_preview_shows_every_state_of_the_pictures(): void
