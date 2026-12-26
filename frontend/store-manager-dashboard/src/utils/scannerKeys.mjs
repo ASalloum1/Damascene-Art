@@ -3,6 +3,10 @@ const CODE = /^QR-DA-\d{3,}$/i;
 const PREFIX = /^QR-DA-/i;
 const INVOICE = /^POS-\d{1,19}$/i; // the code on a sale's receipt
 const LONGEST_PAUSE = 120; // ms between two keys of one scan
+// The start of one of our codes is worth a longer wait: a page busy with the last scan can hold a key back.
+const STARTED = /^(?:Q|QR|QR-|QR-D|QR-DA|P|PO|POS|POS-)$/i;
+const STARTED_PAUSE = 1000;
+const STARTED_WAITS = 3; // a hand that types a code pauses at every key, so it is left to its field
 const SCAN_PACE = 35; // ms a key on average: no hand types six keys this fast
 const SCAN_LENGTH = 6;
 
@@ -35,8 +39,10 @@ export function createScannerKeys({ onCode, onOtherCode, onInvoice }) {
   let readAt = -Infinity;
   let field = null;
   let before = '';
+  let waits = 0;
 
   function reset() {
+    waits = 0;
     typed = '';
     physical = '';
     field = null;
@@ -73,7 +79,14 @@ export function createScannerKeys({ onCode, onOtherCode, onInvoice }) {
 
     // The time the key was pressed. The time this runs is later when the page is busy, which split scans in two.
     const now = event.timeStamp;
-    if (!typed || now - lastAt > LONGEST_PAUSE) {
+    const late = now - lastAt > LONGEST_PAUSE;
+    const texts = [typed, physical];
+    // Once the field no longer gets the keys, the code is read to its end.
+    const ours = texts.some((text) => PREFIX.test(text)) || (waits < STARTED_WAITS && texts.some((text) => STARTED.test(text)));
+    if (late && ours && now - lastAt <= STARTED_PAUSE) {
+      waits += 1;
+      startedAt += now - lastAt; // the wait says nothing about the pace
+    } else if (!typed || late) {
       reset();
       startedAt = now;
       field = 'value' in (event.target ?? {}) && event.target.tagName !== 'BUTTON' ? event.target : null;

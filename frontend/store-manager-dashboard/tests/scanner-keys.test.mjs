@@ -14,8 +14,8 @@ class FakeInput {
 }
 const ARABIC = { Q: 'ض', R: 'ق', D: 'ي', A: 'ش', P: 'ح', O: 'خ', S: 'س' };
 
-/** Types like a keyboard: `pace` ms a key, `shift` before capitals, letters of the layout. */
-function type(text, { field = null, pace = 8, shift = false, arabic = false, enter = true, invoices = false, again = null } = {}) {
+/** Types like a keyboard: `pace` ms a key, the keys `stall.at` held back by `stall.ms`, `shift` before capitals, letters of the layout. */
+function type(text, { field = null, pace = 8, shift = false, arabic = false, enter = true, invoices = false, again = null, stall = null } = {}) {
   const heard = { codes: [], others: [], invoices: [] };
   const keydown = createScannerKeys({ onCode: (code) => heard.codes.push(code), onOtherCode: (code) => heard.others.push(code),
     ...(invoices ? { onInvoice: (code) => heard.invoices.push(code) } : {}) });
@@ -27,7 +27,8 @@ function type(text, { field = null, pace = 8, shift = false, arabic = false, ent
     if (field && !prevented && key.length === 1) field.value += key;
     return { prevented, stopped };
   };
-  for (const char of text) {
+  for (const [index, char] of [...text].entries()) {
+    if (stall?.at.includes(index)) time += stall.ms;
     const letter = /[a-z]/i.test(char);
     if (shift && /[A-Z]/.test(char)) press('Shift', 'ShiftLeft');
     press(arabic && ARABIC[char] ? ARABIC[char] : char, letter ? `Key${char.toUpperCase()}` : char === '-' ? 'Minus' : `Digit${char}`);
@@ -66,11 +67,27 @@ test('a field that takes scans keeps another code and its Enter, and still gives
   assert.equal(field.value, '');
 });
 
+test('a scan stays one scan when the page holds its keys back', () => {
+  for (const at of [[1], [2], [3], [6], [8], [1, 2, 4], [2, 6, 7, 8]]) {
+    const field = new FakeInput();
+    field.value = 'box';
+    const scan = type('QR-DA-034', { field, stall: { at, ms: 600 } });
+    assert.deepEqual([scan.codes, scan.others, field.value], [['QR-DA-034'], [], 'box'], `keys ${at}`);
+  }
+  assert.deepEqual(type('POS-000027', { invoices: true, stall: { at: [3], ms: 600 } }).invoices, ['POS-000027']);
+  // A name that begins like a code is a name.
+  const field = new FakeInput();
+  assert.deepEqual([type('quartz', { field, pace: 90, stall: { at: [1], ms: 600 } }).others, field.value], [[], 'quartz']);
+});
+
 test('a hand that types and presses Enter is not a scanner', () => {
   const field = new FakeInput();
   const hand = type('mosaic box', { field, pace: 60 });
   assert.deepEqual([hand.codes, hand.others, hand.enter.prevented, field.value], [[], [], false, 'mosaic box']);
-  assert.deepEqual(type('QR-DA-019', { pace: 200 }).codes, []);
+  const code = new FakeInput();
+  assert.deepEqual([type('QR-DA-019', { field: code, pace: 200 }).codes, code.value], [[], 'QR-DA-019']);
+  code.value = '';
+  assert.deepEqual([type('QR-DA-019', { field: code, pace: 130 }).codes, code.value], [[], 'QR-DA-019']);
 });
 
 test('the code on a receipt is an invoice where the page asks for invoices, and any other code elsewhere', () => {
