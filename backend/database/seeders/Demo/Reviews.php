@@ -17,6 +17,9 @@ final class Reviews
     /** Stored as the source of the invented emotions, so nobody takes them for an answer of a model. */
     private const ANALYSED_BY = ['analysis_model_id' => 'demo', 'analysis_model_version' => 'written-by-hand'];
 
+    /** Of a hundred delivered orders, how many bring a review of the store: the written ones last until today. */
+    private const ABOUT_THE_STORE = 14;
+
     /** @var array{products: array<string, list<array<int|string, mixed>>>, stars_alone: list<int>, store: list<array<int|string, mixed>>, scenes: array<string, array<int|string, mixed>>} */
     private array $texts;
 
@@ -28,14 +31,15 @@ final class Reviews
     /** Most customers of a delivered order write something in the days after it. */
     public function mayFollow(Cart $order, Dice $dice): void
     {
-        $delivered = $this->floor->calendar->now->setTimestamp(now()->getTimestamp());
+        $today = CarbonImmutable::now($this->floor->calendar->now->timezone)->startOfDay();
+        $later = fn (): CarbonImmutable => $this->floor->calendar->during($today->addDays($dice->between(1, 4)), $dice->share(), ShopCalendar::ONLINE_HOURS);
         foreach ($order->productCarts()->orderBy('id')->pluck('product_id') as $productId) {
             if ($dice->happens(62)) {
-                $this->floor->timeline->at($delivered->addHours($dice->between(20, 90)), fn () => $this->aboutProduct($order, (int) $productId, $this->wordsAbout((int) $productId, $dice)));
+                $this->floor->timeline->at($later(), fn () => $this->aboutProduct($order, (int) $productId, $this->wordsAbout((int) $productId, $dice)));
             }
         }
-        if ($dice->happens(24)) {
-            $this->floor->timeline->at($delivered->addHours($dice->between(3, 60)), fn () => $this->aboutStore($order, array_shift($this->texts['store'])));
+        if ($dice->happens(self::ABOUT_THE_STORE)) {
+            $this->floor->timeline->at($later(), fn () => $this->aboutStore($order, array_shift($this->texts['store'])));
         }
     }
 

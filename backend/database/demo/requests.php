@@ -36,7 +36,7 @@ return [
     [
         'customer' => 24, 'type' => 'wholesale', 'budget' => 60, 'budget_basis' => 'unit', 'asked' => 26,
         'organization' => ['شركة أفق للاستشارات', 'company'], 'phone' => '0999000124', 'city' => 'دمشق', 'in_days' => 20, 'customizations' => ['card', 'gift_wrap'],
-        'lines' => [['hand-mirror', 25, 'هدايا لموظفات الشركة في نهاية العام.']],
+        'lines' => [['hand-mirror', 25, 'هدايا لموظفات الشركة.']],
         'steps' => [[25, 'open'], [25, 'quote', 1560], [23, 'answer', 'وافقت الإدارة على السعر.'], [23, 'accept', 1560]],
     ],
     [

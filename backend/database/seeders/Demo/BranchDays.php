@@ -5,13 +5,12 @@ namespace Database\Seeders\Demo;
 use App\Services\backoffice\ExpensesVendorsService;
 use App\Services\backoffice\PointOfSaleService;
 use App\Services\treasury\FinancialReportService;
-use App\Support\BusinessDay;
 use Carbon\CarbonImmutable;
 
-/** The working days of the branches: counter sales, small expenses, the workshops' invoices and the cash count. */
+/** The working days of the branches: in-store sales, small expenses, the workshops' invoices and the cash count. */
 final class BranchDays
 {
-    /** The last pieces of a product that ends are sold over this many days. */
+    /** The last pieces of a product that ends are sold over this many days, one more on every second day. */
     private const LAST_PIECES_DAYS = 21;
 
     /** A branch keeps this much for change, in cents, whatever it pays. */
@@ -34,36 +33,30 @@ final class BranchDays
         }
     }
 
-    /**
-     * Spreads each month's sales over its days, more on the branch's strong weekdays and no two weeks
-     * alike. Sales of the running month that come after today are planned too and never happen.
-     */
+    /** Sales of the running month that come after today are planned too and never happen. */
     private function planSales(string $branch): void
     {
         $calendar = $this->floor->calendar;
         foreach ($calendar->months() as $index => $month) {
-            $dice = new Dice("sales {$branch} {$month->format('Y-m')}");
-            $strength = [];
-            for ($day = $month; $day->isSameMonth($month); $day = $day->addDay()) {
-                // The plan's week starts on Saturday, Carbon's on Sunday.
-                $strength[$day->toDateString()] = $this->floor->plan->branches[$branch]['pace'][($day->dayOfWeek + 1) % 7] * $dice->between(45, 155);
-            }
-            for ($sale = 0; $sale < $this->floor->plan->months[$branch][$index]; $sale++) {
-                $date = $dice->weighted($strength);
-                $moment = $calendar->during(CarbonImmutable::parse($date, BusinessDay::timezone()), $dice->share(), $this->floor->hoursOf($branch));
+            $moments = $calendar->spread($this->floor->plan->months[$branch][$index], $month, $this->floor->plan->branches[$branch]['pace'], $this->floor->hoursOf($branch), new Dice("sales {$branch} {$month->format('Y-m')}"));
+            foreach ($moments as $sale => $moment) {
                 $this->floor->timeline->at($moment, fn () => $this->sell($branch, new Dice("sale {$branch} {$month->format('Y-m')} {$sale}")));
             }
         }
-        foreach (range(self::LAST_PIECES_DAYS, 1) as $daysAgo) {
-            $day = $calendar->daysAgo($daysAgo);
-            if ($this->floor->isOpen($branch, $day)) {
-                $this->floor->timeline->at($calendar->during($day, 0.95, $this->floor->hoursOf($branch)), fn () => $this->sellLastPieces($branch, $daysAgo));
+        // A quiet branch may not have had enough customers for its last pieces.
+        foreach ([3, 2, 1] as $daysAgo) {
+            foreach ([0.2, 0.6] as $share) {
+                $dice = new Dice("last pieces {$branch} {$daysAgo} {$share}");
+                $this->floor->atPlace($branch, $daysAgo, $share + $dice->share() * 0.3, fn () => $this->sellLastPieces($branch, $dice));
             }
         }
     }
 
     private function sell(string $branch, Dice $dice): void
     {
+        if ($this->sellLastPieces($branch, $dice)) {
+            return;
+        }
         $stock = array_filter($this->floor->stock($branch), fn (string $product): bool => ! $this->stockRooms->isEnding($product, now()->toImmutable()), ARRAY_FILTER_USE_KEY);
         $quantities = $this->floor->plan->basket($branch, $stock, $dice);
         if ($quantities === []) {
@@ -83,21 +76,33 @@ final class BranchDays
         }
     }
 
-    /** Sells what is over the number of pieces a product that ends may still have on this day. */
-    private function sellLastPieces(string $branch, int $daysAgo): void
+    /**
+     * The customer takes a product that ends when the branch still has more of it than it may on this
+     * day, so the last pieces go in the branch's usual sales. Nobody brings one of these back.
+     *
+     * @return bool whether there was such a product
+     */
+    private function sellLastPieces(string $branch, Dice $dice): bool
     {
-        $stock = $this->floor->stock($branch);
-        foreach ($this->floor->plan->products as $product => $entry) {
-            if ($entry['ends'] === null) {
-                continue;
-            }
-            $allowed = $entry['ends'] + ($daysAgo <= 2 ? 0 : intdiv($daysAgo, 2));
-            for ($sale = 0; $stock[$product] > $allowed; $sale++) {
-                $quantity = min(2, $stock[$product] - $allowed);
-                $this->confirm($branch, new Dice("last {$product} {$branch} {$daysAgo} {$sale}"), [$product => $quantity]);
-                $stock[$product] -= $quantity;
+        $daysAgo = (int) round(CarbonImmutable::now($this->floor->calendar->now->timezone)->startOfDay()->diffInDays($this->floor->calendar->today));
+        if ($daysAgo > self::LAST_PIECES_DAYS) {
+            return false;
+        }
+        $over = [];
+        foreach ($this->floor->stock($branch) as $product => $pieces) {
+            $ends = $this->floor->plan->products[$product]['ends'];
+            if ($ends !== null) {
+                $over[$product] = $pieces - $ends - ($daysAgo <= 2 ? 0 : intdiv($daysAgo, 2));
             }
         }
+        $over = array_filter($over, fn (int $pieces): bool => $pieces > 0);
+        if ($over === []) {
+            return false;
+        }
+        $product = $dice->pick(array_keys($over));
+        $this->confirm($branch, $dice, [$product => min(2, $over[$product])]);
+
+        return true;
     }
 
     /**
@@ -133,10 +138,14 @@ final class BranchDays
         $hours = $this->floor->hoursOf($branch);
         foreach ($calendar->months() as $month) {
             $dice = new Dice("papers {$branch} {$month->format('Y-m')}");
-            foreach (range(1, 6) as $_) {
-                $expense = $dice->pick($this->papers['branch_expenses']);
+            $expenses = $this->papers['branch_expenses'];
+            foreach (range(1, 6) as $number) {
+                // Nobody pays the internet twice in a month.
+                $choice = $dice->pick(array_keys($expenses));
+                $expense = $expenses[$choice];
+                unset($expenses[$choice]);
                 $day = $this->floor->workingDay($branch, $month->addDays($dice->between(2, 27)));
-                $this->floor->timeline->at($calendar->during($day, $dice->share(), $hours), fn () => $this->pay($branch, $expense, new Dice("expense {$branch} ".now()->toDateTimeString())));
+                $this->floor->timeline->at($calendar->during($day, $dice->share(), $hours), fn () => $this->pay($branch, $expense, new Dice("expense {$branch} {$month->format('Y-m')} {$number}")));
             }
             foreach ($dice->happens(50) ? [6, 18] : [11] as $dayOfMonth) {
                 $workshop = $dice->pick($this->papers['workshops']);

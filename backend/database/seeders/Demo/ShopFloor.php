@@ -2,7 +2,6 @@
 
 namespace Database\Seeders\Demo;
 
-use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
@@ -50,7 +49,7 @@ final class ShopFloor
         $office = app(BackofficeService::class);
         $managers = [];
         foreach ($this->plan->staff as $key => $person) {
-            $this->people[$key] = $this->register($person['email'], $person['first_name'], $person['last_name'], '099900010'.count($this->people), $person['type']);
+            $this->people[$key] = $this->register($person['email'], $person['first_name'], $person['last_name'], '099900020'.count($this->people), $person['type']);
             $managers[$key] = $this->people[$key]->storeManager?->id;
         }
         foreach ($this->plan->branches as $key => $branch) {
@@ -203,11 +202,6 @@ final class ShopFloor
     public function productId(string $key): int
     {
         return $this->productIds[$key];
-    }
-
-    public function product(string $key): Product
-    {
-        return Product::query()->findOrFail($this->productIds[$key]);
     }
 
     /** @return array<string, int> pieces of each product a place can sell or send now */

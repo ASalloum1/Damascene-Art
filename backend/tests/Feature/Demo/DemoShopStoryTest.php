@@ -144,6 +144,32 @@ class DemoShopStoryTest extends TestCase
         $this->assertGreaterThan(3 * $days->min(), $days->max());
     }
 
+    public function test_the_last_pieces_of_a_product_go_in_the_branchs_usual_sales(): void
+    {
+        $sales = DB::table('in_store_sales')->join('stores', 'stores.id', '=', 'store_id')
+            ->selectRaw("stores.name AS branch, strftime('%Y-%m', confirmed_at, '+3 hours') AS month, COUNT(*) AS sales")->groupBy('branch', 'month')->get()->groupBy('branch');
+        $plan = ShopPlan::fromFile();
+        foreach ($plan->branches as $key => $branch) {
+            foreach ($sales[$branch['name']]->sortBy('month')->pluck('sales')->values() as $month => $count) {
+                $this->assertLessThanOrEqual($plan->months[$key][$month], $count);
+            }
+        }
+    }
+
+    public function test_customers_write_their_reviews_when_people_are_awake(): void
+    {
+        foreach (['rate_feedbacks', 'rate_feedback_products'] as $table) {
+            $hours = DB::table($table)->selectRaw("CAST(strftime('%H', created_at, '+3 hours') AS INTEGER) AS hour")->pluck('hour');
+            $this->assertGreaterThan(10, $hours->count());
+            $this->assertGreaterThanOrEqual(9, $hours->min());
+        }
+    }
+
+    public function test_nobody_shares_a_phone_number(): void
+    {
+        $this->assertSame([], DB::table('users')->groupBy('phone')->havingRaw('COUNT(*) > 1')->pluck('phone')->all());
+    }
+
     public function test_two_products_are_sold_out_and_one_has_a_few_pieces_left(): void
     {
         $left = DB::table('store_stock_balances')->join('products', 'products.id', '=', 'product_id')

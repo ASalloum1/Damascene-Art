@@ -19,6 +19,9 @@ final class Customers
     /** These put products in their cart and have not ordered them. */
     private const WITH_OPEN_CART = [50, 54];
 
+    /** Until this many people have ordered, every order comes from a new one. */
+    private const FEW_KNOWN = 8;
+
     /** @var array<int, Customer> */
     private array $registered = [];
 
@@ -71,7 +74,7 @@ final class Customers
         $known = array_filter($others, fn (int $number): bool => ! $this->isNew($number));
         $new = array_filter($others, $this->isNew(...));
 
-        return $new !== [] && ($known === [] || $dice->happens(45)) ? reset($new) : $dice->pick($known);
+        return $new !== [] && (count($known) < self::FEW_KNOWN || $dice->happens(45)) ? reset($new) : $dice->pick($known);
     }
 
     public function isAbroad(int $number): bool

@@ -13,6 +13,9 @@ final readonly class ShopCalendar
 
     public const OFFICE_HOURS = ['opens' => '09:00', 'closes' => '18:00'];
 
+    /** Customers use the website from morning until late in the evening. */
+    public const ONLINE_HOURS = ['opens' => '09:00', 'closes' => '23:30'];
+
     /** A morning build still shows a day with work in it, so its hours are pulled together to this many. */
     private const SHORTEST_DAY_HOURS = 2;
 
@@ -44,6 +47,29 @@ final readonly class ShopCalendar
     public function months(): array
     {
         return array_map(fn (int $month): CarbonImmutable => $this->firstDay->addMonths($month), range(0, self::FULL_MONTHS));
+    }
+
+    /**
+     * Spreads the events of a month over its days, more on the strong weekdays and no two weeks alike.
+     *
+     * @param  list<int|float>  $pace  how strong each weekday is, Saturday first
+     * @param  array{opens: string, closes: string}  $hours
+     * @return list<CarbonImmutable> the moment of each event, not in order
+     */
+    public function spread(int $events, CarbonImmutable $month, array $pace, array $hours, Dice $dice): array
+    {
+        $strength = [];
+        for ($day = $month; $day->isSameMonth($month); $day = $day->addDay()) {
+            // Carbon's week starts on Sunday.
+            $strength[$day->toDateString()] = $pace[($day->dayOfWeek + 1) % 7] * $dice->between(45, 155);
+        }
+        $moments = [];
+        for ($event = 0; $event < $events; $event++) {
+            $day = CarbonImmutable::parse($dice->weighted($strength), BusinessDay::timezone());
+            $moments[] = $this->during($day, $dice->share(), $hours);
+        }
+
+        return $moments;
     }
 
     public function daysAgo(int $days): CarbonImmutable
