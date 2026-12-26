@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Auth\PortalSessionManager;
+use App\Exceptions\RestorationRefused;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\SceneController;
 use App\Queue\PatientDatabaseConnector;
@@ -19,6 +20,7 @@ use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -130,6 +132,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('scene-customer-edit-list', fn (Request $request): Limit => Limit::perMinute(
             (int) config('services.scene.customer_edit_list_per_minute'),
         )->by((string) $request->user()->id));
+        // POST /api/customers/restorations (#414): opening a phone photo takes a second of work, also for
+        // one that is refused. The limit per day is RestorationService's.
+        RateLimiter::for('restorations', fn (Request $request): Limit => Limit::perMinute((int) config('services.mosaic.per_minute'))
+            ->by('restorations:'.$request->user()->id)
+            ->response(fn (Request $request, array $headers): Response => (new RestorationRefused('rate_limited', 429, headers: $headers))->getResponse()));
         // Staff marketing scenes (direct and branch request routes) share one budget per user.
         RateLimiter::for('scene-staff', fn (Request $request): array => $this->sceneLimits(
             $request,

@@ -66,6 +66,23 @@ return [
         'timeout' => env('VISUAL_SEARCH_TIMEOUT', 30),
     ],
 
+    // ai-services/mosaic-restore (ADR 0059). Only the queue calls it, one picture after another (ADR 0060);
+    // MOSAIC_SERVICE_API_KEY must equal the service's own. Without the key nothing is sent.
+    'mosaic' => [
+        'url' => env('MOSAIC_SERVICE_URL', 'http://127.0.0.1:18004'),
+        'api_key' => env('MOSAIC_SERVICE_API_KEY', ''),
+        // The service gives up on a picture after 600 s (MOSAIC_TIME_LIMIT_SECONDS) and says so. This is
+        // for the case in which it does not.
+        'give_up_after' => (int) env('MOSAIC_GIVE_UP_AFTER', 660),
+        // New pictures per customer: a business day, and a minute, refused ones included.
+        'per_day' => (int) env('MOSAIC_PER_DAY', 10),
+        'per_minute' => (int) env('MOSAIC_PER_MINUTE', 10),
+        // The share of the box's LID (`damage_share`, 0..1) from which the page warns that a proposal for such a
+        // large damage is less certain. It refuses nothing. The refusal of a painted area is about the share of
+        // the whole PICTURE: DamageMask::MAX_SHARE_OF_PICTURE.
+        'large_damage_share' => (float) env('MOSAIC_LARGE_DAMAGE_SHARE', 0.40),
+    ],
+
     'typesafe' => [
         'api_key' => env('TYPESAFE_API_KEY', ''),
     ],

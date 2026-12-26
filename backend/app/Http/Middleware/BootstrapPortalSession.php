@@ -33,10 +33,11 @@ class BootstrapPortalSession
     ];
 
     /**
-     * Requests without a transaction around them: each commits its own changes, then does what can take
-     * seconds, such as waiting for Google (ADR 0057).
+     * Requests without a transaction around them: each commits its own changes, and does what can take
+     * seconds, such as waiting for Google (ADR 0057) or opening a large photo (ADR 0060), outside of it.
      */
     private const COMMITS_ITSELF = [
+        'api/customers/restorations',
         'api/customers/google/verify',
         'api/customers/profile/photo/google',
         'api/staff/scene/marketing/*/save',
