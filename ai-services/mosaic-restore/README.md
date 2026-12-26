@@ -85,6 +85,8 @@ The answers carry codes only. The text a customer reads is the site's, in their 
 | `busy` | Another picture is being restored (`409`). Try again later |
 | `error` | A fault on our side, in the service or in the request Laravel built. Not the customer's photo |
 
+`damage_share` is the damage's share of the lid, from 0 to 1, seen from above and after the damage was widened. It comes with every answer in which the engine knew the lid, refusals included, else it is `null`. The engine refuses from 0.31 to 0.34, depending on the box.
+
 `detail` gives the exact reason (`timeout`, `mask_size`, `no_match`, ...). It is for logs, not for people.
 
 ## One picture at a time

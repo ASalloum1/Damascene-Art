@@ -26,7 +26,7 @@ SIDE = 1120
 # pattern at one width and find it at another, so the rest are second tries. The wider one
 # goes first: it is the one that most often helped.
 WIDTHS = (4, 8, 2)
-# No second try after this many seconds, so that a job ends within the time limit.
+# No further width after this many seconds, so that a job ends within the time limit.
 LAST_TRY = 240
 # The engine refuses more than 64 separate marks.
 MAX_MARKS = 60
@@ -34,7 +34,7 @@ MAX_MARKS = 60
 CODES = {"area_limit": "damage_too_large", "uncertain_area": "damage_too_large"}
 # No usable lid: marked corners may help, unless they were already given.
 NO_LID = ("geometry", "outside_lid")
-# Nothing found to copy from. Another width may help.
+# Nothing found to copy from. Another width may help, and then a smaller photo.
 TRY_AGAIN = ("no_match", "boundary", "partial")
 # The engine may leave damaged pixels grey. They are closed from both sides, so what counts
 # is how deep the deepest one lies. Up to SLIT nobody sees it. Up to MAX_GAP it is a small
@@ -84,19 +84,50 @@ def read(job):
 
 
 def restore(photo, mask, corners, work):
-    """The best result, or the first reason why there is none."""
+    """The best result at the photo's size, else at SIDE, else the first reason why there is none."""
+    try:
+        return tries(photo, mask, corners, work / "full")[:2]
+    except Refused as no:
+        if no.reason not in TRY_AGAIN or max(mask.shape) <= SIDE:
+            raise
+        try:
+            return smaller(photo, mask, corners, work / "small")
+        except Refused:
+            raise no
+
+
+def smaller(photo, mask, corners, work):
+    """Damage that the engine cannot complete in a large photo can succeed in a smaller one.
+    The result is less sharp, so this is the last resort, and at one width only: it makes
+    everybody in the line wait."""
+    scale = SIDE / max(mask.shape)
+    size = tuple(round(length * scale) for length in mask.shape[::-1])
+    small = cv.resize(photo, size, interpolation=cv.INTER_AREA)
+    # Every pixel that holds some damage counts.
+    damage = cv.resize(np.float32(mask), size, interpolation=cv.INTER_AREA) > 0
+    corners = corners and [[x * scale, y * scale] for x, y in corners]
+    result, facts, _, changed = tries(small, damage, corners, work, WIDTHS[:1])
+    full = mask.shape[::-1]
+    changed = cv.resize(np.uint8(changed), full, interpolation=cv.INTER_NEAREST) > 0
+    out = photo.copy()
+    out[changed] = cv.resize(result, full, interpolation=cv.INTER_CUBIC)[changed]
+    return out, facts
+
+
+def tries(photo, mask, corners, work, widths=None):
+    """The best attempt over the mask's widths, or the first reason why there is none."""
     start = time.monotonic()
     best = refusal = None
-    for width in WIDTHS:
+    for width in widths or WIDTHS:
         folder = work / f"width-{width}"
-        folder.mkdir()
+        folder.mkdir(parents=True)
         try:
             wide = widen(mask, scaled(width, mask.shape))
-            out, facts, gap = attempt(photo, wide, corners, folder)
-            if gap <= scaled(SLIT, photo.shape):
-                return out, facts
-            if best is None or gap < best[2]:
-                best = out, facts, gap
+            found = attempt(photo, wide, corners, folder)
+            if found[2] <= scaled(SLIT, photo.shape):
+                return found
+            if best is None or found[2] < best[2]:
+                best = found
             refusal = refusal or Refused("partial")
         except Refused as no:
             refusal = refusal or no
@@ -104,11 +135,12 @@ def restore(photo, mask, corners, work):
             break
     if best is None:
         raise refusal
-    return best[:2]
+    return best
 
 
 def attempt(photo, mask, corners, work):
-    """The restored photo, what the engine says about it, and how deep its deepest gap was."""
+    """The restored photo, what the engine says about it, how deep its deepest gap was, and
+    which pixels it changed."""
     import lid
 
     try:
@@ -138,7 +170,7 @@ def attempt(photo, mask, corners, work):
     out = photo.copy()
     out[job.mask] = result[job.mask]
     facts = dict(detail=report["status"], coverage=report["coverage"], damage_share=job.share)
-    return out, facts, gap
+    return out, facts, gap, job.mask
 
 
 def process(job):
