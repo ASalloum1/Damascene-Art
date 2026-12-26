@@ -23,7 +23,6 @@ function CategoryDialog({ english, effectiveTheme, busy, onClose, ...dialog }) {
       lang={english ? 'en' : 'ar'}
       dir={english ? 'ltr' : 'rtl'}
       backdropTheme={effectiveTheme}
-      backdropClassName={`${styles.modalScope} ${styles.modalBackdrop}`}
       {...dialog}
     />
   );

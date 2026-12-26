@@ -6,6 +6,7 @@ import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import wb from '../../../../shared/DailyWorkbench.module.css';
 import { useManagementPrototype } from './useManagementPrototype.js';
 import { DirectoryHead, ManagementHeader, RecordDetails, RecordLink } from './ManagementPrototype.jsx';
+import look from '../../../../shared/ui/controls.module.css';
 import layout from './ManagementPrototype.module.css';
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
@@ -639,8 +640,8 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
                     <SelectField ariaLabel={role.label} options={roleCounts.slice(1).map(item => ({ ...item, label: `${item.label} (${item.count})` }))} value={roleFilter}
                       placeholder={en ? 'All roles' : 'كل الأدوار'} onChange={e => changeFilters({ role: e.target.value })} />
                   {statusSelect}
-                  {/* Owner review 2026-12-20: icon-only, square and gold, as tall as the filter selects. */}
-                  <button type="button" className={`${wb.primaryBtn} ${styles.resetFilters}`} onClick={() => changeFilters({ q: '', role: '', status: '' })}
+                  {/* Owner review 2026-12-20: icon only. */}
+                  <button type="button" className={look.icon} onClick={() => changeFilters({ q: '', role: '', status: '' })}
                     aria-label={en ? 'Clear filters' : 'مسح الفلاتر'} title={en ? 'Clear filters' : 'مسح الفلاتر'}>
                     <FunnelX size={18} aria-hidden="true" />
                   </button>

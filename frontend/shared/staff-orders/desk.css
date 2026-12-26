@@ -109,7 +109,6 @@
   color: var(--muted);
 }
 .od :where(input[type='checkbox'], input[type='radio']) {
-  accent-color: var(--accent);
   inline-size: 16px;
   block-size: 16px;
 }
@@ -236,9 +235,6 @@
 }
 .od-dialog.od-dialog-wide {
   width: min(820px, 95vw);
-}
-.od-dialog::backdrop {
-  background: var(--overlay-bg);
 }
 .od-dialog > header {
   position: sticky;

@@ -13,120 +13,27 @@
   border-radius: 16px;
 }
 
-.page[data-theme="dark"],
-.modalScope[data-theme="dark"] {
+.page[data-theme="dark"] {
   color-scheme: dark;
 }
 
-.modalScope {
-  --wb-dialog-header: var(--gradient-dialog-header);
-  --wb-dialog-header-text: var(--dark-text);
-  font-family: var(--font-arabic, 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif);
-}
 
-.page :is(h1, h2, h3),
-.modalScope :is(h1, h2, h3) {
+.page :is(h1, h2, h3) {
   text-wrap: balance;
 }
 
-.page :focus-visible,
-.modalScope :focus-visible {
+.page :focus-visible {
   outline: 2px solid var(--wb-focus-ring);
   outline-offset: 2px;
 }
 
-.page button,
-.modalScope button {
+.page button {
   font-family: inherit;
   cursor: pointer;
   touch-action: manipulation;
 }
 
 /* ─── Approved Full-Width Navy Header (DailyWorkbench) ────────── */
-.pageHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  background: var(--wb-header-bg);
-  padding: 16px 20px;
-  border-radius: 14px;
-  border: 1px solid var(--wb-header-border);
-  border-block-start: 3px solid var(--wb-gold);
-  box-shadow: var(--wb-header-shadow);
-  transition: box-shadow 200ms ease, transform 200ms ease, border-color 200ms ease;
-}
-
-.pageHeader:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--wb-header-shadow-hover);
-}
-
-.pageHeadingGroup {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.headerGlyph {
-  width: 60px;
-  height: 60px;
-  border-radius: 10px;
-  background: var(--wb-header-icon-bg);
-  color: var(--wb-gold);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: transform 200ms ease, box-shadow 200ms ease;
-}
-
-.pageHeader:hover .headerGlyph,
-.pageHeadingGroup:hover .headerGlyph {
-  transform: translateY(-2px);
-  box-shadow: var(--wb-glow-gold);
-}
-
-.pageTitle {
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--color-white);
-  margin: 0;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-}
-
-.pageTitle::after {
-  content: '';
-  display: block;
-  width: 55px;
-  height: 4px;
-  background: var(--wb-gradient-gold);
-  border-radius: 9999px;
-  margin-block-start: 6px;
-  margin-block-end: 6px;
-  transition: width 200ms ease;
-}
-
-.pageHeader:hover .pageTitle::after,
-.pageHeadingGroup:hover .pageTitle::after {
-  width: 155px;
-}
-
-.pageSubtitle {
-  margin: 0;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.80);
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 
 /* ─── Buttons & Pills (Pinned to DailyWorkbench) ───────── */
 .primaryBtn {
@@ -221,40 +128,6 @@
   border: 1px solid var(--wb-border);
   border-radius: 14px;
   overflow: hidden;
-}
-
-.panelHead {
-  padding: 16px 20px;
-  border-block-end: 1px solid var(--wb-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.panelHeadText {
-  min-width: 0;
-}
-
-.panelTitle {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--wb-ink);
-}
-
-.panelHint {
-  margin: 3px 0 0;
-  font-size: 12px;
-  color: var(--wb-ink-muted);
-}
-
-.toolbarControls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
 }
 
 .field {
@@ -491,9 +364,6 @@
 }
 
 /* ─── Dialogs: the look of DailyWorkbench.module.css, drawn on the shared Modal ──── */
-.modalBackdrop {
-  z-index: 160;
-}
 
 @keyframes modalIn {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
@@ -583,24 +453,6 @@
     gap: 16px;
   }
 
-  .pageHeader {
-    padding: 14px;
-    gap: 12px;
-  }
-
-  .headerGlyph {
-    width: 48px;
-    height: 48px;
-  }
-
-  .pageTitle {
-    font-size: 20px;
-  }
-
-  .panelHead {
-    padding: 14px;
-  }
-
   .cardGrid {
     grid-template-columns: 1fr;
     padding: 14px;
@@ -612,17 +464,8 @@
     animation: none;
   }
 
-  .pageHeader,
-  .headerGlyph,
-  .pageTitle::after,
   .categoryCard {
     transition: none;
-  }
-
-  .pageHeader:hover,
-  .pageHeader:hover .headerGlyph,
-  .pageHeadingGroup:hover .headerGlyph {
-    transform: none;
   }
 }
 

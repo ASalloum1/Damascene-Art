@@ -42,102 +42,9 @@
   gap: var(--space-6);
 }
 
-.surface :is(input, select, textarea):not([aria-invalid="true"], :focus) {
-  border-color: var(--color-field-border);
-}
-
-.surface :is(input, textarea)::placeholder {
-  color: var(--wb-ink-muted);
-  opacity: 1;
-}
-
-.surface :is(input, select, textarea, button):focus-visible {
-  outline: 2px solid var(--wb-focus-ring);
-  outline-offset: 2px;
-}
-
-.surface :is([class*="pageHeader"] > button, button[type="submit"]):hover:not(:disabled) {
-  background: var(--wb-gold);
-  border-color: var(--wb-gold);
-  filter: brightness(1.05);
-}
-
-.surface [role="menu"] {
-  background: var(--wb-surface);
-  width: max-content;
-  max-width: min(250px, 85vw);
-}
-
-.actions [role="menu"] {
-  inset-block: auto calc(100% + 4px);
-}
-
-.surface table {
-  font-variant-numeric: tabular-nums;
-}
-
-.surface table td {
-  overflow-wrap: anywhere;
-}
-
-.surface div:has(> table) + div > div {
-  flex-wrap: wrap;
-}
-
 .feedback {
   border-radius: 14px;
   background: var(--wb-surface);
-}
-
-.feedback button, .surface td[colspan] button {
-  color: var(--wb-gold-text);
-}
-
-/* The workbench remaps the modal palette. Use the staff colors captured before that remap. */
-
-/* In dark the bar is the same navy, so the title (--color-navy) takes the bar's light text. */
-
-.overlay form > *, .overlay form > div > * {
-  min-inline-size: 0;
-}
-
-.redesign[data-management] button[aria-busy] {
-  min-height: 38px;
-  padding: 0 14px;
-  font-size: 13px;
-  border-radius: 10px;
-}
-
-.redesign[data-management] [data-bulk] button[aria-busy] {
-  min-height: 32px;
-  padding: 0 12px;
-  font-size: 12px;
-}
-
-.redesign form label {
-  font-size: 12px;
-}
-
-.redesign form input, .redesign .search input, .redesign form select, .redesign .filters select {
-  height: 40px;
-  padding-block: 0;
-  border-radius: 10px;
-  font-size: 14px;
-}
-
-.redesign form input {
-  padding-inline: 12px;
-}
-
-.redesign form select, .redesign .filters select {
-  font-size: 13px;
-  padding-inline: 12px 36px;
-}
-
-.redesign [class*="badge"] {
-  font-size: 12px;
-  padding: 3px 9px;
-  line-height: 1.4;
 }
 
 .split, .split > * {
@@ -157,82 +64,9 @@
 
 .split > section + section {
   position: sticky;
-  inset-block-start: 20px;
+  inset-block-start: 0;
   overflow: visible;
   scroll-margin-block: 24px;
-}
-
-.redesign section > div:has(> div > table) {
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.redesign thead {
-  background: var(--wb-surface-subtle);
-}
-
-.redesign thead tr::after {
-  display: none;
-}
-
-.redesign table :is(th, td) {
-  text-align: start;
-  border-block-end: 1px solid var(--wb-border);
-  padding: 13px 8px;
-  font-size: 13px;
-}
-
-.redesign table th {
-  padding: 12px 8px;
-  font-size: 12px;
-  color: var(--wb-ink-muted);
-}
-
-.redesign table td[colspan] {
-  padding: 0;
-}
-
-.redesign table tr {
-  background: var(--wb-surface);
-  border-inline-start: none;
-  border-block-end: none;
-}
-
-.redesign table thead tr {
-  background: var(--wb-surface-subtle);
-}
-
-/* Every role and status badge stays readable on this tint. */
-.redesign table tbody tr:is(:hover, :has([aria-current="true"])) {
-  background: var(--color-row-hover);
-}
-
-.redesign table tr:has([aria-current="true"]) strong {
-  color: var(--wb-gold-text);
-}
-
-.redesign table td > :is(button, div) {
-  text-align: start;
-}
-
-.redesign table td:first-child:not(:has(input)) {
-  min-width: 154px;
-}
-
-.redesign table td:last-child:not([colspan]) {
-  white-space: nowrap;
-}
-
-.surface section h2 {
-  overflow-wrap: anywhere;
-}
-
-.surface :is(.feedback, td[colspan]) svg {
-  color: var(--wb-gold-text);
-}
-
-.surface .feedback h3, .surface td[colspan] h3 {
-  color: var(--wb-ink);
 }
 
 .search {
@@ -291,7 +125,7 @@
 .facts dd {
   margin: 0;
   overflow-wrap: anywhere;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   color: var(--wb-ink);
 }
 
@@ -309,10 +143,6 @@
 @media (max-width: 720px) {
   .filters { flex-wrap: wrap; }
   .filters, .search { width: 100%; max-width: none; }
-  .surface div:has(> select[aria-label]) { min-inline-size: 0; flex-wrap: wrap; }
-  .surface div:has(> select[aria-label]) > span { white-space: normal; }
-  .surface div:has(> select[aria-label]) > div { flex-wrap: wrap; }
-  .surface .feedback > div, .surface td[colspan] > div { padding-inline: 16px; }
   .surface .facts > div { flex-wrap: wrap; }
 }
 

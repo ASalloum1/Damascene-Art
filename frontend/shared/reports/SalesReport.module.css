@@ -47,22 +47,6 @@
 
 .details { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--r-card); box-shadow: var(--shadow-card); }
 
-.tabs { display: flex; gap: var(--space-1); overflow-x: auto; border-block-end: 1px solid var(--r-line); }
-.tabs button {
-  min-block-size: 2.75rem;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-block-end: 2px solid transparent;
-  background: transparent;
-  color: var(--r-muted);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.tabs button[aria-selected="true"] { border-block-end-color: var(--r-accent); color: var(--r-ink); }
-
 .analytics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .panel { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--r-card); box-shadow: var(--shadow-card); }
 .panel h2 { margin: 0; color: var(--r-ink); font-size: var(--font-size-lg); }

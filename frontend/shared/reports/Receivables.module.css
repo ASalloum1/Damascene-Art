@@ -155,7 +155,6 @@
 }
 
 .detail[open] { display: grid; }
-.detail::backdrop { background: var(--color-navy-alpha-60); }
 :global(body):has(.detail[open]) { overflow: hidden; }
 .detail:focus-visible { outline: 2px solid var(--r-focus); outline-offset: 2px; }
 .detail header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }

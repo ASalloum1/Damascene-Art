@@ -30,7 +30,6 @@ export function useManagementPrototype(originalClass, variant) {
       dir: en ? 'ltr' : 'rtl',
     },
     dialogProps: {
-      backdropClassName: [scope, styles.overlay].join(' '),
       backdropTheme: theme,
       closeLabel: en ? 'Close' : 'إغلاق',
       ...(original ? {} : { size: 'lg' }),

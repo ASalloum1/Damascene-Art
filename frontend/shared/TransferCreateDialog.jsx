@@ -58,10 +58,10 @@ export default function TransferCreateDialog({
       ) : (
         <div className={t.transferFooter}>
           <span>{english ? 'Quantity is reserved after the actual sender confirms.' : 'تُحجز الكمية بعد تأكيد المرسل الفعلي.'}</span>
-          <button className={t.submitTransfer} type="submit" form={formId} aria-busy={busy} disabled={busy || disabled}>
+          <Button type="submit" form={formId} loading={busy} disabled={disabled}>
             {english ? 'Create Transfer' : 'إنشاء تحويل'}
             <ForwardArrow size={17} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       )}
     >

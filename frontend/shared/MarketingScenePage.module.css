@@ -15,27 +15,6 @@
 }
 
 /* ── Header ── */
-.header {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.title {
-  margin: 0;
-  color: var(--scene-ink);
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.35;
-  text-wrap: balance;
-}
-
-.sub {
-  max-inline-size: 72ch;
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  line-height: 1.7;
-}
 
 /* ── Studio grid ── */
 .studio {
@@ -180,10 +159,6 @@
   to {
     transform: rotate(360deg);
   }
-}
-
-@media (max-width: 600px) {
-  .title { font-size: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -80,7 +80,6 @@
 }
 
 .option input {
-  accent-color: var(--color-gold-dark);
   margin: 0;
   flex-shrink: 0;
 }

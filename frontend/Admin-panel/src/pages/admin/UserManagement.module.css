@@ -215,14 +215,6 @@
 
 
 /* Filter reset: a square gold icon button matching the 40px filter selects. */
-.resetFilters {
-  flex: 0 0 auto;
-  inline-size: 40px;
-  block-size: 40px;
-  min-height: 40px;
-  padding: 0;
-}
-
 /* Add / edit user form: titled groups, each a two-column grid. */
 .userForm {
   display: flex;

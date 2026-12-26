@@ -273,7 +273,6 @@
 /* A pointer that only passes over the edge does not open it. */
 .shell:has(.rail:hover) { --rail-motion: 140ms cubic-bezier(.23, 1, .32, 1) 80ms; }
 .drawer { inline-size: min(20rem, 88vw); max-block-size: none; }
-.drawer::backdrop { background: rgb(20 8 9 / .55); }
 .drawer > div { display: flex; flex-direction: column; block-size: 100%; }
 .drawerHead { flex: none; justify-content: space-between; padding-inline-end: .75rem; }
 .header .drawer .destination { min-block-size: 2.75rem; }

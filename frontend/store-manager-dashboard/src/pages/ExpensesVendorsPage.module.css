@@ -5,160 +5,17 @@
   color: var(--color-ink);
 }
 
-.pageHeader,
-.titleBlock,
-.primaryActions,
-.scopeNotice,
 .invoiceHeader,
 .ledgerHeading {
   display: flex;
   align-items: center;
 }
 
-.pageHeader {
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-
-.titleBlock {
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.titleIcon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  flex: 0 0 auto;
-  border: 1px solid var(--color-gold-alpha-18);
-  border-radius: var(--radius-lg);
-  background: var(--color-gold-alpha-08);
-  color: var(--color-gold-dark);
-}
-
-.titleBlock h1 {
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.35;
-  font-weight: 800;
-}
-
-.titleBlock p {
-  margin: var(--space-1) 0 0;
-  color: var(--color-stone-mid);
-  font-size: var(--font-size-base);
-}
-
-.primaryActions {
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.primaryActions button:first-child {
-  color: var(--color-pill-text);
-  border-color: currentColor;
-}
-
-.scopeNotice {
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-info-bg);
-  border-radius: var(--radius-md);
-  background: var(--color-info-bg);
-  color: var(--color-ink-soft);
-  font-size: var(--font-size-base);
-}
-
-.scopeNotice svg {
-  flex: 0 0 auto;
-  color: var(--color-info);
-}
-
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
-}
 
 .treasurySummary {
   display: grid;
   grid-template-columns: minmax(0, min(100%, 360px));
   gap: var(--space-3);
-}
-
-.metricCard {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--color-cream-mid);
-  border-radius: var(--radius-lg);
-  background: var(--color-white);
-  box-shadow: var(--shadow-xs);
-}
-
-.metricCard > span {
-  color: var(--color-stone-mid);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-}
-
-.metricCard > strong {
-  color: var(--color-ink);
-  font-size: clamp(18px, 2vw, 24px);
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.metricCard > small {
-  color: var(--color-stone-mid);
-  font-size: var(--font-size-sm);
-}
-
-.metricAccent {
-  border-color: var(--color-gold-alpha-18);
-  background: var(--color-gold-alpha-05);
-}
-
-:global(:root[data-color-mode='dark']) .metricAccent {
-  background: color-mix(in srgb, var(--dark-gold) 8%, var(--dark-surface));
-}
-
-.sectionTabs {
-  display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-  padding-block-end: 2px;
-  scrollbar-width: thin;
-}
-
-.sectionTab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 42px;
-  flex: 0 0 auto;
-  padding: var(--space-2) var(--space-4);
-  border-width: 1px;
-  border-style: solid;
-  font-family: inherit;
-  font-size: inherit;
-  line-height: inherit;
-}
-
-.sectionTab:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: -4px;
-}
-
-.tabCount {
-  min-width: 22px;
-  height: 22px;
-  font-size: var(--font-size-xs);
 }
 
 .workspace {
@@ -527,22 +384,7 @@
   color: var(--color-stone-mid);
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 @media (max-width: 1050px) {
-  .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
   .splitView {
     grid-template-columns: minmax(220px, 0.75fr) minmax(0, 1.25fr);
@@ -550,12 +392,6 @@
 
   .balanceGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 768px) {
-  .titleBlock h1 {
-    font-size: 20px;
   }
 }
 
@@ -582,37 +418,9 @@
     gap: var(--space-3);
   }
 
-  .pageHeader {
-    align-items: flex-start;
-  }
-
-  .titleBlock p {
-    max-width: 30ch;
-  }
-
-  .primaryActions {
-    width: 100%;
-  }
-
-  .primaryActions > button {
-    flex: 1 1 auto;
-  }
-
-  .metrics {
-    gap: var(--space-2);
-  }
 
   .metricCard {
     padding: var(--space-3);
-  }
-
-  .sectionTabs {
-    margin-inline: calc(-1 * var(--space-3));
-    padding-inline: var(--space-3);
-  }
-
-  .sectionTab {
-    padding-inline: var(--space-3);
   }
 
   .invoiceList {
@@ -625,10 +433,6 @@
 
   .invoiceActions > button {
     flex: 1 1 calc(50% - var(--space-2));
-  }
-
-  .scopeNotice {
-    align-items: flex-start;
   }
 }
 
@@ -658,3 +462,5 @@
   color: var(--wb-ink-muted);
   font-size: var(--font-size-sm);
 }
+.metrics { composes: strip from '../../../shared/ui/figures.module.css'; }
+.metricCard { composes: figure from '../../../shared/ui/figures.module.css'; }

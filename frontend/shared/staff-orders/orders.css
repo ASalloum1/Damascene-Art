@@ -238,7 +238,8 @@
   background: var(--tint);
 }
 .od-status {
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -252,8 +253,8 @@
 }
 .od-status::before {
   content: '';
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   flex: none;
   border-radius: 50%;
   background: var(--state);

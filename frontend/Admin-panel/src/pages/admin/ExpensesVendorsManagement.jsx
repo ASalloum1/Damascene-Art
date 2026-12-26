@@ -1,7 +1,6 @@
 import { isolateMoney, isolatedList } from '../../../../shared/inlineValue.jsx';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
-import { countWords } from '../../../../shared/countWords.mjs';
 import { expenseDescription } from '../../../../shared/expenseDescription.mjs';
 import { focusFirstInvalid } from '../../../../shared/focusFirstInvalid.mjs';
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
@@ -232,14 +231,9 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
       {notice ? <div className={styles.notice} role="status">{t(...notice)}</div> : null}
 
       <section className={styles.metrics} data-approved-theme="" aria-label={t('ملخص فواتير التجار والمصاريف', 'Vendor invoice and expense summary')}>
-        <Metric label={t('مستحق عبر الفروع', 'Due across branches')} value={ledger?.totals?.vendor_outstanding} note={t('الرصيد المتبقي على الفواتير', 'Remaining invoice balance')} tone="gold" />
+        <Metric label={t('مستحق عبر الفروع', 'Due across branches')} value={ledger?.totals?.vendor_outstanding} note={t('الرصيد المتبقي على الفواتير', 'Remaining invoice balance')} />
         <Metric label={t('مدفوع للتجار', 'Paid to vendors')} value={ledger?.totals?.vendor_paid} note={t('إجمالي النقد المدفوع', 'Total cash paid')} />
         <Metric label={t('مصاريف الفروع', 'Branch expenses')} value={ledger?.totals?.expenses_paid} note={t('المبالغ المدفوعة من الصناديق', 'Amounts paid from the tills')} />
-        <div className={styles.metricCard}>
-          <span>{t('نطاق العرض', 'Showing')}</span>
-          <strong>{storeId ? <bdi>{storeDisplayName(storeById.get(Number(storeId)), english) || '—'}</bdi> : t('كل الفروع', 'All branches')}</strong>
-          <small>{data ? `${countWords('branch', data.stores?.length, english ? 'en' : 'ar')} ${t('في السجل', 'on record')}` : '—'}</small>
-        </div>
       </section>
 
       <Tabs
@@ -362,8 +356,8 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
   );
 }
 
-function Metric({ label, value, note, tone }) {
-  return <div className={`${styles.metricCard} ${tone === 'gold' ? styles.metricAccent : ''}`}><span>{label}</span><strong>{value == null ? '—' : formatCurrency(value)}</strong><small>{note}</small></div>;
+function Metric({ label, value, note }) {
+  return <div className={styles.metricCard}><span>{label}</span><strong>{value == null ? '—' : formatCurrency(value)}</strong><small>{note}</small></div>;
 }
 
 function InvoiceDetails({ invoice, onCorrect, english }) {

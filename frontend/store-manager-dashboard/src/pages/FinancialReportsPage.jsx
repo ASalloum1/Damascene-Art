@@ -16,6 +16,9 @@ import { isMoneyAmount, moneyAmountMessage } from '../../../shared/moneyAmount.m
 import { dateTimeText, fullDateText } from '../../../shared/staffDateTime.mjs';
 import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../shared/treasuryMovementLabels.mjs';
 import '../../../shared/staffSurface.css';
+import Hint from '../../../shared/ui/Hint.jsx';
+import figures from '../../../shared/ui/figures.module.css';
+import look from '../../../shared/ui/controls.module.css';
 import styles from './FinancialReportsPage.module.css';
 
 const TABS = [
@@ -77,8 +80,8 @@ function PeriodFields({ from, to, onChange, english }) {
   const t = tr(english);
   return (
     <div className={styles.filters}>
-      <label>{t('من تاريخ', 'From')}<input aria-label={t('من تاريخ', 'From')} type="date" value={from} onChange={(event) => onChange('from', event.target.value)} /></label>
-      <label>{t('إلى تاريخ', 'To')}<input aria-label={t('إلى تاريخ', 'To')} type="date" value={to} onChange={(event) => onChange('to', event.target.value)} /></label>
+      <label>{t('من تاريخ', 'From')}<input className={look.field} aria-label={t('من تاريخ', 'From')} type="date" value={from} onChange={(event) => onChange('from', event.target.value)} /></label>
+      <label>{t('إلى تاريخ', 'To')}<input className={look.field} aria-label={t('إلى تاريخ', 'To')} type="date" value={to} onChange={(event) => onChange('to', event.target.value)} /></label>
     </div>
   );
 }
@@ -230,29 +233,30 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       {!embedded ? <div className={styles.tabRow}>
         <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" label={t('أقسام التقرير', 'Report sections')} />
       </div> : activeTab === 'sales' || activeTab === 'returns' ? <div className={styles.filters}>
-        <label>{english ? 'Record type' : 'نوع السجل'}<select aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
+        <label>{english ? 'Record type' : 'نوع السجل'}<select className={look.field} aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
           <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>
         </select></label>
       </div> : null}
 
       {activeTab === 'treasury' ? (
           <section className={styles.section} aria-labelledby="treasury-title" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-          <div className={styles.sectionHeader}>
-            <div><h2 id="treasury-title">{t('كشف الخزينة اليومي', 'Daily treasury statement')}</h2><p>{t('الرصيد الجاري حتى وقت العرض، أو رصيد اليوم السابق عند نهاية يومه.', 'Today’s balance up to now, or an earlier day’s closing balance.')}</p></div>
-            <label className={styles.dateField}>{t('التاريخ', 'Date')}<input aria-label={t('تاريخ كشف الخزينة', 'Treasury statement date')} lang="en" dir="ltr" type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label>
+          <h2 id="treasury-title" className="visually-hidden">{t('كشف الخزينة اليومي', 'Daily treasury statement')}</h2>
+          <div className={styles.filters}>
+            <label>{t('التاريخ', 'Date')}<input className={look.field} aria-label={t('تاريخ كشف الخزينة', 'Treasury statement date')} lang="en" dir="ltr" type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label>
+            <Hint>{t('الرصيد الجاري حتى وقت العرض، أو رصيد اليوم السابق عند نهاية يومه.', 'Today’s balance up to now, or an earlier day’s closing balance.')}</Hint>
           </div>
           {isLoading ? <p className={styles.loading} role="status">{t('جارٍ تحميل كشف الخزينة…', 'Loading treasury statement…')}</p> : null}
           {failureCard}
           {treasury && !error ? <>
             <dl className={styles.balanceLine}>
-              <div><dt>{t('رصيد بداية اليوم', 'Opening balance')}</dt><dd><bdi dir="ltr">{formatTreasuryCurrency(treasury.opening_balance)}</bdi></dd></div>
-              <div><dt><ArrowDownLeft size={16} aria-hidden="true" /> {t('داخل', 'In')}</dt><dd>{formatTreasuryCurrency(treasury.incoming_amount)}</dd></div>
-              <div><dt><ArrowUpRight size={16} aria-hidden="true" /> {t('خارج', 'Out')}</dt><dd>{formatTreasuryCurrency(treasury.outgoing_amount)}</dd></div>
-              <div className={styles.calculated}><dt>{t('الرصيد المحسوب', 'Calculated balance')}</dt><dd><bdi dir="ltr">{formatTreasuryCurrency(treasury.calculated_balance)}</bdi></dd></div>
+              <div className={figures.figure}><dt>{t('رصيد بداية اليوم', 'Opening balance')}</dt><dd><bdi dir="ltr">{formatTreasuryCurrency(treasury.opening_balance)}</bdi></dd></div>
+              <div className={figures.figure}><dt><ArrowDownLeft size={16} aria-hidden="true" /> {t('داخل', 'In')}</dt><dd>{formatTreasuryCurrency(treasury.incoming_amount)}</dd></div>
+              <div className={figures.figure}><dt><ArrowUpRight size={16} aria-hidden="true" /> {t('خارج', 'Out')}</dt><dd>{formatTreasuryCurrency(treasury.outgoing_amount)}</dd></div>
+              <div className={figures.figure}><dt>{t('الرصيد المحسوب', 'Calculated balance')}</dt><dd><bdi dir="ltr">{formatTreasuryCurrency(treasury.calculated_balance)}</bdi></dd></div>
             </dl>
             <form className={styles.countForm} onSubmit={saveCount} data-edited={countDraft !== ''} noValidate>
               <div><h3>{t('عدّ نقد الخزينة', 'Count treasury cash')}</h3><p>{t('أدخل المبلغ الفعلي. سيظهر الفرق قبل الحفظ، ويمكنك إعادة العدّ في أي وقت.', 'Enter the actual amount. The difference shows before you save, and you can count again at any time.')}</p></div>
-              <label>{t('المبلغ الفعلي', 'Actual amount')}<input aria-label={t('المبلغ الفعلي', 'Actual amount')} lang="en" dir="ltr" type="number" min="0" step="0.01" inputMode="decimal" value={countDraft} aria-invalid={countInvalid} aria-describedby={countInvalid ? 'treasury-count-error' : undefined} onChange={(event) => setCountDraft(event.target.value)} />
+              <label>{t('المبلغ الفعلي', 'Actual amount')}<input className={look.field} aria-label={t('المبلغ الفعلي', 'Actual amount')} lang="en" dir="ltr" type="number" min="0" step="0.01" inputMode="decimal" value={countDraft} aria-invalid={countInvalid} aria-describedby={countInvalid ? 'treasury-count-error' : undefined} onChange={(event) => setCountDraft(event.target.value)} />
                 {countInvalid ? <span id="treasury-count-error" className={styles.fieldError} role="alert">{moneyAmountMessage(english, { zero: true })}</span> : null}
               </label>
               <p className={variance === null || countInvalid ? styles.varianceHint : (variance === 0 ? styles.varianceMatch : styles.varianceMismatch)} aria-live="polite">

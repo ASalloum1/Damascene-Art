@@ -3,7 +3,9 @@
 import { Children } from 'react';
 import { Plus, Truck } from 'lucide-react';
 import LocationBalances from './LocationBalances.jsx';
+import { HubActions } from './ProductsHubChrome.jsx';
 import StockLoadState from './StockLoadState.jsx';
+import Hint from './ui/Hint.jsx';
 import t from './stockTransfers.module.css';
 
 export default function TransferList({
@@ -19,28 +21,20 @@ export default function TransferList({
 
   return (
     <>
-      <header className={t.heading}>
-        <div>
-          <h2 id={headingId}>{tx('تحويلات البضاعة', 'Stock Transfers')}</h2>
-          <p>{tx('لكل حركة منشئ، ومرسل فعلي، ومستلم فعلي. يتغيّر الرصيد بعد العدّ.', 'Every movement tracks creator, actual sender, and counted receiver. Stock changes only after count.')}</p>
-        </div>
-      </header>
-      <StockLoadState transfers loaded={loaded} error={error} onRetry={onRetry} english={english} />
-      {beforeTools}
-      <div className={t.tools}>
-        <div>
-          <h3>{tx('التحويلات', 'Transfers')}</h3>
-          <p>{scopeText}</p>
-        </div>
+      <h2 id={headingId} className="visually-hidden">{tx('تحويلات البضاعة', 'Stock Transfers')}</h2>
+      <HubActions>
+        <Hint>
+          {tx('لكل حركة منشئ، ومرسل فعلي، ومستلم فعلي. يتغيّر الرصيد بعد العدّ.', 'Every movement tracks creator, actual sender, and counted receiver. Stock changes only after count.')}
+          <br />{scopeText}
+        </Hint>
         <LocationBalances
           Button={Button} Modal={Modal} english={english} loaded={loaded} allLocations={allLocations}
           balances={balances} locations={locations} currentLocation={currentLocation}
         />
-        <button className={t.openTransfer} type="button" onClick={onCreate} disabled={!canCreate}>
-          <Plus size={17} aria-hidden="true" />
-          {tx('نقل بضاعة', 'Transfer Stock')}
-        </button>
-      </div>
+        <Button icon={Plus} onClick={onCreate} disabled={!canCreate}>{tx('نقل بضاعة', 'Transfer Stock')}</Button>
+      </HubActions>
+      <StockLoadState transfers loaded={loaded} error={error} onRetry={onRetry} english={english} />
+      {beforeTools}
       {Children.count(children) ? (
         <div className={t.journeyList}>{children}</div>
       ) : loaded && !error ? (

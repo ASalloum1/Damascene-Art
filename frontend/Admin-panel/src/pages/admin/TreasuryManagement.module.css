@@ -26,9 +26,7 @@
   --tm-input: var(--dark-field);
 }
 
-.header,
 .summary,
-.tabs,
 .currentBalance,
 .preview > div {
   display: flex;
@@ -40,37 +38,6 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.header {
-  gap: var(--space-3);
-  min-inline-size: 0;
-}
-
-.headerIcon {
-  display: grid;
-  flex: 0 0 3.25rem;
-  inline-size: 3.25rem;
-  block-size: 3.25rem;
-  place-items: center;
-  border-radius: var(--radius-lg);
-  background: var(--color-gold-bg);
-  color: var(--color-gold-dark);
-}
-
-.header h1 {
-  margin: 0;
-  color: var(--tm-text);
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-.header p {
-  max-inline-size: 52rem;
-  margin-block-start: var(--space-2);
-  color: var(--tm-muted);
-  line-height: 1.7;
 }
 
 .summary {
@@ -90,15 +57,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: var(--space-5);
-}
-
-.summaryActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding-block-start: var(--space-4);
-  border-block-start: 1px solid var(--tm-border);
 }
 
 .managementBalance,
@@ -142,16 +100,6 @@
   line-height: 1.5;
 }
 
-.tabs {
-  gap: var(--space-2);
-  inline-size: fit-content;
-  max-inline-size: 100%;
-  padding: var(--space-1);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--radius-md);
-  background: var(--tm-surface);
-}
-
 .tab {
   display: inline-flex;
   align-items: center;
@@ -163,14 +111,6 @@
   font-size: inherit;
   line-height: inherit;
   white-space: nowrap;
-}
-
-.tabCount {
-  flex: none;
-  min-inline-size: 22px;
-  block-size: 22px;
-  padding-inline: 6px;
-  font-size: 12px;
 }
 
 .tableSection {
@@ -291,7 +231,6 @@
   inline-size: 1rem;
   block-size: 1rem;
   margin-block-start: 0.2rem;
-  accent-color: var(--color-gold-dark);
 }
 
 .modeCard span {
@@ -599,9 +538,6 @@
 }
 
 @media (max-width: 768px) {
-  .header h1 {
-    font-size: 20px;
-  }
 
   /* A finger needs more than the drawn 28px. */
   .reverseButton {
@@ -637,10 +573,6 @@
     padding: var(--space-4);
   }
 
-  .tabs {
-    inline-size: 100%;
-  }
-
   .tab {
     flex: 1;
     min-inline-size: 0;
@@ -650,19 +582,6 @@
 }
 
 @media (max-width: 420px) {
-  .header {
-    align-items: flex-start;
-  }
-
-  .headerIcon {
-    flex-basis: 2.75rem;
-    inline-size: 2.75rem;
-    block-size: 2.75rem;
-  }
-
-  .summaryActions > button {
-    flex: 1 1 100%;
-  }
 
   .currentBalance,
   .preview > div,

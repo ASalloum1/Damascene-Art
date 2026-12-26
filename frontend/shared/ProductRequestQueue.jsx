@@ -89,14 +89,7 @@ export default function ProductRequestQueue({
 
       <div id={panelId(activeType)} role="tabpanel" aria-labelledby={`request-tab-${activeType}`} className={styles.panel}>
         <div className={styles.filterRow}>
-          <div>
-            <h2 className={styles.sectionTitle}>{readOnly ? (english ? 'My Submitted Requests' : 'طلباتي المرسلة') : (english ? 'Incoming Requests for Review' : 'الطلبات الواردة للمراجعة')}</h2>
-            <p className={styles.sectionSubtitle}>
-              {readOnly
-                ? (english ? 'Open any card to track per-item status and decisions.' : 'افتح أي بطاقة لمتابعة تفاصيل البنود وحالتها والقرارات.')
-                : (english ? 'Open a request card to inspect photos, compare branches, and decide.' : 'افتح بطاقة الطلب لمراجعة الصور والبيانات ومقارنة الفروع واتخاذ القرار.')}
-            </p>
-          </div>
+          <h2 className="visually-hidden">{readOnly ? (english ? 'My Submitted Requests' : 'طلباتي المرسلة') : (english ? 'Incoming Requests for Review' : 'الطلبات الواردة للمراجعة')}</h2>
           <div className={styles.filterControls}>
             <div className={styles.pillGroup} role="group" aria-label={english ? 'Request status' : 'حالة الطلبات'}>
               <button type="button" className={look.chip} aria-pressed={statusFilter === 'open'} onClick={() => onFilterChange({ status: undefined })}>{english ? 'Open Requests' : 'الطلبات المفتوحة'}</button>

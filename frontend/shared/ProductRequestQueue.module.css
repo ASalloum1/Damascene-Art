@@ -2,8 +2,6 @@
    views and the ProductRequestReviewPrototype.module.css type tabs. */
 .queue, .panel { display:flex; flex-direction:column; gap:var(--space-4); min-width:0; }
 .filterRow { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
-.sectionTitle { margin:0 0 4px; font-size:var(--font-size-lg); color:var(--color-text-primary); }
-.sectionSubtitle { margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); }
 .filterControls { display:flex; gap:10px; flex-wrap:wrap; }
 .pillGroup { display:inline-flex; align-items:center; gap:4px; max-width:100%; flex-wrap:wrap; }
 /* The chosen chip is tabLook's; the others stay plain inside their frame. */

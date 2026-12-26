@@ -18,6 +18,8 @@ import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } fr
 import { formatTreasuryTimestamp } from '../../../../shared/reports/siteTimestamp.js';
 import { formatCurrency } from '../../utils/formatters.js';
 import '../../../../shared/staffSurface.css';
+import figures from '../../../../shared/ui/figures.module.css';
+import look from '../../../../shared/ui/controls.module.css';
 import styles from './FinancialReports.module.css';
 
 const TABS = [
@@ -49,14 +51,14 @@ function MoneyTable({ label, rows, columns, emptyText }) {
 function ReportFilters({ from, to, setFrom, setTo, stores, storeId, setStoreId, english }) {
   const t = tr(english);
   return (
-    <div className={styles.filters}>
-      <label>{t('من تاريخ', 'From')}<input aria-label={t('من تاريخ', 'From')} type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
-      <label>{t('إلى تاريخ', 'To')}<input aria-label={t('إلى تاريخ', 'To')} type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
-      <label>{t('الموقع', 'Location')}<select aria-label={t('الموقع', 'Location')} value={storeId} onChange={(event) => setStoreId(event.target.value)}>
+    <>
+      <label>{t('من تاريخ', 'From')}<input className={look.field} aria-label={t('من تاريخ', 'From')} type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
+      <label>{t('إلى تاريخ', 'To')}<input className={look.field} aria-label={t('إلى تاريخ', 'To')} type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
+      <label>{t('الموقع', 'Location')}<select className={look.field} aria-label={t('الموقع', 'Location')} value={storeId} onChange={(event) => setStoreId(event.target.value)}>
         <option value="">{t('كل المواقع', 'All locations')}</option>
         {stores.map((store) => <option key={store.id} value={store.id}>{storeDisplayName(store, english)}</option>)}
       </select></label>
-    </div>
+    </>
   );
 }
 
@@ -71,9 +73,9 @@ function TreasurySite({ site, language }) {
     <section className={styles.site} aria-label={t(`خزينة ${name}`, `${name} treasury`)}>
       <div className={styles.siteHeading}><div><h3><bdi>{name}</bdi></h3><p><bdi dir="ltr">{fullDateText(site.date)}</bdi> · {t('حتى', 'as of')} {formatTreasuryTimestamp(site.as_of, site.timezone, { timeOnly: true, english })}</p></div><strong><bdi dir="ltr">{formatCurrency(site.calculated_balance)}</bdi></strong></div>
       <dl className={styles.balanceLine}>
-        <div><dt>{t('رصيد بداية اليوم', 'Opening balance')}</dt><dd><bdi dir="ltr">{formatCurrency(site.opening_balance)}</bdi></dd></div>
-        <div><dt>{t('داخل', 'In')}</dt><dd>{formatCurrency(site.incoming_amount)}</dd></div>
-        <div><dt>{t('خارج', 'Out')}</dt><dd>{formatCurrency(site.outgoing_amount)}</dd></div>
+        <div className={figures.figure}><dt>{t('رصيد بداية اليوم', 'Opening balance')}</dt><dd><bdi dir="ltr">{formatCurrency(site.opening_balance)}</bdi></dd></div>
+        <div className={figures.figure}><dt>{t('داخل', 'In')}</dt><dd>{formatCurrency(site.incoming_amount)}</dd></div>
+        <div className={figures.figure}><dt>{t('خارج', 'Out')}</dt><dd>{formatCurrency(site.outgoing_amount)}</dd></div>
       </dl>
       <MoneyTable label={t(`حركات خزينة ${name}`, `${name} treasury movements`)} rows={site.movements} columns={[
         { key: 'type', label: t('نوع الحركة', 'Movement'), render: (value) => treasuryMovementLabel(value, language) },
@@ -226,17 +228,17 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
 
   return (
     <div className={`${styles.page} staff-surface`}>
-      <div className={styles.filtersBar}>
-        {!embedded ? <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" label={t('أقسام التقرير', 'Report sections')} /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
+      <div className={styles.filters}>
+        {!embedded ? <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" label={t('أقسام التقرير', 'Report sections')} /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select className={look.field} aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
           <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>
         </select></label> : null}
-        {activeTab === 'treasury' ? <label className={styles.treasuryDate}>{t('تاريخ الكشف', 'Statement date')}<input aria-label={t('تاريخ كشف الخزينة', 'Treasury statement date')} type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label> : null}
-      </div>
-      {activeTab !== 'treasury' ? <ReportFilters from={from || report?.period?.from || ''} to={to || report?.period?.to || ''} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} english={english} /> : (
-        <label className={styles.siteFilter}>{t('الموقع', 'Location')}<select aria-label={t('الموقع', 'Location')} value={storeId} onChange={(event) => handleStoreIdChange(event.target.value)}>
+        {activeTab === 'treasury' ? <label>{t('تاريخ الكشف', 'Statement date')}<input className={look.field} aria-label={t('تاريخ كشف الخزينة', 'Treasury statement date')} type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label> : null}
+        {activeTab !== 'treasury' ? <ReportFilters from={from || report?.period?.from || ''} to={to || report?.period?.to || ''} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} english={english} /> : (
+          <label>{t('الموقع', 'Location')}<select className={look.field} aria-label={t('الموقع', 'Location')} value={storeId} onChange={(event) => handleStoreIdChange(event.target.value)}>
           <option value="">{t('كل المواقع', 'All locations')}</option>{stores.map((store) => <option key={store.id} value={store.id}>{storeDisplayName(store, english)}</option>)}
-        </select></label>
-      )}
+          </select></label>
+        )}
+      </div>
       {isLoading ? <p className={styles.loading} role="status">{t('جارٍ تحميل التقرير…', 'Loading report…')}</p> : null}
       {failure ? <LoadFailure title={t('تعذّر تحميل التقرير', 'The report could not be loaded')} cause={describeApiError(failure, undefined, preferences.language)} onRetry={() => setRevision((value) => value + 1)} /> : null}
 

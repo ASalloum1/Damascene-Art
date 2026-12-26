@@ -288,9 +288,6 @@ button.groupHead[aria-expanded='true'] .chevron {
   box-shadow: 0 24px 64px rgba(15, 18, 34, 0.32);
 }
 
-.dialog::backdrop {
-  background: rgba(15, 18, 34, 0.55);
-}
 
 .dialogForm {
   display: flex;

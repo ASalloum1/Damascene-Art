@@ -111,16 +111,6 @@
 .od[data-layout='D'] .od-filters :is(input, select) {
   border-color: var(--color-field-border);
 }
-.od[data-layout='D'] .od-status {
-  font-size: var(--od-fs-meta);
-  line-height: 1.35;
-  border-radius: 8px;
-  min-height: 26px;
-  padding: 3px 10px;
-  background: color-mix(in srgb, var(--state) 12%, var(--paper));
-  border: 1px solid color-mix(in srgb, var(--state) 28%, transparent);
-  color: var(--ink);
-}
 
 .dispatch-desk {
   display: grid;
@@ -158,9 +148,8 @@
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .queue-entry:has(.queue-select[aria-current='true']) {
-  border-color: var(--color-gold);
-  /* inset outline paints above the selected row's dark fill, so the gold frame shows on all four sides */
-  outline: 2px solid var(--color-focus);
+  border-color: var(--color-main);
+  outline: 1px solid var(--color-main);
   outline-offset: -2px;
 }
 .dispatch-queue .queue-select {
@@ -179,8 +168,7 @@
   background: var(--tint);
 }
 .dispatch-queue .queue-select[aria-current='true'] {
-  background: var(--deep);
-  color: var(--on-deep);
+  background: var(--tint);
 }
 .dispatch-queue .queue-select:focus-visible {
   outline-offset: -3px;
@@ -210,11 +198,6 @@
   font-size: var(--od-fs-meta);
   color: var(--quiet);
 }
-.dispatch-queue .queue-select[aria-current='true'] .queue-top,
-.dispatch-queue .queue-select[aria-current='true'] time,
-.dispatch-queue .queue-select[aria-current='true'] .queue-foot small {
-  color: var(--color-gold-light);
-}
 .dispatch-queue .queue-select strong {
   display: flex;
   align-items: baseline;
@@ -240,9 +223,6 @@
 }
 .queue-entry .slip-photo:focus-visible {
   outline-color: var(--color-focus);
-}
-.dispatch-queue .queue-entry .queue-select[aria-current='true'] .od-status {
-  color: var(--ink);
 }
 
 .dispatch-sheet,

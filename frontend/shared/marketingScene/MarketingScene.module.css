@@ -81,84 +81,6 @@
 }
 
 /* ── Approved Full-Width Navy Header (#165 / DailyWorkbench hover) ──────── */
-.pageHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  background: var(--wb-header-bg);
-  padding: 16px 20px;
-  border-radius: 14px;
-  border: 1px solid var(--wb-header-border);
-  border-block-start: 3px solid var(--wb-gold);
-  box-shadow: var(--wb-header-shadow);
-  transition: box-shadow 200ms ease, transform 200ms ease, border-color 200ms ease;
-}
-
-.pageHeader:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--wb-header-shadow-hover);
-}
-
-.pageHeadingGroup {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  flex: 1 1 320px;
-}
-
-.headerGlyph {
-  width: 60px;
-  height: 60px;
-  border-radius: 10px;
-  background: var(--wb-header-icon-bg);
-  color: var(--wb-gold);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: transform 200ms ease, box-shadow 200ms ease;
-}
-
-.pageHeader:hover .headerGlyph,
-.pageHeadingGroup:hover .headerGlyph {
-  transform: translateY(-2px);
-  box-shadow: var(--wb-glow-gold);
-}
-
-.headerCopy {
-  min-width: 0;
-  flex: 1;
-}
-
-.pageTitle {
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--color-on-media);
-  margin: 0;
-  position: relative;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-}
-
-.pageTitle::after {
-  content: '';
-  display: block;
-  width: 55px;
-  height: 4px;
-  background: var(--wb-gradient-gold);
-  border-radius: 9999px;
-  margin-block-start: 6px;
-  margin-block-end: 6px;
-  transition: width 200ms ease;
-}
-
-.pageHeader:hover .pageTitle::after,
-.pageHeadingGroup:hover .pageTitle::after {
-  width: 155px;
-}
 
 .pageSubtitle {
   margin: 0;
@@ -929,8 +851,6 @@
   position: fixed;
   inset: 0;
   background: var(--overlay-bg);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -951,29 +871,26 @@
 }
 
 .modalHead {
-  flex-shrink: 0;
-  padding: 18px 22px;
-  border-block-end: 1px solid color-mix(in srgb, var(--color-gold) 28%, transparent);
-  background: var(--gradient-dialog-header);
-  color: var(--dark-text);
   display: flex;
-  align-items: flex-start;
+  flex-shrink: 0;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 16px 24px 12px;
 }
 
 .modalTitle {
   margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--dark-text);
-  line-height: 1.3;
+  color: var(--wb-ink);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-tight);
 }
 
 .modalSub {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: color-mix(in srgb, var(--dark-text) 84%, transparent);
+  margin: 2px 0 0;
+  color: var(--wb-ink-muted);
+  font-size: var(--font-size-sm);
 }
 
 .modalBody {
@@ -1193,19 +1110,6 @@
     gap: 16px;
   }
 
-  .pageHeader {
-    padding: 14px 16px;
-  }
-
-  .headerGlyph {
-    inline-size: 46px;
-    block-size: 46px;
-  }
-
-  .pageTitle {
-    font-size: 20px;
-  }
-
   .panelHead {
     padding: 14px 16px;
   }
@@ -1226,9 +1130,6 @@
     animation: none;
   }
 
-  .pageHeader,
-  .headerGlyph,
-  .pageTitle::after,
   .dropZone,
   .thumbCard,
   .miniThumbBtn,
@@ -1240,11 +1141,5 @@
   .overlayIvoryBtn,
   .overlayIconBtn {
     transition: none;
-  }
-
-  .pageHeader:hover,
-  .pageHeader:hover .headerGlyph,
-  .pageHeadingGroup:hover .headerGlyph {
-    transform: none;
   }
 }

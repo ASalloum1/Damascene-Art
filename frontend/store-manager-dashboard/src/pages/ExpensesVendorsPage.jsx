@@ -9,7 +9,6 @@ import LoadFailure from '../../../shared/LoadFailure.jsx';
 import { isMoneyAmount, moneyAmountMessage } from '../../../shared/moneyAmount.mjs';
 import { tr } from '../../../shared/reports/reportFormat.js';
 import { dateTimeText } from '../../../shared/staffDateTime.mjs';
-import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import look from '../../../shared/tabLook.module.css';
 import Tabs from '../components/ui/Tabs.jsx';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
@@ -266,14 +265,9 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
       </PageHead>
 
       <section className={styles.metrics} data-approved-theme="" aria-label={t('ملخص المصاريف والتجار', 'Expense and vendor summary')}>
-        <Metric label={t('مستحق للتجار', 'Due to vendors')} value={data?.totals?.vendor_outstanding} note={t('الرصيد المتبقي على الفواتير', 'Remaining invoice balance')} tone="gold" />
+        <Metric label={t('مستحق للتجار', 'Due to vendors')} value={data?.totals?.vendor_outstanding} note={t('الرصيد المتبقي على الفواتير', 'Remaining invoice balance')} />
         <Metric label={t('مدفوع للتجار', 'Paid to vendors')} value={data?.totals?.vendor_paid} note={t('إجمالي الدفعات الفعلية', 'Total of actual payments')} />
         <Metric label={t('مصاريف الفرع', 'Store expenses')} value={data?.totals?.expenses_paid} note={t('المبالغ المدفوعة من الصندوق', 'Amounts paid from the till')} />
-        <div className={styles.metricCard}>
-          <span>{t('نطاق العرض', 'Showing')}</span>
-          <strong>{data?.stores?.[0]?.name ? <bdi>{storeDisplayName(data.stores[0], english)}</bdi> : t('فرعي', 'My store')}</strong>
-          <small>{t('بيانات المتجر المرتبط بحسابك', 'The store linked to your account')}</small>
-        </div>
       </section>
 
       <Tabs
@@ -362,7 +356,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         {section === 'treasury' && data ? (
           <>
             <div className={styles.treasurySummary}>
-              <div className={`${styles.metricCard} ${styles.metricAccent}`}>
+              <div className={styles.metricCard}>
                 <span>{t('إجمالي الخروج النقدي الظاهر', 'Total cash out shown')}</span>
                 <strong>{formatCurrency(treasuryTotal)}</strong>
                 <small>{countWords('recordedMovement', movements.length, english ? 'en' : 'ar')}</small>
@@ -439,9 +433,9 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
   );
 }
 
-function Metric({ label, value, note, tone }) {
+function Metric({ label, value, note }) {
   return (
-    <div className={`${styles.metricCard} ${tone === 'gold' ? styles.metricAccent : ''}`}>
+    <div className={styles.metricCard}>
       <span>{label}</span>
       <strong>{value == null ? '—' : formatCurrency(value)}</strong>
       <small>{note}</small>

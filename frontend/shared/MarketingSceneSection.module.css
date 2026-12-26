@@ -282,7 +282,6 @@
   min-height: 18px;
   margin: 0;
   padding: 0;
-  accent-color: var(--color-navy);
 }
 
 .attachStatus {
@@ -407,7 +406,6 @@
   padding: 0 !important;
   margin: 0 !important;
   flex-shrink: 0;
-  accent-color: var(--color-navy);
 }
 
 .branchDraftHint {

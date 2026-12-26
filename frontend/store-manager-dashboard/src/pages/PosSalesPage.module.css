@@ -64,54 +64,11 @@
   gap: var(--space-4);
 }
 
-.pageHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-}
-
-.pageHeading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-3);
-}
-
-.pageHeading h1 {
-  margin: 0;
-  color: var(--color-navy);
-  font-size: var(--font-size-2xl);
-  line-height: 1.35;
-}
-
-.pageHeading p {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-md);
-}
-
 /* The two buttons stay side by side; on a phone they fill the row under the title and wrap when they must. */
-.bandActions {
-  display: flex;
-  flex-flow: row wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
 
 @media (max-width: 480px) {
-  .bandActions {
-    inline-size: 100%;
-  }
 
   /* One width for both, with the icon beside its words. */
-  .bandActions > button {
-    flex: 1 1 0;
-  }
-
-  .bandActions > button > span:last-child {
-    flex: none;
-  }
 }
 
 .sectionHeading p {

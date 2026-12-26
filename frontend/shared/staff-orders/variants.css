@@ -9,16 +9,6 @@
   --on-deep: var(--color-on-main);
 }
 
-.od[data-layout='G'] .od-status {
-  font-size: var(--od-fs-meta);
-  line-height: 1.35;
-  border-radius: 8px;
-  min-height: 26px;
-  padding: 3px 10px;
-  background: color-mix(in srgb, var(--state) 12%, var(--paper));
-  border: 1px solid color-mix(in srgb, var(--state) 28%, transparent);
-  color: var(--ink);
-}
 .vf-sr-only {
   position: absolute;
   width: 1px;
@@ -170,18 +160,13 @@
 .vg-summary-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 24px;
-  padding: var(--od-pad-row);
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  font-size: var(--od-fs-body);
+  gap: 4px 20px;
   color: var(--quiet);
+  font-size: var(--od-fs-meta);
 }
 .vg-summary-bar strong {
   color: var(--ink);
-  font-size: var(--od-fs-body);
+  font-weight: var(--font-weight-semibold);
 }
 .vg-items-text {
   font-size: var(--od-fs-body);

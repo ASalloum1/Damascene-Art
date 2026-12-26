@@ -8,6 +8,10 @@
   direction: inherit;
 }
 
+/* One veil behind every popup, and one colour for every checkbox and radio (#404). */
+dialog::backdrop { background: var(--overlay-bg); }
+:root { accent-color: var(--color-main); }
+
 /* For a band as dark as the main button: there the button takes the light copper. Use it with `composes: dark-band from global`. */
 .dark-band {
   --color-main: var(--color-gold);
