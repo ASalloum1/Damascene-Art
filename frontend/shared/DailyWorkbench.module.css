@@ -172,6 +172,9 @@
   border: 1px solid var(--wb-gold-border);
 }
 
+/* The last sum stands on a tint. A tinted pill on it would be too faint to read in the dark. */
+.acctFinalCard .pill { background: var(--wb-surface); }
+
 /* ─── Panels & Filter Chips ────────────────────────────────────── */
 .panel {
   background: var(--wb-surface);
