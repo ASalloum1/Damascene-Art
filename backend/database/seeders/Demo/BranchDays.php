@@ -84,11 +84,11 @@ final readonly class BranchDays
             return [];
         }
         $over = [];
-        foreach ($this->floor->stock($branch) as $product => $pieces) {
-            $ends = $this->floor->plan->products[$product]['ends'];
-            if ($ends !== null) {
-                $over[$product] = $pieces - $ends - ($daysAgo <= 2 ? 0 : intdiv($daysAgo, 2));
-            }
+        $place = array_search($branch, $this->floor->branches(), true);
+        foreach (array_keys(array_filter($this->floor->plan->products, $this->floor->plan->runsOut(...), ARRAY_FILTER_USE_KEY)) as $number => $product) {
+            // Each branch has its own last day for each product, so they do not all go at once: 1, 5 or 9 days ago.
+            $lastDay = 1 + 4 * (($place + $number) % 3);
+            $over[$product] = $this->floor->stock($branch)[$product] - $this->floor->plan->products[$product]['ends'] - intdiv(max(0, $daysAgo - $lastDay + 1), 2);
         }
 
         return array_filter($over, fn (int $pieces): bool => $pieces > 0);
