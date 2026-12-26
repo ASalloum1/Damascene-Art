@@ -177,8 +177,8 @@ final readonly class BranchPapers
             $papers = app(ExpensesVendorsService::class);
             $store = $this->floor->place($branch);
             $manager = $this->floor->keeperOf($branch);
-            $isWrong = $amount > 40 && $dice->happens(6);
-            $written = $papers->createVendorPayment($store, $invoice, $manager, ['request_key' => $dice->uuid(), 'amount' => (string) ($isWrong ? $amount - 10 : $amount)])['payment']['id'];
+            $isWrong = $rest !== [] && $dice->happens(12);
+            $written = $papers->createVendorPayment($store, $invoice, $manager, ['request_key' => $dice->uuid(), 'amount' => (string) ($isWrong ? $amount + 10 : $amount)])['payment']['id'];
             if ($isWrong) {
                 $this->adminLater(fn () => $papers->correctVendorPayment($written, $this->floor->admin(), ['amount' => (string) $amount, 'note' => null, 'reason' => $this->papers['invoice_corrections']['payment']]));
             }

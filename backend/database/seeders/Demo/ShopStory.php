@@ -49,7 +49,7 @@ final readonly class ShopStory
             new BranchTransfers($floor, $stockRooms),
             new Proposals($floor, app(ProductRequestService::class)),
             new Damages($floor, app(DamagedInventoryService::class)),
-            new BranchScenes($floor, $returns),
+            new BranchScenes($floor, $returns, $management),
         ];
 
         // The tables hold a few rows of their own, such as the online store, which open with the shop.

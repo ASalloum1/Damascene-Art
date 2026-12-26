@@ -5,6 +5,7 @@ namespace Database\Seeders\Demo;
 use App\Support\BusinessDay;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -72,6 +73,30 @@ final readonly class DemoShop
     /** @return list<string> what does not agree or is missing in the built shop */
     public function problems(): array
     {
+        return $this->inBuiltShop(fn (): array => [
+            ...array_map(
+                fn (array $difference): string => "{$difference['store']}, {$difference['what']}: {$difference['expected']} expected, {$difference['found']} found.",
+                app(ShopBooks::class)->differences(),
+            ),
+            ...app(ShopStates::class)->problems(),
+            ...app(ShopSections::class)->problems(),
+        ]);
+    }
+
+    /** @return array<string, array{year: int, least: int, today: int, everyDay: bool, waiting: ?int}> how much work each section of the built shop shows */
+    public function sections(): array
+    {
+        return $this->inBuiltShop(fn (): array => app(ShopSections::class)->counts());
+    }
+
+    /**
+     * @template T
+     *
+     * @param  Closure(): T  $work
+     * @return T
+     */
+    private function inBuiltShop(Closure $work): mixed
+    {
         if (! $this->database->exists()) {
             throw new CannotBuild("There is no demo shop in {$this->database->path}. Build it with demo:build.");
         }
@@ -79,13 +104,7 @@ final readonly class DemoShop
         $this->database->connect();
 
         // A shop built for tomorrow morning holds rows that are still to come on this machine's clock.
-        return Carbon::withTestNow(max(CarbonImmutable::now(), $this->database->builtAt()), fn (): array => [
-            ...array_map(
-                fn (array $difference): string => "{$difference['store']}, {$difference['what']}: {$difference['expected']} expected, {$difference['found']} found.",
-                app(ShopBooks::class)->differences(),
-            ),
-            ...app(ShopStates::class)->problems(),
-        ]);
+        return Carbon::withTestNow(max(CarbonImmutable::now(), $this->database->builtAt()), $work);
     }
 
     private function photos(): ProductPhotos

@@ -10,6 +10,7 @@ use Database\Seeders\Demo\ProductPhotos;
 use Database\Seeders\Demo\ShopBooks;
 use Database\Seeders\Demo\ShopCalendar;
 use Database\Seeders\Demo\ShopPlan;
+use Database\Seeders\Demo\ShopSections;
 use Database\Seeders\Demo\ShopStates;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Request;
@@ -80,6 +81,11 @@ class DemoShopStoryTest extends TestCase
         $this->assertSame([], app(ShopStates::class)->problems());
     }
 
+    public function test_every_section_has_work_over_the_year_and_today(): void
+    {
+        $this->assertSame([], app(ShopSections::class)->problems());
+    }
+
     public function test_the_build_reaches_no_mailer_and_no_service_whatever_the_machine_is_set_to(): void
     {
         $this->assertSame([], array_unique(self::$reached));
@@ -120,8 +126,10 @@ class DemoShopStoryTest extends TestCase
         (new DemoDatabase(self::$folder.'/used.sqlite'))->connect();
         DB::table('carts')->where('status', 'refused')->update(['status' => 'completed']);
         DB::table('store_stock_balances')->where('quantity', '>', 0)->limit(1)->update(['quantity' => 999]);
+        DB::table('vendor_invoices')->update(['status' => 'closed']);
         $this->artisan('demo:check', ['--database' => self::$folder.'/used.sqlite'])
-            ->expectsOutputToContain('999 found.')->expectsOutputToContain('The shop has no order that is refused.')->assertFailed();
+            ->expectsOutputToContain('999 found.')->expectsOutputToContain('The shop has no order that is refused.')
+            ->expectsOutputToContain('Invoices of the workshops: nothing waits for somebody.')->assertFailed();
     }
 
     public function test_every_product_of_the_plan_is_in_the_shop_with_its_photos_and_both_languages(): void

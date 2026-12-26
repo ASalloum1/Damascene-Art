@@ -25,5 +25,7 @@ return [
         ['from' => 'bab-sharqi', 'to' => 'salihiyah', 'product' => 'lattice-tray', 'pieces' => 3, 'left' => 4, 'arrived' => 2, 'found' => 1],
         ['from' => 'salihiyah', 'to' => 'hamidiyah', 'product' => 'hand-mirror', 'pieces' => 3, 'left' => 1],
         ['from' => 'hamidiyah', 'to' => 'salihiyah', 'product' => 'crown-vase', 'pieces' => 2],
+        ['from' => 'warehouse', 'to' => 'salihiyah', 'product' => 'octagon-box', 'pieces' => 6, 'left' => 0],
+        ['from' => 'warehouse', 'to' => 'bab-sharqi', 'product' => 'jewellery-box', 'pieces' => 5, 'left' => 3, 'arrived' => 1],
     ],
 ];

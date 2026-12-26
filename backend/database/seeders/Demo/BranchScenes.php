@@ -9,15 +9,16 @@ use App\Services\backoffice\ProductRequestService;
 use App\Services\backoffice\RestockReviewService;
 use Closure;
 
-/** The papers and requests of the branches that still wait for somebody today. */
+/** What the branches and the office wrote down today, and their papers and requests that still wait for somebody. */
 final readonly class BranchScenes
 {
-    public function __construct(private ShopFloor $floor, private Returns $returns) {}
+    public function __construct(private ShopFloor $floor, private Returns $returns, private Management $management) {}
 
     public function plan(): void
     {
         $this->planRequests();
         $this->planInvoices();
+        $this->planPapersOfToday();
         // Later than the last sale of the day, so the sale is still there to come back.
         $branch = $this->floor->openOn(0, 'hamidiyah');
         $this->floor->atPlace($branch, 0, 0.99, fn () => $this->startReturnOfSale($branch));
@@ -47,6 +48,24 @@ final readonly class BranchScenes
         $this->invoice('bab-sharqi', 5, 'معمل قاسيون لعلب الهدايا', 180, '40 علبة هدايا مبطّنة.', fn (int $invoice) => $this->floor->atPlace('bab-sharqi', 3, 0.6, fn () => $papers->createVendorPayment($this->floor->place('bab-sharqi'), $invoice, $this->floor->keeperOf('bab-sharqi'), [
             'request_key' => (new Dice('first part of the open invoice'))->uuid(), 'amount' => '80',
         ])));
+    }
+
+    private function planPapersOfToday(): void
+    {
+        $papers = app(ExpensesVendorsService::class);
+        $branch = $this->floor->openOn(0, 'salihiyah');
+        $this->invoice($branch, 0, 'نجارة أبو كرم', 140, 'رفوف خشب للواجهة وتركيبها.', fn (int $invoice) => $this->floor->atPlace($branch, 0, 0.5, function () use ($papers, $branch, $invoice): void {
+            $this->management->cover($branch, 50_00, 'لدفعة نجارة أبو كرم.');
+            $papers->createVendorPayment($this->floor->place($branch), $invoice, $this->floor->keeperOf($branch), ['request_key' => (new Dice('first part of the invoice of today'))->uuid(), 'amount' => '50']);
+        }));
+        $branch = $this->floor->openOn(0, 'hamidiyah');
+        $this->floor->atPlace($branch, 0, 0.35, function () use ($papers, $branch): void {
+            $this->management->cover($branch, 12_00, 'لمصاريف الفرع.');
+            $papers->createExpense($this->floor->place($branch), $this->floor->keeperOf($branch), [
+                'request_key' => (new Dice('expense of today'))->uuid(), 'category' => 'staff', 'description' => 'ضيافة الموظفين: شاي وقهوة', 'amount' => '12',
+            ]);
+        });
+        $this->floor->onDay(0, 0.45, fn () => $this->management->spend('general_admin', 28_00, 'فاتورة هاتف الإدارة.', (new Dice('spending of today'))->uuid()));
     }
 
     /** @param Closure(int): void $next plans what follows for the invoice it gets */

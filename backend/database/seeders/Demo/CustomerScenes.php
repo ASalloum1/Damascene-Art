@@ -39,6 +39,7 @@ final readonly class CustomerScenes
         $this->order(8, ['verse-vase' => 1, 'octagon-box' => 1], ordered: 8, arrived: 6, shipped: 6, delivered: 3, next: function (Cart $order): void {
             $this->floor->onDay(1, 0.7, fn () => $this->reviews->aboutProduct($order, $this->floor->productId('octagon-box'), $this->reviews->scene('unread-product'), decide: false));
             $this->floor->onDay(0, 0.3, fn () => $this->reviews->aboutStore($order, $this->reviews->scene('unread-store'), decide: false));
+            $this->floor->onDay(0, 0.35, fn () => $this->reviews->aboutProduct($order, $this->floor->productId('verse-vase'), $this->reviews->scene('todays-product'), decide: false));
         });
     }
 

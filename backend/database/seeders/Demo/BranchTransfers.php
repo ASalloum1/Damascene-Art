@@ -109,9 +109,12 @@ final readonly class BranchTransfers
 
     private function ask(string $from, string $to, string $product, int $pieces): int
     {
-        return app(StockTransferService::class)->createForManager($this->floor->keeperOf($from), [
-            'to_store_id' => $this->floor->place($to)->id, 'product_id' => $this->floor->productId($product), 'quantity' => $pieces,
-        ])['id'];
+        $transfers = app(StockTransferService::class);
+        $asked = ['to_store_id' => $this->floor->place($to)->id, 'product_id' => $this->floor->productId($product), 'quantity' => $pieces];
+
+        return ($from === ShopFloor::WAREHOUSE
+            ? $transfers->createForAdmin($this->floor->admin(), [...$asked, 'from_store_id' => $this->floor->place($from)->id])
+            : $transfers->createForManager($this->floor->keeperOf($from), $asked))['id'];
     }
 
     /** At this part of the place's working day, this many days from now or on its first working day after it. */

@@ -14,7 +14,14 @@ class CheckDemoShop extends DemoShopCommand
     protected function work(DemoShop $shop): bool
     {
         // The plan comes first: a shop cannot be built, and checked, without its photos and texts.
-        $problems = $shop->planProblems() ?: $shop->problems();
+        $problems = $shop->planProblems();
+        if ($problems === []) {
+            $sections = $shop->sections();
+            $this->table(['Section', 'In the year', 'Today', 'Waits'], array_map(
+                fn (string $section, array $count): array => [$section, $count['year'], $count['today'], $count['waiting'] ?? '-'], array_keys($sections), $sections,
+            ));
+            $problems = $shop->problems();
+        }
         foreach ($problems as $problem) {
             $this->error($problem);
         }

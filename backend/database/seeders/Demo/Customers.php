@@ -54,8 +54,8 @@ final class Customers
         foreach (range(self::MAIN, self::IN_SCENES[1]) as $number) {
             $this->floor->timeline->at($calendar->during($days[$number % 5], $dice->share()), fn () => $this->get($number));
         }
-        foreach (range(...self::WITH_OPEN_CART) as $number) {
-            $this->floor->timeline->at($calendar->during($calendar->daysAgo($dice->between(0, 6)), $dice->share()), fn () => $this->fillCart($number, new Dice("cart {$number}")));
+        foreach (range(...self::WITH_OPEN_CART) as $daysAgo => $number) {
+            $this->floor->onDay($daysAgo, $dice->share(), fn () => $this->fillCart($number, new Dice("cart {$number}")));
         }
         foreach (range(...self::LEFT_THEIR_CART) as $index => $number) {
             $this->floor->onDay(320 - 40 * $index, $dice->share(), fn () => $this->fillCart($number, new Dice("cart {$number}")));
