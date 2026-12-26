@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Tabs as Strip } from '@base-ui/react/tabs';
 import { toLatinNum } from './latin.mjs';
 import styles from './Tabs.module.css';
@@ -16,9 +17,16 @@ import styles from './Tabs.module.css';
  * @param {function} [tabId] — (id) => DOM id of the tab, for the part's aria-labelledby
  */
 export default function Tabs({ tabs = [], activeTab, onChange, variant = 'pills', label, panelId, tabId, className, children }) {
+  const strip = useRef(null);
+  // On a phone the strip scrolls: the open tab stands whole in sight, however it was opened.
+  useEffect(() => {
+    const [box, tab] = [strip.current, strip.current?.querySelector('[aria-selected="true"]')].map((node) => node?.getBoundingClientRect());
+    if (tab) strip.current.scrollLeft += Math.min(0, tab.left - box.left) + Math.max(0, tab.right - box.right);
+  }, [activeTab]);
+
   return (
     <Strip.Root value={activeTab} onValueChange={(id) => onChange?.(id)} className={[styles.root, className].filter(Boolean).join(' ')}>
-      <Strip.List className={variant === 'pills' ? styles.strip : styles.small} aria-label={label} activateOnFocus>
+      <Strip.List ref={strip} className={variant === 'pills' ? styles.strip : styles.small} aria-label={label} activateOnFocus>
         {tabs.map(({ id, label: name, count, countLabel, icon: Icon, alert }) => (
           <Strip.Tab key={id} value={id} id={tabId?.(id)} className={styles.tab} aria-controls={id === activeTab ? panelId?.(id) : undefined}>
             {Icon ? <Icon size={16} strokeWidth={1.75} aria-hidden="true" /> : null}
