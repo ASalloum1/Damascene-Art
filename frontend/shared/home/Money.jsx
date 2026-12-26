@@ -1,4 +1,4 @@
-import { Calculator, FileText } from 'lucide-react';
+import { ArrowLeft, Calculator, FileText } from 'lucide-react';
 import { describeCashCountStatus, formatMoney, toCents } from '../dailyWorkbenchHelpers.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
 import { branchDueCents } from '../reports/receivablesModel.js';
@@ -11,6 +11,11 @@ import { useHome } from './homeContext.js';
 import s from './Home.module.css';
 
 export const Cents = ({ children }) => <bdi dir="ltr">{centsText(children)}</bdi>;
+/** The name of a figure that has a page behind it. The small arrow says so before the pointer is on it. */
+export function FigureLink({ children, ...props }) {
+  return <button type="button" className={s.figureLink} {...props}><span>{children}</span><ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" /></button>;
+}
+
 const BADGE = { neutral: 'default', success: 'success', warning: 'warning', danger: 'danger' };
 
 export function CountState({ site, testId }) {
@@ -72,46 +77,33 @@ export function OwedToBranch({ receivables }) {
 export function BranchDues({ receivables, onPay }) {
   const { t: say } = useHome();
   const total = receivables.reduce((sum, branch) => sum + branchDueCents(branch), 0);
-  const transit = receivables.reduce((sum, branch) => sum + (toCents(branch.in_transit_amount) ?? 0), 0);
+  if (receivables.length === 0) return <p className={s.nothing}>{say('لا فروع حضورية بعد.', 'No branches yet.')}</p>;
   return (
     <table className={`${t.table} ${s.dues}`} data-testid="branch-receivables-table">
-      <thead>
-        <tr>
-          <th scope="col">{say('الفرع', 'Branch')}</th>
-          <th scope="col" className={t.end}>{say('المستحق له', 'Owed')}</th>
-          <th scope="col" className={t.end}>{say('بالطريق إليه', 'On its way')}</th>
-          <th scope="col"><span className="visually-hidden">{say('إجراء', 'Action')}</span></th>
-        </tr>
+      <thead className="visually-hidden">
+        <tr><th scope="col">{say('الفرع', 'Branch')}</th><th scope="col">{say('المستحق له', 'Owed')}</th><th scope="col">{say('إجراء', 'Action')}</th></tr>
       </thead>
       <tbody>
-        {receivables.map((branch) => (
-          <tr key={branch.store_id}>
-            <th scope="row"><bdi>{branch.store_name}</bdi></th>
-            <td className={t.end}>
-              <Cents>{branchDueCents(branch)}</Cents>
-              {toCents(branch.under_review_amount) > 0
-                ? <small className={s.under}>{isolateMoney(say(`منها ${formatMoney(branch.under_review_amount)} قيد التحقق`, `${formatMoney(branch.under_review_amount)} of it under verification`))}</small>
-                : null}
-            </td>
-            <td className={t.end}><bdi dir="ltr">{formatMoney(branch.in_transit_amount)}</bdi></td>
-            <td className={t.edge}>
-              <Button size="sm" variant="outline" disabled={!(toCents(branch.available_amount) > 0)} data-testid={`pay-branch-${branch.store_id}`} onClick={() => onPay(branch.store_id)}>
-                {say('إرسال دفعة', 'Send payment')}
-              </Button>
-            </td>
-          </tr>
-        ))}
-        {receivables.length === 0 ? <tr><td colSpan={4}>{say('لا فروع حضورية بعد.', 'No branches yet.')}</td></tr> : null}
+        {receivables.map((branch) => {
+          const aside = [
+            toCents(branch.under_review_amount) > 0 && say(`منها ${formatMoney(branch.under_review_amount)} قيد التحقق`, `${formatMoney(branch.under_review_amount)} of it under verification`),
+            toCents(branch.in_transit_amount) > 0 && say(`بالطريق إليه ${formatMoney(branch.in_transit_amount)}`, `${formatMoney(branch.in_transit_amount)} on its way`),
+          ].filter(Boolean);
+          return (
+            <tr key={branch.store_id}>
+              <th scope="row"><bdi>{branch.store_name}</bdi>{aside.map((text) => <small key={text}>{isolateMoney(text)}</small>)}</th>
+              <td className={t.end}><Cents>{branchDueCents(branch)}</Cents></td>
+              <td className={t.edge}>
+                <Button size="sm" variant="outline" disabled={!(toCents(branch.available_amount) > 0)} data-testid={`pay-branch-${branch.store_id}`} onClick={() => onPay(branch.store_id)}>
+                  {say('إرسال دفعة', 'Send payment')}
+                </Button>
+              </td>
+            </tr>
+          );
+        })}
       </tbody>
       {receivables.length > 1 ? (
-        <tfoot>
-          <tr>
-            <th scope="row">{say('المجموع', 'Total')}</th>
-            <td className={t.end}><Cents>{total}</Cents></td>
-            <td className={t.end}><Cents>{transit}</Cents></td>
-            <td />
-          </tr>
-        </tfoot>
+        <tfoot><tr><th scope="row">{say('المجموع', 'Total')}</th><td className={t.end}><Cents>{total}</Cents></td><td /></tr></tfoot>
       ) : null}
     </table>
   );

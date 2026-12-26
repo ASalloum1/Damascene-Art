@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   dateTimeText, dayHeadingText, fullDateText, listDayText, shortDayText, shortDayTimeText, siteParts, timeText,
+  weekdayText,
 } from './staffDateTime.mjs';
 
 // The store's day in Damascus (UTC+3): five past midnight is still the day before in UTC.
@@ -50,6 +51,7 @@ test('a calendar day stays that day in every time zone', () => {
     assert.equal(fullDateText('2026-12-22', zone), '22/12/2026');
     assert.equal(shortDayText('2026-12-22', true, zone), '22 Dec');
     assert.equal(dayHeadingText('2026-12-22', true, zone), 'Tue 22 Dec');
+    assert.deepEqual([false, true].map((english) => weekdayText('2026-12-22', english, zone)), ['الثلاثاء', 'Tuesday']);
   }
 });
 

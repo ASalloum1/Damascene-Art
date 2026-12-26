@@ -17,6 +17,9 @@ test('Arabic counts use singular, dual, plural and accusative forms, and start a
     '100 قطعة', '101 قطعة', '102 قطعة', '103 قطع', '110 قطع', '111 قطعة',
   ]);
   assert.deepEqual([1, 2, 3, 10, 11].map((n) => countWords('item', n)), ['بند واحد', 'بندان', '3 بنود', '10 بنود', '11 بنداً']);
+  assert.deepEqual([1, 2, 3, 28].map((n) => countWords('task', n)), ['عمل واحد', 'عملان', '3 أعمال', '28 عملاً']);
+  assert.deepEqual([1, 2, 4, 11].map((n) => countWords('matter', n)), ['أمر واحد', 'أمران', '4 أمور', '11 أمراً']);
+  assert.deepEqual([1, 2, 7, 23].map((n) => countWords('hour', n)), ['ساعة واحدة', 'ساعتان', '7 ساعات', '23 ساعة']);
 });
 
 test('an adjective agrees with its noun in every form', () => {

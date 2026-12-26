@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowDownToLine } from 'lucide-react';
-import { formatNum, formatMoney, formatSignedMoney, toCents } from '../dailyWorkbenchHelpers.mjs';
+import { formatMoney, formatNum, toCents } from '../dailyWorkbenchHelpers.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
 import LoadFailure from '../LoadFailure.jsx';
 import { branchDueCents } from '../reports/receivablesModel.js';
@@ -11,16 +11,14 @@ import Button from '../ui/Button.jsx';
 import { HomePopups } from '../WorkbenchPopups.jsx';
 import { HomeContext } from './homeContext.js';
 import HomeSkeleton from './HomeSkeleton.jsx';
-import { centsText, tillSum, workGroups } from './homeModel.mjs';
+import { workGroups } from './homeModel.mjs';
 import ManagementCash from './ManagementCash.jsx';
-import { BranchDues, CardHead, Cents, CountState, OwedToBranch, TillButtons, TillLines } from './Money.jsx';
+import { BranchDues, CardHead, Cents, CountState, FigureLink, OwedToBranch, TillButtons, TillLines } from './Money.jsx';
 import SalesPace from './SalesPace.jsx';
 import StoresTable from './StoresTable.jsx';
 import { useHomeWork } from './useHomeWork.js';
 import { editedWork, KindFilter, useWorkRows, Verdict, WorkGroup } from './WorkList.jsx';
 import s from './Home.module.css';
-
-const VARIANT = () => new URLSearchParams(window.location.search).get('variant') === 'b' ? 'b' : 'a';
 
 export default function StaffHome({
   role, data, isLoading, error, errorMessage, preferences, onRefresh, onNavigate, actions = {}, notify, imageUrl,
@@ -48,11 +46,11 @@ export default function StaffHome({
     management: { treasury: managementTreasury, error: managementTreasuryError, onRetry: onRetryManagementTreasury, actions: treasuryActions },
     withdraw: treasuryActions?.withdrawSite,
   };
-  const Arrangement = ARRANGEMENTS[role][VARIANT()];
+  const Arrangement = role === 'admin' ? AdminHome : ManagerHome;
 
   return (
     <HomeContext value={home}>
-      <div className={s.home} data-testid="daily-workbench" lang={lang} dir={lang === 'en' ? 'ltr' : 'rtl'}>
+      <div className={s.home} data-role={role} data-testid="daily-workbench" lang={lang} dir={lang === 'en' ? 'ltr' : 'rtl'}>
         <PageHead scope={role === 'admin' && sites.length ? say(`جميع المتاجر (${formatNum(sites.length)})`, `All stores (${formatNum(sites.length)})`) : null}>
           {role === 'admin' && !managementTreasuryError ? (
             <Button variant="outline" icon={ArrowDownToLine} data-testid="open-withdraw-dialog" disabled={!sites.length || !parts.withdraw} onClick={() => parts.withdraw(null)}>
@@ -62,7 +60,7 @@ export default function StaffHome({
         </PageHead>
         {error && !workbench ? (
           <LoadFailure title={say('تعذّر تحميل الرئيسية', 'Could not load the home')} cause={errorMessage || undefined} onRetry={onRefresh} />
-        ) : !workbench ? <HomeSkeleton label={isLoading ? say('جارٍ تحميل الرئيسية…', 'Loading the home…') : ''} /> : (
+        ) : !workbench ? <HomeSkeleton role={role} label={isLoading ? say('جارٍ تحميل الرئيسية…', 'Loading the home…') : ''} /> : (
           <>
             {error ? (
               <p className={s.stale} role="status">
@@ -85,18 +83,12 @@ export default function StaffHome({
   );
 }
 
-const ARRANGEMENTS = {
-  branch: { a: BranchA, b: BranchB },
-  online: { a: OnlineA, b: OnlineB },
-  admin: { a: AdminA, b: AdminB },
-};
-
-function WorkCard({ role, groups, boxProps, work, edited, wide }) {
+function WorkCard({ role, groups, boxProps, work, edited }) {
   const [kind, setKind] = useState('all');
   const shown = groups.some((group) => group.key === kind) ? kind : 'all';
   const visible = shown === 'all' ? groups : groups.filter((group) => group.key === shown);
   return (
-    <section className={t.card} aria-labelledby="home-work" data-edited={edited} data-wide={wide}>
+    <section className={t.card} aria-labelledby="home-work" data-edited={edited}>
       <div className={s.workHead}>
         <Verdict role={role} groups={groups} />
         <KindFilter groups={groups} value={shown} onChange={setKind} />
@@ -106,166 +98,71 @@ function WorkCard({ role, groups, boxProps, work, edited, wide }) {
   );
 }
 
-function Pace({ role, workbench, openSales, say, children }) {
-  return (
-    <SalesPace pace={workbench.sales_pace} asOf={workbench.as_of} timeZone={workbench.timezone} onOpen={openSales}
-      testId={role === 'branch' ? 'dashboard-metric-today_pos_sales' : 'dashboard-metric-today_online_sales'}
-      label={role === 'branch' ? say('مبيعات الفرع اليوم', 'Branch sales today') : role === 'online' ? say('مبيعات الأونلاين اليوم', 'Online sales today') : say('مبيعات اليوم', 'Sales today')}>
-      {children}
-    </SalesPace>
-  );
+function Pace({ workbench, openSales, ...rest }) {
+  return <SalesPace pace={workbench.sales_pace} asOf={workbench.as_of} timeZone={workbench.timezone} onOpen={openSales} {...rest} />;
 }
 
-/* A: the work leads and takes the width; the money of the day stands beside it. */
-function BranchA(p) {
+/* A manager's home: the work leads and takes the width, and the money of the day stands beside it. */
+function ManagerHome({ role, site, workbench, say, lang, openCount, openStatement, payBranch, openSales, ...work }) {
+  const branch = role === 'branch';
   return (
     <div className={s.split}>
-      <WorkCard {...p} />
+      <WorkCard role={role} {...work} />
       <div className={s.side}>
-        <section className={`${t.card} ${s.pad}`}><Pace {...p} /></section>
+        <section className={`${t.card} ${s.pad}`}>
+          <Pace workbench={workbench} openSales={openSales} label={branch ? say('مبيعات الفرع اليوم', 'Branch sales today') : say('مبيعات الأونلاين اليوم', 'Online sales today')}
+            testId={branch ? 'dashboard-metric-today_pos_sales' : 'dashboard-metric-today_online_sales'} />
+        </section>
         <section className={`${t.card} ${s.pad}`} aria-labelledby="home-till">
-          <CardHead id="home-till" title={p.say('خزينة الفرع', 'Branch till')}><CountState site={p.site} testId="rail-cash-count-pill" /></CardHead>
-          <TillLines site={p.site} lang={p.lang} />
-          <TillButtons site={p.site} onCount={p.openCount} onStatement={p.openStatement} />
+          <CardHead id="home-till" title={branch ? say('خزينة الفرع', 'Branch till') : say('خزينة الأونلاين', 'Online till')}><CountState site={site} testId="rail-cash-count-pill" /></CardHead>
+          <TillLines site={site} lang={lang} />
+          <TillButtons site={site} onCount={openCount} onStatement={openStatement} />
         </section>
-        <section className={`${t.card} ${s.pad}`}><OwedToBranch receivables={p.site.receivables} /></section>
-      </div>
-    </div>
-  );
-}
-
-function OnlineA(p) {
-  return (
-    <div className={s.split}>
-      <WorkCard {...p} />
-      <div className={s.side}>
-        <section className={`${t.card} ${s.pad}`}><Pace {...p} /></section>
-        <section className={`${t.card} ${s.pad}`} aria-labelledby="home-till">
-          <CardHead id="home-till" title={p.say('خزينة الأونلاين', 'Online till')}><CountState site={p.site} testId="rail-cash-count-pill" /></CardHead>
-          <TillLines site={p.site} lang={p.lang} />
-          <TillButtons site={p.site} onCount={p.openCount} onStatement={p.openStatement} />
-        </section>
-        <section className={t.card} aria-labelledby="home-dues">
-          <CardHead id="home-dues" title={p.say('مستحقات الفروع', 'Owed to branches')} />
-          <BranchDues receivables={p.workbench.receivables} onPay={p.payBranch} />
-        </section>
-      </div>
-    </div>
-  );
-}
-
-function AdminA(p) {
-  const { totals } = p.workbench;
-  return (
-    <>
-      <div className={s.split}>
-        <WorkCard {...p} />
-        <div className={s.side}>
-          <section className={`${t.card} ${s.pad}`}><Pace {...p}><Split totals={totals} say={p.say} /></Pace></section>
-          <section className={`${t.card} ${s.strip}`}>
-            <ShopsCash {...p} /><Dues {...p} /><ManagementCash {...p.management} />
+        {branch ? (
+          <section className={`${t.card} ${s.pad}`}><OwedToBranch receivables={site.receivables} /></section>
+        ) : (
+          <section className={t.card} aria-labelledby="home-dues">
+            <CardHead id="home-dues" title={say('مستحقات الفروع', 'Owed to branches')} />
+            <BranchDues receivables={workbench.receivables} onPay={payBranch} />
           </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* The admin's home: the figures of the day in one strip, what needs a decision, then every store. */
+function AdminHome({ sites, workbench, say, openStatement, withdraw, openSales, openDues, management, ...work }) {
+  const { totals, receivables } = workbench;
+  const counted = sites.filter((site) => site.cash_count_status?.state === 'matched').length;
+  return (
+    <>
+      <section className={s.strip} aria-label={say('أرقام اليوم', 'Figures of the day')}>
+        <div className={s.figure}>
+          <Pace workbench={workbench} openSales={openSales} testId="dashboard-metric-today_online_sales" label={say('مبيعات اليوم', 'Sales today')}>
+            <p className={s.note}>
+              {say('أونلاين', 'Online')} <bdi dir="ltr">{formatMoney(totals.online_direct_net_sales)}</bdi>{' · '}
+              {say('الفروع', 'Branches')} <bdi dir="ltr">{formatMoney(totals.branch_pos_net_sales)}</bdi>
+            </p>
+          </Pace>
         </div>
-      </div>
-      <StoresTable sites={p.sites} onAudit={p.openStatement} onWithdraw={p.withdraw} />
-    </>
-  );
-}
-
-function Split({ totals, say }) {
-  return (
-    <p className={s.note}>
-      {say('أونلاين', 'Online')} <bdi dir="ltr">{formatMoney(totals.online_direct_net_sales)}</bdi>{' · '}
-      {say('الفروع', 'Branches')} <bdi dir="ltr">{formatMoney(totals.branch_pos_net_sales)}</bdi>
-    </p>
-  );
-}
-
-function ShopsCash({ workbench, say }) {
-  return (
-    <div className={s.figure}>
-      <h2 className={s.figureName}>{say('نقد المتاجر الآن', 'Cash in the stores')}</h2>
-      <p className={s.keySmall} data-testid="rail-calculated-treasury"><bdi dir="ltr">{formatMoney(workbench.totals.combined_treasury)}</bdi></p>
-    </div>
-  );
-}
-
-function Dues({ workbench, say, openDues }) {
-  const total = workbench.receivables.reduce((sum, branch) => sum + branchDueCents(branch), 0);
-  const { totals } = workbench;
-  return (
-    <div className={s.figure}>
-      <h2 className={s.figureName}><button type="button" onClick={openDues}>{say('مستحقات الفروع على الأونلاين', 'Online owes the branches')}</button></h2>
-      <p className={s.keySmall}><Cents>{total}</Cents></p>
-      <p className={s.note}>{isolateMoney(say(`دُفع اليوم ${formatMoney(totals.online_paid_to_branches_today)}`, `${formatMoney(totals.online_paid_to_branches_today)} paid today`))}
-        {toCents(totals.total_receivable_in_transit) > 0 ? isolateMoney(say(`، بالطريق ${formatMoney(totals.total_receivable_in_transit)}`, `, ${formatMoney(totals.total_receivable_in_transit)} on its way`)) : null}</p>
-    </div>
-  );
-}
-
-/* B: the money of the day is one strip on top; the work stands under it, side by side. */
-function TillFigure({ site, name, onCount, onStatement, say }) {
-  const { total, lines } = tillSum(site, 'ar');
-  const opening = lines.find((line) => line.key === 'opening')?.cents ?? 0;
-  const moves = lines.filter((line) => line.key !== 'opening');
-  const came = moves.filter((line) => line.cents > 0).reduce((sum, line) => sum + line.cents, 0);
-  const went = moves.filter((line) => line.cents < 0).reduce((sum, line) => sum + line.cents, 0);
-  return (
-    <div className={s.figure}>
-      <div className={s.figureTop}><h2 className={s.figureName}>{name}</h2><span className={s.figureMenu}><CountState site={site} testId="rail-cash-count-pill" /></span></div>
-      <p className={s.keySmall} data-testid="rail-calculated-treasury"><Cents>{total}</Cents></p>
-      <p className={s.note}><bdi dir="ltr">{centsText(opening)}</bdi> {say('أول اليوم', 'at opening')}، <bdi dir="ltr">{formatSignedMoney(came / 100)}</bdi> {say('دخل', 'in')}، <bdi dir="ltr">{formatSignedMoney(went / 100)}</bdi> {say('خرج', 'out')}</p>
-      <TillButtons site={site} onCount={onCount} onStatement={onStatement} />
-    </div>
-  );
-}
-
-function Lanes({ role, groups, boxProps, work, edited }) {
-  return (
-    <section aria-labelledby="home-work" data-edited={edited} className={s.lanesBox}>
-      <Verdict role={role} groups={groups} />
-      <div className={s.lanes} {...boxProps}>
-        {groups.map((group, i) => <div key={group.key} className={`${t.card} ${s.lane}`}><WorkGroup group={group} first={i === 0} work={work} /></div>)}
-      </div>
-    </section>
-  );
-}
-
-function BranchB(p) {
-  return (
-    <>
-      <section className={`${t.card} ${s.strip}`}>
-        <div className={`${s.figure} ${s.wideFigure}`}><Pace {...p} /></div>
-        <TillFigure site={p.site} name={p.say('خزينة الفرع', 'Branch till')} onCount={p.openCount} onStatement={p.openStatement} say={p.say} />
-        <div className={s.figure}><OwedToBranch receivables={p.site.receivables} /></div>
+        <div className={s.figure}>
+          <h2 className={s.figureName}>{say('نقد المتاجر الآن', 'Cash in the stores')}</h2>
+          <p className={s.keySmall} data-testid="rail-calculated-treasury"><bdi dir="ltr">{formatMoney(totals.combined_treasury)}</bdi></p>
+          <p className={s.note}>{counted === 0 ? say('لا عدّ مطابق بعد', 'No matching count yet') : say(`العدّ مطابق في ${formatNum(counted)} من ${formatNum(sites.length)}`, `Count matches in ${formatNum(counted)} of ${formatNum(sites.length)}`)}</p>
+        </div>
+        <div className={s.figure}>
+          <h2 className={s.figureName}><FigureLink onClick={openDues}>{say('للفروع عند الأونلاين', 'Online owes the branches')}</FigureLink></h2>
+          <p className={s.keySmall}><Cents>{receivables.reduce((sum, branch) => sum + branchDueCents(branch), 0)}</Cents></p>
+          <p className={s.note}>
+            {isolateMoney(say(`دُفع اليوم ${formatMoney(totals.online_paid_to_branches_today)}`, `${formatMoney(totals.online_paid_to_branches_today)} paid today`))}
+            {toCents(totals.total_receivable_in_transit) > 0 ? isolateMoney(say(`، بالطريق ${formatMoney(totals.total_receivable_in_transit)}`, `, ${formatMoney(totals.total_receivable_in_transit)} on its way`)) : null}
+          </p>
+        </div>
+        <ManagementCash {...management} />
       </section>
-      <Lanes {...p} />
-    </>
-  );
-}
-
-function OnlineB(p) {
-  return (
-    <>
-      <section className={`${t.card} ${s.strip}`}>
-        <div className={`${s.figure} ${s.wideFigure}`}><Pace {...p} /></div>
-        <TillFigure site={p.site} name={p.say('خزينة الأونلاين', 'Online till')} onCount={p.openCount} onStatement={p.openStatement} say={p.say} />
-        <div className={`${s.figure} ${s.flush}`}><BranchDues receivables={p.workbench.receivables} onPay={p.payBranch} /></div>
-      </section>
-      <Lanes {...p} />
-    </>
-  );
-}
-
-function AdminB(p) {
-  return (
-    <>
-      <section className={`${t.card} ${s.strip}`}>
-        <div className={`${s.figure} ${s.wideFigure}`}><Pace {...p}><Split totals={p.workbench.totals} say={p.say} /></Pace></div>
-        <ShopsCash {...p} /><Dues {...p} /><ManagementCash {...p.management} />
-      </section>
-      <WorkCard {...p} />
-      <StoresTable sites={p.sites} onAudit={p.openStatement} onWithdraw={p.withdraw} />
+      <WorkCard {...work} />
+      <StoresTable sites={sites} onAudit={openStatement} onWithdraw={withdraw} />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { isolateMoney } from '../inlineValue.jsx';
 import { timeText } from '../staffDateTime.mjs';
 import { centsText, changeWords, hourText, paceLine, paceOf } from './homeModel.mjs';
 import { useHome } from './homeContext.js';
+import { FigureLink } from './Money.jsx';
 import s from './Home.module.css';
 
 const WIDE = 100;
@@ -23,7 +24,7 @@ export default function SalesPace({ label, pace, asOf, timeZone, onOpen, testId,
   return (
     <div className={s.pace}>
       <div className={s.paceHead}>
-        <button type="button" className={s.figureName} data-testid={testId} onClick={onOpen}>{label}</button>
+        <h2 className={s.figureName}><FigureLink data-testid={testId} onClick={onOpen}>{label}</FigureLink></h2>
         <p className={s.key}>
           <bdi dir="ltr">{centsText(text.today)}</bdi>
           {text.percent !== null ? (

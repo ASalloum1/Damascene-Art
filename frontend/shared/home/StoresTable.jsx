@@ -13,11 +13,6 @@ import s from './Home.module.css';
 export default function StoresTable({ sites, onAudit, onWithdraw }) {
   const { lang, t: say } = useHome();
   const rows = storeRows(sites);
-  const cell = (key, row, value) => (
-    <td key={key} className={t.end}>
-      <button type="button" className={s.cellFigure} aria-label={say(`تدقيق ${storeDisplayName(row.site, false)}`, `Audit ${storeDisplayName(row.site, true)}`)} onClick={() => onAudit(row.site.store_id)}><Cents>{value}</Cents></button>
-    </td>
-  );
   return (
     <section className={t.card} aria-labelledby="admin-sites-heading">
       <CardHead id="admin-sites-heading" title={say(`المتاجر اليوم (${formatNum(rows.length)})`, `Stores today (${formatNum(rows.length)})`)}
@@ -38,10 +33,10 @@ export default function StoresTable({ sites, onAudit, onWithdraw }) {
           <tbody>
             {rows.map((row) => (
               <tr key={row.site.store_id} data-site-kind={row.site.kind} data-testid={`admin-site-row-${row.site.store_id}`}>
-                <th scope="row"><bdi>{storeDisplayName(row.site, lang === 'en')}</bdi></th>
-                {cell('sales', row, row.sales)}
-                {cell('refunds', row, row.refunds)}
-                {cell('till', row, row.till)}
+                <th scope="row"><button type="button" className={s.title} onClick={() => onAudit(row.site.store_id)}><bdi>{storeDisplayName(row.site, lang === 'en')}</bdi></button></th>
+                <td className={t.end}><Cents>{row.sales}</Cents></td>
+                <td className={t.end}><Cents>{row.refunds}</Cents></td>
+                <td className={t.end}><Cents>{row.till}</Cents></td>
                 <td><CountState site={row.site} /></td>
                 <td className={t.end}>
                   {row.site.kind === 'online' ? <span className={s.none}>—</span> : <Cents>{row.due}</Cents>}

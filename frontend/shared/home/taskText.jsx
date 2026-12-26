@@ -10,7 +10,7 @@ const pieces = (task, lang) => (task.quantity ? countWords('piece', task.quantit
  * much), `about` is the rest in quiet ink. `press` is one press; `form` opens the fields under the row; `open` goes there.
  */
 const TEXTS = {
-  order_allocations_awaiting_handoff: { glyph: PackageCheck, press: ['سلّمت للأونلاين', 'Handed over'], done: ['سُلّم للأونلاين', 'Handed over'] },
+  order_allocations_awaiting_handoff: { glyph: PackageCheck, press: ['تأكيد التسليم', 'Confirm handoff'], done: ['سُلّم للأونلاين', 'Handed over'] },
   branch_settlements_awaiting_receipt: {
     glyph: ReceiptText,
     form: ['عدّ واستلام', 'Count & receive'],
@@ -22,7 +22,7 @@ const TEXTS = {
     done: ['سُجّل الاستلام', 'Received'],
   },
   incoming_transfers_awaiting_receipt: { glyph: Truck, form: ['عدّ واستلام', 'Count & receive'], from: true, done: ['سُجّل الاستلام', 'Received'] },
-  outgoing_transfers_awaiting_dispatch: { glyph: Truck, press: ['أرسلت', 'Sent'], from: true, done: ['أُرسل', 'Sent'] },
+  outgoing_transfers_awaiting_dispatch: { glyph: Truck, press: ['تأكيد الإرسال', 'Confirm dispatch'], from: true, done: ['أُرسل', 'Sent'] },
   order_shortages_awaiting_decision: {
     glyph: PackageX,
     open: ['حلّ النقص', 'Resolve'],
@@ -33,10 +33,10 @@ const TEXTS = {
     glyph: Truck,
     form: ['شحن', 'Ship'],
     title: (task, t, lang) => task[lang].counterparty,
-    amount: (task, t, lang) => `${countWords('product', task.quantity, lang)}، ${formatMoney(task.action_payload.order_total)}`.replace('،', lang === 'en' ? ',' : '،'),
+    amount: (task, t, lang) => [countWords('product', task.quantity, lang), formatMoney(task.action_payload.order_total)].join(t('، ', ', ')),
     done: ['شُحن', 'Shipped'],
   },
-  incoming_allocations_awaiting_receipt: { glyph: PackageCheck, press: ['استلمت', 'Received'], from: true, done: ['سُجّل الاستلام', 'Received'] },
+  incoming_allocations_awaiting_receipt: { glyph: PackageCheck, press: ['تأكيد الاستلام', 'Confirm receipt'], from: true, done: ['سُجّل الاستلام', 'Received'] },
   product_requests_awaiting_review: {
     glyph: ClipboardCheck,
     open: ['مراجعة', 'Review'],
@@ -47,7 +47,7 @@ const TEXTS = {
   transfer_differences_awaiting_review: { glyph: ArrowLeftRight, open: ['مراجعة الفرق', 'Review'], sentence: true },
   settlements_with_shortfalls: { glyph: ReceiptText, form: ['حسم النقص', 'Settle it'], sentence: true, done: ['سُجّلت النتيجة', 'Recorded'] },
   cash_count_discrepancies: { glyph: Calculator, audit: ['تدقيق', 'Audit'], sentence: true, noRef: true },
-  warehouse_allocations_awaiting_handoff: { glyph: PackageCheck, press: ['سلّمت للأونلاين', 'Handed over'], done: ['سُلّم للأونلاين', 'Handed over'] },
+  warehouse_allocations_awaiting_handoff: { glyph: PackageCheck, press: ['تأكيد التسليم', 'Confirm handoff'], done: ['سُلّم للأونلاين', 'Handed over'] },
 };
 
 export function taskText(task, lang) {

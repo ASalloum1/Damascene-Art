@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import { ArrowLeft, Check, CircleCheck } from 'lucide-react';
 import { countWords } from '../countWords.mjs';
 import { formatNum } from '../dailyWorkbenchHelpers.mjs';
@@ -109,13 +109,14 @@ function WorkRow({ row: { task, done }, lead, work }) {
       {age ? <span className={s.age} data-late={age.late || undefined}>{age.text}</span> : null}
       <Button
         size="sm"
-        variant={lead && !done ? 'primary' : 'outline'}
+        variant={lead && !done && !work.openId ? 'primary' : 'outline'}
         className={s.act}
         icon={done ? Check : undefined}
         loading={busy && !expanded}
         aria-disabled={done || undefined}
         aria-expanded={text.how === 'form' && !done ? expanded : undefined}
         aria-controls={expanded ? formId : undefined}
+        data-act=""
         data-testid={`dashboard-task-item-${task.item_id}`}
         onClick={done ? undefined : act}
       >
@@ -133,14 +134,25 @@ const HOLD_MS = 4000;
  * that is about to press again. They go after four seconds, or once the pointer has left the list.
  */
 export function useWorkRows(groups, workbench, finished, release) {
+  const box = useRef(null);
   const inside = useRef(false);
   const waiting = finished.some((item) => !item.released);
 
+  const letGo = useCallback(() => {
+    // The keyboard goes on with the next row, not from the top of the page.
+    const held = document.activeElement?.closest('[data-done]');
+    if (held) {
+      const left = [...box.current.querySelectorAll('[data-row]:not([data-done]) [data-act]')];
+      (left.find((button) => held.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING) ?? left.at(-1))?.focus({ preventScroll: true });
+    }
+    release();
+  }, [release]);
+
   useEffect(() => {
     if (!waiting) return undefined;
-    const timer = setInterval(() => { if (!inside.current) release(); }, HOLD_MS);
+    const timer = setInterval(() => { if (!inside.current) letGo(); }, HOLD_MS);
     return () => clearInterval(timer);
-  }, [waiting, release]);
+  }, [waiting, letGo]);
 
   const shown = groups.map((group) => {
     const rows = group.tasks.map((task) => ({ task }));
@@ -156,8 +168,9 @@ export function useWorkRows(groups, workbench, finished, release) {
   return {
     groups: shown.filter((group) => group.total > 0 || group.rows.length > 0),
     boxProps: {
+      ref: box,
       onPointerEnter: () => { inside.current = true; },
-      onPointerLeave: () => { inside.current = false; if (waiting) release(); },
+      onPointerLeave: () => { inside.current = false; if (waiting) letGo(); },
     },
   };
 }
