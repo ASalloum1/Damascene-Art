@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
+use App\Services\shared\CategoryNameTranslator;
 use App\Services\shared\ProductNameTranslator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -142,6 +143,17 @@ class ProductSearchSyncTest extends TestCase
         $this->work();
 
         $this->assertSame('silver censer', $this->indexed()[$product->id]['english_name']);
+
+        $copper = Category::query()->findOrFail(Product::query()->findOrFail(17)->category_id);
+        $copper->update(['name' => 'معادن']);
+        $this->work();
+        $this->assertSame('', $this->indexed()[17]['category_english']);
+
+        Http::fake(['127.0.0.1:8/translate/category-name' => Http::response(['name' => 'Metalwork'])]);
+        app(CategoryNameTranslator::class)->translate($copper->id);
+        $this->work();
+
+        $this->assertSame('metalwork', $this->indexed()[17]['category_english']);
     }
 
     public function test_a_change_the_search_does_not_read_queues_nothing(): void
