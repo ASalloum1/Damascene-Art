@@ -25,7 +25,7 @@ const ONLINE_TABS = [
 ];
 
 export default function ProductsHubPage({ onNavigate, navigationOptions = {}, onFilterChange }) {
-  const { user, storeName } = useAuth();
+  const { user } = useAuth();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const isOnlineManager = user?.role === 'online-manager';
@@ -56,16 +56,12 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
     onFilterChange({ ...NO_PRODUCT_FILTERS, tab, product: undefined, productId: undefined });
   };
 
-  const subtitle = isOnlineManager
-    ? (english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR')
-    : (english ? <>Manage products &amp; QR labels for <bdi>{storeName}</bdi></> : <>عرض وتتبع منتجات <bdi>{storeName}</bdi> وملصقات QR</>);
-
   const fallback = (
     <div role="status">{english ? 'Loading section…' : 'جارٍ تحميل القسم…'}</div>
   );
 
   return (
-    <ProductsHubChrome english={english} subtitle={subtitle} tabs={tabs} activeTab={activeTab} onSelect={selectTab}>
+    <ProductsHubChrome english={english} tabs={tabs} activeTab={activeTab} onSelect={selectTab}>
       <Suspense fallback={fallback}>
         {activeTab === 'catalog' ? (
           <ProductsPage key="catalog" embedded onTabChange={openTab} onFilterChange={onFilterChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />

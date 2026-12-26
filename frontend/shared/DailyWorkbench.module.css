@@ -232,98 +232,19 @@
   flex-wrap: wrap;
 }
 
-.pageHeader .secondaryBtn {
-  background: color-mix(in srgb, var(--color-text-on-navy) 9%, transparent);
-  border-color: color-mix(in srgb, var(--color-text-on-navy) 34%, transparent);
-  color: var(--color-text-on-navy);
-}
-
-.pageHeader .secondaryBtn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-text-on-navy) 16%, transparent);
-  border-color: var(--wb-gold);
-}
-
 /* The main button's own colour is the band's: on a band it takes the quiet copper. */
-.pageHeader .primaryBtn {
-  background: var(--wb-gold);
-  color: var(--wb-on-gold);
-}
-
-.pageHeader .primaryBtn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--wb-gold) 88%, var(--color-text-on-navy));
-}
-
-.workbench[data-daily-home] > .pageHeader .primaryBtn {
-  background: var(--color-main);
-  color: var(--color-on-main);
-}
-
-.workbench[data-daily-home] > .pageHeader .primaryBtn:hover:not(:disabled) {
-  background: var(--color-main-hover);
-}
-
-.workbench[data-daily-home] > .pageHeader .secondaryBtn {
-  border-color: var(--color-field-border);
-  background: var(--wb-surface);
-  color: var(--wb-ink);
-}
-
-.workbench[data-daily-home] > .pageHeader .secondaryBtn:hover:not(:disabled) {
-  background: var(--wb-surface-hover);
-}
 
 /* ─── Buttons & Semantic Pills ─────────────────────────────────── */
 .primaryBtn {
-  min-height: 40px;
-  padding: 0 18px;
-  border-radius: 9999px;
-  border: none;
-  background: var(--color-main);
-  color: var(--color-on-main);
-  font-size: 14px;
-  font-weight: 650;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  transition: background-color 120ms ease;
-}
-
-.primaryBtn:hover:not(:disabled) {
-  background: var(--color-main-hover);
-}
-
-.primaryBtn:disabled,
-.secondaryBtn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+  composes: primary from './ui/controls.module.css';
 }
 
 .secondaryBtn {
-  min-height: 40px;
-  padding: 0 18px;
-  border-radius: 9999px;
-  background: var(--wb-surface);
-  color: var(--wb-ink);
-  border: 1px solid var(--color-field-border);
-  font-size: 14px;
-  font-weight: 650;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  transition: background-color 120ms ease;
-}
-
-.secondaryBtn:hover:not(:disabled) {
-  background: var(--wb-surface-hover);
+  composes: outline from './ui/controls.module.css';
 }
 
 .smallBtn {
-  min-height: 34px;
-  padding: 0 14px;
-  font-size: 14px;
-  border-radius: 9999px;
+  composes: sm from './ui/controls.module.css';
 }
 
 .pill {
@@ -422,17 +343,6 @@
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-}
-
-.chip {
-  min-height: 34px;
-  padding: 0 13px;
-  border-width: 1px;
-  border-style: solid;
-  font-size: 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 /* ─── Split Workbench Grid ─────────────────────────────────────── */
@@ -760,15 +670,6 @@
 }
 
 /* One button of the page is solid: a row's own action is a tint of the same family. */
-.dataTable .primaryBtn {
-  border: 1px solid var(--wb-gold-border);
-  background: var(--wb-gold-bg);
-  color: var(--wb-ink);
-}
-
-.dataTable .primaryBtn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--wb-gold) 30%, transparent);
-}
 
 .dataTable :is(.smallBtn, .num, .tableMetricBtn) {
   white-space: nowrap;
@@ -1500,10 +1401,6 @@
 
 .auditToolbar .auditSite {
   max-inline-size: 280px;
-}
-
-.auditToolbar .primaryBtn {
-  min-height: 40px;
 }
 
 .movementSide {

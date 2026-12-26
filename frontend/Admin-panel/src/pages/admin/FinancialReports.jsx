@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { WalletCards } from 'lucide-react';
 import Tabs from '../../components/ui/Tabs.jsx';
 import { tr } from '../../../../shared/reports/reportFormat.js';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
@@ -224,10 +223,6 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
 
   return (
     <div className={`${styles.page} staff-surface`}>
-      <header className={styles.header}>
-        <span className={styles.headerMark}><WalletCards size={22} aria-hidden="true" /></span>
-        <div><h1>{t('تقارير المبيعات والخزينة', 'Sales and treasury reports')}</h1><p>{t('تفاصيل البيع الفعلي وردّ المبالغ، مع كشوف منفصلة لكل موقع.', 'Actual sales and refunds, with a separate statement for each location.')}</p></div>
-      </header>
       <div className={styles.filtersBar}>
         {!embedded ? <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" label={t('أقسام التقرير', 'Report sections')} /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
           <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>

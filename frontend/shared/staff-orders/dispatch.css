@@ -101,28 +101,12 @@
 }
 
 .od[data-layout='D'] {
-  --accent: color-mix(in srgb, var(--color-gold-dark) 82%, var(--ink));
-  --tint: color-mix(in srgb, var(--color-gold) 11%, var(--paper));
-  --quiet: color-mix(in srgb, var(--ink) 64%, var(--paper));
-  --rule: color-mix(in srgb, var(--ink) 13%, var(--paper));
-  --deep: var(--color-navy);
-  --on-deep: var(--color-cream);
-}
-.od[data-dark='true'][data-layout='D'] {
-  --accent: var(--color-gold-light);
-  --tint: color-mix(in srgb, var(--color-gold) 15%, var(--paper));
-  --quiet: color-mix(in srgb, var(--ink) 74%, var(--paper));
-  --rule: color-mix(in srgb, var(--ink) 18%, var(--paper));
-  --deep: var(--color-navy-deepest, var(--wash));
-}
-@media (prefers-color-scheme: dark) {
-  .od[data-appearance='system'][data-layout='D'] {
-    --accent: var(--color-gold-light);
-    --tint: color-mix(in srgb, var(--color-gold) 15%, var(--paper));
-    --quiet: color-mix(in srgb, var(--ink) 74%, var(--paper));
-    --rule: color-mix(in srgb, var(--ink) 18%, var(--paper));
-    --deep: var(--color-navy-deepest, var(--wash));
-  }
+  --accent: var(--wb-gold-text);
+  --tint: var(--wb-gold-bg);
+  --quiet: var(--wb-ink-muted);
+  --rule: var(--wb-border);
+  --deep: var(--color-main);
+  --on-deep: var(--color-on-main);
 }
 .od[data-layout='D'] .od-filters :is(input, select) {
   border-color: var(--color-field-border);

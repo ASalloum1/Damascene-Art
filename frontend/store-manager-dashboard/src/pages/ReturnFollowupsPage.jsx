@@ -474,7 +474,7 @@ export default function ReturnFollowupsPage() {
 
   return (
     <div className="od-stack od-followups">
-      <h1>{t('المرتجعات', 'Returns')}</h1>
+      <h2 className="visually-hidden">{t('المرتجعات', 'Returns')}</h2>
       <form
         className="od-actions od-filters"
         onSubmit={(event) => {

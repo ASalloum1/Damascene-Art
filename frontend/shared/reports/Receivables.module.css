@@ -35,8 +35,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.phoneLanes button[aria-selected='true'] .count { background: var(--color-white-alpha-15); color: inherit; }
-
 .board {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -176,31 +174,8 @@
 
 @media (max-width: 760px) {
   .phoneLanes {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    display: block;
   }
-
-  .phoneLanes button {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 4px 6px;
-    min-block-size: 44px;
-    padding: 6px 8px;
-    border: 1px solid var(--r-line);
-    border-radius: 10px;
-    background: var(--r-card);
-    color: var(--r-text);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.3;
-    cursor: pointer;
-  }
-
-  .phoneLanes button[aria-selected='true'] { border-color: var(--r-ink); background: var(--r-ink); color: var(--r-card); }
 
   .board { grid-template-columns: minmax(0, 1fr); }
   .lane:not([data-phone-visible]) { display: none; }

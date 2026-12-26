@@ -4,7 +4,7 @@ import { deriveSales } from './salesModel.js';
 import { tr, formatDay, formatTime, formatMoney, formatMoneyCents, formatShortDay } from './reportFormat.js';
 import { EmptyBlock, ErrorBlock, LoadingBlock, PeriodControl, SiteFilter } from './ReportParts.jsx';
 import { storeDisplayName } from '../storeDisplayName.mjs';
-import { useTabKeys } from '../useTabKeys.js';
+import Tabs from '../ui/Tabs.jsx';
 import { useReportLoad } from './useReportLoad.js';
 import { useSalesScope } from './useSalesScope.js';
 import parts from './parts.module.css';
@@ -87,7 +87,6 @@ function Details({ model, role, english, section, onFilterChange }) {
   const t = tr(english);
   const tab = section === 'returns' ? 'refunds' : section === 'expenses' ? 'expenses' : 'sales';
   const setTab = (next) => onFilterChange({ section: next === 'refunds' ? 'returns' : next === 'sales' ? undefined : 'expenses' });
-  const { listProps, tabProps } = useTabKeys({ active: tab, onSelect: setTab, panelId: () => 'report-sales-panel' });
   const money = (cents) => formatMoneyCents(cents, english);
   const tabs = [
     { id: 'sales', label: t(`المبيعات (${model.sales.length})`, `Sales (${model.sales.length})`) },
@@ -96,11 +95,8 @@ function Details({ model, role, english, section, onFilterChange }) {
   ];
   return (
     <section className={styles.details} aria-label={t('التفاصيل', 'Details')}>
-      <div {...listProps} className={styles.tabs} aria-label={t('التفاصيل', 'Details')}>
-        {tabs.map((item) => (
-          <button key={item.id} {...tabProps(item.id)} id={`report-sales-tab-${item.id}`}>{item.label}</button>
-        ))}
-      </div>
+      <Tabs variant="underline" tabs={tabs} activeTab={tab} onChange={setTab} panelId={() => 'report-sales-panel'}
+        tabId={(id) => `report-sales-tab-${id}`} label={t('التفاصيل', 'Details')} />
       <div id="report-sales-panel" role="tabpanel" aria-labelledby={`report-sales-tab-${tab}`}>
         {tab === 'sales' ? (
           <Ledger model={model} kind="sale" english={english} label={tabs[0].label} empty={t('لا مبيعات في هذه الفترة.', 'No sales in this period.')} columns={[
@@ -215,29 +211,19 @@ export default function SalesReport({ role, english, api, filters, onFilterChang
   const model = useMemo(() => (load.data ? deriveSales(load.data) : null), [load.data]);
   const money = (cents) => formatMoneyCents(cents, english);
   const empty = model && !model.sales.length && !model.refunds.length;
-  const scope = role === 'branch'
-    ? t('مبيعات فرعك الحضورية', 'Your branch\'s in-store sales')
-    : role === 'online' ? t('مبيعات المتجر الإلكتروني فقط', 'Online store sales only') : t('كل المتاجر، أو متجر واحد من الفلتر', 'Every store, or one store from the filter');
 
   return (
     <section className={`${parts.surface} ${styles.page}`} aria-labelledby="report-sales-title" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-      <div className={parts.head}>
-        <div>
-          <h1 id="report-sales-title">{t('لوحة المبيعات', 'Sales overview')}</h1>
-          <p>{scope}</p>
-        </div>
-        <div className={parts.toolbar}>
-          {role === 'admin' ? (
-            <div className={parts.segmented} role="group" aria-label={t('العرض', 'View')}>
-              <button type="button" className={parts.segment} aria-pressed={view === 'report'} onClick={() => onFilterChange({ view: undefined })}>{t('التقرير', 'Report')}</button>
-              <button type="button" className={parts.segment} aria-pressed={view === 'analytics'} onClick={() => onFilterChange({ view: 'analytics' })}>{t('التحليلات', 'Analytics')}</button>
-            </div>
-          ) : null}
-        </div>
-      </div>
+      <h2 id="report-sales-title" className="visually-hidden">{t('لوحة المبيعات', 'Sales overview')}</h2>
       <div className={parts.toolbar}>
         <PeriodControl from={period?.from || from || ''} to={period?.to || to || ''} today={today} onChange={setPeriod} english={english} idPrefix="report-sales" />
         {role === 'admin' && stores.data ? <SiteFilter stores={stores.data} storeId={storeId} onChange={setStore} english={english} /> : null}
+        {role === 'admin' ? (
+          <div className={`${parts.segmented} ${parts.lineEnd}`} role="group" aria-label={t('العرض', 'View')}>
+            <button type="button" className={parts.segment} aria-pressed={view === 'report'} onClick={() => onFilterChange({ view: undefined })}>{t('التقرير', 'Report')}</button>
+            <button type="button" className={parts.segment} aria-pressed={view === 'analytics'} onClick={() => onFilterChange({ view: 'analytics' })}>{t('التحليلات', 'Analytics')}</button>
+          </div>
+        ) : null}
       </div>
       {stores.status === 'error' ? <ErrorBlock compact error={stores.error} english={english} onRetry={refresh} /> : null}
       {load.status === 'error' ? <ErrorBlock error={load.error} english={english} onRetry={refresh} /> : null}

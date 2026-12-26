@@ -4,6 +4,7 @@ import { useToast } from '../../components/ui/Toast.jsx';
 import { fetchBranchSettlements, fetchFinancialReport, fetchStores, receiveBranchSettlement, releaseBranchSettlementShortfall } from '../../api/adminApi.js';
 import ReportTabs from '../../../../shared/reports/ReportTabs.jsx';
 import styles from './HubTabs.module.css';
+import PageHead from '../../../../shared/staffShell/PageHead.jsx';
 
 const FinancialReportsPage = lazy(() => import('./FinancialReports.jsx'));
 const SalesReport = lazy(() => import('../../../../shared/reports/SalesReport.jsx'));
@@ -76,7 +77,8 @@ export default function AdminReportsHub({ onNavigate, navigationOptions = {}, on
 
   return (
     <div className={styles.hub}>
-      <ReportTabs tabs={TABS} active={activeTab} onSelect={handleOuterTabChange} english={english} barClassName={styles.tabBar}>
+      <PageHead />
+      <ReportTabs tabs={TABS} active={activeTab} onSelect={handleOuterTabChange} english={english}>
         <Suspense fallback={fallback}>
           {activeTab === 'settlements' ? (
             <Receivables role={role} english={english} api={api} notify={showToast}

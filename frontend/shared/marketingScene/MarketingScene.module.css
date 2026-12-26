@@ -170,52 +170,11 @@
 
 /* ── Buttons & Pills (exact session-rules.md measurements) ──────────────── */
 .primaryBtn {
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: var(--wb-gold);
-  color: var(--wb-on-gold);
-  font-size: 13px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  white-space: nowrap;
-  transition: filter 150ms ease, background-color 150ms ease;
-}
-
-.primaryBtn:hover:not(:disabled) {
-  filter: brightness(1.06);
+  composes: primary from '../ui/controls.module.css';
 }
 
 .secondaryBtn {
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 10px;
-  background: var(--wb-surface);
-  color: var(--wb-ink);
-  border: 1px solid var(--wb-border-strong);
-  font-size: 13px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  white-space: nowrap;
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-
-.secondaryBtn:hover:not(:disabled) {
-  background: var(--wb-surface-hover);
-  border-color: var(--wb-gold);
-}
-
-.primaryBtn:disabled,
-.secondaryBtn:disabled {
-  opacity: 0.48;
-  cursor: not-allowed;
+  composes: outline from '../ui/controls.module.css';
 }
 
 .fullWidthBtn {
@@ -223,10 +182,7 @@
 }
 
 .smallBtn {
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 12px;
+  composes: sm from '../ui/controls.module.css';
 }
 
 .pill {
@@ -1273,8 +1229,6 @@
   .pageHeader,
   .headerGlyph,
   .pageTitle::after,
-  .primaryBtn,
-  .secondaryBtn,
   .dropZone,
   .thumbCard,
   .miniThumbBtn,

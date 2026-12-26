@@ -1,9 +1,7 @@
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
-import { useTabKeys } from '../../../../shared/useTabKeys.js';
-import look from '../../../../shared/tabLook.module.css';
-import wb from '../../../../shared/DailyWorkbench.module.css';
+import Tabs from '../../components/ui/Tabs.jsx';
 import { useManagementPrototype } from './useManagementPrototype.js';
 import layout from './ManagementPrototype.module.css';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
@@ -38,6 +36,7 @@ import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import styles from './StoresManagement.module.css';
 import BranchFields from './BranchFields.jsx';
 import { formatCoordinates, parsePoint, visitDefaults } from './branchVisit.js';
+import PageHead from '../../../../shared/staffShell/PageHead.jsx';
 
 const statusOptions = (en) => [
   { value: 'active', label: (en ? 'Active' : 'نشط') },
@@ -216,8 +215,6 @@ export default function StoresManagementPage() {
     [managers, en]
   );
   const selectedManager = managers.find(manager => String(manager.store_manager_id) === form.managerId);
-
-  const { listProps, tabProps } = useTabKeys({ active: section, onSelect: setSection, panelId: (id) => `store-panel-${id}` });
 
   function updateField(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -436,24 +433,11 @@ export default function StoresManagementPage() {
 
   return (
     <div {...pageProps}>
-      <header className={wb.pageHeader}>
-          <div className={wb.pageHeadingGroup}>
-            <div className={wb.headerGlyph} aria-hidden="true">
-              <Store size={26} strokeWidth={2} />
-            </div>
-            <div>
-              <h1 className={wb.pageTitle}>{en ? 'Store management' : 'إدارة المتاجر'}</h1>
-              <p className={wb.pageSubtitle}>{en ? 'Manage stores and track their performance.' : 'إدارة ومراقبة أداء المتاجر المسجلة في المنصة'}</p>
-            </div>
-          </div>
-          <div className={wb.headerActions}>
-            <button type="button" className={`${wb.primaryBtn} ${styles.addStore}`}
-              onClick={openAddModal} disabled={Boolean(loadError) || isLoading}>
-              <PlusCircle size={16} aria-hidden="true" />
-              <span>{en ? 'Add store' : 'إضافة متجر جديد'}</span>
-            </button>
-          </div>
-        </header>
+      <PageHead>
+        <Button icon={PlusCircle} onClick={openAddModal} disabled={Boolean(loadError) || isLoading}>
+          {en ? 'Add store' : 'إضافة متجر جديد'}
+        </Button>
+      </PageHead>
 
       {content}
 
@@ -473,11 +457,16 @@ export default function StoresManagementPage() {
         }
       >
         <form id="store-form" className={styles.formGrid} data-edited={formEdited} onSubmit={handleSaveStore} noValidate>
-          <div {...listProps} className={styles.sections} aria-label={en ? 'Store form sections' : 'أقسام نموذج المتجر'}>
-            {Object.entries(sectionTitles(en)).map(([id, title]) => (
-              <button key={id} id={`store-tab-${id}`} {...tabProps(id)} className={look.sectionTab}>{title}</button>
-            ))}
-          </div>
+          <Tabs
+            className={styles.sections}
+            variant="underline"
+            tabs={Object.entries(sectionTitles(en)).map(([id, title]) => ({ id, label: title }))}
+            activeTab={section}
+            onChange={setSection}
+            panelId={(id) => `store-panel-${id}`}
+            tabId={(id) => `store-tab-${id}`}
+            label={en ? 'Store form sections' : 'أقسام نموذج المتجر'}
+          />
           {section === 'store' && <div role="tabpanel" id="store-panel-store" aria-labelledby="store-tab-store" className={styles.panel}>
           <InputField
             label={en ? 'Store name' : 'اسم المتجر'}

@@ -30,6 +30,7 @@ import { useToast } from '../components/ui/toastContext.js';
 import MarketingSceneWorkspace from '../../../shared/marketingScene/MarketingSceneWorkspace.jsx';
 import '../../../shared/approvedRestockTheme.css';
 import styles from '../../../shared/MarketingScenePage.module.css';
+import PageHead from '../../../shared/staffShell/PageHead.jsx';
 
 const SCENE_API = {
   fetchSceneThemes,
@@ -152,10 +153,7 @@ function RequestMarketingScenePage() {
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
-      <header className={styles.header}>
-        <h1 className={styles.title}>{t.requestTitle}</h1>
-        <p className={styles.sub}>{t.requestSub}</p>
-      </header>
+      <PageHead help={t.requestSub} />
 
       <div className={styles.studio}>
         <div className={styles.setup}>

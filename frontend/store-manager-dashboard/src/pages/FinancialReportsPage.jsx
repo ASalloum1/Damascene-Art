@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, WalletCards } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
 import { tr } from '../../../shared/reports/reportFormat.js';
@@ -223,10 +223,6 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
 
   return (
     <div className={`${styles.page} staff-surface`}>
-      <header className={styles.header}>
-        <span className={styles.headerMark}><WalletCards size={22} aria-hidden="true" /></span>
-        <div><h1>{t('تقارير المبيعات والخزينة', 'Sales and treasury reports')}</h1><p>{t('تابع البيع الفعلي، المبالغ المردودة، وحركة النقد في الموقع. تظهر التسويات في سجل مستقل عن المبيعات.', 'Follow actual sales, refunds and cash at your location. Settlements have their own log, apart from sales.')}</p></div>
-      </header>
 
       {!embedded ? <div className={styles.tabRow}>
         <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" label={t('أقسام التقرير', 'Report sections')} />

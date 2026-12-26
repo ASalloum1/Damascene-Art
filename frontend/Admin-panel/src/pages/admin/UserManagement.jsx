@@ -628,9 +628,7 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
 
   return (
     <div {...pageProps}>
-          <ManagementHeader icon={Users} title={en ? 'User management' : 'إدارة المستخدمين'}
-            subtitle={en ? 'Manage roles, store assignments and account access.' : 'إدارة الأدوار وربط الحسابات بالمتاجر والتحكّم بالوصول.'}
-            action={en ? 'Add user' : 'إضافة مستخدم جديد'} addIcon={UserPlus} onAdd={openAddModal}
+          <ManagementHeader action={en ? 'Add user' : 'إضافة مستخدم جديد'} addIcon={UserPlus} onAdd={openAddModal}
             disabled={Boolean(loadError) || isLoading} />
           {bulkActions}
           <div className={layout.split}>

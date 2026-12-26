@@ -34,36 +34,8 @@
 
 /* The type filter: round 3's segmented control (owner, 13 Dec 2026), beside the search and as
    tall as it, so its buttons take what the frame leaves. */
-.typeSwitch {
-  display: inline-flex;
-  box-sizing: border-box;
-  block-size: var(--toolbar-control);
-  gap: 2px;
-  padding: 4px;
-  border: 1px solid var(--rq-border);
-  border-radius: 12px;
-  background: var(--rq-surface);
-}
-
-.typeSwitch button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 16px;
-  border: 0;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-}
 
 /* tabLook.module.css draws the selected button and the pill; their sizes are this page's. */
-.count {
-  min-inline-size: 20px;
-  block-size: 20px;
-  padding-inline: 6px;
-  font-size: 12px;
-}
 
 .statePanel {
   border: 1px solid var(--rq-border);
@@ -102,19 +74,10 @@
 }
 
 .noticeClose {
-  display: grid;
+  composes: icon from '../ui/controls.module.css';
   place-items: center;
   inline-size: 32px;
-  block-size: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--rq-muted);
-  cursor: pointer;
 }
-
-.noticeClose:hover { background: var(--rq-surface); color: var(--rq-text); }
 
 /* Board: three columns that share the board's width at every desktop width. */
 .board {
@@ -258,26 +221,9 @@
 }
 
 .stepBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  composes: outline sm from '../ui/controls.module.css';
   inline-size: 100%;
-  min-block-size: 36px;
-  padding: 5px 10px;
-  border: 1px solid var(--rq-gold);
-  border-radius: 8px;
-  background: var(--rq-gold);
-  color: var(--rq-on-gold);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
 }
-
-.stepBtn:hover:not(:disabled) { border-color: var(--rq-gold-hover); background: var(--rq-gold-hover); }
-.stepBtn:disabled { opacity: 0.6; cursor: progress; }
-.stepBtn:focus-visible { outline: 2px solid var(--rq-focus); outline-offset: 2px; }
 .stepArrow { margin-inline-start: auto; }
 
 .cardError { margin: 0; color: var(--rq-danger-text); font-size: 12px; font-weight: 700; }
@@ -297,22 +243,8 @@
   font-weight: 600;
 }
 
-.backBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-block-size: 36px;
-  padding: 6px 12px;
-  border: 1px solid var(--rq-border);
-  border-radius: 8px;
-  background: var(--rq-surface);
-  color: var(--rq-text);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
+.backBtn { composes: ghost sm from '../ui/controls.module.css';
 }
-
-.backBtn:hover { border-color: var(--rq-gold); }
 
 .pageHead {
   display: flex;
@@ -332,20 +264,7 @@
 .pageTitle { margin: 0; color: var(--rq-heading); font-size: 22px; font-weight: 800; line-height: 1.35; }
 .pageWhat { margin: 4px 0 0; color: var(--rq-muted); font-size: 14px; }
 
-.unreadBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-block-size: 36px;
-  padding: 6px 12px;
-  border: 1px solid var(--rq-border);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--rq-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
+.unreadBtn { composes: outline sm from '../ui/controls.module.css';
 }
 
 .pageGrid {
@@ -376,31 +295,10 @@
 
 @media (max-width: 760px) {
   .searchField { flex-basis: 100%; max-inline-size: none; }
-  .typeSwitch { display: grid; flex-basis: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .typeSwitch button { justify-content: center; padding-inline: 6px; font-size: 13px; }
 
   .phoneLanes {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    display: block;
   }
-
-  .phoneLanes button {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 4px 6px;
-    min-block-size: 44px;
-    padding: 6px 8px;
-    border: 1px solid var(--rq-border);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-
-  .phoneLanes button[aria-selected='false'] { background: var(--rq-surface); }
 
   .board { grid-template-columns: minmax(0, 1fr); }
   .lane:not([data-phone-visible]) { display: none; }

@@ -4,7 +4,7 @@
 // `?request=` on its own page, and marks it read on opening.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { History, LayoutGrid, PackagePlus } from 'lucide-react';
+import { History, LayoutGrid } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import RequestsBoard from './RequestsBoard.jsx';
 import RequestsLog from './RequestsLog.jsx';
@@ -13,6 +13,7 @@ import { attentionCount, countRequests, formatNumber, fromApi, isRefusedMove, on
 import { SPECIAL_REQUESTS_REFRESH, SPECIAL_REQUESTS_UPDATED } from './events.js';
 import '../approvedRestockTheme.css';
 import s from './SpecialRequestsPage.module.css';
+import PageHead from '../staffShell/PageHead.jsx';
 
 function announce(requests) {
   window.dispatchEvent(new CustomEvent(SPECIAL_REQUESTS_UPDATED, { detail: { attention: attentionCount(requests) } }));
@@ -140,18 +141,7 @@ export default function SpecialRequestsPage({
 
   return (
     <div className={`${scopeClass} ${s.page} page-enter`} data-approved-theme="" dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
-      <header className={s.pageHeader}>
-        <div className={s.titleBlock}>
-          <div className={s.headerIcon}><PackagePlus size={30} aria-hidden="true" /></div>
-          <div>
-            <h1 className={s.pageTitle}>{english ? 'Custom & Wholesale Requests' : 'الطلبات المخصصة والجملة'}</h1>
-            <p className={s.pageSubtitle}>
-              {english
-                ? 'Requests customers send from the site: custom orders, and quantities for organizations.'
-                : 'طلبات يرسلها العملاء من الموقع: طلبات مخصصة، وكميات للجهات والشركات.'}
-            </p>
-          </div>
-        </div>
+      <PageHead>
         <div className={s.viewSwitch} role="group" aria-label={english ? 'View' : 'العرض'}>
           <button type="button" aria-pressed={!inLog} onClick={showBoard}>
             <LayoutGrid size={16} aria-hidden="true" />
@@ -163,7 +153,7 @@ export default function SpecialRequestsPage({
             {english ? 'Log' : 'السجلّ'}
           </button>
         </div>
-      </header>
+      </PageHead>
 
       {inLog && !selectedId ? (
         <RequestsLog

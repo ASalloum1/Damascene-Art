@@ -30,6 +30,7 @@ import { passwordFieldErrors } from '../../../../shared/passwordFieldErrors.mjs'
 import '../../../../shared/staffSurface.css';
 import styles from './AdminProfile.module.css';
 import { draftChanged } from '../../../../shared/draftChanged.mjs';
+import PageHead from '../../../../shared/staffShell/PageHead.jsx';
 
 const STRENGTH_COLORS = ['', 'var(--color-red)', 'var(--color-orange)', 'var(--color-blue)', 'var(--color-green)'];
 
@@ -195,13 +196,14 @@ export default function AdminProfilePage() {
 
   return (
     <div className={`${styles.page} staff-surface page-enter`}>
+      <PageHead />
       {/* Profile Header */}
       <div className={styles.profileHeader}>
         <div className={styles.avatarCircle} aria-hidden="true">
           <span className={styles.avatarInitials}>{initials}</span>
         </div>
         <div className={styles.profileInfo}>
-          <h1 className={styles.profileName}><bdi>{profileDisplayName(profile)}</bdi></h1>
+          <h2 className={styles.profileName}><bdi>{profileDisplayName(profile)}</bdi></h2>
           <p className={styles.profileEmail}><bdi dir="ltr">{profile?.email}</bdi></p>
           <div className={styles.profileMeta}>
             <Badge text={copy.roles.admin} variant="gold" />

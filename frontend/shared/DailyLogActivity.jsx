@@ -1,6 +1,6 @@
 // Daily log A, ordered by time within the selected section.
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ChevronDown, ClipboardList, FileChartColumn, Image as ImageIcon, Search } from 'lucide-react';
+import { ChevronDown, FileChartColumn, Image as ImageIcon, Search } from 'lucide-react';
 import StaffDialogClose from './StaffDialogClose.jsx';
 import CourierPayment from './CourierPayment.jsx';
 import { apiErrorMessage } from './apiErrorMessages.mjs';
@@ -16,6 +16,7 @@ import { storeDisplayName } from './storeDisplayName.mjs';
 import look from './tabLook.module.css';
 import w from './DailyWorkbench.module.css';
 import s from './DailyLogActivity.module.css';
+import PageHead from './staffShell/PageHead.jsx';
 
 const sections = {
   sales: ['البيع والمرتجعات', 'Sales and returns'],
@@ -373,18 +374,10 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
   }
   return (
     <section className={`daily-log-page ${w.workbench} ${s.page}`} lang={en ? 'en' : 'ar'} dir={en ? 'ltr' : 'rtl'}
-      data-theme={resolveEffectiveTheme(preferences.theme, prefersDark)} aria-labelledby="daily-log-heading">
-      <header className={w.pageHeader}>
-        <div className={w.pageHeadingGroup}>
-          <div className={w.headerGlyph}><ClipboardList size={26} aria-hidden="true" /></div>
-          <div>
-            <h1 className={w.pageTitle} id="daily-log-heading">{en ? 'Daily log' : 'السجل اليومي'}</h1>
-            <p className={w.pageSubtitle}><bdi>{site}</bdi></p>
-          </div>
-        </div>
-        <div className={s.controls}>
+      data-theme={resolveEffectiveTheme(preferences.theme, prefersDark)} aria-label={en ? 'Daily log' : 'السجل اليومي'}>
+      <PageHead>
           {stores && (
-            <label>{en ? 'Location' : 'الموقع'}
+            <label><span className="visually-hidden">{en ? 'Location' : 'الموقع'}</span>
               <span className={w.selectWrap}>
                 <select className={w.selectInput} name="store_id" value={storeId} onChange={event => select({ store_id: event.target.value })}>
                   <option value="">{en ? 'All locations' : 'كل المواقع'}</option>
@@ -394,14 +387,13 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
               </span>
             </label>
           )}
-          <label>{en ? 'Date' : 'التاريخ'}
+          <label><span className="visually-hidden">{en ? 'Date' : 'التاريخ'}</span>
             <input name="date" type="date" dir="ltr" className={w.input} value={date} onChange={event => select({ date: event.target.value })} />
           </label>
           <button type="button" className={w.primaryBtn} disabled={!data || !summarizedRows(rows).length} onClick={() => setDialog('summary')} aria-haspopup="dialog">
             <FileChartColumn size={16} aria-hidden="true" />{summary}
           </button>
-        </div>
-      </header>
+      </PageHead>
       <div className={s.filters} role="group" aria-label={en ? 'Daily log section' : 'قسم السجل اليومي'}>
         {!waitingForLocation && available.map(key => (
           <button type="button" className={`${look.chip} ${w.chip}`}

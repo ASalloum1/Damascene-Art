@@ -19,24 +19,8 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--color-white);
-  box-shadow: var(--shadow-card);
 }
 
-.source {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-block-size: 38px;
-  padding: 6px 16px;
-  border: 0;
-  font-family: inherit;
-  font-size: var(--font-size-sm);
-}
-
-.sourceCount,
 .toggleCount {
   min-inline-size: 22px;
   block-size: 1.2rem;
@@ -137,7 +121,6 @@
 @media (max-width: 640px) {
   .strip { align-items: stretch; flex-direction: column; }
   .sources { display: flex; }
-  .source { flex: 1 1 0; justify-content: center; padding-inline: 10px; }
   .emotionTools > * { flex: 1 1 auto; }
   .followUpToggle { justify-content: center; }
   .select select { inline-size: 100%; min-inline-size: 0; }
@@ -145,6 +128,5 @@
 
 /* Phone: each source label stays on one line; its decorative icon gives way. */
 @media (max-width: 480px) {
-  .source { gap: 4px; padding-inline: 8px; white-space: nowrap; }
   .source > svg { display: none; }
 }

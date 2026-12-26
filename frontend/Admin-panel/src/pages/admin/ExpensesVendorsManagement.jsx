@@ -9,12 +9,11 @@ import { isMoneyAmount, moneyAmountMessage } from '../../../../shared/moneyAmoun
 import { tr } from '../../../../shared/reports/reportFormat.js';
 import { dateTimeText } from '../../../../shared/staffDateTime.mjs';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
-import look from '../../../../shared/tabLook.module.css';
+import Tabs from '../../components/ui/Tabs.jsx';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
-import { useTabKeys } from '../../../../shared/useTabKeys.js';
 import { correctedDiscountMessage, dueWithoutDiscountHint, dueWithoutEntry, dueWithoutPaymentHint, isAboveDue } from '../../../../shared/vendorInvoiceDue.mjs';
 import '../../../../shared/approvedRestockTheme.css';
-import { Banknote, Boxes, CircleAlert, ReceiptText, Search, WalletCards } from 'lucide-react';
+import { Search, WalletCards } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import InputField from '../../components/ui/InputField.jsx';
@@ -26,12 +25,13 @@ import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import '../../../../shared/staffSurface.css';
 import styles from './ExpensesVendorsManagement.module.css';
 import { draftChanged } from '../../../../shared/draftChanged.mjs';
+import PageHead from '../../../../shared/staffShell/PageHead.jsx';
 
 const SECTIONS = [
-  { id: 'invoices', label: ['فواتير التجار', 'Vendor invoices'], icon: ReceiptText },
-  { id: 'expenses', label: ['المصاريف', 'Expenses'], icon: Banknote },
-  { id: 'treasury', label: ['حركة الخزينة', 'Treasury movements'], icon: WalletCards },
-  { id: 'vendors', label: ['سجل التجار', 'Vendors'], icon: Boxes },
+  { id: 'invoices', label: ['فواتير التجار', 'Vendor invoices'] },
+  { id: 'expenses', label: ['المصاريف', 'Expenses'] },
+  { id: 'treasury', label: ['حركة الخزينة', 'Treasury movements'] },
+  { id: 'vendors', label: ['سجل التجار', 'Vendors'] },
 ];
 
 const STATUS_LABELS = { open: ['جارية', 'Open'], on_hold: ['معلّقة', 'On hold'], closed: ['مغلقة', 'Closed'] };
@@ -57,11 +57,6 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
   const storeId = navigationOptions.store_id ?? '';
   // An unknown section in the address opens the first one.
   const section = SECTIONS.some(({ id }) => id === navigationOptions.section) ? navigationOptions.section : SECTIONS[0].id;
-  const { listProps, tabProps } = useTabKeys({
-    active: section,
-    onSelect: (id) => onFilterChange({ section: id === SECTIONS[0].id ? undefined : id }),
-    panelId,
-  });
   const search = navigationOptions.q ?? '';
   const [selectedInvoiceId, setSelectedInvoiceId] = useState(null);
   const [data, setData] = useState(null);
@@ -220,30 +215,18 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
 
   return (
     <div className={`${styles.page} staff-surface`}>
-      <header className={styles.pageHeader} data-approved-theme="">
-        <div className={styles.titleBlock}>
-          <span className={styles.titleIcon}><ReceiptText size={24} aria-hidden="true" /></span>
-          <div>
-            <h1>{t('مراجعة المصاريف والتجار', 'Expenses and vendors')}</h1>
-            <p>{t('راجع التزامات كل فرع وصحح القيود مع سبب واضح وسجل دائم.', 'Review what each branch owes and correct entries with a clear reason and a permanent record.')}</p>
-          </div>
-        </div>
+      <PageHead help={t(
+        'تظهر القيود عبر الفروع. التصحيح يسجل الفاعل والسبب والقيم قبل وبعد. إلغاء مصروف المندوب يعكس الخصم من الخزينة.',
+        'Corrections record who made the change, why, and the previous and new values. Voiding a courier expense reverses the treasury debit.',
+      )}>
         <label className={styles.storeFilter}>
-          <span>{t('الفرع', 'Branch')}</span>
+          <span className="visually-hidden">{t('الفرع', 'Branch')}</span>
           <select name="store_id" aria-label={t('الفرع', 'Branch')} value={storeId} onChange={(event) => onFilterChange({ store_id: event.target.value })}>
             <option value="">{t('كل الفروع', 'All branches')}</option>
             {(data?.stores || []).map((store) => <option key={store.id} value={store.id}>{storeDisplayName(store, english)}</option>)}
           </select>
         </label>
-      </header>
-
-      <div className={styles.scopeNotice} data-approved-theme="">
-        <CircleAlert size={17} aria-hidden="true" />
-        <span>{t(
-          'تظهر القيود عبر الفروع. التصحيح يسجل الفاعل والسبب والقيم قبل وبعد. إلغاء مصروف المندوب يعكس الخصم من الخزينة.',
-          'Corrections record who made the change, why, and the previous and new values. Voiding a courier expense reverses the treasury debit.',
-        )}</span>
-      </div>
+      </PageHead>
 
       {notice ? <div className={styles.notice} role="status">{t(...notice)}</div> : null}
 
@@ -258,18 +241,16 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
         </div>
       </section>
 
-      <div {...listProps} className={styles.sectionTabs} aria-label={t('أقسام سجل المصاريف والتجار', 'Expense and vendor sections')}>
-        {SECTIONS.map(({ id, label, icon: Icon }) => {
-          const count = id === 'invoices' ? invoices.length : id === 'expenses' ? expenses.length : id === 'vendors' ? vendors.length : null;
-          return (
-            <button key={id} {...tabProps(id)} className={`${look.sectionTab} ${styles.sectionTab}`}>
-              <Icon size={17} aria-hidden="true" />
-              <span>{t(...label)}</span>
-              {count !== null ? <span className={`${look.count} ${styles.tabCount}`}>{ledger ? toLatinNum(count) : '—'}</span> : null}
-            </button>
-          );
+      <Tabs
+        tabs={SECTIONS.map(({ id, label }) => {
+          const count = { invoices, expenses, vendors }[id]?.length ?? null;
+          return { id, label: t(...label), count: count === null || ledger ? count : '—' };
         })}
-      </div>
+        activeTab={section}
+        onChange={(id) => onFilterChange({ section: id === SECTIONS[0].id ? undefined : id })}
+        panelId={panelId}
+        label={t('أقسام سجل المصاريف والتجار', 'Expense and vendor sections')}
+      />
 
       <section id={panelId(section)} className={styles.workspace} role="tabpanel" aria-label={pageLabel}
         data-approved-theme={section === 'expenses' || section === 'treasury' ? '' : undefined}>

@@ -93,68 +93,14 @@
   color: var(--wb-gold-text);
 }
 
-.surface.overlay {
-  max-width: none;
-  padding: 16px;
-  border-radius: 0;
-  background: var(--overlay-bg);
-  gap: 0;
-}
-
-.overlay [role="dialog"] {
-  color: var(--wb-ink-body);
-  background: var(--staff-popup-body);
-  overflow-wrap: anywhere;
-}
-
 /* The workbench remaps the modal palette. Use the staff colors captured before that remap. */
-.overlay [data-staff-dialog-header] {
-  --color-navy: var(--staff-popup-bar);
-  --color-cream: var(--staff-popup-bar);
-}
 
 /* In dark the bar is the same navy, so the title (--color-navy) takes the bar's light text. */
-.overlay[data-theme="dark"] [data-staff-dialog-header] {
-  --color-navy: var(--staff-popup-on-bar);
-}
-
-.overlay [data-staff-dialog-footer] {
-  --color-cream: var(--staff-popup-footer);
-}
-
-.overlay [data-staff-dialog-footer] button[data-danger] {
-  --color-text-primary: var(--staff-popup-on-bar);
-}
 
 .overlay form > *, .overlay form > div > * {
   min-inline-size: 0;
 }
 
-.overlay.redesign {
-  padding: 12px;
-}
-
-.redesign [role="dialog"] {
-  width: min(680px, calc(100vw - 24px));
-  border-radius: 16px;
-}
-
-.redesign [role="dialog"] > div:first-child {
-  padding: 18px 22px;
-}
-
-.redesign [role="dialog"] h2 {
-  font-size: 17px;
-  line-height: 1.3;
-  color: var(--color-text-on-navy);
-}
-
-.redesign [role="dialog"] > div:nth-child(2) {
-  padding: 20px 22px;
-  overscroll-behavior: contain;
-}
-
-.redesign [role="dialog"] button[aria-busy],
 .redesign[data-management] button[aria-busy] {
   min-height: 38px;
   padding: 0 14px;

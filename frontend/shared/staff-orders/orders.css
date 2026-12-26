@@ -421,13 +421,6 @@
 
 /* Owner, round 9: list counts beside the tab name (online) or at the end of the filter row
    (branch tasks, which has no tabs). Same geometry as the app's Tabs count badge. */
-.od-tab-count {
-  min-inline-size: 20px;
-  block-size: 20px;
-  padding-inline: 5px;
-  margin-inline-start: 7px;
-  font-size: var(--od-fs-micro);
-}
 .od-list-count {
   display: inline-flex;
   align-items: center;

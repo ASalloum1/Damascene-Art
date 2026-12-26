@@ -277,40 +277,11 @@
   display: flex;
   gap: 4px;
   max-inline-size: 100%;
-  padding: 3px;
   overflow-x: auto;
   scrollbar-width: none;
-  border-radius: var(--radius-md);
-  background: var(--rm-surface-sunk);
-}
-
-.filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 9px;
-  border: 1px solid transparent;
-  font-family: inherit;
-  font-size: var(--font-size-xs);
-  white-space: nowrap;
-}
-
-.filterCount {
-  min-inline-size: 20px;
-  block-size: calc(1.2rem + 2px);
-  padding-inline: 6px;
 }
 
 /* The selected chip is navy in light and gold in dark, so its count takes the chip's own text colour. */
-.filter[aria-pressed='true'] .filterCount {
-  background: color-mix(in srgb, currentColor 20%, transparent);
-  color: inherit;
-}
-
-.filter[data-tone='danger'] .filterCount {
-  background: var(--rm-danger-solid);
-  color: var(--rm-on-danger);
-}
 
 .dialogError {
   margin: var(--space-2) 0 0;

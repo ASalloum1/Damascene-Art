@@ -12,7 +12,7 @@ import {
 import { lineStatusClass } from './RestockLineSummary.jsx';
 import lineStyles from './restockLine.module.css';
 import look from './tabLook.module.css';
-import { useTabKeys } from './useTabKeys.js';
+import Tabs from './ui/Tabs.jsx';
 import './approvedRestockTheme.css';
 import styles from './ProductRequestQueue.module.css';
 
@@ -46,7 +46,6 @@ export default function ProductRequestQueue({
 }) {
   const english = lang === 'en';
   const activeType = typeFilter;
-  const { listProps, tabProps } = useTabKeys({ active: activeType, onSelect: (type) => onFilterChange({ type: type === 'all' ? undefined : type }), panelId });
   const pool = requests
     .filter((item) => types.includes(item.type))
     .filter((item) => statusFilter === 'all' || isRequestOpen(item))
@@ -74,14 +73,19 @@ export default function ProductRequestQueue({
 
   return (
     <section className={styles.queue} aria-label={english ? 'Product requests' : 'طلبات المنتجات'} data-approved-theme="">
-      <div {...listProps} className={styles.sectionTabs} aria-label={readOnly ? (english ? 'My request types' : 'نوع طلباتي') : (english ? 'Request type' : 'نوع الطلب')}>
-        {['all', ...types].map((type) => (
-          <button key={type} {...tabProps(type)} id={`request-tab-${type}`}>
-            {type === 'all' ? (english ? 'All' : 'الكل') : TYPE_TABS[type][english ? 1 : 0]}
-            <span className="centred-digits">{type === 'all' ? pool.length : pool.filter((item) => item.type === type).length}</span>
-          </button>
-        ))}
-      </div>
+      <Tabs
+        variant="underline"
+        tabs={['all', ...types].map((type) => ({
+          id: type,
+          label: type === 'all' ? (english ? 'All' : 'الكل') : TYPE_TABS[type][english ? 1 : 0],
+          count: type === 'all' ? pool.length : pool.filter((item) => item.type === type).length,
+        }))}
+        activeTab={activeType}
+        onChange={(type) => onFilterChange({ type: type === 'all' ? undefined : type })}
+        panelId={panelId}
+        tabId={(type) => `request-tab-${type}`}
+        label={readOnly ? (english ? 'My request types' : 'نوع طلباتي') : (english ? 'Request type' : 'نوع الطلب')}
+      />
 
       <div id={panelId(activeType)} role="tabpanel" aria-labelledby={`request-tab-${activeType}`} className={styles.panel}>
         <div className={styles.filterRow}>

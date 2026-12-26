@@ -2,19 +2,13 @@ import Button from '../../components/ui/Button.jsx';
 import SearchInput from '../../components/ui/SearchInput.jsx';
 import wb from '../../../../shared/DailyWorkbench.module.css';
 import styles from './ManagementPrototype.module.css';
+import PageHead from '../../../../shared/staffShell/PageHead.jsx';
 
-export function ManagementHeader({ icon: Icon, title, subtitle, action, onAdd, disabled, addIcon }) {
+export function ManagementHeader({ action, onAdd, disabled, addIcon }) {
   return (
-    <div className={wb.pageHeader}>
-      <div className={wb.pageHeadingGroup}>
-        <div className={wb.headerGlyph}><Icon size={32} aria-hidden="true" /></div>
-        <div>
-          <h1 className={wb.pageTitle}>{title}</h1>
-          <p className={wb.pageSubtitle}>{subtitle}</p>
-        </div>
-      </div>
-      <Button className={wb.primaryBtn} icon={addIcon} onClick={onAdd} disabled={disabled}>{action}</Button>
-    </div>
+    <PageHead>
+      <Button icon={addIcon} onClick={onAdd} disabled={disabled}>{action}</Button>
+    </PageHead>
   );
 }
 

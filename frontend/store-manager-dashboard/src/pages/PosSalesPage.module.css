@@ -8,7 +8,7 @@
   touch-action: manipulation;
 }
 
-:global(#main-content):has(.page[data-auth-theme='dark']) {
+:global([data-page-body]):has(.page[data-auth-theme='dark']) {
   background-color: var(--dark-page);
 }
 
@@ -30,7 +30,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :global(#main-content):has(.page[data-auth-theme='system']) {
+  :global([data-page-body]):has(.page[data-auth-theme='system']) {
     background-color: var(--dark-page);
   }
 
@@ -160,7 +160,7 @@
 /* A sale happens on one screen: the products and the invoice scroll inside their own panels, and the total
    with the main button never leaves its place. */
 @media (min-width: 761px) and (min-height: 540px) {
-  :global(#main-content#main-content):has(.page) {
+  :global([data-page-body][data-page-body]):has(.page) {
     padding: var(--space-4) var(--space-6);
   }
 

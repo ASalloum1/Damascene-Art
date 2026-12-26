@@ -15,7 +15,7 @@ import SendIcon from '../SendIcon.jsx';
 import { countWords } from '../countWords.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
 import look from '../tabLook.module.css';
-import { useTabKeys } from '../useTabKeys.js';
+import Tabs from '../ui/Tabs.jsx';
 import { ListState, NoMatches, StatusPill, TypeTag, UnreadDot, budgetText, useRequestActions, useSettledPress, whatLine } from './RequestParts.jsx';
 import RequestDialog from './RequestDialogs.jsx';
 import RequestPage from './RequestPage.jsx';
@@ -64,9 +64,6 @@ export default function RequestsBoard({
   const actions = useRequestActions({ handlers, notify, english });
   const { search, type, turn: phoneLane } = filters;
   const laneId = useId();
-  const { listProps, tabProps } = useTabKeys({
-    active: phoneLane, onSelect: (turn) => onFilters({ turn }), panelId: (lane) => `${laneId}-${lane}`,
-  });
   const [dialog, setDialog] = useState(null);
   // The requests that left the board from here, each with a notice saying where they went.
   const [departed, setDeparted] = useState([]);
@@ -171,15 +168,14 @@ export default function RequestsBoard({
         <div className={s.statePanel}><NoMatches english={english} onClear={() => onFilters({ type: 'all', search: '' })} /></div>
       ) : (
         <>
-          <div {...listProps} className={s.phoneLanes} aria-label={t('لمن الدور الآن؟', 'Whose turn')}>
-            {lanes.map(({ lane, items }) => (
-              <button key={lane} {...tabProps(lane)} className={look.sectionTab} data-lane={lane}>
-                <span className={s.laneDot} aria-hidden="true" />
-                {laneLabel(lane, english)}
-                <span className={`${look.count} ${s.count}`}>{formatNumber(items.length, english)}</span>
-              </button>
-            ))}
-          </div>
+          <Tabs
+            className={s.phoneLanes}
+            tabs={lanes.map(({ lane, items }) => ({ id: lane, label: laneLabel(lane, english), count: formatNumber(items.length, english) }))}
+            activeTab={phoneLane}
+            onChange={(turn) => onFilters({ turn })}
+            panelId={(lane) => `${laneId}-${lane}`}
+            label={t('لمن الدور الآن؟', 'Whose turn')}
+          />
           <div className={s.board} data-board="">
             {lanes.map(({ lane, items }) => (
               <section

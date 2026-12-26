@@ -4,118 +4,50 @@
  * so the Messages tab and the new pages read the same in both themes.
  */
 .scope {
-  --rq-surface: var(--color-white);
-  --rq-page: var(--color-cream);
-  --rq-subtle: var(--color-cream);
-  --rq-sunk: var(--color-cream-dark);
-  --rq-border: var(--color-cream-deep);
-  --rq-text: var(--color-text-primary);
-  --rq-heading: var(--color-navy);
-  --rq-muted: var(--color-text-secondary);
-  --rq-accent-text: var(--color-gold-dark);
-  --rq-gold: var(--color-gold);
+  --rq-surface: var(--wb-surface);
+  --rq-page: var(--wb-bg);
+  --rq-subtle: var(--wb-surface-subtle);
+  --rq-sunk: var(--wb-surface-hover);
+  --rq-border: var(--wb-border);
+  --rq-text: var(--wb-ink-body);
+  --rq-heading: var(--wb-ink);
+  --rq-muted: var(--wb-ink-muted);
+  --rq-accent-text: var(--wb-gold-text);
+  --rq-gold: var(--wb-gold);
   --rq-gold-hover: var(--color-gold-hover);
-  --rq-on-gold: var(--color-navy);
-  --rq-gold-soft: rgba(200, 164, 90, 0.16);
-  --rq-selected: rgba(200, 164, 90, 0.14);
-  --rq-navy: var(--color-navy);
-  --rq-navy-2: var(--color-navy-light);
-  --rq-on-navy: var(--color-text-on-navy);
-  --rq-focus: var(--color-gold-dark);
-  --rq-special-text: var(--color-gold-dark);
-  --rq-special-bg: rgba(200, 164, 90, 0.18);
-  --rq-wholesale-text: var(--color-blue);
-  --rq-wholesale-bg: color-mix(in srgb, var(--color-blue) 12%, transparent);
-  --rq-info-text: var(--color-blue);
-  --rq-info-bg: color-mix(in srgb, var(--color-blue) 12%, transparent);
-  --rq-warning-text: var(--color-orange);
-  --rq-warning-bg: color-mix(in srgb, var(--color-orange) 14%, transparent);
-  --rq-success-text: var(--color-green);
-  --rq-success-bg: color-mix(in srgb, var(--color-green) 14%, transparent);
-  --rq-neutral-text: var(--color-text-secondary);
-  --rq-neutral-bg: var(--color-cream-dark);
-  --rq-danger-text: var(--color-red);
-  --rq-danger-bg: color-mix(in srgb, var(--color-red) 10%, transparent);
-  --rq-shadow: 0 2px 12px rgba(26, 31, 58, 0.06);
-  --rq-shadow-raised: 0 12px 36px rgba(26, 31, 58, 0.16);
+  --rq-on-gold: var(--wb-on-gold);
+  --rq-gold-soft: var(--wb-gold-bg);
+  --rq-selected: var(--wb-gold-bg);
+  --rq-navy: var(--color-main);
+  --rq-navy-2: var(--color-main-hover);
+  --rq-on-navy: var(--color-on-main);
+  --rq-focus: var(--wb-focus-ring);
+  --rq-special-text: var(--wb-gold-text);
+  --rq-special-bg: var(--wb-gold-bg);
+  --rq-wholesale-text: var(--wb-info);
+  --rq-wholesale-bg: var(--wb-info-bg);
+  --rq-info-text: var(--wb-info);
+  --rq-info-bg: var(--wb-info-bg);
+  --rq-warning-text: var(--wb-warning);
+  --rq-warning-bg: var(--wb-warning-bg);
+  --rq-success-text: var(--wb-success);
+  --rq-success-bg: var(--wb-success-bg);
+  --rq-neutral-text: var(--wb-ink-muted);
+  --rq-neutral-bg: var(--wb-surface-subtle);
+  --rq-danger-text: var(--wb-danger);
+  --rq-danger-bg: var(--wb-danger-bg);
+  --rq-shadow: none;
+  --rq-shadow-raised: var(--wb-shadow-overlay);
   color: var(--rq-text);
 }
 
 :global(body[data-auth-theme='dark']) .scope {
   color-scheme: dark;
-  --rq-surface: var(--dark-surface);
-  --rq-page: var(--dark-page);
-  --rq-subtle: var(--dark-field);
-  --rq-sunk: var(--dark-surface);
-  --rq-border: var(--dark-line);
-  --rq-text: var(--dark-text);
-  --rq-heading: var(--dark-text);
-  --rq-muted: var(--dark-muted);
-  --rq-accent-text: var(--dark-gold-text);
-  --rq-gold: var(--dark-gold);
-  --rq-gold-hover: var(--dark-gold-hi);
-  --rq-on-gold: var(--dark-on-gold);
-  --rq-gold-soft: color-mix(in srgb, var(--dark-gold) 16%, transparent);
-  --rq-selected: color-mix(in srgb, var(--dark-gold) 14%, transparent);
-  --rq-navy: var(--dark-raised);
-  --rq-navy-2: var(--dark-raised);
-  --rq-on-navy: var(--dark-text);
-  --rq-focus: var(--dark-gold-text);
-  --rq-special-text: var(--dark-gold-text);
-  --rq-special-bg: color-mix(in srgb, var(--dark-gold) 18%, transparent);
-  --rq-wholesale-text: var(--dark-info);
-  --rq-wholesale-bg: color-mix(in srgb, var(--dark-info) 24%, transparent);
-  --rq-info-text: var(--dark-info);
-  --rq-info-bg: color-mix(in srgb, var(--dark-info) 24%, transparent);
-  --rq-warning-text: var(--dark-warning);
-  --rq-warning-bg: color-mix(in srgb, var(--dark-warning) 22%, transparent);
-  --rq-success-text: var(--dark-success);
-  --rq-success-bg: color-mix(in srgb, var(--dark-success) 22%, transparent);
-  --rq-neutral-text: var(--dark-muted);
-  --rq-neutral-bg: var(--dark-surface);
-  --rq-danger-text: var(--dark-danger);
-  --rq-danger-bg: color-mix(in srgb, var(--dark-danger-fill) 24%, transparent);
-  --rq-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
-  --rq-shadow-raised: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
 
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) .scope {
     color-scheme: dark;
-    --rq-surface: var(--dark-surface);
-    --rq-page: var(--dark-page);
-    --rq-subtle: var(--dark-field);
-    --rq-sunk: var(--dark-surface);
-    --rq-border: var(--dark-line);
-    --rq-text: var(--dark-text);
-    --rq-heading: var(--dark-text);
-    --rq-muted: var(--dark-muted);
-    --rq-accent-text: var(--dark-gold-text);
-    --rq-gold: var(--dark-gold);
-    --rq-gold-hover: var(--dark-gold-hi);
-    --rq-on-gold: var(--dark-on-gold);
-    --rq-gold-soft: color-mix(in srgb, var(--dark-gold) 16%, transparent);
-    --rq-selected: color-mix(in srgb, var(--dark-gold) 14%, transparent);
-    --rq-navy: var(--dark-raised);
-    --rq-navy-2: var(--dark-raised);
-    --rq-on-navy: var(--dark-text);
-    --rq-focus: var(--dark-gold-text);
-    --rq-special-text: var(--dark-gold-text);
-    --rq-special-bg: color-mix(in srgb, var(--dark-gold) 18%, transparent);
-    --rq-wholesale-text: var(--dark-info);
-    --rq-wholesale-bg: color-mix(in srgb, var(--dark-info) 24%, transparent);
-    --rq-info-text: var(--dark-info);
-    --rq-info-bg: color-mix(in srgb, var(--dark-info) 24%, transparent);
-    --rq-warning-text: var(--dark-warning);
-    --rq-warning-bg: color-mix(in srgb, var(--dark-warning) 22%, transparent);
-    --rq-success-text: var(--dark-success);
-    --rq-success-bg: color-mix(in srgb, var(--dark-success) 22%, transparent);
-    --rq-neutral-text: var(--dark-muted);
-    --rq-neutral-bg: var(--dark-surface);
-    --rq-danger-text: var(--dark-danger);
-    --rq-danger-bg: color-mix(in srgb, var(--dark-danger-fill) 24%, transparent);
-    --rq-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
-    --rq-shadow-raised: 0 16px 40px rgba(0, 0, 0, 0.45);
   }
 }
 
@@ -482,52 +414,8 @@
 /* Buttons (same shape as the Messages and kit buttons) */
 
 .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-block-size: 36px;
-  padding: 7px 14px;
-  border: 1px solid var(--rq-border);
-  border-radius: 8px;
-  background: var(--rq-surface);
-  color: var(--rq-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  composes: outline sm from '../ui/controls.module.css';
 }
-
-.btn:hover:not(:disabled) { border-color: var(--rq-gold); background: var(--rq-subtle); }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; }
-
-.btn[data-tone='primary'] {
-  border-color: var(--rq-gold);
-  background: var(--rq-gold);
-  color: var(--rq-on-gold);
-}
-
-.btn[data-tone='primary']:hover:not(:disabled) { border-color: var(--rq-gold-hover); background: var(--rq-gold-hover); }
-
-.btn[data-tone='ghost'] { border-color: transparent; background: transparent; }
-
-.btn[data-tone='danger'] {
-  border-color: var(--rq-danger-text);
-  background: var(--rq-danger-text);
-  color: var(--rq-surface);
-}
-
-.btn[data-tone='danger']:hover:not(:disabled) { border-color: var(--rq-danger-text); background: var(--rq-danger-text); filter: brightness(1.08); }
-
-.btn[data-tone='danger-soft'] { border-color: transparent; background: var(--rq-danger-bg); color: var(--rq-danger-text); }
-.btn[data-tone='danger-soft']:hover:not(:disabled) { border-color: var(--rq-danger-text); background: var(--rq-danger-bg); }
-
-.btn[data-tone='neutral'] { border-color: var(--rq-navy); background: var(--rq-navy); color: var(--rq-on-navy); }
-.btn[data-tone='neutral']:hover:not(:disabled) { filter: brightness(1.15); }
-
-.btn[data-tone='success'] { border-color: transparent; background: var(--rq-success-bg); color: var(--rq-success-text); }
-.btn[data-tone='success']:hover:not(:disabled) { border-color: var(--rq-success-text); background: var(--rq-success-bg); }
 
 .countBadge {
   min-inline-size: 20px;

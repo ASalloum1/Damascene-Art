@@ -1,5 +1,4 @@
-import look from '../tabLook.module.css';
-import { useTabKeys } from '../useTabKeys.js';
+import Tabs from '../ui/Tabs.jsx';
 import styles from './parts.module.css';
 
 const panelId = (id) => `report-panel-${id}`;
@@ -10,19 +9,18 @@ const panelId = (id) => `report-panel-${id}`;
  * @param {{ id: string, ar: string, en: string }[]} tabs
  * @param {string} active
  * @param {(id: string) => void} onSelect
- * @param {string} barClassName — the page's own tab bar
  */
-export default function ReportTabs({ tabs, active, onSelect, english, barClassName, children }) {
-  const { listProps, tabProps } = useTabKeys({ active, onSelect, panelId });
+export default function ReportTabs({ tabs, active, onSelect, english, children }) {
   return (
     <>
-      <div {...listProps} className={barClassName} aria-label={english ? 'Report sections' : 'أقسام التقارير والإحصائيات'}>
-        {tabs.map((tab) => (
-          <button key={tab.id} {...tabProps(tab.id)} id={`report-tab-${tab.id}`} className={`${look.sectionTab} ${styles.sectionTab}`}>
-            {english ? tab.en : tab.ar}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        tabs={tabs.map((tab) => ({ id: tab.id, label: english ? tab.en : tab.ar }))}
+        activeTab={active}
+        onChange={onSelect}
+        panelId={panelId}
+        tabId={(id) => `report-tab-${id}`}
+        label={english ? 'Report sections' : 'أقسام التقارير والإحصائيات'}
+      />
       <div id={panelId(active)} role="tabpanel" aria-labelledby={`report-tab-${active}`} className={styles.sectionPanel}>
         {children}
       </div>

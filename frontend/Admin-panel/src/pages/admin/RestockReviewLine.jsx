@@ -234,16 +234,16 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
             {panel === 'compare' ? (english ? 'Hide Branch Comparison' : 'إخفاء مقارنة الفروع') : (english ? 'Compare Branches' : 'مقارنة الفروع')}
           </button>
           {canCompleteEstimate ? (
-            <button type="button" disabled={busy} onClick={() => afterAsking(() => runLineAction('complete'))}>
+            <button type="button" className={styles.restockBtn} disabled={busy} onClick={() => afterAsking(() => runLineAction('complete'))}>
               <CircleCheck size={15} aria-hidden="true" />{english ? 'Mark Fulfilled' : 'تأكيد اكتمال التلبية'}
             </button>
           ) : null}
           {line.status === 'awaiting_purchase' ? (
-            <button type="button" disabled={busy} onClick={() => afterAsking(() => runLineAction('reopen'))}>
+            <button type="button" className={styles.restockBtn} disabled={busy} onClick={() => afterAsking(() => runLineAction('reopen'))}>
               <RotateCcw size={15} aria-hidden="true" />{english ? 'Revert to Pending' : 'إعادة لبانتظار المعالجة'}
             </button>
           ) : (
-            <button type="button" disabled={busy} onClick={() => afterAsking(() => runLineAction('awaiting-purchase'))}>
+            <button type="button" className={styles.restockBtn} disabled={busy} onClick={() => afterAsking(() => runLineAction('awaiting-purchase'))}>
               <Clock size={15} aria-hidden="true" />{english ? 'Awaiting Purchase' : 'بانتظار الشراء'}
             </button>
           )}
@@ -291,7 +291,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                     <td>{location.sales_quantity}</td>
                     <td>
                       {location.is_requester ? '—' : location.available_quantity > 0 ? (
-                        <button type="button" className={`${styles.compareActionBtn} ${location.is_recommended ? styles.restockBtnPrimary : ''}`} disabled={busy || Boolean(allocationKey)} onClick={() => startTransfer(location)}>
+                        <button type="button" className={location.is_recommended ? styles.restockBtnPrimary : styles.compareActionBtn} disabled={busy || Boolean(allocationKey)} onClick={() => startTransfer(location)}>
                           <ArrowLeftRight size={13} aria-hidden="true" />{english ? 'Transfer from here' : 'تحويل من هذا الفرع'}
                         </button>
                       ) : <span className={styles.noSurplusText}>{english ? 'No surplus' : 'لا يوجد فائض'}</span>}
@@ -324,7 +324,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                     className={`${styles.inlineQtyInput} ${transferError ? styles.inlineQtyInputError : ''}`}
                   />
                 </label>
-                <button type="submit" className={`${styles.inlineFormBtn} ${styles.restockBtnPrimary}`} disabled={busy}>
+                <button type="submit" className={styles.restockBtnPrimary} disabled={busy}>
                   {english ? 'Confirm & Notify Sender' : 'تأكيد وإشعار المرسل'}
                 </button>
                 <button type="button" className={styles.inlineFormBtn} disabled={busy || Boolean(allocationKey)} onClick={() => afterAsking(clearTransfer)}>

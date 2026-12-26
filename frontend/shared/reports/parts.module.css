@@ -1,25 +1,25 @@
 .surface {
   color-scheme: light;
-  --r-page-ink: var(--color-navy);
-  --r-card: var(--color-white);
-  --r-raised: var(--color-cream);
-  --r-ink: var(--color-navy);
-  --r-text: var(--color-text-primary);
-  --r-muted: color-mix(in srgb, var(--color-navy) 74%, var(--color-white));
-  --r-line: color-mix(in srgb, var(--color-cream-deep) 82%, var(--color-navy));
-  --r-line-soft: var(--color-cream-mid);
-  --r-accent: color-mix(in srgb, var(--color-gold-dark) 72%, var(--color-navy));
-  --r-accent-fill: var(--color-gold);
-  --r-accent-bg: var(--color-gold-bg);
-  --r-positive: color-mix(in srgb, var(--color-green) 58%, var(--color-navy));
-  --r-positive-bg: var(--color-green-bg);
-  --r-negative: color-mix(in srgb, var(--color-red) 58%, var(--color-navy));
-  --r-negative-bg: var(--color-red-bg);
-  --r-warning: color-mix(in srgb, var(--color-orange) 58%, var(--color-navy));
-  --r-warning-bg: var(--color-orange-bg);
-  --r-info: color-mix(in srgb, var(--color-blue) 58%, var(--color-navy));
-  --r-info-bg: var(--color-blue-bg);
-  --r-focus: var(--color-gold-dark);
+  --r-page-ink: var(--wb-ink);
+  --r-card: var(--wb-surface);
+  --r-raised: var(--wb-surface-subtle);
+  --r-ink: var(--wb-ink);
+  --r-text: var(--wb-ink-body);
+  --r-muted: var(--wb-ink-muted);
+  --r-line: var(--wb-border-strong);
+  --r-line-soft: var(--wb-border);
+  --r-accent: var(--wb-gold-text);
+  --r-accent-fill: var(--wb-gold);
+  --r-accent-bg: var(--wb-gold-bg);
+  --r-positive: var(--wb-success);
+  --r-positive-bg: var(--wb-success-bg);
+  --r-negative: var(--wb-danger);
+  --r-negative-bg: var(--wb-danger-bg);
+  --r-warning: var(--wb-warning);
+  --r-warning-bg: var(--wb-warning-bg);
+  --r-info: var(--wb-info);
+  --r-info-bg: var(--wb-info-bg);
+  --r-focus: var(--wb-focus-ring);
   display: grid;
   gap: var(--space-5);
   color: var(--r-text);
@@ -33,43 +33,11 @@
 
 :global([data-staff-theme="dark"]) .surface {
   color-scheme: dark;
-  --r-page-ink: var(--color-cream);
-  --r-card: var(--color-navy-light);
-  --r-raised: var(--color-navy);
-  --r-ink: var(--color-cream);
-  --r-text: var(--color-cream);
-  --r-muted: var(--color-white-alpha-70);
-  --r-line: var(--color-navy-mid);
-  --r-line-soft: var(--color-navy-mid);
-  --r-accent: var(--color-gold);
-  --r-accent-fill: var(--color-gold);
-  --r-accent-bg: var(--color-gold-alpha-15);
-  --r-positive: var(--dark-success);
-  --r-negative: var(--dark-danger);
-  --r-warning: var(--dark-warning);
-  --r-info: var(--dark-info);
-  --r-focus: var(--color-gold-light);
 }
 
 @media (prefers-color-scheme: dark) {
   :global([data-staff-theme="system"]) .surface {
     color-scheme: dark;
-    --r-page-ink: var(--color-cream);
-    --r-card: var(--color-navy-light);
-    --r-raised: var(--color-navy);
-    --r-ink: var(--color-cream);
-    --r-text: var(--color-cream);
-    --r-muted: var(--color-white-alpha-70);
-    --r-line: var(--color-navy-mid);
-    --r-line-soft: var(--color-navy-mid);
-    --r-accent: var(--color-gold);
-    --r-accent-fill: var(--color-gold);
-    --r-accent-bg: var(--color-gold-alpha-15);
-    --r-positive: var(--dark-success);
-    --r-negative: var(--dark-danger);
-    --r-warning: var(--dark-warning);
-    --r-info: var(--dark-info);
-    --r-focus: var(--color-gold-light);
   }
 }
 
@@ -307,32 +275,8 @@
 .amountInput input { inline-size: 100%; padding-inline-end: 2rem; }
 .amountInput span { position: absolute; inset-block: 0; inset-inline-end: var(--space-3); display: grid; place-items: center; color: var(--r-muted); }
 
-.primaryAction, .secondaryAction {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-block-size: 2.5rem;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-sm);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.primaryAction { border: 1px solid var(--color-navy); background: var(--color-navy); color: var(--color-cream); }
-.primaryAction:hover:not(:disabled) { background: var(--color-navy-mid); }
-.secondaryAction { border: 1px solid var(--r-line); background: var(--r-card); color: var(--r-ink); }
-.secondaryAction:hover:not(:disabled) { border-color: var(--r-accent); }
-.primaryAction:disabled, .secondaryAction:disabled { opacity: 0.55; cursor: not-allowed; }
-
-:global([data-staff-theme="dark"]) .primaryAction { border-color: var(--color-gold); background: var(--color-gold); color: var(--color-navy); }
-:global([data-staff-theme="dark"]) .primaryAction:hover:not(:disabled) { background: var(--color-gold-hover); }
-@media (prefers-color-scheme: dark) {
-  :global([data-staff-theme="system"]) .primaryAction { border-color: var(--color-gold); background: var(--color-gold); color: var(--color-navy); }
-  :global([data-staff-theme="system"]) .primaryAction:hover:not(:disabled) { background: var(--color-gold-hover); }
+.secondaryAction {
+  composes: outline from '../ui/controls.module.css';
 }
 
 .formError { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; color: var(--r-negative); font-size: var(--font-size-sm); }
@@ -350,3 +294,6 @@
 /* Owner 2026-12-18: the «مستحقّات الفروع» balances table centres every cell; other report tables keep start/end. */
 .table.centered th, .table.centered td { text-align: center; }
 .table tfoot td, .table tfoot th { color: var(--r-ink); font-weight: var(--font-weight-bold); border-block-end: 0; }
+
+/* The last thing on a toolbar line stands at its end. */
+.lineEnd { margin-inline-start: auto; }

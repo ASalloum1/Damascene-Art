@@ -86,38 +86,12 @@
 }
 
 .generate {
-  display: inline-flex;
+  composes: primary from './ui/controls.module.css';
   flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 8px 12px;
-  border: 1px solid var(--color-navy);
-  border-radius: var(--radius-sm);
-  background: var(--color-navy);
-  color: var(--color-white);
-  font: inherit;
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
 }
 
 .generate svg {
   color: var(--color-gold-light);
-}
-
-.generate:where(:hover):not(:disabled) {
-  border-color: var(--color-navy-light);
-  background: var(--color-navy-light);
-}
-
-.generate:disabled {
-  border-color: var(--color-cream-deep);
-  background: var(--color-cream-mid);
-  color: var(--color-text-secondary);
-  cursor: not-allowed;
 }
 
 .generate:disabled svg {
@@ -464,26 +438,11 @@
   font-size: var(--font-size-xs);
 }
 
-.generate[aria-busy='true'] {
-  cursor: progress;
-}
-
-:global(body[data-auth-theme='dark']) .generate:not(:disabled) {
-  border-color: var(--color-gold);
-  background: var(--color-gold);
-  color: var(--color-on-gold);
-}
-
 :global(body[data-auth-theme='dark']) .generate:not(:disabled) svg {
   color: var(--color-on-gold);
 }
 
 @media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme='system']) .generate:not(:disabled) {
-    border-color: var(--color-gold);
-    background: var(--color-gold);
-    color: var(--color-on-gold);
-  }
 
   :global(body[data-auth-theme='system']) .generate:not(:disabled) svg {
     color: var(--color-on-gold);

@@ -3,14 +3,14 @@ import { ArrowRight, Inbox } from 'lucide-react';
 import LoadFailure from '../LoadFailure.jsx';
 import StaffDialogClose from '../StaffDialogClose.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
-import look from '../tabLook.module.css';
-import { useTabKeys } from '../useTabKeys.js';
+import Tabs from '../ui/Tabs.jsx';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { useStaffDark } from '../useStaffDark.js';
 import './desk.css';
 import './dispatch.css';
 
 import { DeskContext, useDesk } from './deskContext.js';
+import PageHead from '../staffShell/PageHead.jsx';
 
 function catalogIndex(products = []) {
   const index = new Map();
@@ -36,35 +36,31 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
   const active = tabs?.some(([id]) => id === query.tab) ? query.tab : tabs?.[0]?.[0];
-  const { listProps, tabProps } = useTabKeys({
-    active,
-    panelId: () => 'desk-panel',
-    onSelect: (id) =>
-      change({
-        tab: id,
-        q: null,
-        status: null,
-        customer: null,
-        find: null,
-        store: null,
-        payment: null,
-        dateMode: null,
-        dateDay: null,
-        dateMonth: null,
-        dateFrom: null,
-        dateTo: null,
-        sort: null,
-        direction: null,
-        open: null,
-        order: null,
-        orderId: null,
-        allocationId: null,
-        allocation: null,
-        section: null,
-        invoice: null,
-        receipt: null,
-      }),
-  });
+  const openTab = (id) =>
+    change({
+      tab: id,
+      q: null,
+      status: null,
+      customer: null,
+      find: null,
+      store: null,
+      payment: null,
+      dateMode: null,
+      dateDay: null,
+      dateMonth: null,
+      dateFrom: null,
+      dateTo: null,
+      sort: null,
+      direction: null,
+      open: null,
+      order: null,
+      orderId: null,
+      allocationId: null,
+      allocation: null,
+      section: null,
+      invoice: null,
+      receipt: null,
+    });
   return (
     <DeskContext.Provider
       value={{
@@ -92,17 +88,16 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
         dir={english ? 'ltr' : 'rtl'}
         data-layout={variant}
       >
+        <PageHead />
         {tabs && (
-          <div {...listProps} className="od-tabs" aria-label={t('طلبات العملاء', 'Customer orders')}>
-            {tabs.map(([id, ar, en]) => (
-              <button key={id} id={`desk-tab-${id}`} {...tabProps(id)} className={`${look.sectionTab} od-tab`}>
-                {t(ar, en)}
-                {tabCounts[id] != null ? (
-                  <span className={`${look.count} od-tab-count`}>{tabCounts[id]}</span>
-                ) : null}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            tabs={tabs.map(([id, ar, en]) => ({ id, label: t(ar, en), count: tabCounts[id] }))}
+            activeTab={active}
+            onChange={openTab}
+            panelId={() => 'desk-panel'}
+            tabId={(id) => `desk-tab-${id}`}
+            label={t('طلبات العملاء', 'Customer orders')}
+          />
         )}
         {tabs ? (
           <div role="tabpanel" id="desk-panel" className="od-tab-panel" aria-labelledby={`desk-tab-${active}`}>

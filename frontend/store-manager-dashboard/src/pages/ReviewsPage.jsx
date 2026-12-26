@@ -28,7 +28,6 @@ export function ReviewsPage({ navigationOptions = {}, onNavigate, onFilterChange
   const reviewsResource = useStoreResource('reviews');
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const t = (ar, en) => (english ? en : ar);
   const serverReviews = reviewsResource.data?.reviews;
   const rules = reviewsResource.data?.rules;
   // Only the online manager reaches this page (STORE_ROUTES), and only staff lists carry the analysis (#94).
@@ -86,8 +85,6 @@ export function ReviewsPage({ navigationOptions = {}, onNavigate, onFilterChange
   return (
     <div className={`${styles.page} page-enter`} dir={english ? 'ltr' : 'rtl'} data-review-moderation="">
       <ReviewsPageHeader
-        title={t('التقييمات والمراجعات', 'Reviews & Ratings')}
-        subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
         attention={attention > 0
           ? countWords('reviewToDecide', attention, english ? 'en' : 'ar')
           : ''}

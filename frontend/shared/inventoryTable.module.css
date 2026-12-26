@@ -23,9 +23,7 @@
 .selectionBar { composes: dark-band from global; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: 10px var(--space-4); border: 1px solid var(--color-gold); border-radius: var(--radius-md); background: var(--color-navy); color: var(--color-ivory); }
 .selectionSummary { color: var(--color-ivory); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 .selectionActions { display: flex; align-items: center; gap: var(--space-2); }
-.selectionClearBtn { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--color-white-alpha-25); border-radius: var(--radius-sm); background: var(--color-white-alpha-07); color: var(--color-ivory); cursor: pointer; transition: background-color var(--transition-fast); }
-.selectionClearBtn:hover { background: var(--color-white-alpha-15); }
-.selectionClearBtn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.selectionClearBtn { composes: icon from './ui/controls.module.css'; width: 34px; place-items: center; }
 
 .panel { min-width: 0; overflow: hidden; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-lg); background: var(--color-white); }
 .tableHeading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-5); }
@@ -38,9 +36,7 @@
 .searchInput::-webkit-search-cancel-button { display: none; }
 .searchInputHasValue { padding-inline-end: 32px; }
 .searchInput:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
-.searchClearBtn { position: absolute; inset-inline-end: 8px; display: grid; place-items: center; padding: 2px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
-.searchClearBtn:hover { color: var(--color-text-primary); }
-.searchClearBtn:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
+.searchClearBtn { composes: icon from './ui/controls.module.css'; position: absolute; inset-inline-end: 8px; place-items: center; }
 
 .stockTable :global(th), .stockTable :global(td) { text-align: center; }
 .stockTable :global(th > span) { justify-content: center; }
@@ -80,31 +76,12 @@
 .modalFooterActions { display: flex; align-items: center; gap: var(--space-2); }
 .modalFooterActions:only-child { margin-inline-start: auto; }
 .addProduct {
-  display: inline-flex;
+  composes: primary from './ui/controls.module.css';
   justify-self: end;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-block-size: 44px;
   min-inline-size: 0;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-sm);
-  background: var(--color-navy);
-  color: var(--color-on-media);
-  font: inherit;
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.5;
   overflow-wrap: anywhere;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: var(--color-gold-bg);
-  cursor: pointer;
 }
 .addProduct svg { flex: none; color: var(--color-gold-light); }
-.addProduct:enabled:hover { background: var(--color-navy-light); border-color: var(--color-gold); }
-.addProduct:disabled { opacity: .55; cursor: wait; }
-.addProduct:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
 .modalForm { display: grid; gap: var(--space-3); min-width: 0; }
 .qtyError { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-error-bg); color: var(--color-danger-text); font-size: var(--font-size-xs); font-weight: 600; }
 .modalItemRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: 10px var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-md); background: var(--color-cream); }
@@ -118,13 +95,11 @@
 .modalQtyInput[aria-invalid='true'] { border-color: var(--color-danger-text); }
 
 :global(body[data-auth-theme='dark']) .selectionBar { background: var(--color-navy-light); color: var(--color-text-primary); }
-:global(body[data-auth-theme='dark']) .selectionSummary,
-:global(body[data-auth-theme='dark']) .selectionClearBtn { color: var(--color-text-primary); }
+:global(body[data-auth-theme='dark']) .selectionSummary { color: var(--color-text-primary); }
 
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) .selectionBar { background: var(--color-navy-light); color: var(--color-text-primary); }
-  :global(body[data-auth-theme='system']) .selectionSummary,
-  :global(body[data-auth-theme='system']) .selectionClearBtn { color: var(--color-text-primary); }
+  :global(body[data-auth-theme='system']) .selectionSummary { color: var(--color-text-primary); }
 }
 
 @media (max-width: 900px) {

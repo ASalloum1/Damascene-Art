@@ -29,11 +29,6 @@
 }
 
 /* Kit badges: darker text for AA contrast on their tints. */
-:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) [class*='variant-success']:not(button) { color: var(--rm-success-text); }
-:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) [class*='variant-danger']:not(button) { color: var(--rm-danger-text); }
-:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) [class*='variant-warning']:not(button) { color: var(--rm-warning-text); }
-:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) [class*='variant-info']:not(button) { color: var(--rm-info-text); }
-:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) [class*='variant-default']:not(button) { color: var(--rm-neutral-text); }
 
 body[data-auth-theme='dark'] :is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) {
   color-scheme: dark;

@@ -16,20 +16,20 @@
   --od-gap: var(--space-4);
 }
 .od {
-  --paper: var(--color-white);
-  --wash: color-mix(in srgb, var(--color-cream) 88%, var(--color-white));
-  --line: color-mix(in srgb, var(--color-navy) 15%, var(--color-white));
-  --field-line: color-mix(in srgb, var(--color-navy) 52%, var(--color-white));
-  --ink: var(--color-navy);
-  --muted: var(--color-text-secondary);
+  --paper: var(--wb-surface);
+  --wash: var(--wb-bg);
+  --line: var(--wb-border);
+  --field-line: var(--color-field-border);
+  --ink: var(--wb-ink);
+  --muted: var(--wb-ink-muted);
   /* gold-dark alone is 4.0:1 on white; a touch of navy keeps gold text at AA (≥4.5:1 on paper, wash and tint). */
-  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest, var(--color-navy)));
-  --danger: var(--color-red);
-  --rule: var(--line);
-  --quiet: var(--muted);
-  --tint: color-mix(in srgb, var(--color-gold) 13%, var(--color-white));
-  --deep: var(--color-navy);
-  --on-deep: var(--color-cream);
+  --accent: var(--wb-gold-text);
+  --danger: var(--wb-danger);
+  --rule: var(--wb-border);
+  --quiet: var(--wb-ink-muted);
+  --tint: var(--wb-gold-bg);
+  --deep: var(--color-main);
+  --on-deep: var(--color-on-main);
   color: var(--ink);
   font-size: var(--od-fs-body);
   line-height: 1.6;
@@ -42,32 +42,10 @@
   container-type: inline-size;
 }
 .od[data-dark='true'] {
-  --paper: var(--color-navy-light);
-  --wash: var(--color-navy);
-  --line: color-mix(in srgb, var(--color-cream) 18%, var(--paper));
-  --field-line: color-mix(in srgb, var(--color-cream) 46%, var(--paper));
-  --ink: var(--color-cream);
-  --muted: color-mix(in srgb, var(--color-cream) 72%, var(--paper));
-  --accent: var(--color-gold-light);
-  --danger: color-mix(in srgb, var(--color-red) 54%, var(--color-white));
-  --tint: color-mix(in srgb, var(--color-gold) 15%, var(--paper));
-  --deep: var(--color-navy-deepest, var(--wash));
-  --on-deep: var(--color-cream);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   .od[data-appearance='system'] {
-    --paper: var(--color-navy-light);
-    --wash: var(--color-navy);
-    --line: color-mix(in srgb, var(--color-cream) 18%, var(--paper));
-  --field-line: color-mix(in srgb, var(--color-cream) 46%, var(--paper));
-    --ink: var(--color-cream);
-    --muted: color-mix(in srgb, var(--color-cream) 72%, var(--paper));
-    --accent: var(--color-gold-light);
-    --danger: color-mix(in srgb, var(--color-red) 54%, var(--color-white));
-    --tint: color-mix(in srgb, var(--color-gold) 15%, var(--paper));
-    --deep: var(--color-navy-deepest, var(--wash));
-    --on-deep: var(--color-cream);
     color-scheme: dark;
   }
 }
@@ -91,22 +69,6 @@
   min-width: 0;
 }
 /* The hub's tab strip: the shared look (tabLook.module.css) in this desk's own sizes. */
-.od-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.od .od-tab {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 40px;
-  padding: var(--space-2) var(--space-4);
-  border-width: 1px;
-  border-style: solid;
-  font-size: var(--od-fs-body);
-  border-radius: 9999px;
-  font-weight: 650;
-}
 .od h1 small {
   font-weight: 500;
   font-size: var(--od-fs-meta);
@@ -248,36 +210,27 @@
    band on the page's cream (refusals.css). Dark mode takes the desk's dark paper and page wash. */
 .od-dialog {
   --dialog-inline-inset: var(--space-5);
-  --dialog-body: color-mix(in srgb, var(--paper) 75%, var(--color-cream));
-  --dialog-footer: var(--color-cream);
   color: var(--ink);
   background: var(--dialog-body);
   /* The gold line above the navy title bar, on the window itself so it follows the rounded corners. */
   border: 0;
-  border-block-start: 2px solid var(--staff-popup-trim);
-  border-radius: 14px;
+  border-radius: 16px;
   width: min(680px, 94vw);
   max-width: none;
   margin: auto;
   max-height: 88dvh;
   padding: 0 var(--dialog-inline-inset) var(--space-5);
-  box-shadow: var(--shadow-modal);
   overscroll-behavior: contain;
-  scrollbar-color: var(--accent) var(--dialog-body);
+  --dialog-body: var(--wb-surface);
+  --dialog-footer: var(--wb-surface);
+  box-shadow: var(--shadow-elevated);
 }
 /* Invisible normally; contrast themes draw it as the window's edge. A focus ring still wins. */
 .od-dialog:not(:focus-visible) {
   outline: 1px solid transparent;
 }
-.od[data-dark='true'] .od-dialog {
-  --dialog-body: var(--paper);
-  --dialog-footer: var(--wash);
-}
 /* In dark the title bar no longer matches the body, so its navy bleeds to the popup's edges under
    the window's gold line, as the light title bar does. data-dark already resolves the system theme. */
-.od[data-dark='true'] .od-dialog > [data-staff-dialog-header] {
-  --staff-dialog-trim: '';
-}
 .od-dialog.od-dialog-photo {
   width: min(760px, 94vw);
 }
@@ -290,7 +243,6 @@
 .od-dialog > header {
   position: sticky;
   inset-block-start: 0;
-  background: var(--wash);
   padding-block: 16px;
   z-index: 3;
 }
@@ -326,13 +278,8 @@
   padding-block-end: 0;
 }
 
-.od .od-secondary,
-.od button[class*='variant-outline'] {
+.od .od-secondary {
   color: var(--ink);
-}
-.od button[class*='variant-primary']:hover:not(:disabled) {
-  background: var(--color-main-hover);
-  color: var(--color-on-main);
 }
 .od button:focus-visible {
   outline: 2px solid var(--accent);
@@ -355,46 +302,13 @@
 
 /* The app Button inside #272 matches the home page buttons (#165 .primaryBtn / .secondaryBtn /
    .smallBtn), the owner's reference «تسديد مستحقات الفروع». */
-:is(.od, .od-portal) button[class*='_btn_'] {
-  height: auto;
-  min-height: var(--od-btn-h);
-  padding: 0 18px;
-  gap: 7px;
-  border-radius: 9999px;
-  font-size: var(--od-fs-body);
-  font-weight: 650;
-  line-height: 1.3;
-}
-:is(.od, .od-portal) button[class*='_btn_']:is([class*='_variant-outline_'], [class*='_variant-ghost_']) {
-  font-weight: 600;
-}
-:is(.od, .od-portal) button[class*='_btn_'][class*='_size-sm_'] {
-  min-height: var(--od-btn-h-sm);
-  padding: 0 14px;
-  font-size: var(--od-fs-meta);
-  border-radius: 9999px;
-}
 
 /* Portalled dialogs (store Modal) sit outside .od: the backdrop's data-auth-theme swaps the
    --color-* tokens, so text and field edges must read from those tokens, not inherited body colour.
    navy 52% over white becomes cream 52% over the dark dialog surface under the swap. */
 .od-portal {
-  color: var(--color-text-primary);
-  --field-line: color-mix(in srgb, var(--color-navy) 52%, var(--color-white));
-  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest, var(--color-navy)));
-}
-[data-auth-theme='dark'] .od-portal {
-  --accent: var(--color-gold-light);
-}
-@media (prefers-color-scheme: dark) {
-  [data-auth-theme='system'] .od-portal {
-    --accent: var(--color-gold-light);
-  }
+  color: var(--wb-ink-body);
+  --field-line: var(--color-field-border);
+  --accent: var(--wb-gold-text);
 }
 /* The app's outline Button draws gold (2.4:1) text on white; dialogs use ink text like .od pages do. */
-.od-portal button[class*='_btn_'][class*='_variant-outline_'] {
-  color: var(--color-navy);
-}
-.od [class*='_sectionTitle_'] > span {
-  color: var(--accent);
-}

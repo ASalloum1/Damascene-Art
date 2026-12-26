@@ -25,6 +25,7 @@ import PosCouponPanel from './PosCouponPanel.jsx';
 import PhonePairingControls from './PhonePairingControls.jsx';
 import pairStyles from './PhonePairing.module.css';
 import styles from './PosSalesPage.module.css';
+import PageHead from '../../../shared/staffShell/PageHead.jsx';
 
 const leaseReleaseKey = 'damascene-pos-lease-release';
 const CATALOG_PAGE = 50; // the most products one answer holds
@@ -794,18 +795,12 @@ export default function PosSalesPage({ onNavigate }) {
   return (
     // The invoice lines are kept on the server; the agreed prices are only here until the sale is confirmed.
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme} data-edited={agreedPricesTyped}>
-      <header className={styles.pageHeader}>
-        <div className={styles.pageHeading}>
-          <h1>{english ? 'In-Store Sale (POS)' : 'البيع الحضوري'}</h1>
-          <p>{english ? 'In-store cash sale, physical QR scanner & mobile camera' : 'تسجيل البيع الحضوري ومسح QR وإصدار الفاتورة'}</p>
-        </div>
-        <div className={styles.bandActions}>
+      <PageHead>
           <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
           <Button variant="outline" icon={Undo2} onClick={() => onNavigate('returns')}>
             {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
           </Button>
-        </div>
-      </header>
+      </PageHead>
 
       {phoneToast ? (
         <div className={`${pairStyles.phoneScanToast} ${phoneToast.kind === 'warn' ? pairStyles.phoneScanToastWarn : ''}`} role="status">

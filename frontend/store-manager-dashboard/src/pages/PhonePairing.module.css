@@ -11,30 +11,6 @@
 }
 
 /* Ensure outline buttons inside pairing modals & phone scanner meet WCAG AA >= 4.5:1 in Light theme */
-.pairingModalBody :global([class*="variant-outline"]),
-.manageModalBody :global([class*="variant-outline"]),
-.modalFooterSpread :global([class*="variant-outline"]),
-.phoneViewport :global([class*="variant-outline"]) {
-  color: var(--color-navy);
-  border-color: var(--color-gold-dark);
-}
-
-.pairingModalBody :global([class*="variant-outline"]:hover:not(:disabled)),
-.manageModalBody :global([class*="variant-outline"]:hover:not(:disabled)),
-.modalFooterSpread :global([class*="variant-outline"]:hover:not(:disabled)),
-.phoneViewport :global([class*="variant-outline"]:hover:not(:disabled)) {
-  background: var(--color-gold-bg);
-  color: var(--color-navy);
-}
-
-:global(body[data-theme="dark"]) .pairingModalBody :global([class*="variant-outline"]),
-:global(body[data-theme="dark"]) .manageModalBody :global([class*="variant-outline"]),
-:global(body[data-theme="dark"]) .modalFooterSpread :global([class*="variant-outline"]),
-:global(body[data-theme="dark"]) .phoneViewport :global([class*="variant-outline"]) {
-  background: transparent;
-  color: var(--dark-text);
-  border-color: var(--dark-line-strong);
-}
 
 /* ─── Laptop POS controls, in the page's navy band ────────────────────────── */
 .mobileOnlyControl {
@@ -785,27 +761,13 @@
   width: min(210px, 100%);
 }
 
-.iconActionBtn,
+.iconActionBtn {
+  composes: outline sm from '../../../shared/ui/controls.module.css';
+  width: 30px;
+}
+
 .iconActionBtnPrimary {
   width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.iconActionBtn {
-  border: 1px solid var(--color-cream-deep);
-  background: var(--color-cream);
-  color: var(--color-text-primary);
-}
-
-.iconActionBtnPrimary {
-  border: 1px solid var(--color-gold-dark);
-  background: var(--color-gold);
-  color: var(--color-text-on-gold);
 }
 
 .phoneAutoMeta,

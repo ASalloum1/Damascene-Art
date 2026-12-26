@@ -498,19 +498,19 @@ export default function Orders({ records, role, request, refresh, notify, listEr
   );
   return (
     <div className="od-stack od-orders">
-      {repeatsHeader ? <h1 className="visually-hidden">{title}</h1> : null}
+      {repeatsHeader ? <h2 className="visually-hidden">{title}</h2> : null}
       {listError && !orderDialog && <State compact error={listError} retry={refresh} />}
       {!repeatsHeader || (showSort && !admin) ? (
         <header className="od-line">
           {repeatsHeader ? null : (
-            <h1>
+            <h2>
               {title}{' '}
               <small>
                 {admin && results.length < rows.length
                   ? t(`(${results.length} من ${rows.length})`, `(${results.length} of ${rows.length})`)
                   : `(${results.length})`}
               </small>
-            </h1>
+            </h2>
           )}
           {showSort && !admin && (
             <div className={repeatsHeader ? 'od-actions od-line-end' : 'od-actions'}>{sortControls}</div>

@@ -1,25 +1,25 @@
 .im-shell {
-  --im-surface: var(--color-white);
-  --im-surface-subtle: var(--color-cream);
-  --im-surface-muted: var(--color-cream-dark);
-  --im-border: var(--color-cream-deep);
-  --im-text: var(--color-text-primary);
-  --im-heading: var(--color-navy);
-  --im-text-muted: var(--color-text-secondary);
-  --im-accent: var(--color-gold-dark);
-  --im-accent-soft: var(--color-gold-bg, rgba(200, 164, 90, 0.16));
-  --im-primary-bg: var(--color-gold);
-  --im-primary-bg-hover: var(--color-gold-dark);
-  --im-primary-text: var(--color-text-on-gold);
-  --im-navy: var(--color-navy);
-  --im-bubble-own-bg: var(--color-navy);
-  --im-bubble-own-text: var(--color-text-on-navy);
-  --im-bubble-peer-bg: var(--color-cream-dark);
-  --im-bubble-peer-text: var(--color-text-primary);
-  --im-danger: var(--color-red);
-  --im-danger-bg: var(--color-red-bg);
-  --im-success: var(--color-green);
-  --im-success-bg: var(--color-green-bg);
+  --im-surface: var(--wb-surface);
+  --im-surface-subtle: var(--wb-surface-subtle);
+  --im-surface-muted: var(--wb-surface-hover);
+  --im-border: var(--wb-border);
+  --im-text: var(--wb-ink-body);
+  --im-heading: var(--wb-ink);
+  --im-text-muted: var(--wb-ink-muted);
+  --im-accent: var(--wb-gold-text);
+  --im-accent-soft: var(--wb-gold-bg);
+  --im-primary-bg: var(--color-main);
+  --im-primary-bg-hover: var(--color-main-hover);
+  --im-primary-text: var(--color-on-main);
+  --im-navy: var(--color-main);
+  --im-bubble-own-bg: var(--color-main);
+  --im-bubble-own-text: var(--color-on-main);
+  --im-bubble-peer-bg: var(--wb-surface-hover);
+  --im-bubble-peer-text: var(--wb-ink-body);
+  --im-danger: var(--wb-danger);
+  --im-danger-bg: var(--wb-danger-bg);
+  --im-success: var(--wb-success);
+  --im-success-bg: var(--wb-success-bg);
 
   padding: var(--space-6, 24px);
   display: flex;
@@ -28,56 +28,6 @@
   color: var(--im-text);
   font-family: var(--font-arabic, 'Tajawal', system-ui, sans-serif);
   min-width: 0;
-}
-
-.im-shell[data-im-theme='dark'] {
-  --im-surface: var(--dark-surface);
-  --im-surface-subtle: var(--dark-page);
-  --im-surface-muted: var(--dark-raised);
-  --im-border: var(--dark-line);
-  --im-text: var(--dark-text);
-  --im-heading: var(--dark-text);
-  --im-text-muted: var(--dark-muted);
-  --im-accent: var(--dark-gold-hi);
-  --im-accent-soft: color-mix(in srgb, var(--dark-gold-hi) 18%, transparent);
-  --im-primary-bg: var(--dark-gold);
-  --im-primary-bg-hover: var(--dark-gold-hi);
-  --im-primary-text: var(--dark-on-gold);
-  --im-navy: var(--dark-raised);
-  --im-bubble-own-bg: var(--dark-gold);
-  --im-bubble-own-text: var(--dark-on-gold);
-  --im-bubble-peer-bg: var(--dark-raised);
-  --im-bubble-peer-text: var(--dark-text);
-  --im-danger: var(--dark-danger);
-  --im-danger-bg: color-mix(in srgb, var(--dark-danger) 18%, transparent);
-  --im-success: var(--dark-success);
-  --im-success-bg: color-mix(in srgb, var(--dark-success) 16%, transparent);
-}
-
-@media (prefers-color-scheme: dark) {
-  .im-shell[data-im-theme='system'] {
-    --im-surface: var(--dark-surface);
-    --im-surface-subtle: var(--dark-page);
-    --im-surface-muted: var(--dark-raised);
-    --im-border: var(--dark-line);
-    --im-text: var(--dark-text);
-    --im-heading: var(--dark-text);
-    --im-text-muted: var(--dark-muted);
-    --im-accent: var(--dark-gold-hi);
-    --im-accent-soft: color-mix(in srgb, var(--dark-gold-hi) 18%, transparent);
-    --im-primary-bg: var(--dark-gold);
-    --im-primary-bg-hover: var(--dark-gold-hi);
-    --im-primary-text: var(--dark-on-gold);
-    --im-navy: var(--dark-raised);
-    --im-bubble-own-bg: var(--dark-gold);
-    --im-bubble-own-text: var(--dark-on-gold);
-    --im-bubble-peer-bg: var(--dark-raised);
-    --im-bubble-peer-text: var(--dark-text);
-    --im-danger: var(--dark-danger);
-    --im-danger-bg: color-mix(in srgb, var(--dark-danger) 18%, transparent);
-    --im-success: var(--dark-success);
-    --im-success-bg: color-mix(in srgb, var(--dark-success) 16%, transparent);
-  }
 }
 
 .im-header {
@@ -167,21 +117,6 @@
   border-color: transparent;
 }
 
-.im-tabs {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.im-tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 16px;
-  border: 1px solid transparent;
-  font-size: 14px;
-}
-
 .im-panel {
   display: flex;
   flex-direction: column;
@@ -190,7 +125,6 @@
 }
 
 /* Colours, weight and centring: `.count` in tabLook.module.css and `.centred-digits` in base.css. */
-.im-tab-count,
 .im-badge {
   min-width: 22px;
   height: 22px;
@@ -741,30 +675,7 @@
   }
 }
 
-.im-subtabs {
-  display: flex;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--im-surface-muted);
-  border: 1px solid var(--im-border);
-}
-
 /* The selected section's raised fill needs a darker strip under it. */
-:root[data-color-mode='dark'] .im-subtabs {
-  background: var(--dark-surface);
-}
-
-.im-subtab-btn {
-  flex: 1;
-  border: 0;
-  padding: 7px 10px;
-  font-size: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
 
 .im-pill-row {
   display: flex;

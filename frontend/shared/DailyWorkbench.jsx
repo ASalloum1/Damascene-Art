@@ -24,6 +24,7 @@ import { isolateMoney } from './inlineValue.jsx';
 import styles from './DailyWorkbench.module.css';
 import StaffDialogClose from './StaffDialogClose.jsx';
 import ShippingPriceField from './ShippingPriceField.jsx';
+import PageHead from './staffShell/PageHead.jsx';
 
 const ROLE_COPY = {
   branch: {
@@ -1976,11 +1977,9 @@ export default function DailyWorkbench({
     return undefined;
   }
 
-  const headerTitle = role === 'admin' && sites.length > 0
-    ? (isEn ? `All Stores (${formatNum(sites.length)}): Home` : `الرئيسية · جميع المتاجر (${formatNum(sites.length)})`)
-    : primarySite?.store_name
-      ? (isEn ? <><bdi>{storeDisplayName(primarySite, true)}</bdi>: Home</> : <>الرئيسية · <bdi>{primarySite.store_name}</bdi></>)
-      : (isEn ? 'Home' : 'الرئيسية');
+  const headerScope = role === 'admin' && sites.length > 0
+    ? (isEn ? `All Stores (${formatNum(sites.length)})` : `جميع المتاجر (${formatNum(sites.length)})`)
+    : null;
 
   const onlineGross = Number(primarySite?.sales?.today_sales || 0);
   const onlineDirectRefunds = Number(primarySite?.sales?.direct_shipping_refunds || 0);
@@ -2021,15 +2020,7 @@ export default function DailyWorkbench({
         </div>
       ) : null}
 
-      <header className={styles.pageHeader} data-testid="workbench-header">
-        <div className={styles.pageHeadingGroup}>
-          <div>
-            <h1 className={styles.pageTitle}>{headerTitle}</h1>
-            <p className={styles.pageSubtitle}>{roleCopy.scopeNote}</p>
-          </div>
-        </div>
-
-        <div className={styles.headerActions}>
+      <PageHead scope={headerScope}>
           {role === 'branch' && primarySite ? (
             <>
               <button
@@ -2100,8 +2091,7 @@ export default function DailyWorkbench({
               <span>{isEn ? 'Withdraw Cash from Store' : 'سحب نقد من متجر'}</span>
             </button>
           ) : null}
-        </div>
-      </header>
+      </PageHead>
 
       {error ? (
         <LoadFailure

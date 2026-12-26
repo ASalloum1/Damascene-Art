@@ -37,14 +37,12 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
   };
   const actionFor = (action) => (productAction?.action === action ? productAction : null);
 
-  const subtitle = english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR';
-
   const fallback = (
     <div role="status">{english ? 'Loading section…' : 'جارٍ تحميل القسم…'}</div>
   );
 
   return (
-    <ProductsHubChrome english={english} subtitle={subtitle} tabs={TABS} activeTab={activeTab} onSelect={selectTab}>
+    <ProductsHubChrome english={english} tabs={TABS} activeTab={activeTab} onSelect={selectTab}>
       <Suspense fallback={fallback}>
         {activeTab === 'warehouse' ? (
           <WarehouseInventory onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />

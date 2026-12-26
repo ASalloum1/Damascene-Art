@@ -44,23 +44,7 @@
   font-size: var(--font-size-xs);
 }
 
-.qrToggleBtn {
-  min-height: 34px;
-  padding: 5px 14px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--color-cream-deep);
-  background: var(--color-cream);
-  color: var(--color-text-primary);
-  font: inherit;
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.qrToggleBtn[aria-pressed="true"] {
-  background: var(--color-gold);
-  border-color: var(--color-gold-dark);
-  color: var(--color-text-on-gold);
+.qrToggleBtn { composes: outline sm from './ui/controls.module.css';
 }
 .field { min-inline-size:0; }
 .field :is(input,textarea,select) { font:inherit; }
@@ -72,7 +56,8 @@
 .summaryQr { flex-shrink:0; display:grid; gap:var(--space-2); justify-items:center; margin-inline-start:auto; }
 .summaryQr bdi { white-space:nowrap; }
 .summaryQr img { background:var(--color-white); }
-.qrToggleBtn, .inlineQrTitle svg { flex:none; }
+.inlineQrTitle svg { flex:none; }
+.qrToggleBtn { flex:none; }
 .error { color:var(--color-danger-text); font-size:var(--font-size-sm); }
 @media(max-width:850px) { .formFooter { align-items:stretch; flex-direction:column; } }
 .paired { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }

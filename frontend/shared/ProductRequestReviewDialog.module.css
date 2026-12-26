@@ -88,11 +88,8 @@
 .decisionPanel { background: var(--panel-soft); }
 .pendingNote { display: flex; align-items: flex-start; gap: var(--space-3); }
 .actionButtons { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
-.secondaryButton, .dangerButton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-.secondaryButton { color: var(--ink); background: var(--panel); border-color: var(--line); }
-.secondaryButton:hover:not(:disabled) { background: var(--panel-muted); }
+.dangerButton { composes: danger from './ui/controls.module.css'; }
 .sceneAttachment .secondaryButton { margin-block-start: var(--space-3); }
-.dangerButton { color: var(--color-on-danger); background: var(--color-danger-fill); border-color: var(--color-danger-fill); }
 .rejectionForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; gap: var(--space-3); }
 .rejectionForm .actionButtons { grid-column: 1 / -1; }
 .resolutionPanel { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); color: var(--good); background: var(--good-soft); border: 1px solid var(--line); border-radius: var(--radius-sm); }
@@ -115,19 +112,9 @@
 .decisionFooter .footerActions > .primary { order: 3; }
 .decisionFooter .footerActions > .reject { order: 1; }
 .linkDecisionButtons { display: flex; justify-content: flex-end; gap: 10px; }
-.linkDecisionButtons > button:is(.primary, .reject) { justify-content: flex-start; }
 .linkDecisionButtons > .primary { min-width: 230px; }
 .linkDecisionButtons > .reject { min-width: 132px; }
-.footer button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-.footer .primary { background: var(--color-navy); color: var(--color-white); }
-.footer .primary:where(:hover):not(:disabled) { background: var(--color-navy-light); color: var(--color-on-media); }
-.footer .secondary { border: 1px solid var(--color-cream-deep); color: var(--color-navy); background: var(--color-white); }
-.footer .secondary:hover { background: var(--color-cream); }
-.footer .reject { color: var(--color-red); background: var(--color-white); border: 1px solid var(--color-cream-deep); }
-.footer .reject:hover:not(:disabled) { background: var(--color-error-bg); border-color: var(--color-red); }
-.footer button:disabled, .review .dangerButton:disabled { opacity: 1; background: var(--color-cream-dark); color: var(--color-text-secondary); border-color: var(--color-cream-deep); cursor: not-allowed; }
 /* The one-line label must not squeeze the icon beside it. */
-.footer button svg { flex-shrink: 0; }
 .footer :focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 3px; }
 
 @media (max-width: 760px) {
@@ -167,15 +154,9 @@
 }
 
 :global(body[data-auth-theme='dark']) :is(.review, .footer) { --good: var(--color-success-text); color: var(--color-text-primary); }
-:global(body[data-auth-theme='dark']) :is(.choices button, .results button, .photoPreview, .footer .secondary) { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
-:global(body[data-auth-theme='dark']) .footer .reject { background: var(--color-control-bg); color: var(--color-danger-text); border-color: color-mix(in srgb, var(--dark-danger) 38%, transparent); }
-:global(body[data-auth-theme='dark']) .footer .primary:not(:disabled) { background: var(--color-gold-solid); color: var(--color-on-gold); }
 
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) :is(.review, .footer) { --good: var(--color-success-text); color: var(--color-text-primary); }
-  :global(body[data-auth-theme='system']) :is(.choices button, .results button, .photoPreview, .footer .secondary) { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
-  :global(body[data-auth-theme='system']) .footer .reject { background: var(--color-control-bg); color: var(--color-danger-text); border-color: color-mix(in srgb, var(--dark-danger) 38%, transparent); }
-  :global(body[data-auth-theme='system']) .footer .primary:not(:disabled) { background: var(--color-gold-solid); color: var(--color-on-gold); }
 }
 
 /* The shared approved theme paints dark table headers gold; this table keeps the prototype's ink. */
@@ -186,3 +167,9 @@
   :global(body[data-auth-theme='system']) .review table.impactTable tbody th { color: var(--color-text-primary); }
   :global(body[data-auth-theme='system']) .review table.impactTable thead th { color: var(--ink-muted); }
 }
+
+.primary { composes: primary from './ui/controls.module.css'; }
+
+.secondary { composes: outline from './ui/controls.module.css'; }
+
+.reject { composes: dangerQuiet from './ui/controls.module.css'; }

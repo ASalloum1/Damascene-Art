@@ -718,8 +718,6 @@ function BranchReturns({ catalog }) {
       }}
     >
       <div className="od-stack od-branch-returns" data-edited={edited}>
-        {/* The page's title shows in the shell's header only. */}
-        <h1 className="visually-hidden">{t('المرتجعات', 'Returns')}</h1>
         <div className="parcel-sections parcel-sections-D od-receipt">
           <nav className="od-return-nav" aria-label={t('أقسام الإرجاع', 'Return sections')}>
             {sections.map(([key, title]) => (

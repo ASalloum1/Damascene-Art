@@ -5,6 +5,7 @@ import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import ReportTabs from '../../../shared/reports/ReportTabs.jsx';
 import styles from './HubTabs.module.css';
+import PageHead from '../../../shared/staffShell/PageHead.jsx';
 
 const FinancialReportsPage = lazy(() => import('./FinancialReportsPage.jsx'));
 const SalesReport = lazy(() => import('../../../shared/reports/SalesReport.jsx'));
@@ -84,7 +85,8 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
 
   return (
     <div className={styles.hub}>
-      <ReportTabs tabs={tabs} active={activeTab} onSelect={handleOuterTabChange} english={english} barClassName={styles.tabBar}>
+      <PageHead />
+      <ReportTabs tabs={tabs} active={activeTab} onSelect={handleOuterTabChange} english={english}>
         <Suspense fallback={fallback}>
           {activeTab === 'settlements' ? (
             <Receivables role={role} english={english} api={api} notify={showToast} userName={user?.fullName}

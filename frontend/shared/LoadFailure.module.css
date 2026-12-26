@@ -46,31 +46,6 @@
 }
 
 /* The class is doubled to win over a page's own rule for all its buttons (the notifications page). */
-.failure.failure .retry {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: 38px;
-  padding: 0 16px;
-  border: 1px solid var(--color-gold);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--wb-gold-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-
-.failure.failure .retry:hover:not([aria-disabled='true']) {
-  background: var(--color-gold-bg);
-}
-
-.failure.failure .retry[aria-disabled='true'] {
-  opacity: 0.7;
-  cursor: default;
-}
 
 .compact {
   gap: 10px;
@@ -84,4 +59,8 @@
 
 .compact .title {
   font-size: 16px;
+}
+
+.retry {
+  composes: outline from './ui/controls.module.css';
 }

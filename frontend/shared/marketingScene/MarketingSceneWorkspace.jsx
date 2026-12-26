@@ -1,7 +1,7 @@
 // Shared staff «توليد المشهد التسويقي» workspace (#280) for Admin (/admin/marketing-scene)
 // and Online Manager (/store/marketing-scene).
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Sparkles } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { resolveEffectiveTheme } from '../dailyWorkbenchHelpers.mjs';
 import ImageLightbox from '../ImageLightbox.jsx';
@@ -9,6 +9,7 @@ import { CatalogPhotosDialog } from './MarketingScenePrimitives.jsx';
 import MarketingSceneVariantA from './MarketingSceneVariantA.jsx';
 import { useMarketingSceneWorkspace } from './useMarketingSceneWorkspace.js';
 import styles from './MarketingScene.module.css';
+import PageHead from '../staffShell/PageHead.jsx';
 
 function usePrefersDark() {
   const [prefersDark, setPrefersDark] = useState(() => (
@@ -84,17 +85,7 @@ export default function MarketingSceneWorkspace({
       lang={english ? 'en' : 'ar'}
       dir={english ? 'ltr' : 'rtl'}
     >
-      <header className={styles.pageHeader}>
-        <div className={styles.pageHeadingGroup}>
-          <div className={styles.headerGlyph} aria-hidden="true">
-            <Sparkles size={26} />
-          </div>
-          <div className={styles.headerCopy}>
-            <h1 className={styles.pageTitle}>{t.pageTitle}</h1>
-            <p className={styles.pageSubtitle}>{t.pageSubtitle}</p>
-          </div>
-        </div>
-      </header>
+      <PageHead help={t.pageSubtitle} />
 
       <MarketingSceneVariantA
         ws={ws}

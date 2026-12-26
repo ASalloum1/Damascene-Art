@@ -148,8 +148,6 @@ export default function ReviewsManagementPage({ navigationOptions = {}, onNaviga
   return (
     <div className={`${styles.page} page-enter`} data-review-moderation="">
       <ReviewsPageHeader
-        title={t('إدارة التقييمات', 'Review management')}
-        subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
         attention={attention > 0
           ? countWords('reviewToDecide', attention, english ? 'en' : 'ar')
           : ''}

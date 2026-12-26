@@ -9,8 +9,7 @@ import {
   PlusCircle,
   Scale,
   Undo2,
-  WalletCards,
-  X,
+    X,
 } from 'lucide-react';
 import SendIcon from '../../../../shared/SendIcon.jsx';
 import { describeApiError, fetchDashboard, fetchManagementTreasury } from '../../api/adminApi.js';
@@ -18,9 +17,8 @@ import Button from '../../components/ui/Button.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { SiteAuditDialog } from '../../../../shared/DailyWorkbench.jsx';
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
-import look from '../../../../shared/tabLook.module.css';
+import Tabs from '../../components/ui/Tabs.jsx';
 import { treasuryMovementLabel } from '../../../../shared/treasuryMovementLabels.mjs';
-import { useTabKeys } from '../../../../shared/useTabKeys.js';
 import { CountStatusPill, ReverseMovementDialog, TypePill, VarianceAdjustmentDialog } from './TreasuryCorrections.jsx';
 import { ManagementOperationDialog, WithdrawalDialog } from './TreasuryDialogs.jsx';
 import { adjustmentReversalTarget, CORRECTION_COPY, hasOpenVariance, movementNote, reversalTarget } from './treasuryCorrectionsModel.js';
@@ -28,6 +26,7 @@ import { SPENDING_CATEGORIES, TREASURY_COPY } from './treasuryCopy.js';
 import { cents, formatDateTime, money } from './treasuryMoney.js';
 import styles from './TreasuryManagement.module.css';
 import { useAdminTreasuryTheme } from './useAdminTreasuryTheme.js';
+import PageHead from '../../../../shared/staffShell/PageHead.jsx';
 
 const TABS = [
   { id: 'sites', label: 'sitesTab', panel: 'treasury-sites-panel' },
@@ -46,11 +45,6 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
   const correctionCopy = CORRECTION_COPY[lang];
   // An unknown tab in the address opens the first one.
   const tab = TABS.some(({ id }) => id === navigationOptions.tab) ? navigationOptions.tab : 'sites';
-  const { listProps, tabProps } = useTabKeys({
-    active: tab,
-    onSelect: (id) => onFilterChange({ tab: id === 'sites' ? undefined : id }),
-    panelId,
-  });
   const [data, setData] = useState(null);
   const [loadState, setLoadState] = useState('loading');
   const [loadError, setLoadError] = useState(null);
@@ -170,10 +164,13 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
 
   return (
     <div className={styles.page} lang={lang} dir={english ? 'ltr' : 'rtl'}>
-      <header className={styles.header}>
-        <span className={styles.headerIcon}><WalletCards size={22} aria-hidden="true" /></span>
-        <div><h1>{copy.title}</h1><p>{copy.intro}</p></div>
-      </header>
+      <PageHead>
+        {/* These forms start from the balances, so they wait for them. */}
+        <Button variant="outline" icon={PlusCircle} disabled={!data} onClick={() => openOperation('deposit')}>{copy.depositAction}</Button>
+        <Button variant="outline" icon={SendIcon} disabled={!data} onClick={() => openOperation('funding')}>{copy.fundAction}</Button>
+        <Button variant="outline" icon={ArrowUpFromLine} disabled={!data} onClick={() => openOperation('spending')}>{copy.spendAction}</Button>
+        <Button icon={ArrowDownToLine} disabled={!data} onClick={() => openWithdrawal(null)}>{copy.withdrawFromStore}</Button>
+      </PageHead>
 
       <section className={styles.summary} aria-label={copy.title}>
         <div className={styles.summaryBalances}>
@@ -188,23 +185,16 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
             <small>{copy.sitesBalanceHint}</small>
           </article>
         </div>
-        <div className={styles.summaryActions}>
-          {/* These forms start from the balances, so they wait for them. */}
-          <Button icon={ArrowDownToLine} disabled={!data} onClick={() => openWithdrawal(null)}>{copy.withdrawFromStore}</Button>
-          <Button variant="outline" icon={ArrowUpFromLine} disabled={!data} onClick={() => openOperation('spending')}>{copy.spendAction}</Button>
-          <Button variant="outline" icon={SendIcon} disabled={!data} onClick={() => openOperation('funding')}>{copy.fundAction}</Button>
-          <Button variant="outline" icon={PlusCircle} disabled={!data} onClick={() => openOperation('deposit')}>{copy.depositAction}</Button>
-        </div>
       </section>
 
-      <div {...listProps} className={styles.tabs} aria-label={copy.title}>
-        {TABS.map(({ id, label, panel }) => (
-          <button key={id} id={`${panel}-tab`} {...tabProps(id)} className={`${look.sectionTab} ${styles.tab}`}>
-            {copy[label]}
-            {id === 'sites' ? <span className={`${look.count} ${styles.tabCount}`}>{siteCount}</span> : null}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        tabs={TABS.map(({ id, label }) => ({ id, label: copy[label], count: id === 'sites' ? siteCount : null }))}
+        activeTab={tab}
+        onChange={(id) => onFilterChange({ tab: id === 'sites' ? undefined : id })}
+        panelId={panelId}
+        tabId={(id) => `${panelId(id)}-tab`}
+        label={copy.title}
+      />
 
       {successMessage ? <p className={styles.success} role="status">{successMessage}</p> : null}
       {/* A load failure stays in place as a card like the page's others, with a retry (owner decisions 17.3, Q52). */}

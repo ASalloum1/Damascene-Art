@@ -1,22 +1,12 @@
 /* Variant G («الجدول» Ledger): the online manager's customer orders (#272). */
 
 .od[data-layout='G'] {
-  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--ink));
-  --tint: color-mix(in srgb, var(--color-gold) 12%, var(--paper));
-  --quiet: color-mix(in srgb, var(--ink) 76%, var(--paper));
-  --rule: color-mix(in srgb, var(--ink) 14%, var(--paper));
-  --deep: var(--color-navy);
-  --on-deep: var(--color-cream);
-}
-.od[data-dark='true'][data-layout='G'] {
-  --accent: var(--color-gold-light);
-  --deep: var(--color-navy-deepest, var(--wash));
-}
-@media (prefers-color-scheme: dark) {
-  .od[data-appearance='system'][data-layout='G'] {
-    --accent: var(--color-gold-light);
-    --deep: var(--color-navy-deepest, var(--wash));
-  }
+  --accent: var(--wb-gold-text);
+  --tint: var(--wb-gold-bg);
+  --quiet: var(--wb-ink-muted);
+  --rule: var(--wb-border);
+  --deep: var(--color-main);
+  --on-deep: var(--color-on-main);
 }
 
 .od[data-layout='G'] .od-status {

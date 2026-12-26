@@ -30,25 +30,13 @@
 }
 
 .newBtn {
-  display: grid;
+  composes: outline sm from '../ui/controls.module.css';
   place-items: center;
   flex: none;
   inline-size: 40px;
-  block-size: 40px;
-  padding: 0;
-  border: 1px solid var(--im-primary-bg);
-  border-radius: 10px;
-  background: var(--im-primary-bg);
-  color: var(--im-primary-text);
-  cursor: pointer;
 }
 
-.newBtn:hover {
-  background: var(--im-primary-bg-hover);
-}
-
-.sidebarTop input:focus-visible,
-.newBtn:focus-visible {
+.sidebarTop input:focus-visible {
   outline: 2px solid var(--im-accent);
   outline-offset: 2px;
 }

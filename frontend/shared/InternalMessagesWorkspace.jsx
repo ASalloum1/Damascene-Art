@@ -24,8 +24,9 @@ import { shortDayTimeText } from './staffDateTime.mjs';
 import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import SupportInboxPanel from './SupportInboxPanel.jsx';
 import { useReplyDrafts } from './useReplyDrafts.js';
-import { useTabKeys } from './useTabKeys.js';
+import Tabs from './ui/Tabs.jsx';
 import './InternalMessagesWorkspace.css';
+import PageHead from './staffShell/PageHead.jsx';
 
 const messageTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
 
@@ -251,8 +252,6 @@ export default function InternalMessagesWorkspace({
   const lightboxCloseBtnRef = useRef(null);
   // null until the reporter's first status: the catch-up below only follows a later reconnect.
   const [connectionStatus, setConnectionStatus] = useState(null);
-
-  const { listProps, tabProps } = useTabKeys({ active: activeTab, onSelect: onTabChange, panelId: () => 'messages-panel' });
 
   const openLightbox = useCallback((url, triggerEl = null) => {
     lightboxTriggerRef.current = triggerEl || (typeof document !== 'undefined' ? document.activeElement : null);
@@ -677,26 +676,13 @@ export default function InternalMessagesWorkspace({
         />
       ) : null}
 
-      <header className="im-header">
-        <div className="im-header-title-wrap">
-          <div className="im-header-icon" aria-hidden="true">
-            <MessageSquare size={26} />
-          </div>
-          <div>
-            <h1 className="im-title">{english ? 'Messages' : 'الرسائل'}</h1>
-            <p className="im-subtitle">
-              {activeTab === 'support'
-                ? (english
-                  ? 'Registered customers\' support conversations. Claim one before replying so replies do not clash.'
-                  : 'محادثات دعم العملاء المسجّلين. استلم المحادثة قبل الرد حتى لا تتضارب الردود.')
-                : (english
-                  ? 'Private manager-to-manager conversations with instant delivery and audit history.'
-                  : 'محادثات داخلية خاصة بين المدراء بتسليم فوري وسجل ثابت للتدقيق.')}
-            </p>
-          </div>
-        </div>
-
-        <div className="im-header-controls">
+      <PageHead help={activeTab === 'support'
+        ? (english
+          ? 'Registered customers\' support conversations. Claim one before replying so replies do not clash.'
+          : 'محادثات دعم العملاء المسجّلين. استلم المحادثة قبل الرد حتى لا تتضارب الردود.')
+        : (english
+          ? 'Private manager-to-manager conversations with instant delivery and audit history.'
+          : 'محادثات داخلية خاصة بين المدراء بتسليم فوري وسجل ثابت للتدقيق.')}>
           <span className="im-status-pill" data-connected={isConnected ? 'true' : 'false'} role="status">
             {isConnected ? <Wifi size={14} /> : <WifiOff size={14} />}
             <span>
@@ -705,30 +691,25 @@ export default function InternalMessagesWorkspace({
                 : (english ? 'Connecting…' : 'جارٍ الاتصال…')}
             </span>
           </span>
-        </div>
-      </header>
+      </PageHead>
 
-      <div className="im-tabs" {...listProps} aria-label={english ? 'Message sections' : 'أقسام الرسائل'}>
-        <button {...tabProps('internal')} id="messages-tab-internal" className={`im-tab-btn ${look.sectionTab}`}>
-          <span>{english ? 'Internal conversations' : 'المحادثات الداخلية'}</span>
-          {totalUnread > 0 ? (
-            <span className={`im-tab-count ${look.count}`} aria-label={countWords('unreadMessage', totalUnread, lang)}>
-              {totalUnread}
-            </span>
-          ) : null}
-        </button>
-
-        {showSupportTab ? (
-          <button {...tabProps('support')} id="messages-tab-support" className={`im-tab-btn ${look.sectionTab}`}>
-            <span>{english ? 'Customer support' : 'دعم العملاء'}</span>
-            {supportUnread > 0 ? (
-              <span className={`im-tab-count ${look.count}`} aria-label={countWords('unreadMessage', supportUnread, lang)}>
-                {supportUnread}
-              </span>
-            ) : null}
-          </button>
-        ) : null}
-      </div>
+      <Tabs
+        label={english ? 'Message sections' : 'أقسام الرسائل'}
+        activeTab={activeTab}
+        onChange={onTabChange}
+        panelId={() => 'messages-panel'}
+        tabId={(id) => `messages-tab-${id}`}
+        tabs={[
+          ['internal', english ? 'Internal conversations' : 'المحادثات الداخلية', totalUnread],
+          ...(showSupportTab ? [['support', english ? 'Customer support' : 'دعم العملاء', supportUnread]] : []),
+        ].map(([id, label, unread]) => ({
+          id,
+          label,
+          alert: true,
+          count: unread > 0 ? unread : null,
+          countLabel: countWords('unreadMessage', unread, lang),
+        }))}
+      />
 
       <div role="tabpanel" id="messages-panel" className="im-panel" aria-labelledby={`messages-tab-${activeTab}`}>
       {activeTab === 'support' ? (

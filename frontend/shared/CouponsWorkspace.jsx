@@ -13,6 +13,7 @@ import LoadFailure from './LoadFailure.jsx';
 import './staffSurface.css';
 import look from './tabLook.module.css';
 import styles from './CouponsWorkspace.module.css';
+import PageHead from './staffShell/PageHead.jsx';
 
 const FILTERS = ['all', 'public', 'vip'];
 
@@ -151,15 +152,9 @@ export default function CouponsWorkspace({ api, ui, english, notify, audience, o
 
   return (
     <div className={`${styles.page} staff-surface page-enter`} dir={dir}>
-      <header className={styles.pageHeader}>
-        <div className={styles.headerTitle}>
-          <h1 ref={titleRef} tabIndex={-1} className={styles.pageTitle}>{copy.title}</h1>
-          <p className={styles.pageSubtitle}>{copy.subtitle}</p>
-        </div>
-        <div className={styles.headerActions}>
-          <Button icon={Plus} onClick={() => state.openForm()}>{copy.add}</Button>
-        </div>
-      </header>
+      <PageHead titleRef={titleRef}>
+        <Button icon={Plus} onClick={() => state.openForm()}>{copy.add}</Button>
+      </PageHead>
 
       <div className={styles.filters} role="group" aria-label={copy.filterLabel}>
         {FILTERS.map((key) => (
