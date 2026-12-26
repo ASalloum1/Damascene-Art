@@ -124,14 +124,14 @@ final class ApiReference
     private function fieldsAndAnswers(array $routes): array
     {
         config(['scramble.extensions' => [WrappedAnswerType::class, KnownCalls::class, JoinedLists::class, ConditionalValues::class, OptionalKeys::class, TransactionResult::class, NumericColumns::class, UnknownAnswerPart::class]]);
-        Scramble::throwOnError(); // a route without its fields must not pass in silence
+        Scramble::throwOnError(); // else its RequestBodyExtension leaves the fields of a route out in silence
         $config = Scramble::registerApi('reference', ['api_path' => ''])
             ->routes(fn (Route $route): bool => isset($routes[self::nameOf($route)]))
             ->withParametersExtractors(fn (ParametersExtractors $extractors) => $extractors->use([
                 PathParametersExtractor::class, DocumentFields::class,
             ]));
-        // A class takes over what is already known of its parent. Read after the plain collection, a
-        // collection of models would lose the type of its items, so it goes first.
+        // A class takes over what Scramble already knows of its parent (its ShallowClassReflectionDefinitionBuilder).
+        // Read after the plain collection, a collection of models would lose the type of its items, so it goes first.
         app(Index::class)->getClass(Collection::class);
 
         return $this->tidied(self::decoded(json_encode(app(Generator::class)($config), JSON_THROW_ON_ERROR)));

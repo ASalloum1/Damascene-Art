@@ -15,7 +15,7 @@ use PhpParser\Node\Expr\Ternary;
 
 /**
  * `[..., ...($condition ? ['key' => …] : [])]` has an optional key. Scramble would call the whole set
- * unknown.
+ * unknown, because it unpacks only one known set of keys (its TypeHelper::unpackIfArray()).
  */
 class OptionalKeys implements ExpressionTypeInferExtension
 {

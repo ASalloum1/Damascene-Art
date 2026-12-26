@@ -24,7 +24,8 @@ use WeakMap;
 
 /**
  * What a variable holds after an `if`. Scramble reads the lines one after another as if all of them
- * always run: the last branch wins, and a key that only some answers have looks as if all had it.
+ * always run (its Scope::getVariableType()): the last branch wins, and a key that only some answers have
+ * looks as if all had it.
  */
 class ConditionalValues implements ExpressionTypeInferExtension
 {

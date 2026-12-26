@@ -13,7 +13,7 @@ class ApiDocsServiceProvider extends ServiceProvider
         if (! self::canReadTheCode()) {
             return;
         }
-        // Scramble's own page loads its viewer from the internet. Ours is below.
+        // Scramble's own page loads its viewer from the internet (its docs.blade.php). Ours is below.
         Scramble::ignoreDefaultRoutes();
 
         // One reader for the whole document, so each source file is parsed once.

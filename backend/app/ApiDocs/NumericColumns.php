@@ -12,8 +12,8 @@ use Dedoc\Scramble\Support\Type\Union;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * SQLite calls a decimal column «numeric» and answers with a number. Scramble does not know the name
- * and would write a text.
+ * SQLite calls a decimal column «numeric» (Laravel's SQLiteGrammar::typeDecimal()) and answers with a
+ * number. Scramble's ModelExtension does not know the name and would write a text.
  */
 class NumericColumns implements PropertyTypeExtension
 {

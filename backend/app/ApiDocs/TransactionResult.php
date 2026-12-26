@@ -14,13 +14,13 @@ use Illuminate\Database\DatabaseManager;
 
 /**
  * What `DB::transaction()` gives back is what its closure returns. When the closure is declared as
- * `: array` and Scramble is not sure that the found shape fits, it would keep only the word «array».
+ * `: array` and Scramble is not sure that the found shape fits, it would keep only the word «array» (its FunctionLikeAstDefinition::getReturnType()).
  */
 class TransactionResult implements MethodReturnTypeExtension
 {
     public function shouldHandle(ObjectType $type): bool
     {
-        // Scramble reads a call to the DB facade as a call to the class behind it.
+        // Scramble reads a call to the DB facade as a call to the class behind it: FacadeStaticMethodReturnTypeExtension.
         return $type->isInstanceOf(DatabaseManager::class);
     }
 

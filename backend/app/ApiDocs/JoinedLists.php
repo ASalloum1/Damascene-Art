@@ -21,7 +21,8 @@ use PhpParser\Node\Identifier;
 
 /**
  * What our code holds after joining: `$sales->concat($returns)`, `$rows->push([...])` in a loop, and
- * `$receipt + ['replayed' => true]`. Scramble names only the first list, no item, and a number.
+ * `$receipt + ['replayed' => true]`. Scramble names only the first list, no item, and a number
+ * (its ExpressionTypeInferrer takes every `+` for a sum).
  */
 class JoinedLists implements ExpressionTypeInferExtension, MethodReturnTypeExtension
 {

@@ -82,7 +82,7 @@ class WrappedAnswerType implements ExpressionTypeInferExtension, MethodReturnTyp
         return $default;
     }
 
-    /** Scramble drops the shape of an answer whose status is not one number. */
+    /** Scramble drops the shape of an answer whose status is not one number (its ResponseTypeToSchema). */
     private function oneForEachStatus(Type $answer): Type
     {
         if ($answer instanceof Union) {

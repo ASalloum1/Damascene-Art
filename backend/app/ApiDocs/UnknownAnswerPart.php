@@ -8,7 +8,7 @@ use Dedoc\Scramble\Support\Type\Type;
 use Dedoc\Scramble\Support\Type\UnknownType;
 
 /**
- * Scramble writes a part it could not work out as a text. The page says nothing about its type instead.
+ * Scramble writes a part it could not work out as a text (its UnknownType is a StringType). The page says nothing about its type instead.
  */
 class UnknownAnswerPart extends TypeToSchemaExtension
 {

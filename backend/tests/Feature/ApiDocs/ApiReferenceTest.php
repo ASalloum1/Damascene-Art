@@ -165,7 +165,8 @@ class ApiReferenceTest extends ApiReferenceTestCase
     public function test_the_document_follows_the_openapi_standard(): void
     {
         $validator = new Validator;
-        // The official schema, unchanged. The validator does not follow its one dynamic reference.
+        // The official schema, unchanged. Its one dynamic reference points into `$defs`, and the validator looks
+        // for the anchor only at the top of a schema (opis/json-schema, RecursiveRefKeyword).
         $validator->parser()->setOption('allowDefaults', false); // it would write them into the document
         $validator->resolver()->registerRaw(str_replace('"$dynamicRef": "#meta"', '"$ref": "#/$defs/schema"',
             (string) file_get_contents(base_path('tests/Fixtures/openapi-3.1-schema.json'))));
