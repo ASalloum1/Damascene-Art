@@ -1,5 +1,6 @@
 """The worker's contract with the service, seen from its job folder. Laptop only."""
 
+import hashlib
 import importlib.util
 import json
 import os
@@ -250,6 +251,67 @@ class Worker(unittest.TestCase):
             lambda *a, **k: answers.pop(0)(*a, **k), box(200, 200, 260, 250), FLAT
         )
         self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "no_match"))
+
+    def stars(self):
+        """A folder with one drawn star: blue tips around a yellow middle."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        folder = Path(folder.name)
+        y, x = np.mgrid[:201, :201] - 100
+        away, turn = np.hypot(x, y), np.arctan2(y, x)
+        star = np.full((201, 201, 3), 40, "uint8")
+        star[away < 60 + 38 * np.cos(8 * turn)] = (200, 120, 30)
+        star[away < 25] = (30, 200, 220)
+        cv.imwrite(str(folder / "star.png"), star)
+        unit = dict(
+            file="star.png", size=201, aspect=1.0, tone=[40, 100, 180],
+            tips=[[0, 100], [100, 0], [200, 100], [100, 200]],
+            sha=hashlib.sha256((folder / "star.png").read_bytes()).hexdigest(),
+        )
+        (folder / "index.json").write_text(json.dumps([unit]))
+        return folder
+
+    def lost(self, *answers, folder, hole=(270, 220, 330, 280)):
+        """The engine leaves this hole in each try, or gives these answers."""
+        answers = list(answers) or [Engine(box(*hole), status="partial", coverage=0.6) for _ in range(3)]
+        x0, y0, x1, y1 = hole
+        named = patch.dict(os.environ, {"MOSAIC_ORNAMENTS_DIR": str(folder)} if folder else {})
+        with named:
+            if folder is None:
+                os.environ.pop("MOSAIC_ORNAMENTS_DIR", None)
+            answer = self.run_job(
+                lambda *a, **k: answers.pop(0)(*a, **k), box(x0 - 10, y0 - 10, x1 + 10, y1 + 10), FLAT
+            )
+        return answer, cv.imread(str(self.job / "restored.png"))
+
+    def test_a_lost_middle_gets_a_star_from_another_box(self):
+        answer, out = self.lost(folder=self.stars())
+        self.assertEqual((answer["code"], answer["detail"]), ("ready", "star"))
+        # The lid's middle is at 300, 250: the star's yellow heart, and its blue around that.
+        blue, green, red = np.int32(out[250, 300])
+        self.assertTrue(red > blue + 60 and green > blue + 60, out[250, 300])
+        blue, green, red = np.int32(out[250, 300 - 20])
+        self.assertGreater(blue, red + 40)
+        changed = np.any(out != photo(), 2)
+        self.assertTrue(changed[225:275, 275:325].mean() > 0.95)
+        changed[200:300, 250:350] = False
+        self.assertFalse(changed.any())
+
+    def test_a_star_comes_only_when_nothing_else_does(self):
+        hole = Engine(box(270, 220, 330, 280), status="partial", coverage=0.6)
+        answer, out = self.lost(hole, Engine(code="no_match"), Engine(), folder=self.stars())
+        self.assertEqual((answer["code"], answer["detail"]), ("ready", "complete"))
+        self.assertTrue((out[230:270, 280:320] == (10, 200, 30)).all())
+
+    def test_a_lost_middle_stays_open_without_the_stars(self):
+        for folder in (None, self.job / "nowhere"):
+            with self.subTest(folder=folder):
+                answer, _ = self.lost(folder=folder)
+                self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "partial"))
+
+    def test_a_hole_beside_the_middle_gets_no_star(self):
+        answer, _ = self.lost(folder=self.stars(), hole=(130, 130, 180, 180))
+        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "partial"))
 
     def large(self, engine, corners=FLAT, tall=2):
         """The same box in a photo longer than SIDE, so that a smaller try is possible."""

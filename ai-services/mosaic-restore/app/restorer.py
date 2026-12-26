@@ -5,6 +5,7 @@ maybe `corners.json`; the worker adds `response.json` and, for `ready`, `restore
 is deleted when the job ends, however it ends, and only the result stays, in memory.
 """
 import fcntl
+import hashlib
 import importlib.util
 import io
 import json
@@ -35,6 +36,8 @@ SELF_CHECK_SECONDS = 90
 # unless one hangs in the kernel.
 KILL_SECONDS = 5
 JOB_FOLDER = re.compile(r"[0-9a-f]{32}")
+# What the engine reads of each star in the folder's index.
+STAR_FIELDS = {"file", "sha", "size", "aspect", "tone", "tips"}
 
 
 class Busy(Exception):
@@ -83,6 +86,7 @@ class Restorer:
         self._jobs: dict[str, _Job] = {}
         self._running: _Job | None = None
         self._claim = None
+        self._ornaments: Path | None = None
         self._system_tempdir = tempfile.tempdir
 
     # ------------------------------------------------------------------ the service's life
@@ -103,6 +107,7 @@ class Restorer:
         self._system_tempdir, tempfile.tempdir = tempfile.tempdir, str(self._work)
         self._clear_leftovers()
         self._check_engine()
+        self._ornaments = _usable_ornaments(self._settings.MOSAIC_ORNAMENTS_DIR)
 
     def close(self) -> None:
         for restoration in list(self._jobs):
@@ -224,10 +229,12 @@ class Restorer:
         job.ended.set()
 
     def _restore(self, job: _Job, folder: Path, had_corners: bool) -> tuple[Report, bytes | None]:
+        # Checked again for every picture, like the engine's files.
+        ornaments = self._ornaments and _usable_ornaments(self._ornaments)
         # A session of its own, so its process group holds the worker and every stage it starts.
         # It leaves the launcher's group with that, so close() and _clear_leftovers() stop it.
         worker = subprocess.Popen(
-            [*self._worker, str(folder)], cwd=folder, env=_worker_environment(folder / "tmp"),
+            [*self._worker, str(folder)], cwd=folder, env=_worker_environment(folder / "tmp", ornaments),
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, start_new_session=True,
         )
         deadline = time.monotonic() + self._settings.MOSAIC_TIME_LIMIT_SECONDS
@@ -271,13 +278,35 @@ def _load_release():
     return module
 
 
-def _worker_environment(temporary: Path) -> dict[str, str]:
-    """What the worker sees: enough to run Python, and none of the service's settings."""
+def _usable_ornaments(folder: Path | None) -> Path | None:
+    """The folder of stars, when its index and every picture in it are there and unchanged. Else
+    None, with one line in the log: the service works without them."""
+    problem = "is not set"
+    if folder:
+        folder = BASE_DIR / folder
+        try:
+            units = json.loads((folder / "index.json").read_text())
+            whole = [STAR_FIELDS <= unit.keys()
+                     and hashlib.sha256((folder / unit["file"]).read_bytes()).hexdigest() == unit["sha"]
+                     for unit in units]
+            if whole and all(whole):
+                return folder
+            problem = f"has {whole.count(True)} usable stars of {len(whole)}"
+        except (OSError, ValueError, AttributeError, TypeError) as error:
+            problem = f"cannot be read ({type(error).__name__})"
+    logger.warning("_usable_ornaments: MOSAIC_ORNAMENTS_DIR %s, so a box whose middle is gone is refused", problem)
+    return None
+
+
+def _worker_environment(temporary: Path, ornaments: Path | None = None) -> dict[str, str]:
+    """What the worker sees: enough to run Python, and of the service's settings only the folder
+    of stars, when there is one."""
     kept = {name: os.environ[name] for name in ("PATH", "HOME", "LANG", "LC_ALL") if name in os.environ}
     # Two threads, so a restoration leaves the machine's other cores to the rest of the store.
     limits = {"OMP_NUM_THREADS": "2", "OPENBLAS_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1"}
     python = {"PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1"}
-    return {**kept, **limits, **python, "TMPDIR": str(temporary)}
+    stars = {"MOSAIC_ORNAMENTS_DIR": str(ornaments)} if ornaments else {}
+    return {**kept, **limits, **python, **stars, "TMPDIR": str(temporary)}
 
 
 def _fill(folder: Path, photo: bytes, mask: bytes, corners: list | None) -> None:

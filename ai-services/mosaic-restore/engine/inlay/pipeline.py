@@ -61,7 +61,7 @@ def propose(photo, mask, before, pending, face, info):
     left = cv.dilate(np.uint8(left), np.ones((3, 3), np.uint8)) > 0
     base = warp(before)
     base[left] = 127
-    # The pictures of ornaments that it borrows were never delivered.
+    # The pictures of ornaments that it borrows are not in the repository.
     if not (library / "index.json").exists():
         return reject("no_library")
     image = compose(im, m, base, left, d, n, info)

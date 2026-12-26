@@ -20,10 +20,18 @@ class Settings(BaseSettings):
     MOSAIC_MAX_RESULTS: int = Field(8, gt=0)
     # Holds one folder per job while it runs. On disk, not in /tmp, which can be a small tmpfs.
     MOSAIC_WORK_DIR: Path = BASE_DIR / ".work"
+    # Pictures of stars from other boxes, for a lid whose middle is gone. They are not in the
+    # repository. Without them such a middle stays open.
+    MOSAIC_ORNAMENTS_DIR: Path | None = None
     LOG_LEVEL: str = "INFO"
 
     # hide_input_in_errors: a rejected setting is named at startup without its value.
     model_config = SettingsConfigDict(env_file=BASE_DIR / ".env", extra="ignore", hide_input_in_errors=True)
+
+    @field_validator("MOSAIC_ORNAMENTS_DIR", mode="before")
+    @classmethod
+    def _blank_means_none(cls, value):
+        return value or None
 
     @field_validator("MOSAIC_SERVICE_API_KEY")
     @classmethod

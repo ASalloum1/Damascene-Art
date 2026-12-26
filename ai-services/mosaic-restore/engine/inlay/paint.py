@@ -2,8 +2,11 @@
 
 from .shape import *
 import hashlib
+import os
 
-library = Path(__file__).with_name("library")
+library = Path(
+    os.environ.get("MOSAIC_ORNAMENTS_DIR") or Path(__file__).with_name("library")
+)
 
 
 def select(im, valid, dist, rx, ry, info):

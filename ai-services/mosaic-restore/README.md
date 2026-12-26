@@ -93,6 +93,23 @@ The answers carry codes only. The text a customer reads is the site's, in their 
 
 The engine does. It restores the lid and the sides of a box, and damage on several of them, so it gets the damage first, as it was painted. Only when it cannot place it (`geometry`) does the worker help: it cuts the damage to the sides of the box that it can tell apart, because a few pixels over the outline are enough to make the engine refuse, and then to the lid, found or marked by its corners. Marked corners name the lid, so then the damage is cut to it at once.
 
+## A lost middle
+
+The engine continues the pattern that it can see. The star in the middle of a lid is there only once, so when it is gone the middle stays open, and the picture is refused.
+
+With a folder of stars from other boxes, the worker lays one of them there instead, straightened to the lid and in its tones. It does so only when no width and no smaller size gave a result without one, and `detail` is then `star` and `coverage` the share that the engine itself continued. The star is a proposal, not the one this box had.
+
+The pictures are cut from photos that may not be published, so they are not in the repository. Put the folder's path in `MOSAIC_ORNAMENTS_DIR` in `.env`. It holds square PNGs and an `index.json`, a list with these fields for each:
+
+| Field | Meaning |
+|---|---|
+| `file`, `sha` | The picture's name, and its SHA-256 |
+| `size`, `aspect` | Its width in pixels, and the star's width divided by its height |
+| `tone` | The 10th, 50th and 90th percentile of its brightness |
+| `tips` | The star's left, top, right and bottom end in the picture, `[x, y]` each |
+
+The engine borrows a middle for some long lids from the same folder. When it is not set, missing or changed, the service says so in one line at its start and works without it.
+
 ## One picture at a time
 
 Each picture runs in its own process, `app/worker.py`, so the service keeps answering, and a restoration can be stopped at any moment. The worker and everything it started are ended after `MOSAIC_TIME_LIMIT_SECONDS`, on `DELETE`, and when the service stops.

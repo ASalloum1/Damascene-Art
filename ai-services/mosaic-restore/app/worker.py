@@ -47,9 +47,12 @@ LARGE = 0.10
 
 
 class Refused(Exception):
-    def __init__(self, reason, code=None, share=None):
+    """spare: a result with a star from another box over the lid's lost middle, for when no try
+    does without one."""
+
+    def __init__(self, reason, code=None, share=None, spare=None):
         super().__init__(reason)
-        self.reason, self.code, self.share = reason, code, share
+        self.reason, self.code, self.share, self.spare = reason, code, share, spare
 
 
 def scaled(length, shape):
@@ -95,7 +98,9 @@ def restore(photo, mask, corners, work):
                 return smaller(photo, mask, corners, work / "small", start + LAST_SMALL_TRY)
             except Refused:
                 pass
-        raise
+        if no.spare is None:
+            raise
+        return no.spare
 
 
 def smaller(photo, mask, corners, work, deadline):
@@ -134,6 +139,7 @@ def tries(photo, mask, corners, work, widths, deadline):
             refusal = refusal or Refused("partial")
         except Refused as no:
             refusal = refusal or no
+            refusal.spare = refusal.spare or no.spare
         if refusal.reason not in TRY_AGAIN or time.monotonic() > deadline:
             break
     if best is None:
@@ -190,7 +196,7 @@ def run(photo, mask, work, share=None):
     gaps = mask & (cv.imread(str(dest / "unresolved_final.png"), 0) > 0)
     gap = deepest(gaps)
     if gap > scaled(MAX_GAP, photo.shape):
-        raise Refused("partial", share=share)
+        raise Refused("partial", share=share, spare=with_star(photo, mask, result, gaps, share))
     facts = dict(detail=report["status"], coverage=report["coverage"], damage_share=share)
     return closed(photo, mask, result, gaps), facts, gap, mask
 
@@ -207,6 +213,25 @@ def closed(photo, mask, result, gaps):
     out = photo.copy()
     out[mask] = result[mask]
     return out
+
+
+def with_star(photo, mask, result, gaps, share):
+    import lid
+    import middle
+
+    folder = os.environ.get("MOSAIC_ORNAMENTS_DIR")
+    if not folder or not Path(folder, "index.json").exists():
+        return None
+    face = lid.shown(photo, mask)
+    laid = face and middle.lay(result, gaps, mask, face, Path(folder))
+    if not laid:
+        return None
+    result, filled = laid
+    left = gaps & ~filled
+    if deepest(left) > scaled(MAX_GAP, photo.shape):
+        return None
+    facts = dict(detail="star", coverage=1 - gaps.sum() / mask.sum(), damage_share=share)
+    return closed(photo, mask, result, left), facts
 
 
 def process(job):
