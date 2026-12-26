@@ -164,7 +164,7 @@ final class ShopBooks
         foreach ($movements as $movement) {
             $balance += $this->cents($movement->signed_amount);
             if ($balance < 0) {
-                $this->differences[] = ['store' => $store->name, 'what' => "treasury balance at {$movement->posted_at}", 'expected' => '0.00 or more', 'found' => $this->money($balance)];
+                $this->differences[] = ['store' => $store->name, 'what' => "treasury balance at {$movement->posted_at}", 'expected' => '0.00 or more', 'found' => Money::text($balance)];
 
                 return;
             }
@@ -173,7 +173,7 @@ final class ShopBooks
 
     private function compareMoney(Store $store, string $what, int $expected, int $found): void
     {
-        $this->compare($store, $what, $this->money($expected), $this->money($found));
+        $this->compare($store, $what, Money::text($expected), Money::text($found));
     }
 
     private function compare(Store $store, string $what, string $expected, string $found): void
@@ -192,10 +192,5 @@ final class ShopBooks
     private function cents(int|float|string|null $amount): int
     {
         return (int) round((float) $amount * 100);
-    }
-
-    private function money(int $cents): string
-    {
-        return number_format($cents / 100, 2, '.', '');
     }
 }

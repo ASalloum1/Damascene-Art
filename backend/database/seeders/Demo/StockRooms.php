@@ -10,6 +10,7 @@ use App\Services\backoffice\RestockReviewService;
 use App\Services\customers\OrderStockAllocator;
 use App\Services\inventory\StockTransferService;
 use App\Services\online\OnlineInventoryService;
+use App\Services\shared\NotificationService;
 use Carbon\CarbonImmutable;
 
 /**
@@ -19,8 +20,8 @@ use Carbon\CarbonImmutable;
  */
 final readonly class StockRooms
 {
-    /** The app calls a product low at this many pieces, and that is when a branch asks for more. */
-    private const LOW = 5;
+    /** A branch asks for more when the app calls a product low. */
+    private const LOW = NotificationService::LOW_STOCK;
 
     /** The least a branch wants on its shelf of any product after new goods arrive. */
     private const FULL_SHELF = 9;

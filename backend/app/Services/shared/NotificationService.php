@@ -20,7 +20,7 @@ use Illuminate\Support\Arr;
 
 class NotificationService
 {
-    private const LOW_STOCK = 5;
+    public const LOW_STOCK = 5;
 
     /** A long restock request names its first products and counts the rest. */
     private const NAMED_PRODUCTS = 3;

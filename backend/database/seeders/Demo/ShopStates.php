@@ -5,12 +5,13 @@ namespace Database\Seeders\Demo;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\backoffice\BackofficeService;
+use App\Services\shared\NotificationService;
 use App\Support\SpecialOrderStatus;
 use Illuminate\Support\Facades\DB;
 
 /**
  * What a visitor of the demo shop must be able to find on its pages (#420): each stage of an order, a
- * return, a transfer, a special request and so on at least once, and nothing that still waits for a
+ * return, a transfer, a custom order or wholesale request and so on at least once, and nothing that still waits for a
  * service outside the shop.
  */
 final readonly class ShopStates
@@ -53,7 +54,7 @@ final readonly class ShopStates
             $states["order that is {$stage}"] = DB::table('carts')->where('status', $stage)->count();
         }
         foreach (SpecialOrderStatus::all() as $stage) {
-            $states["special request that is {$stage}"] = DB::table('special_orders')->where('status', $stage)->count();
+            $states["custom order or wholesale request that is {$stage}"] = DB::table('special_orders')->where('status', $stage)->count();
         }
         foreach (['awaiting_sender', 'in_transit', 'shortage', 'received'] as $stage) {
             $states["stock transfer that is {$stage}"] = DB::table('stock_transfers')->where('status', $stage)->count();
@@ -72,8 +73,8 @@ final readonly class ShopStates
             'return the branch has not finished' => DB::table('customer_return_visits')->where('status', 'draft')->count(),
             'finished return' => DB::table('customer_return_visits')->where('status', 'confirmed')->count(),
             'piece the customer promised to bring back' => DB::table('customer_return_visit_items')->where('decision', 'promised')->whereNull('promise_resolution')->count(),
-            'return of a counter sale the branch has not finished' => DB::table('in_store_sale_returns')->where('status', 'draft')->count(),
-            'finished return of a counter sale' => DB::table('in_store_sale_returns')->where('status', 'confirmed')->count(),
+            'in-store sale return the branch has not finished' => DB::table('in_store_sale_returns')->where('status', 'draft')->count(),
+            'finished in-store sale return' => DB::table('in_store_sale_returns')->where('status', 'confirmed')->count(),
             'payment to a branch that has not arrived' => DB::table('branch_settlements')->whereNotIn('id', DB::table('branch_settlement_events')->select('branch_settlement_id'))->count(),
             'payment a branch received' => DB::table('branch_settlement_events')->where('event_type', 'receipt')->count(),
             'damaged piece' => DB::table('damaged_inventory_units')->where('status', 'damaged')->count(),
@@ -82,6 +83,7 @@ final readonly class ShopStates
             'restock request nobody has answered' => DB::table('product_requests')->where('type', 'restock')->where('status', 'pending')->count(),
             'restock request that waits for a purchase' => DB::table('product_requests')->where('type', 'restock')->where('status', 'awaiting_purchase')->count(),
             'product change that waits for the admin' => DB::table('product_requests')->where('type', 'modification')->where('status', 'pending')->count(),
+            'product with a few pieces left' => DB::query()->fromSub(DB::table('store_stock_balances')->selectRaw('SUM(quantity) AS pieces')->groupBy('product_id'), 'left')->whereBetween('pieces', [1, NotificationService::LOW_STOCK])->count(),
             'sold-out product' => DB::table('products')->whereNotIn('id', DB::table('store_stock_balances')->where('quantity', '>', 0)->select('product_id'))->count(),
             'review about a product that waits for a decision' => DB::table('rate_feedback_products')->where('status', 'pending')->whereNotNull('feedback')->count(),
             'review about the store that waits for a decision' => DB::table('rate_feedbacks')->where('status', 'pending')->whereNotNull('feedback')->count(),

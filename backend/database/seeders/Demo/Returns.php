@@ -92,7 +92,7 @@ final readonly class Returns
         }
     }
 
-    /** The first piece of a counter sale comes back, and the branch gives its price back. */
+    /** The first piece of an in-store sale comes back, and the branch gives its price back. */
     public function takeBackSale(string $branch, int $sale, string $outcome, bool $confirm = true): void
     {
         $returns = app(InStoreSaleReturnService::class);
