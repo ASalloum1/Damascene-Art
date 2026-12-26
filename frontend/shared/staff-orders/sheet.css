@@ -218,7 +218,7 @@
 .od .od-sheet > .op-main > .op-shipping > .op-shipping-actions {
   flex: 1 1 auto;
 }
-.od .od-sheet > .op-main > :is(.od-surface, .refusal-inspection) {
+.od .od-sheet > .op-main > .od-surface {
   flex: none;
   margin-inline: var(--dialog-inline-inset);
 }

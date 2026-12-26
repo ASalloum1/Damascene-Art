@@ -1,6 +1,6 @@
 /* Scale of the staff home (#165, #404, DailyWorkbench.module.css): page title 20px, section 17px,
    data 14px, meta 13px, buttons 40px, section gap 16px. Inputs keep the app's 46px. */
-:is(.od, .od-portal) {
+.od {
   --od-fs-title: 20px;
   --od-fs-section: 18px;
   --od-fs-sub: 16px;
@@ -167,8 +167,7 @@
   justify-items: center;
   text-align: center;
 }
-.od-control,
-.od-link {
+.od-control {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -184,16 +183,7 @@
   font-weight: var(--font-weight-semibold);
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
-.od-link {
-  padding-inline: 0;
-  color: inherit;
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  border: none;
-}
-.od-control:is(:hover, [aria-pressed='true']),
-.od-link:hover {
+.od-control:is(:hover, [aria-pressed='true']) {
   background: var(--color-gold-bg);
   border-color: var(--accent);
 }
@@ -233,9 +223,6 @@
 .od-dialog.od-dialog-photo {
   width: min(760px, 94vw);
 }
-.od-dialog.od-dialog-wide {
-  width: min(820px, 95vw);
-}
 .od-dialog > header {
   position: sticky;
   inset-block-start: 0;
@@ -269,21 +256,15 @@
 .od :is(input, textarea, select, button, summary, a) {
   scroll-margin-block: 72px;
 }
-.od:has(> .od-tally),
 .od:has(> span.od-actions) {
   padding-block-end: 0;
-}
-
-.od .od-secondary {
-  color: var(--ink);
 }
 .od button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .od .od-control,
-.od .od-record,
-.od .od-link {
+.od .od-record {
   -webkit-tap-highlight-color: var(--color-gold-bg);
 }
 
@@ -302,9 +283,4 @@
 /* Portalled dialogs (store Modal) sit outside .od: the backdrop's data-auth-theme swaps the
    --color-* tokens, so text and field edges must read from those tokens, not inherited body colour.
    navy 52% over white becomes cream 52% over the dark dialog surface under the swap. */
-.od-portal {
-  color: var(--wb-ink-body);
-  --field-line: var(--color-field-border);
-  --accent: var(--wb-gold-text);
-}
 /* The app's outline Button draws gold (2.4:1) text on white; dialogs use ink text like .od pages do. */

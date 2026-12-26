@@ -56,17 +56,6 @@
   unicode-bidi: isolate;
 }
 
-.datePill {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--wb-ink-muted);
-  padding: 3px 8px;
-  border-radius: 9999px;
-  background: var(--wb-surface);
-  border: 1px solid var(--wb-border);
-  font-variant-numeric: tabular-nums;
-}
-
 /* ─── Toast / Status Banner ────────────────────────────────────── */
 .toastBanner {
   display: flex;
@@ -86,16 +75,6 @@
   background: var(--wb-danger-bg);
   border-color: var(--wb-danger-border);
   color: var(--wb-danger);
-}
-
-.toastDismiss {
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--wb-ink);
-  background: var(--wb-surface);
-  border: 1px solid var(--wb-border);
 }
 
 /* ─── The home's title: one slim row on the page's ground (#404) ─ */
@@ -132,9 +111,6 @@
 }
 
 /* A pill with a number alone: centred-digits needs its height written down. */
-.countPill {
-  block-size: 25px;
-}
 
 .pillDanger {
   background: var(--wb-danger-bg);
@@ -193,13 +169,6 @@
   flex-wrap: wrap;
 }
 
-.panelTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 .panelTitle {
   margin: 0;
   font-size: var(--font-size-md);
@@ -207,212 +176,9 @@
   color: var(--wb-ink);
 }
 
-.panelHint {
-  margin: 1px 0 0;
-  font-size: var(--font-size-base);
-  color: var(--wb-ink-muted);
-}
-
-.filterChips {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
 /* ─── Split Workbench Grid ─────────────────────────────────────── */
-.splitGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
-  gap: 16px;
-  align-items: start;
-}
-
-.splitMain {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-.splitRail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  position: sticky;
-  inset-block-start: 20px;
-  min-width: 0;
-}
-
-.taskSectionLabel {
-  padding: 5px 18px;
-  background: var(--wb-surface-subtle);
-  border-block-end: 1px solid var(--wb-border);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--wb-ink);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.expandableItem {
-  border-block-end: 1px solid var(--wb-border);
-}
-
-.expandableItem:last-child {
-  border-block-end: none;
-}
-
-.expandTrigger {
-  width: 100%;
-  padding: 11px 18px;
-  border: none;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  text-align: start;
-  color: var(--wb-ink);
-  transition: background-color 140ms ease;
-}
-
-.expandTrigger:hover,
-.expandTriggerOpen {
-  background: var(--wb-surface-subtle);
-}
-
-.taskRowMain {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-width: 0;
-  flex: 1;
-}
-
-.taskIconBox {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  border: 1px solid transparent;
-  background: var(--wb-surface-subtle);
-  color: var(--wb-ink);
-}
-
-.taskIconUrgent {
-  background: var(--wb-danger-bg);
-  color: var(--wb-danger);
-}
-
-.taskIconHigh {
-  background: var(--wb-warning-bg);
-  color: var(--wb-warning);
-}
-
-.taskCopy {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px 10px;
-  overflow-wrap: anywhere;
-}
-
-.taskTopLine {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  flex-basis: 100%;
-}
-
-.taskRef {
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--wb-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.taskTitle {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--wb-ink);
-  line-height: 1.4;
-}
-
-.taskSub {
-  font-size: var(--font-size-base);
-  color: var(--wb-ink-muted);
-  line-height: 1.5;
-}
-
-.taskTime {
-  font-size: var(--font-size-base);
-  color: var(--wb-ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.inlineActionPane {
-  padding: 16px 20px 18px;
-  background: var(--wb-surface-subtle);
-  border-block-start: 1px solid var(--wb-border);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.emptyQueue {
-  padding: 36px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 10px;
-}
-
-.emptyGlyph {
-  width: 48px;
-  height: 48px;
-  border-radius: 9999px;
-  background: var(--wb-success-bg);
-  border: 1px solid var(--wb-success-border);
-  color: var(--wb-success);
-  display: grid;
-  place-items: center;
-}
-
-.emptyQueue h3 {
-  margin: 0;
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--wb-ink);
-}
-
-.emptyQueue p {
-  margin: 0;
-  font-size: var(--font-size-base);
-  color: var(--wb-ink-muted);
-  max-width: 420px;
-}
 
 /* ─── Sticky Rail ──────────────────────────────────────────────── */
-.railSection {
-  padding: 14px 18px;
-  border-block-end: 1px solid var(--wb-border);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.railSection:last-child {
-  border-block-end: none;
-}
 
 .railRow {
   display: flex;
@@ -430,63 +196,10 @@
   white-space: nowrap;
 }
 
-.railBigNum {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-  color: var(--wb-ink);
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
-  align-self: flex-start;
-}
-
-.railMetricLink {
-  position: relative;
-  border: none;
-  background: transparent;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 /* The line is 21px high: the tap area reaches 40px, the drawing stays. */
-.railMetricLink::after {
-  content: '';
-  position: absolute;
-  inset-block: -10px;
-  inset-inline: 0;
-}
-
-.railMetricLink:hover {
-  color: var(--wb-gold-text);
-  text-decoration: underline;
-}
 
 .amountIn { color: var(--wb-success); }
 .amountOut { color: var(--wb-danger); }
-
-.proportionBar {
-  height: 8px;
-  width: 100%;
-  border-radius: 9999px;
-  background: var(--wb-border);
-  overflow: hidden;
-  display: flex;
-}
-
-.barSegmentNet {
-  background: var(--wb-success);
-  height: 100%;
-}
-
-.barSegmentRefund {
-  background: var(--wb-danger);
-  height: 100%;
-}
 
 /* ─── Tables ───────────────────────────────────────────────────── */
 .tableWrap { composes: more from './ui/table.module.css';
@@ -500,50 +213,6 @@
 
 .dataTable :is(.smallBtn, .num, .tableMetricBtn) {
   white-space: nowrap;
-}
-
-.siteNameInner {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: var(--font-weight-semibold);
-  color: var(--wb-ink);
-  overflow-wrap: anywhere;
-  min-inline-size: 7em;
-  flex-wrap: wrap;
-}
-
-.siteNameInner > span:first-of-type {
-  flex: 0 1 auto;
-  min-inline-size: 5em;
-}
-
-.cellInlineWrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.tableMetricBtn {
-  border: none;
-  background: transparent;
-  font: inherit;
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--wb-ink);
-  font-variant-numeric: tabular-nums;
-  margin-inline: -8px; /* its figure stands under the column's head, and the tint reaches past it */
-  padding: 4px 8px;
-  margin-inline-start: -8px;
-  border-radius: 8px;
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-
-.tableMetricBtn:hover {
-  background: var(--wb-gold-bg);
-  color: var(--wb-gold-text);
 }
 
 /* ─── Form & Uniform Select Controls ───────────────────────────── */
@@ -988,39 +657,11 @@
 }
 
 /* ─── Responsive (Tablet & 390x844 Mobile) ─────────────────────── */
-@media (max-width: 960px) {
-  .splitGrid {
-    grid-template-columns: 1fr;
-  }
-  .splitRail {
-    position: static;
-  }
-}
 
 .stack10 {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.rowWrap8 {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.rowBetweenWrap {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.inlineCenter6 {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .kvListFlush {
@@ -1044,45 +685,8 @@
   color: var(--wb-ink);
 }
 
-.textSmMuted {
-  margin: 0;
-  line-height: 1.55;
-  font-size: var(--font-size-base);
-  color: var(--wb-ink-muted);
-}
-
-.textMuted {
-  color: var(--wb-ink-muted);
-}
-
-.textMutedBold {
-  color: var(--wb-ink-muted);
-  font-weight: var(--font-weight-semibold);
-}
-
-.textBoldInk {
-  font-weight: var(--font-weight-semibold);
-  color: var(--wb-ink);
-}
-
-.textBold {
-  font-weight: var(--font-weight-semibold);
-}
-
 .textXs {
   font-size: var(--font-size-base);
-}
-
-.textSm {
-  font-size: var(--font-size-base);
-}
-
-.textLgStrong {
-  font-size: var(--font-size-lg);
-}
-
-.textMdStrong {
-  font-size: var(--font-size-md);
 }
 
 .blockStrong {
@@ -1108,25 +712,6 @@
   color: var(--wb-ink);
 }
 
-.goldIcon {
-  color: var(--wb-gold-text);
-}
-
-.railActionsRow {
-  display: flex;
-  gap: 8px;
-  margin-block-start: 4px;
-}
-
-.flex1 {
-  flex: 1;
-}
-
-.railDividerTop {
-  padding-block-start: 8px;
-  border-block-start: 1px solid var(--wb-border);
-}
-
 @media (max-width: 768px) {
   .workbench {
     gap: 16px;
@@ -1148,35 +733,6 @@
 }
 
 /* ─── Admin treasury actions (approved prototype a4e996fd, #95/#99) ── */
-.mgmtRailCard {
-  border-color: transparent;
-}
-
-.mgmtRailHead {
-  background: var(--wb-gold-bg);
-}
-
-.mgmtQuickGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-block-start: 4px;
-}
-
-.railSubNote {
-  margin: 0;
-  font-size: var(--font-size-base);
-  color: var(--wb-ink-muted);
-  line-height: 1.45;
-}
-
-.tableActionsRow {
-  display: grid;
-  inline-size: max-content;
-  margin-inline: auto;
-  grid-auto-rows: 1fr;
-  gap: 6px;
-}
 
 /* The store list and the withdraw button share a height. */
 .auditToolbar {

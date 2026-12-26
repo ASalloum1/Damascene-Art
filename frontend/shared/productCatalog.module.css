@@ -47,7 +47,6 @@
 .storeOrder:active { cursor: grabbing; }
 .storeOrder[aria-disabled='true'] { cursor: progress; }
 .storeOrder span { min-inline-size: 20px; color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
-.detailGlobalVisibility { display: flex; align-items: center; }
 
 /* On a phone the price and the stock stand beside the name; the category is in the opened product. */
 @media (max-width: 600px) {

@@ -258,7 +258,7 @@
 }
 
 @container (max-width: 790px) {
-  .od-orders:has(.dispatch-single, .dispatch-desk[data-open='true']) > :is(header, .od-filters) {
+  .od-orders:has(.dispatch-desk[data-open='true']) > :is(header, .od-filters) {
     display: none;
   }
   .dispatch-desk {
@@ -294,7 +294,7 @@
 .od .od-dialog .slip-photo img {
   border-radius: 8px;
 }
-.od[data-layout='D'] :where(.od-orders, .od-followups) > .od-line:first-child {
+.od[data-layout='D'] :where(.od-orders) > .od-line:first-child {
   row-gap: 12px;
 }
 @container (max-width: 500px) {
@@ -311,6 +311,6 @@
 .od .od-dialog .slip-full {
   min-width: 0;
 }
-.od :where(.od-link, .dispatch-back, .queue-select):active {
+.od :where(.dispatch-back, .queue-select):active {
   opacity: 0.85;
 }
