@@ -146,8 +146,8 @@ test('admin home shows the management treasury card and withdraws or funds from 
   await storeSelect(dialog).selectOption({ value: String(site!.id) });
   await dialog.getByLabel('المبلغ').fill('25');
   await dialog.getByLabel('ملاحظة التغذية (اختيارية)').fill('Home card funding');
-  await dialog.getByRole('button', 'تأكيد التغذية').tap();
-  await expect(screen.getByText('تمت تغذية خزينة المتجر من خزينة الإدارة.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', /^تأكيد تغذية .+ بمبلغ \$25$/).tap();
+  await expect(screen.getByText(/^تمت تغذية .+ بمبلغ \$25 من خزينة الإدارة\.$/)).toBeVisible();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   expect(fundings[0]).toMatchObject({ store_id: site!.id, amount: '25.00', management_expected_balance: '80.00', note: 'Home card funding' });
   await expect(card.getByTestId('mgmt-treasury-balance')).toHaveText('$55');
@@ -225,7 +225,7 @@ test('a failed management treasury load on the home page shows a message and a r
 });
 
 // #243 13a (#165 review): «تغذية متجر» opened while the home page is still reloading after «إيداع مباشر»
-// showed «خزينة الإدارة $0.00» and kept «تأكيد التغذية» disabled for good. The dialog must take the new
+// showed «خزينة الإدارة $0.00» and kept its confirm button disabled for good. The dialog must take the new
 // balance when the reload lands. The management balance and both writes are doubles so the seed stays untouched;
 // the reload after the deposit is held until the funding dialog is open.
 test('the funding dialog opened during the reload after a deposit takes the new management balance', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
@@ -281,8 +281,8 @@ test('the funding dialog opened during the reload after a deposit takes the new 
     let dialog = screen.getByRole('dialog');
     await dialog.getByLabel('المبلغ').fill('2000');
     await dialog.getByLabel('ملاحظة الإيداع (إلزامية)').fill('Bank cash for the stores');
-    await dialog.getByRole('button', 'تأكيد الإيداع').tap();
-    await expect(screen.getByText('تم تسجيل الإيداع في خزينة الإدارة.', { exact: true })).toBeVisible();
+    await dialog.getByRole('button', 'تأكيد إيداع $2,000').tap();
+    await expect(screen.getByText('تم إيداع $2,000 في خزينة الإدارة.', { exact: true })).toBeVisible();
     await expect(screen.getByRole('dialog')).toHaveCount(0);
 
     // The reload after the deposit is still on its way when the funding dialog opens.
@@ -300,9 +300,8 @@ test('the funding dialog opened during the reload after a deposit takes the new 
     });
     await dialog.getByLabel('المتجر / الفرع').selectOption({ value: String(site) });
     await dialog.getByLabel('المبلغ').fill('25');
-    await expect(dialog.getByRole('button', 'تأكيد التغذية')).toBeEnabled();
-    await dialog.getByRole('button', 'تأكيد التغذية').tap();
-    await expect(screen.getByText('تمت تغذية خزينة المتجر من خزينة الإدارة.', { exact: true })).toBeVisible();
+    await dialog.getByRole('button', /^تأكيد تغذية .+ بمبلغ \$25$/).tap();
+    await expect(screen.getByText(/^تمت تغذية .+ بمبلغ \$25 من خزينة الإدارة\.$/)).toBeVisible();
     expect(fundings[0]).toMatchObject({ store_id: site, amount: '25.00', management_expected_balance: '2000.00' });
   } finally {
     releaseReload();

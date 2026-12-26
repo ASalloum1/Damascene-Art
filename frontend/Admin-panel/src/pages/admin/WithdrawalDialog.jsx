@@ -16,7 +16,7 @@ import Badge from '../../../../shared/ui/Badge.jsx';
 import c from '../../../../shared/ui/controls.module.css';
 import { describeCashCountStatus, formatMoney, formatSignedMoney } from '../../../../shared/dailyWorkbenchHelpers.mjs';
 import { isolateText } from '../../../../shared/textDirection.js';
-import { isolateMoney } from '../../../../shared/inlineValue.jsx';
+import { isolateMoney, nameAndMoney } from '../../../../shared/inlineValue.jsx';
 import { isMoneyAmount } from '../../../../shared/moneyAmount.mjs';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
@@ -165,7 +165,8 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
         ...(countForWithdrawal ? { cash_count_id: countForWithdrawal.id } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
       });
-      onPosted(adjustmentForWithdrawal ? copy.successWithAdjustment : copy.success);
+      const told = adjustmentForWithdrawal ? copy.successWithAdjustment : copy.success;
+      onPosted(nameAndMoney(storeDisplayName(site.store, isEn), (name) => told(cash(withdrawalCents), name)));
     } catch (error) {
       console.error('WithdrawalDialog.withdraw: failed to record withdrawal', { storeId: site.store.id, status: error?.status });
       const conflict = error instanceof ApiError && error.status === 409;

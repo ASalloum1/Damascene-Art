@@ -457,6 +457,7 @@
 }
 
 .acctSection {
+  overflow: clip;
   flex-shrink: 0;
   border: 1px solid var(--wb-border);
   border-radius: 12px;

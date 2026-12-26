@@ -30,9 +30,9 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await dialog.getByLabel('المبلغ').fill('100');
     await dialog.getByLabel('ملاحظة الإيداع (إلزامية)').fill('Cross-panel E2E opening cash');
     const depositResponse = browser.waitForResponse('**/api/admin/treasury/deposits');
-    await dialog.getByRole('button', 'تأكيد الإيداع').tap();
+    await dialog.getByRole('button', 'تأكيد إيداع $100').tap();
     expect((await depositResponse).status).toBe(201);
-    await expect(main.getByText('تم تسجيل الإيداع في خزينة الإدارة.', { exact: true })).toBeVisible();
+    await expect(main.getByText('تم إيداع $100 في خزينة الإدارة.', { exact: true })).toBeVisible();
     await expect(treasuryCard).toContainText('$100');
     await expect(main.getByRole('row').filter({ hasText: 'Damascene Art Downtown' })).toBeVisible();
 
@@ -48,7 +48,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await dialog.getByLabel('ملاحظة التغذية (اختيارية)').fill('Cross-panel E2E funding');
     const fundingResponse = browser.waitForResponse('**/api/admin/treasury/funding');
     const managementRefresh = browser.waitForResponse('**/api/admin/treasury/management');
-    await dialog.getByRole('button', 'تأكيد التغذية').tap();
+    await dialog.getByRole('button', 'تأكيد تغذية Damascene Art Downtown بمبلغ $25').tap();
     const response = await fundingResponse;
     expect(response.status).toBe(201);
     const fundingPayload = await response.json<{ data: { funding: { reference: string } } }>();
@@ -56,7 +56,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     const refreshedManagement = await managementRefresh;
     const managementPayload = await refreshedManagement.json<{ data: { movements: Array<{ reference: string }> } }>();
     expect(managementPayload.data.movements.some((movement) => movement.reference === reference)).toBe(true);
-    await expect(main.getByText('تمت تغذية خزينة المتجر من خزينة الإدارة.', { exact: true })).toBeVisible();
+    await expect(main.getByText('تمت تغذية Damascene Art Downtown بمبلغ $25 من خزينة الإدارة.', { exact: true })).toBeVisible();
 
     await main.getByRole('tab', 'سجل خزينة الإدارة').tap();
     await expect(main.getByRole('tabpanel', 'سجل خزينة الإدارة').getByText(reference)).toBeVisible();
@@ -80,7 +80,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     expect(adjustment.status).toBe(201);
     const adjustmentReference = (await adjustment.json<{ data: { adjustment: { reference: string } } }>()).data.adjustment.reference;
     expect((await withdrawalResponse).status).toBe(201);
-    await expect(main.getByText('تم تسجيل تسوية فرق الجرد والسحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
+    await expect(main.getByText('تمت تسوية فرق الجرد، وتم سحب $10 من Damascene Art Downtown إلى خزينة الإدارة.', { exact: true })).toBeVisible();
 
     // The till opens beside the list: its movements, reversible, and the management's section.
     await branchRow.getByRole('button', 'Damascene Art Downtown').tap();

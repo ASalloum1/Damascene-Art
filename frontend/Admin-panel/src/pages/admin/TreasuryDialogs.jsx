@@ -13,7 +13,7 @@ import {
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { isolateText } from '../../../../shared/textDirection.js';
-import { isolateMoney } from '../../../../shared/inlineValue.jsx';
+import { isolateMoney, nameAndMoney } from '../../../../shared/inlineValue.jsx';
 import { isMoneyAmount, moneyAmountMessage } from '../../../../shared/moneyAmount.mjs';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
@@ -42,7 +42,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
     managementBalance: managementBalance ?? '0.00',
     siteBalance: request.site?.balance ?? null,
   } : null));
-  const [draft, setDraft] = useState({ amount: '', category: 'salaries', note: '' });
+  const [draft, setDraft] = useState({ amount: '', category: '', note: '' });
   const [state, setState] = useState({ loading: false, error: '' });
   const key = useRef(newIdempotencyKey());
   // Adjusting state while rendering when a prop changes (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
@@ -66,9 +66,12 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
     || amountInvalid
     || amountCents <= 0
     || (operation.type === 'funding' && !operation.site)
+    || (operation.type === 'spending' && !draft.category)
     || (noteRequired && !draft.note.trim())
     || exceedsBalance;
-  const edited = draft.amount !== '' || draft.note.trim() !== '';
+  const edited = draft.amount !== '' || draft.category !== '' || draft.note.trim() !== '';
+  // Only funding names a store.
+  const told = (write, amount) => operation.site ? nameAndMoney(storeDisplayName(operation.site.store, english), (name) => write(amount, name)) : isolateMoney(write(amount));
   const { requestClose } = useUnsavedChanges(edited, onClose);
 
   const selectFundingSite = (siteId) => {
@@ -111,7 +114,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
         });
       }
       setState({ loading: false, error: '' });
-      onPosted(text.success);
+      onPosted(told(text.success, money(amount)));
     } catch (error) {
       console.error('ManagementOperationDialog.submit: failed to record management treasury movement', { type: operation.type, status: error?.status, message: error?.message });
       let message = describeApiError(error, copy.operationError);
@@ -146,7 +149,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
       footer={(
         <>
           <Button variant="ghost" onClick={requestClose} disabled={state.loading}>{copy.cancelOperation}</Button>
-          <Button type="submit" form="management-treasury-operation-form" loading={state.loading} disabled={invalid}>{text?.confirm}</Button>
+          <Button type="submit" form="management-treasury-operation-form" loading={state.loading} disabled={invalid}>{invalid ? text?.confirm : told(text.confirmOf, money(amountCents / 100))}</Button>
         </>
       )}
     >
@@ -166,6 +169,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
         {operation.type === 'spending' ? <label className={styles.field}>
           <span>{copy.category}</span>
           <select aria-label={copy.category} value={draft.category} onChange={(event) => setDraft((current) => ({ ...current, category: event.target.value }))}>
+            <option value="" disabled>{copy.chooseCategory}</option>
             {SPENDING_CATEGORIES.map((category) => <option key={category} value={category}>{copy.categories[category]}</option>)}
           </select>
         </label> : null}

@@ -203,7 +203,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
         label={copy.title}
       />
 
-      {successMessage ? <p className={styles.success} role="status">{successMessage}</p> : null}
+      {successMessage ? <p className={styles.success} role="status">{isolateMoney(successMessage)}</p> : null}
       {/* A load failure stays in place as a card like the page's others, with a retry (owner decisions 17.3, Q52). */}
       {statement.status === 'error' ? <LoadFailure
         compact
@@ -239,7 +239,10 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
                   {site.store.cash_type === 'cod' ? <small className={styles.kind}>{copy.onlineCash}</small> : null}
                 </th>
                 <td><strong className={styles.balance}><bdi dir="ltr">{money(site.balance)}</bdi></strong></td>
-                <td><bdi dir="ltr">{count.counted == null ? '—' : money(count.counted)}</bdi></td>
+                <td>
+                  <bdi dir="ltr">{count.counted == null ? '—' : money(count.counted)}</bdi>
+                  {count.expected ? <small className={styles.kind}>{correctionCopy.expectedThen} <bdi dir="ltr">{money(count.expected)}</bdi></small> : null}
+                </td>
                 <td>{count.at ? <time dateTime={count.at}>{formatDateTime(count.at, english)}</time> : <span className={styles.none}>—</span>}</td>
                 <td><Badge variant={count.badge} text={count.closedBy ? <>{correctionCopy.closedLabel} · <bdi dir="ltr">{count.closedBy}</bdi></> : isolateMoney(count.label)} /></td>
                 <td className={t.edge}><span className={t.actions}>

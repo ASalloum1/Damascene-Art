@@ -3,7 +3,7 @@
 // modal's count/variance section, ReverseMovementForm and the ledger's reverse action. The store
 // statement ("كشف") is the shared workbench site audit popup.
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
-import { inlineValue, isolateMoney } from '../../../../shared/inlineValue.jsx';
+import { inlineValue, isolateMoney, nameAndMoney } from '../../../../shared/inlineValue.jsx';
 import { useRef, useState } from 'react';
 import { Scale, Undo2 } from 'lucide-react';
 import { createTreasuryReversal, createTreasuryVarianceAdjustment, describeApiError } from '../../api/adminApi.js';
@@ -15,12 +15,6 @@ import { treasuryMovementLabel } from '../../../../shared/treasuryMovementLabels
 import { cents, formatDateTime, money, newIdempotencyKey, signedMoneyCents } from './treasuryMoney.js';
 import { CORRECTION_COPY, correctionConflict } from './treasuryCorrectionsModel.js';
 import styles from './TreasuryManagement.module.css';
-
-// The store name keeps its own direction; each amount stays one LTR run with its sign.
-function storeInsufficientMessage(copy, storeName, balance, amount) {
-  const [before, after] = copy.storeInsufficient('\ufffc', balance, amount).split('\ufffc');
-  return <>{isolateMoney(before)}<bdi>{storeName}</bdi>{isolateMoney(after)}</>;
-}
 
 function useModalProps({ english, theme }) {
   return { theme, lang: english ? 'en' : 'ar', dir: english ? 'ltr' : 'rtl', closeLabel: english ? 'Close' : 'إغلاق' };
@@ -98,7 +92,7 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
         </dl>
         {blocked ? <p className={styles.validation} role="alert">{managementInsufficient
           ? isolateMoney(copy.managementInsufficient(money(managementCents / 100), money(Math.abs(target.managementDelta) / 100)))
-          : storeInsufficientMessage(copy, storeName, money(storeBalanceCents / 100), money(Math.abs(target.storeDelta) / 100))}</p> : null}
+          : nameAndMoney(storeName, (name) => copy.storeInsufficient(name, money(storeBalanceCents / 100), money(Math.abs(target.storeDelta) / 100)))}</p> : null}
         <label className={styles.field}>
           <span>{copy.reverseReason}</span>
           <textarea className="growing-note" dir="auto" aria-label={copy.reverseReason} rows={1} maxLength={1000} required placeholder={copy.reverseReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />

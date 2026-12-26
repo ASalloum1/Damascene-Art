@@ -106,8 +106,8 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$80');
   await dialog.getByRole('button', 'تأكيد سحب $80 من Damascus branch').tap();
 
-  await expect(main.getByText('تم تسجيل السحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
-  await expect(main.getByText('$80', { exact: true })).toBeVisible();
+  await expect(main.getByText('تم سحب $80 من Damascus branch إلى خزينة الإدارة.', { exact: true })).toBeVisible();
+  await expect(main.getByRole('region', 'إدارة الخزائن').getByText('$80', { exact: true })).toBeVisible();
   expect(counts).toHaveLength(1);
   expect(counts[0]).toMatchObject({ store_id: branch.id, actual_amount: '80.00', expected_balance: '100.00' });
   expect(withdrawals).toHaveLength(1);
@@ -223,13 +223,16 @@ test('admin manages spending, direct deposits, and store funding from the three 
 
   await openOperation(screen, 'صرف');
   dialog = screen.getByRole('dialog');
-  await dialog.getByLabel('فئة الصرف').selectOption({ value: 'other' });
+  // The category is a choice, never a guess: nothing is chosen, and nothing is spent without one.
+  await expect(dialog.getByLabel('فئة الصرف')).toHaveValue('');
   await dialog.getByLabel('المبلغ').fill('10');
+  await expect(dialog.getByRole('button', 'تأكيد الصرف')).toBeDisabled();
+  await dialog.getByLabel('فئة الصرف').selectOption({ value: 'other' });
   await expect(dialog.getByRole('button', 'تأكيد الصرف')).toBeDisabled();
   expect.soft(await growingNoteProblems(browser, dialog.getByLabel('ملاحظة الصرف (اختيارية، إلزامية لفئة أخرى)'))).toEqual([]);
   await dialog.getByLabel('ملاحظة الصرف (اختيارية، إلزامية لفئة أخرى)').fill('Replacement part');
-  await dialog.getByRole('button', 'تأكيد الصرف').tap();
-  await expect(main.getByText('تم تسجيل الصرف من خزينة الإدارة.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', 'تأكيد صرف $10').tap();
+  await expect(main.getByText('تم صرف $10 من خزينة الإدارة.', { exact: true })).toBeVisible();
   expect(posted[0]).toMatchObject({ pathname: '/api/admin/treasury/spending', payload: { amount: '10.00', category: 'other', note: 'Replacement part', expected_balance: '100.00' } });
 
   await openOperation(screen, 'إيداع مباشر');
@@ -237,8 +240,8 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await dialog.getByLabel('المبلغ').fill('5');
   await expect(dialog.getByRole('button', 'تأكيد الإيداع')).toBeDisabled();
   await dialog.getByLabel('ملاحظة الإيداع (إلزامية)').fill('Cash added after office close');
-  await dialog.getByRole('button', 'تأكيد الإيداع').tap();
-  await expect(main.getByText('تم تسجيل الإيداع في خزينة الإدارة.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', 'تأكيد إيداع $5').tap();
+  await expect(main.getByText('تم إيداع $5 في خزينة الإدارة.', { exact: true })).toBeVisible();
   expect(posted[1]).toMatchObject({ pathname: '/api/admin/treasury/deposits', payload: { amount: '5.00', note: 'Cash added after office close', expected_balance: '90.00' } });
   await expect(treasuryCard).toContainText('$95');
 
@@ -247,8 +250,8 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await dialog.getByLabel('المتجر / الفرع').selectOption({ value: '41' });
   await expect(dialog.getByLabel('المتجر / الفرع')).toHaveValue('41');
   await dialog.getByLabel('المبلغ').fill('25');
-  await dialog.getByRole('button', 'تأكيد التغذية').tap();
-  await expect(main.getByText('تمت تغذية خزينة المتجر من خزينة الإدارة.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', 'تأكيد تغذية Damascus branch بمبلغ $25').tap();
+  await expect(main.getByText('تمت تغذية Damascus branch بمبلغ $25 من خزينة الإدارة.', { exact: true })).toBeVisible();
   expect(posted[2]).toMatchObject({ pathname: '/api/admin/treasury/funding', payload: { store_id: 41, amount: '25.00', management_expected_balance: '95.00', store_expected_balance: '50.00' } });
 
   await main.getByRole('tab', 'سجل خزينة الإدارة').tap();
@@ -490,7 +493,7 @@ for (const opening of [
     const early = [...withdrawals];
     await confirm.tap();
 
-    await expect(main.getByText('تم تسجيل السحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
+    await expect(main.getByText(`تم سحب ${opening.sum} من ${opening.store.name} إلى خزينة الإدارة.`, { exact: true })).toBeVisible();
     expect(early, 'withdrawals before the confirm button was pressed').toEqual([]);
     expect(label).toBe(`تأكيد سحب ${opening.sum} من ${opening.store.name}`);
     expect(withdrawals).toHaveLength(1);

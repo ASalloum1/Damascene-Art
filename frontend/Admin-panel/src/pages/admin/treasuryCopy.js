@@ -55,7 +55,7 @@ export const TREASURY_COPY = {
     countAboveBalance: 'العدّ أكبر من رصيد الدفتر. أغلق الفرق بتسوية لسحب كامل النقد المعدود، أو اختر سحباً جزئياً حتى الرصيد المتاح.',
     adjustmentSavedFailure: 'تم حفظ العدّ وتسوية الفرق. لم يكتمل السحب، أعد المحاولة لمتابعة السحب بالتسوية نفسها.',
     adjustmentSuccess: 'تم تسجيل تسوية فرق الجرد وتحديث رصيد المتجر، ولم يُسجّل أي سحب.',
-    successWithAdjustment: 'تم تسجيل تسوية فرق الجرد والسحب وتحديث رصيد الخزانتين.',
+    successWithAdjustment: (amount, store) => `تمت تسوية فرق الجرد، وتم سحب ${amount} من ${store} إلى خزينة الإدارة.`,
     countSaved: 'تم حفظ العدّ كسجل تدقيق. سيستخدم السحب هذا السجل، ويمكن إعادة محاولة السحب دون تكرار العدّ.',
     countOnlySuccess: 'تم تسجيل العدّ الفعلي، ولم يُسجّل أي سحب.',
     countStale: 'تغير رصيد الدفتر. احتفظنا بالقيمة المدخلة، راجع الرصيد وأعد تأكيد العدّ.',
@@ -68,7 +68,7 @@ export const TREASURY_COPY = {
     cancel: 'إلغاء',
     confirm: 'أقر باستلام المبلغ المعروض',
     saving: 'جارٍ حفظ السحب…',
-    success: 'تم تسجيل السحب وتحديث رصيد الخزانتين.',
+    success: (amount, store) => `تم سحب ${amount} من ${store} إلى خزينة الإدارة.`,
     stale: 'تغير رصيد الخزينة. حدّث الأرصدة ثم راجع المبلغ وأعد التأكيد.',
     requestError: 'تعذّر تسجيل السحب. راجع البيانات وحاول مجدداً.',
     ledgerTitle: 'حركات خزينة الإدارة',
@@ -93,10 +93,14 @@ export const TREASURY_COPY = {
     confirmSpending: 'تأكيد الصرف',
     confirmDeposit: 'تأكيد الإيداع',
     confirmFunding: 'تأكيد التغذية',
+    confirmSpendingOf: (amount) => `تأكيد صرف ${amount}`,
+    confirmDepositOf: (amount) => `تأكيد إيداع ${amount}`,
+    confirmFundingOf: (amount, store) => `تأكيد تغذية ${store} بمبلغ ${amount}`,
+    chooseCategory: 'اختر فئة الصرف',
     operationSaving: 'جارٍ تسجيل الحركة…',
-    spendingSuccess: 'تم تسجيل الصرف من خزينة الإدارة.',
-    depositSuccess: 'تم تسجيل الإيداع في خزينة الإدارة.',
-    fundingSuccess: 'تمت تغذية خزينة المتجر من خزينة الإدارة.',
+    spendingSuccess: (amount) => `تم صرف ${amount} من خزينة الإدارة.`,
+    depositSuccess: (amount) => `تم إيداع ${amount} في خزينة الإدارة.`,
+    fundingSuccess: (amount, store) => `تمت تغذية ${store} بمبلغ ${amount} من خزينة الإدارة.`,
     operationStale: 'تغير رصيد الخزينة. راجع الرصيد والمبلغ ثم أكد الحركة مجدداً.',
     operationError: 'تعذّر تسجيل الحركة. راجع البيانات وحاول مجدداً.',
     notAvailable: 'غير متاح',
@@ -154,7 +158,7 @@ export const TREASURY_COPY = {
     countAboveBalance: 'The physical count is above the book balance. Close the difference to withdraw all counted cash, or choose a partial withdrawal up to the available book balance.',
     adjustmentSavedFailure: 'The count and variance adjustment are saved. The withdrawal did not finish; retry to continue with the same adjustment.',
     adjustmentSuccess: 'Variance adjustment recorded and the store balance updated. No withdrawal was made.',
-    successWithAdjustment: 'Variance adjustment and withdrawal recorded. Both treasury balances are updated.',
+    successWithAdjustment: (amount, store) => `Variance adjustment recorded, and ${amount} withdrawn from ${store} to the management treasury.`,
     countSaved: 'The count is saved as a separate audit record. Withdrawal retries use this record without duplicating it.',
     countOnlySuccess: 'Cash count recorded. No withdrawal was made.',
     countStale: 'The book balance changed. Your entered count is retained; review the balance and confirm the count again.',
@@ -167,7 +171,7 @@ export const TREASURY_COPY = {
     cancel: 'Cancel',
     confirm: 'I received the amount shown',
     saving: 'Saving withdrawal…',
-    success: 'Withdrawal recorded. Both treasury balances are updated.',
+    success: (amount, store) => `${amount} withdrawn from ${store} to the management treasury.`,
     stale: 'The treasury balance changed. Refresh, review the amount, and confirm again.',
     requestError: 'The withdrawal could not be recorded. Review the details and try again.',
     ledgerTitle: 'Management treasury movements',
@@ -192,10 +196,14 @@ export const TREASURY_COPY = {
     confirmSpending: 'Confirm spending',
     confirmDeposit: 'Confirm deposit',
     confirmFunding: 'Confirm funding',
+    confirmSpendingOf: (amount) => `Confirm spending of ${amount}`,
+    confirmDepositOf: (amount) => `Confirm deposit of ${amount}`,
+    confirmFundingOf: (amount, store) => `Confirm funding of ${store} with ${amount}`,
+    chooseCategory: 'Choose a category',
     operationSaving: 'Recording movement…',
-    spendingSuccess: 'Management treasury spending recorded.',
-    depositSuccess: 'Management treasury deposit recorded.',
-    fundingSuccess: 'The store treasury was funded from the management treasury.',
+    spendingSuccess: (amount) => `${amount} spent from the management treasury.`,
+    depositSuccess: (amount) => `${amount} deposited in the management treasury.`,
+    fundingSuccess: (amount, store) => `${store} funded with ${amount} from the management treasury.`,
     operationStale: 'The treasury balance changed. Review the balance and amount, then confirm again.',
     operationError: 'The movement could not be recorded. Review the details and try again.',
     notAvailable: 'Not available',
@@ -206,10 +214,10 @@ export const TREASURY_COPY = {
 /** Per-operation wording for the spend, deposit and fund dialog, keyed by operation type. */
 export function operationCopy(copy, type) {
   if (type === 'spending') {
-    return { title: copy.spendingTitle, confirm: copy.confirmSpending, note: copy.spendingNote, success: copy.spendingSuccess, noteRequired: copy.categoryRequiredNote };
+    return { title: copy.spendingTitle, confirm: copy.confirmSpending, confirmOf: copy.confirmSpendingOf, note: copy.spendingNote, success: copy.spendingSuccess, noteRequired: copy.categoryRequiredNote };
   }
   if (type === 'deposit') {
-    return { title: copy.depositTitle, confirm: copy.confirmDeposit, note: copy.depositNote, success: copy.depositSuccess, noteRequired: copy.depositNoteRequired };
+    return { title: copy.depositTitle, confirm: copy.confirmDeposit, confirmOf: copy.confirmDepositOf, note: copy.depositNote, success: copy.depositSuccess, noteRequired: copy.depositNoteRequired };
   }
-  return { title: copy.fundingTitle, confirm: copy.confirmFunding, note: copy.fundingNote, success: copy.fundingSuccess, noteRequired: copy.noteRequired };
+  return { title: copy.fundingTitle, confirm: copy.confirmFunding, confirmOf: copy.confirmFundingOf, note: copy.fundingNote, success: copy.fundingSuccess, noteRequired: copy.noteRequired };
 }

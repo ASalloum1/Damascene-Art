@@ -12,6 +12,9 @@
 dialog::backdrop { background: var(--overlay-bg); }
 :root { accent-color: var(--color-main); }
 
+/* An amount stays on one line with its sign: a browser may break after the minus (#404). */
+.one-line { white-space: nowrap; }
+
 /* For a band as dark as the main button: there the button takes the light copper. Use it with `composes: dark-band from global`. */
 .dark-band {
   --color-main: var(--color-gold);
