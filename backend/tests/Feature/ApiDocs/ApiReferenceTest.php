@@ -289,15 +289,17 @@ class ApiReferenceTest extends ApiReferenceTestCase
     {
         $document = $this->openapi();
 
-        $this->assertStringNotContainsString(base_path(), $document);
-        $this->assertStringNotContainsString((string) getenv('HOME'), $document);
-        $this->assertStringNotContainsString((string) config('app.key'), $document);
+        // Each message names the value only: a failed assertStringNotContainsString() prints it (PHPUnit's StringContains::toString()).
+        foreach (['the project folder' => base_path(), 'the home folder' => getenv('HOME'), 'APP_KEY' => config('app.key')] as $name => $value) {
+            $this->assertNotEmpty($value, $name);
+            $this->assertFalse(str_contains($document, $value), "The document holds $name.");
+        }
         preg_match_all('/[\w.+-]+@[\w-]+(\.[\w-]+)+/', $document, $addresses);
         $this->assertSame([], array_values(array_filter($addresses[0], fn (string $address): bool => ! preg_match('/@example\.(com|org|net)$/', $address))));
         foreach (['services', 'mail', 'broadcasting', 'database'] as $file) {
             foreach (collect(config($file))->dot() as $name => $value) {
                 if (is_string($value) && strlen($value) > 7 && preg_match('/(key|secret|password|token|credential)/i', $name)) {
-                    $this->assertStringNotContainsString($value, $document, "The value of $file.$name is in the document.");
+                    $this->assertFalse(str_contains($document, $value), "The value of $file.$name is in the document.");
                 }
             }
         }
