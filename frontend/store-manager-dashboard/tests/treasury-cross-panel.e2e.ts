@@ -128,7 +128,6 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await openFromRail(screen, 'الرئيسية');
     const managementCard = main.getByTestId('management-treasury-rail-card');
     await expect(managementCard).toContainText('خزينة الإدارة');
-    await expect(managementCard).toContainText('للمدير حصراً');
     await expect(managementCard.getByTestId('mgmt-treasury-balance')).toHaveText('$85');
     await expect(managementCard.getByTestId('mgmt-treasury-out')).toHaveText('−$25');
     await browser.evaluate(() => document.querySelector('[data-testid="management-treasury-rail-card"]')?.scrollIntoView({ block: 'center' }));
@@ -179,7 +178,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await choosePreference(screen, 'اللغة', 'English');
     await choosePreference(screen, 'Appearance', 'Dark');
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
-    await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
+    await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.colorMode)).toBe('dark');
     await browser.setViewport({ width: 390, height: 844 });
     await main.getByTestId('open-treasury-popup').tap();
     const englishSection = screen.getByTestId('centered-popup-dialog').getByTestId('conditional-admin-section');

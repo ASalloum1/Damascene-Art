@@ -17,8 +17,7 @@ test('staff popups outside the daily log have one plain head and rounded corners
     ['receivables', async () => {
       await app.open('/');
       const task = main.getByTestId('dashboard-task-settlements_with_shortfalls').filter({ hasText: 'BS-0002' });
-      await task.getByRole('button', /BS-0002/).tap();
-      await task.getByRole('button', 'فتح السجل الكامل').tap();
+      await task.getByTestId(/^open-task-detail-/).tap();
       return screen.getByRole('dialog', 'BS-0002');
     }],
     // Its title bar sits inside the dialog's form, not directly under the popup.

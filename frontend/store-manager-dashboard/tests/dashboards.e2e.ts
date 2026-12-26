@@ -27,6 +27,9 @@ async function captureMobileDashboard(app, browser, screen, screenshotName) {
   await browser.setViewport({ width: 1280, height: 720 });
 }
 
+/** The first branch that can be paid now: one with nothing to pay has its button turned off. */
+const payButton = (browser) => browser.locator('[data-testid^="pay-branch-"]:not(:disabled)').first();
+
 // B165-04 (R-HOME §3): a centred popup traps focus, and Escape, × and a click outside it
 // each close it, returning focus to the button that opened it.
 async function assertPopupDismissals(browser, screen, opener) {
@@ -83,9 +86,9 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByRole('heading', /Home/, { level: 1 })).toBeVisible();
   await choosePreference(screen, 'Appearance', 'Dark');
-  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
+  await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.colorMode)).toBe('dark');
   await choosePreference(screen, 'Appearance', 'Light');
-  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'light');
+  await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.colorMode)).toBe('light');
   await choosePreference(screen, 'Language', 'العربية');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
@@ -119,14 +122,11 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByTestId('rail-cash-count-pill')).not.toContainText('بلا عدّ');
 
-  // Expand branch fulfillment task inline and open full detail screen
+  // The product's name opens the fulfillment task
   const dashboardTask = main.getByTestId('dashboard-task-order_allocations_awaiting_handoff');
   await expect(dashboardTask).toBeVisible();
   await expect(main.getByTestId('dashboard-task-incoming_allocations_awaiting_receipt')).toHaveCount(0);
-  const allocationTrigger = dashboardTask.getByRole('button', /DA-E2E-70-001/);
-  await expect(allocationTrigger).toBeVisible();
-  await allocationTrigger.tap();
-  await dashboardTask.getByRole('button', 'فتح السجل').tap();
+  await dashboardTask.filter({ hasText: 'DA-E2E-70-001' }).getByTestId(/^open-task-detail-/).tap();
 
   // The approved D desk drops its h1: the shell header names the page (4cb96681).
   await expect(browser).toHaveURL(/\/store\/fulfillment-tasks/);
@@ -186,7 +186,7 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   // Verify separate Branch Receivables table is visible on Online dashboard
   await expect(main.getByTestId('branch-receivables-table')).toBeVisible();
 
-  await assertPopupDismissals(browser, screen, main.getByTestId('open-receivables-popup'));
+  await assertPopupDismissals(browser, screen, payButton(browser));
 
   // Open centered Online Treasury popup and verify 3 sections + collapsed movements
   await main.getByTestId('open-treasury-popup').tap();
@@ -201,14 +201,11 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   await screen.getByTestId('centered-popup-dialog').getByRole('button', 'إغلاق النافذة المنبثقة').tap();
   await expect(screen.getByTestId('centered-popup-dialog')).toHaveCount(0);
 
-  // Expand incoming allocation inline and open Online Orders record
+  // The product's name opens its order
   const incomingTask = main.getByTestId('dashboard-task-incoming_allocations_awaiting_receipt');
   await expect(incomingTask).toBeVisible();
   await expect(main.getByTestId('dashboard-task-outgoing_transfers_awaiting_dispatch')).toHaveCount(0);
-  const allocationTrigger = incomingTask.getByRole('button', /DA-E2E-70-001/);
-  await expect(allocationTrigger).toBeVisible();
-  await allocationTrigger.tap();
-  await incomingTask.getByRole('button', 'فتح السجل').tap();
+  await incomingTask.filter({ hasText: 'DA-E2E-70-001' }).getByTestId(/^open-task-detail-/).tap();
 
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
     .some((entry) => new URL(entry.name).pathname.endsWith('/OnlineOrdersPage.jsx')))).toBe(true);
@@ -292,8 +289,8 @@ test('open online workbench automatically updates balance and stale count status
   });
   expect(expenseRes.status).toBe(201);
 
-  // The open workbench refreshes on its own every 30 s and transitions status to stale ("تغيّر الرصيد (+$15)").
-  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+$15)', { timeout: 40_000 });
+  // The open workbench refreshes on its own every 30 s and says what left the till since the count ("تغيّر الرصيد (−$15)").
+  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (−$15)', { timeout: 40_000 });
   await expect(draftCount).toHaveValue('123.45');
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('type'))).toBe('number');
 });
@@ -315,7 +312,7 @@ test('a failed cash count on the branch home explains itself in Arabic, never in
     popup.getByRole('button', 'حفظ العدّ الفعلي').tap(),
   ]);
   expect(count.status).toBe(503);
-  await expect(main.getByRole('alert')).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert')).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
   await expect(screen.getByText(serverText)).toHaveCount(0);
   await browser.unroute(countRoute);
 });
@@ -326,7 +323,7 @@ test('branch settlement keeps payment below the scrolling fields in both staff t
   const popup = screen.getByTestId('centered-popup-dialog');
   for (const theme of ['فاتح', 'داكن']) {
     await choosePreference(screen, 'المظهر', theme);
-    await screen.getByTestId('open-receivables-popup').tap();
+    await payButton(browser).tap();
     await expect(popup.getByLabel('قيمة الدفعة المدفوعة')).toBeVisible();
     const footer = browser.locator('[data-testid="popup-modal-body"] + [data-staff-dialog-footer]');
     await expect(footer.getByRole('button', 'تأكيد الدفع والإرسال')).toBeVisible();
@@ -346,9 +343,9 @@ test('branch settlement keeps payment below the scrolling fields in both staff t
   }
 });
 
-// #165 / #179: the header action opens on a branch that can be paid, even when the first row
-// cannot, and the payment is sent from the home itself.
-test('online home settlement opens on a payable branch and sends a payment', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+// #165 / #179: each branch is paid from its own line, one with nothing to pay cannot be pressed,
+// and the payment is sent from the home itself.
+test('online home settlement opens on the pressed branch and sends a payment', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/store/');
   await expect(main.getByTestId('branch-receivables-table')).toBeVisible({ timeout: 15_000 });
@@ -358,12 +355,12 @@ test('online home settlement opens on a payable branch and sends a payment', { s
     return (await response.json()).data.workbench.receivables;
   });
   const before = await receivables();
-  // The seed's first branch has nothing to pay, so "first row" and "first payable" differ.
   expect(Number(before[0].available_amount)).toBe(0);
+  await expect(main.getByTestId(`pay-branch-${before[0].store_id}`)).toBeDisabled();
   const payable = before.find((branch) => Number(branch.available_amount) > 0);
   expect(payable).toBeDefined();
 
-  await main.getByTestId('open-receivables-popup').tap();
+  await main.getByTestId(`pay-branch-${payable.store_id}`).tap();
   const popup = screen.getByTestId('centered-popup-dialog');
   await expect(popup.getByLabel('الفرع المستلم')).toHaveValue(String(payable.store_id));
   await expect(popup.getByLabel('قيمة الدفعة المدفوعة')).toHaveValue(String(payable.available_amount));
@@ -376,7 +373,7 @@ test('online home settlement opens on a payable branch and sends a payment', { s
   ]);
   expect(sent.status).toBe(201);
   await expect(popup).toHaveCount(0);
-  await expect(main).toContainText('تم دفع وإرسال دفعة تسديد بقيمة $25 وتحديث كشف الخزينة.');
+  await expect(screen.getByRole('region', 'الإشعارات')).toContainText('تم دفع وإرسال دفعة تسديد بقيمة $25 وتحديث كشف الخزينة.');
 
   const after = (await receivables()).find((branch) => branch.store_id === payable.store_id);
   expect(Number(after.available_amount)).toBe(Number(payable.available_amount) - 25);

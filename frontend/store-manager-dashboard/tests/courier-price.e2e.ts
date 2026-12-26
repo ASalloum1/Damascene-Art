@@ -21,8 +21,8 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   await app.open('/store/');
   await choosePreference(screen, 'اللغة', 'English');
   const ready = main.getByTestId('dashboard-task-orders_ready_to_ship').filter({ hasText: number });
-  await ready.getByRole('button', /DA-E2E-70-001/).tap();
-  const ship = ready.getByRole('button', 'Confirm Shipment');
+  await ready.getByTestId(/^dashboard-task-item-/).tap();
+  const ship = ready.getByRole('button', 'Confirm shipment');
   await expect(ship).toBeDisabled();
   const price = ready.getByLabel('Agreed shipping price in USD');
   await price.fill('0.001');
@@ -53,7 +53,8 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   await expect(price).toHaveValue('7.50');
   await app.screenshot('inline-courier-price');
   await ship.tap();
-  await expect(ready).toHaveCount(0);
+  // The row says what was done and stays under the pointer, so the list does not move while the next one is pressed.
+  await expect(ready.getByRole('button', /^Shipped/)).toBeVisible();
   await expect(browser).toHaveURL('/store/');
   const shipped = (await browserApi(browser, `${orders}/${order.id}`)).payload.data.order;
   expect(shipped.status).toBe('shipped');
