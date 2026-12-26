@@ -4,18 +4,9 @@ import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import Tabs from '../../components/ui/Tabs.jsx';
 import { useManagementPrototype } from './useManagementPrototype.js';
 import layout from './ManagementPrototype.module.css';
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import {
-  PlusCircle,
-  Package,
-  ShoppingCart,
-  Users,
-  Power,
-  Store,
-  DollarSign,
-} from 'lucide-react';
-import Badge from '../../components/ui/Badge.jsx';
+import { PlusCircle, Store } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import InputField from '../../components/ui/InputField.jsx';
@@ -26,13 +17,15 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   createStore,
-  fetchStores,
-  fetchUsers,
   serverFieldErrors,
   updateStore,
   updateStoreStatus,
 } from '../../api/adminApi.js';
-import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
+import { useAdminOnlineVisibility } from './adminOnlineVisibility.js';
+import BranchPanel from './stores/BranchPanel.jsx';
+import BranchTable from './stores/BranchTable.jsx';
+import useBranchFigures, { monthSoFar } from './stores/useBranchFigures.js';
+import { branchRows } from '../../../../shared/branchRows.mjs';
 import styles from './StoresManagement.module.css';
 import BranchFields from './BranchFields.jsx';
 import { formatCoordinates, parsePoint, visitDefaults } from './branchVisit.js';
@@ -42,11 +35,6 @@ const statusOptions = (en) => [
   { value: 'active', label: (en ? 'Active' : 'نشط') },
   { value: 'disabled', label: (en ? 'Disabled' : 'معطّل') },
 ];
-
-const STATUS_VARIANT = {
-  active: 'success',
-  disabled: 'danger',
-};
 
 const EMPTY_FORM = {
   ...visitDefaults,
@@ -155,17 +143,14 @@ function storeFields(form) {
   };
 }
 
-export default function StoresManagementPage() {
+export default function StoresManagementPage({ navigationOptions = {}, onNavigate, onFilterChange }) {
   const { showToast } = useToast();
   const { en, lang, pageProps, dialogProps } = useManagementPrototype(styles.page, 'a');
   const statuses = statusOptions(en);
   const [section, setSection] = useState('store');
 
-  const [stores, setStores]       = useState([]);
-  const [managers, setManagers]   = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const { stores, managers, sales, sites, sources, isLoading, error: loadError, reload } = useBranchFigures();
+  const online = useAdminOnlineVisibility({ english: en, reload });
 
   // `editingStore` is null while adding.
   const [formOpen, setFormOpen]         = useState(false);
@@ -178,34 +163,6 @@ export default function StoresManagementPage() {
   const [isTogglingStatus, setIsTogglingStatus] = useState(false);
   // #334: a second press before React re-renders must not send a second request.
   const togglingRef = useRef(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const options = { signal: controller.signal };
-
-    Promise.all([fetchStores(options), fetchUsers({ role: 'store-manager' }, options)])
-      .then(([storesData, usersData]) => {
-        setStores(storesData?.stores || []);
-        setManagers((usersData?.users || []).filter((u) => u.store_manager_id));
-        setLoadError(null);
-      })
-      .catch((error) => {
-        if (controller.signal.aborted) return;
-        console.error('StoresManagementPage: loading stores failed', error);
-        setLoadError(error);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [reloadKey]);
-
-  const reload = useCallback(() => {
-    setLoadError(null);
-    setIsLoading(true);
-    setReloadKey((key) => key + 1);
-  }, []);
 
   const managerOptions = useMemo(
     () => managers.map((u) => ({
@@ -327,7 +284,14 @@ export default function StoresManagementPage() {
   const disableLabel = en ? 'Disable store' : 'تعطيل المتجر';
   const enableLabel = en ? 'Enable store' : 'تفعيل المتجر';
 
-  const statusOf = store => statuses.find(item => item.value === store.status)?.label ?? store.status_label;
+  // Review S3: no edit while a status change or the re-read after a save runs, so the form opens from the refreshed branch.
+  const locked = isLoading || isTogglingStatus;
+  const rows = useMemo(() => branchRows({ stores, sales, sites, sources }), [stores, sales, sites, sources]);
+  const openRow = rows.find(({ store }) => String(store.id) === String(navigationOptions.branch));
+  const openBranch = (id) => onFilterChange({ branch: id });
+  const visit = (page, { from, ...options }) => onNavigate(page, page === 'reports'
+    ? { ...options, ...(from ? monthSoFar() : {}), storeId: openRow.store.id }
+    : options);
 
   let content;
   if (loadError) {
@@ -354,80 +318,10 @@ export default function StoresManagementPage() {
     );
   } else {
     content = (
-      <div className={styles.storesGrid} aria-busy={isLoading}>
-        {stores.map((store) => (
-          <article key={store.id} className={styles.storeCard} aria-label={store.name}>
-            <button
-              type="button"
-              className={styles.editCard}
-              aria-label={en ? `Edit store ${store.name}` : `تعديل بيانات متجر ${store.name}`}
-              aria-haspopup="dialog"
-              // Review S3: no edit while a status change or the re-read after a save runs, so the form opens
-              // from the refreshed branch.
-              disabled={isLoading || isTogglingStatus}
-              onClick={() => openEditModal(store)}
-            />
-            {/* Card Header */}
-            <div className={styles.storeCardHeader}>
-              <div className={styles.storeIconWrapper}>
-                <Store size={22} strokeWidth={1.5} className={styles.storeIcon} />
-              </div>
-              <div className={styles.storeInfo}>
-                <h2 className={styles.storeName}><bdi>{store.name}</bdi></h2>
-                {!store.has_location && <span className={styles.missing}>{en ? 'No location' : 'بلا موقع'}</span>}
-                <span className={styles.storeManager}>{en ? 'Manager' : 'المدير'}: <bdi>{store.manager?.name || '—'}</bdi></span>
-              </div>
-              <div className={styles.headerActions}>
-                <Badge
-                  text={statusOf(store)}
-                  variant={STATUS_VARIANT[store.status] || 'default'}
-                />
-                <button
-                  type="button"
-                  className={styles.powerButton}
-                  data-status={store.status}
-                  aria-label={`${store.status === 'active' ? disableLabel : enableLabel} ${store.name}`}
-                  title={store.status === 'active' ? disableLabel : enableLabel}
-                  aria-haspopup="dialog"
-                  disabled={isLoading || isTogglingStatus}
-                  onClick={() => setStatusTarget(store)}
-                >
-                  <Power size={18} strokeWidth={1.8} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <div className={styles.divider} />
-
-            {/* Stats Grid */}
-            <div className={styles.storeStats}>
-              <div className={styles.statItem}>
-                <Package size={14} strokeWidth={1.8} className={styles.statIcon} />
-                <span className={styles.statLabel}>{en ? 'Products' : 'المنتجات'}</span>
-                <span className={styles.statValue}>{toLatinNum(store.products_count ?? 0)}</span>
-              </div>
-              <div className={styles.statItem}>
-                <ShoppingCart size={14} strokeWidth={1.8} className={styles.statIcon} />
-                <span className={styles.statLabel}>{en ? 'Orders' : 'الطلبات'}</span>
-                <span className={styles.statValue}>{toLatinNum(store.orders_count ?? 0)}</span>
-              </div>
-              <div className={styles.statItem}>
-                <Users size={14} strokeWidth={1.8} className={styles.statIcon} />
-                <span className={styles.statLabel}>{en ? 'Staff' : 'الموظفون'}</span>
-                <span className={styles.statValue}>{toLatinNum(store.employees_count ?? 0)}</span>
-              </div>
-            </div>
-
-            <div className={styles.revenueRow}>
-              <div className={styles.revenueLabelGroup}>
-                <DollarSign size={14} strokeWidth={1.8} className={styles.statIcon} />
-                <span className={styles.statLabel}>{en ? 'Monthly revenue' : 'إيرادات الشهر:'}</span>
-              </div>
-              <span className={styles.revenueValue}><bdi dir="ltr">{formatCurrency(store.monthly_revenue ?? 0)}</bdi></span>
-            </div>
-          </article>
-        ))}
-      </div>
+      <BranchTable
+        rows={rows} before={sales?.before ?? null} english={en} openId={openRow?.store.id ?? null} locked={locked} busyKey={online.busyKey}
+        onOpen={openBranch} onEdit={openEditModal} onPower={setStatusTarget} onToggleOnline={online.toggleStore}
+      />
     );
   }
 
@@ -440,6 +334,14 @@ export default function StoresManagementPage() {
       </PageHead>
 
       {content}
+
+      {openRow ? (
+        <BranchPanel
+          row={openRow} rows={rows} before={sales?.before ?? null} manager={managers.find((manager) => manager.store_manager_id === openRow.store.manager?.store_manager_id)}
+          english={en} suspended={formOpen || statusTarget !== null} locked={locked}
+          onSelect={openBranch} onClose={() => openBranch(undefined)} onEdit={openEditModal} onPower={setStatusTarget} onVisit={visit}
+        />
+      ) : null}
 
       {/* Add / Edit Store Modal */}
       <Modal

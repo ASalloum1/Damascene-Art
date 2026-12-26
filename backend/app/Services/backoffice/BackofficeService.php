@@ -1480,6 +1480,12 @@ class BackofficeService
             ] : null,
             'products_count' => $store->products->count(),
             'orders_count' => $ordersCount,
+            // Online orders whose pieces this branch has not handed over yet (#404).
+            'orders_to_prepare_count' => Cart::query()
+                ->whereNotNull('status')
+                ->whereNotIn('status', ['in-progres', 'in_progress', 'cart', 'cancelled', 'canceled', 'ملغي'])
+                ->whereHas('productCarts.allocations', fn ($query) => $query->where('store_id', $store->id)->where('fulfillment_status', 'reserved'))
+                ->count(),
             'monthly_revenue' => round($monthlyRevenue, 2),
             'employees_count' => $store->manager ? 1 : 0,
             'created_at' => $store->created_at,

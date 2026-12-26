@@ -14,6 +14,9 @@ const SEED = {
   store: 'Damascene Art Coast',
 };
 
+/** A branch's row in the list of stores (#404); its name is unique. */
+const branchRow = (page, name) => page.getByRole('row').filter({ hasText: name });
+
 async function expectRtlViewport(browser, width) {
   const viewport = await browser.evaluate(() => ({
     direction: document.documentElement.dir,
@@ -140,11 +143,11 @@ test('an admin lists and creates users, then changes a store status', { session:
   await browser.setViewport({ width: 1440, height: 900 });
   // Stores list: GET /api/admin/stores.
   await nav.getByRole('link', 'إدارة المتاجر').tap();
-  const storeCard = main.getByRole('article', SEED.store);
-  await expect(storeCard.getByRole('heading', SEED.store)).toBeVisible({ timeout: 10_000 });
+  const storeCard = branchRow(main, SEED.store);
+  await expect(storeCard.getByRole('button', SEED.store)).toBeVisible({ timeout: 10_000 });
   await expect(storeCard.getByText('نشط')).toBeVisible();
 
-  // Disable: POST /api/admin/stores/{store}/status, from the card's power button (#281 design A).
+  // Disable: POST /api/admin/stores/{store}/status, from the row's power button (#281, #404).
   await storeCard.getByRole('button', `تعطيل المتجر ${SEED.store}`).tap();
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
@@ -174,9 +177,9 @@ test('an admin clears a store phone, then a manager phone and store, and both st
 
   // The store's phone, cleared while the store still has its manager (the form requires one).
   await app.open('/stores');
-  const storeCard = main.getByRole('article', storeName);
-  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
-  // Design A: the card itself opens the edit form.
+  const storeCard = branchRow(main, storeName);
+  await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
+  // The row's pencil opens the edit form.
   await storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`).tap();
   const storeDialog = screen.getByRole('dialog', `تعديل بيانات ${storeName}`);
   await expect(storeDialog.getByLabel('رقم الهاتف')).toHaveValue('0113334444');
@@ -185,7 +188,7 @@ test('an admin clears a store phone, then a manager phone and store, and both st
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
 
   await app.open('/stores');
-  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
   await storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`).tap();
   await expect.soft(storeDialog.getByLabel('رقم الهاتف')).toHaveValue('');
   await storeDialog.getByRole('button', 'إلغاء').tap();
@@ -219,8 +222,8 @@ test('an admin clears a store phone, then a manager phone and store, and both st
 
   // The store lost its manager.
   await app.open('/stores');
-  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
-  await expect(storeCard).toContainText('المدير: —');
+  await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
+  await expect(storeCard).toContainText('بلا مدير');
 
   // Owner decision 16.10: the store waits without a manager until one is assigned from the users page,
   // and that assignment works: a new store manager created there with this store.
@@ -251,8 +254,8 @@ test('an admin clears a store phone, then a manager phone and store, and both st
   await userRow.getByRole('button').tap();
   await expect.poll(() => readDetails(browser)).toMatchObject({ facts: { 'البريد الإلكتروني': email, 'المتجر': '—' } });
   await app.open('/stores');
-  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
-  await expect(storeCard).toContainText(`المدير: Next Manager ${stamp}`);
+  await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
+  await expect(storeCard).toContainText(`Next Manager ${stamp}`);
 
   // Disable the store so later tests see only the seeded active locations.
   await storeCard.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
@@ -594,9 +597,9 @@ async function tapCenterOf(screen, locator) {
   await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 }
 
-// #331: the whole card opens its branch's edit form (name, stats, revenue, empty space, keyboard);
-// the power button only asks to confirm the status; cancel saves nothing; a save survives a reload.
-test('an admin opens a branch edit form from any part of its card, cancels without saving, then saves', { session: 'admin' }, async ({ app, browser, screen }) => {
+// #331, #404: any part of a branch's row opens its panel, and the pencil or the panel opens the edit form; the power
+// button only asks to confirm the status; cancel saves nothing; a save survives a reload.
+test('an admin opens a branch from any part of its row, cancels an edit without saving, then saves', { session: 'admin' }, async ({ app, browser, screen }) => {
   const stamp = Date.now();
   const storeName = `E2E Card Branch ${stamp}`;
   const managerName = `Card Keeper ${stamp}`;
@@ -628,14 +631,14 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
   });
 
   await app.open('/stores');
-  const storeCard = main.getByRole('article', storeName);
-  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
-  await expect(storeCard).toContainText(`المدير: ${managerName}`);
+  const storeCard = branchRow(main, storeName);
+  await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
+  await expect(storeCard).toContainText(`${managerName}`);
   await expect(storeCard).toContainText('نشط');
-  for (const label of ['المنتجات', 'الطلبات', 'الموظفون', 'إيرادات الشهر:']) {
-    await expect(storeCard.getByText(label)).toBeVisible();
+  for (const label of ['المنتجات', 'طلبات للتجهيز', 'في الخزينة', 'مبيعات الشهر']) {
+    await expect(main.getByRole('columnheader').filter({ hasText: label })).toBeVisible();
   }
-  await expect(storeCard).toContainText(/إيرادات الشهر:\s*\$0(?![\d.,])/);
+  await expect(storeCard).toContainText('لا مبيعات بعد');
 
   const editDialog = screen.getByRole('dialog', `تعديل بيانات ${storeName}`);
   const expectSavedValues = async (values) => {
@@ -648,24 +651,24 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
     await expect(editDialog.getByLabel('رقم الهاتف')).toHaveValue(values.phone);
     await expect(editDialog.getByLabel('العنوان الجغرافي')).toHaveValue(values.address);
   };
+  const panel = screen.getByRole('dialog', storeName);
   const areas = [
-    ['the name', () => tapCenterOf(screen, storeCard.getByRole('heading', storeName))],
-    ['the stats', () => tapCenterOf(screen, storeCard.getByText('الطلبات'))],
-    ['the revenue', () => tapCenterOf(screen, storeCard.getByText('إيرادات الشهر:'))],
-    // The card's bottom padding, below the revenue row.
-    // Measured at tap time: a box read before the loop can be stale once the cards settle.
-    ['empty space', async () => {
-      const box = await storeCard.boundingBox();
-      await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height - 8 });
-    }],
+    () => storeCard.getByRole('button', storeName).tap(),
+    () => tapCenterOf(screen, storeCard.getByText('لا مبيعات بعد')),
+    () => tapCenterOf(screen, storeCard.getByText(managerName)),
   ];
-  for (const [, open] of areas) {
+  for (const open of areas) {
     await open();
-    await expect(editDialog).toBeVisible();
+    await expect(panel.getByRole('region', 'من يديره')).toContainText(managerName);
+    await expect(panel.getByRole('region', 'المكان والدوام')).toContainText(saved.address);
+    await panel.getByRole('button', 'تعديل البيانات').tap();
     await expectSavedValues(saved);
     await editDialog.getByLabel('رقم الهاتف').fill('0990000000');
     await editDialog.getByRole('button', 'إلغاء').tap();
     await discardTyped(screen);
+    // The panel is back as it was, with the saved phone.
+    await expect(panel.getByRole('region', 'المكان والدوام')).toContainText(saved.phone);
+    await panel.press('Escape');
     await expect(screen.getByRole('dialog')).toHaveCount(0);
   }
   expect(writes).toEqual([]);
@@ -680,7 +683,7 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
   expect(writes).toEqual([]);
   await expect(storeCard).toContainText('نشط');
 
-  // Keyboard: the card's edit control takes focus and Enter opens the same form.
+  // Keyboard: the row's pencil takes focus and Enter opens the same form.
   const editControl = storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`);
   await editControl.focus();
   await editControl.press('Enter');
@@ -714,8 +717,8 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
   expect(JSON.parse(bodies[0])).not.toHaveProperty('email');
 
   await app.open('/stores');
-  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
-  await tapCenterOf(screen, storeCard.getByRole('heading', storeName));
+  await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
+  await storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`).tap();
   await expectSavedValues(edited);
   await editDialog.getByRole('button', 'إلغاء').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -725,6 +728,57 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
   await storeCard.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
+});
+
+// #404: how a branch does this month is the figure of the sales report, and its till that of the home.
+test('a branch shows the sales of the report and the till of the home, and the arrow goes to the next one', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const panel = screen.getByRole('dialog');
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/stores');
+  await expect(branchRow(main, SEED.store)).toBeVisible({ timeout: 15_000 });
+  const known = await browser.evaluate(async () => {
+    const read = async (path) => (await (await fetch(path, { credentials: 'include', headers: { Accept: 'application/json' } })).json()).data;
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date());
+    const [report, home] = await Promise.all([read(`/api/admin/reports/financial?from=${today.slice(0, 8)}01&to=${today}`), read('/api/admin/dashboard')]);
+    const money = (amount) => Number(amount).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: Number(amount) % 1 ? 2 : 0 });
+    return report.overview.sites.filter(({ store }) => store.kind === 'physical').map(({ store, net_amount: net, sales_count: count }) => ({
+      name: store.name, net: money(net), count: String(count), till: money(home.workbench.sites.find((site) => site.store_id === store.id).treasury.calculated_balance),
+    }));
+  });
+  expect(known.length).toBeGreaterThan(0);
+  // The best seller of the month stands first.
+  await expect(main.getByRole('row').nth(1)).toContainText(known[0].name);
+  for (const branch of known) {
+    await expect(branchRow(main, branch.name)).toContainText(branch.net);
+    await expect(branchRow(main, branch.name)).toContainText(branch.till);
+  }
+  await branchRow(main, known[0].name).getByRole('button', known[0].name).tap();
+  await expect(panel.getByRole('region', 'هذا الشهر')).toContainText(known[0].net);
+  await expect(panel.getByRole('region', 'هذا الشهر')).toContainText(known[0].count);
+  await expect(panel.getByRole('region', 'اليوم')).toContainText(known[0].till);
+  await expect(browser).toHaveURL(/[?&]branch=\d+/);
+  await panel.getByRole('button', 'المتجر التالي').tap();
+  await expect(panel.getByRole('heading', known[0].name)).toHaveCount(0);
+  await panel.getByRole('button', 'تقرير مبيعاته').tap();
+  await expect(browser).toHaveURL(/\/reports\?(?=.*from=)(?=.*storeId=\d+)/);
+});
+
+test('the switch of a branch stops its products online and starts them again', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/stores');
+  const online = main.getByRole('switch', `بيع منتجات ${SEED.store} أونلاين`);
+  await expect(online).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
+  const enabled = () => browser.evaluate(async (name) => (await (await fetch('/api/admin/online-catalog', { credentials: 'include', headers: { Accept: 'application/json' } })).json())
+    .data.sources.find((source) => source.name === name).enabled, SEED.store);
+  await online.tap();
+  await expect(online).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(enabled).toBe(false);
+  await expect(online).toBeEnabled();
+  await online.tap();
+  await expect(online).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(enabled).toBe(true);
 });
 
 // #334: the power button's status requests to /api/admin/stores/{id}/status, as `POST <url> <body>`.
@@ -774,9 +828,9 @@ test('an admin disables and re-enables a branch from its power button, once per 
   const statusUrl = new RegExp(`/api/admin/stores/${storeId}/status `);
 
   await app.open('/stores');
-  const storeCard = main.getByRole('article', storeName);
-  const otherCard = main.getByRole('article', otherName);
-  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  const storeCard = branchRow(main, storeName);
+  const otherCard = branchRow(main, otherName);
+  await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
   await expect(storeCard).toContainText('نشط');
   const disableButton = storeCard.getByRole('button', `تعطيل المتجر ${storeName}`);
   const powerBox = await disableButton.boundingBox();
@@ -800,7 +854,7 @@ test('an admin disables and re-enables a branch from its power button, once per 
   await disableDialog.getByRole('button', 'إغلاق').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 
-  // Keyboard: Tab from the card's edit control reaches the power button with a visible focus ring.
+  // Keyboard: Tab from the row's pencil reaches the power button with a visible focus ring.
   await storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`).focus();
   await browser.keyboard.press('Tab');
   const focused = await browser.evaluate(() => {
@@ -811,7 +865,7 @@ test('an admin disables and re-enables a branch from its power button, once per 
   expect(focused.name).toBe(`تعطيل المتجر ${storeName}`);
   expect(focused.outline).not.toBe('none');
   expect(focused.width).toBeGreaterThan(0);
-  // Shift+Tab goes back to the card's edit control, which shows its own focus ring.
+  // Shift+Tab goes back to the pencil, which shows its own focus ring.
   await browser.keyboard.press('Shift+Tab');
   const editFocus = await browser.evaluate(() => {
     const style = getComputedStyle(document.activeElement);
@@ -872,9 +926,9 @@ test('an admin disables and re-enables a branch from its power button, once per 
 
   // Leave only the seeded branches active for later tests.
   for (const name of [storeName, otherName]) {
-    await main.getByRole('article', name).getByRole('button', `تعطيل المتجر ${name}`).tap();
+    await branchRow(main, name).getByRole('button', `تعطيل المتجر ${name}`).tap();
     await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
-    await expect(main.getByRole('article', name).getByText('معطّل')).toBeVisible({ timeout: 10_000 });
+    await expect(branchRow(main, name).getByText('معطّل')).toBeVisible({ timeout: 10_000 });
   }
 });
 
@@ -912,8 +966,8 @@ test('a failed branch status save keeps the badge, shows an error and can be ret
   });
 
   await app.open('/stores');
-  const storeCard = main.getByRole('article', storeName);
-  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  const storeCard = branchRow(main, storeName);
+  await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
   await storeCard.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
   const confirm = screen.getByRole('dialog', 'تعطيل المتجر');
   await confirm.getByRole('button', 'تعطيل').tap();
@@ -922,8 +976,8 @@ test('a failed branch status save keeps the badge, shows an error and can be ret
   await expect(failure).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByText('Unable to update store status right now.')).toHaveCount(0);
   await expect(screen.getByRole('alert').filter({ hasText: 'تم تعطيل المتجر' })).toHaveCount(0);
-  // Roles see only the open window, so the card behind it is read by its element.
-  const cardBehind = browser.locator('main article').filter({ hasText: storeName });
+  // Roles see only the open window, so the row behind it is read by its element.
+  const cardBehind = browser.locator('main tbody tr').filter({ hasText: storeName });
   await expect(cardBehind).toContainText('نشط');
   await expect(cardBehind).not.toContainText('معطّل');
   expect(requests).toHaveLength(1);
@@ -958,11 +1012,11 @@ test('the branch power button speaks English in dark mode on a phone', { session
     branch: {},
   });
   await app.open('/stores');
-  await expect(main.getByRole('article', storeName).getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  await expect(branchRow(main, storeName).getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
   await choosePreference(screen, 'اللغة', 'English');
   try {
     await choosePreference(screen, 'Appearance', 'Dark');
-    const storeCard = main.getByRole('article', storeName);
+    const storeCard = branchRow(main, storeName);
     await expect(main.getByRole('heading', 'Stores', { level: 1 })).toBeVisible();
     await expect(storeCard).toContainText('Active');
 
@@ -977,8 +1031,9 @@ test('the branch power button speaks English in dark mode on a phone', { session
     expect(page.scrollWidth).toBeLessThanOrEqual(page.innerWidth);
 
     const disableButton = storeCard.getByRole('button', `Disable store ${storeName}`);
+    // 32px with a mouse, 44px under a finger.
     const box = await disableButton.boundingBox();
-    expect([Math.round(box.width), Math.round(box.height)]).toEqual([32, 32]);
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(32);
     await disableButton.tap();
     const confirm = screen.getByRole('dialog', 'Disable store');
     await expect(screen.getByRole('dialog')).toHaveCount(1);
@@ -1015,11 +1070,11 @@ test('the stores page retries a failed load, keeps a refused save, and points to
   const failure = main.getByRole('alert');
   await expect(failure).toContainText('تعذّر تحميل المتاجر', { timeout: 15_000 });
   await expect(main.getByRole('button', 'إضافة متجر جديد')).toBeDisabled();
-  await expect(main.getByRole('article')).toHaveCount(0);
+  await expect(main.getByRole('table')).toHaveCount(0);
   storesFail = false;
   await failure.getByRole('button', 'إعادة المحاولة').tap();
-  const storeCard = main.getByRole('article', SEED.store);
-  await expect(storeCard.getByRole('heading', SEED.store)).toBeVisible({ timeout: 15_000 });
+  const storeCard = branchRow(main, SEED.store);
+  await expect(storeCard.getByRole('button', SEED.store)).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('alert')).toHaveCount(0);
   await browser.unroute('**/api/admin/stores');
 
@@ -1057,7 +1112,7 @@ test('the stores page retries a failed load, keeps a refused save, and points to
     await route.continue();
   });
   await app.open('/stores');
-  await expect(storeCard.getByRole('heading', SEED.store)).toBeVisible({ timeout: 15_000 });
+  await expect(storeCard.getByRole('button', SEED.store)).toBeVisible({ timeout: 15_000 });
   await main.getByRole('button', 'إضافة متجر جديد').tap();
   const addDialog = screen.getByRole('dialog', 'إضافة متجر جديد');
   await expect(addDialog.getByLabel('مدير المتجر')).toContainText('لا يوجد مدراء متاجر، أضف مديرًا من إدارة المستخدمين');
@@ -1073,7 +1128,7 @@ test('the stores page retries a failed load, keeps a refused save, and points to
   // Phone width: no sideways scroll, and «إضافة متجر جديد» fills its own line.
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/stores');
-  await expect(storeCard.getByRole('heading', SEED.store)).toBeVisible({ timeout: 15_000 });
+  await expect(storeCard.getByRole('button', SEED.store)).toBeVisible({ timeout: 15_000 });
   await expectRtlViewport(browser, 390);
   const addBox = await main.getByRole('button', 'إضافة متجر جديد').boundingBox();
   const cardBox = await storeCard.boundingBox();
@@ -1689,8 +1744,8 @@ test('an admin replaces a branch manager and moves a manager from the users page
   const free = `E2E Free Branch ${stamp}`;
   const main = screen.getByRole('main');
   const search = main.getByRole('searchbox', 'بحث بالاسم أو البريد…');
-  const takenCard = main.getByRole('article', taken);
-  const freeCard = main.getByRole('article', free);
+  const takenCard = branchRow(main, taken);
+  const freeCard = branchRow(main, free);
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
@@ -1708,9 +1763,9 @@ test('an admin replaces a branch manager and moves a manager from the users page
   };
   const expectCards = async (takenManager, freeManager) => {
     await app.open('/stores');
-    await expect(takenCard.getByRole('heading', taken)).toBeVisible({ timeout: 15_000 });
-    await expect(takenCard).toContainText(`المدير: ${takenManager}`);
-    await expect(freeCard).toContainText(`المدير: ${freeManager}`);
+    await expect(takenCard.getByRole('button', taken)).toBeVisible({ timeout: 15_000 });
+    await expect(takenCard).toContainText(`${takenManager}`);
+    await expect(freeCard).toContainText(`${freeManager}`);
   };
 
   // Replacement: a new store manager created for a branch that already has one.
@@ -1797,7 +1852,7 @@ test('an admin replaces a branch manager and moves a manager from the users page
   // Disable both branches so later tests see only the seeded active locations.
   await app.open('/stores');
   for (const [card, name] of [[takenCard, taken], [freeCard, free]]) {
-    await expect(card.getByRole('heading', name)).toBeVisible({ timeout: 15_000 });
+    await expect(card.getByRole('button', name)).toBeVisible({ timeout: 15_000 });
     await card.getByRole('button', `تعطيل المتجر ${name}`).tap();
     await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
     await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
@@ -1864,11 +1919,11 @@ test('the user edit waits for a running status change and then keeps the saved s
 
 // Review S3 (#331): after a status change the branch card stays closed until the stores list is read again, and the
 // form then opens with the saved status.
-test('a branch card opens its form only after the list is read again', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('a branch opens its form only after the list is read again', { session: 'admin' }, async ({ app, browser, screen }) => {
   const stamp = Date.now();
   const storeName = `E2E Reload Branch ${stamp}`;
   const main = screen.getByRole('main');
-  const storeCard = main.getByRole('article', storeName);
+  const storeCard = branchRow(main, storeName);
   const editControl = storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`);
 
   await browser.setViewport({ width: 1440, height: 900 });
@@ -1876,7 +1931,7 @@ test('a branch card opens its form only after the list is read again', { session
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
   await seedBranch(browser, { managerEmail: `e2e-reload-${stamp}@example.com`, managerLastName: `Reload ${stamp}`, branchName: storeName, branch: {} });
   await app.open('/stores');
-  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
 
   let gate = null;
   let heldReads = 0;
@@ -2065,8 +2120,8 @@ test('store form errors stay until their value changes', { session: 'admin' }, a
     await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { phone: ['The phone field must not be greater than 255 characters.'] } } });
   });
   await app.open('/stores');
-  const storeCard = main.getByRole('article', SEED.store);
-  await expect(storeCard.getByRole('heading', SEED.store)).toBeVisible({ timeout: 15_000 });
+  const storeCard = branchRow(main, SEED.store);
+  await expect(storeCard.getByRole('button', SEED.store)).toBeVisible({ timeout: 15_000 });
   await storeCard.getByRole('button', `تعديل بيانات متجر ${SEED.store}`).tap();
   const storeDialog = screen.getByRole('dialog', `تعديل بيانات ${SEED.store}`);
   await storeDialog.getByLabel('رقم الهاتف').fill('0119990000');
@@ -2272,8 +2327,8 @@ test('the user form, role refusals and a branch move speak English in dark mode 
   // Disable both branches so later tests see only the seeded active locations.
   await app.open('/stores');
   for (const name of [home, target]) {
-    const card = main.getByRole('article', name);
-    await expect(card.getByRole('heading', name)).toBeVisible({ timeout: 15_000 });
+    const card = branchRow(main, name);
+    await expect(card.getByRole('button', name)).toBeVisible({ timeout: 15_000 });
     await card.getByRole('button', `تعطيل المتجر ${name}`).tap();
     await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
     await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
@@ -2285,8 +2340,8 @@ function userRow(main, email) {
 }
 
 // Review T4 (#331): a branch created through the header button and the form, with a manager picked from the list,
-// shows on the cards and among the user form's branches after a reload.
-test('an admin creates a branch from the header form and finds it on the cards and in the user form', { session: 'admin' }, async ({ app, browser, screen }) => {
+// shows in the list and among the user form's branches after a reload.
+test('an admin creates a branch from the header form and finds it in the list and in the user form', { session: 'admin' }, async ({ app, browser, screen }) => {
   const stamp = Date.now();
   const storeName = `E2E Header Branch ${stamp}`;
   const managerName = `2 Alex Smith${stamp}`;
@@ -2300,7 +2355,7 @@ test('an admin creates a branch from the header form and finds it on the cards a
     first_name: '2 Alex', last_name: `Smith${stamp}`, email: `e2e-header-${stamp}@example.com`, role: 'store-manager', status: 'disabled',
   }]);
   await app.open('/stores');
-  await expect(main.getByRole('article', SEED.store)).toBeVisible({ timeout: 15_000 });
+  await expect(branchRow(main, SEED.store)).toBeVisible({ timeout: 15_000 });
 
   await main.getByRole('button', 'إضافة متجر جديد').tap();
   const dialog = screen.getByRole('dialog', 'إضافة متجر جديد');
@@ -2325,9 +2380,9 @@ test('an admin creates a branch from the header form and finds it on the cards a
   await expect(screen.getByRole('alert').filter({ hasText: 'تمت إضافة المتجر' })).toContainText(storeName);
 
   await app.open('/stores');
-  const card = main.getByRole('article', storeName);
-  await expect(card.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
-  await expect(card).toContainText(`المدير: ${managerName}`);
+  const card = branchRow(main, storeName);
+  await expect(card.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
+  await expect(card).toContainText(`${managerName}`);
   await expect(card).toContainText('نشط');
   await card.getByRole('button', `تعديل بيانات متجر ${storeName}`).tap();
   const edit = screen.getByRole('dialog', `تعديل بيانات ${storeName}`);
@@ -2362,15 +2417,15 @@ test('an admin creates a branch from the header form and finds it on the cards a
 
   // Disable it so later tests see only the seeded active locations.
   await app.open('/stores');
-  await expect(card.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  await expect(card.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
   await card.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 });
 
-// #329 story 29: a long branch name must not widen the cards past a phone screen, so the page never
+// #329 story 29: a long branch name must not widen the list past a phone screen, so the page never
 // scrolls sideways and each card's power button stays on screen (the grid track grew to the name's width).
-test('a long branch name keeps the cards and their power buttons inside a phone screen', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('a long branch name keeps the list and its power buttons inside a phone screen', { session: 'admin' }, async ({ app, browser, screen }) => {
   const stamp = Date.now();
   const storeName = `معرض دمشق للفنون اليدوية والموزاييك الشرقي في باب شرقي ${stamp}`;
   const main = screen.getByRole('main');
@@ -2385,8 +2440,8 @@ test('a long branch name keeps the cards and their power buttons inside a phone 
     branch: {},
   });
   await app.open('/stores');
-  const card = main.getByRole('article', storeName);
-  await expect(card.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  const card = branchRow(main, storeName);
+  await expect(card.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
 
   const layout = await browser.evaluate(() => {
     const content = document.querySelector('main');
@@ -2510,13 +2565,13 @@ test('branch visit data survives section changes and reloads even when the map i
     first_name: 'Visit', last_name: 'Manager', email: `visit-${stamp}@example.com`, role: 'store-manager',
   }]);
   await app.open('/stores');
-  await expect(screen.getByRole('article', SEED.store)).toBeVisible({ timeout: 15_000 });
+  await expect(branchRow(screen, SEED.store)).toBeVisible({ timeout: 15_000 });
   await add.tap();
   const dialog = screen.getByRole('dialog');
   const section = label => dialog.getByRole('button', label);
   const tab = label => dialog.getByRole('tab', label);
   const coords = dialog.getByLabel('خط العرض، خط الطول');
-  const card = screen.getByRole('article', name);
+  const card = branchRow(screen, name);
   const open = async () => {
     await app.open('/stores');
     await card.getByRole('button', `تعديل بيانات متجر ${name}`).tap();
@@ -2562,7 +2617,7 @@ test('branch visit data survives section changes and reloads even when the map i
   await expect(dialog.getByLabel('اسم المتجر بالإنجليزية')).toHaveValue('Midan');
   await section('إضافة المتجر').tap();
   await expect(dialog).toHaveCount(0);
-  await expect(card).toContainText(new RegExp(name + '\\s*بلا موقع\\s*المدير'));
+  await expect(card.getByRole('rowheader')).toContainText(new RegExp(name + '\\s*بلا موقع'));
   await open();
   await tab('الموقع والدوام').tap();
   await expect(coords).toHaveValue('');
@@ -2599,7 +2654,7 @@ test('branch visit data survives section changes and reloads even when the map i
 async function openSeedStoreDialog(browser, app, screen) {
   await mockMapHost(browser, { fail: true });
   await app.open('/stores');
-  const card = screen.getByRole('article', SEED.store);
+  const card = branchRow(screen, SEED.store);
   await expect(card).toBeVisible({ timeout: 15_000 });
   await card.getByRole('button', `تعديل بيانات متجر ${SEED.store}`).tap();
   const dialog = screen.getByRole('dialog');
@@ -2734,7 +2789,7 @@ test('moving the branch pin updates coordinates, and clearing and replacing it c
     managerEmail: `map-${stamp}@example.com`, managerLastName: `Map ${stamp}`, branchName: name,
     branch: { visit: { lat: 33.52, lng: 36.29 } },
   });
-  const card = screen.getByRole('article', name);
+  const card = branchRow(screen, name);
   const dialog = screen.getByRole('dialog');
   const coords = dialog.getByLabel('خط العرض، خط الطول');
   const marker = dialog.getByRole('button', 'Map marker');
@@ -2802,7 +2857,7 @@ test('English location editing on a dark phone keeps small coordinates editable 
   await mockMapHost(browser);
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/stores');
-  await expect(screen.getByRole('article', SEED.store)).toBeVisible({ timeout: 15_000 });
+  await expect(branchRow(screen, SEED.store)).toBeVisible({ timeout: 15_000 });
   const stamp = Date.now();
   const name = `Meridian ${stamp}`;
   await seedBranch(browser, {
@@ -2813,7 +2868,7 @@ test('English location editing on a dark phone keeps small coordinates editable 
   await choosePreference(screen, 'اللغة', 'English');
   try {
     await choosePreference(screen, 'Appearance', 'Dark');
-    await screen.getByRole('article', name).getByRole('button', `Edit store ${name}`).tap();
+    await branchRow(screen, name).getByRole('button', `Edit store ${name}`).tap();
     const dialog = screen.getByRole('dialog');
     const dark = browser.waitForResponse('https://tiles.openfreemap.org/styles/dark');
     await dialog.getByRole('tab', 'Location & hours').tap();
