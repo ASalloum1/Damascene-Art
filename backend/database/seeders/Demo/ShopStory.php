@@ -30,11 +30,11 @@ final readonly class ShopStory
         $customers = new Customers($floor);
         $coupons = new Coupons($floor, $customers);
         $reviews = new Reviews($floor);
-        $orders = new OnlineOrders($floor, $stockRooms, $customers, $management, $returns, $reviews);
+        $orders = new OnlineOrders($floor, $stockRooms, $customers, $coupons, $management, $returns, $reviews);
         $parts = [
             $arrivals,
             $stockRooms,
-            new BranchDays($floor, $stockRooms, $returns),
+            new BranchDays($floor, $stockRooms, $returns, $coupons),
             new BranchPapers($floor, $stockRooms, $management),
             $management,
             new CashCounts($floor),
@@ -54,11 +54,10 @@ final readonly class ShopStory
 
         // The tables hold a few rows of their own, such as the online store, which open with the shop.
         $timeline->at($calendar->firstDay->setTime(6, 0), fn () => Artisan::call('migrate', ['--force' => true]));
-        $timeline->at($calendar->firstDay->setTime(7, 0), function () use ($floor, $arrivals, $stockRooms, $management, $coupons, $parts): void {
+        $timeline->at($calendar->firstDay->setTime(7, 0), function () use ($floor, $arrivals, $stockRooms, $management, $parts): void {
             $floor->open();
             $arrivals->open();
             $stockRooms->fillShelves();
-            $coupons->open();
             $management->open();
 
             foreach ($parts as $part) {

@@ -12,7 +12,7 @@ final readonly class BranchDays
     /** The last pieces of a product that ends are sold over this many days, one more on every second day. */
     private const LAST_PIECES_DAYS = 21;
 
-    public function __construct(private ShopFloor $floor, private StockRooms $stockRooms, private Returns $returns) {}
+    public function __construct(private ShopFloor $floor, private StockRooms $stockRooms, private Returns $returns, private Coupons $coupons) {}
 
     public function plan(): void
     {
@@ -60,8 +60,9 @@ final readonly class BranchDays
         if ($quantities === []) {
             return;
         }
+        $coupon = $this->coupons->forSale($dice);
         $terms = match (true) {
-            $dice->happens(6) => ['coupon_code' => Coupons::BRANCH],
+            $coupon !== null => ['coupon_code' => $coupon],
             // A regular customer talks the price down to the next round figure.
             $dice->happens(7) => ['final_total' => (string) (intdiv((int) ($this->priceOf($quantities) * 0.95), 5) * 5)],
             default => [],

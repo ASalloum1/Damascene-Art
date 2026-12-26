@@ -27,6 +27,7 @@ final readonly class OnlineOrders
         private ShopFloor $floor,
         private StockRooms $stockRooms,
         private Customers $customers,
+        private Coupons $coupons,
         private Management $management,
         private Returns $returns,
         private Reviews $reviews,
@@ -50,7 +51,7 @@ final readonly class OnlineOrders
         $lines = $this->choose($dice);
         // The form takes a few minutes, and more for somebody who makes an account first.
         $this->floor->timeline->at($this->now()->addMinutes($dice->between(2, $isFirstOrder ? 20 : 8)), function () use ($customer, $number, $lines, $isFirstOrder, $dice): void {
-            $order = $this->order($customer, $lines, $isFirstOrder && $dice->happens(40) ? Coupons::ONLINE : null);
+            $order = $this->order($customer, $lines, $this->coupons->forOrder($number, $isFirstOrder, $dice));
             $this->letItRun($order, $number, $dice);
         });
     }
@@ -80,7 +81,7 @@ final readonly class OnlineOrders
         $user = $customer->user()->firstOrFail();
         $order = app(CustomerPortalService::class)->checkout($customer, [
             'first_name' => $user->first_name, 'last_name' => $user->last_name, 'phone' => $user->phone,
-            'address_id' => $customer->addresses()->latest('id')->value('id'), 'payment_method' => 'cash_on_delivery',
+            'address_id' => $customer->addresses()->oldest('id')->value('id'), 'payment_method' => 'cash_on_delivery',
             'language' => 'ar', 'note' => $note,
         ]);
 
@@ -116,6 +117,10 @@ final readonly class OnlineOrders
     /** The source gives its part to the courier, and the online store has it on its next working day. */
     private function handOver(Cart $order, OrderItemAllocation $part, int $customer, int $fate, Dice $dice): void
     {
+        if ($part->refresh()->fulfillment_status !== 'reserved') {
+            // The customer gave up the whole order because of another piece.
+            return;
+        }
         $this->handOff($part);
         $this->floor->timeline->at($this->officeTime($this->now()->addDay()->startOfDay(), 0.1 + $dice->share() * 0.3), function () use ($order, $part, $customer, $fate, $dice): void {
             $this->receive($order, $part);
@@ -128,6 +133,9 @@ final readonly class OnlineOrders
 
     private function replaceOrCancel(Cart $order, OrderItemAllocation $part, int $customer, int $fate, Dice $dice): void
     {
+        if ($part->refresh()->fulfillment_status !== 'shortage') {
+            return;
+        }
         $source = $this->stockRooms->anotherSource($part);
         // Some customers do not want to wait for another piece.
         if ($source === null || $dice->happens(35)) {
