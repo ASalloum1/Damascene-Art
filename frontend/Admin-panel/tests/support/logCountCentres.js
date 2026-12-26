@@ -32,13 +32,17 @@ export function logCountOffsets() {
     if (style.fontVariantNumeric !== 'normal') throw new Error(`logCountOffsets: the number uses ${style.fontVariantNumeric} figures, which a canvas cannot measure`);
     context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const metrics = context.measureText(text.data.trim());
+    // The ink comes back in whole px, so it is measured twenty times larger: half a px is the limit here.
+    context.font = `${style.fontStyle} ${style.fontWeight} ${parseFloat(style.fontSize) * 20}px ${style.fontFamily}`;
+    const large = context.measureText(text.data.trim());
+    const ink = { up: large.actualBoundingBoxAscent / 20, down: large.actualBoundingBoxDescent / 20, left: large.actualBoundingBoxLeft / 20, right: large.actualBoundingBoxRight / 20 };
     const range = document.createRange();
     range.selectNodeContents(text);
     const drawn = range.getClientRects()[0];
     // The text's box spans the font's ascent and descent around its baseline.
     const baseline = drawn.top + (drawn.height - (metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent)) / 2 + metrics.fontBoundingBoxAscent;
-    const inkMiddleY = baseline - (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
-    const inkMiddleX = drawn.left + (metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft) / 2;
+    const inkMiddleY = baseline - (ink.up - ink.down) / 2;
+    const inkMiddleX = drawn.left + (ink.right - ink.left) / 2;
 
     return {
       label: term.textContent.trim(),

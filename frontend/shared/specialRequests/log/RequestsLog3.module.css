@@ -180,12 +180,10 @@
 
 /* The four count boxes (owner, 13 Dec 2026): the label, icon and word, centred across at the
    top; the number in the middle of the space below it. One number per box, so default figures
-   (nothing to line up), which also lets tests/support/logCountCentres.js measure the glyphs.
-   The font draws its figures high in their line and a little before their middle: the shift
-   moves the drawn number's middle onto the space's middle (tuned for Tajawal at 20px). */
+   (nothing to line up), which also lets tests/support/logCountCentres.js measure the glyphs. */
 .figCounts > div { grid-template-rows: auto 1fr; gap: 0; padding-block-end: 0; }
 .figCounts dt { justify-self: center; }
-.figCounts dd { position: relative; top: 0.1625em; left: 0.0125em; display: grid; place-items: center; line-height: 1; font-variant-numeric: normal; }
+.figCounts dd { display: grid; place-items: center; line-height: 1; font-variant-numeric: normal; }
 
 .ledgerTotal {
   display: flex;
