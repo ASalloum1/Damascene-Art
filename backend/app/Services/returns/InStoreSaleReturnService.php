@@ -33,6 +33,7 @@ class InStoreSaleReturnService
         ];
     }
 
+    /** @scramble-return list<array{id: int, sale_number: string, confirmed_at: string, timezone: string, total: string}> */
     public function recent(Store $store): array
     {
         $now = CarbonImmutable::now();

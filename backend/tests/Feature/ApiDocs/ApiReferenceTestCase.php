@@ -1,15 +1,25 @@
 <?php
 
-namespace Tests\Concerns;
+namespace Tests\Feature\ApiDocs;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\BootsApplicationInEnvironment;
+use Tests\TestCase;
 
 /**
- * The API reference as the server gives it. Use it with BootsApplicationInEnvironment and the «local»
- * environment, the only one where it opens, and with a migrated database, because the fields of the
- * models are read from their tables. Making it takes seconds, so the tests of a class share one.
+ * The API reference as the server gives it, in «local», the only environment where it opens. It needs
+ * a migrated database, because the fields of the models are read from their tables. Making it takes
+ * seconds, so these tests share one.
  */
-trait ReadsApiReference
+abstract class ApiReferenceTestCase extends TestCase
 {
+    use BootsApplicationInEnvironment;
+    use RefreshDatabase;
+
     private static ?string $openapi = null;
+
+    /** @var array<string, mixed>|null */
+    private static ?array $reference = null;
 
     protected function applicationEnvironment(): string
     {
@@ -24,9 +34,7 @@ trait ReadsApiReference
     /** @return array<string, mixed> */
     protected function reference(): array
     {
-        static $reference = null;
-
-        return $reference ??= json_decode($this->openapi(), true);
+        return self::$reference ??= json_decode($this->openapi(), true);
     }
 
     /**

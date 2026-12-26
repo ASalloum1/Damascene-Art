@@ -115,7 +115,7 @@ final class ApiReference
      */
     private function fieldsAndAnswers(array $routes): array
     {
-        config(['scramble.extensions' => [WrappedAnswerType::class, JoinedLists::class, ConditionalValues::class, NumericColumns::class, UnknownAnswerPart::class]]);
+        config(['scramble.extensions' => [WrappedAnswerType::class, JoinedLists::class, ConditionalValues::class, TransactionResult::class, NumericColumns::class, UnknownAnswerPart::class]]);
         $config = Scramble::registerApi('reference', ['api_path' => ''])
             ->routes(fn (Route $route): bool => isset($routes[self::nameOf($route)]))
             ->withParametersExtractors(fn (ParametersExtractors $extractors) => $extractors->use([

@@ -3,23 +3,15 @@
 namespace Tests\Feature\ApiDocs;
 
 use App\ApiDocs\ApiReference;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
-use Tests\Concerns\BootsApplicationInEnvironment;
-use Tests\Concerns\ReadsApiReference;
-use Tests\TestCase;
 
 /**
  * The API reference (#419) says what the server really does.
  */
-class ApiReferenceTest extends TestCase
+class ApiReferenceTest extends ApiReferenceTestCase
 {
-    use BootsApplicationInEnvironment;
-    use ReadsApiReference;
-    use RefreshDatabase;
-
     public function test_every_route_of_the_server_is_on_the_page(): void
     {
         $missing = [];

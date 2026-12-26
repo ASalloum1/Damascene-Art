@@ -55,7 +55,8 @@ final class ReferencePage
 
     private function versionOfTheCode(): string
     {
-        $newest = $files = 0;
+        $newest = filemtime(base_path('composer.lock'));
+        $files = 1;
         foreach (['app', 'config', 'routes', 'database/migrations'] as $folder) {
             foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($folder), FilesystemIterator::SKIP_DOTS)) as $file) {
                 $newest = max($newest, $file->getMTime());
