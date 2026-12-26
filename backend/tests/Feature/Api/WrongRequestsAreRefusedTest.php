@@ -102,4 +102,27 @@ class WrongRequestsAreRefusedTest extends TestCase
             'errors' => ['from' => ['The from field must not contain a null byte.']],
         ]);
     }
+
+    /** @return iterable<string, array{string, array<string, mixed>, string}> */
+    public static function listsWhereATextBelongs(): iterable
+    {
+        yield 'the name of a category' => ['/api/admin/categories', ['name' => ['Boxes']], 'name'];
+        yield 'the status of a review' => ['/api/admin/reviews/customer/1/status', ['status' => ['rejected']], 'status'];
+    }
+
+    #[DataProvider('listsWhereATextBelongs')]
+    public function test_a_list_where_a_field_wants_text_is_refused(string $address, array $fields, string $field): void
+    {
+        $this->signInPortal($this->createAdmin());
+
+        $this->postJson($address, $fields)->assertUnprocessable()->assertJsonPath('errors.'.$field.'.0', 'The '.$field.' field must be a string.');
+    }
+
+    public function test_a_list_as_the_code_of_a_coupon_is_refused(): void
+    {
+        [$customer] = $this->createCustomer();
+        $this->signInPortal($customer);
+
+        $this->postJson('/api/customers/carts/apply-coupon', ['code' => ['EID']])->assertUnprocessable()->assertJsonPath('errors.code.0', 'The code field must be a string.');
+    }
 }
