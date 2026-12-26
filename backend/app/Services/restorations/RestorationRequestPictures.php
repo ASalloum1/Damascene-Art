@@ -57,18 +57,12 @@ class RestorationRequestPictures extends PictureFolders
     }
 
     /**
-     * To somebody who may see the request; the caller has checked that. An ordinary custom order or a wholesale
-     * request has no folder, so nothing is found for it.
+     * To somebody who may see the request. An ordinary custom order or a wholesale request has no folder, so
+     * nothing is found for it.
      */
     public function response(SpecialOrder $request, string $kind): Response
     {
-        $path = self::ROOT.'/'.$request->pictures_folder.'/'.$this->file($kind);
-        if (! $this->disk()->exists($path)) {
-            return response()->json(['message' => 'This request has no such picture.'], 404);
-        }
-
-        // BootstrapPortalSession keeps it out of every cache, like all answers to a signed-in person.
-        return $this->disk()->response($path, headers: ['X-Content-Type-Options' => 'nosniff']);
+        return $this->answerWith($request->pictures_folder === null ? null : self::ROOT.'/'.$request->pictures_folder.'/'.$this->file($kind));
     }
 
     protected function root(): string

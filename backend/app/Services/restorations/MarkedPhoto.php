@@ -46,10 +46,7 @@ class MarkedPhoto
         self::stamp($marks, $damage, self::LINE, 0, self::TINT_TRANSPARENCY);
         imagecopy($photo, $marks, 0, 0, 0, 0, $width, $height);
 
-        ob_start();
-        imagejpeg($photo, null, UprightPhoto::JPEG_QUALITY);
-
-        return ob_get_clean();
+        return UprightPhoto::jpeg($photo);
     }
 
     /** @param  array{int, int, int}  $colour */

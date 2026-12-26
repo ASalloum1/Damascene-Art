@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\customers;
 
-use App\Exceptions\RestorationRefused;
 use App\Http\Controllers\Controller;
 use App\Models\Restoration;
 use App\Services\restorations\RestorationPictures;
@@ -10,7 +9,6 @@ use App\Services\restorations\RestorationService;
 use App\Support\RestorationPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /** The signed-in customer's restorations of broken mosaic boxes (#414, ADR 0060). */
@@ -83,13 +81,7 @@ class RestorationController extends Controller
     /** Only its owner gets a picture, through this session; there is no public address. */
     public function picture(Request $request, int $restoration, string $kind): Response
     {
-        $path = $this->pictures->path($this->restorations->findFor($request->user()->customer, $restoration), $kind);
-        if ($path === null || ! Storage::disk('local')->exists($path)) {
-            throw new RestorationRefused('not_found', 404);
-        }
-
-        // BootstrapPortalSession keeps it out of every cache, like all of the customer's answers.
-        return Storage::disk('local')->response($path, headers: ['X-Content-Type-Options' => 'nosniff']);
+        return $this->pictures->response($this->restorations->findFor($request->user()->customer, $restoration), $kind);
     }
 
     private function answer(string $message, Restoration $restoration, int $status = 200): JsonResponse

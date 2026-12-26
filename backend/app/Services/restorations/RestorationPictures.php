@@ -4,6 +4,7 @@ namespace App\Services\restorations;
 
 use App\Models\Restoration;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 /** The pictures of the restorations. */
 class RestorationPictures extends PictureFolders
@@ -50,10 +51,8 @@ class RestorationPictures extends PictureFolders
         if (! $image || imagesx($image) !== $restoration->width || imagesy($image) !== $restoration->height) {
             return null;
         }
-        ob_start();
-        imagejpeg($image, null, UprightPhoto::JPEG_QUALITY);
         $file = 'proposal-'.Str::random(12).'.jpg';
-        $this->put($restoration->folder, $file, ob_get_clean());
+        $this->put($restoration->folder, $file, UprightPhoto::jpeg($image));
 
         return $file;
     }
@@ -68,8 +67,14 @@ class RestorationPictures extends PictureFolders
         }
     }
 
+    /** To the restoration's owner. */
+    public function response(Restoration $restoration, string $kind): Response
+    {
+        return $this->answerWith($this->path($restoration, $kind));
+    }
+
     /** @return ?string its path on the private disk, or null when the restoration has no such picture */
-    public function path(Restoration $restoration, string $kind): ?string
+    private function path(Restoration $restoration, string $kind): ?string
     {
         $file = match ($kind) {
             'photo' => self::PHOTO,

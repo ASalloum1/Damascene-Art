@@ -114,11 +114,15 @@ class RestorationRequestPicturesTest extends TestCase
         $plain = $this->postJson('/api/customers/special-orders', [
             'type' => 'custom', 'budget' => 320, 'lines' => [['quantity' => 1, 'description' => 'Inlaid box']],
         ])->assertCreated()->assertJsonPath('data.special_order.restoration', null)->json('data.special_order.id');
-        $this->signInPortal($this->createAdmin());
-
-        $this->getJson("/api/admin/special-requests/{$plain}/pictures/original")->assertNotFound();
         Storage::disk('local')->deleteDirectory('restoration-requests');
-        $this->getJson("/api/admin/special-requests/{$this->request['id']}/pictures/original")->assertNotFound();
+        // The answer of a restoration's own picture (RestorationPrivacyTest).
+        $notFound = fn (string $address) => $this->getJson($address, ['Accept-Language' => 'en'])->assertNotFound()
+            ->assertExactJson(['error_code' => 'not_found', 'message' => 'We could not find this picture.']);
+
+        $notFound("/api/customers/special-orders/{$this->request['id']}/pictures/original");
+        $this->signInPortal($this->createAdmin());
+        $notFound("/api/admin/special-requests/{$plain}/pictures/original");
+        $notFound("/api/admin/special-requests/{$this->request['id']}/pictures/original");
     }
 
     /** The photo of an ordinary custom order is on the public disk; nothing of a restoration ever is. */

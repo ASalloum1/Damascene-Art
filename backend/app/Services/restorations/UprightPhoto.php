@@ -25,9 +25,6 @@ final readonly class UprightPhoto
      */
     public const MAX_PIXELS = 65_000_000;
 
-    /** Of everything the store keeps: the photo and the proposal look the same beside each other. */
-    public const JPEG_QUALITY = 92;
-
     /**
      * @param  int  $takenWidth  the customer's own photo, upright, before it was made smaller
      */
@@ -153,10 +150,11 @@ final readonly class UprightPhoto
         return $turned;
     }
 
-    private static function jpeg(GdImage $photo): string
+    /** Every picture the store keeps of a box, in one quality: the photo and the proposal look the same beside each other. */
+    public static function jpeg(GdImage $picture): string
     {
         ob_start();
-        imagejpeg($photo, null, self::JPEG_QUALITY);
+        imagejpeg($picture, null, 92);
 
         return ob_get_clean();
     }
