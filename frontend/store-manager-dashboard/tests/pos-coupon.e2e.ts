@@ -68,12 +68,16 @@ test('the POS rejects VIP codes, removes the discount, and prints one discounted
   await review.getByLabel('سعر البيع المتفق عليه لـ Mosaic Mirror').fill('80');
   await review.getByLabel('الإجمالي المتفق عليه').fill('70');
   await review.getByRole('button', 'العودة للتعديل').tap();
+  await expect(panel).toContainText('الكوبون يُلغي الأسعار التي اتفقت عليها.');
   await field.fill('COAST5');
   await apply.tap();
   await expect(totals).toContainText('$90');
   await browser.setViewport({ width: 390, height: 844 });
   await expect(panel.getByRole('status')).toContainText('COAST5');
-  await main.getByRole('button', 'تثبيت البيع').tap();
+  await main.getByRole('button', 'مراجعة الفاتورة').tap();
+  // With a coupon the window has no agreed prices, only the money.
+  await expect(review.getByLabel('الإجمالي المتفق عليه')).toHaveCount(0);
+  await review.getByRole('button', 'تثبيت البيع').tap();
   const receipt = main.getByRole('article', 'فاتورة البيع المؤكد');
   await expect(receipt).toContainText('COAST5');
   await expect(receipt).toContainText('1 × $95');

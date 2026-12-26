@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useImperativeHandle, useRef, useState } from 'react';
 import { TicketPercent } from 'lucide-react';
 import { formatCouponValue, normalizeCouponCode } from '../../../shared/coupons.mjs';
 import { focusFirstInvalid } from '../../../shared/focusFirstInvalid.mjs';
@@ -10,8 +10,10 @@ import styles from './PosCouponPanel.module.css';
  * R-PH's coupon, shared by the invoice and the paired phone.
  *
  * @param {boolean} [line] — on the till: only a field, whose button comes with the first letter
+ * @param {string} [warning] — what the typed coupon would undo, said before it is applied
+ * @param {React.Ref} [ref] — `applyTyped()` applies a code that was typed and not applied yet; false when it was refused
  */
-export default function PosCouponPanel({ english: isEn, appliedCoupon, onChange, disabled, line }) {
+export default function PosCouponPanel({ ref, english: isEn, appliedCoupon, onChange, disabled, line, warning }) {
   const [couponCode, setCouponCode] = useState('');
   const [couponError, setCouponError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -22,23 +24,27 @@ export default function PosCouponPanel({ english: isEn, appliedCoupon, onChange,
     : (isEn ? 'Coupon applied' : 'تم تطبيق الكوبون');
 
   async function submit(code) {
-    if (busy || disabled) return;
-    if (code === '') { setCouponError(invalid); focusFirstInvalid(panel); return; }
+    if (busy || disabled) return false;
+    if (code === '') { setCouponError(invalid); focusFirstInvalid(panel); return false; }
     setBusy(true);
     setCouponError('');
     try {
       await onChange(code);
       setCouponCode('');
+      return true;
     } catch (error) {
       console.error('PosCouponPanel.submit: failed', { status: error?.status });
       setCouponError(error?.status === 422 ? invalid : error?.status === 409
         ? (isEn ? 'The invoice changed. Check the laptop and try again.' : 'تغيّرت الفاتورة. تحقق من شاشة البيع ثم أعد المحاولة.')
         : (isEn ? 'Could not change the coupon. Try again.' : 'تعذّر تغيير الكوبون. أعد المحاولة.'));
       focusFirstInvalid(panel);
+      return false;
     } finally {
       setBusy(false);
     }
   }
+
+  useImperativeHandle(ref, () => ({ applyTyped: async () => !couponCode.trim() || submit(normalizeCouponCode(couponCode)) }));
 
   const field = (
     <input
@@ -75,6 +81,7 @@ export default function PosCouponPanel({ english: isEn, appliedCoupon, onChange,
             : couponCode.trim() ? <Button variant="outline" size="sm" loading={busy} disabled={disabled} onClick={() => submit(normalizeCouponCode(couponCode))}>{isEn ? 'Apply' : 'تطبيق الكوبون'}</Button> : null}
         </div>
         {error}
+        {warning && couponCode.trim() && !error ? <p className={styles.warning} role="status">{warning}</p> : null}
       </section>
     );
   }

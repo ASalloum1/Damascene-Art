@@ -78,7 +78,7 @@ export default function PosSalesPage({ onNavigate }) {
   const searchField = useRef(null);
   const productList = useRef(null);
   const invoiceBox = useRef(null);
-  const payButton = useRef(null);
+  const couponPanel = useRef(null);
   const wordsDone = useRef(false); // the typed words have done their work: a product of theirs was added
   const lastEnter = useRef(-Infinity);
   const scansUnderWay = useRef(Promise.resolve());
@@ -518,13 +518,7 @@ export default function PosSalesPage({ onNavigate }) {
     };
 
     try {
-      const data = await enqueueDraft(async () => {
-        if (appliedCoupon && !reviewOpen) {
-          await request('posReview', { tab_id: payload.tab_id, revision: payload.revision });
-          setDraftReady(false);
-        }
-        return request('posDraftSale', payload);
-      });
+      const data = await enqueueDraft(() => request('posDraftSale', payload));
       setSale(data.sale);
       setReviewOpen(false);
     } catch (error) {
@@ -563,15 +557,14 @@ export default function PosSalesPage({ onNavigate }) {
     setCurrentConfirmationKey(confirmationKey());
   }
 
-  // The main button, and Enter in the empty search. With a coupon the button sells at once, so Enter only goes to it.
+  // The main button, and Enter in the empty search. A coupon that was typed and not applied yet counts too.
   async function pay() {
     if (!draftReady || opening || isConfirming) return;
     setOpening(true);
     try {
       await scansUnderWay.current; // a piece scanned a moment ago belongs to this invoice
       if (!cartRef.current.length || cartRef.current.some((line) => line.product.unavailable)) return;
-      if (appliedCoupon) payButton.current?.focus();
-      else await openReview();
+      if (await couponPanel.current?.applyTyped() !== false) await openReview();
     } finally {
       setOpening(false);
     }
@@ -709,12 +702,14 @@ export default function PosSalesPage({ onNavigate }) {
               ) : <div ref={invoiceBox} className={styles.scroll} data-invoice-lines="">{invoiceLines}</div>}
 
               <PosCouponPanel
+                ref={couponPanel}
                 key={appliedCoupon?.code ?? 'empty'}
                 line
                 english={english}
                 appliedCoupon={appliedCoupon}
                 onChange={changeCoupon}
                 disabled={!draftReady || isConfirming}
+                warning={agreedPricesTyped ? (english ? 'A coupon replaces the prices you agreed on.' : 'الكوبون يُلغي الأسعار التي اتفقت عليها.') : undefined}
               />
               <div className={styles.foot}>
                 <section className={styles.sums} aria-label={english ? 'Invoice total' : 'إجمالي الفاتورة'}>
@@ -735,9 +730,9 @@ export default function PosSalesPage({ onNavigate }) {
                     <strong><bdi dir="ltr">{formatCurrency(total)}</bdi></strong>
                   </div>
                 </section>
-                <Button ref={payButton} fullWidth size="lg" icon={Check} onClick={appliedCoupon ? confirmSale : pay} loading={isConfirming || opening}
+                <Button fullWidth size="lg" icon={Check} onClick={pay} loading={isConfirming || opening}
                   disabled={!draftReady || !cart.length || cart.some((line) => line.product.unavailable)}>
-                  {appliedCoupon ? (english ? 'Confirm sale' : 'تثبيت البيع') : (english ? 'Review invoice' : 'مراجعة الفاتورة')}<EnterKey />
+                  {english ? 'Review invoice' : 'مراجعة الفاتورة'}<EnterKey />
                 </Button>
               </div>
             </section>
