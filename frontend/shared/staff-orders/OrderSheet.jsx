@@ -3,6 +3,7 @@ import { useDesk } from './deskContext.js';
 import { Dialog } from './Desk.jsx';
 import { label, shownState } from './labels.js';
 import { dateTimeText } from '../staffDateTime.mjs';
+import { focusWasLost } from '../focusWasLost.js';
 import RecordNav from '../ui/RecordNav.jsx';
 import useNeighbours from '../useNeighbours.js';
 import './sheet.css';
@@ -27,6 +28,11 @@ export default function OrderSheet({ row, rows, select, close, children }) {
     shown.current = number;
     back.current?.scrollIntoView({ block: 'nearest' });
   }, [back, number]);
+
+  // An action can take its own button away, such as «شحن الطلب» once the parcel is out. The order keeps the focus.
+  useEffect(() => {
+    if (focusWasLost()) document.querySelector('dialog.od-sheet[open]')?.focus();
+  }, [row]);
 
   const state = shownState(row, query.status);
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { label } from './labels.js';
@@ -42,9 +42,20 @@ export function Queue({ rows, all, selected, select, close, details }) {
   const following = tasks.find((task) => waits(task) && task.id !== active.id);
   const activeId = active?.id;
 
+  // «التالي» goes away with the task it stood in, so the task it opens takes the focus.
+  const sheet = useRef(null);
+  const moved = useRef(false);
+
   useEffect(() => {
     document.getElementById(`queue-${activeId}`)?.scrollIntoView({ block: 'nearest' });
+    if (moved.current) sheet.current?.querySelector('article')?.focus();
+    moved.current = false;
   }, [activeId]);
+
+  function openNext() {
+    moved.current = true;
+    select(following);
+  }
 
   return (
     <div className="dispatch-desk" data-open={Boolean(selected)}>
@@ -71,9 +82,9 @@ export function Queue({ rows, all, selected, select, close, details }) {
           );
         })}
       </nav>
-      <div className="dispatch-sheet">
+      <div className="dispatch-sheet" ref={sheet}>
         <Back close={close} />
-        {details(active, following ? { name: following.product_name, open: () => select(following) } : null)}
+        {details(active, following ? { name: following.product_name, open: openNext } : null)}
       </div>
     </div>
   );

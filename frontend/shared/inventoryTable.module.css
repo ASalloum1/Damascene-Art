@@ -126,7 +126,8 @@
   .stockTable.stockTable :global(thead th:nth-child(n + 3)), .stockTable.stockTable :global(td:nth-child(3)) { display: none; }
   .stockTable.stockTable :global(td:first-child) { grid-row: 1 / span 2; padding-block: 8px; }
   .stockTable.stockTable :global(td:first-child:last-child) { grid-column: 1 / -1; }
-  .stockTable.stockTable :global(:is(th, td):nth-child(2)) { padding-inline: 12px; }
+  /* The number stands at the row's end, over its button and away from the name, in both directions. */
+  .stockTable.stockTable :global(:is(th, td):nth-child(2)) { padding-inline: 12px; text-align: end; }
   .stockTable.stockTable :global(td:nth-child(2)) { padding-block-start: 8px; }
   .stockTable.stockTable :global(td:nth-child(4)) { grid-column: 2; padding: 4px 12px 8px; }
 }

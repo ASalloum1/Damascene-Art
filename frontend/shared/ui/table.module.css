@@ -60,7 +60,7 @@
 .table tbody tr:hover > td { background: var(--wb-surface-subtle); }
 .table tbody tr:is([aria-selected='true'], [data-selected='true']) > td { background: var(--color-gold-bg); }
 
-.sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.sort { display: inline-flex; align-items: center; gap: 4px; min-block-size: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .sort:hover, .sort[data-on='true'] { color: var(--wb-ink); }
 .sort > svg { flex: none; opacity: .55; }
 .sort[data-on='true'] > svg { opacity: 1; }

@@ -638,8 +638,8 @@ export default function OrderDetails({ row, role, run, pending, openCustomer, ne
       data-sheet={sheet}
       data-split={splitLayout}
       id={online ? `dashboard-order-${row.id}` : undefined}
-      tabIndex={online ? -1 : undefined}
-      aria-label={online ? `${t('تفاصيل الطلب', 'Order details')} ${row.order_number}` : undefined}
+      tabIndex={online || task ? -1 : undefined}
+      aria-label={online || task ? `${t('تفاصيل الطلب', 'Order details')} ${row.order_number}` : undefined}
     >
       {/* The panel's own head says the number, the state and the hour. */}
       {sheet ? null : (
