@@ -5,6 +5,7 @@ Laravel 13 API that serves the customer site, the admin panel, and the physical 
 ## Requirements
 
 - PHP 8.4 or newer, such as 8.5. `composer.json` requires `^8.4`, which matches the Symfony 8 packages pinned in `composer.lock`.
+- PHP's `gd` extension with JPEG, PNG and WebP, and `exif`: they turn and shrink the photos that customers send for a restoration ([ADR 0060](../decisions/0060-restorations-one-line-in-the-queue.md)).
 - Composer
 
 ## Setup
@@ -26,7 +27,7 @@ node ../tools/dev/serve-backend.mjs   # http://127.0.0.1:8000, serving storage/a
 
 The tidy shop for the graduation defense is separate from this data: `php artisan demo:build` makes it in a database of its own. See [the demo shop](../docs/demo-shop.md).
 
-The optional AI gateway in `ai-services/serve_all.py` listens on port 8100, so it runs beside Laravel on 8000. The API calls the AI services directly on ports 18001 to 18003. Browser requests remain relative to the app origin through the Vite proxy.
+The optional AI gateway in `ai-services/serve_all.py` listens on port 8100, so it runs beside Laravel on 8000. The API calls the AI services directly on ports 18001 to 18004. Browser requests remain relative to the app origin through the Vite proxy.
 
 PHP's default upload limits (2 MB per file, 8 MB per request) reject the 10 MB photos that visual search and the scene editor accept, and full product forms (five images of 5 MB each). `php/uploads.ini` raises them. `php -d` flags do not reach the server process that `artisan serve` starts, so `tools/dev/php-server.mjs` loads `php/uploads.ini` through PHP's scan directory (`PHP_INI_SCAN_DIR`), checks the effective limits with PHP itself, and refuses to start when they are lower. It is the only place that starts `php artisan serve`: `node ../tools/dev/serve-backend.mjs`, `composer dev`, `npm run dev` and the three E2E stacks all go through it, and `tools/dev/tests/artisan-serve-sites.test.mjs` fails on any other. CI's servers are the E2E stacks', so the workflow keeps no copy of the limits.
 
@@ -106,7 +107,7 @@ php artisan queue:retry all       # send them again; this also retries other kin
 php artisan queue:retry <id>      # or one of them
 ```
 
-To start a worker by hand, use `php artisan queue:listen --tries=1 --timeout=0`, as `npm run dev` does. A `queue:work` that keeps running stops sending until it is restarted if SQLite ever refuses one of its commits.
+To start a worker by hand, use `php artisan queue:listen --tries=1 --timeout=0`, as `npm run dev` does. A `queue:work` that keeps running ends when a job takes longer than its `$timeout`, and waiting for a customer's scene counts ([ADR 0060](../decisions/0060-restorations-one-line-in-the-queue.md)), so something would have to start it again.
 
 Queued emails are encrypted with `APP_KEY`, so changing the key makes the waiting ones unreadable.
 
@@ -117,6 +118,16 @@ php artisan tinker --execute='file_put_contents("/tmp/email.html", (new App\Mail
 ```
 
 **Links in emails** open `STOREFRONT_URL`, or `APP_URL` when it is empty.
+
+### Restorations
+
+A customer's photo of a broken mosaic box waits in one line for the restoration service ([ADR 0060](../decisions/0060-restorations-one-line-in-the-queue.md), [API](../docs/api.md#restorations)). It needs three things:
+
+- the service, with the same `MOSAIC_SERVICE_API_KEY` on both sides ([its README](../ai-services/mosaic-restore/README.md)). While it is down, new pictures end as `failed` and their owners can repeat them;
+- the queue worker, the same one that sends emails. Without it every picture stays `queued`;
+- on a server, Laravel's scheduler. It runs `php artisan restorations:tidy`, which starts the line again if it stopped and deletes picture folders older than an hour that belong to no restoration and no request, as a crash leaves them. `npm run dev` runs no scheduler: it runs the command once at each start, and later the line starts again when an owner opens a waiting picture. To run it by hand: `cd backend && php artisan restorations:tidy`.
+
+The pictures are under `storage/app/private/`: the attempts' in `restorations/`, and the copies that belong to requests in `restoration-requests/`. They are customers' private photos: never copy them out or commit them.
 
 ### Sign in with Google
 

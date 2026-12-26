@@ -35,6 +35,7 @@ const kinds = {
   stock_intake: ['توريد مخزون', 'Stock intake'],
   wholesale: ['طلب جملة', 'Wholesale request'],
   custom: ['طلب مخصص', 'Custom order'],
+  restoration: ['طلب ترميم', 'Restoration request'],
   supplies: ['مستلزمات', 'Supplies'],
   transport: ['نقل', 'Transport'],
   staff: ['موظفين', 'Staff'],
@@ -69,7 +70,8 @@ function groupActivities(data, locations, en) {
     const type = row.type;
     const key = row.category || type;
     const section = type === 'expense' ? 'expenses'
-      : type === 'custom' || type === 'wholesale' ? 'requests'
+      // A restoration is counted with the custom orders, under its own name (#415).
+      : type === 'custom' || type === 'restoration' || type === 'wholesale' ? 'requests'
         : type.startsWith('transfer_') ? 'transfers' : type === 'stock_intake' ? 'intake' : 'sales';
     const names = row.lines?.map(line => line.name).filter(Boolean) || [];
     // Keep detail searchable by every name, even when the table shows only the first.

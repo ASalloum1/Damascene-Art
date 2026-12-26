@@ -40,6 +40,7 @@ export const SENTINELS = {
   chatbot: 'sentinel-chatbot-3f9a1c',
   scene: 'sentinel-scene-7b2e44',
   visualSearch: 'sentinel-visual-91d0aa',
+  mosaic: 'sentinel-mosaic-4e8d15',
   gemini: 'sentinel-gemini-55c1de',
   llm: 'sentinel-llm-08e7f2',
   stale: 'sentinel-stale-c0ffee',

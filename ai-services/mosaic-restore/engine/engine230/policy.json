@@ -1,0 +1,7 @@
+{
+ "min_pixels": 180, "min_lines": 4, "min_points": 12, "min_check_pixels": 340,
+ "min_check_correlation": 0.39,"min_support": 0.92, "max_check_mae": 52,
+ "min_gain": 0.009, "max_conn_loss": 0.018, "max_seam_loss": 0.035,
+ "min_detail_ratio": 0.80, "max_trials": 12,
+ "min_disk_fraction": 0.28, "max_tip_fraction": 0.94
+}

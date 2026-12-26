@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { databaseStatus, prepareDatabase, readGallery } from '../database.mjs';
+import { databaseStatus, prepareDatabase, readGallery, tidyRestorations } from '../database.mjs';
 import { createLayout } from '../layout.mjs';
 import { collector, scratchStorage } from './fixture.mjs';
 
@@ -64,5 +64,27 @@ test('the database is created, migrated and seeded once, then left as it is', { 
     const gallery = readGallery(layout, { env });
     assert.equal(typeof gallery.productImages, 'number');
     assert.equal(typeof gallery.pendingChanges, 'number');
+  });
+
+  await t.test('private pictures that a crash left behind are deleted', () => {
+    const folders = ['restorations', 'restoration-requests'].map((directory) => path.join(env.LARAVEL_STORAGE_PATH, 'app/private', directory, 'left-behind'));
+    const twoHoursAgo = Date.now() / 1000 - 2 * 60 * 60;
+    for (const folder of folders) {
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(path.join(folder, 'photo.jpg'), 'x');
+      utimesSync(folder, twoHoursAgo, twoHoursAgo);
+    }
+    assert.deepEqual(problems(tidyRestorations(layout, { env })), []);
+    assert.deepEqual(folders.map((folder) => existsSync(folder)), [false, false]);
+  });
+
+  await t.test('pictures that cannot be tidied are a warning with the command to run, never a stop', () => {
+    const noTables = path.join(scratch, 'empty.sqlite');
+    writeFileSync(noTables, '');
+    for (const broken of [{ ...env, DB_DATABASE: noTables }, { ...env, PATH: scratch }]) {
+      const findings = tidyRestorations(layout, { env: broken });
+      assert.deepEqual(findings.map((finding) => finding.level), ['warn']);
+      assert.match(findings[0].fix, /php artisan restorations:tidy/);
+    }
   });
 });

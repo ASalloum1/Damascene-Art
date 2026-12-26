@@ -148,6 +148,11 @@ _Avoid_: Special order, طلب خاص
 A signed-in customer's request for quantities of **Products** on behalf of a business or organisation, with its details and delivery information. Individuals ordering for themselves are excluded.
 _Avoid_: Bulk order
 
+**Restoration request** (طلب ترميم)
+
+A signed-in customer's request that the store restore their own broken box. It comes from a **Restoration**, with or without a **Proposed restoration**, or from a photo with the **Damaged area** painted on it or described in words. It has no products and no budget. It is handled as a **Custom order** and counted with them, and it keeps its own copies of the pictures.
+_Avoid_: **Restoration** (the customer's own attempt on the page), طلب مخصص for one of these
+
 **Follow-up stage**
 
 Where a **Custom order** or **Wholesale request** stands before the admin decides: جديد، قيد المعالجة، تم الرد (a general answer, such as about sizes)، بانتظار التسعير (the team owes a **Quote**)، بانتظار موافقة العميل (the **Quote** was sent). It moves by itself with what the admin and the customer do, never by hand. The customer sees every follow-up stage as بانتظار الموافقة.
@@ -195,6 +200,28 @@ _Avoid_: Payment, **Agreed price** (the price settled before acceptance)
 
 The **Agreed prices** of every **Accepted request** not yet delivered and not cancelled, as of today: one figure that belongs to no week or month. The interface calls it بانتظار القبض.
 _Avoid_: Outstanding balance, receivables
+
+## Mosaic restoration
+
+**Restoration** (محاولة ترميم)
+
+One attempt to show a customer how their own damaged mosaic box could look when it is restored: their photo, the **Damaged area**, and a **Proposed restoration** if one came out. It belongs to the customer alone, who can delete it; the store sees its pictures only when the customer sends them in a **Restoration request**. It is not an order, and nobody has touched the box.
+_Avoid_: طلب ترميم, Restoration request (that is what a customer sends to the store)
+
+**Damaged area** (مكان الكسر)
+
+The place on the photo that the customer painted as broken or missing. It is kept beside the photo and never drawn into it.
+_Avoid_: Mask (the file), crack, hole
+
+**Proposed restoration** (التصوّر المقترح)
+
+The picture of the box with its pattern continued over the **Damaged area**. It is a proposal: the restored box can look different, so a customer never reads it as a finished result or a promise.
+_Avoid_: Result, النتيجة, الصورة بعد الترميم
+
+**Waiting line** (الدور)
+
+The order in which the **Restorations** of all customers are prepared: one at a time, the earliest first. A picture that gets its corners, or is repeated, goes to the end.
+_Avoid_: Queue (the application's background jobs), طابور
 
 ## Reviews
 

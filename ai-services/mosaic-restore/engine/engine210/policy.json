@@ -1,0 +1,7 @@
+{
+  "min_face_half_turn":0.38, "min_face_blocks":8, "max_alternate_faces":2,
+  "min_size_ratio":0.36, "min_common_fraction":0.90,
+  "min_order_check":0.42, "max_rotation_trials":5,
+  "min_lines":4, "min_detail":0.55, "min_gain":0.032,
+  "min_completion_gain":0.12, "min_seam_ratio":0.80, "max_geometry_loss":0.02
+}

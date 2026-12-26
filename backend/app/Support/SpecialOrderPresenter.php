@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\SpecialOrder;
 use App\Models\SpecialOrderLine;
+use App\Services\restorations\RestorationRequestPictures;
 use Illuminate\Support\Arr;
 
 /**
@@ -28,7 +29,7 @@ final class SpecialOrderPresenter
         $rejected = SpecialOrderStatus::normalize($order->status) === 'rejected';
 
         return [
-            ...Arr::except(self::base($order), ['status']),
+            ...Arr::except(self::base($order, '/api/customers/special-orders/'), ['status']),
             'stage_dates' => [
                 'processing' => $order->agreed_price !== null ? $order->decided_at?->toISOString() : null,
                 'shipped' => $order->shipped_at?->toISOString(),
@@ -48,7 +49,7 @@ final class SpecialOrderPresenter
         $user = $order->customer?->user;
 
         return [
-            ...self::base($order),
+            ...self::base($order, '/api/admin/special-requests/'),
             'unread' => ! $order->is_read,
             'reply' => $order->reply,
             'support_conversation' => $conversation,
@@ -66,11 +67,14 @@ final class SpecialOrderPresenter
         ];
     }
 
-    /** @return array<string, mixed> */
-    private static function base(SpecialOrder $order): array
+    /**
+     * @param  string  $address  where this reader finds the request's private pictures
+     * @return array<string, mixed>
+     */
+    private static function base(SpecialOrder $order, string $address): array
     {
         $lines = $order->lines;
-        $legacy = $lines->isEmpty();
+        $legacy = $lines->isEmpty() && ! $order->isRestoration();
 
         return [
             'id' => $order->id,
@@ -84,6 +88,7 @@ final class SpecialOrderPresenter
             ...self::wholesale($order),
             'agreed_price' => self::amount($order->agreed_price),
             'photo_url' => $order->photo ? self::storageUrl($order->photo) : null,
+            'restoration' => self::restoration($order, $address.$order->id.'/pictures/'),
             // Rows sent with the single-field form before #258.
             'legacy' => $legacy && ($order->category || $order->variants)
                 ? ['category' => $order->category, 'variants' => $order->variants]
@@ -122,6 +127,28 @@ final class SpecialOrderPresenter
             'customizations' => $order->customizations ?? [],
             // The note of «أخرى» under «ملاحظات على الطلب»; the board shows it as «ملاحظات العميل».
             'notes' => $order->notes,
+        ];
+    }
+
+    /**
+     * «طلب ترميم»: the customer's note and the pictures instead of products (#415); null on any other request.
+     *
+     * @return array<string, mixed>|null
+     *
+     * @scramble-return array{note: string|null, pictures: list<array{kind: string, url: string}>, has_proposal: bool}|null
+     */
+    private static function restoration(SpecialOrder $order, string $address): ?array
+    {
+        if (! $order->isRestoration()) {
+            return null;
+        }
+
+        return [
+            'note' => $order->notes,
+            // Only those that exist. A customer who could not paint the damage sends the original alone.
+            'pictures' => array_map(fn (string $kind): array => ['kind' => $kind, 'url' => $address.$kind], $order->pictures),
+            // False when the engine drew no restored box, or was never asked.
+            'has_proposal' => in_array(RestorationRequestPictures::PROPOSAL, $order->pictures, true),
         ];
     }
 

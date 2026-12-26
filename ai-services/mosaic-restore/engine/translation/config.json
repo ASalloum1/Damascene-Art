@@ -1,0 +1,12 @@
+{
+  "min_peak": 0.275,
+  "min_primary": 0.31,
+  "min_shift": 32,
+  "max_steps": 6,
+  "min_samples": 12,
+  "min_patch_corr": 0.68,
+  "min_angular_sectors": 6,
+  "min_validation_corr": 0.64,
+  "min_support_fraction": 0.5,
+  "min_unresolved": 0.04
+}

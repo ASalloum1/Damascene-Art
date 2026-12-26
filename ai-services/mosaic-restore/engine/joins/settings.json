@@ -1,0 +1,11 @@
+{
+  "min_pairs": 200,
+  "min_local_correlation": 0.78,
+  "min_correlation_gain": 0.12,
+  "min_overall_correlation": 0.65,
+  "min_replacement_support": 0.84,
+  "max_adjustment": 8.95,
+  "max_unsupported_width_ratio": 0.085,
+  "min_boundary_gain": 0.12,
+  "max_repair_fraction": 0.33
+}

@@ -25,8 +25,14 @@ class DatabaseTableService
         'one_time_links',
         'password_reset_tokens',
         'personal_access_tokens',
+        'restoration_days',
+        'restoration_line',
+        'restorations',
         'users',
     ];
+
+    /** Only the customer sees anything of their restorations (#414). The tables are named, their rows are not shown. */
+    private const PRIVATE_TABLES = ['restorations', 'restoration_days', 'restoration_line'];
 
     /**
      * @param  array{
@@ -107,6 +113,11 @@ class DatabaseTableService
         foreach (Schema::getTableListing() as $rawTableName) {
             $tableName = $this->normalizeTableName((string) $rawTableName);
 
+            if (in_array($tableName, self::PRIVATE_TABLES, true)) {
+                $tables[$tableName] = [];
+
+                continue;
+            }
             $tables[$tableName] = DB::table($rawTableName)
                 ->get()
                 ->map(fn (object $row): array => array_filter(

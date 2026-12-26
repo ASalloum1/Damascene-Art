@@ -1,0 +1,8 @@
+{
+  "orders": [2,3,4,5,6,8,10,12,16],
+  "window": 12, "stride": 2, "last_radius": 178,
+  "min_pairs": 280, "min_sectors": 3,
+  "min_contrast_margin": 0.13, "min_repeat": 0.36, "min_secondary": 0.22,
+  "max_inner_start": 1.36, "min_gap": 14, "max_spread": 1.95,
+  "max_center_extent": 2.0, "min_component_fraction": 0.86
+}

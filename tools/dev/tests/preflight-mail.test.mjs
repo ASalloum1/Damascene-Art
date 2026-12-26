@@ -56,7 +56,7 @@ test('an environment variable wins over backend/.env, as in Laravel', () => {
 
 test('secrets:sync copies the Gmail credentials without printing them or turning sending on', () => {
   const fx = makeFixture({ 'backend/.env': 'MAIL_MAILER=log\nGMAIL_ADDRESS=\n' });
-  write(fx.root, path.relative(fx.root, fx.secretsFile), 'CHATBOT_API_KEY=a\nSCENE_SERVICE_API_KEY=b\nVISUAL_SEARCH_API_KEY=c\n');
+  write(fx.root, path.relative(fx.root, fx.secretsFile), 'CHATBOT_API_KEY=a\nSCENE_SERVICE_API_KEY=b\nVISUAL_SEARCH_API_KEY=c\nMOSAIC_SERVICE_API_KEY=d\n');
   write(fx.root, path.relative(fx.root, fx.gmailSecretsFile), `MAIL_MAILER=gmail\n${CREDENTIALS}`);
   const out = collector();
 
@@ -70,7 +70,7 @@ test('secrets:sync copies the Gmail credentials without printing them or turning
 
 test('secrets:sync names the missing Gmail credentials and still succeeds', () => {
   const fx = makeFixture({ 'backend/.env': 'MAIL_MAILER=log\n' });
-  write(fx.root, path.relative(fx.root, fx.secretsFile), 'CHATBOT_API_KEY=a\nSCENE_SERVICE_API_KEY=b\nVISUAL_SEARCH_API_KEY=c\n');
+  write(fx.root, path.relative(fx.root, fx.secretsFile), 'CHATBOT_API_KEY=a\nSCENE_SERVICE_API_KEY=b\nVISUAL_SEARCH_API_KEY=c\nMOSAIC_SERVICE_API_KEY=d\n');
   const out = collector();
 
   assert.equal(syncSecrets(fx.layout, out), 0);

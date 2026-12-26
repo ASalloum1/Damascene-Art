@@ -26,6 +26,8 @@
   --rq-special-bg: rgba(200, 164, 90, 0.18);
   --rq-wholesale-text: var(--color-blue);
   --rq-wholesale-bg: color-mix(in srgb, var(--color-blue) 12%, transparent);
+  --rq-restoration-text: var(--color-purple);
+  --rq-restoration-bg: color-mix(in srgb, var(--color-purple) 12%, transparent);
   --rq-info-text: var(--color-blue);
   --rq-info-bg: color-mix(in srgb, var(--color-blue) 12%, transparent);
   --rq-warning-text: var(--color-orange);
@@ -65,6 +67,8 @@
   --rq-special-bg: color-mix(in srgb, var(--dark-gold) 18%, transparent);
   --rq-wholesale-text: var(--dark-info);
   --rq-wholesale-bg: color-mix(in srgb, var(--dark-info) 24%, transparent);
+  --rq-restoration-text: var(--dark-purple);
+  --rq-restoration-bg: color-mix(in srgb, var(--dark-purple) 20%, transparent);
   --rq-info-text: var(--dark-info);
   --rq-info-bg: color-mix(in srgb, var(--dark-info) 24%, transparent);
   --rq-warning-text: var(--dark-warning);
@@ -104,6 +108,8 @@
     --rq-special-bg: color-mix(in srgb, var(--dark-gold) 18%, transparent);
     --rq-wholesale-text: var(--dark-info);
     --rq-wholesale-bg: color-mix(in srgb, var(--dark-info) 24%, transparent);
+    --rq-restoration-text: var(--dark-purple);
+    --rq-restoration-bg: color-mix(in srgb, var(--dark-purple) 20%, transparent);
     --rq-info-text: var(--dark-info);
     --rq-info-bg: color-mix(in srgb, var(--dark-info) 24%, transparent);
     --rq-warning-text: var(--dark-warning);
@@ -146,6 +152,7 @@
 
 .typeTag[data-type='special_order'] { background: var(--rq-special-bg); color: var(--rq-special-text); }
 .typeTag[data-type='wholesale'] { background: var(--rq-wholesale-bg); color: var(--rq-wholesale-text); }
+.typeTag[data-type='restoration'] { background: var(--rq-restoration-bg); color: var(--rq-restoration-text); }
 
 .statusPill[data-status='new'] { background: var(--rq-info-bg); color: var(--rq-info-text); }
 .statusPill[data-status='in_progress'] { background: var(--rq-warning-bg); color: var(--rq-warning-text); }

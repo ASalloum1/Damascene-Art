@@ -1,0 +1,11 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# The shared key with Laravel
+.env
+
+# Job folders of the running service: a customer's photo while the engine works on it
+.work/

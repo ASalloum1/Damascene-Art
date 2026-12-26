@@ -271,6 +271,21 @@ class ApiReferenceTest extends ApiReferenceTestCase
         $this->assertSame(['type' => 'integer'], $line['received_quantity']); // a sum of whole numbers
     }
 
+    public function test_restorations_are_described_field_by_field(): void
+    {
+        foreach ($this->operations() as $route => $operation) {
+            $this->assertDoesNotMatchRegularExpression('/Not described yet:.*(restoration|data\.limits)/', $operation['description'], $route);
+        }
+        $answer = $this->operation('GET /api/customers/restorations')['responses']['200']['content']['application/json']['schema'];
+        $this->assertArrayHasKey('status', $this->resolved($answer['properties']['data']['properties']['restorations']['items'])['properties']);
+        // A list that only our code checks: the page does not guess what is in it.
+        $this->assertSame(['type' => ['array', 'object']], $this->bodyFields('POST /api/customers/restorations/{restoration}/corners')['corners']);
+        // Two routes share the code that refuses, and each one has its own text.
+        foreach (['corners' => 'This picture is not waiting for its corners.', 'retry' => 'This picture cannot be repeated now.'] as $action => $text) {
+            $this->assertStringContainsString($text, $this->operation("POST /api/customers/restorations/{restoration}/$action")['responses']['409']['description']);
+        }
+    }
+
     public function test_known_refusals_come_from_the_code(): void
     {
         $checkout = $this->operation('POST /api/customers/checkout')['responses'];
