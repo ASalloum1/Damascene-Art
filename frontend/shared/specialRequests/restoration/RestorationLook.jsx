@@ -14,14 +14,16 @@ export default function RestorationLook({ variant, onVariant, children }) {
     <RestorationVariantContext value={look}>
       {children}
       {variant ? (
-        <div className={s.bar} role="group" aria-label={english ? 'Design options' : 'خيارات التصميم'}>
-          {Object.entries(VARIANTS).map(([id, names]) => (
-            <button key={id} type="button" aria-pressed={id === look} onClick={() => onVariant(id)}>
-              <bdi>{id.toUpperCase()}</bdi>
-              {' '}
-              {names[english ? 1 : 0]}
-            </button>
-          ))}
+        <div className={s.space}>
+          <div className={s.bar} role="group" aria-label={english ? 'Design options' : 'خيارات التصميم'}>
+            {Object.entries(VARIANTS).map(([id, names]) => (
+              <button key={id} type="button" aria-pressed={id === look} onClick={() => onVariant(id)}>
+                <bdi>{id.toUpperCase()}</bdi>
+                {' '}
+                {names[english ? 1 : 0]}
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
     </RestorationVariantContext>

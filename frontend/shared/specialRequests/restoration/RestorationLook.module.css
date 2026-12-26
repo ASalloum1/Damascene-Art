@@ -1,4 +1,6 @@
-/* Development only, removed with variant.js. */
+/* Development only, removed with variant.js. The space keeps the bar off the page's last lines. */
+.space { block-size: 72px; }
+
 .bar {
   position: fixed;
   inset-block-end: 12px;

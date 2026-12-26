@@ -28,8 +28,9 @@
 .row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
 .row > .figure { flex: 1 1 180px; max-inline-size: 420px; }
 
-/* One large picture, at most as tall as leaves the strip in view, and its strip. */
-.large .picture img { max-block-size: 460px; object-fit: contain; }
+/* One large picture, as tall as leaves its strip in view, in a frame of its own shape. */
+.large .picture { inline-size: fit-content; max-inline-size: 100%; }
+.large .picture img { inline-size: auto; max-inline-size: 100%; block-size: 460px; object-fit: contain; }
 
 .strip { display: grid; grid-template-columns: repeat(3, minmax(0, 150px)); gap: 10px; }
 
@@ -63,6 +64,9 @@
 
 .cardProposal { color: var(--rq-text); font-size: 12px; font-weight: 700; }
 
-@media (max-width: 560px) {
+@media (max-width: 760px) {
   .pairs { grid-template-columns: minmax(0, 1fr); }
+  .large .picture,
+  .large .picture img { inline-size: 100%; }
+  .large .picture img { block-size: auto; }
 }
