@@ -740,6 +740,7 @@ class OnlineOrderFulfillmentService
                 'allocation_id' => $allocation->replacedBy->id,
                 'source_name' => $allocation->replacedBy->store?->name,
             ] : null,
+            /** @var list<array{store_id: int, name: string, kind: string, available_quantity: int, stock_type: string}> */
             'alternatives' => $allocation->fulfillment_status === 'shortage'
                 ? $this->stockAllocator->suggestedAlternativeSources($allocation)
                 : [],

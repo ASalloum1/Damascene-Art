@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Broadcast;
 
 class StaffBroadcastAuthController extends Controller
 {
+    /** @scramble-return array{auth: string} */
     public function authenticate(Request $request): mixed
     {
         return Broadcast::auth($request);

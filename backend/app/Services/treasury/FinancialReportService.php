@@ -140,6 +140,7 @@ class FinancialReportService
                 /** @var int */
                 'id' => $cart->id,
                 'channel' => 'online',
+                /** @var string|null */
                 'reference' => $cart->order_number,
                 'amount' => $this->money($this->cents($cart->total_price_after_coupon)),
                 'business_date' => BusinessDay::containing($cart->placed_at ?? $cart->created_at)->date(),

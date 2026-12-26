@@ -46,7 +46,11 @@ trait OpensPortalSessions
         return $user !== null && Hash::check($password, $user->password);
     }
 
-    /** Why this account may not come in here, or null. Only for whoever has proven that it is theirs. */
+    /**
+     * Why this account may not come in here, or null. Only for whoever has proven that it is theirs.
+     *
+     * @scramble-return JsonResponse<array{message: string, code?: string, login_url?: string}, 403> Without the null, which no answer gives
+     */
     private function signInRefusal(User $user, string $scope): ?JsonResponse
     {
         if (! PortalActorAccess::isActive($user)) {

@@ -938,6 +938,7 @@ class CustomerReturnService
                 'reference_code' => $visit->returnRequest->reference_code,
             ] : null,
             'merchandise_due_amount' => $merchandiseDue,
+            /** @var float */
             'shipping_due_amount' => $shippingDue,
             /** @var array{store_error?: float, arrival_damage?: float} */
             'shipping_refund_by_reason' => (object) $shippingRefundByReason,

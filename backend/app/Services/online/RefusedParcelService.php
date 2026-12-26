@@ -140,7 +140,7 @@ class RefusedParcelService
     /**
      * Each purchased unit of the order, listed once, with what the receiver found (null before receipt).
      *
-     * @return list<array<string, mixed>>
+     * @scramble-return list<array{product_cart_id: int, unit_ordinal: int, product_id: int|null, product_name: string, product_image: string|null, unit_price: string, condition: string|null, note: string|null}>
      */
     public static function units(OrderRefusal $refusal): array
     {

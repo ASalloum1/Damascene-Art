@@ -24,7 +24,7 @@ use PhpParser\Node\Identifier;
 use ReflectionMethod;
 
 /**
- * Our controllers hand their work to `handleRequestFailure()` or `respond()` as a closure. This tells
+ * Our controllers hand their work to `handleRequestFailure()`, `respond()` or `answer()` as a closure. This tells
  * Scramble that the answer is what the closure gives, and makes `$isNew ? 201 : 200` two answers.
  */
 class WrappedAnswerType implements ExpressionTypeInferExtension, MethodReturnTypeExtension
@@ -48,10 +48,11 @@ class WrappedAnswerType implements ExpressionTypeInferExtension, MethodReturnTyp
 
     public function getMethodReturnType(MethodCallEvent $event): ?Type
     {
-        if (! in_array($event->name, ['respond', 'handleRequestFailure'], true)) {
-            return null;
-        }
-        $callback = $this->argument($event, 'callback');
+        $callback = match ($event->name) {
+            'respond', 'handleRequestFailure' => $this->argument($event, 'callback'),
+            'answer' => $this->argument($event, 'step'), // GoogleSignInController
+            default => null,
+        };
         if (! $callback instanceof FunctionType) {
             return null;
         }

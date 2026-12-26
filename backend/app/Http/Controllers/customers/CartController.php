@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\ApplyCouponRequest;
 use App\Http\Requests\customers\GetLatestOrdersRequest;
 use App\Models\Customer;
+use App\Models\ProductCart;
 use App\Services\customers\CartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class CartController extends Controller
                     : 'No in progress cart found.',
                 'data' => [
                     'cart' => $cart,
+                    /** @var list<ProductCart> */
                     'product_carts' => $productCarts,
                 ],
             ]);

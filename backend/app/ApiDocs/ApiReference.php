@@ -180,7 +180,7 @@ final class ApiReference
         return array_filter([
             'tags' => [$tag],
             'summary' => $title,
-            'description' => implode("\n\n", array_filter([self::mainRoutes()[$name] ?? null, '**Who may call it:** '.$access->who, $access->limit, $this->openPartsOf($answers)])),
+            'description' => implode("\n\n", array_filter([self::mainRoutes()[$name] ?? null, '**Who may call it:** '.$access->who, $access->limit, ...$this->notesOnTheAddress($route, $made), $this->openPartsOf($answers)])),
             'operationId' => Str::camel(Str::slug(strtr($name, ['/' => ' ', '{' => ' ', '}' => ' ', '_' => ' ']))),
             'parameters' => [...($made['parameters'] ?? []), ...$access->parameters],
             'requestBody' => $body,
@@ -197,7 +197,22 @@ final class ApiReference
     }
 
     /**
-     * Says which lists and sets of an answer the page shows without their fields.
+     * What the standard has no sign for.
+     *
+     * @param  array<string, mixed>  $made
+     * @return list<string|null>
+     */
+    private function notesOnTheAddress(Route $route, array $made): array
+    {
+        return [
+            preg_match('/\{(\w+)\?\}/', $route->uri(), $optional) ? "`$optional[1]` can be left out of the address." : null,
+            $route->methods()[0] === 'DELETE' && in_array('query', array_column($made['parameters'] ?? [], 'in'), true) ? 'The fields can also be sent in the body, as our own pages do.' : null,
+        ];
+    }
+
+    /**
+     * Names the parts of an answer that the page cannot describe, because the code does not say what
+     * they hold.
      *
      * @param  array<int|string, mixed>  $answers
      */
@@ -205,24 +220,29 @@ final class ApiReference
     {
         $open = [];
         $look = function (mixed $schema, string $path) use (&$look, &$open): void {
-            if (! is_array($schema) || isset($schema['$ref'])) {
-                return;
-            }
+            $schema = (array) $schema;
             $types = (array) ($schema['type'] ?? []);
-            if (in_array('array', $types, true) && ! isset($schema['items']) || in_array('object', $types, true) && ! isset($schema['properties']) && ! isset($schema['additionalProperties'])) {
+            $isKnown = $types !== [] || isset($schema['$ref']) || isset($schema['anyOf']);
+            if (! $isKnown || in_array('array', $types, true) && ! isset($schema['items']) || in_array('object', $types, true) && ! isset($schema['properties']) && ! isset($schema['additionalProperties'])) {
                 $open[] = $path === '' ? 'the whole answer' : "`$path`";
             }
-            array_map(fn (mixed $choice) => $look($choice, $path), $schema['anyOf'] ?? []);
+            foreach ($schema['anyOf'] ?? [] as $choice) {
+                $look($choice, $path);
+            }
             foreach ($schema['properties'] ?? [] as $key => $part) {
                 $look($part, ltrim("$path.$key", '.'));
             }
-            $look($schema['items'] ?? null, $path.'[]');
+            if (isset($schema['items'])) {
+                $look($schema['items'], $path.'[]');
+            }
         };
         foreach ($answers as $answer) {
-            $look($answer['content']['application/json']['schema'] ?? null, '');
+            if (isset($answer['content']['application/json'])) {
+                $look($answer['content']['application/json']['schema'] ?? [], '');
+            }
         }
 
-        return $open === [] ? null : '**Not listed field by field:** '.implode(', ', array_unique($open)).'.';
+        return $open === [] ? null : '**Not described yet:** '.implode(', ', array_unique($open)).'.';
     }
 
     /**

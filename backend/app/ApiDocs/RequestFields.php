@@ -79,6 +79,9 @@ final class RequestFields
      */
     private function readWithoutRules(Expr\CallLike $call, AppMethod $method): array
     {
+        if ($call instanceof Expr\StaticCall && $call->class instanceof Node\Name && $call->class->getLast() === 'Broadcast' && $call->name instanceof Node\Identifier && $call->name->name === 'auth') {
+            return ['channel_name' => ['required', 'string'], 'socket_id' => ['required', 'string']]; // what Laravel reads there
+        }
         if (! $call instanceof Expr\MethodCall || ! $call->name instanceof Node\Identifier || ! $this->isRequest($call->var, $method)) {
             return [];
         }

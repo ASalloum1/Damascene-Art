@@ -36,6 +36,7 @@ class MainRoutesTest extends ApiReferenceTestCase
         foreach ($this->calls as $route => $call) {
             $answers = $this->operation(str_replace(' ', ' /', $route))['responses'];
             $this->assertArrayHasKey($call['status'], $answers, $route);
+            $this->assertStringNotContainsString('Not described yet', $this->operation(str_replace(' ', ' /', $route))['description'], $route);
             $problems[$route] = $this->problems($call['answer'], $answers[$call['status']]['content']['application/json']['schema']);
         }
         $this->assertSame([], array_filter($problems));
