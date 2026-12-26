@@ -24,5 +24,8 @@ Most answers are JSON with a `message` for people and the result in `data`. A re
 too, and often a `code` or an `error_code` for the page to act on. Each route lists the refusals its
 code can give, so a few belong to a neighbour that shares the same code.
 
+The main routes have an example with made-up data. Where the code does not say what a part of an
+answer holds, the route says so under **Not described yet**.
+
 A request can always fail with a **500** and a general `message` when something unexpected goes wrong.
-Times are ISO 8601. Amounts are US dollars.
+Times are ISO 8601. Amounts are US dollars, as a number in some answers and as text in others.
