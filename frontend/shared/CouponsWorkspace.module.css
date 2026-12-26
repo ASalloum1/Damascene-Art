@@ -181,66 +181,6 @@
 }
 
 /* Status switch */
-.switch {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 4px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.switch:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.switchTrack {
-  position: relative;
-  width: 36px;
-  height: 20px;
-  border-radius: var(--radius-full);
-  background: var(--color-cream-dark);
-  transition: background-color var(--transition-fast);
-}
-
-.switchThumb {
-  position: absolute;
-  inset-block-start: 2px;
-  inset-inline-start: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: var(--radius-full);
-  background: var(--color-white);
-  box-shadow: 0 1px 3px var(--color-black-alpha-15);
-  transition: inset-inline-start var(--transition-fast);
-}
-
-.switch:disabled {
-  cursor: progress;
-}
-
-.switchPending .switchTrack {
-  opacity: 0.55;
-}
-
-.switchOn {
-  color: var(--color-green);
-  font-weight: var(--font-weight-semibold);
-}
-
-.switchOn .switchTrack {
-  background: var(--color-green);
-}
-
-.switchOn .switchThumb {
-  inset-inline-start: 18px;
-}
 
 .iconActions {
   display: flex;

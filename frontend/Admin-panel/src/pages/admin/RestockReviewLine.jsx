@@ -272,7 +272,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
               onRetry={() => setComparisonAttempt((attempt) => attempt + 1)} english={english} />
           ) : null}
           {comparison && !comparisonLoading ? (
-            <table className={styles.compareTable}>
+            <table className={styles.compareTable} data-num="2 3">
               <thead><tr>
                 <th scope="col">{english ? 'Location' : 'الموقع'}</th>
                 <th scope="col">{english ? 'Available Now' : 'الرصيد المتاح حالياً'}</th>

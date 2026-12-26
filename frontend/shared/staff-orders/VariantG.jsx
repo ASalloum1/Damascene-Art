@@ -2,6 +2,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight }
 import { useDesk } from './deskContext.js';
 import { contact, label } from './labels.js';
 import { ProductPhoto } from './ProductLine.jsx';
+import table from '../ui/table.module.css';
 
 function StatusLabel({ row }) {
   const { t } = useDesk();
@@ -121,7 +122,7 @@ export default function VariantG({ rows, selected, select, close, details, sort,
     <div className="vg-ledger">
       <LedgerSummaryStrip rows={rows} />
       <div className="vg-table-shell">
-        <table className="vg-table" data-row-open>
+        <table className={`${table.table} vg-table`} data-row-open>
           <thead>
             <tr>
               <th>{t('رقم الطلب', 'Order')}</th>
@@ -129,13 +130,13 @@ export default function VariantG({ rows, selected, select, close, details, sort,
               <th>{t('القطع', 'Items')}</th>
               <th>{t('الحالة', 'Status')}</th>
               <th aria-sort={ariaSort('date')}>
-                <button type="button" className="vg-th-sort" onClick={() => sortBy('date')}>
+                <button type="button" className={table.sort} onClick={() => sortBy('date')}>
                   {t('التاريخ', 'Date')}
                   {sortIcon('date')}
                 </button>
               </th>
-              <th className="vg-col-end" aria-sort={ariaSort('amount')}>
-                <button type="button" className="vg-th-sort" onClick={() => sortBy('amount')}>
+              <th className={`${table.end} vg-col-end`} aria-sort={ariaSort('amount')}>
+                <button type="button" className={table.sort} onClick={() => sortBy('amount')}>
                   {t('المبلغ', 'Amount')}
                   {sortIcon('amount')}
                 </button>
@@ -188,7 +189,7 @@ export default function VariantG({ rows, selected, select, close, details, sort,
                   <td>
                     <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
                   </td>
-                  <td className="vg-col-end">
+                  <td className={`${table.end} vg-col-end`}>
                     <strong>
                       <bdi dir="ltr">{money(row.amount ?? row.total)}</bdi>
                     </strong>

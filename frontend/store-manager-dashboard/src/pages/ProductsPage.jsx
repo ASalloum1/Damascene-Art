@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Boxes, ClipboardList, Eye, Package, Pencil, Plus, QrCode, Search, Truck } from 'lucide-react';
+import { Boxes, ClipboardList, Eye, Package, Pencil, Plus, QrCode, Truck } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { QrBatchDialog, QrSelectionBar, QrSingleDialog } from '../../../shared/ProductQrLabels.jsx';
 import { useLabelQueue } from '../../../shared/useLabelQueue.js';
@@ -40,6 +40,7 @@ import ProductEditDialog from '../../../shared/ProductEditDialog.jsx';
 import LoadFailure from '../../../shared/LoadFailure.jsx';
 import ProductLoadFailure from '../../../shared/ProductLoadFailure.jsx';
 import styles from './ProductsPage.module.css';
+import SearchInput from '../../../shared/ui/SearchInput.jsx';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 
@@ -461,11 +462,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         <section className={styles.section} aria-labelledby="intake-heading">
           <div className={styles.sectionHeader}>
             <div><h2 id="intake-heading">{english ? 'Choose an existing product' : 'اختر المنتج الموجود'}</h2><p>{english ? <>Choose a product card to add stock to <bdi>{storeName}</bdi>.</> : <>اختر بطاقة المنتج لإضافة دفعة إلى <bdi>{storeName}</bdi>.</>}</p></div>
-            <label className={styles.search}>
-              <Search size={17} aria-hidden="true" />
-              <span className={styles.visuallyHidden}>{english ? 'Search products' : 'البحث عن منتج'}</span>
-              <input type="search" dir="auto" aria-label={english ? 'Search products' : 'البحث عن منتج'} placeholder={english ? 'Search by name, card number, or details' : 'ابحث بالاسم أو رقم البطاقة أو المواصفات'} value={search} onChange={(event) => setSearch(event.target.value)} />
-            </label>
+            <div className={styles.search}>
+              <SearchInput lang={english ? 'en' : 'ar'} label={english ? 'Search products' : 'البحث عن منتج'} placeholder={english ? 'Search by name, card number, or details' : 'ابحث بالاسم أو رقم البطاقة أو المواصفات'} value={search} onChange={setSearch} />
+            </div>
             <Button icon={Plus} onClick={() => openIntake()}>{english ? 'Suggest a new product' : 'اقتراح منتج جديد'}</Button>
             {embedded ? <Button variant="outline" onClick={() => setTab('catalog')}>{english ? 'Back to products' : 'رجوع للمنتجات'}</Button> : null}
           </div>

@@ -9,8 +9,9 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50];
 /**
  * DataTable — the one table of the staff apps: sorting, choosing rows and pages.
  *
- * @param {Array<{key, label, sortable?, render?, end?, hideLabel?}>} headers — `end` for amounts and counts: they
- *   stand at the column's end, so their digits line up; `hideLabel` keeps the column's name for screen readers only
+ * @param {Array<{key, label, sortable?, render?, end?, edge?, hideLabel?}>} headers — `end` for amounts and counts:
+ *   their last digits stand under each other; `edge` for the buttons of a row, at the row's end; `hideLabel` keeps the
+ *   column's name for screen readers only
  * @param {Array<object>} rows
  * @param {function} [onSort] — (key, direction)
  * @param {boolean} [loading=false] — rows of grey lines
@@ -82,7 +83,7 @@ export default function DataTable({
           </td>
         ) : null}
         {headers.map((column) => (
-          <td key={column.key} className={column.end ? t.end : undefined}>
+          <td key={column.key} className={column.end ? t.end : column.edge ? t.edge : undefined}>
             {column.render ? column.render(row[column.key], row) : row[column.key] ?? '—'}
           </td>
         ))}
@@ -106,7 +107,7 @@ export default function DataTable({
                 const on = sortKey === column.key;
                 const Arrow = on ? (sortDirection === 'asc' ? ArrowUp : ArrowDown) : ChevronsUpDown;
                 return (
-                  <th key={column.key} scope="col" className={column.end ? t.end : undefined}
+                  <th key={column.key} scope="col" className={column.end ? t.end : column.edge ? t.edge : undefined}
                     aria-sort={on ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}>
                     {column.sortable
                       ? <button type="button" className={t.sort} data-on={on} onClick={() => sort(column.key)}>{column.label}<Arrow size={14} aria-hidden="true" /></button>

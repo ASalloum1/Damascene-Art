@@ -213,7 +213,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
         {loadState === 'ready' && tab === 'sites' ? <>
           <h2>{copy.sitesTab} ({sites.length})</h2>
           {sites.length ? <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={styles.table} data-num="3">
               <thead><tr><th scope="col">{copy.store}</th><th scope="col">{copy.cashKind}</th><th scope="col">{copy.balance}</th><th scope="col">{correctionCopy.countColumn}</th><th scope="col">{copy.action}</th></tr></thead>
               <tbody>{sites.map((site) => <tr key={site.store.id} data-testid={`treasury-site-${site.store.id}`}>
                 <th scope="row"><bdi>{storeDisplayName(site.store, english)}</bdi></th>
@@ -234,7 +234,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
         {loadState === 'ready' && tab === 'ledger' ? <>
           <h2>{copy.ledgerTitle}</h2>
           {ledgerMovements.length ? <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={styles.table} data-num="4 5">
               <thead><tr><th scope="col">{copy.reference}</th><th scope="col">{copy.movement}</th><th scope="col">{copy.store}</th><th scope="col">{copy.amount}</th><th scope="col">{copy.destinationBalance}</th><th scope="col">{copy.recordedBy}</th><th scope="col">{copy.noteColumn}</th><th scope="col">{copy.date}</th><th scope="col">{copy.action}</th></tr></thead>
               <tbody>{ledgerMovements.map((movement) => <tr key={`${movement.type}-${movement.id}`} data-testid={`ledger-row-${movement.reference}`}>
                 <th scope="row"><bdi dir="ltr">{movement.reference}</bdi></th>
@@ -257,7 +257,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
         {loadState === 'ready' && tab === 'summary' ? <>
           <h2>{copy.summaryTitle}</h2>
           <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={styles.table} data-num="2">
               <thead><tr><th scope="col">{copy.category}</th><th scope="col">{copy.amount}</th></tr></thead>
               <tbody>
                 {SPENDING_CATEGORIES.map((category) => <tr key={category}>

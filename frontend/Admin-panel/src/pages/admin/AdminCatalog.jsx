@@ -36,7 +36,6 @@ import { resolveImageUrl } from '../../utils/imageUrl.js';
 import { QrBatchDialog, QrSelectionBar, QrSingleDialog } from '../../../../shared/ProductQrLabels.jsx';
 import { useLabelQueue } from '../../../../shared/useLabelQueue.js';
 import { labelUi } from './AdminQrLabels.jsx';
-import qrStyles from './AdminQrLabels.module.css';
 import '../../../../shared/approvedRestockTheme.css';
 import AdminCardGallery from './AdminCardGallery.jsx';
 import AdminProductDetails from './AdminProductDetails.jsx';
@@ -46,7 +45,6 @@ import styles from './ProductRequestsManagement.module.css';
 
 // The delete refusals are two sentences each; the default 4 s toast is too short to read them.
 const DELETE_REFUSAL_TOAST_MS = 8000;
-const QR_CLASSES = { cluster: qrStyles.qrRowActions, button: qrStyles.quickQrIconBtn, active: qrStyles.quickQrIconBtnActive };
 const UI = { ActionMenu, Badge, DataTable, FilterBar };
 
 /**
@@ -245,7 +243,6 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
           onFilterChange={onFilterChange}
           selectedQrIds={queue.ids}
           onToggleQr={queue.toggle}
-          qrClasses={QR_CLASSES}
           selectionBar={queue.items.length ? <QrSelectionBar Button={Button} count={queue.items.length} english={english} onReview={() => setQrReviewOpen(true)} onClear={queue.clear} /> : null}
           onOpenDetails={(product) => setDetailsId(product.id)}
           publication={{ sources: storeSources, busyKey, onToggleStore: visibility.toggleStore, onMoveStore: (index, offset) => visibility.moveStore(storeSources, index, offset), onToggleProduct: visibility.toggleProduct }}

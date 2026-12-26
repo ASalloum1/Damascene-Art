@@ -52,11 +52,14 @@ function movementTypeLabel(type, english) {
 // Site legs of management operations; they appear only in the management movements section.
 const MANAGEMENT_LEG_TYPES = new Set(['treasury_withdrawal', 'site_cash_funding', 'treasury_variance_adjustment', 'treasury_movement_reversal']);
 
+// Money and counts line up by their last digit (shared/ui/table.module.css).
+const numberColumns = (columns) => columns.map(({ key }, index) => (/(amount|balance|quantity)$/.test(key) ? index + 1 : null)).filter(Boolean).join(' ') || undefined;
+
 function MoneyTable({ label, rows, columns, emptyText }) {
   const t = tr(useAuthPreferences().preferences.language === 'en');
   return (
     <div className={styles.tableWrap} role="region" aria-label={label} tabIndex={0}>
-      <table className={styles.table}>
+      <table className={styles.table} data-num={numberColumns(columns)}>
         <thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
         <tbody>
           {rows?.length ? rows.map((row) => (
@@ -88,7 +91,7 @@ function ChannelSummary({ totals, english }) {
   ];
   return (
     <div className={styles.tableWrap} role="region" aria-label={t('ملخص المبيعات حسب القناة', 'Sales by channel')} tabIndex={0}>
-      <table className={styles.table}>
+      <table className={styles.table} data-num="2 3 4">
         <thead><tr><th scope="col">{t('القناة', 'Channel')}</th><th scope="col">{t('المبيعات', 'Sales')}</th><th scope="col">{t('المبالغ المردودة', 'Refunds')}</th><th scope="col">{t('الصافي', 'Net')}</th></tr></thead>
         <tbody>{rows.map((row) => <tr key={row.id}>
           <th scope="row">{row.channel}</th>

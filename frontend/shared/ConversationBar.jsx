@@ -1,21 +1,12 @@
 // The search and start controls from support inbox #230 B (dda614cd).
 import { Plus } from 'lucide-react';
 import s from './supportInbox/SupportInboxLayout.module.css';
+import SearchInput from './ui/SearchInput.jsx';
 
 export default function ConversationBar({ search, onSearch, searchLabel, placeholder, onStart, startLabel }) {
   return (
     <div className={s.sidebarTop}>
-      <input
-        dir="auto"
-        type="search"
-        className="im-search-input"
-        name="conversationSearch"
-        autoComplete="off"
-        value={search}
-        onChange={(e) => onSearch(e.target.value)}
-        placeholder={placeholder}
-        aria-label={searchLabel}
-      />
+      <SearchInput name="conversationSearch" label={searchLabel} placeholder={placeholder} value={search} onChange={onSearch} />
       <button
         type="button"
         className={s.newBtn}

@@ -1,6 +1,6 @@
 // Owner-approved placement B (2026-12-05): grant several products, preview them, save each on its own.
 import { useEffect, useRef, useState } from 'react';
-import { Search, Trash2, X } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { productCode } from '../../../../shared/productCode.mjs';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import { canBeGranted, grantProblem, grantProblemText } from '../../../../shared/warehouseGrant.mjs';
@@ -12,6 +12,7 @@ import { toLatinNum } from '../../utils/formatters.js';
 import GrantRow from './GrantRow.jsx';
 import stepperStyles from './GrantStepper.module.css';
 import styles from '../../../../shared/inventoryTable.module.css';
+import SearchInput from '../../../../shared/ui/SearchInput.jsx';
 
 const without = (map, id) => Object.fromEntries(Object.entries(map).filter(([key]) => key !== String(id)));
 const differs = (typed, offered) => !/^\d+$/.test(typed.trim()) || Number(typed) !== offered;
@@ -162,11 +163,7 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
           </>
         ) : (
           <>
-            <div className={stepperStyles.search}>
-              <Search size={15} aria-hidden="true" className={styles.searchIcon} />
-              <input dir="auto" type="search" className={`${styles.searchInput} ${query ? styles.searchInputHasValue : ''}`} aria-label={label.search} placeholder={label.placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
-              {query ? <button type="button" aria-label={label.clearSearch} onClick={() => setQuery('')} className={styles.searchClearBtn}><X size={14} aria-hidden="true" /></button> : null}
-            </div>
+            <SearchInput label={label.search} clearLabel={label.clearSearch} placeholder={label.placeholder} value={query} onChange={setQuery} />
             {visible.map((product) => row(product, { meta: <small>{label.stock}: {toLatinNum(product.available_quantity)}</small> }))}
             {visible.length ? null : <p className={stepperStyles.note} role="status">{label.noMatch}</p>}
           </>

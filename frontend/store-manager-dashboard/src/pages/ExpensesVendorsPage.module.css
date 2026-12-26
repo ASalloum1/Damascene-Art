@@ -9,8 +9,6 @@
 .titleBlock,
 .primaryActions,
 .scopeNotice,
-.workspaceHeader,
-.search,
 .invoiceHeader,
 .ledgerHeading {
   display: flex;
@@ -47,8 +45,7 @@
   font-weight: 800;
 }
 
-.titleBlock p,
-.workspaceHeader p {
+.titleBlock p {
   margin: var(--space-1) 0 0;
   color: var(--color-stone-mid);
   font-size: var(--font-size-base);
@@ -174,45 +171,6 @@
   background: var(--color-white);
   box-shadow: var(--shadow-xs);
 }
-
-.workspaceHeader {
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-
-.workspaceHeader h2 {
-  margin: 0;
-  font-size: var(--font-size-xl);
-}
-
-.search {
-  gap: var(--space-2);
-  width: min(100%, 360px);
-  min-height: 42px;
-  padding-inline: var(--space-3);
-  border: 1px solid var(--color-field-border);
-  border-radius: var(--radius-md);
-  color: var(--color-stone);
-  background: var(--color-white);
-}
-
-.search:focus-within {
-  border-color: var(--color-focus-ring, var(--color-navy));
-  box-shadow: 0 0 0 3px var(--color-gold-alpha-10);
-}
-
-.search input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  color: var(--color-ink);
-  font: inherit;
-  background: transparent;
-}
-
-.search input::placeholder { color: var(--color-text-secondary); }
 
 .statusFilters {
   display: flex;
@@ -527,47 +485,6 @@
   width: 100%;
   min-width: 0;
   overflow-x: auto;
-  border: 1px solid var(--color-cream-mid);
-  border-radius: var(--radius-md);
-}
-
-.table {
-  width: 100%;
-  min-width: 640px;
-  border-collapse: collapse;
-  background: var(--color-white);
-}
-
-.table th,
-.table td {
-  padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--color-cream-mid);
-  text-align: start;
-  vertical-align: middle;
-}
-
-.table th {
-  background: var(--color-cream);
-  color: var(--color-stone-mid);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
-}
-
-.table td {
-  color: var(--color-ink);
-  font-size: var(--font-size-base);
-}
-
-.table td small {
-  display: block;
-  margin-block-start: 4px;
-  color: var(--color-stone-mid);
-  font-size: var(--font-size-xs);
-}
-
-.table tbody tr:last-child td {
-  border-block-end: 0;
 }
 
 .moneyCell {
@@ -647,14 +564,6 @@
     padding: var(--space-3);
   }
 
-  .workspaceHeader {
-    align-items: stretch;
-  }
-
-  .search {
-    width: 100%;
-  }
-
   .splitView {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -728,3 +637,24 @@
 .vendorHeader { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
 .vendorHeader h3 { margin: 0; color: var(--color-ink); }
 .vendorHeader span { color: var(--color-text-secondary); }
+.table {
+  composes: table from '../../../shared/ui/table.module.css';
+  min-inline-size: 640px;
+}
+.table td small {
+  display: block;
+}
+.search {
+  flex: 1 1 260px;
+  max-inline-size: 420px;
+}
+.workspaceHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.workspaceHeader p {
+  color: var(--wb-ink-muted);
+  font-size: var(--font-size-sm);
+}

@@ -58,7 +58,7 @@ export default function AdminProductDetails({ product, location, english, visibi
       productSwitch={(
         <VisibilitySwitch
           english={english}
-          label={product.onlineVisible ? (english ? 'Hide Product' : 'إخفاء المنتج') : (english ? 'Show Product' : 'إظهار المنتج')}
+          label={product.onlineVisible ? (english ? 'Online visible' : 'ظاهر أونلاين') : (english ? 'Hidden online' : 'مخفي أونلاين')}
           name={english ? `Online visibility of ${product.name}` : `ظهور ${product.name} أونلاين`}
           checked={product.onlineVisible}
           busy={visibility.busyKey === `product-${product.id}`}

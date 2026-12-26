@@ -390,32 +390,8 @@
   border-radius: 10px;
   background: var(--paper);
 }
-.od-profile-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--od-fs-body);
-  text-align: start;
-}
-.od-profile-table thead th {
-  padding: 11px 18px;
-  background: var(--wash);
-  color: var(--quiet);
-  font-size: var(--od-fs-meta);
-  font-weight: 600;
-  white-space: nowrap;
-  border-block-end: 1px solid var(--rule);
-  text-align: start;
-}
-.od-profile-table tbody td {
-  padding: 13px 18px;
-  border-block-end: 1px solid var(--rule);
-  vertical-align: middle;
-}
-.od-profile-table tbody tr:last-child td {
-  border-block-end: 0;
-}
 .od-profile-table .od-col-end {
-  text-align: end;
+  text-align: right;
   white-space: nowrap;
 }
 

@@ -11,29 +11,12 @@ import useCouponsWorkspace from './useCouponsWorkspace.js';
 import CouponCustomerPicker from './CouponCustomerPicker.jsx';
 import LoadFailure from './LoadFailure.jsx';
 import './staffSurface.css';
+import Switch from './ui/Switch.jsx';
 import look from './tabLook.module.css';
 import styles from './CouponsWorkspace.module.css';
 import PageHead from './staffShell/PageHead.jsx';
 
 const FILTERS = ['all', 'public', 'vip'];
-
-function StatusSwitch({ checked, label, text, pending, onToggle }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      aria-busy={pending || undefined}
-      disabled={pending}
-      className={`${styles.switch} ${checked ? styles.switchOn : ''} ${pending ? styles.switchPending : ''}`}
-      onClick={onToggle}
-    >
-      <span className={styles.switchTrack} aria-hidden="true"><span className={styles.switchThumb} /></span>
-      <span className={styles.switchText}>{text}</span>
-    </button>
-  );
-}
 
 function TicketCard({ coupon, copy, ui, confirming, deleting, toggling, onEdit, onToggle, onAskDelete, onCancelDelete, onConfirmDelete }) {
   const { Button } = ui;
@@ -88,12 +71,12 @@ function TicketCard({ coupon, copy, ui, confirming, deleting, toggling, onEdit, 
             {vip ? inlineValue(copy.vipCustomer, <bdi>{coupon.customers?.[0]?.name ?? ''}</bdi>) : copy.allCustomers}
           </p>
           <div className={styles.bodyFoot}>
-            <StatusSwitch
+            <Switch
               checked={coupon.is_active}
-              label={copy.statusSwitch(coupon.code)}
-              text={coupon.is_active ? copy.active : copy.inactive}
-              pending={toggling}
-              onToggle={onToggle}
+              name={copy.statusSwitch(coupon.code)}
+              label={coupon.is_active ? copy.active : copy.inactive}
+              busy={toggling}
+              onChange={onToggle}
             />
             <div className={styles.iconActions}>
               <button type="button" className={styles.iconBtn} aria-label={copy.editCoupon(coupon.code)} onClick={onEdit}>

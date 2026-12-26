@@ -5,6 +5,7 @@ import StockSearch from './StockSearch.jsx';
 import { transferQty } from './StockTransferParts.jsx';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import inventory from './inventoryTable.module.css';
+import table from './ui/table.module.css';
 import styles from './transferDialogs.module.css';
 
 export default function LocationBalances({ Button, Modal, english, loaded, balances, locations, currentLocation, allLocations }) {
@@ -76,9 +77,9 @@ function BalanceTable({ balances, locations, site, allLocations, english }) {
               <tr>
                 {allLocations ? <th scope="col">{tx('الموقع', 'Location')}</th> : null}
                 <th scope="col">{tx('المنتج', 'Product')}</th>
-                <th scope="col">{tx(allLocations ? 'فعلي' : 'الرصيد الفعلي', 'On hand')}</th>
-                <th scope="col">{tx('محجوز', 'Reserved')}</th>
-                <th scope="col">{tx('متاح', 'Available')}</th>
+                <th scope="col" className={table.end}>{tx(allLocations ? 'فعلي' : 'الرصيد الفعلي', 'On hand')}</th>
+                <th scope="col" className={table.end}>{tx('محجوز', 'Reserved')}</th>
+                <th scope="col" className={table.end}>{tx('متاح', 'Available')}</th>
               </tr>
             </thead>
             <tbody>
@@ -89,9 +90,9 @@ function BalanceTable({ balances, locations, site, allLocations, english }) {
                     <span><bdi>{balance.product_name}</bdi></span>
                     <small><bdi dir="ltr">{productCode(balance.product_id)}</bdi></small>
                   </th>
-                  <td>{qty(balance.quantity)}</td>
-                  <td>{qty(balance.reserved_quantity)}</td>
-                  <td><strong>{qty(balance.available_quantity)}</strong></td>
+                  <td className={table.end}>{qty(balance.quantity)}</td>
+                  <td className={table.end}>{qty(balance.reserved_quantity)}</td>
+                  <td className={table.end}><strong>{qty(balance.available_quantity)}</strong></td>
                 </tr>
               ))}
             </tbody>

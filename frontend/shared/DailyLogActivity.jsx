@@ -1,6 +1,6 @@
 // Daily log A, ordered by time within the selected section.
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ChevronDown, FileChartColumn, Image as ImageIcon, Search } from 'lucide-react';
+import { ChevronDown, FileChartColumn, Image as ImageIcon } from 'lucide-react';
 import StaffDialogClose from './StaffDialogClose.jsx';
 import CourierPayment from './CourierPayment.jsx';
 import { apiErrorMessage } from './apiErrorMessages.mjs';
@@ -17,6 +17,7 @@ import look from './tabLook.module.css';
 import w from './DailyWorkbench.module.css';
 import s from './DailyLogActivity.module.css';
 import PageHead from './staffShell/PageHead.jsx';
+import SearchInput from './ui/SearchInput.jsx';
 
 const sections = {
   sales: ['البيع والمرتجعات', 'Sales and returns'],
@@ -114,11 +115,9 @@ function Total({ rows, section, en }) {
 function SearchBox({ en, query, setQuery }) {
   const label = en ? 'Search by name or reference' : 'بحث بالاسم أو المرجع';
   return (
-    <label className={s.search}>
-      <Search size={16} aria-hidden="true" />
-      <input className={w.input} name="search" dir="auto" type="search" autoComplete="off"
-        aria-label={label} placeholder={label + '…'} value={query} onChange={event => setQuery(event.target.value)} />
-    </label>
+    <div className={s.search}>
+      <SearchInput name="search" lang={en ? 'en' : 'ar'} label={label} placeholder={label + '…'} value={query} onChange={setQuery} />
+    </div>
   );
 }
 
@@ -134,7 +133,7 @@ function ActivityTable({ rows, en, admin, section, open, label }) {
   if (!rows.length) return <Empty en={en} />;
   return (
     <div className={w.tableWrap}>
-      <table className={`${w.dataTable} ${s.table}`} aria-label={label}>
+      <table className={`${w.dataTable} ${s.table}`} data-num={special ? undefined : admin ? '5' : '4'} aria-label={label}>
         <thead><tr>
           <th scope="col">{en ? 'Time' : 'الوقت'}</th>
           <th scope="col">{detailTitle}</th>

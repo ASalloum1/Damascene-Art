@@ -81,51 +81,15 @@
   width: 100%;
   background: var(--paper);
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   overflow-x: auto;
   max-width: 100%;
   min-width: 0;
   contain: inline-size;
 }
-.vg-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--od-fs-body);
-  text-align: start;
-}
-.vg-table thead th {
-  padding: 12px 18px;
-  background: var(--wash);
-  color: var(--quiet);
-  font-size: var(--od-fs-meta);
-  font-weight: 600;
-  white-space: nowrap;
-  border-block-end: 1px solid var(--rule);
-  text-align: start;
-}
-.vg-table tbody td {
-  padding: var(--od-pad-row);
-  border-block-end: 1px solid var(--rule);
-  vertical-align: middle;
-}
-.vg-table tbody tr:last-child td {
-  border-block-end: 0;
-}
-.vg-table tbody tr {
-  transition: background-color 120ms ease;
-}
-.vg-table tbody tr:hover {
-  background: var(--tint);
-}
-.vg-table tbody tr[data-selected='true'] {
-  background: var(--color-gold-bg);
-}
 .vg-col-end {
-  text-align: end;
+  text-align: right;
   white-space: nowrap;
-}
-.vg-table thead th.vg-col-end {
-  text-align: end;
 }
 .vg-th-sort,
 .vg-order-btn {
@@ -189,25 +153,10 @@
 .vg-table[data-row-open] :is(.vg-th-sort, .vg-primary-cell small) {
   white-space: nowrap;
 }
-.vg-table[data-row-open] tbody tr:focus-within {
-  background: var(--tint);
-}
 .vg-order-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 4px;
-}
-@container (min-width: 641px) {
-  .vg-table[data-row-open] :is(thead th, tbody td),
-  .vg-table[data-row-open] thead th.vg-col-end {
-    text-align: center;
-  }
-  .vg-table[data-row-open] .vg-primary-cell {
-    justify-content: center;
-  }
-  .vg-table[data-row-open] .vg-primary-cell > div {
-    justify-items: center;
-  }
 }
 
 /* ── Variant G: Ledger + Focused Stepper Workbench ───────────────────────── */
@@ -306,38 +255,8 @@
   .vg-table thead {
     display: none;
   }
-  .vg-table,
   .vg-table tbody {
     display: block;
     width: 100%;
-  }
-  .vg-table tbody tr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px 10px;
-    padding: 10px 12px;
-    border-block-end: 1px solid var(--rule);
-  }
-  .vg-table tbody tr:last-child {
-    border-block-end: 0;
-  }
-  .vg-table tbody td {
-    display: block;
-    padding: 0;
-    border: 0;
-    max-width: 100%;
-  }
-  .vg-table tbody td:nth-child(2) {
-    flex: 1 1 100%;
-    order: 2;
-  }
-  .vg-table tbody td:nth-child(3) {
-    flex: 1 1 100%;
-    order: 3;
-  }
-  .vg-table tbody td:nth-child(n + 4) {
-    order: 4;
   }
 }

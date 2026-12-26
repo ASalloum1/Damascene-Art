@@ -10,7 +10,7 @@
 // Phones show one column at a time. Opening a card replaces the board with the request page.
 
 import { useId, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, History, MessageSquareText, PackageCheck, Search, ThumbsUp, Truck, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, History, MessageSquareText, PackageCheck, ThumbsUp, Truck, X } from 'lucide-react';
 import SendIcon from '../SendIcon.jsx';
 import { countWords } from '../countWords.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
@@ -24,6 +24,7 @@ import {
   laneRequests, mainAction, onBoard, totalQuantity,
 } from './requestsModel.js';
 import s from './RequestsBoard.module.css';
+import SearchInput from '../ui/SearchInput.jsx';
 
 const pick = (english, ar, en) => (english ? en : ar);
 
@@ -127,17 +128,10 @@ export default function RequestsBoard({
   return (
     <div className={s.wrap}>
       <div className={s.toolbar}>
-        <label className={s.searchField}>
-          <Search size={16} aria-hidden="true" />
-          <input
-            dir="auto"
-            type="search"
-            value={search}
-            onChange={(event) => onFilters({ search: event.target.value })}
-            placeholder={t('ابحث باسم العميل أو الجهة أو المنتج أو الرقم', 'Search by customer, organization, product or number')}
-            aria-label={t('بحث في الطلبات', 'Search requests')}
-          />
-        </label>
+        <div className={s.searchField}>
+          <SearchInput lang={english ? 'en' : 'ar'} value={search} onChange={(text) => onFilters({ search: text })} label={t('بحث في الطلبات', 'Search requests')}
+            placeholder={t('ابحث باسم العميل أو الجهة أو المنتج أو الرقم', 'Search by customer, organization, product or number')} />
+        </div>
         <div className={s.typeSwitch} role="group" aria-label={t('نوع الطلب', 'Request type')}>
           {[
             ['all', t('كل الطلبات', 'All requests'), counts.all],

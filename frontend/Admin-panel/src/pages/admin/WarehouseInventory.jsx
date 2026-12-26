@@ -11,7 +11,6 @@ import '../../../../shared/approvedRestockTheme.css';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
-import StatCard from '../../components/ui/StatCard.jsx';
 import { fetchProducts, fetchStockTransfers, fetchOnlineCatalog, fetchWarehouseAllowances } from '../../api/adminApi.js';
 import AdminProductDetails from './AdminProductDetails.jsx';
 import { adminCatalogRows, useAdminOnlineVisibility } from './adminOnlineVisibility.js';
@@ -98,7 +97,7 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
       </HubActions>
       <InventoryTable
         products={products ?? []} english={english} loaded={Boolean(products)} error={loadError} onRetry={reload}
-        components={{ StatCard, DataTable, Badge, Button }} imageFor={resolveImageUrl}
+        components={{ DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={setDetailsId}
         filters={inventoryFilters(navigationOptions)} onFilterChange={onFilterChange}
         actionColumn={{

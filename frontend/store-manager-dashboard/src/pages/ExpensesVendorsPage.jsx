@@ -15,7 +15,7 @@ import Tabs from '../components/ui/Tabs.jsx';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import { discountAboveDueMessage, isAboveDue, paymentReasonMessage, stillDueHint } from '../../../shared/vendorInvoiceDue.mjs';
 import '../../../shared/approvedRestockTheme.css';
-import { Banknote, CircleAlert, FilePlus2, Search } from 'lucide-react';
+import { Banknote, CircleAlert, FilePlus2 } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import InputField from '../components/ui/InputField.jsx';
@@ -29,6 +29,7 @@ import '../../../shared/staffSurface.css';
 import styles from './ExpensesVendorsPage.module.css';
 import { draftChanged } from '../../../shared/draftChanged.mjs';
 import PageHead from '../../../shared/staffShell/PageHead.jsx';
+import SearchInput from '../../../shared/ui/SearchInput.jsx';
 
 const SECTIONS = [
   { id: 'invoices', label: ['فواتير التجار', 'Vendor invoices'] },
@@ -289,22 +290,11 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
       <section id={panelId(section)} className={styles.workspace} role="tabpanel" aria-label={headline}
         data-approved-theme={section === 'expenses' || section === 'treasury' ? '' : undefined}>
         <div className={styles.workspaceHeader}>
-          <div>
-            <h2>{headline}</h2>
-            <p>{section === 'invoices'
-              ? t('تُسجّل الفاتورة عند استلام البضاعة، والرصيد لا يحدد حالة الإغلاق.', 'Record an invoice when the goods arrive. The balance does not decide whether it is closed.')
-              : section === 'treasury'
-                ? t('تظهر الدفعات والمصاريف النقدية الفعلية مرة واحدة.', 'Each cash payment and expense appears once.')
-                : t('استخدم البحث للوصول إلى سجل الفرع.', 'Use search to find a store record.')}</p>
+          <h2 className="visually-hidden">{headline}</h2>
+          <div className={styles.search}>
+            <SearchInput name="search" lang={english ? 'en' : 'ar'} label={t('بحث في السجلات', 'Search records')} value={search} onChange={(q) => onFilterChange({ q })} placeholder={section === 'invoices' ? t('ابحث باسم التاجر أو رقم الفاتورة…', 'Search by vendor or invoice number…') : t('ابحث في السجلات…', 'Search records…')} />
           </div>
-          <label className={styles.search}>
-            <Search size={17} aria-hidden="true" />
-            <span className={styles.srOnly}>{t('بحث في السجلات', 'Search records')}</span>
-            <input type="search" name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => onFilterChange({ q: event.target.value })} placeholder={section === 'invoices' ? t('ابحث باسم التاجر أو رقم الفاتورة…', 'Search by vendor or invoice number…') : t('ابحث في السجلات…', 'Search records…')} />
-          </label>
-        </div>
-
-        {section === 'invoices' ? (
+          {section === 'invoices' ? (
           <div className={styles.statusFilters} role="group" aria-label={t('تصفية حسب الحالة', 'Filter by status')}>
             {Object.entries(STATUS_FILTERS).map(([value, label]) => (
               <button key={value} type="button" aria-pressed={statusFilter === value} className={`${look.chip} ${styles.statusFilter}`} onClick={() => onFilterChange({ status: value === 'all' ? undefined : value })}>
@@ -312,7 +302,8 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
               </button>
             ))}
           </div>
-        ) : null}
+          ) : null}
+        </div>
 
         {error ? (
           <LoadFailure
@@ -353,7 +344,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         {section === 'expenses' && data ? (
           filteredExpenses.length ? (
             <div className={styles.tableWrap}>
-              <table className={styles.table}>
+              <table className={styles.table} data-num="4">
                 <thead><tr><th>{t('تفاصيل المشتريات', 'Purchase')}</th><th>{t('التصنيف', 'Category')}</th><th>{t('تاريخ الدفع', 'Paid on')}</th><th>{t('المبلغ المدفوع', 'Amount paid')}</th></tr></thead>
                 <tbody>{filteredExpenses.map((expense) => (
                   <tr key={expense.id}>
@@ -379,7 +370,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
             </div>
             {movements.length ? (
               <div className={styles.tableWrap}>
-                <table className={styles.table}>
+                <table className={styles.table} data-num="4">
                   <thead><tr><th>{t('الحركة', 'Movement')}</th><th>{t('المرجع', 'Reference')}</th><th>{t('تاريخ الدفع', 'Paid on')}</th><th>{t('المبلغ الخارج', 'Cash out')}</th></tr></thead>
                   <tbody>{movements.map((movement) => {
                     const expense = movement.source_type === 'store_expense' ? expenseById.get(movement.source_id) : null;

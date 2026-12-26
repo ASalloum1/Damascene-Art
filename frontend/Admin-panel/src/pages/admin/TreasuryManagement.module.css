@@ -193,46 +193,7 @@
 .tableWrap {
   max-inline-size: 100%;
   overflow-x: auto;
-  border: 1px solid var(--tm-border);
-  border-radius: var(--radius-md);
-  scrollbar-color: var(--color-gold-light) var(--tm-soft);
   scrollbar-width: thin;
-}
-
-.table {
-  inline-size: 100%;
-  min-inline-size: 40rem;
-  border-collapse: collapse;
-  text-align: start;
-}
-
-.table th,
-.table td {
-  padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--tm-border);
-  vertical-align: middle;
-}
-
-.table thead th {
-  background: var(--tm-soft);
-  color: var(--tm-text);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  white-space: nowrap;
-}
-
-.table tbody th {
-  color: var(--tm-text);
-  font-weight: var(--font-weight-semibold);
-}
-
-.table tbody td {
-  color: var(--tm-muted);
-}
-
-.table tbody tr:last-child th,
-.table tbody tr:last-child td {
-  border-block-end: 0;
 }
 
 .number {
@@ -465,13 +426,6 @@
   color: var(--tm-muted);
   font-size: var(--font-size-sm);
   line-height: 1.6;
-}
-
-.totalRow th,
-.totalRow td {
-  border-block-start: 2px solid var(--tm-border);
-  color: var(--tm-text) !important;
-  font-weight: var(--font-weight-bold);
 }
 
 .page :where(button, input, textarea, select, summary):focus-visible {
@@ -746,4 +700,9 @@
   *::after {
     scroll-behavior: auto !important;
   }
+}
+
+.table {
+  composes: table from '../../../../shared/ui/table.module.css';
+  min-inline-size: 40rem;
 }

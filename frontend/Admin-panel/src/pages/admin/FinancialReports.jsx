@@ -27,11 +27,14 @@ const TABS = [
 ];
 const VALID_TABS = new Set(TABS.map(({ id }) => id));
 
+// Money and counts line up by their last digit (shared/ui/table.module.css).
+const numberColumns = (columns) => columns.map(({ key }, index) => (/(amount|balance|quantity)$/.test(key) ? index + 1 : null)).filter(Boolean).join(' ') || undefined;
+
 function MoneyTable({ label, rows, columns, emptyText }) {
   const t = tr(useAuthPreferences().preferences.language === 'en');
   return (
     <div className={styles.tableWrap} role="region" aria-label={label} tabIndex={0}>
-      <table className={styles.table}>
+      <table className={styles.table} data-num={numberColumns(columns)}>
         <thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
         <tbody>{rows?.length ? rows.map((row) => (
             <tr key={`${row.kind ?? row.channel ?? row.type ?? 'row'}-${row.id ?? row.reference ?? row.counted_at ?? row.sold_at ?? row.posted_at}`}>
@@ -239,7 +242,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
 
       {activeTab === 'sales' && report && !failure ? <section className={styles.section}>
         <h2>{t('ملخص المبيعات حسب القناة', 'Sales by channel')}</h2>
-        <div className={styles.tableWrap}><table className={styles.table}>
+        <div className={styles.tableWrap}><table className={styles.table} data-num="2 3 4">
           <thead><tr><th scope="col">{t('القناة', 'Channel')}</th><th scope="col">{t('المبيعات', 'Sales')}</th><th scope="col">{t('المبالغ المردودة', 'Refunds')}</th><th scope="col">{t('الصافي', 'Net')}</th></tr></thead>
           <tbody>{[
             [t('المتجر الإلكتروني', 'Online store'), report.sales_by_channel.online],

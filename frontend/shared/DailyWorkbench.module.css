@@ -619,56 +619,6 @@
   overflow-x: auto;
 }
 
-.dataTable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-.dataTable th {
-  padding: 9px 8px;
-  text-align: start;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--wb-ink-muted);
-  background: var(--wb-surface-subtle);
-  border-block-end: 1px solid var(--wb-border);
-}
-
-.dataTable td {
-  display: table-cell;
-  text-align: start;
-  padding: 10px 8px;
-  border-block-end: 1px solid var(--wb-border);
-  color: var(--wb-ink-body);
-  vertical-align: middle;
-}
-
-.dataTable tbody tr:last-child td {
-  border-block-end: none;
-}
-
-.dataTable tbody tr:hover {
-  background: var(--wb-surface-subtle);
-}
-
-.receivablesTable :is(th, td) {
-  padding-inline: 10px;
-}
-
-.sitesAuditTable :is(th, td) {
-  text-align: center;
-  vertical-align: middle;
-}
-
-.sitesAuditTable :is(.siteNameInner, .cellInlineWrap) {
-  justify-content: center;
-}
-
-.sitesAuditTable .tableMetricBtn {
-  margin-inline-start: 0;
-}
-
 /* One button of the page is solid: a row's own action is a tint of the same family. */
 
 .dataTable :is(.smallBtn, .num, .tableMetricBtn) {
@@ -1424,4 +1374,8 @@
   align-items: center;
   gap: 4px;
   white-space: nowrap;
+}
+
+.dataTable {
+  composes: table from './ui/table.module.css';
 }

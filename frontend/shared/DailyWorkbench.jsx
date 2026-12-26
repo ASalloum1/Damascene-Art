@@ -648,7 +648,7 @@ function BranchReceivablesTable({ icons, receivables, lang, isEn, onOpenReceivab
         </div>
       </div>
       <div className={styles.tableWrap}>
-        <table className={`${styles.dataTable} ${styles.receivablesTable}`} data-testid="branch-receivables-table">
+        <table className={styles.dataTable} data-num="2 3 4 5" data-testid="branch-receivables-table">
           <thead>
             <tr>
               <th>{isEn ? 'Branch' : 'الفرع'}</th>
@@ -725,7 +725,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
         </div>
       </div>
       <div className={styles.tableWrap}>
-        <table className={`${styles.dataTable} ${styles.sitesAuditTable}`} data-testid="admin-sites-table">
+        <table className={styles.dataTable} data-num="2 3 4 5 6" data-testid="admin-sites-table">
           <thead>
             <tr>
               <th>{isEn ? 'Store / Branch' : 'المتجر / الفرع'}</th>

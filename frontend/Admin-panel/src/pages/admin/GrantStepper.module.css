@@ -19,8 +19,6 @@
 :global(body) .stepper label input.input[aria-invalid='true'] { border-color: var(--color-red); }
 /* Same box in both themes; the approved theme gives dark its lighter danger red (#86 approval §5). */
 .rowProblem { flex-basis: 100%; margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-error-bg); color: var(--color-danger-text); font-size: var(--font-size-xs); font-weight: 600; }
-.search { composes: searchField from '../../../../shared/inventoryTable.module.css'; width: 100%; }
-.search input { width: 100%; }
 .note { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-cream); color: var(--color-text-primary); font-size: var(--font-size-xs); font-weight: 600; }
 .noteSaved { composes: note; background: var(--color-success-bg); }
 .preview:focus { outline: none; }

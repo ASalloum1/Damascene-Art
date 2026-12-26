@@ -214,34 +214,6 @@
   border-radius: 10px;
 }
 
-.items {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.items th,
-.items td {
-  padding: 9px 12px;
-  text-align: start;
-  vertical-align: middle;
-}
-
-.items thead th {
-  background: var(--rq-subtle);
-  color: var(--rq-muted);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.items tbody tr + tr td { border-block-start: 1px solid var(--rq-border); }
-
-.items tfoot :is(th, td) {
-  border-block-start: 1px solid var(--rq-border);
-  background: var(--rq-subtle);
-  font-weight: 800;
-}
-
 .num {
   text-align: end !important;
   font-variant-numeric: tabular-nums;
@@ -509,4 +481,8 @@
 
 @media (max-width: 560px) {
   .facts { grid-template-columns: minmax(0, 1fr); }
+}
+
+.items {
+  composes: table from '../ui/table.module.css';
 }

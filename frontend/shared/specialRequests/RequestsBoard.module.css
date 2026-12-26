@@ -6,32 +6,6 @@
 /* The search field and the type filter share one height (owner, 13 Dec 2026). */
 .toolbar { --toolbar-control: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
-.searchField {
-  position: relative;
-  display: flex;
-  flex: 1 1 320px;
-  align-items: center;
-  max-inline-size: 520px;
-  color: var(--rq-muted);
-}
-
-.searchField > svg { position: absolute; inset-inline-start: 12px; pointer-events: none; }
-
-.searchField input {
-  inline-size: 100%;
-  block-size: var(--toolbar-control);
-  padding-block: 0;
-  padding-inline: 36px;
-  border: 1px solid var(--color-field-border);
-  border-radius: 10px;
-  background: var(--rq-surface);
-  color: var(--rq-text);
-  font: inherit;
-  font-size: 13px;
-}
-
-.searchField input:focus-visible { outline: 2px solid var(--rq-focus); outline-offset: 1px; }
-
 /* The type filter: round 3's segmented control (owner, 13 Dec 2026), beside the search and as
    tall as it, so its buttons take what the frame leaves. */
 
@@ -294,7 +268,6 @@
 }
 
 @media (max-width: 760px) {
-  .searchField { flex-basis: 100%; max-inline-size: none; }
 
   .phoneLanes {
     display: block;
@@ -310,3 +283,5 @@
 @media (prefers-reduced-motion: reduce) {
   .card { transition: none; }
 }
+
+.searchField { flex: 1 1 260px; max-inline-size: 420px; }

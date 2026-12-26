@@ -2,10 +2,13 @@ import { countWords } from './countWords.mjs';
 import { formatCurrency } from './staffCurrency.mjs';
 // R-IMG Hub (e13c4f18) with real site balances, product codes and shared role adapters.
 import { useMemo, useState } from 'react';
-import { Eye, Package, QrCode, RotateCcw } from 'lucide-react';
+import { Package, QrCode } from 'lucide-react';
 import SalesSourceOrder from './SalesSourceOrder.jsx';
 import VisibilitySwitch from './VisibilitySwitch.jsx';
 import { productCode } from './productCode.mjs';
+import Peek from './ui/Peek.jsx';
+import c from './ui/controls.module.css';
+import t from './ui/table.module.css';
 import catalog from './productCatalog.module.css';
 
 const LOW_PRICE = 200;
@@ -22,27 +25,14 @@ function CatalogImage({ product, className, resolveImage, width, height }) {
 const photoCount = (product) => product.images?.length ?? 0;
 const photoLabel = (count, english) => countWords('photo', count, english ? 'en' : 'ar');
 
-function SiteChips({ product, english }) {
-  return (
-    <div className={catalog.siteList}>
-      {product.locations.map((site) => (
-        <span key={site.key}>
-          <span><bdi>{english ? site.nameEn : site.name}</bdi></span>
-          <b>{site.quantity}</b>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function RowActions({ product, english, qrSelected, onToggleQr, actions, ui, qrClasses }) {
+function RowActions({ product, english, qrSelected, onToggleQr, actions, ui }) {
   const name = product.name;
   const { ActionMenu } = ui;
   return (
-    <div className={qrClasses?.cluster ?? catalog.rowActions}>
+    <div className={t.actions}>
       {onToggleQr ? <button
         type="button"
-        className={`${qrClasses.button} ${qrSelected ? qrClasses.active : ''}`}
+        className={`${c.icon} ${catalog.qr}`}
         aria-pressed={qrSelected}
         disabled={!product.qr_code}
         title={qrSelected
@@ -53,7 +43,7 @@ function RowActions({ product, english, qrSelected, onToggleQr, actions, ui, qrC
           : (english ? `Select QR label for ${name}` : `تحديد ملصق QR للمنتج ${name}`)}
         onClick={() => onToggleQr(product)}
       >
-        <QrCode size={16} aria-hidden="true" />
+        <QrCode size={18} strokeWidth={1.75} aria-hidden="true" />
       </button> : null}
       <ActionMenu label={english ? 'Options' : 'خيارات'} actions={actions(product)} />
     </div>
@@ -66,9 +56,9 @@ const stockAt = (product, location) => (location ? product.locations.find((site)
  * @param products rows `{ id, name, details, image, price, categoryName, qr_code, stock, status, locations, onlineVisible }`
  * @param filters what `catalogFilters` read from the address; `onFilterChange({ field: value })` writes it back
  * @param publication roles that manage online visibility: `{ sources, onToggleStore, onMoveStore, onToggleProduct, busyKey }`
- * @param ui the app's `{ ActionMenu, Badge, DataTable, FilterBar }`; `onToggleQr` with `qrClasses` adds the #129 QR row button
+ * @param ui the app's `{ ActionMenu, Badge, DataTable, FilterBar }`; `onToggleQr` adds the #129 QR row button
  */
-export default function ProductCatalog({ english, products, managesCardStatus = false, view, filters, onFilterChange, selectedQrIds = [], onToggleQr = null, qrClasses = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
+export default function ProductCatalog({ english, products, managesCardStatus = false, view, filters, onFilterChange, selectedQrIds = [], onToggleQr = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
   const { Badge, DataTable, FilterBar } = ui;
   const [selectedId, setSelectedId] = useState(null);
   function openDetails(product) {
@@ -136,7 +126,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
     <VisibilitySwitch
       english={english}
       iconOnly={iconOnly}
-      label={product.onlineVisible ? (english ? 'Hide Product' : 'إخفاء المنتج') : (english ? 'Show Product' : 'إظهار المنتج')}
+      label={product.onlineVisible ? (english ? 'Online visible' : 'ظاهر أونلاين') : (english ? 'Hidden online' : 'مخفي أونلاين')}
       name={english ? `Online visibility of ${product.name}` : `ظهور ${product.name} أونلاين`}
       checked={product.onlineVisible}
       busy={publication?.busyKey === `product-${product.id}`}
@@ -144,13 +134,25 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
     />
   );
 
+  // One total in the row; the places that hold it open behind it.
+  function stockFigure(product) {
+    const count = stockAt(product, location);
+    const parts = canPublish && product.locations.length > 1
+      ? product.locations.map((site) => ({ key: site.key, label: <bdi>{english ? site.nameEn : site.name}</bdi>, value: site.quantity }))
+      : null;
+    return parts
+      ? <Peek name={english ? `Stock of ${product.name}: ${count}, by place` : `مخزون ${product.name}: ${count}، حسب الموقع`} parts={parts}>{count}</Peek>
+      : count;
+  }
+
   const headers = [
     {
       key: 'image',
       label: english ? 'Photo' : 'الصورة',
+      hideLabel: true,
       render: (_, card) => (
         <div className={catalog.thumbWrap}>
-          <CatalogImage product={card} className={catalog.thumb} resolveImage={resolveImage} width={60} height={60} />
+          <CatalogImage product={card} className={t.photo} resolveImage={resolveImage} width={40} height={40} />
           {photoCount(card) > 1 && (
             <span className={catalog.thumbCountBadge} role="img" aria-label={photoLabel(photoCount(card), english)}>
               {photoCount(card)}
@@ -169,22 +171,17 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
         </button>
       ),
     },
-    ...(canPublish ? [{
-      key: 'store',
-      label: english ? 'Store' : 'المتجر',
-      render: (_, product) => (location
-        ? <bdi>{english ? sites.find((site) => String(site.key) === location)?.nameEn : sites.find((site) => String(site.key) === location)?.name}</bdi>
-        : <SiteChips product={product} english={english} />),
-    }] : []),
-    { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => <Badge text={product.categoryName ? <bdi>{english ? product.categoryNameEn : product.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" /> },
-    { key: 'price', label: english ? 'Price' : 'السعر', render: (_, product) => <bdi dir="ltr">{formatCurrency(product.price)}</bdi> },
-    { key: 'stock', label: english ? 'Stock' : 'المخزون', render: (_, product) => countWords('piece', stockAt(product, location), lang) },
+    { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => (product.categoryName ? <bdi>{english ? product.categoryNameEn : product.categoryName}</bdi> : <span className={catalog.none}>{english ? 'Uncategorized' : 'غير مصنف'}</span>) },
+    { key: 'price', label: english ? 'Price' : 'السعر', end: true, render: (_, product) => <bdi dir="ltr">{formatCurrency(product.price)}</bdi> },
+    { key: 'stock', label: english ? 'Stock' : 'المخزون', end: true, render: (_, product) => stockFigure(product) },
     { key: 'status', label: english ? 'Status' : 'الحالة', render: (_, product) => statusBadge(product) },
     ...(canPublish ? [{ key: 'publication', label: english ? 'Online' : 'الظهور أونلاين', render: (_, product) => productSwitch(product, true) }] : []),
     {
       key: 'actions',
       label: english ? 'Actions' : 'إجراءات',
-      render: (_, product) => <RowActions product={product} english={english} qrSelected={selected.has(product.id)} onToggleQr={onToggleQr} actions={cardActions} ui={ui} qrClasses={qrClasses} />,
+      hideLabel: true,
+      edge: true,
+      render: (_, product) => <RowActions product={product} english={english} qrSelected={selected.has(product.id)} onToggleQr={onToggleQr} actions={cardActions} ui={ui} />,
     },
   ];
 
@@ -198,8 +195,6 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
     <>
       <FilterBar
         lang={lang}
-        resetIcon={RotateCcw}
-        className={`${catalog.filters} ${!canPublish ? catalog.ownSiteFilters : ''}`}
         filters={[
           { type: 'search', label: english ? 'Search' : 'البحث', placeholder: english ? 'Search name or QR…' : 'بحث عن منتج أو رمز QR…', value: search, onChange: filterChange('q') },
           ...(canPublish
@@ -239,59 +234,49 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
 
       {selectionBar}
 
-      <div className={`${catalog.tableCard} ${catalog.catalogTable}`}>
-        {view === 'table' ? (
-          <DataTable
-            lang={lang}
-            headers={headers}
-            rows={pageRows}
-            emptyState={emptyState}
-            pagination={{ page: currentPage, pageSize, total: filtered.length, onPageChange: setPage, onPageSizeChange: (size) => { setPageSize(size); setPage(1); } }}
-          />
-        ) : (
-          <div className={catalog.productGrid}>
-            {filtered.length ? null : emptyState}
-            {filtered.map((card) => (
-              <article className={`${catalog.productCard} ${selectedId === card.id ? catalog.selectedCard : ''}`} key={card.id}>
-                <button type="button" className={catalog.cardPhoto} aria-label={card.name} onClick={() => openDetails(card)}>
-                  <CatalogImage product={card} resolveImage={resolveImage} width={320} height={180} />
-                  {statusBadge(card)}
-                  {photoCount(card) > 1 && (
-                    <span className={catalog.cardPhotoCount}>{photoLabel(photoCount(card), english)}</span>
-                  )}
-                </button>
-                <div className={catalog.cardContent}>
-                  <h2 className={catalog.cardName}><bdi>{card.name}</bdi></h2>
-                  <div className={catalog.cardMeta}>
-                    <Badge text={card.categoryName ? <bdi>{english ? card.categoryNameEn : card.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
-                    <strong><bdi dir="ltr">{formatCurrency(card.price)}</bdi></strong>
-                  </div>
-                  <div className={catalog.cardFooter}>
-                    <span>{english ? `Stock: ${stockAt(card, location)}` : `المخزون: ${countWords('piece', stockAt(card, location))}`}</span>
-                    <RowActions product={card} english={english} qrSelected={selected.has(card.id)} onToggleQr={onToggleQr} actions={cardActions} ui={ui} qrClasses={qrClasses} />
-                  </div>
-                  {canPublish && (
-                    <section className={catalog.cardPublication} aria-label={card.name}>
-                      <h3>{english ? 'Online Visibility' : 'الظهور أونلاين'}</h3>
-                      {productSwitch(card, false)}
-                    </section>
-                  )}
+      {view === 'table' ? (
+        <DataTable
+          lang={lang}
+          headers={headers}
+          rows={pageRows}
+          emptyState={emptyState}
+          pagination={{ page: currentPage, pageSize, total: filtered.length, onPageChange: setPage, onPageSizeChange: (size) => { setPageSize(size); setPage(1); } }}
+        />
+      ) : (
+        <div className={catalog.productGrid}>
+          {filtered.length ? null : emptyState}
+          {filtered.map((card) => (
+            <article className={`${catalog.productCard} ${selectedId === card.id ? catalog.selectedCard : ''}`} key={card.id}>
+              <button type="button" className={catalog.cardPhoto} aria-label={card.name} onClick={() => openDetails(card)}>
+                <CatalogImage product={card} resolveImage={resolveImage} width={320} height={180} />
+                {statusBadge(card)}
+                {photoCount(card) > 1 && (
+                  <span className={catalog.cardPhotoCount}>{photoLabel(photoCount(card), english)}</span>
+                )}
+              </button>
+              <div className={catalog.cardContent}>
+                <h2 className={catalog.cardName}><bdi>{card.name}</bdi></h2>
+                <div className={catalog.cardMeta}>
+                  <span>{card.categoryName ? <bdi>{english ? card.categoryNameEn : card.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')}</span>
+                  <strong><bdi dir="ltr">{formatCurrency(card.price)}</bdi></strong>
                 </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </div>
+                <div className={catalog.cardFooter}>
+                  <span>{english ? `Stock: ${stockAt(card, location)}` : `المخزون: ${countWords('piece', stockAt(card, location))}`}</span>
+                  <RowActions product={card} english={english} qrSelected={selected.has(card.id)} onToggleQr={onToggleQr} actions={cardActions} ui={ui} />
+                </div>
+                {canPublish && (
+                  <div className={catalog.cardPublication}>{productSwitch(card, false)}</div>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
 
       {canPublish ? (
         <section className={catalog.publication} aria-label={english ? 'Store online visibility' : 'ظهور منتجات المتاجر أونلاين'}>
-          <div className={catalog.publicationHeading}>
-            <div>
-              <h2>{english ? 'Store Online Visibility' : 'ظهور منتجات المتاجر أونلاين'}</h2>
-              <p>{english ? 'Hiding a store hides all its products online while preserving per-item settings.' : 'إخفاء متجر هنا يُخفي كل منتجاته أونلاين، ويحافظ على إعدادات كل منتج.'}</p>
-            </div>
-            <Eye size={22} aria-hidden="true" />
-          </div>
+          <h2>{english ? 'Store Online Visibility' : 'ظهور منتجات المتاجر أونلاين'}</h2>
+          <p>{english ? 'Hiding a store hides all its products online while preserving per-item settings.' : 'إخفاء متجر هنا يُخفي كل منتجاته أونلاين، ويحافظ على إعدادات كل منتج.'}</p>
           <SalesSourceOrder english={english} publication={publication} />
         </section>
       ) : null}

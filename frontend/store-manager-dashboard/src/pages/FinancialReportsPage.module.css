@@ -42,16 +42,6 @@
 .varianceMatch { color: var(--color-green) !important; }
 .varianceMismatch { color: var(--color-red) !important; }
 .tableWrap { max-inline-size: 100%; overflow: auto; border-block-start: 1px solid var(--color-cream-deep); }
-.table { inline-size: 100%; border-collapse: collapse; font-size: var(--font-size-sm); text-align: start; }
-.table th,
-.table td { padding: var(--space-3); border-block-end: 1px solid var(--color-cream); text-align: start; vertical-align: top; }
-.table thead th { color: var(--color-text-secondary); font-weight: var(--font-weight-bold); white-space: nowrap; }
-.table tbody :is(th, td) { font-size: var(--font-size-base); }
-.table tbody th { color: var(--color-navy); font-weight: var(--font-weight-semibold); }
-.table td { color: var(--color-text-primary); }
-.table td:nth-child(2),
-.table td:nth-child(3),
-.table td:nth-child(4) { font-variant-numeric: tabular-nums; }
 .emptyCell { padding-block: var(--space-6) !important; color: var(--color-text-secondary) !important; text-align: center !important; }
 .inlineTotals { margin: calc(var(--space-3) * -1) 0 0; color: var(--color-text-secondary); }
 .loading { margin: 0; padding-block: var(--space-4); color: var(--color-text-secondary); }
@@ -79,3 +69,5 @@
   .balanceLine { gap: var(--space-2); }
   .balanceLine dd { font-size: var(--font-size-lg); }
 }
+
+.table { composes: table from '../../../shared/ui/table.module.css'; }

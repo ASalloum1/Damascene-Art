@@ -19,8 +19,11 @@
   white-space: nowrap;
 }
 .table thead th { block-size: 40px; }
-.table td { block-size: 44px; padding: 4px 12px; border-block-end: 1px solid var(--wb-border); line-height: var(--line-tight); text-align: start; vertical-align: middle; }
-.table tbody tr:last-child > td { border-block-end: 0; }
+.table td { block-size: 44px; padding: 3px 12px; border-block-end: 1px solid var(--wb-border); line-height: var(--line-tight); text-align: start; vertical-align: middle; }
+.table tbody th { block-size: 44px; padding-block: 3px; border-block-end-color: var(--wb-border); background: none; color: var(--wb-ink); font-size: inherit; white-space: normal; }
+.table > :last-child > tr:last-child > :is(th, td) { border-block-end: 0; }
+.table tfoot :is(th, td) { block-size: 44px; border-block-start: 1px solid var(--wb-border-strong); background: none; color: var(--wb-ink); font-size: inherit; font-weight: var(--font-weight-semibold); }
+.table small { color: var(--wb-ink-muted); font-size: var(--font-size-xs); }
 .table :is(th, td):first-child { padding-inline-start: 16px; }
 .table :is(th, td):last-child { padding-inline-end: 16px; }
 .card .table thead tr:first-child th:first-child { border-start-start-radius: var(--radius-card); }
@@ -30,7 +33,17 @@
 .sticky thead th { position: sticky; inset-block-start: calc(-1 * var(--page-top, 0px)); z-index: 2; }
 @media (max-width: 1023px) { .sticky thead th { position: static; } }
 
-.table .end { text-align: end; }
+/* A number is read from the left in both languages, so its last digit stands at the right edge, under the one above it. */
+.table .end { text-align: right; }
+.table .edge { text-align: end; }
+/* The same for a table written by hand: data-num='4 5' names its columns of numbers. */
+.table[data-num~='2'] :is(th, td):nth-child(2),
+.table[data-num~='3'] :is(th, td):nth-child(3),
+.table[data-num~='4'] :is(th, td):nth-child(4),
+.table[data-num~='5'] :is(th, td):nth-child(5),
+.table[data-num~='6'] :is(th, td):nth-child(6),
+.table[data-num~='7'] :is(th, td):nth-child(7) { text-align: right; }
+.table td:has(.photo) { padding-block: 1px; }
 .table tbody tr:hover > td { background: var(--wb-surface-subtle); }
 .table tbody tr:is([aria-selected='true'], [data-selected='true']) > td { background: var(--color-gold-bg); }
 
@@ -55,3 +68,8 @@
 .pager select { min-block-size: var(--control-sm); padding-inline: 10px; border: 1px solid var(--color-field-border); border-radius: 8px; background-color: var(--wb-surface); color: var(--wb-ink-body); font: inherit; }
 .pageOf { min-inline-size: 56px; text-align: center; }
 .turn:dir(rtl) { transform: scaleX(-1); }
+
+/* What is chosen in a table, and what can be done with it: a line between the filters and the table. */
+.selection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-block-size: 48px; padding: 6px 8px 6px 16px; border: 1px solid var(--wb-gold-border); border-radius: var(--radius-card); background: var(--color-gold-bg); color: var(--wb-ink); font-weight: var(--font-weight-medium); }
+.selection:dir(rtl) { padding: 6px 16px 6px 8px; }
+.selection > :last-child { display: flex; align-items: center; gap: 4px; }

@@ -12,19 +12,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Check,
-  ExternalLink,
-  GripVertical,
-  Lock,
-  Pencil,
-  Search,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ExternalLink, GripVertical, Lock, Pencil, Trash2, X } from 'lucide-react';
 import { displayCategoryName } from '../../../../../shared/displayCategoryName.mjs';
 import { focusFirstInvalid } from '../../../../../shared/focusFirstInvalid.mjs';
 import { hasDraft } from '../../../../../shared/staff-orders/useDraftNavigation.js';
@@ -40,6 +28,7 @@ import {
   productCountLabel,
 } from './categoryHelpers.js';
 import styles from '../CategoriesManagement.module.css';
+import SearchInput from '../../../../../shared/ui/SearchInput.jsx';
 
 function SortableBatchRow({ category, index, total, english, onMove }) {
   const {
@@ -425,42 +414,16 @@ export default function CategoryBoard({
           </>
         ) : (
           <>
-            <div className={styles.panelHead}>
-              <div className={styles.panelHeadText}>
-                <h2 id="cards-grid-heading" className={styles.panelTitle}>
-                  {english ? 'Manage Categories' : 'إدارة التصنيفات'}
-                </h2>
-                <p className={styles.panelHint}>
-                  {english
-                    ? 'Edit the name and status on each card or open its products in the catalog.'
-                    : 'عدّل الاسم والحالة داخل البطاقة أو افتح منتجات التصنيف في الكتالوج.'}
-                </p>
+            <div className={styles.toolbar}>
+              <h2 id="cards-grid-heading" className="visually-hidden">{english ? 'Categories' : 'التصنيفات'}</h2>
+              <div className={styles.searchWrap}>
+                <SearchInput name="cards_category_search" lang={english ? 'en' : 'ar'} label={english ? 'Search categories' : 'ابحث في التصنيفات'}
+                  placeholder={english ? 'Search categories…' : 'ابحث في التصنيفات…'} value={search} onChange={changeSearch} />
               </div>
-              <div className={styles.toolbarControls}>
-                <div className={styles.searchWrap}>
-                  <Search size={15} className={styles.searchIcon} aria-hidden="true" />
-                  <input
-                    type="search"
-                    name="cards_category_search"
-                    dir="auto"
-                    placeholder=" "
-                    autoComplete="off"
-                    className={styles.searchInput}
-                    aria-label={english ? 'Search categories' : 'ابحث في التصنيفات'}
-                    value={search}
-                    onChange={(event) => changeSearch(event.target.value)}
-                  />
-                </div>
-                <button
-                  type="button"
-                  className={styles.secondaryBtn}
-                  disabled={categories.length < 2}
-                  onClick={enterReorderMode}
-                >
-                  <ArrowUpDown size={15} aria-hidden="true" />
-                  <span>{english ? 'Reorder Categories' : 'وضع إعادة الترتيب'}</span>
-                </button>
-              </div>
+              <button type="button" className={styles.secondaryBtn} disabled={categories.length < 2} onClick={enterReorderMode}>
+                <ArrowUpDown size={16} aria-hidden="true" />
+                <span>{english ? 'Reorder Categories' : 'وضع إعادة الترتيب'}</span>
+              </button>
             </div>
 
             {filtered.length > 0 ? (

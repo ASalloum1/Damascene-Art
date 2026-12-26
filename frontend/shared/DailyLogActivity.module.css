@@ -49,8 +49,7 @@
   max-inline-size: 215px;
 }
 
-.controls input,
-.search input {
+.controls input {
   min-inline-size: 0;
   padding-block: 0;
   font-family: inherit;
@@ -59,30 +58,6 @@
 
 .controls button {
   margin-block-end: 1px;
-}
-
-.search {
-  position: relative;
-  inline-size: min(100%, 290px);
-  display: flex;
-  align-items: center;
-  color: var(--wb-ink-muted);
-}
-
-.search svg {
-  position: absolute;
-  inset-inline-start: 12px;
-  pointer-events: none;
-}
-
-.page .search input {
-  width: 100%;
-  padding-inline: 36px;
-}
-
-.search input::placeholder {
-  color: var(--wb-ink-muted);
-  font-weight: 400;
 }
 
 .filters {
@@ -109,22 +84,6 @@
 .table :is(th, td):first-child {
   width: 86px;
   white-space: nowrap;
-}
-
-@container (width > 660px) {
-  .table:not(.dialog table) :is(th, td) {
-    text-align: center;
-  }
-}
-
-.table small {
-  display: block;
-  font-size: 12px;
-  color: var(--wb-ink-muted);
-}
-
-.table strong {
-  font-weight: 700;
 }
 
 .table time,
@@ -255,7 +214,7 @@
 }
 
 @container (max-width: 660px) {
-  .search, .controls, .controls select {
+  .controls, .controls select {
     inline-size: 100%;
     max-inline-size: none;
   }
@@ -314,4 +273,13 @@
   .table:not(.dialog table) td:last-child {
     grid-column: 1 / -1;
   }
+}
+
+.table small {
+  display: block;
+}
+
+.search {
+  flex: 0 1 320px;
+  min-inline-size: 0;
 }

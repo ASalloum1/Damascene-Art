@@ -23,6 +23,7 @@ import './variants.css';
 import DateFilter from './DateFilter.jsx';
 import { Queue } from './Dispatch.jsx';
 import VariantG from './VariantG.jsx';
+import table from '../ui/table.module.css';
 
 function RecordButton({ row, select, task, expanded }) {
   const { t, english, money, date } = useDesk();
@@ -155,7 +156,7 @@ function CustomerRecord({ row, rows, close, backToOrder = false }) {
             {t('طلبات العميل', 'Customer orders')} <small>({history.length})</small>
           </h3>
           <div className="od-profile-table-wrap">
-            <table className="od-profile-table">
+            <table className={`${table.table} od-profile-table`}>
               <thead>
                 <tr>
                   <th>{t('رقم الطلب', 'Order')}</th>

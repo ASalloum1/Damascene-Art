@@ -36,11 +36,6 @@
 .comparePanel { border:1px solid var(--color-gold); border-radius:var(--radius-md); padding:14px; background:var(--color-white); display:grid; gap:12px; min-width:0; max-width:100%; overflow-x:auto; }
 .compareTop { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; min-width:0; }
 .compareTop strong { min-width:0; overflow-wrap:anywhere; }
-.compareTable { width:100%; border-collapse:collapse; font-size:var(--font-size-sm); }
-.compareTable th,.compareTable td { padding:9px 10px; text-align:start; border-block-end:1px solid var(--color-cream-mid); vertical-align:middle; }
-.compareTable th { font-size:var(--font-size-xs); color:var(--color-text-secondary); }
-.compareTable tbody th { font-size:inherit; color:inherit; font-weight:inherit; }
-.compareTable td:nth-child(2),.compareTable td:nth-child(3) { font-variant-numeric:tabular-nums; white-space:nowrap; }
 .compareBest { background:var(--color-row-hover); }
 .compareTag { margin-inline-start:6px; }
 .noSurplusText { color:var(--color-text-secondary); font-size:var(--font-size-xs); }
@@ -68,22 +63,8 @@
   .comparePanel { padding:12px; gap:10px; overflow-x:visible; }
   .compareTop { flex-direction:column; align-items:stretch; gap:8px; }
   .compareTop .pillGroup { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
-  .compareTable { display:block; width:100%; }
-  .compareTable thead { display:none; }
-  .compareTable tbody { display:grid; gap:8px; width:100%; }
   .compareTable tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:10px; border:1px solid var(--color-cream-mid); border-radius:var(--radius-sm); background:var(--color-cream); }
   .compareTable tr.compareBest { background:var(--color-row-hover); border-color:var(--color-gold); }
-  .compareTable td { padding:0; border:0; min-width:0; }
-  .compareTable tbody th { padding:0; border:0; min-width:0; grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-  .compareTable tbody th .compareTag { margin-inline-start:0; }
-  .compareTable td:nth-child(2),
-  .compareTable td:nth-child(3) { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:5px 8px; border-radius:6px; background:var(--color-white); border:1px solid var(--color-cream-mid); font-size:var(--font-size-xs); }
-  .compareTable td:nth-child(2)::before { content:'المتاح'; color:var(--color-text-secondary); font-weight:500; }
-  .compareTable td:nth-child(3)::before { content:'المبيعات'; color:var(--color-text-secondary); font-weight:500; }
-  .review[dir="ltr"] .compareTable td:nth-child(2)::before { content:'Available'; }
-  .review[dir="ltr"] .compareTable td:nth-child(3)::before { content:'Sold'; }
-  .compareTable td:nth-child(4) { grid-column:1 / -1; display:flex; align-items:center; justify-content:flex-end; padding-block-start:2px; }
-  .compareTable td:nth-child(4) button { width:100%; min-height:36px; justify-content:center; white-space:normal; text-align:center; line-height:1.35; }
   .inlineFormRow { flex-direction:column; align-items:stretch; }
   .inlineFormRow button { width:100%; justify-content:center; }
 }
@@ -111,3 +92,4 @@
 .restockBtnPrimary { composes:primary sm from './ui/controls.module.css'; }
 .restockBtnDanger { composes:dangerQuiet sm from './ui/controls.module.css'; }
 .restockBtn { composes:outline sm from './ui/controls.module.css'; }
+.compareTable { composes:table from './ui/table.module.css'; }

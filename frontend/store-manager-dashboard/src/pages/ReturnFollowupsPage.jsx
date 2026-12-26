@@ -18,6 +18,7 @@ import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
 import '../../../shared/staff-orders/orders.css';
 import '../../../shared/staff-orders/refusals.css';
 import './receipt.css';
+import table from '../../../shared/ui/table.module.css';
 
 const RECEIVABLES_ICONS = { ArrowDownToLine, ChevronDown, Send: SendIcon, X };
 
@@ -420,7 +421,7 @@ export default function ReturnFollowupsPage() {
               <p className="od-muted">{t('لا توجد فروع نشطة لعرض مستحقاتها.', 'No active branches to display.')}</p>
             ) : (
               <div className="od-profile-table-wrap">
-                <table className="od-profile-table ret-settlement-table">
+                <table className={`${table.table} od-profile-table ret-settlement-table`}>
                   <thead>
                     <tr>
                       <th>{t('الفرع', 'Branch')}</th>

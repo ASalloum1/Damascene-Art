@@ -11,7 +11,6 @@ import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
 import Modal from '../components/ui/Modal.jsx';
-import StatCard from '../components/ui/StatCard.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
@@ -216,7 +215,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
       <InventoryTable
         products={inventory} site={storeDisplayName({ name: site, kind: onlineManager ? 'online' : 'branch' }, english)} english={english} loaded={Boolean(productsResource.data)}
         error={productsResource.error} onRetry={productsResource.refresh}
-        components={{ StatCard, DataTable, Badge, Button }} imageFor={resolveImageUrl}
+        components={{ DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={setDetailsId}
         filters={inventoryFilters(navigationOptions)} onFilterChange={changeAddress}
         actionColumn={{

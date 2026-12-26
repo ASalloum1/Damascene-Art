@@ -257,34 +257,6 @@
   flex-wrap: wrap;
 }
 
-.searchWrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 220px;
-  flex: 1 1 220px;
-  max-width: 320px;
-}
-
-.searchIcon {
-  position: absolute;
-  inset-inline-start: 12px;
-  color: var(--wb-ink-muted);
-  pointer-events: none;
-}
-
-.searchInput {
-  width: 100%;
-  height: 40px;
-  padding-inline: 36px;
-  border-radius: 10px;
-  border: 1px solid var(--color-field-border);
-  background: var(--wb-surface);
-  color: var(--wb-ink);
-  font-size: 14px;
-  font-weight: 500;
-}
-
 .field {
   display: flex;
   flex-direction: column;
@@ -300,38 +272,6 @@
 
 /* The shared VisibilitySwitch reads the global --color-* tokens, which have only light values on
    this page. Point them at the page's light and dark tokens so its text stays readable in both. */
-.page [role="switch"],
-.modalScope [role="switch"] {
-  --color-white: var(--wb-surface);
-  --color-cream: var(--wb-surface-hover);
-  --color-cream-dark: var(--wb-surface-subtle);
-  --color-cream-deep: var(--wb-border-strong);
-  --color-text-primary: var(--wb-ink);
-  --color-text-secondary: var(--wb-ink-muted);
-  --color-stone-mid: var(--wb-ink-muted);
-  --color-stone-dark: var(--wb-ink-body);
-  --color-navy: var(--wb-ink);
-  --color-gold: var(--wb-gold);
-  --color-gold-bg: var(--wb-gold-bg);
-  --color-gold-dark: var(--wb-gold-text);
-  --color-gold-light: var(--wb-gold-text);
-  --color-on-gold: var(--wb-on-gold);
-}
-
-.statusField > [role="switch"] {
-  inline-size: 100%;
-  block-size: auto;
-  min-block-size: 38px;
-  padding-block: var(--space-3);
-  justify-content: space-between;
-  text-align: start;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.statusField [role="switch"] strong {
-  font-size: 14px;
-}
 
 .input {
   width: 100%;
@@ -475,18 +415,6 @@
 .cardTop .rowActions {
   flex: none;
   flex-wrap: nowrap;
-}
-
-.cardTop [role="switch"] {
-  inline-size: 32px;
-  block-size: 32px;
-  min-block-size: 32px;
-  padding: 0;
-}
-
-.cardTop [role="switch"] svg {
-  inline-size: 17px;
-  block-size: 17px;
 }
 
 .cardFoot {
@@ -696,4 +624,16 @@
   .pageHeadingGroup:hover .headerGlyph {
     transform: none;
   }
+}
+
+.searchWrap {
+  flex: 1 1 260px;
+  max-inline-size: 420px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
 }

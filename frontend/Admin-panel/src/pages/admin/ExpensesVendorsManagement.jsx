@@ -13,7 +13,7 @@ import Tabs from '../../components/ui/Tabs.jsx';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import { correctedDiscountMessage, dueWithoutDiscountHint, dueWithoutEntry, dueWithoutPaymentHint, isAboveDue } from '../../../../shared/vendorInvoiceDue.mjs';
 import '../../../../shared/approvedRestockTheme.css';
-import { Search, WalletCards } from 'lucide-react';
+import { WalletCards } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import InputField from '../../components/ui/InputField.jsx';
@@ -26,6 +26,7 @@ import '../../../../shared/staffSurface.css';
 import styles from './ExpensesVendorsManagement.module.css';
 import { draftChanged } from '../../../../shared/draftChanged.mjs';
 import PageHead from '../../../../shared/staffShell/PageHead.jsx';
+import SearchInput from '../../../../shared/ui/SearchInput.jsx';
 
 const SECTIONS = [
   { id: 'invoices', label: ['فواتير التجار', 'Vendor invoices'] },
@@ -255,19 +256,11 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
       <section id={panelId(section)} className={styles.workspace} role="tabpanel" aria-label={pageLabel}
         data-approved-theme={section === 'expenses' || section === 'treasury' ? '' : undefined}>
         <div className={styles.workspaceHeader}>
-          <div>
-            <h2>{pageLabel}</h2>
-            <p>{section === 'invoices'
-              ? t('تظهر الالتزامات والدفعات والملاحظات لكل فرع.', 'What each branch owes, with its payments and notes.')
-              : section === 'treasury'
-                ? t('تصحيحات المبالغ تحدث الحركة الأصلية وتحافظ على تاريخ الدفع.', 'Amount corrections update the original movement and keep its payment date.')
-                : t('استخدم البحث للوصول إلى السجل المطلوب.', 'Use search to find a record.')}</p>
+          <h2 className="visually-hidden">{pageLabel}</h2>
+          <div className={styles.search}>
+            <SearchInput name="search" lang={preferences.language} label={t('بحث في السجلات', 'Search records')} value={search} onChange={(q) => onFilterChange({ q })} placeholder={t('ابحث باسم التاجر أو الفرع أو رقم القيد…', 'Search by vendor, branch or entry number…')} />
           </div>
-          <label className={styles.search}>
-            <Search size={17} aria-hidden="true" />
-            <span className={styles.srOnly}>{t('بحث في السجلات', 'Search records')}</span>
-            <input type="search" name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => onFilterChange({ q: event.target.value })} placeholder={t('ابحث باسم التاجر أو الفرع أو رقم القيد…', 'Search by vendor, branch or entry number…')} />
-          </label>
+          {section === 'treasury' ? <p>{t('تصحيحات المبالغ تحدث الحركة الأصلية وتحافظ على تاريخ الدفع.', 'Amount corrections update the original movement and keep its payment date.')}</p> : null}
         </div>
 
         {error ? (
@@ -298,7 +291,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
 
         {section === 'expenses' && ledger ? filteredExpenses.length ? (
           <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={styles.table} data-num="4">
               <thead><tr><th>{t('تفاصيل المصروف', 'Expense')}</th><th>{t('الفرع', 'Branch')}</th><th>{t('تاريخ الدفع', 'Paid on')}</th><th>{t('المبلغ المدفوع', 'Amount paid')}</th><th>{t('التصحيح', 'Correction')}</th></tr></thead>
               <tbody>{filteredExpenses.map((expense) => (
                 <tr key={expense.id}>
@@ -317,7 +310,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
           <div className={styles.treasurySection}>
             <div className={styles.treasurySummary}><WalletCards size={20} /><div><span>{t('إجمالي الخروج النقدي الظاهر', 'Total cash out shown')}</span><strong>{formatCurrency(movements.reduce((total, movement) => total + Math.abs(Number(movement.signed_amount)), 0))}</strong><small>{t('حركة واحدة فقط لكل قيد، وتاريخ الدفع محفوظ بعد التصحيح.', 'One movement per entry. The payment date is kept after a correction.')}</small></div></div>
             <div className={styles.tableWrap}>
-              <table className={styles.table}>
+              <table className={styles.table} data-num="4">
                 <thead><tr><th>{t('الحركة', 'Movement')}</th><th>{t('الفرع', 'Branch')}</th><th>{t('التاريخ الفعلي', 'Date')}</th><th>{t('المبلغ الخارج', 'Cash out')}</th></tr></thead>
                 <tbody>{movements.map((movement) => {
                   const expense = movement.source_type === 'store_expense' ? expenseById.get(movement.source_id) : null;
@@ -338,7 +331,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
 
         {section === 'vendors' && ledger ? filteredVendors.length ? (
           <div className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table className={styles.table} data-num="2 4 5">
               <thead><tr><th>{t('التاجر', 'Vendor')}</th><th>{t('الفواتير', 'Invoices')}</th><th>{t('الفروع المرتبطة', 'Branches')}</th><th>{t('مدفوع', 'Paid')}</th><th>{t('مستحق', 'Due')}</th></tr></thead>
               <tbody>{filteredVendors.map((vendor) => (
                 <tr key={vendor.id}>

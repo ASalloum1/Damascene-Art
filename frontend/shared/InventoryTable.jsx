@@ -1,25 +1,27 @@
 // #86 BranchInventoryPrototype at 24c50983. Each page supplies physical stock
 // for its own scope and the last column (restock selection or warehouse grant).
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Package, Search, XCircle } from 'lucide-react';
+import { Package, Search } from 'lucide-react';
 import StockSearch from './StockSearch.jsx';
 import StockLoadState from './StockLoadState.jsx';
 import { productCode } from './productCode.mjs';
+import look from './tabLook.module.css';
+import table from './ui/table.module.css';
 import styles from './inventoryTable.module.css';
 
 export function ProductImage({ product, imageFor }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const src = imageFor(product.image);
   return src && failedSrc !== src
-    ? <img className={styles.image} src={src} alt={product.name} width={44} height={44} loading="lazy" onError={() => setFailedSrc(src)} />
-    : <span className={styles.imagePlaceholder} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
+    ? <img className={table.photo} src={src} alt={product.name} width={40} height={40} loading="lazy" onError={() => setFailedSrc(src)} />
+    : <span className={table.photo} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
 }
 
 const stockVariant = (stock) => (stock === 0 ? 'danger' : stock <= 3 ? 'warning' : 'success');
 
 export default function InventoryTable({
   products, site, english, loaded, error, onRetry, onDetails, actionColumn, children, filters, onFilterChange,
-  imageFor, toLatinNum, components: { StatCard, DataTable, Badge, Button },
+  imageFor, toLatinNum, components: { DataTable, Badge, Button },
 }) {
   // Read from the address by `inventoryFilters`.
   const { q: search, status: filter } = filters;
@@ -59,33 +61,31 @@ export default function InventoryTable({
 
   return (
     <>
-      <div className={styles.metrics} role="group" aria-label={label.indicators}>
-        {[
-          ['all', label.all, rows.length, Package, 'blue'],
-          ['low', label.low, low.length, AlertTriangle, 'orange'],
-          ['empty', label.empty, empty.length, XCircle, 'red'],
-        ].map(([key, title, value, icon, color]) => (
-          <button key={key} type="button" className={styles.metricButton} aria-label={loaded ? `${title} ${toLatinNum(value)}` : title} aria-pressed={filter === key} onClick={() => setFilter(key)}>
-            <StatCard icon={icon} label={title} value={loaded ? toLatinNum(value) : '—'} color={color} />
-          </button>
-        ))}
-      </div>
-
       <StockLoadState loaded={loaded} error={error} onRetry={onRetry} english={english} />
       {children}
 
       <section className={styles.panel} aria-label={label.levels}>
+        <h2 className="visually-hidden">{label.heading}</h2>
         <div className={styles.tableHeading}>
-          <div>
-            <h2>{label.heading}</h2>
-            <p>{label.hint}</p>
-          </div>
           <StockSearch value={search} onChange={setSearch} label={label.search} placeholder={label.placeholder} clearLabel={label.clear} />
+          <div className={styles.filters} role="group" aria-label={label.indicators}>
+            {[
+              ['all', label.all, rows.length],
+              ['low', label.low, low.length],
+              ['empty', label.empty, empty.length],
+            ].map(([key, title, value]) => (
+              <button key={key} type="button" className={look.chip} aria-label={loaded ? `${title} ${toLatinNum(value)}` : title} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+                {title} <span className={look.chipCount}>{loaded ? toLatinNum(value) : '—'}</span>
+              </button>
+            ))}
+          </div>
+          <p>{label.hint}</p>
         </div>
 
         {loaded ? (
           <div className={styles.stockTable}>
             <DataTable
+              lang={lang}
               rows={visible}
               emptyState={(
                 <div className={styles.empty}>
@@ -106,9 +106,9 @@ export default function InventoryTable({
                     </div>
                   </div>
                 ) },
-                { key: 'stock', label: label.balance, render: (stock) => <strong className={styles.balance}>{toLatinNum(stock)}</strong> },
+                { key: 'stock', label: label.balance, end: true, render: (stock) => <strong className={styles.balance}>{toLatinNum(stock)}</strong> },
                 { key: 'status', label: label.status, render: (_, product) => stockBadge(product.stock) },
-                actionColumn,
+                { edge: true, ...actionColumn },
               ]}
             />
           </div>
