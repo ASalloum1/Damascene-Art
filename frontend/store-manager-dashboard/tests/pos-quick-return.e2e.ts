@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { discardTyped } from '../../tests/support/unsavedText.mjs';
 import { browserApi } from './support/staffSignIn';
-import { pressEnter, product, scan, sell } from './support/till';
+import { holdEnter, pressEnter, product, scan, sell } from './support/till';
 
 // #404: the way from one customer to the next, and the way back when a sale was wrong. The till sells with Enter alone,
 // a sale just made is returned from its own receipt, and a scan finds the sale.
@@ -26,6 +26,12 @@ test('a sale runs on the keyboard alone, and its receipt leads to its return', {
   await browser.keyboard.press('Enter');
   const payment = screen.getByRole('dialog', 'مراجعة أسعار الفاتورة');
   const cash = payment.getByLabel('أعطاك العميل (اختياري)');
+  await expect(cash).toBeFocused();
+  // Neither does a held Enter, which the keyboard repeats by itself.
+  await browser.keyboard.press('Escape');
+  await expect(payment).toHaveCount(0);
+  await search.focus();
+  await holdEnter(browser, () => expect(cash).toBeFocused());
   await expect(cash).toBeFocused();
   // Money that is not enough does not end the sale; enough of it does.
   await cash.fill('90');

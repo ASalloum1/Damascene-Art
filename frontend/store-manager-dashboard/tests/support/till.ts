@@ -4,9 +4,20 @@ import { browserApi } from './staffSignIn';
 
 /** Two Enters closer than 300 ms are one press, so a person's next Enter comes later. */
 export async function pressEnter(browser: Browser) {
-  await new Promise((resolve) => { setTimeout(resolve, 350); });
+  await afterLastEnter();
   await browser.keyboard.press('Enter');
 }
+
+/** Holds Enter down: the first press reaches the page, and once `reached` holds the keyboard repeats it. */
+export async function holdEnter(browser: Browser, reached: () => Promise<void>) {
+  await afterLastEnter();
+  await browser.keyboard.down('Enter');
+  await reached();
+  await browser.keyboard.down('Enter');
+  await browser.keyboard.up('Enter');
+}
+
+const afterLastEnter = () => new Promise((resolve) => { setTimeout(resolve, 350); });
 
 /** A code scanner: a very fast keyboard that ends with Enter. */
 export async function scan(browser: Browser, code: string) {
