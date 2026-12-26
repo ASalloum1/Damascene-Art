@@ -334,19 +334,20 @@ export default function PosSalesPage({ onNavigate }) {
       : <>أضفت كل المتاح من «<bdi>{product.name}</bdi>» ({product.available_quantity}).</>;
   }
 
-  /** Adds one piece, or says why it cannot. */
-  async function addOrSay(product) {
+  /** Adds one piece, or says why it cannot. A name typed for it with the keyboard is done with, so the next Enter pays. */
+  async function addOrSay(product, { typed = false } = {}) {
     const reason = draftReady ? whyNot(product) : (english ? 'Not added. The invoice is not ready yet, try again in a moment.' : 'لم يُضف المنتج. الفاتورة غير جاهزة بعد، أعد المحاولة بعد لحظة.');
     if (reason) {
       showToast({ type: 'warning', message: reason });
       return;
     }
+    if (typed) setSearch('');
     await setDraftQuantity(product.id, (quantity) => quantity + 1);
     showLine(product.id);
   }
 
   function pressProduct(product, event) {
-    addOrSay(product);
+    addOrSay(product, { typed: event.detail === 0 });
     // Pressed with the keyboard, or with the mouse from anywhere else: the next name is typed in the search.
     if (event.detail === 0 || document.activeElement !== searchField.current) focusSearch();
   }
@@ -378,7 +379,7 @@ export default function PosSalesPage({ onNavigate }) {
     }
     if (meant) {
       searchField.current?.select();
-      await addOrSay(meant);
+      await addOrSay(meant, { typed: true });
     } else {
       requestAnimationFrame(leaveSearch); // the server's answer is drawn first
     }
