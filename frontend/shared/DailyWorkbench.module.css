@@ -92,7 +92,7 @@
 .toastDismiss {
   padding: 4px 10px;
   border-radius: 9999px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--wb-ink);
   background: var(--wb-surface);
@@ -221,7 +221,7 @@
 
 .pageSubtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: color-mix(in srgb, var(--color-text-on-navy) 84%, transparent);
 }
 
@@ -322,7 +322,7 @@
 .smallBtn {
   min-height: 34px;
   padding: 0 14px;
-  font-size: 13px;
+  font-size: 14px;
   border-radius: 9999px;
 }
 
@@ -332,7 +332,7 @@
   gap: 5px;
   padding: 2px 10px;
   border-radius: 9999px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 650;
   line-height: 1.4;
   white-space: nowrap;
@@ -413,7 +413,7 @@
 
 .panelHint {
   margin: 1px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--wb-ink-muted);
 }
 
@@ -429,7 +429,7 @@
   padding: 0 13px;
   border-width: 1px;
   border-style: solid;
-  font-size: 13px;
+  font-size: 14px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -463,7 +463,7 @@
   padding: 5px 18px;
   background: var(--wb-surface-subtle);
   border-block-end: 1px solid var(--wb-border);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--wb-ink);
   display: flex;
@@ -548,7 +548,7 @@
 }
 
 .taskRef {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
@@ -568,7 +568,7 @@
 }
 
 .taskTime {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--wb-ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -718,7 +718,7 @@
 .dataTable th {
   padding: 9px 8px;
   text-align: start;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--wb-ink-muted);
   background: var(--wb-surface-subtle);
@@ -800,6 +800,8 @@
 .tableMetricBtn {
   border: none;
   background: transparent;
+  font: inherit;
+  font-size: 14px;
   font-weight: 700;
   color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
@@ -832,7 +834,7 @@
 }
 
 .field label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--wb-ink);
 }
@@ -911,7 +913,7 @@
 .varianceNotice {
   padding: 10px 12px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   font-weight: 600;
 }
@@ -985,7 +987,7 @@
 
 .modalSub {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: color-mix(in srgb, var(--dark-text) 84%, transparent);
 }
 
@@ -1090,7 +1092,7 @@
 }
 
 .adminMovementRef {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
@@ -1151,7 +1153,7 @@
 }
 
 .acctFinalFormula {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--wb-ink-body);
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
@@ -1205,7 +1207,7 @@
 
 .cashLogSub {
   margin-block-start: 3px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--wb-ink-muted);
 }
 
@@ -1235,7 +1237,7 @@
 
 .movementMeta {
   margin-block-start: 3px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--wb-ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1309,14 +1311,14 @@
 }
 
 .textSmInk {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--wb-ink);
 }
 
 .textSmMuted {
   margin: 0;
   line-height: 1.55;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--wb-ink-muted);
 }
 
@@ -1339,11 +1341,11 @@
 }
 
 .textXs {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .textSm {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .textLgStrong {
@@ -1474,7 +1476,7 @@
 
 .railSubNote {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--wb-ink-muted);
   line-height: 1.45;
 }
@@ -1519,7 +1521,7 @@
   border: 1px solid var(--wb-danger-border);
   background: var(--wb-danger-bg);
   color: var(--wb-danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
