@@ -27,6 +27,7 @@ import pairStyles from './PhonePairing.module.css';
 import styles from './PosSalesPage.module.css';
 
 const leaseReleaseKey = 'damascene-pos-lease-release';
+const CATALOG_PAGE = 50; // the most products one answer holds
 
 function notifyLeaseRelease() {
   try {
@@ -603,10 +604,12 @@ export default function PosSalesPage({ onNavigate }) {
     return setDraftQuantity(product.id, (quantity) => quantity + 1).then(() => showLine(product.id));
   }
 
-  // Enter in the search adds the product when only one is left.
+  // Enter in the search adds the product when only one is left. A branch with more products than the first
+  // answer holds waits for the server: another match may still be on its way.
   function addOnlyResult(event) {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing || !typedTerm || products.length !== 1) return;
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing || !typedTerm) return;
     event.preventDefault();
+    if (products.length !== 1 || (catalog.length >= CATALOG_PAGE && found.term !== typedTerm)) return;
     addProduct(products[0]);
     event.currentTarget.select();
   }

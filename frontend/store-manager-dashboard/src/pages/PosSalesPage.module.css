@@ -244,8 +244,8 @@
 }
 
 .searchField:focus-within {
-  border-color: var(--color-gold-dark);
-  box-shadow: 0 0 0 2px var(--color-gold-alpha-15);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
 .searchField svg {
@@ -525,7 +525,7 @@
 
 .moneyField small {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-md);
 }
 
 .moneyInputWrap {
@@ -541,8 +541,8 @@
 }
 
 .moneyInputWrap:focus-within {
-  border-color: var(--color-gold-dark);
-  box-shadow: 0 0 0 2px var(--color-gold-alpha-15);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
 .moneyInputWrap input {
@@ -927,6 +927,11 @@
   :global(body):has(.workbench) { --toast-block-end: 11rem; }
   .sectionHeading > div { flex-direction: column; gap: 0; }
   /* The total and the button stay under the thumb while the invoice grows. */
+  .settle { gap: var(--space-2) var(--space-4); }
+  .cashChange { flex: 1; }
+  .cashChange .moneyField > span:first-child { white-space: nowrap; }
+  .cashChange .moneyField > span:first-child small { display: none; }
+  .cashChange .moneyField { flex: 1; inline-size: auto; }
   .ticketFooter { position: sticky; inset-block-end: -1rem; margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4); border-block-start: 1px solid var(--color-cream-dark); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--color-white); }
   .mobileCart .cartLineActions { grid-area: 3 / 1 / auto / -1; justify-content: space-between; }
 }
@@ -950,7 +955,7 @@
 }
 .qrCodeText {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-md);
   color: var(--color-text-secondary);
 }
 
@@ -1009,8 +1014,8 @@
 }
 
 .couponEntry input:focus {
-  border-color: var(--color-gold-dark);
-  outline: 2px solid var(--color-gold-alpha-15);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
 .couponEntry input[aria-invalid='true'] {
