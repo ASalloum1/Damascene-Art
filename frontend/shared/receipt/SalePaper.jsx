@@ -1,5 +1,6 @@
 // The receipt of an in-store sale as the till's 80 mm roll prints it: on the till, and again from the daily log.
 import { useEffect, useState } from 'react';
+import PrintLogo from '../brand/PrintLogo.jsx';
 import { formatCurrency } from '../staffCurrency.mjs';
 import { dateTimeText } from '../staffDateTime.mjs';
 import { STORE_NAME } from '../storeBrand.mjs';
@@ -28,6 +29,7 @@ export default function SalePaper({ sale, drawCode, english }) {
   return (
     <article ref={paper} className={styles.paper} aria-label={english ? 'Confirmed sale receipt' : 'فاتورة البيع المؤكد'}>
       <header className={styles.head}>
+        <PrintLogo black className={styles.logo} aria-hidden="true" />
         <div>
           <h2>{STORE_NAME}</h2>
           <p><bdi>{sale.store.name}</bdi></p>
