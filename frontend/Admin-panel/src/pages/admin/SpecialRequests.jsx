@@ -12,7 +12,7 @@ import {
   fetchSpecialRequestsLog, quoteSpecialRequest, rejectSpecialRequest, setSpecialRequestRead,
 } from '../../api/adminApi.js';
 import SpecialRequestsPage from '../../../../shared/specialRequests/SpecialRequestsPage.jsx';
-import { LANES } from '../../../../shared/specialRequests/requestsModel.js';
+import { LANES, requestKind } from '../../../../shared/specialRequests/requestsModel.js';
 
 const API = { list: fetchSpecialRequests, setRead: setSpecialRequestRead, log: fetchSpecialRequestsLog };
 const STAGE_HANDLERS = {
@@ -64,7 +64,7 @@ export default function SpecialRequests({ onNavigate, navigationOptions, onFilte
       tab: 'support',
       startOrder: request.id,
       startCustomer: request.customer?.user_id,
-      startOrderType: request.type,
+      startOrderType: requestKind(request),
     }),
   }), [onNavigate]);
 

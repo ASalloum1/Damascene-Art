@@ -1,0 +1,1 @@
+{"version":"1.17","min_grid_score":0.20,"min_verified_rim":0.16,"max_rim_mae":62,"min_rim_pixels":200,"min_overlap_correlation":0.28,"min_agreement":0.51,"min_target_fraction":0.025}

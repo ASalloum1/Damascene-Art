@@ -1,0 +1,10 @@
+{
+ "min_pending_fraction":0.55,
+ "min_relative_area":0.56,
+ "min_unit_px":32,
+ "max_center_offset":0.07,
+ "min_rail_contrast":28,
+ "min_stripe_corr":0.50,
+ "min_rotation_corr":0.35,
+ "min_clear_fraction":0.95
+}

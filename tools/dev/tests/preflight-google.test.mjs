@@ -9,7 +9,7 @@ import { assertNoSentinel, collector, makeFixture, SENTINELS, write } from './fi
 
 const KEYS = `GOOGLE_CLIENT_ID=${SENTINELS.googleId}\nGOOGLE_CLIENT_SECRET=${SENTINELS.googleSecret}\n`;
 const SITE = 'APP_URL=http://localhost:5173\n';
-const SHARED = 'CHATBOT_API_KEY=a\nSCENE_SERVICE_API_KEY=b\nVISUAL_SEARCH_API_KEY=c\n';
+const SHARED = 'CHATBOT_API_KEY=a\nSCENE_SERVICE_API_KEY=b\nVISUAL_SEARCH_API_KEY=c\nMOSAIC_SERVICE_API_KEY=d\n';
 
 function run(envFile, env = {}) {
   const { layout, googleSecretsFile } = makeFixture({ 'backend/.env': envFile });

@@ -1,0 +1,14 @@
+{
+  "min_target": 48,
+  "min_ring_gradient": 0.26,
+  "min_gradient_match": 0.54,
+  "max_local_mae": 40,
+  "max_displacement": 6.0,
+  "max_round_trip": 0.95,
+  "min_component": 18,
+  "max_side": 800,
+  "detail_gain": 0.98,
+  "shading_gain": 0.20,
+  "bright_gain": 0.46,
+  "max_detail": 55
+}

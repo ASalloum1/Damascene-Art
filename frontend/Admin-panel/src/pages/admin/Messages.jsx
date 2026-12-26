@@ -21,8 +21,10 @@ const positiveId = (value) => {
   return Number.isInteger(id) && id > 0 ? id : null;
 };
 
+const ORDER_TYPES = ['custom', 'wholesale', 'restoration'];
+
 // The custom-request board opens Messages to start a conversation about one request (#262):
-// `?tab=support&startOrder=<id>&startCustomer=<user id>&startOrderType=custom|wholesale`.
+// `?tab=support&startOrder=<id>&startCustomer=<user id>&startOrderType=custom|wholesale|restoration`.
 function orderStartFrom(options) {
   const linkedId = positiveId(options?.startOrder);
   const customerUserId = positiveId(options?.startCustomer);
@@ -31,7 +33,7 @@ function orderStartFrom(options) {
     customerUserId,
     linkedType: 'special_order',
     linkedId,
-    orderType: options?.startOrderType === 'wholesale' ? 'wholesale' : 'custom',
+    orderType: ORDER_TYPES.includes(options?.startOrderType) ? options.startOrderType : 'custom',
   };
 }
 

@@ -1,0 +1,10 @@
+{
+  "seed": 290,
+  "min_radial_agreement": 0.54,
+  "plane_radius": 1000,
+  "working_half_size": 490,
+  "max_hidden_radius": 330,
+  "min_strip_support": 6,
+  "min_facet_accuracy": 0.79,
+  "keep_margin": 0.035
+}

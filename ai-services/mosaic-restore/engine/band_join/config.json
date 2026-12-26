@@ -1,0 +1,12 @@
+{
+ "order":8,
+ "min_pixels_per_unit":70,
+ "max_pixels_per_unit":1000,
+ "min_rail_contrast":52,
+ "max_rail_angle_deg":4,
+ "max_width_error":0.12,
+ "min_pitch_score":0.42,
+ "min_sector_fraction":0.75,
+ "max_join_ratio":1.03,
+ "max_region_pixels":900000
+}
