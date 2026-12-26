@@ -9,7 +9,7 @@ import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createLayout } from './layout.mjs';
-import { answers, searchEngineBinary, startSearchEngine, VERSION } from './search-engine.mjs';
+import { searchEngineBinary, startSearchEngine, VERSION, waitUntilItAnswers } from './search-engine.mjs';
 
 const layout = createLayout();
 const binary = searchEngineBinary(layout);
@@ -29,7 +29,7 @@ const key = randomBytes(32).toString('hex');
 const dataDir = mkdtempSync(path.join(tmpdir(), 'damascene-search-test-'));
 const engine = startSearchEngine({ binary, port, key, dataDir, stdio: 'ignore' });
 try {
-  if (!(await answers(engine, port))) throw new Error('Meilisearch did not start');
+  if (!(await waitUntilItAnswers(engine, port))) throw new Error('Meilisearch did not start');
   const { status } = spawnSync('php', ['artisan', 'test', 'tests/Feature/customers/ProductSearchLiveTest.php'], {
     cwd: layout.backend.dir,
     stdio: 'inherit',

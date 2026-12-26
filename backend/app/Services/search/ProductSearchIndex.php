@@ -2,7 +2,7 @@
 
 namespace App\Services\search;
 
-use App\Models\Product;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -28,8 +28,13 @@ class ProductSearchIndex
     /** More than the shop's products: a search has no pages. */
     private const MOST_PRODUCTS = 10000;
 
-    /** Seconds a change of the index may take, in the background. */
+    /** In the background: seconds for one answer, and for the engine to finish a change. */
+    private const ANSWER_SECONDS = 10;
+
     private const CHANGE_SECONDS = 30;
+
+    /** Longer than the longest run, so that the lock of a run ends before it only after a crash. */
+    private const RUN_SECONDS = 120;
 
     /**
      * What differs from the engine's own settings. A name counts before a category, though the
@@ -46,11 +51,14 @@ class ProductSearchIndex
 
     private const LANGUAGES = ['ara', 'eng'];
 
-    /** The engine takes part in this app: its URL and its key are both set (fail closed). */
+    /** The engine does not start with a shorter key. */
+    private const KEY_BYTES = 16;
+
+    /** The engine takes part in this app: its URL is set, and a key it accepts (fail closed). */
     public static function configured(): bool
     {
         return trim((string) config('product_search.url')) !== ''
-            && trim((string) config('product_search.key')) !== '';
+            && strlen(trim((string) config('product_search.key'))) >= self::KEY_BYTES;
     }
 
     /**
@@ -98,8 +106,12 @@ class ProductSearchIndex
      */
     public function sync(bool $fromScratch = false): array
     {
-        return Cache::store('file')->lock('product-search:sync:'.self::name(), 2 * self::CHANGE_SECONDS)
-            ->block(self::CHANGE_SECONDS, fn (): array => $this->compareAndSend($fromScratch));
+        try {
+            return Cache::store('file')->lock('product-search:sync:'.self::name(), self::RUN_SECONDS)
+                ->block(self::CHANGE_SECONDS, fn (): array => $this->compareAndSend($fromScratch));
+        } catch (LockTimeoutException $exception) {
+            throw new SearchEngineUnavailable('Another update of the search index is still running.', previous: $exception);
+        }
     }
 
     /** @return array{products: int, sent: int, removed: int} */
@@ -118,8 +130,7 @@ class ProductSearchIndex
         }
 
         $indexed = array_column($indexed ?? [], null, 'id');
-        $products = Product::query()->customerVisible()->with('category')->orderBy('id')->get()
-            ->mapWithKeys(fn (Product $product): array => [$product->id => ProductSearchDocument::of($product)])->all();
+        $products = ProductSearchDocument::ofTheShop();
         // Loose on purpose: the engine may give the fields back in another order.
         $sent = array_filter($products, fn (array $product): bool => ($indexed[$product['id']] ?? null) != $product);
         $removed = array_keys(array_diff_key($indexed, $products));
@@ -180,7 +191,7 @@ class ProductSearchIndex
     private function ask(string $method, string $path, array $data = []): Response
     {
         try {
-            $response = $this->engine()->connectTimeout(2)->timeout(20)
+            $response = $this->engine()->connectTimeout(2)->timeout(self::ANSWER_SECONDS)
                 ->send($method, $path, $data === [] ? [] : [$method === 'GET' ? 'query' : 'json' => $data]);
         } catch (ConnectionException $exception) {
             throw new SearchEngineUnavailable('The search engine does not answer.', previous: $exception);

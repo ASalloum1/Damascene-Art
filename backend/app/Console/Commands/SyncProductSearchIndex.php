@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Services\search\ProductSearchIndex;
-use App\Services\search\SearchEngineUnavailable;
 use Illuminate\Console\Command;
 use RuntimeException;
 
@@ -17,17 +16,13 @@ class SyncProductSearchIndex extends Command
     public function handle(ProductSearchIndex $index): int
     {
         if (! ProductSearchIndex::configured()) {
-            $this->error('The search engine is not configured (MEILISEARCH_URL, MEILISEARCH_KEY). The search reads the database.');
+            $this->error('The search engine is not configured (MEILISEARCH_KEY, at least 16 characters, and MEILISEARCH_URL). The search reads the database.');
 
             return self::FAILURE;
         }
 
         try {
             $done = $index->sync((bool) $this->option('from-scratch'));
-        } catch (SearchEngineUnavailable) {
-            $this->error('The search engine does not answer. The search reads the database meanwhile.');
-
-            return self::FAILURE;
         } catch (RuntimeException $exception) {
             $this->error($exception->getMessage());
 

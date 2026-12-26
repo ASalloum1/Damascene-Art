@@ -2,8 +2,6 @@
 
 namespace App\Services\search;
 
-use App\Models\Product;
-
 /**
  * Finds the products that a customer's words name, the closest first (#418, ADR 0062). It only
  * names products: whether one shows, its stock and its price stay with the shop's own rules.
@@ -32,25 +30,20 @@ class ProductSearch
 
     /**
      * Products that have the most of the typed words: all of them when one does, so a word too
-     * many («بدي صندوق») still finds the rest. When none has all, the first word leads: it names
-     * the product in Arabic («مزهرية خشب»).
+     * many («بدي صندوق») still finds the rest. When none has all, the word that names the product
+     * leads: the first one in Arabic («مزهرية خشب»), the last one in English («wooden vase»).
      *
      * @param  list<string>  $words
      * @return list<int>
      */
     private function fromTheDatabase(array $words): array
     {
+        $words = preg_match('/[a-z]/', $words[0]) === 1 ? array_reverse($words) : $words;
         $found = [];
-        $products = Product::query()->customerVisible()->with('category')->orderBy('id')->get();
-        foreach ($products as $product) {
-            $document = ProductSearchDocument::of($product);
-            // The word as typed counts too: the end of «brsas» is no plural, it is «brass» with a mistake.
-            $distances = array_filter(array_map(
-                fn (string $word): ?int => $this->distance(SearchText::singular($word), $document) ?? $this->distance($word, $document),
-                $words,
-            ), is_int(...));
+        foreach (ProductSearchDocument::ofTheShop() as $id => $document) {
+            $distances = array_filter(array_map(fn (string $word): ?int => $this->closest($word, $document), $words), is_int(...));
             if ($distances !== []) {
-                $found[count($distances)][$document['id']] = [array_key_first($distances), array_sum($distances)];
+                $found[count($distances)][$id] = [array_key_first($distances), array_sum($distances)];
             }
         }
         if ($found === []) {
@@ -63,7 +56,25 @@ class ProductSearch
     }
 
     /**
-     * How far a typed word is from a product: first by the field that has it, then whole word,
+     * A plural's end or an «ال» may only look like one: «brsas» is «brass» with a mistake, and
+     * «الصن» is the beginning of «الصندوق».
+     *
+     * @param  array<string, int|string>  $document
+     */
+    private function closest(string $typed, array $document): ?int
+    {
+        foreach (array_unique([SearchText::singular($typed), $typed, (string) preg_replace('/^ال(?=.{2})/u', '', $typed)]) as $word) {
+            $distance = $this->distance($word, $document);
+            if ($distance !== null) {
+                return $distance;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * How far a word is from a product: first by the field that has it, then whole word,
      * beginning of a word, word with one mistake. Null when the product does not have it.
      *
      * @param  array<string, int|string>  $document
@@ -94,7 +105,7 @@ class ProductSearch
     {
         $typed = mb_str_split($typed);
         $word = mb_str_split($word);
-        if (count($word) < self::LETTERS_FOR_A_MISTAKE || abs(count($typed) - count($word)) > 1) {
+        if (max(count($typed), count($word)) < self::LETTERS_FOR_A_MISTAKE || abs(count($typed) - count($word)) > 1) {
             return false;
         }
 

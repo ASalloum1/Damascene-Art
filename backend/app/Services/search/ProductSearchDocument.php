@@ -12,9 +12,16 @@ use App\Models\Product;
 final class ProductSearchDocument
 {
     /** The fields that are searched, the closest first: a name counts before a category. */
-    public const FIELDS = ['name', 'english_name', 'name_more', 'category', 'category_english', 'category_more'];
+    public const FIELDS = ['name', 'english_name', 'name_other_words', 'category', 'category_english', 'category_other_words'];
 
-    /** @return array{id: int, name: string, english_name: string, name_more: string, category: string, category_english: string, category_more: string} */
+    /** @return array<int, array<string, int|string>> every product customers may see, by id */
+    public static function ofTheShop(): array
+    {
+        return Product::query()->customerVisible()->with('category')->orderBy('id')->get()
+            ->mapWithKeys(fn (Product $product): array => [$product->id => self::of($product)])->all();
+    }
+
+    /** @return array{id: int, name: string, english_name: string, name_other_words: string, category: string, category_english: string, category_other_words: string} */
     public static function of(Product $product): array
     {
         $name = (string) $product->name;
@@ -26,10 +33,10 @@ final class ProductSearchDocument
             'id' => (int) $product->id,
             'name' => implode(' ', SearchText::words($name)),
             'english_name' => implode(' ', SearchText::words($english)),
-            'name_more' => implode(' ', self::more($name.' '.$english)),
+            'name_other_words' => implode(' ', self::otherWords($name.' '.$english)),
             'category' => implode(' ', SearchText::words($category)),
             'category_english' => implode(' ', SearchText::words($categoryEnglish)),
-            'category_more' => implode(' ', self::more($category.' '.$categoryEnglish)),
+            'category_other_words' => implode(' ', self::otherWords($category.' '.$categoryEnglish)),
         ];
     }
 
@@ -40,7 +47,7 @@ final class ProductSearchDocument
      *
      * @return list<string>
      */
-    private static function more(string $names): array
+    private static function otherWords(string $names): array
     {
         $words = SearchText::words($names);
         $more = SearchText::fold($names);

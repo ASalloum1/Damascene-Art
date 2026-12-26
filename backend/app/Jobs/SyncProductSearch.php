@@ -11,6 +11,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Brings the search engine's index up to date in the background (ADR 0062). It compares the
@@ -34,19 +36,28 @@ class SyncProductSearch implements ShouldBeUniqueUntilProcessing, ShouldQueue
     /** Below the queue's retry_after, which would start the job a second time. */
     public int $timeout = 80;
 
-    /** Without a worker, or after a lost job, a later save queues another one. */
-    public int $uniqueFor = 3600;
+    /** After a job that was lost, with the queue's table for example, a later save queues another one. */
+    public int $uniqueFor = 300;
 
     /**
      * After every change of what customers can find, once it is committed. Nothing to do without an
      * engine. A transaction for one write: in a queued job only that leaves staff requests alone.
+     * The change is saved by then, so a queue that refuses the job is an error for the log only.
      */
     public static function whenConfigured(): void
     {
         if (ProductSearchIndex::configured()) {
-            DB::afterCommit(fn () => DB::transaction(function (): void {
-                self::dispatch();
-            }));
+            DB::afterCommit(function (): void {
+                try {
+                    DB::transaction(function (): void {
+                        self::dispatch();
+                    });
+                } catch (Throwable $exception) {
+                    $job = new self;
+                    (new UniqueLock($job->uniqueVia()))->release($job);
+                    report($exception);
+                }
+            });
         }
     }
 
@@ -69,7 +80,10 @@ class SyncProductSearch implements ShouldBeUniqueUntilProcessing, ShouldQueue
     {
         try {
             $index->sync();
-        } catch (SearchEngineUnavailable) {
+        } catch (SearchEngineUnavailable $exception) {
+            if ($this->attempts() === 1) {
+                Log::warning('SyncProductSearch::handle waits for the search engine; the database answers.', ['reason' => $exception->getMessage()]);
+            }
             // The lock ended when this run started. A save since then has queued its own job.
             if ((new UniqueLock($this->uniqueVia()))->acquire($this)) {
                 $this->release(self::ASK_AGAIN_SECONDS);

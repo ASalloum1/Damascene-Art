@@ -120,8 +120,27 @@ class ProductSearchEngineTest extends TestCase
     {
         return [
             'no key' => [['url' => 'http://127.0.0.1:9', 'key' => '']],
+            'a key the engine refuses' => [['url' => 'http://127.0.0.1:9', 'key' => 'too-short']],
             'no url' => [['url' => '', 'key' => 'a-key-for-tests-only']],
         ];
+    }
+
+    public function test_the_key_alone_turns_the_engine_of_this_machine_on(): void
+    {
+        // An .env from before the engine has no MEILISEARCH_URL, and secrets:sync brings only the key.
+        $url = getenv('MEILISEARCH_URL');
+        putenv('MEILISEARCH_URL');
+        unset($_ENV['MEILISEARCH_URL'], $_SERVER['MEILISEARCH_URL']);
+        try {
+            $settings = require config_path('product_search.php');
+        } finally {
+            if ($url !== false) {
+                putenv("MEILISEARCH_URL={$url}");
+                $_ENV['MEILISEARCH_URL'] = $_SERVER['MEILISEARCH_URL'] = $url;
+            }
+        }
+
+        $this->assertSame('http://127.0.0.1:7700', $settings['url']);
     }
 
     /** @param  list<int>  $ids */

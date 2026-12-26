@@ -3,10 +3,10 @@
 return [
 
     /*
-     * The search engine, Meilisearch (ADR 0062). It is optional: without a URL or a key, and
-     * while it does not answer, the search reads the database.
+     * The search engine, Meilisearch (ADR 0062). It is optional: without a key, and while it does
+     * not answer, the search reads the database. The URL is where `npm run dev` starts it.
      */
-    'url' => env('MEILISEARCH_URL', ''),
+    'url' => env('MEILISEARCH_URL', 'http://127.0.0.1:7700'),
     'key' => env('MEILISEARCH_KEY', ''),
 
     /*

@@ -6,11 +6,17 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
+use App\Services\admins\DatabaseTableService;
+use App\Services\search\ProductSearchIndex;
 use App\Services\shared\CategoryNameTranslator;
 use App\Services\shared\ProductNameTranslator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Sleep;
 use RuntimeException;
 use Tests\Concerns\PretendsToBeTheSearchEngine;
 use Tests\Concerns\SearchesTheShop;
@@ -40,7 +46,7 @@ class ProductSearchSyncTest extends TestCase
 
         $this->assertSame(range(1, 22), array_keys($this->indexed()));
         $tray = $this->indexed()[3];
-        $this->assertSame(['id', 'name', 'english_name', 'name_more', 'category', 'category_english', 'category_more'], array_keys($tray));
+        $this->assertSame(['id', 'name', 'english_name', 'name_other_words', 'category', 'category_english', 'category_other_words'], array_keys($tray));
         $this->assertSame('صينيه مثمنه محفوره ومطعمه صدف', $tray['name']);
         $this->assertSame('carved octagonal tray with shell inlay', $tray['english_name']);
         $this->assertStringNotContainsString('حميديه', json_encode($this->indexed(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
@@ -187,6 +193,67 @@ class ProductSearchSyncTest extends TestCase
 
         Product::query()->findOrFail(1)->update(['name' => 'جرة قيشاني']);
         $this->assertSame(1, DB::table('jobs')->count());
+    }
+
+    public function test_a_queue_that_refuses_the_update_neither_fails_the_save_nor_blocks_the_next_one(): void
+    {
+        Schema::rename('jobs', 'jobs_away');
+        Product::query()->findOrFail(1)->update(['name' => 'جرة قيشاني']);
+        $this->assertSame('جرة قيشاني', Product::query()->findOrFail(1)->name);
+
+        Schema::rename('jobs_away', 'jobs');
+        Product::query()->findOrFail(1)->update(['name' => 'جرة']);
+        $this->assertSame(1, DB::table('jobs')->count());
+    }
+
+    public function test_an_update_that_was_lost_holds_the_next_ones_up_for_minutes_only(): void
+    {
+        Product::query()->findOrFail(1)->update(['name' => 'جرة قيشاني']);
+        DB::table('jobs')->delete();
+
+        $this->travel(301)->seconds();
+        Product::query()->findOrFail(1)->update(['name' => 'جرة']);
+
+        $this->assertSame(1, DB::table('jobs')->count());
+    }
+
+    public function test_a_row_the_admin_inserts_past_the_models_reaches_the_index(): void
+    {
+        app(DatabaseTableService::class)->insertRow(['table_name' => 'products', 'data' => ['name' => 'مبخرة فضة', 'old_price' => 10, 'amount' => 1, 'status' => 'active']]);
+        $this->work();
+
+        $this->assertContains('مبخره فضه', array_column($this->indexed(), 'name'));
+    }
+
+    public function test_an_update_waits_its_turn_while_another_one_runs(): void
+    {
+        Sleep::fake(syncWithCarbon: true);
+        $running = Cache::store('file')->lock('product-search:sync:'.ProductSearchIndex::name(), 1000);
+        $this->assertTrue($running->get());
+        $this->artisan('products:sync-search')->expectsOutputToContain('still running')->assertFailed();
+
+        Product::query()->findOrFail(1)->update(['name' => 'جرة قيشاني']);
+        $this->work();
+        $this->assertSame(1, DB::table('jobs')->count());
+
+        $running->release();
+        $this->travel(61)->seconds();
+        $this->work();
+        $this->assertSame('جره قيشاني', $this->indexed()[1]['name']);
+        $this->assertSame(0, DB::table('failed_jobs')->count());
+    }
+
+    public function test_an_outage_is_logged_once(): void
+    {
+        Log::spy();
+        $this->engineRuns = false;
+        Product::query()->findOrFail(1)->update(['name' => 'جرة قيشاني']);
+        foreach ([1, 2, 3] as $minute) {
+            $this->work();
+            $this->travel(61)->seconds();
+        }
+
+        Log::shouldHaveReceived('warning')->once();
     }
 
     public function test_the_index_catches_up_when_the_engine_is_back(): void

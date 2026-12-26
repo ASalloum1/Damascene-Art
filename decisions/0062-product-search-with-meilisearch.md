@@ -22,9 +22,9 @@ The shop's search looked for the typed text inside the Arabic names, letter by l
 
 - the engine is not installed or has no key. The app is complete without it;
 - the engine does not answer within half a second. That search and all others for the next 30 seconds read the database, and the log says so once;
-- the engine finds nothing. It forgives one mistake in words of five letters or more, but not in the first letter, and it wants every typed word. The database search forgives these too, and when no product has every word («بدي صندوق صدف») it shows the ones that have the most.
+- the engine finds nothing. It forgives one mistake in words of five letters or more, but not in the first letter, and it wants every typed word. The database search forgives these too, and when no product has every word («بدي صندوق صدف») it shows the ones that have the most. The word that names the product leads then: the first one in Arabic, the last one in English.
 
-**The index follows the shop by itself.** A saved or deleted product or category, and a translation that arrives, queue `SyncProductSearch` after the commit, so a save never waits for the engine. The job compares the whole shop with the whole index and sends the difference. That is why one waiting job covers any number of saves, and why nothing has to be remembered during an outage: the job stays in the queue, asks again every minute, and the first answer brings everything up to date. `npm run dev` also compares once when the engine starts, and a server's scheduler does it hourly. `php artisan products:sync-search --from-scratch` builds the index from zero.
+**The index follows the shop by itself.** A saved or deleted product or category, and a translation that arrives, queue `SyncProductSearch` after the commit, so a save never waits for the engine. The job compares the whole shop with the whole index and sends the difference. That is why one waiting job covers any number of saves, and why nothing has to be remembered during an outage: the job stays in the queue, asks again every minute (the log says so once), and the first answer brings everything up to date. `npm run dev` also compares once when the engine starts, and a server's scheduler does it hourly. `php artisan products:sync-search --from-scratch` builds the index from zero.
 
 **One index per database.** Its name contains a hash of the connection, so a preview or a test never writes into the shop's index.
 
@@ -34,7 +34,7 @@ The shop's search looked for the typed text inside the Arabic names, letter by l
 
 - **Both languages are named** (`localizedAttributes`). The engine guesses a language for each text, and takes some short Arabic names for another one: «صينية» found none of the trays.
 - **`attributeRank` before `proximity`.** Otherwise a category whose words stand next to each other («صناديق الصدف») comes before a product's own name.
-- **The limits of one mistake stay as they are.** With mistakes allowed in words of four letters, «علكة» finds «علبة».
+- **No mistakes in words of four letters,** «ال» not counted. With them, «علكة» finds «علبة». The price is that «عمبر» does not find «عنبر», nor «نحاص» «نحاس».
 
 ## Cost
 

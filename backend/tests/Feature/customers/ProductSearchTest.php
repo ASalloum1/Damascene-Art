@@ -59,6 +59,34 @@ class ProductSearchTest extends TestCase
         $this->assertSame([1, 5, 4, 9], $this->search('مزهرية خشب'));
     }
 
+    public function test_in_english_the_last_word_leads(): void
+    {
+        $this->assertSame([1, 5, 4, 9], $this->search('wooden vase'));
+    }
+
+    public function test_a_single_letter_beside_other_words_names_nothing(): void
+    {
+        $this->assertSame([], $this->search('t-shirt'));
+        $this->assertSame([], $this->search('vitamin c'));
+        $this->assertSame([], $this->search('ثلاجة ص'));
+        $this->assertSame($this->search('box'), $this->search('i want a box'));
+    }
+
+    public function test_the_beginning_of_a_word_after_the_article_finds_it(): void
+    {
+        foreach (['الصن' => 'صن', 'الصد' => 'صد', 'النح' => 'نح', 'الفا' => 'فا'] as $typed => $beginning) {
+            $this->assertNotSame([], $this->search($beginning), $beginning);
+            $this->assertSame($this->search($beginning), $this->search($typed), $typed);
+        }
+    }
+
+    public function test_a_word_of_five_letters_with_one_too_many_finds_a_shorter_name(): void
+    {
+        Product::query()->findOrFail(20)->update(['name' => 'كرسي خيزران']);
+
+        $this->assertSame([20], $this->search('كراسي'));
+    }
+
     public function test_a_search_of_signs_or_linking_words_alone_finds_nothing(): void
     {
         foreach (['%', '_', '!!!', '"', '-', 'من', 'with the'] as $words) {

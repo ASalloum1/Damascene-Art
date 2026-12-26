@@ -38,6 +38,8 @@ final class SearchText
     {
         $linking = self::fold(implode(' ', config('product_search.linking_words')));
         $words = array_diff(self::fold(mb_substr(mb_scrub($text), 0, self::TYPED_LETTERS)), $linking);
+        // One letter beside other words begins too many names: the «t» of «t-shirt» is no tray.
+        $words = array_filter($words, fn (string $word): bool => preg_match('/^\p{L}$/u', $word) === 0) ?: $words;
 
         return array_slice(array_values(array_unique($words)), 0, self::TYPED_WORDS);
     }

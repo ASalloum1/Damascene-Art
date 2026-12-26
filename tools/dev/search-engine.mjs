@@ -62,7 +62,7 @@ export function startSearchEngine({ binary, port, key, dataDir, stdio = 'inherit
   ], { stdio, env: { ...env, MEILI_MASTER_KEY: key } });
 }
 
-export async function answers(engine, port, timeoutMs = 30_000) {
+export async function waitUntilItAnswers(engine, port, timeoutMs = 30_000) {
   const deadline = Date.now() + timeoutMs;
   while (engine.exitCode === null && engine.signalCode === null && Date.now() < deadline) {
     if ((await probe(`http://127.0.0.1:${port}/health`, { timeoutMs: 1000 })).up) return true;
@@ -82,7 +82,7 @@ export function serveSearchEngine(layout, { port, stdio = 'inherit' }) {
     dataDir: path.join(layout.stateDir, 'search-engine', VERSION),
     stdio,
   });
-  answers(engine, port).then((up) => {
+  waitUntilItAnswers(engine, port).then((up) => {
     if (up) spawn('php', ['artisan', 'products:sync-search'], { cwd: layout.backend.dir, stdio }).on('error', (error) => console.error(`serveSearchEngine: could not start php: ${error.message}`));
   });
   return engine;

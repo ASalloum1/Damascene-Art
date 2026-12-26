@@ -64,7 +64,7 @@ npm run dev
 | `npm run dev -- --ports` | Each frontend on its own port (5173, 5174, 5175) instead of the gateway. |
 | `npm run stop` | Stops what `npm run dev` started, from another terminal or after its terminal closed. |
 | `npm run doctor` | The same checks plus the database and indexes, and while `npm run dev` runs, the health table. It starts nothing and exits non-zero on any problem, warnings included. |
-| `npm run secrets:sync` | Copies the shared keys, the Jev key, the Gmail credentials and the Google sign-in keys into each `.env` (see below). |
+| `npm run secrets:sync` | Copies the shared keys, the search engine's key, the Jev key, the Gmail credentials and the Google sign-in keys into each `.env` (see below). |
 | `npm run search:install` | Installs the optional product search engine outside the repository and makes its key (see below). |
 | `npm run test:search` | Runs the product search tests against the installed engine, on a free port with a temporary index. |
 | `npm run live:ai` | The live AI round before a release: the same stack on an isolated copy of the owner-photo dataset (outside the repository), the customer app's `tests-live/` against the real AI services, and a report in the round folder. It spends paid scene generations, so ask the owner first. `-- --serve` keeps the stack up for tests run by hand instead, and reports them when you stop it ([ADR 0030](decisions/0030-live-ai-round-isolated-dataset.md)). |
