@@ -124,6 +124,12 @@ test('the turn names one actor, by the role that reads it', () => {
   // Only who can record a refusal is asked for the whole outcome.
   assert.match(turnOf(ar, order('shipped', [], { can_deliver: true }), 'admin').act, /الرفض فيسجّله المتجر الإلكتروني/);
   assert.match(turnOf(ar, order('shipped', [], { can_deliver: true, can_refuse: true }), 'online').act, /سجّل النتيجة هنا/);
+  // A parcel abroad: nobody can record a refusal, so nobody is told about one.
+  for (const role of ['admin', 'online']) {
+    const abroad = turnOf(ar, order('shipped', [], { can_deliver: true, can_refuse: false, is_domestic: false }), role).act;
+    assert.match(abroad, /سجّل وصوله هنا/, role);
+    assert.doesNotMatch(abroad, /الرفض/, role);
+  }
   assert.equal(turnOf(ar, order('completed', [piece('received')]), 'online'), null);
   assert.equal(turnOf(ar, order('cancelled', [piece('cancelled_at_source')]), 'online'), null);
   // A cancelled order whose pieces are still on the road waits for them to come back into stock.
@@ -131,6 +137,7 @@ test('the turn names one actor, by the role that reads it', () => {
   const refused = (kind, received_at) => order('refused', [], { refusal: { received_at, destination: { name: 'فرع حلب', kind } } });
   assert.equal(turnOf(ar, refused('physical'), 'online').who, 'فرع حلب');
   assert.equal(mine(refused('online'), 'online'), true);
+  assert.match(turnOf(ar, refused('online'), 'online').act, /المرتجعات/);
   assert.equal(turnOf(ar, refused('physical', '2026-12-26'), 'online'), null);
 });
 

@@ -367,7 +367,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
   const admin = role === 'admin';
   const online = role === 'online';
   const rows = task ? records : records.map(merchandiseOrder);
-  // «بانتظارك»: the orders whose next step is the online manager's own, whatever their state is.
+  // «دورك»: the orders whose next step is the online manager's own, whatever their state is.
   const onlyMine = online && query.status === MINE;
   const isMine = (row) => Boolean(turnOf(t, row, role)?.mine);
   const mineCount = online ? rows.filter(isMine).length : 0;
@@ -568,7 +568,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
             </select>
             {online ? (
               <button type="button" className={look.chip} aria-pressed={onlyMine} onClick={() => filter({ status: onlyMine ? null : MINE })}>
-                {t('بانتظارك', 'Waiting for you')} <span className={look.chipCount}>{mineCount}</span>
+                {t('دورك', 'Your turn')} <span className={look.chipCount}>{mineCount}</span>
               </button>
             ) : null}
             {task && repeatsHeader ? (

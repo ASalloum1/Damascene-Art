@@ -22,13 +22,17 @@ export function turnOf(t, row, role) {
   if (row.status === 'refused' && !row.refusal?.received_at) {
     const place = row.refusal?.destination;
     const here = place?.kind === 'online';
-    return turn(online && here, here ? store : place?.name ?? '—', t('استلام الطرد المرفوض وفحصه', 'receive and check the refused parcel'));
+    return turn(online && here, here ? store : place?.name ?? '—', online && here
+      ? t('استلام الطرد المرفوض وفحصه من «المرتجعات»', 'receive and check the refused parcel under “Returns”')
+      : t('استلام الطرد المرفوض وفحصه', 'receive and check the refused parcel'));
   }
   if (row.status === 'shipped') {
-    const record = row.can_refuse
-      ? t('توصيل الطرد. سجّل النتيجة هنا حين تصلك', 'deliver the parcel. Record the outcome here when you hear')
-      : t('توصيل الطرد. سجّل وصوله هنا، أما الرفض فيسجّله المتجر الإلكتروني', 'deliver the parcel. Record its arrival here; the online store records a refusal');
-    return turn(false, t('شركة الشحن', 'the carrier'), row.can_deliver ? record : t('توصيل الطرد إلى العميل', 'deliver the parcel to the customer'));
+    // A parcel abroad cannot be refused at the door, and the admin does not record a refusal (#297).
+    const act = !row.can_deliver ? t('توصيل الطرد إلى العميل', 'deliver the parcel to the customer')
+      : row.can_refuse ? t('توصيل الطرد. سجّل النتيجة هنا حين تصلك', 'deliver the parcel. Record the outcome here when you hear')
+        : online || row.is_domestic === false ? t('توصيل الطرد. سجّل وصوله هنا', 'deliver the parcel. Record its arrival here')
+          : t('توصيل الطرد. سجّل وصوله هنا، أما الرفض فيسجّله المتجر الإلكتروني', 'deliver the parcel. Record its arrival here; the online store records a refusal');
+    return turn(false, t('شركة الشحن', 'the carrier'), act);
   }
   if (!['new', 'processing'].includes(row.status)) return null;
 
