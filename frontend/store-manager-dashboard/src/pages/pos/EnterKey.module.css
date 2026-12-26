@@ -1,0 +1,16 @@
+.key { display: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .key {
+    display: inline-block;
+    margin-inline-start: 10px;
+    padding: 1px 8px;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-normal);
+    line-height: 1.6;
+    vertical-align: 1px;
+  }
+}

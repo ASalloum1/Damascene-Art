@@ -1,34 +1,34 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { echo } from '@laravel/echo-react';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
-import { Camera, Check, Minus, Package, Plus, Printer, RotateCcw, Search, Smartphone, Trash2, Undo2 } from 'lucide-react';
+import { Camera, Check, MonitorSmartphone, Plus, RotateCcw, Search, Smartphone, Undo2, X } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
-import { productCategoryNames } from '../../../shared/displayCategoryName.mjs';
-import { isMoneyAmount, moneyAmountMessage } from '../../../shared/moneyAmount.mjs';
-import { searchText } from '../../../shared/searchText.mjs';
-import { dateTimeText } from '../../../shared/staffDateTime.mjs';
-import { STORE_NAME } from '../../../shared/storeBrand.mjs';
-import { toLatinDecimal } from '../../../shared/toLatinDigits.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import LoadFailure from '../../../shared/LoadFailure.jsx';
+import PageHead from '../../../shared/staffShell/PageHead.jsx';
 import Button from '../components/ui/Button.jsx';
-import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import { formatCurrency as displayCurrency, toLatinNum } from '../utils/formatters.js';
-import { resolveImageUrl } from '../utils/imageUrl.js';
+import { formatCurrency } from '../utils/formatters.js';
+import { matchingProducts, meantProduct } from '../utils/posSearch.mjs';
+import { typedAmount, lineSubtotal, saleTotals } from '../utils/posTotals.mjs';
 import { createScannerKeys } from '../utils/scannerKeys.mjs';
+import EnterKey from './pos/EnterKey.jsx';
+import InvoiceLines from './pos/InvoiceLines.jsx';
+import PaymentDialog from './pos/PaymentDialog.jsx';
+import ProductList from './pos/ProductList.jsx';
+import SaleReceipt from './pos/SaleReceipt.jsx';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
 import PosCouponPanel from './PosCouponPanel.jsx';
 import PhonePairingControls from './PhonePairingControls.jsx';
 import pairStyles from './PhonePairing.module.css';
 import styles from './PosSalesPage.module.css';
-import PageHead from '../../../shared/staffShell/PageHead.jsx';
 
 const leaseReleaseKey = 'damascene-pos-lease-release';
 const CATALOG_PAGE = 50; // the most products one answer holds
+const DOUBLE_PRESS = 300; // ms: two Enters closer than this are one
 
 function notifyLeaseRelease() {
   try {
@@ -42,275 +42,8 @@ function confirmationKey() {
   return window.crypto.randomUUID();
 }
 
-function lineSubtotal(line) {
-  const unitPrice = line.unitPrice === '' ? Number(line.product.price) : Number(line.unitPrice);
-  return Math.round(unitPrice * line.quantity * 100) / 100;
-}
-
-function discountPercentLabel(basePrice, currentPrice, precision = 1) {
-  if (basePrice <= 0 || currentPrice >= basePrice) return null;
-  const scale = 10 ** precision;
-  const percentage = Math.floor(((basePrice - currentPrice) / basePrice) * 100 * scale) / scale;
-  if (percentage <= 0) return null;
-  const raw = percentage.toFixed(precision).replace(/\.?0+$/, '');
-  return `${toLatinNum(raw)}%`;
-}
-
-function displayNumber(value) {
-  return toLatinNum(value);
-}
-
-function ProductPhoto({ product }) {
-  const [failed, setFailed] = useState(false);
-  const src = resolveImageUrl(product.image);
-  return <span className={styles.productPhoto}>{src && !failed
-    ? <img src={src} alt="" width="52" height="52" loading="lazy" onError={() => setFailed(true)} />
-    : <Package size={22} aria-label={`لا توجد صورة لـ ${product.name}`} />}</span>;
-}
-
-/** What the customer handed over and what goes back to them. Worked out here only: the sale never stores it. */
-function CashChange({ total, cash, setCash, english }) {
-  const typed = cash.trim();
-  const valid = isMoneyAmount(typed, { zero: true });
-  const change = valid ? Math.round(Number(typed) * 100 - total * 100) / 100 : null;
-  return (
-    <div className={styles.cashChange}>
-      <label className={styles.moneyField}>
-        <span>{english ? 'Cash from the customer' : 'أعطاك العميل'} <small>({english ? 'optional' : 'اختياري'})</small></span>
-        <span className={styles.moneyInputWrap}>
-          <input type="text" dir="ltr" inputMode="decimal" autoComplete="off" value={cash} onChange={(event) => setCash(toLatinDecimal(event.target.value))} />
-          <small>$</small>
-        </span>
-      </label>
-      <p className={styles.changeAnswer} role="status" data-short={change < 0}>
-        {typed && !valid ? moneyAmountMessage(english, { zero: true }) : null}
-        {change === null ? null : <>
-          <span>{change < 0 ? (english ? 'Still missing' : 'ينقص') : (english ? 'Give back' : 'أعد له')}</span>{' '}
-          <strong><bdi dir="ltr">{displayCurrency(Math.abs(change))}</bdi></strong>
-        </>}
-      </p>
-    </div>
-  );
-}
-
-function ReviewDialog({
-  cash,
-  setCash,
-  isOpen,
-  onClose,
-  lines,
-  updateLinePrice,
-  appliedCoupon,
-  manualTotal,
-  setManualTotal,
-  subtotal,
-  total,
-  isConfirming,
-  onConfirm,
-  english,
-  theme,
-}) {
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={english ? 'Review invoice prices' : 'مراجعة أسعار الفاتورة'}
-      size="lg"
-      theme={theme}
-      closeLabel={english ? 'Close' : 'إغلاق'}
-      closeOnBackdrop={false}
-      footer={(
-        <div className={styles.modalActions}>
-          <Button variant="ghost" size="lg" onClick={onClose} disabled={isConfirming}>{english ? 'Back to editing' : 'العودة للتعديل'}</Button>
-          <Button size="lg" icon={Check} onClick={onConfirm} loading={isConfirming}>{english ? 'Confirm sale' : 'تثبيت البيع'}</Button>
-        </div>
-      )}
-    >
-      <div className={styles.reviewContent}>
-        {appliedCoupon ? <p className={styles.reviewHint}>{english ? 'Coupon' : 'كوبون'} <bdi dir="ltr">{appliedCoupon.code}</bdi></p> : <p className={styles.reviewHint}>{english ? 'Review each line price, then enter the agreed total if it differs from the sum.' : 'راجع سعر كل بند، ثم أدخل الإجمالي المتفق عليه إن اختلف عن المجموع.'}</p>}
-        <div className={styles.reviewLines} aria-label={english ? 'Invoice items' : 'بنود الفاتورة'}>
-          {lines.map((line) => (
-            <div className={styles.reviewLine} key={line.product.id}>
-              <div className={styles.reviewProduct}>
-                <h3><bdi>{line.product.name}</bdi></h3>
-                <span>{english ? 'Catalog price' : 'سعر الكتالوج'} <bdi dir="ltr">{displayCurrency(line.product.price)}</bdi></span>
-              </div>
-              {!appliedCoupon ? <label className={styles.moneyField}>
-                <span>{english ? 'Agreed unit price' : 'سعر الوحدة المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
-                <span className={styles.moneyInputWrap}>
-                  <input
-                    aria-label={english ? `Agreed unit price for ${line.product.name}` : `سعر البيع المتفق عليه لـ ${line.product.name}`}
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    inputMode="decimal"
-                    value={line.unitPrice}
-                    onChange={(event) => updateLinePrice(line.product.id, event.target.value)}
-                    placeholder={english ? 'Use catalog price' : 'كما في الكتالوج'}
-                  />
-                  <small>$</small>
-                </span>
-              </label> : null}
-              <div className={styles.reviewLineTotal}>
-                <span>{english ? `Quantity ${displayNumber(line.quantity)}` : `الكمية ${displayNumber(line.quantity)}`}</span>
-                <strong>{displayCurrency(lineSubtotal(line))}</strong>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <section className={styles.reviewTotals} aria-label={english ? 'Invoice total' : 'إجمالي الفاتورة'}>
-          <div>
-            <span>{english ? 'Items after price review' : 'مجموع البنود بعد مراجعة الأسعار'}</span>
-            <strong>{displayCurrency(subtotal)}</strong>
-          </div>
-          {!appliedCoupon ? <label className={styles.moneyField} htmlFor="agreed-invoice-total">
-            <span>{english ? 'Agreed invoice total' : 'الإجمالي المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
-            <span className={styles.moneyInputWrap}>
-              <input
-                id="agreed-invoice-total"
-                aria-label={english ? 'Agreed invoice total' : 'الإجمالي المتفق عليه'}
-                type="number"
-                min="0"
-                step="0.01"
-                inputMode="decimal"
-                value={manualTotal}
-                onChange={(event) => setManualTotal(event.target.value)}
-                placeholder={english ? 'Leave unchanged' : 'اتركه كما هو'}
-              />
-              <small>$</small>
-            </span>
-          </label> : null}
-        </section>
-        {/* In sight however many lines the invoice has. */}
-        <div className={styles.settle}>
-          <div className={styles.finalTotal}>
-            <span>{english ? 'Final total' : 'الإجمالي النهائي'}</span>
-            <strong>{displayCurrency(total)}</strong>
-          </div>
-          <CashChange total={total} cash={cash} setCash={setCash} english={english} />
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
-function QuantityControl({ line, onChange, english }) {
-  return (
-    <div className={styles.quantityControl} aria-label={english ? `Quantity of ${line.product.name}` : `كمية ${line.product.name}`}>
-      <button
-        type="button"
-        aria-label={english ? `Decrease ${line.product.name} quantity` : `إنقاص كمية ${line.product.name}`}
-        onClick={() => onChange(line.quantity - 1)}
-        disabled={line.product.unavailable || line.quantity <= 1}
-      >
-        <Minus size={18} aria-hidden="true" />
-      </button>
-      <span aria-live="polite">{displayNumber(line.quantity)}</span>
-      <button
-        type="button"
-        aria-label={english ? `Increase ${line.product.name} quantity` : `زيادة كمية ${line.product.name}`}
-        onClick={() => onChange(line.quantity + 1)}
-        disabled={line.quantity >= line.product.available_quantity}
-      >
-        <Plus size={18} aria-hidden="true" />
-      </button>
-    </div>
-  );
-}
-
-/** Gives the printed receipt an 80 mm roll's page. A roll has no fixed length, so the page is as long as the receipt. */
-function useReceiptPaper() {
-  const receipt = useRef(null);
-  useEffect(() => {
-    const page = document.createElement('style');
-    const fitPage = () => {
-      if (!receipt.current) return;
-      receipt.current.dataset.paper = 'roll';
-      const height = Math.ceil(receipt.current.getBoundingClientRect().height * 25.4 / 96);
-      page.textContent = `@page { size: 80mm ${height}mm; margin: 0; }`;
-      document.head.append(page);
-    };
-    const restore = () => {
-      if (receipt.current) delete receipt.current.dataset.paper;
-      page.remove();
-    };
-    window.addEventListener('beforeprint', fitPage);
-    window.addEventListener('afterprint', restore);
-    return () => {
-      window.removeEventListener('beforeprint', fitPage);
-      window.removeEventListener('afterprint', restore);
-      page.remove();
-    };
-  }, []);
-  return receipt;
-}
-
-function SaleReceipt({ sale, onNewSale, cash, setCash, english }) {
-  const receipt = useReceiptPaper();
-  return (
-    <section className={styles.receiptPanel} aria-labelledby="confirmed-sale-title">
-      <div className={styles.confirmationBanner} role="status">
-        <div>
-          <strong>{english ? `Sale ${sale.sale_number} confirmed` : `تم تثبيت البيع ${sale.sale_number}`}</strong>
-          <span>{english ? 'Branch stock and treasury were updated.' : 'تم تحديث رصيد الفرع والخزينة.'}</span>
-        </div>
-        <CashChange total={Number(sale.total)} cash={cash} setCash={setCash} english={english} />
-        <div className={styles.receiptActions}>
-          <Button variant="outline" size="lg" icon={Printer} onClick={() => window.print()}>{english ? 'Print receipt' : 'طباعة الفاتورة'}</Button>
-          <Button size="lg" icon={Plus} onClick={onNewSale}>{english ? 'New sale' : 'بيع جديد'}</Button>
-        </div>
-      </div>
-
-      <article ref={receipt} className={styles.printReceipt} aria-label={english ? 'Confirmed sale receipt' : 'فاتورة البيع المؤكد'}>
-        <header className={styles.receiptHeader}>
-          <div>
-            <h2 id="confirmed-sale-title">{STORE_NAME}</h2>
-            <p><bdi>{sale.store.name}</bdi></p>
-          </div>
-          <div className={styles.receiptMeta}>
-            <strong>{english ? 'In-store sale receipt' : 'فاتورة بيع حضوري'}</strong>
-            <span>{english ? `Number ${sale.sale_number}` : `رقم ${sale.sale_number}`}</span>
-            <span>{dateTimeText(sale.confirmed_at, english)}</span>
-          </div>
-        </header>
-
-        <div className={styles.receiptLines}>
-          {sale.items.map((line) => (
-            <div className={styles.receiptLine} key={`${line.product_id}-${line.product_name}`}>
-              <div>
-                <strong><bdi>{line.product_name}</bdi></strong>
-                <span>{displayNumber(line.quantity)} × {displayCurrency(line.unit_price)}</span>
-              </div>
-              <strong>{displayCurrency(line.line_total)}</strong>
-            </div>
-          ))}
-        </div>
-
-        <div className={styles.receiptSubtotal}>
-          <span>{english ? 'Subtotal' : 'مجموع البنود'}</span>
-          <strong>{displayCurrency(sale.subtotal)}</strong>
-        </div>
-        {sale.coupon_code ? (
-          <div className={styles.receiptSubtotal}>
-            <span>{english ? 'Coupon discount' : 'حسم الكوبون'} <bdi dir="ltr">{sale.coupon_code}</bdi></span>
-            <strong><bdi dir="ltr">−{displayCurrency(sale.coupon_discount)}</bdi></strong>
-          </div>
-        ) : null}
-        <div className={styles.receiptTotal}>
-          <span>{english ? 'Collected total' : 'المبلغ المقبوض'}</span>
-          <strong>{displayCurrency(sale.total)}</strong>
-        </div>
-        <p className={styles.receiptThanks}>
-          {english
-            ? 'Products can be returned within 3 days at the same branch with this invoice.'
-            : 'يمكن إرجاع المنتجات خلال 3 أيام في الفرع نفسه مع هذه الفاتورة'}
-        </p>
-        <p className={styles.receiptThanks}>{english ? 'Thank you for visiting' : 'شكراً لزيارتكم'}</p>
-      </article>
-    </section>
-  );
-}
+/** A keyboard and a mouse: then the typing always has a place to go. On a touch screen it would only open the keyboard. */
+const withKeyboard = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 export default function PosSalesPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
@@ -339,7 +72,14 @@ export default function PosSalesPage({ onNavigate }) {
   const [sale, setSale] = useState(null);
   const [currentConfirmationKey, setCurrentConfirmationKey] = useState(confirmationKey);
   const [cameraOpen, setCameraOpen] = useState(false);
-  const [showCameraButton, setShowCameraButton] = useState(() => window.matchMedia('(max-width: 760px)').matches);
+  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 760px)').matches);
+  const [opening, setOpening] = useState(false); // the payment window is on its way
+  const searchField = useRef(null);
+  const productList = useRef(null);
+  const invoiceBox = useRef(null);
+  const payButton = useRef(null);
+  const lastEnter = useRef(-Infinity);
+  const scansUnderWay = useRef(Promise.resolve());
   const scannerActionRef = useRef(null);
   const cartRef = useRef(cart);
   const tabIdRef = useRef(window.crypto.randomUUID());
@@ -350,6 +90,7 @@ export default function PosSalesPage({ onNavigate }) {
   // Set from pagehide until a back/forward-cache restore: the lease was released.
   const leaseReleasedRef = useRef(false);
   const [draftReady, setDraftReady] = useState(false);
+  const [opened, setOpened] = useState(false); // the invoice of this store arrived once
   // HTTP status of the last failed lease renewal (409: the draft is open in another tab or
   // device), or null while this tab holds the lease.
   const [leaseFailure, setLeaseFailure] = useState(null);
@@ -372,6 +113,7 @@ export default function PosSalesPage({ onNavigate }) {
     setLeaseFailure(null);
     revisionRef.current = snapshot.revision;
     setDraftReady(snapshot.state === 'editing');
+    setOpened(true);
     setAppliedCoupon(snapshot.coupon ?? null);
     if (snapshot.coupon) setManualTotal('');
     setReviewOpen(snapshot.state === 'review');
@@ -400,16 +142,6 @@ export default function PosSalesPage({ onNavigate }) {
     setLeaseFailure(error?.status ?? 0);
     if (error?.status !== 409) console.error('PosSalesPage.syncDraft: failed', { status: error?.status });
   }), [enqueueDraft, syncDraft]);
-
-  useEffect(() => {
-    if (!leaseBlocked) return;
-    return showToast({
-      duration: 0,
-      message: english
-        ? 'The POS is open in another tab or on another device. Close it there and the invoice will open here automatically.'
-        : 'نقطة البيع مفتوحة في تبويب أو جهاز آخر. أغلقها هناك لتفتح الفاتورة هنا تلقائيًا.',
-    });
-  }, [english, leaseBlocked, showToast]);
 
   useEffect(() => {
     if (!leaseBlocked) return;
@@ -465,7 +197,7 @@ export default function PosSalesPage({ onNavigate }) {
   }, []);
   useEffect(() => {
     if (highlightedId === null) return;
-    document.querySelector(`.${styles.desktopCart} [data-line="${highlightedId}"]`)?.scrollIntoView({ block: 'nearest' });
+    invoiceBox.current?.querySelector(`[data-line="${highlightedId}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [highlightedId, cart]);
 
   const showPhoneScan = useCallback((result) => {
@@ -516,7 +248,7 @@ export default function PosSalesPage({ onNavigate }) {
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 760px)');
-    const update = () => setShowCameraButton(media.matches);
+    const update = () => setPhone(media.matches);
     update();
     media.addEventListener?.('change', update);
     return () => media.removeEventListener?.('change', update);
@@ -549,31 +281,14 @@ export default function PosSalesPage({ onNavigate }) {
   }, [request, search, sale, catalogAttempt]);
 
   const typedTerm = search.trim();
-  // The server compares names letter by letter. The products already here answer at once and also match
-  // without vowel marks or by code; the server's answer adds what is out of stock.
-  const products = useMemo(() => {
-    if (!typedTerm) return catalog;
-    const answer = new Map((found.term === typedTerm ? found.products : []).map((product) => [product.id, product]));
-    const text = searchText(typedTerm);
-    const here = catalog.filter((product) => searchText(`${product.name} ${product.qr_code ?? ''}`).includes(text));
-    const hereIds = new Set(here.map((product) => product.id));
-    return [...here.map((product) => answer.get(product.id) ?? product), ...[...answer.values()].filter((product) => !hereIds.has(product.id))];
-  }, [catalog, found, typedTerm]);
+  const products = useMemo(
+    () => matchingProducts(catalog, found.term === typedTerm ? found.products : [], typedTerm),
+    [catalog, found, typedTerm],
+  );
+  const inInvoice = useMemo(() => new Map(cart.map((line) => [line.product.id, line.quantity])), [cart]);
 
   const agreedPricesTyped = !sale && cart.length > 0 && (manualTotal !== '' || cart.some((line) => line.unitPrice !== ''));
-  const subtotal = useMemo(
-    () => cart.reduce((sum, line) => sum + lineSubtotal(line), 0),
-    [cart],
-  );
-  // R-PH clears negotiated prices when a coupon is applied. Use cents for the real currency.
-  const cents = Math.round(subtotal * 100);
-  const couponValue = Math.round((appliedCoupon?.value ?? 0) * 100);
-  const discountedTotal = appliedCoupon?.type === 'percentage'
-    ? Math.round(cents * (10000 - couponValue) / 10000) / 100
-    : Math.max(0, cents - couponValue) / 100;
-  const total = appliedCoupon ? discountedTotal : manualTotal === '' ? subtotal : Number(manualTotal);
-  const originalSubtotal = cart.reduce((sum, line) => sum + Number(line.product.price) * line.quantity, 0);
-  const overallDiscountPercent = discountPercentLabel(originalSubtotal, total, 2);
+  const { subtotal, total, discountPercent } = useMemo(() => saleTotals(cart, appliedCoupon, manualTotal), [cart, appliedCoupon, manualTotal]);
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
 
   async function changeCoupon(code) {
@@ -599,23 +314,105 @@ export default function PosSalesPage({ onNavigate }) {
     });
   }
 
-  function addProduct(product) {
-    const existing = cartRef.current.find((line) => line.product.id === product.id);
-    if (!draftReady || (existing?.quantity ?? 0) >= product.available_quantity) return;
-    return setDraftQuantity(product.id, (quantity) => quantity + 1).then(() => showLine(product.id));
+  /** The keyboard goes back to the search, where the next name or code is typed. */
+  const focusSearch = useCallback(() => {
+    if (!withKeyboard()) return;
+    searchField.current?.focus({ preventScroll: true });
+    searchField.current?.select();
+  }, []);
+  const editing = !sale && !reviewOpen;
+  useEffect(() => { if (editing) focusSearch(); }, [editing, focusSearch]);
+  // The button that was pressed can go with its line, or turn off with the last piece.
+  useEffect(() => { if (editing && document.activeElement === document.body) focusSearch(); }, [cart, editing, focusSearch]);
+
+  /** Why the product cannot join the invoice, as a sentence, or null when it can. */
+  function whyNot(product) {
+    if (product.available_quantity < 1) return english ? <>“<bdi>{product.name}</bdi>” is out of stock in this branch.</> : <>«<bdi>{product.name}</bdi>» غير متوفر في الفرع الآن.</>;
+    const taken = cartRef.current.find((line) => line.product.id === product.id)?.quantity ?? 0;
+    if (taken < product.available_quantity) return null;
+    return english
+      ? <>All {product.available_quantity} of “<bdi>{product.name}</bdi>” are already in the invoice.</>
+      : <>أضفت كل المتاح من «<bdi>{product.name}</bdi>» ({product.available_quantity}).</>;
   }
 
-  // Enter in the search adds the product when only one is left. A branch with more products than the first
-  // answer holds waits for the server: another match may still be on its way.
-  function addOnlyResult(event) {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing || !typedTerm) return;
+  /** Adds one piece, or says why it cannot. */
+  async function addOrSay(product) {
+    const reason = draftReady ? whyNot(product) : (english ? 'Not added. The invoice is not ready yet, try again in a moment.' : 'لم يُضف المنتج. الفاتورة غير جاهزة بعد، أعد المحاولة بعد لحظة.');
+    if (reason) {
+      showToast({ type: 'warning', message: reason });
+      return;
+    }
+    await setDraftQuantity(product.id, (quantity) => quantity + 1);
+    showLine(product.id);
+  }
+
+  function pressProduct(product, event) {
+    addOrSay(product);
+    // Pressed with the keyboard, or with the mouse from anywhere else: the next name is typed in the search.
+    if (event.detail === 0 || document.activeElement !== searchField.current) focusSearch();
+  }
+
+  function leaveSearch() {
+    productList.current?.querySelector('button:not(:disabled)')?.focus();
+  }
+
+  // Enter in the search always answers: it adds the product that is meant, goes into the results when several fit,
+  // and goes on to the payment when nothing is typed.
+  async function enterInSearch() {
+    if (!typedTerm) {
+      pay();
+      return;
+    }
+    let answer = found.term === typedTerm ? found.products : null;
+    let meant = meantProduct(matchingProducts(catalog, answer ?? [], typedTerm), typedTerm);
+    // A branch with more products than the first answer holds may have another match, or this one, on the server.
+    if (!answer && (!meant || catalog.length >= CATALOG_PAGE)) {
+      try {
+        answer = (await request('posProducts', typedTerm))?.products ?? [];
+      } catch (error) {
+        console.error('PosSalesPage.enterInSearch: failed', { status: error?.status });
+        showToast({ type: 'error', message: apiErrorMessage({ status: error?.status }, { lang: english ? 'en' : 'ar' }) });
+        return;
+      }
+      setFound({ term: typedTerm, products: answer });
+      meant = meantProduct(matchingProducts(catalog, answer, typedTerm), typedTerm);
+    }
+    if (meant) {
+      searchField.current?.select();
+      await addOrSay(meant);
+    } else {
+      requestAnimationFrame(leaveSearch); // the server's answer is drawn first
+    }
+  }
+
+  function searchKeys(event) {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      leaveSearch();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      enterInSearch();
+    }
+  }
+
+  // One press of Enter is one step. A held or doubled key would run through the payment and sell.
+  function oneEnter(event) {
+    if (event.key !== 'Enter') return;
+    const again = event.repeat || event.timeStamp - lastEnter.current < DOUBLE_PRESS;
+    lastEnter.current = event.timeStamp;
+    if (!again) return;
     event.preventDefault();
-    if (products.length !== 1 || (catalog.length >= CATALOG_PAGE && found.term !== typedTerm)) return;
-    addProduct(products[0]);
-    event.currentTarget.select();
+    event.stopPropagation();
   }
 
-  async function handleScannedCode(rawCode) {
+  function handleScannedCode(rawCode) {
+    const scan = addScanned(rawCode);
+    scansUnderWay.current = Promise.allSettled([scansUnderWay.current, scan]);
+    return scan;
+  }
+
+  async function addScanned(rawCode) {
     const code = String(rawCode).trim().toUpperCase();
     if (!/^QR-DA-\d{3,}$/.test(code)) return;
     // ADR 0016 keeps scans out of a reviewed invoice and a receipt. Say so, or the piece leaves unsold.
@@ -634,24 +431,20 @@ export default function PosSalesPage({ onNavigate }) {
     try {
       const result = await request('posProducts', code);
       const product = result?.products?.find((item) => item.qr_code?.toUpperCase() === code);
-      if (!product) {
-        showToast({ message: english ? <>No product for sale in this branch has the code <bdi dir="ltr">{code}</bdi>.</> : <>لا يوجد في الفرع منتج للبيع برمز <bdi dir="ltr">{code}</bdi>.</>, type: 'warning' });
-        return;
-      }
-      const existing = cartRef.current.find((line) => line.product.id === product.id);
-      if (product.available_quantity < 1 || existing?.quantity >= product.available_quantity) {
-        showToast({
-          type: 'warning',
-          message: product.available_quantity < 1
-            ? (english ? <>“<bdi>{product.name}</bdi>” is out of stock in this branch.</> : <>«<bdi>{product.name}</bdi>» غير متوفر في الفرع الآن.</>)
-            : (english ? <>All {displayNumber(product.available_quantity)} of “<bdi>{product.name}</bdi>” are already in the invoice.</> : <>أضفت كل المتاح من «<bdi>{product.name}</bdi>» ({displayNumber(product.available_quantity)}).</>),
-        });
-        return;
-      }
-      await addProduct(product);
+      if (product) await addOrSay(product);
+      else showToast({ message: english ? <>No product for sale in this branch has the code <bdi dir="ltr">{code}</bdi>.</> : <>لا يوجد في الفرع منتج للبيع برمز <bdi dir="ltr">{code}</bdi>.</>, type: 'warning' });
     } catch (error) {
-      console.error('PosSalesPage.handleScannedCode: product lookup failed', { status: error?.status });
+      console.error('PosSalesPage.addScanned: product lookup failed', { status: error?.status });
       showToast({ message: english ? 'Could not read this product code. Try again.' : 'تعذّر العثور على المنتج بهذا الرمز، حاول مرة أخرى.', type: 'error' });
+    }
+  }
+
+  // The code on a receipt opens the return of that sale. The open invoice waits on the server.
+  function handleInvoiceNumber(number) {
+    if (reviewOpen) {
+      showToast({ type: 'warning', message: english ? 'The receipt was not opened. Confirm this sale or go back to editing, then scan again.' : 'لم تُفتح الفاتورة الممسوحة. ثبّت هذا البيع أو عُد إلى تعديله، ثم أعد المسح.' });
+    } else {
+      onNavigate('returns', { receipt: number });
     }
   }
 
@@ -659,12 +452,13 @@ export default function PosSalesPage({ onNavigate }) {
     showToast({ message: english ? <>The code <bdi dir="ltr">{code}</bdi> is not one of the store's products.</> : <>الرمز <bdi dir="ltr">{code}</bdi> ليس لمنتج من منتجاتنا.</>, type: 'warning' });
   }
 
-  scannerActionRef.current = { onCode: handleScannedCode, onOtherCode: handleOtherCode };
+  scannerActionRef.current = { onCode: handleScannedCode, onOtherCode: handleOtherCode, onInvoice: handleInvoiceNumber };
 
   useEffect(() => {
     const handleKeydown = createScannerKeys({
       onCode: (code) => scannerActionRef.current.onCode(code),
       onOtherCode: (code) => scannerActionRef.current.onOtherCode(code),
+      onInvoice: (number) => scannerActionRef.current.onInvoice(number),
     });
     document.addEventListener('keydown', handleKeydown, true);
     return () => document.removeEventListener('keydown', handleKeydown, true);
@@ -693,11 +487,11 @@ export default function PosSalesPage({ onNavigate }) {
       tab_id: tabIdRef.current,
       revision: revisionRef.current,
       confirmation_key: currentConfirmationKey,
-      prices: cart.filter((line) => line.unitPrice !== '').map((line) => ({
+      prices: cart.filter((line) => typedAmount(line.unitPrice) !== null).map((line) => ({
         product_id: line.product.id,
-        unit_price: Number(line.unitPrice),
+        unit_price: typedAmount(line.unitPrice),
       })),
-      ...(appliedCoupon ? { coupon_code: appliedCoupon.code } : manualTotal === '' ? {} : { final_total: Number(manualTotal) }),
+      ...(appliedCoupon ? { coupon_code: appliedCoupon.code } : typedAmount(manualTotal) === null ? {} : { final_total: typedAmount(manualTotal) }),
     };
 
     try {
@@ -710,7 +504,6 @@ export default function PosSalesPage({ onNavigate }) {
       });
       setSale(data.sale);
       setReviewOpen(false);
-      showToast({ message: english ? `Sale ${data.sale.sale_number} confirmed.` : `تم تثبيت البيع ${data.sale.sale_number}`, type: 'success' });
     } catch (error) {
       console.error('PosSalesPage.confirmSale: failed', { status: error?.status });
       if (appliedCoupon) await enqueueDraft(syncDraft).catch(() => {});
@@ -747,6 +540,20 @@ export default function PosSalesPage({ onNavigate }) {
     setCurrentConfirmationKey(confirmationKey());
   }
 
+  // The main button, and Enter in the empty search. With a coupon the button sells at once, so Enter only goes to it.
+  async function pay() {
+    if (!draftReady || opening || isConfirming) return;
+    setOpening(true);
+    try {
+      await scansUnderWay.current; // a piece scanned a moment ago belongs to this invoice
+      if (!cartRef.current.length || cartRef.current.some((line) => line.product.unavailable)) return;
+      if (appliedCoupon) payButton.current?.focus();
+      else await openReview();
+    } finally {
+      setOpening(false);
+    }
+  }
+
   async function openReview() {
     try {
       await enqueueDraft(() => request('posReview', { tab_id: tabIdRef.current, revision: revisionRef.current }));
@@ -770,36 +577,26 @@ export default function PosSalesPage({ onNavigate }) {
     }
   }
 
-  const cartList = <ul className={styles.cartLines} aria-label={english ? 'Products in invoice' : 'المنتجات المضافة للفاتورة'}>
-    {cart.map((line) => (
-      <li className={`${styles.cartLine} ${highlightedId === line.product.id ? styles.lineHighlighted : ''}`} data-line={line.product.id} key={line.product.id}>
-        <div className={styles.cartLineInfo}>
-          <ProductPhoto product={line.product} />
-          <div className={styles.cartLineDetails}>
-            <strong><bdi>{line.product.name}</bdi></strong>
-            <strong className={styles.cartLineTotal}>{line.product.unavailable ? '—' : displayCurrency(lineSubtotal(line))}</strong>
-            <p>
-              {line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا المنتج للمتابعة') : <>{displayNumber(line.quantity)} × {displayCurrency(line.product.price)}</>}
-              {line.product.qr_code ? <small className={styles.qrCodeText}><bdi dir="ltr">{line.product.qr_code}</bdi></small> : null}
-            </p>
-          </div>
-        </div>
-        <div className={styles.cartLineActions}>
-          <QuantityControl line={line} english={english} onChange={(quantity) => changeQuantity(line.product.id, quantity)} />
-          <button type="button" className={styles.removeButton} aria-label={english ? `Remove ${line.product.name} from invoice` : `حذف ${line.product.name} من الفاتورة`} onClick={() => removeProduct(line.product.id)}><Trash2 size={18} aria-hidden="true" /></button>
-        </div>
-      </li>
-    ))}
-  </ul>;
+  const invoiceLines = <InvoiceLines lines={cart} highlighted={highlightedId} onQuantity={changeQuantity} onRemove={removeProduct} english={english} />;
+  const searchName = english ? 'Search products by name' : 'البحث عن منتج بالاسم';
+  const searchBox = (
+    <label className={styles.search}>
+      <Search size={18} strokeWidth={1.75} aria-hidden="true" />
+      <span className="visually-hidden">{searchName}</span>
+      <input ref={searchField} dir="auto" aria-label={searchName} type="search" value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={searchKeys}
+        placeholder={phone ? (english ? 'Product name or code' : 'اسم المنتج أو رمزه') : (english ? 'Product name or code, or scan it' : 'اسم المنتج أو رمزه، أو امسح الرمز بالقارئ')} autoComplete="off" />
+      {search ? <button type="button" className={styles.clear} aria-label={english ? 'Clear search' : 'مسح البحث'} onClick={() => { setSearch(''); searchField.current?.focus(); }}><X size={16} strokeWidth={1.75} aria-hidden="true" /></button> : null}
+    </label>
+  );
 
   return (
     // The invoice lines are kept on the server; the agreed prices are only here until the sale is confirmed.
-    <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme} data-edited={agreedPricesTyped}>
+    <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-edited={agreedPricesTyped} onKeyDownCapture={oneEnter}>
       <PageHead>
-          <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
-          <Button variant="outline" icon={Undo2} onClick={() => onNavigate('returns')}>
-            {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
-          </Button>
+        <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
+        <Button variant="outline" icon={Undo2} onClick={() => onNavigate('returns')}>
+          {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
+        </Button>
       </PageHead>
 
       {phoneToast ? (
@@ -809,36 +606,23 @@ export default function PosSalesPage({ onNavigate }) {
       ) : null}
 
       {leaseFailure !== null && !leaseBlocked ? (
-        <div className={`${styles.errorMessage} ${styles.leaseAlert}`} role="alert">
+        <div className={styles.offline} role="alert">
           <span>{apiErrorMessage({ status: leaseFailure }, { lang: english ? 'en' : 'ar' })}</span>
           <Button variant="outline" icon={RotateCcw} onClick={refreshDraft}>{english ? 'Try again' : 'إعادة المحاولة'}</Button>
         </div>
       ) : null}
 
       {sale ? (
-        <SaleReceipt sale={sale} onNewSale={startNewSale} cash={cash} setCash={setCash} english={english} />
+        <SaleReceipt sale={sale} cash={cash} onCash={setCash} onNewSale={startNewSale} onReturn={() => onNavigate('returns', { receipt: sale.sale_number })} keyboard={withKeyboard()} english={english} />
       ) : (
-        <div className={styles.workbench}>
-          <section className={styles.catalogPanel} aria-labelledby="pos-catalog-title">
-            <div className={styles.sectionHeading}>
+        // A press on a button leaves the typing where it is, so a name can be typed right after.
+        <div className={styles.till} onMouseDown={(event) => { if (event.target.closest('button')) event.preventDefault(); }}>
+          <section className={styles.products} aria-labelledby="pos-catalog-title">
+            <div className={styles.heading}>
               <h2 id="pos-catalog-title">{english ? 'Branch Products' : 'منتجات الفرع'}</h2>
-              <span className={styles.countLabel}>{catalogError || (isSearching && !products.length) ? '—' : countWords('product', products.length, english ? 'en' : 'ar')}</span>
+              <span>{catalogError || (isSearching && !products.length) ? '—' : countWords('product', products.length, english ? 'en' : 'ar')}</span>
             </div>
-
-            <label className={`${styles.searchField} ${styles.catalogSearch}`}>
-              <Search size={17} aria-hidden="true" />
-              <span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span>
-              <input
-                dir="auto"
-                aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'}
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                onKeyDown={addOnlyResult}
-                placeholder={english ? 'Product name or code, or scan it' : 'اسم المنتج أو رمزه، أو امسح الرمز بالقارئ'}
-                autoComplete="off"
-              />
-            </label>
+            {phone ? null : searchBox}
 
             {catalogError ? (
               <LoadFailure
@@ -850,129 +634,110 @@ export default function PosSalesPage({ onNavigate }) {
                 retrying={isSearching}
               />
             ) : null}
-            {isSearching && !catalogError && products.length === 0 ? <p className={styles.loadingMessage} role="status">{english ? 'Searching…' : 'جارٍ البحث…'}</p> : null}
+            {isSearching && !catalogError && products.length === 0 ? <p className={styles.note} role="status">{english ? 'Searching…' : 'جارٍ البحث…'}</p> : null}
             {!isSearching && !catalogError && products.length === 0 ? (
-              <p className={styles.emptyMessage}>{english ? (search.trim() ? 'No matching product was found in this branch.' : 'No products are available in this branch.') : search.trim() ? 'لا يوجد منتج بهذا الاسم في فرعك.' : 'لا توجد منتجات متاحة في فرعك.'}</p>
+              <p className={styles.note} role="status">{english ? (typedTerm ? 'No matching product was found in this branch.' : 'No products are available in this branch.') : typedTerm ? 'لا يوجد منتج بهذا الاسم في فرعك.' : 'لا توجد منتجات متاحة في فرعك.'}</p>
             ) : null}
-
             {products.length ? (
-              <ul className={styles.productList} aria-label={english ? 'Product search results' : 'نتائج البحث عن المنتجات'}>
-                {products.map((product) => {
-                  const inCart = cart.find((line) => line.product.id === product.id);
-                  const unavailable = product.available_quantity < 1;
-                  const maxReached = inCart?.quantity >= product.available_quantity;
-
-                  return (
-                    <li className={styles.productRow} key={product.id}>
-                      <ProductPhoto product={product} />
-                      <div className={styles.productInfo}>
-                        <strong><bdi>{product.name}</bdi></strong>
-                        <span>
-                          {product.category ? <><bdi>{english ? productCategoryNames(product).categoryNameEn : product.category}</bdi> · </> : null}
-                          <span>{english ? `Available ${displayNumber(product.available_quantity)}` : `المتاح في الفرع ${displayNumber(product.available_quantity)}`}</span>
-                          {product.qr_code ? <> · <code><bdi dir="ltr">{product.qr_code}</bdi></code></> : null}
-                        </span>
-                      </div>
-                      <strong className={styles.productPrice}>{displayCurrency(product.price)}</strong>
-                      <Button
-                        variant="outline"
-                        icon={Plus}
-                        aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`}
-                        onClick={() => addProduct(product)}
-                        disabled={!draftReady || unavailable || maxReached}
-                      >
-                        {english ? (inCart ? 'Add another' : 'Add') : (inCart ? 'إضافة أخرى' : 'إضافة')}
-                      </Button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className={styles.scroll}>
+                <ProductList list={productList} products={products} inInvoice={inInvoice} ready={draftReady} onAdd={pressProduct} onLeave={focusSearch} english={english} />
+              </div>
             ) : null}
           </section>
 
-          <section className={styles.ticketPanel} aria-labelledby="pos-ticket-title">
-            <section className={styles.mobileQuick} aria-label={english ? 'Quick add from catalog' : 'إضافة سريعة من الكتالوج'}>
-              <strong>{english ? 'Add a product from the catalog' : 'أضف منتجاً من الكتالوج'}</strong>
-              <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input dir="auto" aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={addOnlyResult} placeholder={english ? 'Product name or code' : 'اسم المنتج أو رمزه'} autoComplete="off" /></label>
-              {products.slice(0, 2).map((product) => {
-                const inCart = cart.find((line) => line.product.id === product.id);
-                return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span><bdi>{product.name}</bdi></span><strong>{displayCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
-              })}
+          {leaseBlocked ? (
+            <section className={`${styles.invoice} ${styles.locked}`} role="status">
+              <MonitorSmartphone size={32} strokeWidth={1.5} aria-hidden="true" />
+              <h2>{english ? 'The sale is open somewhere else' : 'البيع مفتوح في مكان آخر'}</h2>
+              <p>{english
+                ? 'This branch’s invoice is open now in another window on this device or on another device. Close it there, and it opens here by itself within seconds, with its products.'
+                : 'فاتورة الفرع مفتوحة الآن في نافذة أخرى على هذا الجهاز أو على جهاز آخر. أغلقها هناك، فتُفتح هنا وحدها خلال ثوانٍ مع منتجاتها.'}</p>
             </section>
-            <div className={styles.sectionHeading}>
-              <div>
+          ) : (
+            <section className={styles.invoice} aria-labelledby="pos-ticket-title">
+              {phone ? (
+                <section className={styles.quick} aria-label={english ? 'Quick add from catalog' : 'إضافة سريعة من الكتالوج'}>
+                  {searchBox}
+                  {products.slice(0, 2).map((product) => (
+                    <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inInvoice.get(product.id) >= product.available_quantity} onClick={() => addOrSay(product)}>
+                      <span><bdi>{product.name}</bdi></span><strong><bdi dir="ltr">{formatCurrency(product.price)}</bdi></strong><Plus size={17} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  ))}
+                </section>
+              ) : null}
+              <div className={styles.heading}>
                 <h2 id="pos-ticket-title">{english ? 'Current Invoice' : 'الفاتورة الحالية'}</h2>
-                <p>{countWords('piece', itemCount, english ? 'en' : 'ar')}</p>
+                <span>{countWords('piece', itemCount, english ? 'en' : 'ar')}</span>
+                {phone ? <Button variant="outline" icon={Camera} onClick={() => setCameraOpen(true)}>{english ? 'Scan with camera' : 'مسح بالكاميرا'}</Button> : null}
               </div>
-              {showCameraButton ? <Button variant="outline" icon={Camera} onClick={() => setCameraOpen(true)}>{english ? 'Scan with camera' : 'مسح بالكاميرا'}</Button> : null}
-              <strong className={styles.invoiceSubtotal}>{displayCurrency(total)}</strong>
-            </div>
 
-            {cart.length ? (
-              <>
-                <div className={styles.desktopCart}>{cartList}</div>
-                <div className={styles.mobileCart}>
-                  {cart.map((line) => <div className={styles.mobileCartLine} key={line.product.id}><span><bdi>{line.product.name}</bdi> × {displayNumber(line.quantity)}</span><strong>{displayCurrency(lineSubtotal(line))}</strong></div>)}
-                  <details aria-label={english ? 'Edit invoice items' : 'تعديل بنود الفاتورة'}><summary>{english ? 'Edit quantities or remove products' : 'تعديل الكميات أو حذف منتج'}</summary>{cartList}</details>
+              {cart.length === 0 ? (
+                <div className={styles.empty}>
+                  {opened || leaseFailure !== null ? <>
+                    <p>{english ? 'Invoice is empty' : 'الفاتورة فارغة'}</p>
+                    <span>{english ? 'Scan a product, or press it in the list.' : 'امسح المنتج بالقارئ، أو اضغط عليه في القائمة.'}</span>
+                  </> : <span role="status">{english ? 'Opening the invoice…' : 'جارٍ فتح الفاتورة…'}</span>}
                 </div>
-              </>
-            ) : (
-              <div className={styles.emptyCart}>
-                <p>{english ? 'Invoice is empty' : 'الفاتورة فارغة'}</p>
-                <span>{english ? 'Add a product from the search results to begin.' : 'أضف منتجاً من نتائج البحث لتبدأ البيع.'}</span>
+              ) : phone ? (
+                <div className={styles.phoneLines}>
+                  {cart.map((line) => <div key={line.product.id}><span><bdi>{line.product.name}</bdi> × {line.quantity}</span><strong><bdi dir="ltr">{formatCurrency(lineSubtotal(line))}</bdi></strong></div>)}
+                  <details aria-label={english ? 'Edit invoice items' : 'تعديل بنود الفاتورة'}><summary>{english ? 'Edit quantities or remove products' : 'تعديل الكميات أو حذف منتج'}</summary>{invoiceLines}</details>
+                </div>
+              ) : <div ref={invoiceBox} className={styles.scroll} data-invoice-lines="">{invoiceLines}</div>}
+
+              <PosCouponPanel
+                key={appliedCoupon?.code ?? 'empty'}
+                line
+                english={english}
+                appliedCoupon={appliedCoupon}
+                onChange={changeCoupon}
+                disabled={!draftReady || isConfirming}
+              />
+              <div className={styles.foot}>
+                <section className={styles.sums} aria-label={english ? 'Invoice total' : 'إجمالي الفاتورة'}>
+                  {total === subtotal ? null : (
+                    <div>
+                      <span>{english ? 'Items subtotal' : 'مجموع البنود'}</span>
+                      <bdi dir="ltr">{formatCurrency(subtotal)}</bdi>
+                    </div>
+                  )}
+                  {appliedCoupon ? (
+                    <div>
+                      <span>{english ? 'Coupon discount' : 'حسم الكوبون'} <bdi dir="ltr">{appliedCoupon.code}</bdi></span>
+                      <bdi dir="ltr">−{formatCurrency(Math.round((subtotal - total) * 100) / 100)}</bdi>
+                    </div>
+                  ) : null}
+                  <div className={styles.total}>
+                    <span>{english ? 'Invoice total' : 'إجمالي الفاتورة'}{discountPercent ? <small>{english ? `Total disc ${discountPercent}` : `حسم إجمالي ${discountPercent}`}</small> : null}</span>
+                    <strong><bdi dir="ltr">{formatCurrency(total)}</bdi></strong>
+                  </div>
+                </section>
+                <Button ref={payButton} fullWidth size="lg" icon={Check} onClick={appliedCoupon ? confirmSale : pay} loading={isConfirming || opening}
+                  disabled={!draftReady || !cart.length || cart.some((line) => line.product.unavailable)}>
+                  {appliedCoupon ? (english ? 'Confirm sale' : 'تثبيت البيع') : (english ? 'Review invoice' : 'مراجعة الفاتورة')}<EnterKey />
+                </Button>
               </div>
-            )}
-
-            <PosCouponPanel
-              key={appliedCoupon?.code ?? 'empty'}
-              english={english}
-              appliedCoupon={appliedCoupon}
-              onChange={changeCoupon}
-              disabled={!draftReady || isConfirming}
-            />
-            <div className={styles.ticketFooter}>
-              <section className={styles.summaryRows} aria-label={english ? 'Invoice total' : 'إجمالي الفاتورة'}>
-                <div>
-                  <span>{english ? 'Items subtotal' : 'مجموع البنود'}</span>
-                  <strong>{displayCurrency(subtotal)}</strong>
-                </div>
-                {appliedCoupon ? (
-                  <div>
-                    <span>{english ? 'Coupon discount' : 'حسم الكوبون'} <bdi dir="ltr">{appliedCoupon.code}</bdi></span>
-                    <strong><bdi dir="ltr">−{displayCurrency(Math.round((subtotal - total) * 100) / 100)}</bdi></strong>
-                  </div>
-                ) : null}
-                <div className={styles.summaryTotal}>
-                  <span>{english ? 'Invoice total' : 'إجمالي الفاتورة'}</span>
-                  <div>
-                    <strong>{displayCurrency(total)}</strong>
-                    {overallDiscountPercent ? <small>{english ? `Total disc ${overallDiscountPercent}` : `حسم إجمالي ${overallDiscountPercent}`}</small> : null}
-                  </div>
-                </div>
-              </section>
-              <Button fullWidth size="lg" icon={Check} onClick={appliedCoupon ? confirmSale : openReview} loading={isConfirming}
-                disabled={!draftReady || !cart.length || cart.some((line) => line.product.unavailable)}>
-                {appliedCoupon ? (english ? 'Confirm sale' : 'تثبيت البيع') : (english ? 'Review invoice' : 'مراجعة الفاتورة')}
-              </Button>
-            </div>
-          </section>
+            </section>
+          )}
         </div>
       )}
 
-      <ReviewDialog
+      <PaymentDialog
         isOpen={reviewOpen}
-        cash={cash}
-        setCash={setCash}
-        onClose={closeReview}
         lines={cart}
-        updateLinePrice={updateLinePrice}
-        appliedCoupon={appliedCoupon}
-        manualTotal={manualTotal}
-        setManualTotal={setManualTotal}
-        subtotal={subtotal}
-        total={total}
-        isConfirming={isConfirming}
+        coupon={appliedCoupon}
+        totals={{ subtotal, total }}
+        agreedTotal={manualTotal}
+        onAgreedTotal={setManualTotal}
+        cash={cash}
+        onCash={setCash}
+        onPrice={updateLinePrice}
+        onClose={closeReview}
         onConfirm={confirmSale}
+        confirming={isConfirming}
+        keyboard={withKeyboard()}
+        phone={phone}
+        finalFocus={() => (withKeyboard() && searchField.current) || true}
         english={english}
         theme={preferences.theme}
       />

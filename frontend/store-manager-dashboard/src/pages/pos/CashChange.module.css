@@ -1,0 +1,38 @@
+.cash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+.given { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; color: var(--wb-ink); font-size: var(--font-size-base); font-weight: var(--font-weight-medium); }
+.given small { color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-normal); }
+
+/* An amount and its sign in one box. The payment window uses it too. */
+.money {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background: var(--wb-surface);
+  direction: ltr;
+}
+.money:focus-within { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: -1px; }
+.money input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 42px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--wb-ink);
+  font: inherit;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  outline: 0;
+}
+.money input::placeholder { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); opacity: 1; }
+
+/* The one thing to read while the drawer is open. Its place is kept, so nothing jumps when it comes. */
+.change { display: flex; flex-direction: column; min-block-size: 76px; margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-base); }
+.change strong { color: var(--color-green); font-size: var(--font-size-4xl); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; line-height: 1.3; }
+.change[data-short='true'] strong { color: var(--color-red); }

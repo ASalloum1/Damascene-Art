@@ -4,10 +4,14 @@ import { formatCouponValue, normalizeCouponCode } from '../../../shared/coupons.
 import { focusFirstInvalid } from '../../../shared/focusFirstInvalid.mjs';
 import { isolateMoney } from '../../../shared/inlineValue.jsx';
 import Button from '../components/ui/Button.jsx';
-import styles from './PosSalesPage.module.css';
+import styles from './PosCouponPanel.module.css';
 
-// R-PH's coupon panel, shared by the invoice and the paired scanner.
-export default function PosCouponPanel({ english: isEn, appliedCoupon, onChange, disabled }) {
+/**
+ * R-PH's coupon, shared by the invoice and the paired phone.
+ *
+ * @param {boolean} [line] — on the till: only a field, whose button comes with the first letter
+ */
+export default function PosCouponPanel({ english: isEn, appliedCoupon, onChange, disabled, line }) {
   const [couponCode, setCouponCode] = useState('');
   const [couponError, setCouponError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,47 +40,67 @@ export default function PosCouponPanel({ english: isEn, appliedCoupon, onChange,
     }
   }
 
+  const field = (
+    <input
+      id="coupon-code"
+      type="text"
+      value={appliedCoupon?.code ?? couponCode}
+      onChange={(event) => { setCouponCode(event.target.value); setCouponError(''); }}
+      maxLength={20}
+      dir={line ? undefined : 'ltr'}
+      placeholder={line ? (isEn ? 'Discount coupon (optional)' : 'كوبون خصم (اختياري)') : (isEn ? 'Coupon code' : 'رمز الكوبون')}
+      autoComplete="off"
+      spellCheck={false}
+      data-takes-scans=""
+      onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); submit(normalizeCouponCode(couponCode)); } }}
+      aria-invalid={couponError === invalid}
+      aria-describedby={couponError ? 'coupon-error' : undefined}
+      disabled={Boolean(appliedCoupon) || busy || disabled}
+    />
+  );
+  const error = couponError ? <p id="coupon-error" className={styles.error} role="alert">{couponError}</p> : null;
+  const applied = appliedCoupon ? <p className={styles.applied} role="status"><bdi dir="ltr">{appliedCoupon.code}</bdi> · {description}</p> : null;
+
+  if (line) {
+    return (
+      <section ref={panel} className={styles.line} aria-label={isEn ? 'Discount Coupon' : 'كوبون خصم'}>
+        <div className={styles.lineEntry}>
+          <TicketPercent size={17} strokeWidth={1.75} aria-hidden="true" />
+          {applied ?? <>
+            <label className="visually-hidden" htmlFor="coupon-code">{isEn ? 'Coupon code' : 'رمز الكوبون'}</label>
+            {field}
+          </>}
+          {appliedCoupon
+            ? <Button variant="ghost" size="sm" disabled={busy || disabled} onClick={() => submit(null)}>{isEn ? 'Remove' : 'إزالة الكوبون'}</Button>
+            : couponCode.trim() ? <Button variant="outline" size="sm" loading={busy} disabled={disabled} onClick={() => submit(normalizeCouponCode(couponCode))}>{isEn ? 'Apply' : 'تطبيق الكوبون'}</Button> : null}
+        </div>
+        {error}
+      </section>
+    );
+  }
+
   return (
-    <section ref={panel} className={styles.couponPanel} aria-labelledby="coupon-title">
-      <div className={styles.couponHeading}>
+    <section ref={panel} className={styles.panel} aria-labelledby="coupon-title">
+      <div className={styles.heading}>
         <div>
           <h3 id="coupon-title">{isEn ? 'Discount Coupon' : 'كوبون خصم'}</h3>
           <span>{isEn ? 'Optional' : 'اختياري'}</span>
         </div>
         {appliedCoupon ? (
-          <button type="button" className={styles.textButton} disabled={busy || disabled} onClick={() => submit(null)}>
+          <button type="button" className={styles.remove} disabled={busy || disabled} onClick={() => submit(null)}>
             {isEn ? 'Remove' : 'إزالة الكوبون'}
           </button>
         ) : null}
       </div>
-      <div className={styles.couponEntry}>
+      <div className={styles.entry}>
         <label className="visually-hidden" htmlFor="coupon-code">{isEn ? 'Coupon code' : 'رمز الكوبون'}</label>
-        <input
-          id="coupon-code"
-          type="text"
-          value={appliedCoupon?.code ?? couponCode}
-          onChange={(event) => { setCouponCode(event.target.value); setCouponError(''); }}
-          maxLength={20}
-          dir="ltr"
-          placeholder={isEn ? 'Coupon code' : 'رمز الكوبون'}
-          autoComplete="off"
-          spellCheck={false}
-          data-takes-scans=""
-          onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); submit(normalizeCouponCode(couponCode)); } }}
-          aria-invalid={couponError === invalid}
-          aria-describedby={couponError ? 'coupon-error' : undefined}
-          disabled={Boolean(appliedCoupon) || busy || disabled}
-        />
+        {field}
         <Button variant="outline" icon={TicketPercent} onClick={() => submit(normalizeCouponCode(couponCode))} disabled={Boolean(appliedCoupon) || busy || disabled}>
           {isEn ? 'Apply' : 'تطبيق الكوبون'}
         </Button>
       </div>
-      {couponError ? <p id="coupon-error" className={styles.couponError} role="alert">{couponError}</p> : null}
-      {appliedCoupon ? (
-        <p className={styles.couponApplied} role="status">
-          <bdi dir="ltr">{appliedCoupon.code}</bdi> · {description}
-        </p>
-      ) : null}
+      {error}
+      {applied}
     </section>
   );
 }
