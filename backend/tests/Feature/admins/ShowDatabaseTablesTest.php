@@ -93,13 +93,15 @@ class ShowDatabaseTablesTest extends TestCase
         Restoration::query()->create([
             'customer_id' => $customer->id, 'status' => 'queued', 'folder' => '5c1f3a52-0a1f-4a7e-9c56-3f6f2f3f6b11', 'width' => 400, 'height' => 300, 'queued_at' => now(),
         ]);
+        DB::table('restoration_days')->insert(['customer_id' => $customer->id, 'day' => '2026-12-26', 'sent' => 1]);
+        DB::table('restoration_line')->insert(['token' => '0b8f6c1e-7d53-4a51-9a0e-6a4f0c1d2e3f', 'started_at' => now()]);
         $this->signInPortal($this->createAdmin());
 
         $response = $this->getJson('/api/admin/tables')->assertOk();
 
-        $this->assertContains('restorations', $response->json('data.table_names'));
-        $this->assertSame([], $response->json('data.tables.restorations'));
         foreach (['restorations', 'restoration_days', 'restoration_line'] as $table) {
+            $this->assertContains($table, $response->json('data.table_names'));
+            $this->assertSame([], $response->json('data.tables.'.$table), $table);
             $this->postJson('/api/admin/insert', ['table_name' => $table, 'data' => ['customer_id' => $customer->id]])
                 ->assertStatus(422)->assertJsonPath('errors.table_name.0', 'The selected table is not allowed for admin inserts.');
         }

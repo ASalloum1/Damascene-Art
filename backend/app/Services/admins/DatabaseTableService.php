@@ -30,8 +30,8 @@ class DatabaseTableService
         'users',
     ];
 
-    /** Only the customer sees anything of their restorations (#414). The table is named, its rows are not shown. */
-    private const PRIVATE_TABLES = ['restorations'];
+    /** Only the customer sees anything of their restorations (#414). The tables are named, their rows are not shown. */
+    private const PRIVATE_TABLES = ['restorations', 'restoration_days', 'restoration_line'];
 
     /**
      * @param  array{
