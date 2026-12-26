@@ -28,8 +28,8 @@ function excludedPieces(t, items, count) {
   const promised = items.filter((item) => item.decision === 'promised').length;
   if (promised > 0 && promised < count) {
     return t(
-      `${countWords('piece', count)} خارج الفاتورة، بين مرفوضة وموعودة.`,
-      `${countWords('piece', count, 'en')} excluded, rejected or promised.`,
+      `${countWords('rejectedPiece', count - promised)} و${countWords('promisedPiece', promised)} خارج الفاتورة.`,
+      `${countWords('rejectedPiece', count - promised, 'en')} and ${countWords('promisedPiece', promised, 'en')} excluded.`,
     );
   }
   const kind = promised === 0 ? 'rejectedPiece' : 'promisedPiece';
