@@ -73,7 +73,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await dialog.getByLabel('سبب الفرق (إلزامي)').fill('Cross-panel E2E unrecorded sale');
     const adjustmentResponse = browser.waitForResponse('**/api/admin/treasury/variance-adjustments');
     const withdrawalResponse = browser.waitForResponse('**/api/admin/treasury/withdrawals');
-    await dialog.getByRole('button', 'تأكيد سحب $10').tap();
+    await dialog.getByRole('button', 'تأكيد سحب $10 من Damascene Art Downtown').tap();
     const adjustment = await adjustmentResponse;
     expect(adjustment.status).toBe(201);
     const adjustmentReference = (await adjustment.json<{ data: { adjustment: { reference: string } } }>()).data.adjustment.reference;

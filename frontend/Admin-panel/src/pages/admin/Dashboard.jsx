@@ -16,7 +16,8 @@ import {
   releaseBranchSettlementShortfall,
 } from '../../api/adminApi.js';
 import { ReverseMovementDialog } from './TreasuryCorrections.jsx';
-import { ManagementOperationDialog, WithdrawalDialog } from './TreasuryDialogs.jsx';
+import { ManagementOperationDialog } from './TreasuryDialogs.jsx';
+import WithdrawalDialog from './WithdrawalDialog.jsx';
 import { useAdminTreasuryTheme } from './useAdminTreasuryTheme.js';
 import { reversalTarget } from './treasuryCorrectionsModel.js';
 

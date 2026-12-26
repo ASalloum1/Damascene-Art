@@ -90,7 +90,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('$82.75');
   await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$17.25');
   await dialog.getByTestId('full-reset-btn').tap();
-  await expect(dialog.getByRole('button', /أقر باستلام المبلغ المعروض/)).toBeVisible();
+  await expect(dialog.getByText('أقر باستلام المبلغ المعروض')).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('treasury-withdrawal-arabic-light-modal');
   await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
@@ -98,7 +98,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('$0');
   await expect(dialog.getByRole('status')).toContainText('فرق نقص $20 عن المحسوب ($100)');
   await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$80');
-  await dialog.getByRole('button', 'تأكيد سحب $80').tap();
+  await dialog.getByRole('button', 'تأكيد سحب $80 من Damascus branch').tap();
 
   await expect(main.getByText('تم تسجيل السحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
   await expect(main.getByText('$80', { exact: true })).toBeVisible();
@@ -128,7 +128,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   expect(await onlineDialog.getAttribute('dir')).toBe('ltr');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('ltr');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[data-testid="withdraw-preset-cards"]')).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
-  await expect(onlineDialog.getByRole('button', /I received the amount shown/)).toBeVisible();
+  await expect(onlineDialog.getByText('I received the amount shown')).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('treasury-withdrawal-english-dark-mobile-modal');
   await onlineDialog.getByText('+ Record cash count or variance', { exact: true }).tap();
@@ -287,9 +287,9 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await withdrawalDialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
   await withdrawalDialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('10');
   await expect(withdrawalDialog.getByText('فرق زيادة $14 عن المحسوب (−$4).', { exact: true })).toBeVisible();
-  // The calculated balance, the surplus notice, the close-difference checkbox and the management balance.
+  // The store's balance, the management's before and after, the surplus notice and the close-difference checkbox.
   expect.soft(await browser.evaluate(signedMoney, '[role="dialog"]'), 'withdrawal dialog').toEqual([
-    { text: '−$4', sign: 'left' }, { text: '−$4', sign: 'left' }, { text: '+$14', sign: 'left' }, { text: '−$20', sign: 'left' },
+    { text: '−$4', sign: 'left' }, { text: '−$20', sign: 'left' }, { text: '−$20', sign: 'left' }, { text: '−$4', sign: 'left' }, { text: '+$14', sign: 'left' },
   ]);
   await withdrawalDialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
   await screen.getByRole('button', 'تجاهل التغييرات').tap();
@@ -422,3 +422,58 @@ test('the English management ledger names the online store by kind', { session: 
     await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
   }
 });
+
+/** Two stores with cash, and every withdrawal that the page asks the server for. */
+async function watchWithdrawals(browser) {
+  const branch = { id: 41, name: 'Damascus branch', kind: 'physical', cash_type: 'cash' };
+  const online = { id: 42, name: 'Online store', kind: 'online', cash_type: 'cod' };
+  const withdrawals: Record<string, unknown>[] = [];
+  await browser.route(/\/api\/admin\/treasury\/(management|withdrawals)/, async (route) => {
+    if (route.request.method === 'POST') {
+      withdrawals.push(JSON.parse(route.request.postData || '{}'));
+      await route.fulfill({ status: 201, json: { message: 'Withdrawal recorded', data: { withdrawal: { id: 7 } } } });
+      return;
+    }
+    await route.fulfill({ status: 200, json: { message: 'Management treasury', data: {
+      management: { id: 1, name: 'Management treasury', balance: '0.00' },
+      sites_total: '140.00',
+      sites: [{ store: online, balance: '40.00' }, { store: branch, balance: '100.00' }],
+      withdrawals: [], movements: [], spending_summary: { by_category: {}, total: '0.00' },
+    } } });
+  });
+  return withdrawals;
+}
+
+// The window opens on a store with its whole till chosen (owner, #99 and #165), so nothing but the confirm button may move
+// money: Enter on the button that opened it, or in the note, used to withdraw the till at once (#404).
+for (const opening of [
+  { from: 'the page', store: { id: 42, name: 'Online store' }, sum: '$40', balance: '40.00', opener: (main) => main.getByRole('button', 'سحب من متجر') },
+  { from: 'a store row', store: { id: 41, name: 'Damascus branch' }, sum: '$100', balance: '100.00', opener: (main) => main.getByRole('row').filter({ hasText: 'Damascus branch' }).getByRole('button', 'سحب نقد') },
+]) {
+  test(`opened from ${opening.from}, only the confirm button withdraws, and it names the store and the sum`, { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
+    const main = screen.getByRole('main');
+    const withdrawals = await watchWithdrawals(browser);
+    await app.open('/treasury-management');
+    const opener = opening.opener(main);
+    await opener.waitFor();
+    await opener.focus();
+    await browser.keyboard.press('Enter');
+    const dialog = screen.getByRole('dialog');
+    const confirm = dialog.getByTestId('confirm-withdraw-btn');
+    await confirm.waitFor();
+
+    await browser.keyboard.press('Enter');
+    await browser.keyboard.press('Enter');
+    await dialog.getByLabel('ملاحظة (اختياري)').focus();
+    await browser.keyboard.press('Enter');
+    const label = await confirm.textContent();
+    const early = [...withdrawals];
+    await confirm.tap();
+
+    await expect(main.getByText('تم تسجيل السحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
+    expect(early, 'withdrawals before the confirm button was pressed').toEqual([]);
+    expect(label).toBe(`تأكيد سحب ${opening.sum} من ${opening.store.name}`);
+    expect(withdrawals).toHaveLength(1);
+    expect(withdrawals[0]).toMatchObject({ store_id: opening.store.id, mode: 'full', expected_balance: opening.balance });
+  });
+}

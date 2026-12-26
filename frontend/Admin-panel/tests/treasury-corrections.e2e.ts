@@ -264,7 +264,7 @@ test('admin closes a counted surplus with a reasoned adjustment and withdraws th
   await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$170');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('116-withdrawal-variance-closure-arabic-light-1280');
-  await dialog.getByRole('button', 'تأكيد سحب $120').tap();
+  await dialog.getByRole('button', 'تأكيد سحب $120 من Damascus branch').tap();
 
   await expect(main.getByText('تم تسجيل تسوية فرق الجرد والسحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -305,7 +305,7 @@ test('admin reverses a withdrawal from the ledger and a variance adjustment from
   await dialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('70');
   await expect(dialog.getByText('فرق نقص $30 عن المحسوب ($100). يدخل خزينة الإدارة المبلغ المستلم فعلياً فقط.', { exact: true })).toBeVisible();
   await expect(dialog.getByText('سيبقى فرق العدّ ظاهراً في الرصيد الدفتري حتى تُسجّل تسوية مسبّبة.', { exact: true })).toBeVisible();
-  await dialog.getByRole('button', 'تأكيد سحب $70').tap();
+  await dialog.getByRole('button', 'تأكيد سحب $70 من Damascus branch').tap();
   await expect(main.getByText('تم تسجيل السحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
   await expect(branchRow).toContainText('$30');
   await expect(branchRow).toContainText('فرق −$30');
@@ -409,7 +409,7 @@ test('treasury corrections stay localized, left-to-right and within a 390px dark
   await expect.poll(noOverflow).toBe(true);
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('116-withdrawal-variance-closure-english-dark-390');
-  await dialog.getByRole('button', 'Withdraw $90').tap();
+  await dialog.getByRole('button', 'Withdraw $90 from Damascus branch').tap();
   await expect(main.getByText('Variance adjustment and withdrawal recorded. Both treasury balances are updated.', { exact: true })).toBeVisible();
   await expect(branchRow).toContainText(/Adjusted · \s*VA-00000001/);
 
