@@ -6,7 +6,7 @@ import { checkPageFocus } from '../../tests/support/pageFocus.mjs';
 import { checkPhoneHeader } from '../../tests/support/phoneHeader.mjs';
 
 for (const session of ['store-manager', 'online-manager']) {
-  test(`${session} phone header keeps a long title and three touch targets in one row`, { session }, async (fixtures) => {
+  test(`${session} phone header keeps a long title and four touch targets in one row`, { session }, async (fixtures) => {
     await checkPhoneHeader(fixtures, '/store/expenses-vendors', { ar: 'المصاريف والدفعات', en: 'Expenses & Payments' });
   });
 }

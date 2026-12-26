@@ -5,7 +5,7 @@ import { checkPageBasics } from '../../tests/support/pageBasics.mjs';
 import { checkPageFocus } from '../../tests/support/pageFocus.mjs';
 import { checkPhoneHeader } from '../../tests/support/phoneHeader.mjs';
 
-test('Admin phone header keeps a long title and three touch targets in one row', { session: 'admin' }, async (fixtures) => {
+test('Admin phone header keeps a long title and four touch targets in one row', { session: 'admin' }, async (fixtures) => {
   await checkPhoneHeader(fixtures, '/special-requests', { ar: 'الطلبات المخصصة والجملة', en: 'Custom & Wholesale Requests' });
 });
 

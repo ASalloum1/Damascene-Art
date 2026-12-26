@@ -35,7 +35,8 @@ export async function checkPhoneHeader({ app, browser, screen }, path, titles) {
       // A short name is only as wide as its words; a long one keeps at least 160px before it is cut (#404).
       assert.ok(sizes.titleFits || sizes.titleWidth >= 160);
       assert.equal(sizes.overflow, 'ellipsis');
-      assert.equal(sizes.buttons.length, 3);
+      // The menu, the quick search, the notifications and the account (#404).
+      assert.equal(sizes.buttons.length, 4);
       for (const [w, h] of sizes.buttons) assert.ok(w >= 44 && h >= 44);
       // The page content reaches the bottom of the screen, with no empty band under it.
       assert.equal(sizes.contentBottom, sizes.screenBottom);
