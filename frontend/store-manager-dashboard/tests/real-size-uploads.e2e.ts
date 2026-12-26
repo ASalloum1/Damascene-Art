@@ -62,7 +62,6 @@ async function fillAddWindow({ screen, main }, product: string, photos: string[]
   await expect(gallery.getByRole('article')).toHaveCount(photos.length);
   await expect(gallery.getByText(`${photos.length} / 5`, { exact: true })).toBeVisible();
   await expect(gallery.getByRole('alert')).toHaveCount(0);
-  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس مطروق');
   await dialog.getByLabel('السعر المقترح').fill('180');

@@ -41,7 +41,6 @@ test('an admin adds a card with an English name at the length limit and changes 
   const draft = intake.getByRole('region', 'صور المنتج');
   await draft.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles([PHOTO]);
   await expect(draft.getByRole('article')).toHaveCount(1);
-  await intake.getByRole('tab', 'المعلومات').tap();
   await intake.getByLabel('اسم المنتج').fill(name);
   await expect(intake.getByText('نوع المنتج ثم المادة ثم السمة المميزة، من 3 إلى 7 كلمات.', { exact: false })).toBeVisible();
   const english = intake.getByLabel('الاسم بالإنجليزية (اختياري)');
@@ -54,7 +53,7 @@ test('an admin adds a card with an English name at the length limit and changes 
   await intake.getByLabel('أقصى كمية بالطلب').fill('3');
   await intake.getByLabel('المادة والمواصفات').fill('نحاس محفور يدوياً');
   await intake.getByLabel('الكمية المتاحة').fill('2');
-  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
+  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي' });
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/admin/product-requests/direct-add', { timeout: 60_000 }),
     intake.getByRole('button', 'إضافة واعتماد مباشرة').tap(),
@@ -66,18 +65,15 @@ test('an admin adds a card with an English name at the length limit and changes 
   // The edit window shows the English name and saves a new one.
   await openEditWindow({ screen, main }, name);
   const edit = screen.getByRole('dialog', `تعديل المنتج وصوره: ${name}`);
-  await edit.getByRole('tab', 'المعلومات').tap();
   await expect(edit.getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveValue(englishName);
   const limit = edit.getByLabel('أقصى كمية بالطلب');
   await expect(limit).toHaveValue('3');
   await limit.fill('0');
-  await edit.getByRole('tab', 'الصور والمشهد').tap();
   const [invalid] = await Promise.all([
     browser.waitForResponse(`**/api/admin/products/${productId}`),
     edit.getByRole('button', 'حفظ التعديلات').tap(),
   ]);
   expect(invalid.status).toBe(422);
-  await expect(edit.getByRole('tab', 'المعلومات')).toHaveAttribute('aria-selected', 'true');
   await expect(limit).toBeFocused();
   const maximum = (await invalid.json()).global_order_limit;
   expect(maximum).toBeGreaterThan(0);

@@ -65,14 +65,12 @@ test('the Admin add and edit windows show the scene section under the gallery an
   const intake = screen.getByRole('dialog', 'Add New Product');
   const scene = intake.getByRole('region', 'Marketing Scene');
   await expect(scene).toBeVisible();
-  await expect(scene.getByText('Waiting for product photo')).toBeVisible();
-  await expect(scene.getByRole('button', 'Generate Scene')).toBeDisabled();
+  await expect(scene.getByText('Upload at least 1 product photo to enable scene generation.')).toBeVisible();
+  await expect(scene.getByRole('button', 'Generate Scene')).toHaveCount(0);
   await expectSceneUnderGallery(browser, 'Product Photos', 'Marketing Scene', 'Product Name');
 
   // The submit error reads left to right in English.
-  await expect(intake.getByRole('tab', 'Photos & scene')).toHaveAttribute('aria-selected', 'true');
   await intake.getByRole('button', 'Add & Approve Now').tap();
-  await expect(intake.getByRole('tab', 'Information')).toHaveAttribute('aria-selected', 'true');
   await expect(intake.getByLabel('Product Name')).toBeFocused();
   await intake.getByLabel('Product Name').fill(productName);
   await intake.getByLabel('Approved price').fill('70');
@@ -89,7 +87,7 @@ test('the Admin add and edit windows show the scene section under the gallery an
   await expect(screen.getByRole('group', /Confirm deleting photo/)).toHaveCount(0);
   await expect(draft.getByRole('article')).toHaveCount(2);
   await expect(draft.getByRole('button', 'Delete photo 2')).toBeFocused();
-  await expect(scene.getByText('Source photo ready for scene generation')).toBeVisible();
+  await expect(scene.getByText('Made from the primary photo.')).toBeVisible();
   await expect(scene.getByRole('button', 'Generate Scene')).toBeEnabled();
   const [created] = await Promise.all([
     browser.waitForResponse('**/api/admin/product-requests/direct-add'),
@@ -106,7 +104,7 @@ test('the Admin add and edit windows show the scene section under the gallery an
   const edit = screen.getByRole('dialog', `Edit Product & Photos: ${productName}`);
   const gallery = edit.getByRole('region', 'Manage Product Photos');
   await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
-  await expect(edit.getByRole('region', 'Marketing Scene').getByText('Source photo ready for scene generation')).toBeVisible();
+  await expect(edit.getByRole('region', 'Marketing Scene').getByText('Made from the primary photo.')).toBeVisible();
   await expectSceneUnderGallery(browser, 'Manage Product Photos', 'Marketing Scene', 'Product Name');
   const productId = (await created.json()).data.request.resolved_product.id;
   const base = `**/api/admin/products/${productId}/images`;
@@ -135,10 +133,9 @@ test('the Admin add and edit windows show the scene section under the gallery an
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const arabic = screen.getByRole('dialog', 'إضافة منتج جديد');
-  await expect(arabic.getByRole('region', 'مشهد تسويقي').getByText('بانتظار صورة المنتج')).toBeVisible();
+  await expect(arabic.getByRole('region', 'مشهد تسويقي').getByText('ارفع صورة واحدة على الأقل لتفعيل توليد المشهد.')).toBeVisible();
   await expectSceneUnderGallery(browser, 'صور المنتج', 'مشهد تسويقي', 'اسم المنتج');
   await arabic.getByRole('region', 'صور المنتج').getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles(FIXTURE);
-  await arabic.getByRole('tab', 'المعلومات').tap();
   await arabic.getByLabel('اسم المنتج').fill(`${productName} AR`);
   await arabic.getByLabel('السعر المعتمد').fill('70');
   await arabic.getByLabel('المادة والمواصفات').fill('نحاس دمشقي');

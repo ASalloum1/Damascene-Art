@@ -14,6 +14,8 @@ const SIZE_MAP = {
   md: '560px',
   lg: '720px',
   xl: '900px',
+  // Two columns side by side, such as a product's photos and its fields.
+  wide: '1080px',
   sheet: '600px',
 };
 
@@ -29,7 +31,7 @@ const SIZE_MAP = {
  * @param {React.ReactNode} [subtitle] — one line under the title
  * @param {string} [lang] — language of the content; inherits the document's when omitted
  * @param {'ltr'|'rtl'} [dir] — direction of the content; inherits the document's when omitted
- * @param {'sm'|'discard'|'md'|'lg'|'xl'} [size='md']
+ * @param {'sm'|'discard'|'md'|'lg'|'xl'|'wide'} [size='md']
  * @param {ReactNode} [headerEnd] — beside the close button, such as the steps to the next record
  * @param {ReactNode} [footer] — the buttons
  * @param {'sheet'} [variant] — a record beside its list: it stands at the page's end, as high as the window

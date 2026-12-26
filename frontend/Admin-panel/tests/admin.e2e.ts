@@ -69,12 +69,11 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await main.getByRole('button', 'إضافة منتج').tap();
   const intake = screen.getByRole('dialog', 'إضافة منتج جديد');
   await intake.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles('tests/fixtures/product-request.png');
-  await intake.getByRole('tab', 'المعلومات').tap();
   await intake.getByLabel('اسم المنتج').fill(product);
   await intake.getByLabel('السعر المعتمد').fill('150');
   await intake.getByLabel('المادة والمواصفات').fill('نحاس دمشقي');
   await intake.getByLabel('الكمية المتاحة').fill('4');
-  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
+  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي' });
   // The approved searchable category picker (#278) opens its list outside the window.
   await intake.getByLabel('التصنيف (اختياري)').tap();
   const categoryList = screen.getByRole('listbox');
@@ -93,7 +92,6 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await productRow().getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const edit = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
-  await edit.getByRole('tab', 'المعلومات').tap();
   await expect(edit.getByLabel('السعر')).toHaveValue('150');
   await edit.getByLabel('السعر').fill('175');
   await expect(edit.getByLabel('المتجر')).toHaveCount(0);
@@ -103,10 +101,10 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
 
   // More stock arrives as a batch for the existing card.
   await productRow().getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'إضافة دفعة').tap();
-  const batch = screen.getByRole('dialog', 'إضافة دفعة لمنتج موجود');
+  await screen.getByRole('menuitem', 'إضافة كمية').tap();
+  const batch = screen.getByRole('dialog', 'إضافة كمية لمنتج موجود');
   await batch.getByLabel('الكمية').fill('2');
-  await batch.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
+  await batch.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي' });
   await batch.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(productRow()).toContainText('6 قطع', { timeout: 10_000 });
 

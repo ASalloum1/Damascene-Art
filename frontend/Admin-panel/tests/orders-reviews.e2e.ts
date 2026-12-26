@@ -65,19 +65,18 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   await browser.keyboard.press('Escape');
   await expect(filters).toHaveCount(0);
 
-  // #272 B is read-only. The customer profile replaces the order and returns to it.
+  // The order is read beside its list. The customer's profile opens over it and closes back to it (#404).
   await orderRow.tap();
   const orderDialog = screen.getByRole('dialog', /^الطلب ORD-/);
-  await expect(orderDialog.getByText(SEED.orderProduct)).toBeVisible({ timeout: 10_000 });
+  await expect(orderDialog.getByText(SEED.orderProduct).first()).toBeVisible({ timeout: 10_000 });
   await expect(orderDialog.getByLabel('حالة الطلب')).toHaveCount(0);
   await expect(orderDialog.getByText('الدفع عند الاستلام')).toBeVisible();
   await orderDialog.getByRole('button', SEED.orderCustomer).tap();
   const customer = screen.getByRole('dialog', 'بيانات العميل');
   await expect(customer).toContainText(SEED.orderCustomer);
-  await expect(screen.getByRole('dialog')).toHaveCount(1);
-  await customer.getByRole('button', 'رجوع للطلب').tap();
-  await expect(orderDialog.getByText(SEED.orderProduct)).toBeVisible();
-  await expect(screen.getByRole('dialog')).toHaveCount(1);
+  await customer.getByRole('button', 'إغلاق').tap();
+  await expect(customer).toHaveCount(0);
+  await expect(orderDialog.getByText(SEED.orderProduct).first()).toBeVisible();
   await orderDialog.getByRole('button', 'إغلاق').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await expect(orderRow).toBeVisible();

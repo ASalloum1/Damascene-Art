@@ -1,9 +1,9 @@
-/* Keep the category picker at least as tall as the other staff product fields. */
+/* The same box as the other product fields. */
 
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-inline-size: 0;
 }
 
@@ -28,12 +28,10 @@
 
 .comboTrigger {
   width: 100%;
-  min-height: 48px;
-  padding-block: 12px;
-  padding-inline-start: 12px;
-  padding-inline-end: 12px;
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-sm, 6px);
+  min-height: var(--control);
+  padding: 8px 12px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
   background: var(--color-white);
   color: var(--color-text-primary);
   font-family: inherit;

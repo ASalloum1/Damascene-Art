@@ -89,14 +89,11 @@ test('an online manager adds a new card with an ordered gallery and an independe
   await card(1).getByRole('button', /^تكبير الصورة 1:/).tap();
   await expect(screen.getByLabel('إغلاق المعاينة')).toBeVisible();
   await screen.getByLabel('إغلاق المعاينة').tap();
-
-  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('الاسم بالإنجليزية (اختياري)').fill('Pierced Brass Lantern');
   await dialog.getByLabel('المادة والمواصفات').fill('فانوس نحاسي مخرّم يدوياً');
   await dialog.getByLabel('السعر المقترح').fill('120');
   await dialog.getByLabel('الكمية المتاحة').fill('3');
-  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await app.screenshot('online-add-gallery-ar-light-1280');
   await browser.setViewport({ width: 390, height: 844 });
   await expectNoHorizontalScroll(browser);
@@ -264,7 +261,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
 
   // «مشهد تسويقي»: generate a preview, then add it only with the explicit gallery button.
   const scene = dialog.getByRole('region', 'Marketing Scene');
-  await expect(scene.getByText('Source photo ready for scene generation')).toBeVisible();
+  await expect(scene.getByText('Made from the primary photo.')).toBeVisible();
   const [generated] = await Promise.all([
     browser.waitForResponse('**/api/staff/scene/marketing'),
     scene.getByRole('button', 'Generate Scene').tap(),

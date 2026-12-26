@@ -599,7 +599,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         <ProductEditDialog
           Tabs={Tabs} withEnglishName={onlineManager}
           ui={labelUi} english={english} theme={preferences.theme} branch={!onlineManager}
-          selected={selectedProduct} imageSrc={resolveImageUrl(selectedProduct.image) || ''}
+          selected={selectedProduct}
           draft={form} errors={errors} edited={edited} change={updateField} onClose={closeModal} onSubmit={submitRequest}
           busy={submitting} disabled={!onlineManager && !gallerySnapshot}
           includesScene={Boolean(gallerySceneDraftId(proposalImages))}

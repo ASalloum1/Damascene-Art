@@ -43,12 +43,10 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
   const intake = screen.getByRole('dialog');
-  await intake.getByRole('tab', 'المعلومات').tap();
   await intake.getByLabel('اسم المنتج').fill(product);
   await intake.getByLabel('المادة والمواصفات').fill('مزهرية خزفية بزخرفة شامية');
   await intake.getByLabel('السعر المقترح').fill('180');
   await intake.getByLabel('الكمية المتاحة').fill('2');
-  await intake.getByRole('tab', 'الصور والمشهد').tap();
   await intake.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
   const [createdResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
@@ -69,12 +67,10 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const secondIntake = screen.getByRole('dialog');
-  await secondIntake.getByRole('tab', 'المعلومات').tap();
   await secondIntake.getByLabel('اسم المنتج').fill(otherProduct);
   await secondIntake.getByLabel('المادة والمواصفات').fill('وعاء خزفي بزخرفة شامية');
   await secondIntake.getByLabel('السعر المقترح').fill('140');
   await secondIntake.getByLabel('الكمية المتاحة').fill('2');
-  await secondIntake.getByRole('tab', 'الصور والمشهد').tap();
   await secondIntake.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
   const [secondCreatedResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),

@@ -39,15 +39,13 @@ test('a branch submits new stock and the Online Manager approves it once', async
   const balanceAfter = String(balance + 4);
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const intake = screen.getByRole('dialog');
-  await expect(intake.getByRole('tab', 'الصور والمشهد')).toHaveAttribute('aria-selected', 'true');
-  await intake.getByRole('tab', 'المعلومات').tap();
   const qrOption = intake.getByRole('region', 'رمز QR مشترك للمنتج (اختياري)');
   await expect(qrOption).toBeVisible();
-  const qrToggle = qrOption.getByRole('button', 'مفعّل');
-  await expect(qrToggle).toHaveAttribute('aria-pressed', 'true');
+  const qrToggle = qrOption.getByRole('switch', 'إنشاء رمز QR');
+  await expect(qrToggle).toHaveAttribute('aria-checked', 'true');
   await qrToggle.tap();
-  await expect(qrOption.getByRole('button', 'تفعيل QR')).toHaveAttribute('aria-pressed', 'false');
-  await qrOption.getByRole('button', 'تفعيل QR').tap();
+  await expect(qrToggle).toHaveAttribute('aria-checked', 'false');
+  await qrToggle.tap();
   await expect(intake.getByText('QR-DA-XXX', { exact: true })).toHaveCount(0);
   await expect(qrOption.getByRole('img')).toHaveCount(0);
   await app.screenshot('qr-option-ar-light');
@@ -59,7 +57,6 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await expect(intake.getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveCount(0);
   await intake.getByLabel('الكمية المتاحة').fill('4');
   // #131's proposed gallery replaces #130's temporary photo card in the branch add window.
-  await intake.getByRole('tab', 'الصور والمشهد').tap();
   await intake.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
   const addGallery = intake.getByRole('region', 'صور المنتج');
   await expect(addGallery.getByRole('article', 'صورة المنتج رقم 1').getByText('الصورة الأساسية')).toBeVisible();
@@ -195,8 +192,8 @@ test('a branch chooses an existing photo card and requests a stock addition', { 
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('existing-intake-picker-mobile');
   await mosaicRow.getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'إضافة دفعة').tap();
-  const dialog = screen.getByRole('dialog', 'إضافة دفعة لمنتج موجود');
+  await screen.getByRole('menuitem', 'إضافة كمية').tap();
+  const dialog = screen.getByRole('dialog', 'إضافة كمية لمنتج موجود');
   await expect(dialog).toContainText('Mosaic Mirror');
   await expect(dialog).toContainText('QR-DA-001');
   await expect(dialog.getByRole('img', 'رمز QR للمنتج Mosaic Mirror')).toBeVisible();
@@ -246,8 +243,8 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
 
   await findProduct(main, 'Mosaic Mirror', true);
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
-  // Approved column order: photo, product, category, price.
-  const productPrice = (await productRow.getByRole('cell').nth(3).textContent()).trim();
+  // Column order: product with its photo, category, price.
+  const productPrice = (await productRow.getByRole('cell').nth(2).textContent()).trim();
   const labelPrice = `$${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')}`;
   const stock = countIn(await productRow.getByRole('cell', /pieces?$/).textContent());
   await productRow.getByRole('button', 'Options').tap();
@@ -601,9 +598,7 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
   await expect(branchGallery.getByRole('article')).toHaveCount(saved);
   await expect(branchGallery.getByText(`${saved} / 5`, { exact: true })).toBeVisible();
   await expect(branchCard(1).getByText('#1', { exact: true })).toHaveCount(0);
-  await editDialog.getByRole('tab', 'Information').tap();
   await editDialog.getByLabel('Material & Specifications').fill('Branch proposed catalog details');
-  await editDialog.getByRole('tab', 'Photos & scene').tap();
   await branchGallery.getByLabel('Choose gallery images').setInputFiles(photo);
   await expect(branchGallery.getByRole('article')).toHaveCount(saved + 1);
   await expect(branchCard(saved + 1).getByText('Added')).toBeVisible();

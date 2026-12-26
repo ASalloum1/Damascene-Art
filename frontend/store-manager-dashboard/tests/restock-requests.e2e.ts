@@ -28,7 +28,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   const stockPanel = main.getByRole('region', 'أرصدة المنتجات');
   await expect(stockPanel.getByRole('table')).toBeVisible();
   await expect(stockPanel.getByRole('heading', /^أرصدة /, { level: 2 })).toBeVisible();
-  await expect(stockPanel).toContainText('تنبيه عند 3 قطع أو أقل');
+  await expect(stockPanel).toContainText('تنبيه عند 5 قطع أو أقل');
   await main.getByLabel('بحث في أرصدة المنتجات').fill('no-such-product');
   await expect(stockPanel).toContainText('لا توجد منتجات مطابقة للبحث');
   await stockPanel.getByRole('table').getByRole('button', 'مسح البحث').tap();
@@ -273,15 +273,17 @@ test('#179 quantities kept after the restock window closes stay through a filter
   await search.fill('Mosaic Mirror');
   const openBatch = async () => {
     await main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('button', /^Mosaic Mirror/).tap();
-    await screen.getByRole('dialog', 'Mosaic Mirror').getByRole('button', 'إضافة دفعة').tap();
+    await screen.getByRole('dialog', 'Mosaic Mirror').getByRole('button', 'إضافة كمية').tap();
   };
   await openBatch();
   await question.getByRole('button', 'متابعة التعديل').tap();
+  // The product is still open, as it was before the question.
+  await screen.getByRole('dialog', 'Mosaic Mirror').getByRole('button', 'إغلاق').tap();
   await expect(review).toBeVisible();
   await openBatch();
   await question.getByRole('button', 'تجاهل التغييرات').tap();
   await expect(main.getByRole('tab', 'المنتجات', { exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(screen.getByRole('dialog', 'إضافة دفعة لمنتج موجود')).toBeVisible();
+  await expect(screen.getByRole('dialog', 'إضافة كمية لمنتج موجود')).toBeVisible();
 });
 
 test('a requester sees split receipts, completion, purchase reopening, and closure history', { session: 'store-manager' }, async ({ app, browser, screen }) => {
@@ -584,7 +586,6 @@ test('an Online Manager submits a restock request in English dark mode and canno
   // The approved add window (#86) adds and approves straight into the Online store.
   await main.getByRole('button', 'Add Product', { exact: true }).tap();
   const directDialog = screen.getByRole('dialog', 'Add New Product');
-  await directDialog.getByRole('tab', 'Information').tap();
   await expect(directDialog.getByLabel('Available quantity')).toBeVisible();
   await expect(directDialog.getByRole('button', 'Add & Approve Now')).toBeVisible();
   await expect(directDialog).toContainText('Direct addition to the Online store');

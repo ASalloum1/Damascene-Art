@@ -82,7 +82,7 @@ test('an admin prints one product\'s QR labels from the row menu and from the de
   // The details window keeps the reference's action row: QR labels, add batch, edit and transfer.
   await row.getByRole('button', /^Mosaic Mirror/).tap();
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
-  for (const action of ['طباعة ملصقات QR', 'إضافة دفعة', 'نقل بضاعة']) {
+  for (const action of ['طباعة ملصقات QR', 'إضافة كمية', 'نقل بضاعة']) {
     await expect(details.getByRole('button', action)).toBeVisible();
   }
   await details.getByRole('button', 'طباعة ملصقات QR').tap();
@@ -236,8 +236,8 @@ test('catalog and details show one product code, batch intake shows only the rea
   await title.tap();
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
   const detail = codes(await details.textContent());
-  await details.getByRole('button', 'إضافة دفعة').tap();
-  const intake = screen.getByRole('dialog', 'إضافة دفعة لمنتج موجود');
+  await details.getByRole('button', 'إضافة كمية').tap();
+  const intake = screen.getByRole('dialog', 'إضافة كمية لمنتج موجود');
   const batch = codes(await intake.textContent());
   expect({ catalog, detail, batch }).toEqual({ catalog: ['DA-001'], detail: ['DA-001'], batch: ['QR-DA-001'] });
 });
@@ -295,9 +295,7 @@ test('#179 the add-product window names each wrong field, and asks before it dro
 
   await open.tap();
   // The window fills in the first location; without one, that field is named too.
-  await add.getByRole('tab', 'المعلومات').tap();
   await add.getByLabel('الموقع').selectOption({ value: '' });
-  await add.getByRole('tab', 'الصور والمشهد').tap();
   await add.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(name).toBeFocused();
   expect(await wrongFields()).toEqual({

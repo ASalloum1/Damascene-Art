@@ -50,7 +50,9 @@ test('branch and online managers move split stock through one customer order', a
   expect(detail.status).toBe(200);
   const orderDetail = main.getByRole('article', 'تفاصيل الطلب DA-E2E-70-001');
   await expect(orderDetail.getByText('customer1@example.com')).toBeVisible();
-  await expect(orderDetail.getByText('جديد')).toBeVisible();
+  // The order stands beside the list and its state in the head (#404).
+  const opened = screen.getByRole('dialog', 'الطلب DA-E2E-70-001', { exact: true });
+  await expect(opened.getByText('جديد', { exact: true })).toBeVisible();
   await browser.evaluate(() => { (window as unknown as { __noReload?: boolean }).__noReload = true; });
   expect(await waitForChannel(browser, 'private-fulfillment-status.')).toBe(true);
 
@@ -103,7 +105,7 @@ test('branch and online managers move split stock through one customer order', a
   await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('$190');
   const tally = orderDetail.getByRole('status').filter({ hasText: 'المستلم بعد العدّ' });
   await expect(tally).toContainText('1 / 2');
-  await expect(orderDetail.getByText('قيد التجهيز')).toBeVisible();
+  await expect(opened.getByText('قيد التجهيز', { exact: true })).toBeVisible();
   await expect(orderDetail.getByText('الدفع عند الاستلام')).toBeVisible();
   await expect(orderDetail.getByText('بانتظار اكتمال التجميع')).toBeVisible();
   // Owner (#298): the price is entered in the «شحن الطلب» popup, opened from the order.
@@ -138,7 +140,7 @@ test('branch and online managers move split stock through one customer order', a
   await expect(main.getByRole('region', 'Summary')).not.toContainText(/Grand total|to the courier/);
 
   await app.open(staffOrderUrl);
-  await expect(orderDetail.getByText('قيد التجهيز')).toBeVisible();
+  await expect(opened.getByText('قيد التجهيز', { exact: true })).toBeVisible();
 
   const warehouseAllocation = main.getByRole('region', 'Fulfillment Test Bowl من المستودع المركزي');
   await warehouseAllocation.getByRole('button', 'تأكيد الاستلام بعد العدّ').tap();
@@ -171,13 +173,21 @@ test('branch and online managers move split stock through one customer order', a
   await cancelDialog.getByRole('button', 'تراجع').tap();
   await expect(cancelDialog).toHaveCount(0);
   await expect(cancel).toBeFocused();
+  // The header stands under the open order, so the order closes before a choice there and opens again after it.
+  const aside = async (english: boolean, choose: () => Promise<void>) => {
+    await screen.getByRole('dialog', `${english ? 'Order' : 'الطلب'} DA-E2E-70-001`, { exact: true })
+      .getByRole('button', english ? 'Close' : 'إغلاق').tap();
+    await choose();
+    await main.getByRole('button', /^(فتح|Open) DA-E2E-70-001$/).tap();
+  };
+  await browser.setViewport({ width: 1440, height: 900 });
   for (const english of [false, true]) {
-    if (english) await choosePreference(screen, 'اللغة', 'English');
+    if (english) await aside(false, () => choosePreference(screen, 'اللغة', 'English'));
     const open = main.getByRole('button', english ? 'Ship order' : 'شحن الطلب');
     const dialog = screen.getByRole('dialog', `${english ? 'Ship order' : 'شحن الطلب'} DA-E2E-70-001`);
     const field = dialog.getByLabel(english ? 'Agreed shipping price in USD' : 'سعر الشحن المتفق عليه بالدولار');
     for (const dark of [false, true]) {
-      await choosePreference(screen, english ? 'Appearance' : 'المظهر', english ? (dark ? 'Dark' : 'Light') : (dark ? 'داكن' : 'فاتح'));
+      await aside(english, () => choosePreference(screen, english ? 'Appearance' : 'المظهر', english ? (dark ? 'Dark' : 'Light') : (dark ? 'داكن' : 'فاتح')));
       for (const width of [390, 1440]) {
         await browser.setViewport({ width, height: width === 390 ? 844 : 900 });
         await open.tap();
@@ -206,8 +216,10 @@ test('branch and online managers move split stock through one customer order', a
       }
     }
   }
-  await choosePreference(screen, 'Language', 'العربية');
-  await choosePreference(screen, 'المظهر', 'النظام');
+  await aside(true, async () => {
+    await choosePreference(screen, 'Language', 'العربية');
+    await choosePreference(screen, 'المظهر', 'النظام');
+  });
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
@@ -248,11 +260,12 @@ test('branch and online managers move split stock through one customer order', a
   await app.screenshot('online-order-fulfillment-mobile');
   await confirm.tap();
   await expect(shipDialog).toHaveCount(0);
-  await expect(orderDetail.getByText('تم الشحن')).toBeVisible({ timeout: 10_000 });
+  await expect(opened.getByText('تم الشحن', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
   await expect(ship).toHaveCount(0);
-  await main.getByRole('button', 'العودة إلى الجدول').tap();
+  await opened.getByRole('button', 'إغلاق').tap();
+  await expect(opened).toHaveCount(0);
   await row.getByRole('button', 'فتح DA-E2E-70-001').tap();
-  await expect(orderDetail.getByText('تم الشحن')).toBeVisible();
+  await expect(opened.getByText('تم الشحن', { exact: true }).first()).toBeVisible();
   await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('$190');
   await expectRtlViewport(browser, 390);
 

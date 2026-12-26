@@ -14,9 +14,9 @@ test('a stores manager opens the selected warehouse product in the dark batch di
   const main = screen.getByRole('main');
   await main.getByLabel('بحث في أرصدة المنتجات').fill('DA-001');
   await main.getByRole('button', /^Mosaic Mirror/).tap();
-  await screen.getByRole('dialog').getByRole('button', 'إضافة دفعة').tap();
+  await screen.getByRole('dialog').getByRole('button', 'إضافة كمية').tap();
 
-  const batch = screen.getByRole('dialog', 'إضافة دفعة لمنتج موجود');
+  const batch = screen.getByRole('dialog', 'إضافة كمية لمنتج موجود');
   await expect(batch.getByRole('heading', 'Mosaic Mirror')).toBeVisible();
   await expect(batch.getByRole('button', 'إضافة واعتماد مباشرة')).toBeVisible();
 });

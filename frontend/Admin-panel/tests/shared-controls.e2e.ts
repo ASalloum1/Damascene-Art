@@ -47,6 +47,8 @@ test('the table pager stays inside a small screen', { session: 'admin' }, async 
 
 test('a tab strip has one Tab stop, and its arrows go the way they point', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/products');
+  // The product form has tabs only where its two parts do not fit side by side.
+  await browser.setViewport({ width: 900, height: 800 });
   await screen.getByRole('main').getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const intake = screen.getByRole('dialog', 'إضافة منتج جديد');
   const photos = intake.getByRole('tab', 'الصور والمشهد');

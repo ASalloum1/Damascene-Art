@@ -64,6 +64,14 @@ export default function MarketingSceneSection({
   const activeSource = activeSceneSource(galleryImages, sourceImageId);
 
   const sourceUrl = activeSource?.url || '';
+  // One line says what the tool does next. Until there is a photo it is all that shows.
+  const note = !sourceUrl
+    ? (english ? 'Upload at least 1 product photo to enable scene generation.' : 'ارفع صورة واحدة على الأقل لتفعيل توليد المشهد.')
+    : sceneImage
+      ? (english ? 'Add the generated scene to the gallery, then choose the primary photo there.' : 'أضف المشهد إلى المعرض، ثم اختر الصورة الأساسية من هناك.')
+      : activeSource?.isPrimary
+        ? (english ? 'Made from the primary photo.' : 'يُنشأ من الصورة الأساسية.')
+        : (english ? 'Made from the photo you chose.' : 'يُنشأ من الصورة التي اخترتها.');
   const comparisonSource = galleryImages.find((image) => image.id === generatedFrom) ?? activeSource;
 
   return (
@@ -77,23 +85,23 @@ export default function MarketingSceneSection({
                 <h3 id={titleId}>{english ? 'Marketing Scene' : 'مشهد تسويقي'}</h3>
                 {sceneImage ? <span className={styles.readyBadge}>{english ? 'Ready to preview' : 'جاهز للمعاينة'}</span> : null}
               </div>
-              <p>{english
-                ? 'Add the generated scene to the gallery, then choose the primary photo there.'
-                : 'أضف المشهد إلى المعرض، ثم اختر الصورة الأساسية من هناك.'}</p>
+              <p>{note}</p>
             </div>
           </div>
-          <button
-            type="button"
-            className={styles.generate}
-            onClick={() => activeSource && onGenerate?.(activeSource)}
-            disabled={!sourceUrl || isGalleryFull || generating}
-            aria-busy={generating || undefined}
-          >
-            <Sparkles size={16} aria-hidden="true" />
-            {generating
-              ? (english ? 'Generating…' : 'جارٍ التوليد…')
-              : sceneImage ? (english ? 'Regenerate' : 'إعادة التوليد') : (english ? 'Generate Scene' : 'توليد المشهد')}
-          </button>
+          {sourceUrl ? (
+            <button
+              type="button"
+              className={styles.generate}
+              onClick={() => onGenerate?.(activeSource)}
+              disabled={isGalleryFull || generating}
+              aria-busy={generating || undefined}
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              {generating
+                ? (english ? 'Generating…' : 'جارٍ التوليد…')
+                : sceneImage ? (english ? 'Regenerate' : 'إعادة التوليد') : (english ? 'Generate Scene' : 'توليد المشهد')}
+            </button>
+          ) : null}
         </div>
 
         {isGalleryFull ? (
@@ -167,27 +175,7 @@ export default function MarketingSceneSection({
               </figcaption>
             </figure>
           </div>
-        ) : (
-          <div className={`${styles.sourceState} ${sourceUrl ? styles.sourceReady : ''}`} role="status">
-            <span className={styles.sourceStateIcon}>
-              {sourceUrl ? <Check size={17} aria-hidden="true" /> : <ImagePlus size={19} aria-hidden="true" />}
-            </span>
-            <div>
-              <strong>
-                {sourceUrl
-                  ? (english ? 'Source photo ready for scene generation' : 'صورة المصدر جاهزة لتوليد المشهد')
-                  : (english ? 'Waiting for product photo' : 'بانتظار صورة المنتج')}
-              </strong>
-              <span>
-                {sourceUrl
-                  ? (activeSource?.isPrimary
-                    ? (english ? 'Will generate from the Primary photo (or pick another above).' : 'سيُنشأ المشهد من الصورة الأساسية تلقائياً (أو اختر صورة أخرى أعلاه).')
-                    : (english ? 'Will generate from your selected source photo.' : 'سيُنشأ المشهد من الصورة المختارة كمصدر.'))
-                  : (english ? 'Upload at least 1 product photo to enable scene generation.' : 'ارفع صورة واحدة على الأقل لتفعيل توليد المشهد.')}
-              </span>
-            </div>
-          </div>
-        )}
+        ) : null}
 
         {error ? <p className={styles.errorNote} role="alert">{error}</p> : null}
 

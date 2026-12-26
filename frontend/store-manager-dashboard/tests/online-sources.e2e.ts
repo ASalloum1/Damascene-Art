@@ -35,7 +35,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   const order = () => browser.evaluate(() => Array.from(document.querySelectorAll('button[aria-label^="أولوية "]'))
     .map((node) => node.getAttribute('aria-label')!.split('،')[0]));
   const before = await order();
-  const warehouse = storeSection.getByRole('button', /^أولوية منحة المستودع،/);
+  const warehouse = storeSection.getByRole('button', /^أولوية المستودع المركزي،/);
   await expect(warehouse).toHaveText('1');
   await warehouse.press('ArrowDown');
   await expect(warehouse).toHaveText('2');
@@ -110,14 +110,12 @@ test('an online manager controls global and per-product sales sources', { sessio
   await productRow.getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const edit = screen.getByRole('dialog', 'تعديل المنتج وصوره: Mosaic Mirror');
-  await edit.getByRole('tab', 'المعلومات').tap();
   await edit.getByLabel('المادة والمواصفات').fill('مرآة فسيفساء بإطار خشبي');
   await edit.getByLabel('الاسم بالإنجليزية (اختياري)').fill('Wood Framed Mosaic Mirror');
   await edit.getByRole('button', 'حفظ التعديلات').tap();
   await expect(edit).toHaveCount(0, { timeout: 10_000 });
   await productRow.getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
-  await edit.getByRole('tab', 'المعلومات').tap();
   await expect(edit.getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveValue('Wood Framed Mosaic Mirror');
   await edit.getByRole('button', 'إغلاق', { exact: true }).tap();
   await expect(productRow.getByRole('button', 'خيارات')).toBeFocused();

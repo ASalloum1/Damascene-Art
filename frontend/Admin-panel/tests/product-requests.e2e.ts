@@ -235,10 +235,9 @@ test('an admin reviews a branch request and directly adds a product into the war
   // The approved add window (#86) is the header's «إضافة منتج»: a new card, added and approved at once.
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const dialog = screen.getByRole('dialog', 'إضافة منتج جديد');
-  await dialog.getByRole('tab', 'المعلومات').tap();
   // #161 keeps the toggle and sends its value without a sample on a new card.
   const qr = dialog.getByRole('region', 'رمز QR مشترك للمنتج (اختياري)');
-  await qr.getByRole('button', 'مفعّل').tap();
+  await qr.getByRole('switch', 'إنشاء رمز QR').tap();
   const images = await qr.getByRole('img').count();
   const placeholders = await dialog.getByText('QR-DA-XXX', { exact: true }).count();
   let enabled;
@@ -246,13 +245,12 @@ test('an admin reviews a branch request and directly adds a product into the war
     enabled = /name="qr_enabled"\r?\n\r?\n([01])/.exec(route.request.postData ?? '')?.[1];
     return route.continue();
   });
-  await dialog.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
+  await dialog.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي' });
   await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('السعر المعتمد').fill('315');
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس دمشقي، قطعة اختبار للمستودع');
   await dialog.getByLabel('الكمية المتاحة').fill('6');
   // The approved #98 draft gallery replaces the single upload card: the first photo becomes the primary.
-  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await dialog.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles('tests/fixtures/product-request.png');
   await expect(dialog.getByRole('article', 'صورة المنتج رقم 1')).toContainText('الصورة الأساسية');
   await dialog.getByRole('button', 'إضافة واعتماد مباشرة').tap();

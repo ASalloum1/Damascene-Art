@@ -128,12 +128,11 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   const upload = draft.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار');
 
   // The 1-photo minimum is enforced before anything is sent.
-  await intake.getByRole('tab', 'المعلومات').tap();
   await intake.getByLabel('اسم المنتج').fill(productName);
   await intake.getByLabel('السعر المعتمد').fill('145');
   await intake.getByLabel('المادة والمواصفات').fill('نحاس دمشقي');
   await intake.getByLabel('الكمية المتاحة').fill('4');
-  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
+  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي' });
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(intake.getByRole('alert')).toContainText('أضف صورة واحدة على الأقل');
 
@@ -724,13 +723,11 @@ test('an admin adds a generated scene to a new card in the direct-add window', {
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const intake = screen.getByRole('dialog', 'إضافة منتج جديد');
   const draft = intake.getByRole('region', 'صور المنتج');
-  await intake.getByRole('tab', 'المعلومات').tap();
   await intake.getByLabel('اسم المنتج').fill(productName);
   await intake.getByLabel('السعر المعتمد').fill('210');
   await intake.getByLabel('المادة والمواصفات').fill('خشب جوز مطعّم');
   await intake.getByLabel('الكمية المتاحة').fill('2');
-  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
-  await intake.getByRole('tab', 'الصور والمشهد').tap();
+  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي' });
   await draft.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles([FIXTURE, FIXTURE, FIXTURE, FIXTURE]);
   await expect(draft.getByRole('article')).toHaveCount(4);
 
@@ -814,12 +811,11 @@ test('the direct-add gallery rejects a wrong format and an oversized photo, and 
     status: 201,
     json: { data: { request: { id: 9001, number: 'PR-9001', type: 'addition', status: 'approved', decision: 'direct_add', scene_publication_pending: true } } },
   }));
-  await intake.getByRole('tab', 'المعلومات').tap();
   await intake.getByLabel('اسم المنتج').fill(`E2E Pending Scene ${Date.now()}`);
   await intake.getByLabel('السعر المعتمد').fill('120');
   await intake.getByLabel('المادة والمواصفات').fill('نحاس مطروق');
   await intake.getByLabel('الكمية المتاحة').fill('1');
-  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
+  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي' });
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(screen.getByText('أُضيف المنتج، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل المنتج وصوره».')).toBeVisible();
   await expect(screen.getByText('أُضيفت الكمية إلى الموقع المختار')).toHaveCount(0);

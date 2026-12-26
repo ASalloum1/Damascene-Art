@@ -9,7 +9,9 @@ import { productCode } from './productCode.mjs';
 import { moneyText } from './productRequestLabels.js';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { useUnsavedChanges } from './unsavedChanges.js';
+import { useMediaQuery } from './useMediaQuery.js';
 import useProductDraftCheck from './useProductDraftCheck.js';
+import Switch from './ui/Switch.jsx';
 import intake from './productIntake.module.css';
 import styles from './ProductForm.module.css';
 
@@ -60,13 +62,17 @@ export function ProductSummary(props) {
   );
 }
 
-// Both panels stay mounted so drafts, pending uploads and validation survive tab changes.
+// Where both parts fit, the photos stand beside the fields. A narrower window shows one at a time under two tabs.
+const BESIDE = '(min-width: 960px)';
+
+// Both parts stay mounted in one place of the tree, so drafts, pending uploads and validation survive a tab change
+// and a window that grows or shrinks.
 export function ProductForm({ id, className, english, Tabs, gallery, branch, edited, check, children, onSubmit }) {
   const [active, setActive] = useState('product-photos');
+  const beside = useMediaQuery(BESIDE);
   const form = useRef(null);
   const pictures = useRef(null);
   const [submissionErrors, setSubmissionErrors] = useState(null);
-  const photos = active === 'product-photos';
   const tabs = [
     { id: 'product-photos', label: english ? 'Photos & scene' : 'الصور والمشهد' },
     { id: 'product-info', label: english ? 'Information' : 'المعلومات' },
@@ -90,15 +96,23 @@ export function ProductForm({ id, className, english, Tabs, gallery, branch, edi
   const fields = <form ref={form} id={id} className={className} data-edited={edited} onSubmit={submit} noValidate>{children}</form>;
   if (!Tabs) return fields;
 
+  const part = (tab) => ({
+    role: beside ? 'group' : 'tabpanel',
+    id: `tabpanel-${tab.id}`,
+    'aria-label': tab.label,
+    hidden: !beside && active !== tab.id,
+  });
   return (
-    <div className={styles.editPanels}>
-      <Tabs label={english ? 'Product form sections' : 'أقسام نموذج المنتج'} tabs={tabs} activeTab={active} onChange={setActive} panelId={(tab) => `tabpanel-${tab}`} />
-      <div role="tabpanel" id="tabpanel-product-photos" aria-label={tabs[0].label} hidden={!photos} ref={pictures}>
+    <div className={beside ? styles.beside : styles.editPanels}>
+      {beside ? null : (
+        <Tabs label={english ? 'Product form sections' : 'أقسام نموذج المنتج'} tabs={tabs} activeTab={active} onChange={setActive} panelId={(tab) => `tabpanel-${tab}`} />
+      )}
+      <div key="photos" {...part(tabs[0])} ref={pictures}>
         <GalleryModeContext.Provider value={branch ? 'branch' : 'direct'}>
           <div className={styles.editPanels}>{gallery}</div>
         </GalleryModeContext.Provider>
       </div>
-      <div role="tabpanel" id="tabpanel-product-info" aria-label={tabs[1].label} hidden={photos}>
+      <div key="fields" {...part(tabs[1])}>
         {fields}
       </div>
     </div>
@@ -279,7 +293,7 @@ export default function ProductIntakeDialog({
       theme={theme}
       closeLabel={english ? 'Close' : 'إغلاق'}
       dir={english ? 'ltr' : 'rtl'}
-      size="lg"
+      size={selected ? 'lg' : 'wide'}
       footer={(
         <div className={styles.formFooter}>
           <span>{footerNote}</span>
@@ -304,24 +318,13 @@ export default function ProductIntakeDialog({
           <LoadFailure inPanel compact title={english ? 'Could not load the locations' : 'تعذّر تحميل المواقع'} onRetry={retry} />
         )}
         {!selected && (
-          <section className={styles.inlineQrBox} aria-labelledby="product-qr-heading">
-            <div className={styles.inlineQrHeader}>
-              <div className={styles.inlineQrTitle}>
-                <QrCode size={20} aria-hidden="true" />
-                <div>
-                  <strong id="product-qr-heading">{english ? 'Shared Product QR Code (Optional)' : 'رمز QR مشترك للمنتج (اختياري)'}</strong>
-                  <small>{english ? 'One code shared across all units of this SKU for POS scanning & label sheets' : 'رمز واحد مشترك بين كل وحدات المنتج لمسح البيع الحضوري وطباعة الملصقات'}</small>
-                </div>
-              </div>
-              <button
-                type="button"
-                className={styles.qrToggleBtn}
-                aria-pressed={qrEnabled}
-                onClick={() => setQrEnabled(!qrEnabled)}
-              >
-                {qrEnabled ? (english ? 'Enabled' : 'مفعّل') : (english ? 'Enable QR' : 'تفعيل QR')}
-              </button>
+          <section className={styles.qrChoice} aria-labelledby="product-qr-heading">
+            <QrCode size={20} aria-hidden="true" />
+            <div>
+              <strong id="product-qr-heading">{english ? 'Shared Product QR Code (Optional)' : 'رمز QR مشترك للمنتج (اختياري)'}</strong>
+              <small>{english ? 'One code shared across all units of this SKU for POS scanning & label sheets' : 'رمز واحد مشترك بين كل وحدات المنتج لمسح البيع الحضوري وطباعة الملصقات'}</small>
             </div>
+            <Switch checked={qrEnabled} onChange={() => setQrEnabled(!qrEnabled)} name={english ? 'Create the QR code' : 'إنشاء رمز QR'} />
           </section>
         )}
       </ProductForm>
