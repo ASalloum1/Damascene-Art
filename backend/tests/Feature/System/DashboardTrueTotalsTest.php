@@ -161,6 +161,32 @@ class DashboardTrueTotalsTest extends TestCase
         $this->assertSame($onlineHome['site']['sales']['direct_daily_net_sales'], $onlineHome['sales_pace']['today_amount']);
     }
 
+    public function test_the_admin_is_asked_about_a_count_that_was_off_and_not_about_the_sales_after_a_matching_one(): void
+    {
+        $admin = $this->createAdmin();
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $count = fn (string $actual) => $this->signInPortal($manager)
+            ->postJson('/api/store-manager/treasury/counts', ['actual_amount' => $actual, 'expected_balance' => '500.00'])->assertCreated();
+        $task = fn () => collect($this->home($admin, '/api/admin/dashboard')['tasks'])->firstWhere('key', 'cash_count_discrepancies');
+        $status = fn () => collect($this->home($admin, '/api/admin/dashboard')['sites'])->firstWhere('store_id', $branch->id)['cash_count_status'];
+
+        $this->cash($branch, '500.00', '2026-12-10 08:00:00');
+        $count('500.00');
+        $this->travel(1)->minutes();
+        $this->cash($branch, '45.00', '2026-12-10 12:00:30');
+        $this->assertSame(['stale', '0.00', '45.00', false], [$status()['state'], $status()['variance_at_count'], $status()['change_since_count'], $status()['has_alert']]);
+        $this->assertNull($task());
+
+        $this->travel(1)->minutes();
+        $this->signInPortal($manager)
+            ->postJson('/api/store-manager/treasury/counts', ['actual_amount' => '535.00', 'expected_balance' => '545.00'])->assertCreated();
+        $this->travel(1)->minutes();
+        $this->cash($branch, '20.00', '2026-12-10 12:02:30');
+        $this->assertSame(['stale', '-10.00', '20.00', true], [$status()['state'], $status()['variance_at_count'], $status()['change_since_count'], $status()['has_alert']]);
+        $this->assertStringStartsWith('نقص $10 في العدّ الفعلي', $task()['ar']['title']);
+        $this->assertStringContainsString('الرصيد المحسوب $545 · المعدود فعلياً $535', $task()['ar']['subtitle']);
+    }
+
     /** @return array<string, mixed> */
     private function home(User $actor, string $url): array
     {
@@ -243,6 +269,11 @@ class DashboardTrueTotalsTest extends TestCase
             'store_id' => $store->id, 'movement_type' => $type, 'source_type' => 'true_totals_test', 'source_id' => random_int(1, PHP_INT_MAX),
             'signed_amount' => $amount, 'recorded_by_user_id' => $store->manager->user_id, 'posted_at' => $this->at($siteTime),
         ]);
+    }
+
+    private function cash(Store $store, string $amount, string $siteTime): void
+    {
+        $this->refund($store, 'opening_balance', $amount, $siteTime);
     }
 
     private function createOnlineManager(Store $online): User

@@ -1195,21 +1195,20 @@ class DashboardService
     {
         $latest = $siteTreasury['latest_count'];
         $status = $siteTreasury['cash_count_status'];
-        $calculated = $siteTreasury['treasury']['calculated_balance'];
-        $counted = $latest['actual_amount'] ?? '0.00';
-        $diff = $status['current_diff'] ?? '0.00';
+        // The difference that the count found. What came and went since then is the day's work, not a difference.
+        $diff = $status['variance_at_count'];
+        $counted = $status['counted_balance'];
+        $calculated = $this->moneyString($this->cents($counted) - $this->cents($diff));
         $countedBy = $latest['counted_by'] ?? '';
         $time = $this->formatTime($latest['counted_at'] ?? null, $timezone);
         $clockAr = StaffText::clock($time);
         $clockEn = StaffText::clock($time, 'en');
         $storeNameEn = $this->englishStoreName($store);
         $ref = 'CC-'.str_pad((string) ($latest['id'] ?? $store->id), 4, '0', STR_PAD_LEFT);
-        $isStale = $status['state'] === 'stale';
         $amount = StaffText::money(ltrim($diff, '-'));
         $short = $this->cents($diff) < 0;
         $varianceAr = $short ? "نقص {$amount}" : "زيادة {$amount}";
         $varianceEn = $short ? "{$amount} shortage" : "{$amount} surplus";
-        $currentDiff = StaffText::money($diff);
         $calculated = StaffText::money($calculated);
         $counted = StaffText::money($counted);
 
@@ -1233,20 +1232,16 @@ class DashboardService
                 'diff' => $diff,
             ],
             'ar' => [
-                'type_label' => $isStale ? 'تغيّر رصيد بعد العدّ' : 'فرق عدّ خزينة',
-                'title' => $isStale
-                    ? "تغيّر الرصيد بعد العدّ في {$store->name} (فرق حالي {$currentDiff})"
-                    : "{$varianceAr} في العدّ الفعلي لخزينة {$store->name}",
+                'type_label' => 'فرق عدّ خزينة',
+                'title' => "{$varianceAr} في العدّ الفعلي لخزينة {$store->name}",
                 'subtitle' => "الرصيد المحسوب {$calculated} · المعدود فعلياً {$counted} · سجّله {$countedBy} الساعة {$clockAr}",
                 'counterparty' => $store->name,
                 'cta' => 'تدقيق كشف الخزينة',
                 'destination' => 'التقارير والإحصائيات · الخزينة',
             ],
             'en' => [
-                'type_label' => $isStale ? 'Balance Changed After Count' : 'Cash Count Discrepancy',
-                'title' => $isStale
-                    ? "Balance changed after count at {$storeNameEn} (current diff {$currentDiff})"
-                    : "{$varianceEn} in {$storeNameEn} physical cash count",
+                'type_label' => 'Cash Count Discrepancy',
+                'title' => "{$varianceEn} in {$storeNameEn} physical cash count",
                 'subtitle' => "Calculated {$calculated} · Counted {$counted} · Recorded by {$countedBy} at {$clockEn}",
                 'counterparty' => $storeNameEn,
                 'cta' => 'Audit Treasury Ledger',

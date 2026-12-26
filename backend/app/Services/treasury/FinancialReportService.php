@@ -2051,21 +2051,28 @@ class FinancialReportService
         $calculatedAtCountCents = $this->countSnapshotCents($latestCount) - $linkedWithdrawalCents;
         $currentDiffCents = $countedCents - $currentCalculatedCents;
         $balanceChanged = $currentCalculatedCents !== $calculatedAtCountCents;
+        $varianceCents = $countedCents - $calculatedAtCountCents;
+        $sinceCount = [
+            'counted_balance' => $this->money($countedCents),
+            'variance_at_count' => $this->money($varianceCents),
+            'change_since_count' => $this->money($currentCalculatedCents - $calculatedAtCountCents),
+        ];
 
+        // A sale after a matching count is the day's work. Only a count that was short or over asks for somebody (#404).
         if ($balanceChanged) {
             return [
                 'state' => 'stale',
-                'counted_balance' => $this->money($countedCents),
+                ...$sinceCount,
                 'current_diff' => $this->money($currentDiffCents),
                 'balance_changed_since_count' => true,
-                'has_alert' => true,
+                'has_alert' => $varianceCents !== 0,
             ];
         }
 
         if ($currentDiffCents === 0) {
             return [
                 'state' => 'matched',
-                'counted_balance' => $this->money($countedCents),
+                ...$sinceCount,
                 'current_diff' => '0.00',
                 'balance_changed_since_count' => false,
                 'has_alert' => false,
@@ -2074,7 +2081,7 @@ class FinancialReportService
 
         return [
             'state' => 'mismatch',
-            'counted_balance' => $this->money($countedCents),
+            ...$sinceCount,
             'current_diff' => $this->money($currentDiffCents),
             'balance_changed_since_count' => false,
             'has_alert' => true,
