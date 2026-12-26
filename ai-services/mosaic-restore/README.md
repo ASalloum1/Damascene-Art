@@ -79,8 +79,8 @@ The answers carry codes only. The text a customer reads is the site's, in their 
 | Code | Meaning |
 |---|---|
 | `ready` | The restored picture is there |
-| `corners_not_found` | No usable lid was found. Send the same picture again with its corners. Never answered when corners were sent |
-| `damage_too_large` | Too much of the box is missing to continue the pattern |
+| `corners_not_found` | No usable lid was found. Send the same picture again with its corners. Never answered when corners were sent. A stroke that lies mostly beside the found lid gets it too |
+| `damage_too_large` | Too much of the lid is missing: above the engine's limit, about a third of the lid, or a larger damage in which a hole was left. Another photo would not help |
 | `image_unsuitable` | This photo cannot be restored: ask for another one |
 | `busy` | Another picture is being restored (`409`). Try again later |
 | `error` | A fault on our side, in the service or in the request Laravel built. Not the customer's photo |

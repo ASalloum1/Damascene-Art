@@ -11,10 +11,10 @@ class Settings(BaseSettings):
     MOSAIC_SERVICE_API_KEY: str
     # One picture may take this long; then its worker is killed and the answer is `error`.
     MOSAIC_TIME_LIMIT_SECONDS: float = Field(600, gt=0)
-    # The largest picture it takes. Laravel shrinks the customer's photo before it sends it.
+    # The largest picture it takes. Laravel shrinks the customer's photo before it sends it. The
+    # engine's time, memory and results are measured up to this side and no further (ADR 0059).
     MOSAIC_MAX_IMAGE_BYTES: int = Field(15 * 1024 * 1024, gt=0)
-    MOSAIC_MAX_IMAGE_SIDE: int = Field(6000, gt=0)
-    MOSAIC_MAX_IMAGE_PIXELS: int = Field(16_000_000, gt=0)
+    MOSAIC_MAX_IMAGE_SIDE: int = Field(1600, gt=0)
     # Finished results stay in memory for this long, and this many of them.
     MOSAIC_RESULT_SECONDS: float = Field(1800, gt=0)
     MOSAIC_MAX_RESULTS: int = Field(8, gt=0)

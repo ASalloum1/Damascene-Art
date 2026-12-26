@@ -40,7 +40,7 @@ def check_photo(raw: bytes, settings: Settings) -> tuple[int, int]:
         raise Refused("image_unsuitable", "too_large")
     with _open(raw, ("JPEG", "PNG"), invalid) as photo:
         # From the header, before any pixel is decoded.
-        if max(photo.size) > settings.MOSAIC_MAX_IMAGE_SIDE or photo.width * photo.height > settings.MOSAIC_MAX_IMAGE_PIXELS:
+        if max(photo.size) > settings.MOSAIC_MAX_IMAGE_SIDE:
             raise Refused("image_unsuitable", "too_large")
         if getattr(photo, "is_animated", False):
             raise invalid
