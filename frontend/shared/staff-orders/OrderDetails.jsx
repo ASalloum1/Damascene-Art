@@ -36,7 +36,7 @@ gsap.registerPlugin(useGSAP, Flip);
 let pendingFlipState = null;
 
 // «التالي» stands where the next piece has «تأكيد التسليم»: the second press of a double press must not hand it over unseen.
-const once = (act) => (event) => {
+const once = (event, act) => {
   if (event.detail < 2) act();
 };
 
@@ -184,7 +184,7 @@ export function PieceActions({ piece, order, run, pending, next }) {
     return done;
   }
   const handoffButton = (
-    <Button disabled={pending} onClick={once(() => runWithFlip('handoffFulfillmentTask', id))}>
+    <Button disabled={pending} onClick={(event) => once(event, () => runWithFlip('handoffFulfillmentTask', id))}>
       {t('تأكيد التسليم للنقل', 'Confirm handoff')}
     </Button>
   );
@@ -282,7 +282,7 @@ export function PieceActions({ piece, order, run, pending, next }) {
                   )
                 : t('عند وصول القطع، عدّها ثم أكّد الاستلام.', 'Count the pieces before confirming receipt.')}
             </span>
-            <Button disabled={pending} onClick={once(() => runWithFlip('receiveOrderAllocation', order.id, id))}>
+            <Button disabled={pending} onClick={(event) => once(event, () => runWithFlip('receiveOrderAllocation', order.id, id))}>
               {t('تأكيد الاستلام بعد العدّ', 'Confirm counted receipt')}
             </Button>
           </div>

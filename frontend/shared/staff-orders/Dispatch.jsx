@@ -45,16 +45,15 @@ export function Queue({ rows, all, selected, select, close, details }) {
 
   // «التالي» goes away with the task it stood in, so the task it opens takes the focus.
   const sheet = useRef(null);
-  const moved = useRef(false);
+  const [movedTo, setMovedTo] = useState(null);
 
   useEffect(() => {
     document.getElementById(`queue-${activeId}`)?.scrollIntoView({ block: 'nearest' });
-    if (moved.current) sheet.current?.querySelector('article')?.focus();
-    moved.current = false;
-  }, [activeId]);
+    if (movedTo !== null && movedTo === activeId) sheet.current?.querySelector('article')?.focus();
+  }, [activeId, movedTo]);
 
   function openNext() {
-    moved.current = true;
+    setMovedTo(following.id);
     select(following);
   }
 
@@ -66,7 +65,7 @@ export function Queue({ rows, all, selected, select, close, details }) {
           return (
             <div key={task.id} id={`queue-${task.id}`} className="queue-entry" data-current={task === active}>
               <ProductPhoto item={task} />
-              <button className="queue-select" aria-current={task === active} onClick={() => select(task)}>
+              <button className="queue-select" aria-current={task === active} onClick={() => { setMovedTo(null); select(task); }}>
                 <span className="queue-top">
                   <bdi dir="ltr">{task.order_number}</bdi>
                   {age ? <span className="queue-age" data-late={age.late}>{age.text}</span> : null}
