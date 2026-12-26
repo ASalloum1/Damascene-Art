@@ -2,7 +2,7 @@
 
 namespace App\Services\backoffice;
 
-use App\Http\Resources\Sales\ShopSaleResource;
+use App\Http\Resources\Sales\InStoreSaleResource;
 use App\Models\InStoreSale;
 use App\Models\Product;
 use App\Models\Store;
@@ -20,7 +20,7 @@ class PointOfSaleService
     {
         $sale = $this->findSale($store, $confirmationKey);
 
-        return $sale ? ShopSaleResource::make($sale)->resolve() : null;
+        return $sale ? InStoreSaleResource::make($sale)->resolve() : null;
     }
 
     /**
@@ -211,7 +211,7 @@ class PointOfSaleService
                     'posted_at' => $confirmedAt,
                 ]);
 
-                return ShopSaleResource::make($sale->load(['store', 'items', 'confirmedBy']))->resolve();
+                return InStoreSaleResource::make($sale->load(['store', 'items', 'confirmedBy']))->resolve();
             }, attempts: 3);
         } catch (QueryException $exception) {
             // A concurrent request may win the unique confirmation key. Only
@@ -264,7 +264,7 @@ class PointOfSaleService
             throw new HttpException(409, 'مفتاح التأكيد مستخدم لفاتورة أخرى.');
         }
 
-        return ShopSaleResource::make($sale)->resolve();
+        return InStoreSaleResource::make($sale)->resolve();
     }
 
     private function money(mixed $amount): string

@@ -8,9 +8,9 @@ use App\Http\Requests\Treasury\CountStoreTreasuryRequest;
 use App\Http\Requests\Treasury\DailyTreasuryRequest;
 use App\Http\Requests\Treasury\DepositManagementTreasuryRequest;
 use App\Http\Requests\Treasury\FinancialReportRequest;
-use App\Http\Requests\Treasury\FundStoreTreasuryRequest;
 use App\Http\Requests\Treasury\ListTreasuryCountsRequest;
 use App\Http\Requests\Treasury\ReverseTreasuryMovementRequest;
+use App\Http\Requests\Treasury\SiteCashFundingRequest;
 use App\Http\Requests\Treasury\SpendManagementTreasuryRequest;
 use App\Http\Requests\Treasury\WithdrawTreasuryRequest;
 use App\Services\treasury\FinancialReportService;
@@ -89,7 +89,7 @@ class FinancialReportsController extends Controller
         }, 'Unable to record management treasury deposit right now.', 'FinancialReportsController.storeManagementDeposit', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
-    public function storeSiteFunding(FundStoreTreasuryRequest $request): JsonResponse
+    public function storeSiteFunding(SiteCashFundingRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $result = $this->service->fundStoreTreasury($request->user(), $request->validated());

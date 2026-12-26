@@ -4,7 +4,7 @@ namespace App\Http\Requests\Orders;
 
 use App\Http\Requests\ApiFormRequest;
 
-class FulfillmentMessageRequest extends ApiFormRequest
+class SendOrderFulfillmentMessageRequest extends ApiFormRequest
 {
     public function rules(): array
     {

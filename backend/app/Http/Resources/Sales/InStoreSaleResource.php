@@ -7,7 +7,7 @@ use App\Models\InStoreSale;
 use Illuminate\Http\Request;
 
 /** @mixin InStoreSale */
-class ShopSaleResource extends ApiResource
+class InStoreSaleResource extends ApiResource
 {
     public function toArray(Request $request): array
     {

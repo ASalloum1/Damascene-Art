@@ -9,7 +9,7 @@ use App\Http\Resources\Treasury\ManagementDepositResource;
 use App\Http\Resources\Treasury\ManagementSpendingResource;
 use App\Http\Resources\Treasury\MovementReversalResource;
 use App\Http\Resources\Treasury\ReportedSettlementResource;
-use App\Http\Resources\Treasury\StoreFundingResource;
+use App\Http\Resources\Treasury\SiteCashFundingResource;
 use App\Http\Resources\Treasury\TreasuryMovementResource;
 use App\Http\Resources\Treasury\TreasuryWithdrawalResource;
 use App\Http\Resources\Treasury\VarianceAdjustmentResource;
@@ -886,7 +886,7 @@ class FinancialReportService
     /** @param array<string, mixed> $data
      * @return array{funding: array<string, mixed>, replayed: bool}
      *
-     * @scramble-return array{funding: StoreFundingResource, replayed: bool}
+     * @scramble-return array{funding: SiteCashFundingResource, replayed: bool}
      */
     public function fundStoreTreasury(User $actor, array $data): array
     {
@@ -906,7 +906,7 @@ class FinancialReportService
             'funded_by_user_id' => $actor->id,
         ], JSON_THROW_ON_ERROR));
 
-        $replay = $this->replayer('funding', 'different store funding', $fingerprint, fn (TreasuryFunding $funding): array => StoreFundingResource::make($funding->loadMissing(['destinationStore:id,name,kind,system_key', 'fundedBy:id,first_name,last_name']))->resolve());
+        $replay = $this->replayer('funding', 'different store funding', $fingerprint, fn (TreasuryFunding $funding): array => SiteCashFundingResource::make($funding->loadMissing(['destinationStore:id,name,kind,system_key', 'fundedBy:id,first_name,last_name']))->resolve());
         if ($replayed = $this->replayExisting(TreasuryFunding::class, $idempotencyKey, $replay)) {
             return $replayed;
         }
@@ -983,7 +983,7 @@ class FinancialReportService
             $this->notifySiteFunding($lockedStore, $actor, $funding, $amountCents, $storeAfter);
 
             return [
-                'funding' => StoreFundingResource::make($funding->load(['destinationStore:id,name,kind,system_key', 'fundedBy:id,first_name,last_name']))->resolve(),
+                'funding' => SiteCashFundingResource::make($funding->load(['destinationStore:id,name,kind,system_key', 'fundedBy:id,first_name,last_name']))->resolve(),
                 'replayed' => false,
             ];
         });

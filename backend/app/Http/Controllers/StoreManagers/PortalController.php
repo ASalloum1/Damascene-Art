@@ -12,13 +12,13 @@ use App\Http\Requests\StoreManagers\BranchRequest;
 use App\Http\Requests\StoreManagers\ClassifyDamagedStockRequest;
 use App\Http\Requests\StoreManagers\ConfirmReturnRequest;
 use App\Http\Requests\StoreManagers\CreateReturnDraftRequest;
-use App\Http\Requests\StoreManagers\FulfillmentMessageRequest;
 use App\Http\Requests\StoreManagers\GenerateRequestSceneRequest;
 use App\Http\Requests\StoreManagers\LookupReturnOrderRequest;
 use App\Http\Requests\StoreManagers\OrderStatusRequest;
 use App\Http\Requests\StoreManagers\ReceiveRepairRequest;
 use App\Http\Requests\StoreManagers\ReportShortageRequest;
 use App\Http\Requests\StoreManagers\SearchPosProductsRequest;
+use App\Http\Requests\StoreManagers\SendOrderFulfillmentMessageRequest;
 use App\Http\Requests\StoreManagers\SubmitProductRequest;
 use App\Http\Requests\StoreManagers\UpdateReturnDraftRequest;
 use App\Models\Store;
@@ -273,7 +273,7 @@ class PortalController extends Controller
         ], 'Fulfillment shortage reported successfully.', 'Unable to report fulfillment shortage right now.');
     }
 
-    public function addOrderFulfillmentMessage(FulfillmentMessageRequest $request, int $allocation): JsonResponse
+    public function addOrderFulfillmentMessage(SendOrderFulfillmentMessageRequest $request, int $allocation): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => [
             'message_item' => $this->orderFulfillmentService->sourceMessage($store, $allocation, $request->user(), $request->validated('body')),

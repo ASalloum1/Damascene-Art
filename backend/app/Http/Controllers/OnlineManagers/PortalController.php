@@ -13,13 +13,13 @@ use App\Http\Requests\Online\SourceOrderRequest;
 use App\Http\Requests\Online\SourceStatusRequest;
 use App\Http\Requests\OnlineManagers\AddStockRequest;
 use App\Http\Requests\OnlineManagers\CloseReturnFollowupRequest;
+use App\Http\Requests\OnlineManagers\CreateRestockRequest;
 use App\Http\Requests\OnlineManagers\RefuseOrderRequest;
 use App\Http\Requests\OnlineManagers\ReplaceAllocationRequest;
-use App\Http\Requests\OnlineManagers\RestockRequest;
 use App\Http\Requests\OnlineManagers\SendSettlementRequest;
 use App\Http\Requests\OnlineManagers\ShipOrderRequest;
 use App\Http\Requests\OnlineManagers\UpdateProductRequest;
-use App\Http\Requests\Orders\FulfillmentMessageRequest;
+use App\Http\Requests\Orders\SendOrderFulfillmentMessageRequest;
 use App\Http\Requests\ProductRequests\ReviewProductRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
@@ -193,7 +193,7 @@ class PortalController extends Controller
         ], 'Your product requests retrieved successfully.', 'Unable to retrieve your product requests right now.');
     }
 
-    public function storeRestockRequest(RestockRequest $request): JsonResponse
+    public function storeRestockRequest(CreateRestockRequest $request): JsonResponse
     {
         return $this->respond(function () use ($request): array {
             $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
@@ -314,7 +314,7 @@ class PortalController extends Controller
         ], 'Order allocation replaced successfully.', 'Unable to replace order allocation right now.');
     }
 
-    public function addOrderFulfillmentMessage(FulfillmentMessageRequest $request, int $order, int $allocation): JsonResponse
+    public function addOrderFulfillmentMessage(SendOrderFulfillmentMessageRequest $request, int $order, int $allocation): JsonResponse
     {
         return $this->respond(fn (): array => [
             'message_item' => $this->orderFulfillmentService->onlineMessage($order, $allocation, $request->user(), $request->validated('body')),

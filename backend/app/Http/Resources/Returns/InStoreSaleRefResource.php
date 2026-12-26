@@ -8,7 +8,7 @@ use App\Support\BusinessDay;
 use Illuminate\Http\Request;
 
 /** @mixin InStoreSale */
-class ShopSaleRefResource extends ApiResource
+class InStoreSaleRefResource extends ApiResource
 {
     public function toArray(Request $request): array
     {

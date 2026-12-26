@@ -4,7 +4,7 @@ namespace App\Http\Requests\Treasury;
 
 use App\Http\Requests\ApiFormRequest;
 
-class FundStoreTreasuryRequest extends ApiFormRequest
+class SiteCashFundingRequest extends ApiFormRequest
 {
     public function rules(): array
     {

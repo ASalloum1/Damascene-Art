@@ -4,7 +4,7 @@ namespace App\Http\Requests\OnlineManagers;
 
 use App\Http\Requests\ApiFormRequest;
 
-class RestockRequest extends ApiFormRequest
+class CreateRestockRequest extends ApiFormRequest
 {
     public function rules(): array
     {

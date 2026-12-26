@@ -2,8 +2,8 @@
 
 namespace App\Services\returns;
 
-use App\Http\Resources\Returns\ShopSaleRefResource;
-use App\Http\Resources\Returns\ShopSaleReturnResource;
+use App\Http\Resources\Returns\InStoreSaleRefResource;
+use App\Http\Resources\Returns\InStoreSaleReturnResource;
 use App\Models\DamagedInventoryUnit;
 use App\Models\InStoreSale;
 use App\Models\InStoreSaleReturn;
@@ -29,7 +29,7 @@ class InStoreSaleReturnService
         $sale = InStoreSale::findOrFail($saleId);
         $this->ensureOpen($store, $sale);
 
-        return ShopSaleRefResource::make($sale)->resolve() + [
+        return InStoreSaleRefResource::make($sale)->resolve() + [
             'items' => $this->lines($sale),
             'treasury_balance' => $this->money($this->treasury->balanceCentsForStore($store->id)),
         ];
@@ -42,7 +42,7 @@ class InStoreSaleReturnService
 
         return InStoreSale::where('store_id', $store->id)
             ->whereBetween('confirmed_at', [ReturnWindow::opensFrom($now), $now])
-            ->latest('confirmed_at')->latest('id')->get()->map(fn (InStoreSale $sale): array => ShopSaleRefResource::make($sale)->resolve())->all();
+            ->latest('confirmed_at')->latest('id')->get()->map(fn (InStoreSale $sale): array => InStoreSaleRefResource::make($sale)->resolve())->all();
     }
 
     private function ensureOpen(Store $store, InStoreSale $sale, ?CarbonImmutable $now = null): void
@@ -92,7 +92,7 @@ class InStoreSaleReturnService
             ->with(['items', 'sale'])->latest('id')->get()->map(function (InStoreSaleReturn $return): array {
                 $start = $return->sale->confirmed_at;
 
-                return ShopSaleReturnResource::make($return)->resolve() + [
+                return InStoreSaleReturnResource::make($return)->resolve() + [
                     'return_expired_on' => ReturnWindow::isOpen($start)
                         ? null
                         : ReturnWindow::endsAt($start)->setTimezone(BusinessDay::timezone())->toDateString(),
@@ -149,7 +149,7 @@ class InStoreSaleReturnService
                 $return->items()->create($item + ['share' => $unit['share']]);
             }
 
-            return ShopSaleReturnResource::make($return)->resolve();
+            return InStoreSaleReturnResource::make($return)->resolve();
         });
     }
 
@@ -195,7 +195,7 @@ class InStoreSaleReturnService
             $return = InStoreSaleReturn::where('store_id', $store->id)->where('in_store_sale_id', $saleId)
                 ->lockForUpdate()->findOrFail($id);
             if ($return->status === 'confirmed') {
-                return ShopSaleReturnResource::make($return)->resolve() + ['replayed' => true];
+                return InStoreSaleReturnResource::make($return)->resolve() + ['replayed' => true];
             }
             $this->checkDraft($return, $revision);
             $items = $return->items()->orderBy('id')->lockForUpdate()->get();
@@ -250,7 +250,7 @@ class InStoreSaleReturnService
                 ]);
             }
 
-            return ShopSaleReturnResource::make($return->refresh())->resolve() + ['replayed' => false];
+            return InStoreSaleReturnResource::make($return->refresh())->resolve() + ['replayed' => false];
         });
     }
 }

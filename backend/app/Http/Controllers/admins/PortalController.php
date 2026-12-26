@@ -27,9 +27,9 @@ use App\Http\Requests\Messaging\MessageStatusRequest;
 use App\Http\Requests\Online\OnlineVisibilityRequest;
 use App\Http\Requests\Online\SourceOrderRequest;
 use App\Http\Requests\Online\SourceStatusRequest;
-use App\Http\Requests\Orders\FulfillmentMessageRequest;
 use App\Http\Requests\Orders\OrderStatusRequest;
 use App\Http\Requests\Orders\ReportShortageRequest;
+use App\Http\Requests\Orders\SendOrderFulfillmentMessageRequest;
 use App\Http\Requests\ProductRequests\ReviewProductRequest;
 use App\Http\Requests\Settlements\ReceiveSettlementRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
@@ -436,7 +436,7 @@ class PortalController extends Controller
         ], 'Warehouse fulfillment shortage reported successfully.', 'Unable to report warehouse fulfillment shortage right now.');
     }
 
-    public function addOrderFulfillmentMessage(FulfillmentMessageRequest $request, int $allocation): JsonResponse
+    public function addOrderFulfillmentMessage(SendOrderFulfillmentMessageRequest $request, int $allocation): JsonResponse
     {
         return $this->respond(fn (): array => [
             'message_item' => $this->orderFulfillmentService->sourceMessage($this->warehouseStore(), $allocation, $request->user(), $request->validated('body')),

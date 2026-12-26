@@ -9,7 +9,7 @@ use App\Support\Money;
 use Illuminate\Http\Request;
 
 /** @mixin TreasuryFunding */
-class StoreFundingResource extends ApiResource
+class SiteCashFundingResource extends ApiResource
 {
     public function toArray(Request $request): array
     {
