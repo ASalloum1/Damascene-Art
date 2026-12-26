@@ -40,27 +40,19 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await main.getByRole('button', 'الإرجاعات والتالف').tap();
   // The shell header names the returns desk; the desk itself has no h1 (approved port, 4f95fc67).
   await expect(screen.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible();
-  await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
-  // The approved desk (4f95fc67): pick the piece, toggle its condition and decision,
-  // confirm the decision, then pay out in the refund window.
+  await expect(main.getByRole('tablist', 'أقسام الإرجاع')).toBeVisible();
+  // One press on an answer takes the piece and decides it; then confirm, and pay out in the refund window.
   await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
   const firstUnit = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1');
   await expect(firstUnit).toBeVisible({ timeout: 10_000 });
-  await firstUnit.tap();
-  await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
-  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('button', 'قبول: سليمة إلى المخزون Mosaic Mirror، القطعة 1').tap();
   await main.getByRole('textbox', 'مبلغ الردّ Mosaic Mirror، القطعة 1').fill('10');
-  await main.getByRole('checkbox', 'Mosaic Mirror، القطعة 2').tap();
-  await main.getByRole('button', 'تالفة Mosaic Mirror، القطعة 2').tap();
-  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 2').tap();
+  await main.getByRole('button', 'قبول: تالفة إلى التالف Mosaic Mirror، القطعة 2').tap();
   await main.getByRole('textbox', 'مبلغ الردّ Mosaic Mirror، القطعة 2').fill('2.50');
-  await main.getByRole('checkbox', 'Mosaic Mirror، القطعة 3').tap();
-  await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 3').tap();
   await main.getByRole('button', 'رفض الإرجاع Mosaic Mirror، القطعة 3').tap();
+  await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 3').tap();
   await main.getByRole('button', 'تأكيد القرار').tap();
-  // The refund window is open over the page, which is hidden from the reader until it closes.
-  await expect(browser.locator('main [role="status"]').filter({ hasText: 'حُفظت مسودة الفحص' })).toBeVisible({ timeout: 10_000 });
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   await expect(refund.getByRole('listitem')).toHaveCount(2);
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$12.50');
@@ -69,31 +61,31 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   expect(before.entries.filter(row => row.order_number === orderNumber)).toHaveLength(0);
   const confirmation = '**/api/store-manager/return-visits/*/confirm';
   const paidResponse = browser.waitForResponse(confirmation);
-  await refund.getByRole('button', 'ردّ المبلغ').tap();
+  await refund.getByRole('button', 'ردّ $12.50 للعميل').tap();
   const paid = (await (await paidResponse).json()).data.visit;
   expect(paid.actual_paid).toBe(12.5);
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسليم المبلغ' })).toBeVisible();
   await refund.press('Escape');
+  const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
+  await expect(toasts.filter({ hasText: 'رُدّ $12.50 للعميل' })).toBeVisible();
   await expect(main.getByLabel('رقم الطلب أو فاتورة بيع الفرع')).toHaveValue('');
 
   // The rejected piece remains eligible for a later receipt without a payout.
   await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
-  await main.getByRole('checkbox', 'Mosaic Mirror، القطعة 3').tap();
-  await main.getByRole('button', 'تالفة Mosaic Mirror، القطعة 3').tap();
-  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 3').tap();
+  await main.getByRole('button', 'قبول: تالفة إلى التالف Mosaic Mirror، القطعة 3').tap();
   await main.getByRole('textbox', 'مبلغ الردّ Mosaic Mirror، القطعة 3').fill('0');
   await main.getByRole('button', 'تأكيد القرار').tap();
   await expect(refund.getByRole('listitem')).toContainText('$0');
   const zeroResponse = browser.waitForResponse(confirmation);
-  await refund.getByRole('button', 'ردّ المبلغ').tap();
+  await refund.getByRole('button', 'ردّ $0 للعميل').tap();
   const zero = (await (await zeroResponse).json()).data.visit;
   expect(zero.actual_paid).toBe(0);
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
-  await expect(browser.locator('main [role="status"]').filter({ hasText: 'تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:' })).toBeVisible();
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);
+  await expect(toasts.filter({ hasText: 'دون صرف مبلغ' })).toBeVisible();
   await expect(main.getByRole('heading', 'منتجات الطلب ' + orderNumber)).toHaveCount(0);
 
   await openFromRail(screen, 'السجل اليومي');

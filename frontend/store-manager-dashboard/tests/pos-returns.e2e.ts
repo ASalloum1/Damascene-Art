@@ -32,7 +32,7 @@ test('combined entry keeps online receipt guidance and the delivery status', { s
   const help = main.getByRole('button', 'العميل بلا رقم طلب');
   await expect(help).toBeVisible();
   await help.tap();
-  await expect(main.getByText('اطلب من العميل فتح الطلب من حسابه أو إحضار الإيصال.')).toBeVisible();
+  await expect(screen.getByText('اطلب من العميل فتح الطلب من حسابه أو إحضار الإيصال.')).toBeVisible();
   const orders = (await browserApi(browser, '/api/store-manager/orders')).payload.data.orders;
   const number = orders.find(order => /ORD-\d{8}-0001/.test(order.order_number)).order_number;
   const field = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
@@ -40,10 +40,10 @@ test('combined entry keeps online receipt guidance and the delivery status', { s
   await field.press('Enter');
   await expect(main.getByRole('heading', 'منتجات الطلب ' + number)).toBeVisible();
   await expect(main.getByText('طلب مسلّم للعميل.', { exact: true })).toBeVisible();
-  await expect(main.getByText('اطلب من العميل فتح الطلب من حسابه أو إحضار الإيصال.')).toHaveCount(0);
+  await expect(screen.getByText('اطلب من العميل فتح الطلب من حسابه أو إحضار الإيصال.')).toHaveCount(0);
 });
 
-test('receipt search routes both number types and offers recent sales in a dialog', { session: 'store-manager' }, async ({ app, screen }) => {
+test('receipt search routes both number types and the page lists the recent sales', { session: 'store-manager' }, async ({ app, screen }) => {
   await app.open('/store/returns');
   const main = screen.getByRole('main');
   const number = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
@@ -54,8 +54,8 @@ test('receipt search routes both number types and offers recent sales in a dialo
   await number.fill('pos-999999');
   await number.press('Enter');
   await expect(screen.getByText('لم نجد الفاتورة أو المسودة.')).toBeVisible();
-  await main.getByRole('button', 'مبيعات آخر 3 أيام').tap();
-  await expect(screen.getByRole('dialog', 'مبيعات آخر 3 أيام')).toContainText('لا مبيعات ضمن مهلة الإرجاع.');
+  await number.fill('');
+  await expect(main.getByRole('region', 'مبيعات آخر 3 أيام')).toContainText('لا مبيعات ضمن مهلة الإرجاع.');
 });
 
 test('a sellable POS return pays one refund and records one restock at the selling branch', { session: 'store-manager' }, async ({ app, browser, screen }) => {
@@ -84,24 +84,24 @@ test('a sellable POS return pays one refund and records one restock at the selli
   const { invoice } = await sell(firstSale.revision, '12.50');
   expect((await browserApi(browser, '/api/store-manager/pos/draft/lease', 'DELETE', { tab_id: tab })).status).toBe(204);
   await app.open('/store/returns');
-  await expect(main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button')).toHaveCount(4);
-  await main.getByRole('button', 'مبيعات آخر 3 أيام').tap();
-  const recent = screen.getByRole('dialog', 'مبيعات آخر 3 أيام');
-  const saleRow = recent.getByRole('button', new RegExp('فتح الفاتورة ' + invoice));
+  const sections = main.getByRole('tablist', 'أقسام الإرجاع');
+  await expect(sections.getByRole('tab')).toHaveCount(4);
+  // The recent sales stand on the page, each with what was in it.
+  const recent = main.getByRole('region', 'مبيعات آخر 3 أيام');
+  const saleRow = recent.getByRole('listitem').filter({ hasText: invoice });
+  await expect(saleRow).toContainText('Mosaic Mirror');
   await expect(saleRow).toContainText('$12.50');
   await expect(saleRow).toContainText(/· \d{2}:\d{2}/);
   const rowVisibility = await browser.evaluate((number) => {
-    const row = [...document.querySelectorAll('main dialog li')].find(row => row.textContent?.includes(number));
+    const row = [...document.querySelectorAll('main li')].find(row => row.textContent?.includes(number));
     return row && getComputedStyle(row).contentVisibility;
   }, invoice);
   expect(rowVisibility).toBe('auto');
-  await recent.press('Escape');
   const field = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
-  const sections = main.getByRole('navigation', 'أقسام الإرجاع');
   async function revisitReceipt() {
-    await sections.getByRole('button', /^التالف/).tap();
+    await sections.getByRole('tab', /^التالف/).tap();
     await expect(main.getByRole('heading', /^سجل التالف المشترك/)).toBeVisible();
-    await sections.getByRole('button', /^استلام الإرجاع/).tap();
+    await sections.getByRole('tab', /^استلام الإرجاع/).tap();
   }
   await field.fill(firstSale.invoice);
   await field.press('Enter');
@@ -123,9 +123,11 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await field.fill(invoice);
   await field.press('Enter');
   await expect(main.getByRole('heading', 'منتجات الفاتورة ' + invoice)).toBeVisible();
-  await main.getByRole('checkbox', 'Mosaic Mirror').tap();
-  await main.getByRole('button', 'سليمة Mosaic Mirror').tap();
-  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror').tap();
+  // Nothing is decided before the press, and one press takes the piece and decides it.
+  await expect(main.getByRole('checkbox', 'Mosaic Mirror')).not.toBeChecked();
+  await expect(main.getByRole('button', 'تأكيد القرار')).toBeDisabled();
+  await main.getByRole('button', 'قبول: سليمة إلى المخزون Mosaic Mirror').tap();
+  await expect(main.getByRole('checkbox', 'Mosaic Mirror')).toBeChecked();
   expect(await unsavedForms(browser)).toBe(1);
   await main.getByRole('button', 'تأكيد القرار').tap();
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
@@ -133,21 +135,25 @@ test('a sellable POS return pays one refund and records one restock at the selli
   // #179: the server holds the draft now, and later the payout, so leaving asks nothing.
   expect(await unsavedForms(browser)).toBe(0);
   await refund.press('Escape');
-  await main.getByRole('button', /^المسودات/).tap();
+  await expect(main.getByText('محفوظ في المسودات. أكّد الآن أو أكمله لاحقاً.')).toBeVisible();
+  await sections.getByRole('tab', /^المسودات/).tap();
   let unavailable = true;
   await browser.route('**/api/store-manager/pos/return-sales?*', async route => {
     if (!unavailable) return route.continue();
     await route.fulfill({ status: 503, json: {} });
   });
-  await main.getByRole('button', new RegExp(invoice)).tap();
+  await main.getByRole('button', 'فتح الفاتورة ' + invoice).tap();
   await expect(main.getByText('تعذّر تحميل الفاتورة')).toBeVisible();
   unavailable = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await main.getByRole('button', 'تأكيد القرار').tap();
-  await refund.getByRole('button', 'ردّ المبلغ').tap();
-  await expect(refund.getByRole('status').filter({ hasText: 'تم تسليم المبلغ' })).toBeVisible();
+  // The button names the money. Once it is paid the window closes by itself and the page is ready for the next customer.
+  await refund.getByRole('button', 'ردّ $12.50 للعميل').tap();
+  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert')).toContainText('رُدّ $12.50 للعميل وسُجّل إرجاع');
+  await expect(refund).toHaveCount(0);
   expect(await unsavedForms(browser)).toBe(0);
-  await refund.press('Escape');
+  await expect(field).toHaveValue('');
+  await expect(saleRow).toContainText('أُرجع كله');
   await openFromRail(screen, 'التقارير والإحصائيات');
   await main.getByRole('tab', /^المبالغ المردودة/).tap();
   await expect(main.getByRole('row').filter({ hasText: invoice })).toContainText('$12.50');
@@ -218,11 +224,8 @@ test('a stale refund shows the pieces and amount confirmed on another screen', {
   expect(invoice).toBeTruthy();
 
   await app.open('/store/returns');
-  await main.getByRole('button', 'مبيعات آخر 3 أيام').tap();
-  await screen.getByRole('dialog', 'مبيعات آخر 3 أيام').getByRole('button', new RegExp(invoice)).tap();
-  await main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1').tap();
-  await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
-  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('button', 'إرجاع من ' + invoice).tap();
+  await main.getByRole('button', 'قبول: سليمة إلى المخزون Mosaic Mirror، القطعة 1').tap();
   await main.getByRole('button', 'تأكيد القرار').tap();
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   await expect(refund).toContainText('القطعة 1 · سليمة');
@@ -233,7 +236,7 @@ test('a stale refund shows the pieces and amount confirmed on another screen', {
     items: [{ sale_item_id: draft.items[0].sale_item_id, unit_ordinal: 2, outcome: 'damaged', amount: '7.25' }],
   });
   expect(update.status).toBe(200);
-  const pay = refund.getByRole('button', 'ردّ المبلغ');
+  const pay = refund.getByRole('button', /^ردّ \$[\d.,]+ للعميل/);
   await pay.tap();
   await expect(screen.getByText('تغيّرت المسودة. افتحها من جديد.')).toBeVisible();
   expect((await browserApi(browser, path + '/' + draft.id + '/confirm', 'POST', { revision: update.payload.data.revision })).status).toBe(200);
@@ -286,12 +289,11 @@ test('online inspection shows each saved share and one payout for the visit', { 
   expect(shipping_fee).toBeGreaterThan(0);
   await main.getByLabel('Order or in-store invoice number').fill(number);
   await main.getByRole('button', 'Search').tap();
-  await expect(main.getByRole('heading', 'Online order return')).toBeVisible();
+  await expect(main.getByRole('heading', 'Order products ' + number)).toBeVisible();
   const first = main.getByRole('article').filter({ hasText: 'Mosaic Mirror, piece 1' });
-  await expect(first).toContainText('Quantity 3 · Unit share $85.50');
-  await main.getByRole('checkbox', 'Mosaic Mirror, piece 1').tap();
-  await main.getByRole('button', 'Sellable Mosaic Mirror, piece 1').tap();
-  await main.getByRole('button', 'Accept return Mosaic Mirror, piece 1').tap();
+  await expect(first).toContainText('Unit share $85.50');
+  await expect(first).toContainText('of 3 pieces');
+  await main.getByRole('button', 'Accept: sellable, to stock Mosaic Mirror, piece 1').tap();
   await expect(first.getByRole('textbox', /Refund amount/)).toHaveValue('85.50');
   await main.getByRole('button', 'Confirm decision').tap();
   const refund = screen.getByRole('dialog', 'Refund');
@@ -308,16 +310,14 @@ test('online inspection shows each saved share and one payout for the visit', { 
   await expect(refund.getByRole('listitem')).toContainText('$18.75');
   const reason = refund.getByRole('combobox', 'Return reason');
   await reason.selectOption({ value: 'store_error' });
-  await expect(refund.getByRole('button', 'Pay refund')).toBeEnabled();
+  await expect(refund.getByRole('button', /^Pay \$[\d.,]+ to the customer/)).toBeEnabled();
   await expect(reason).toHaveValue('store_error');
   await expect(payout).toHaveText('$18.75');
   await expect(refund.getByText('Shipping refund')).toHaveCount(0);
   await refund.getByRole('button', 'Back to the pieces').tap();
   for (const piece of [2, 3]) {
     const name = 'Mosaic Mirror, piece ' + piece;
-    await main.getByRole('checkbox', name).tap();
-    await main.getByRole('button', 'Sellable ' + name).tap();
-    await main.getByRole('button', 'Accept return ' + name).tap();
+    await main.getByRole('button', 'Accept: sellable, to stock ' + name).tap();
     await expect(main.getByRole('textbox', 'Refund amount ' + name)).toHaveValue('85.50');
   }
   await main.getByRole('textbox', 'Refund amount Mosaic Mirror, piece 2').fill('22.50');
@@ -330,14 +330,13 @@ test('online inspection shows each saved share and one payout for the visit', { 
   await expect(refund.getByText('Shipping refund')).toHaveCount(0);
   await reason.selectOption({ value: 'store_error' });
   await expect(reason).toHaveValue('store_error');
-  const pay = refund.getByRole('button', 'Pay refund');
+  const pay = refund.getByRole('button', /^Pay \$[\d.,]+ to the customer/);
   await expect(pay).toBeEnabled();
-  const shipping = browser.locator('#refund-ledger > div').filter({ hasText: 'Shipping refund' });
-  await expect(shipping).toContainText(formatCurrency(shipping_fee));
+  await expect(refund.getByRole('region', 'Payout summary')).toContainText('Shipping refund ' + formatCurrency(shipping_fee));
   await expect(browser.locator('#refund-total')).toHaveText('$126.75');
   const total = 126.75 + shipping_fee;
-  await expect(browser.locator('#refund-ledger > div').filter({ hasText: 'Invoice total' })).toContainText(formatCurrency(total));
   await expect(payout).toHaveText(formatCurrency(total));
+  await expect(pay).toContainText(formatCurrency(total));
   const confirmation = browser.waitForResponse('**/api/store-manager/return-visits/*/confirm');
   await pay.tap();
   const visit = (await (await confirmation).json()).data.visit;

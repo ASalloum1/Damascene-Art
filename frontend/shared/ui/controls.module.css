@@ -86,6 +86,36 @@
 .segment:hover { color: var(--wb-ink); }
 .segment:is([aria-pressed='true'], :has(:checked)) { background: var(--wb-surface-hover); color: var(--wb-ink); }
 
+/* One of a few answers about a piece or a record. The chosen one lights up like every chosen chip (tabLook.module.css);
+   its size never changes, so the others stay where they are. A <button> carries aria-pressed, a <label> holds a radio. */
+.answer {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 38px;
+  padding: 4px 14px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--wb-surface);
+  color: var(--wb-ink);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-tight);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.answer:hover:not(:disabled, :has(:disabled)) { border-color: var(--color-field-border); }
+.answer:is([aria-pressed='true'], :has(:checked)) { border-color: var(--wb-ink); box-shadow: inset 0 0 0 1px var(--wb-ink); background: color-mix(in srgb, var(--color-gold) 26%, var(--wb-surface)); }
+.answer:is(:disabled, :has(:disabled)) { cursor: default; }
+.answer:is(:disabled, :has(:disabled)):not([aria-pressed='true'], :has(:checked)) { opacity: .55; }
+/* The radio lies over the whole answer, unseen, so the keys and the reader work as for any radio. */
+.answer input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.answer:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
 .field {
   inline-size: 100%;
   min-block-size: var(--control);
@@ -120,6 +150,8 @@
 .searchBox:focus-within { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: -1px; }
 .searchBox > svg { flex: none; }
 .searchBox input { flex: 1; min-inline-size: 0; align-self: stretch; padding: 0; border: 0; background: transparent; color: var(--wb-ink-body); font: inherit; font-size: var(--font-size-base); outline: none; }
+/* The box itself wears the ring. */
+.searchBox input:focus-visible { outline: none; }
 .searchBox input::placeholder { color: var(--wb-ink-muted); opacity: 1; }
 
 .label { color: var(--wb-ink); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
@@ -132,6 +164,6 @@
 .wrong { border-color: var(--color-red); }
 
 @media (pointer: coarse) {
-  .btn, .sm, .field, .searchBox { min-block-size: 44px; }
+  .btn, .sm, .field, .searchBox, .answer { min-block-size: 44px; }
   .icon { block-size: 44px; inline-size: 44px; }
 }

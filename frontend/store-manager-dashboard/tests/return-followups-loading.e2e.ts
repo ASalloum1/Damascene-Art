@@ -35,12 +35,12 @@ function returnRequestResponse(referenceCode: string) {
 // Reads the totals section by its labels, so a column move does not change what is compared.
 function readTotals(branch: string) {
   const amount = (text: string | null | undefined) => Number((text ?? '').replace(/[^0-9.]/g, ''));
-  const table = document.querySelector('main .od-profile-table');
+  const table = document.querySelector('main table');
   const heads = Array.from(table?.querySelectorAll('thead th') ?? [], (th) => th.textContent?.trim() ?? '');
   const row = Array.from(table?.querySelectorAll('tbody tr') ?? []).find((tr) => tr.textContent?.includes(branch));
-  const cell = (head: string) => amount(row?.querySelectorAll('td')[heads.indexOf(head)]?.textContent);
-  const card = (label: string) => amount(Array.from(document.querySelectorAll('main .ret-stat-box'))
-    .find((box) => box.querySelector('span')?.textContent?.trim() === label)?.querySelector('strong')?.textContent);
+  const cell = (head: string) => amount(row?.children[heads.indexOf(head)]?.textContent);
+  const card = (label: string) => amount(Array.from(document.querySelectorAll('main dt'))
+    .find((name) => name.textContent?.trim() === label)?.nextElementSibling?.textContent);
   return {
     owed: cell('المستحق المتبقي'),
     inTransit: cell('بالطريق'),
@@ -62,8 +62,8 @@ test('online manager keeps return follow-up results loading while an older searc
   await openFromRail(screen, 'طلبات العملاء');
   await main.getByRole('tab', 'المرتجعات').tap();
   // The online returns tab opens on its return requests, with the courier parcels still listed.
-  await expect(main.getByRole('button', /طلبات الإرجاع/)).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByRole('button', /طرود المندوب/)).toHaveAttribute('aria-pressed', 'false');
+  await expect(main.getByRole('tab', /طلبات الإرجاع/)).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByRole('tab', /طرود المندوب/)).toHaveAttribute('aria-selected', 'false');
   await expect(main.getByRole('tab', 'المرتجعات', { exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByText('جارٍ تحميل السجل…')).toHaveCount(0);
 
@@ -130,7 +130,8 @@ test('online returns show branch receivables and retry a payment once using the 
     await route.continue();
   });
   const row = main.getByRole('row').filter({ hasText: 'Damascene Art Downtown' });
-  await expect(row.getByRole('cell')).toHaveCount(5);
+  await expect(row.getByRole('rowheader')).toContainText('Damascene Art Downtown');
+  await expect(row.getByRole('cell')).toHaveCount(4);
   const before = await browser.evaluate(readTotals, 'Damascene Art Downtown');
   await main.getByRole('button', 'تسديد مستحقات الفروع').tap();
   const popup = screen.getByRole('dialog');
@@ -162,7 +163,8 @@ test('online returns show branch receivables and retry a payment once using the 
     inTransitCard: before.inTransitCard + 25,
   });
   await app.open('/store/orders?tab=returns&section=totals');
-  await expect(row.getByRole('cell')).toHaveCount(5);
+  await expect(row.getByRole('rowheader')).toContainText('Damascene Art Downtown');
+  await expect(row.getByRole('cell')).toHaveCount(4);
   await expect.poll(totals).toEqual(after);
   // The popup's owed total is the section's «المستحق المتبقي»; the money in transit stays outside it.
   await main.getByRole('button', 'تسديد مستحقات الفروع').tap();

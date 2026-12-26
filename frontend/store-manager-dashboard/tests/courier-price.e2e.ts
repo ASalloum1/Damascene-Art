@@ -68,11 +68,10 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   await app.open('/store/returns?section=receipt');
   await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(number);
   await main.getByRole('button', 'بحث').tap();
-  await main.getByRole('button', 'تحديد الكل').tap();
+  await main.getByRole('checkbox', 'تحديد الكل').tap();
   for (const ordinal of [1, 2]) {
     const piece = `Fulfillment Test Bowl، القطعة ${ordinal}`;
-    await main.getByRole('button', `سليمة ${piece}`).tap();
-    await main.getByRole('button', `قبول الإرجاع ${piece}`).tap();
+    await main.getByRole('button', `قبول: سليمة إلى المخزون ${piece}`).tap();
   }
   const payment = main.getByRole('textbox', 'مبلغ الردّ Fulfillment Test Bowl، القطعة 1');
   const confirm = main.getByRole('button', 'تأكيد القرار');
@@ -90,7 +89,7 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   await expect(payment).toHaveAttribute('aria-invalid', 'false');
   await confirm.tap();
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
-  const pay = refund.getByRole('button', 'ردّ المبلغ');
+  const pay = refund.getByRole('button', /^ردّ \$[\d.,]+ للعميل$/);
   await expect(refund.getByLabel(/^المبلغ المُعاد للعميل/)).toHaveCount(0);
   const payout = browser.locator('#refunded-amount');
   await expect(payout).toHaveText('$190');
@@ -99,7 +98,7 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   await expect(summary.getByText('$7.50')).toHaveAttribute('dir', 'ltr');
   await expect(pay).toBeEnabled();
   await expect(payout).toHaveText('$197.50');
-  await expect(summary).toContainText(/إجمالي الفاتورة\s*\$197\.50/);
+  await expect(pay).toHaveText('ردّ $197.50 للعميل');
   const drafts = (await browserApi(browser, '/api/store-manager/return-visits')).payload.data.drafts;
   const draft = drafts.find(row => row.order_number === number);
   expect(draft.shipping_due_amount).toBe(0);

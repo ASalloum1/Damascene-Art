@@ -8,7 +8,6 @@ import { ensureStaffEcho } from '../utils/staffEcho.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import Button from '../components/ui/Button.jsx';
 import ProductsFailure from '../components/ProductsFailure.jsx';
-import './receipt.css';
 import FulfillmentStatusSubscriber from '../../../shared/FulfillmentStatusSubscriber.jsx';
 import Desk, { Resource } from '../../../shared/staff-orders/Desk.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';

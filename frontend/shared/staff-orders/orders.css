@@ -12,9 +12,6 @@
   flex: 0 1 310px;
   position: relative;
 }
-.od-followups .od-filters > label {
-  flex: 0 1 300px;
-}
 .od-filters > label > svg {
   position: absolute;
   inset-inline-start: 12px;

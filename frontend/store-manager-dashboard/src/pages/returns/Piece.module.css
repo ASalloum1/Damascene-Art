@@ -1,0 +1,63 @@
+/* A piece is one line: what it is, the answers, the money. */
+.piece {
+  --thumb: 48px;
+  display: grid;
+  grid-template-columns: 20px 48px minmax(0, 1fr) auto 124px;
+  align-items: center;
+  gap: 4px 14px;
+  min-block-size: 64px;
+  padding: 7px 20px;
+  border-block-end: 1px solid var(--wb-border);
+  scroll-margin-block: 8px;
+}
+.piece:last-child { border-block-end: 0; }
+.piece > input { inline-size: 20px; block-size: 20px; margin: 0; accent-color: var(--color-main); cursor: pointer; }
+.piece > input:disabled { cursor: default; }
+
+.words { min-inline-size: 0; }
+.words h4 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); line-height: var(--line-tight); overflow-wrap: anywhere; }
+.words label { cursor: pointer; }
+.words p { display: flex; flex-wrap: wrap; column-gap: 14px; margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.words .promised { color: var(--wb-gold-text); font-weight: var(--font-weight-medium); }
+
+.answers, .condition { display: flex; align-items: center; gap: 6px; }
+.answer { composes: answer from '../../../../shared/ui/controls.module.css'; }
+.answer[data-kind='reject'] { margin-inline-start: 6px; }
+
+.amount { min-block-size: 40px; }
+.amount > span { min-block-size: 40px; }
+.amount > label { display: none; }
+.amount input { min-block-size: 38px; font-size: var(--font-size-md); }
+
+.condition, .wrong { grid-column: 3 / -1; justify-content: flex-end; }
+.condition { padding-block-end: 4px; color: var(--wb-ink); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.condition > span { margin-inline-end: 6px; }
+.wrong { margin: 0; color: var(--color-red); font-size: var(--font-size-sm); text-align: end; }
+
+.over { display: flex; grid-column: 4 / -1; align-items: center; justify-content: flex-end; gap: 6px; margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.piece[data-over] :is(.words h4, .words p) { color: var(--wb-ink-muted); }
+
+/* On a phone the decision bar stays at the foot of the screen; what the reader moves to stands above it. */
+@media (max-width: 760px) { .piece :is(button, input) { scroll-margin-block: 72px 168px; } }
+@media (pointer: coarse) { .amount, .amount > span { min-block-size: 44px; } }
+
+/* Where the line is narrow the answers go under the name. */
+@container pieces (max-width: 1040px) {
+  .piece { grid-template-columns: 20px 48px minmax(0, 1fr) 124px; padding-inline: 16px; }
+  .answers { grid-area: 2 / 3 / 3 / -1; flex-wrap: wrap; padding-block-end: 4px; }
+  .amount { grid-area: 1 / 4; }
+  .condition, .wrong { justify-content: flex-start; text-align: start; }
+  .over { grid-area: 1 / 4; }
+}
+@container pieces (max-width: 560px) {
+  .piece { grid-template-columns: 20px 48px minmax(0, 1fr); padding: 12px 16px; }
+  .answers { display: grid; grid-area: 2 / 1 / 3 / -1; grid-template-columns: 1fr 1fr; padding-block: 4px 0; }
+  .answer[data-kind='reject'] { margin: 0; }
+  .amount { display: grid; grid-area: auto / 1 / auto / -1; grid-template-columns: 1fr 140px; align-items: center; }
+  .amount > label { display: block; color: var(--wb-ink); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .amount:empty { display: none; }
+  .over { grid-area: 2 / 3; justify-content: flex-start; }
+  .condition { flex-wrap: wrap; grid-column: 1 / -1; }
+  .condition > span { flex-basis: 100%; }
+  .wrong { grid-column: 1 / -1; }
+}

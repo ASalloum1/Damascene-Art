@@ -137,7 +137,7 @@ test('phone opens the issued QR and redeems it without a staff login', { session
   await expect(screen.getByRole('img', 'Phone pairing code')).toBeVisible();
   const scannerUrl = await browser.evaluate(async () => {
     const { BrowserQRCodeReader } = await import(new URL('tests/browser-modules.js', document.baseURI).href);
-    const img = document.querySelector('img[alt="Single-use phone pairing QR code"]') as HTMLImageElement;
+    const img = document.querySelector('img[alt="Phone pairing code"]') as HTMLImageElement;
     await img.decode();
     const canvas = document.createElement('canvas');
     const bounds = img.getBoundingClientRect();

@@ -42,8 +42,7 @@ test('the branch manager is notified of a refused parcel coming back and opens t
   await popover.getByRole('button').filter({ hasText: parcel!.title }).tap();
 
   await expect(browser).toHaveURL(new RegExp(`/store/returns\\?(?=.*section=parcels)(?=.*open=${refusalId}(?:&|$))`), { timeout: 10_000 });
-  const sections = screen.getByRole('main').getByRole('navigation', 'أقسام الإرجاع');
-  await expect(sections.getByRole('button', /^طرود المندوب/)).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
+  await expect(screen.getByRole('main').getByRole('tab', /^طرود المندوب/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   await expect(desk.getByRole('heading', `فحص الطرد ${orderNumber}`)).toBeVisible();
   await app.screenshot('branch-refused-parcel-notification');
 

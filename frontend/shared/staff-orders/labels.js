@@ -136,3 +136,8 @@ export function selectedRecord(rows, query, role) {
     );
   }
 }
+
+/** Where a refused parcel goes back to. */
+export function destinationName(destination, t) {
+  return destination?.kind === 'online' ? t('المتجر الإلكتروني', 'Online Store') : destination?.name;
+}

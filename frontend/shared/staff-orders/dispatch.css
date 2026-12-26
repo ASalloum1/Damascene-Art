@@ -118,8 +118,7 @@
   align-items: start;
   gap: var(--od-gap);
 }
-.dispatch-sheet,
-.dispatch-single {
+.dispatch-sheet {
   background: var(--paper);
   border: 1px solid var(--rule);
   border-radius: 12px;
@@ -193,11 +192,6 @@
   flex-wrap: wrap;
   margin-block-start: 3px;
 }
-.dispatch-queue .queue-top-end {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
 .dispatch-queue .queue-top,
 .dispatch-queue time {
   font-size: var(--od-fs-meta);
@@ -230,8 +224,7 @@
   outline-color: var(--color-focus);
 }
 
-.dispatch-sheet,
-.dispatch-single {
+.dispatch-sheet {
   padding: var(--od-pad-card);
 }
 .dispatch-back {
@@ -290,8 +283,7 @@
   .dispatch-sheet > .dispatch-back {
     display: inline-flex;
   }
-  .dispatch-sheet,
-  .dispatch-single {
+  .dispatch-sheet {
     padding: var(--space-4);
   }
 }

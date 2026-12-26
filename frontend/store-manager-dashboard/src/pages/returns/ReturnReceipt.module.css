@@ -1,0 +1,39 @@
+.receipt { container: pieces / inline-size; display: flex; flex-direction: column; min-inline-size: 0; border-radius: var(--radius-card); background: var(--wb-surface); }
+
+.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 24px; padding: 16px 20px 8px; }
+.head h3 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); outline: 0; }
+.head p { display: flex; flex-wrap: wrap; column-gap: 16px; margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+
+.columns { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: 44px; padding-inline: 20px; border-block-end: 1px solid var(--wb-border-strong); color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.columns > span { inline-size: 124px; }
+.all { display: inline-flex; align-items: center; gap: 14px; min-block-size: 44px; color: var(--wb-ink); cursor: pointer; }
+.all input { inline-size: 20px; block-size: 20px; margin: 0; accent-color: var(--color-main); cursor: pointer; }
+
+.decision { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding: 14px 20px; border-block-start: 1px solid var(--wb-border-strong); border-radius: 0 0 var(--radius-card) var(--radius-card); background: var(--wb-surface); }
+.decision > button { min-inline-size: 176px; }
+/* How far the decisions are: the line above the bar fills. */
+.decision progress { position: absolute; inset-block-start: -2px; inset-inline: 0; display: block; inline-size: 100%; block-size: 3px; border: 0; background: transparent; appearance: none; }
+.decision progress::-webkit-progress-bar { background: transparent; }
+.decision progress::-webkit-progress-value { background: var(--color-main); transition: inline-size 160ms ease; }
+.decision progress::-moz-progress-bar { background: var(--color-main); }
+.state { display: grid; flex: 1; min-inline-size: 200px; font-variant-numeric: tabular-nums; }
+.state strong { color: var(--wb-ink); font-weight: var(--font-weight-medium); }
+.state span { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.sum { display: grid; margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); text-align: end; }
+.sum strong { color: var(--wb-ink); font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; line-height: 1.25; }
+
+/* The pieces move under the heading, and the decision keeps its place below them without covering one. */
+@media (min-width: 761px) and (min-height: 540px) {
+  .receipt { flex: 0 1 auto; min-block-size: 0; }
+  .pieces { flex: 0 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+}
+@container pieces (max-width: 1040px) { .columns, .head, .decision { padding-inline: 16px; } }
+@container pieces (max-width: 560px) { .columns > span { display: none; } }
+@media (max-width: 760px) {
+  .decision { position: sticky; inset-block-end: -1rem; z-index: 1; gap: 8px 16px; padding-block-end: 20px; }
+  .state { min-inline-size: 0; }
+  .state { flex-basis: 50%; }
+  .state span:not([data-saved]) { display: none; }
+  .sum strong { font-size: var(--font-size-xl); }
+  .decision > button { flex-basis: 100%; }
+}
