@@ -35,10 +35,16 @@ class CategoryCreator
     {
         $validator = Validator::make($input, $rules);
         if ($validator->fails()) {
-            throw self::invalid($validator, self::nameCodes($validator));
+            throw self::refusal($validator);
         }
 
         return $validator->validated();
+    }
+
+    /** The 422 for fields that broke the rules below. */
+    public static function refusal(ValidatorContract $validator): HttpResponseException
+    {
+        return self::invalid($validator, self::nameCodes($validator));
     }
 
     /**

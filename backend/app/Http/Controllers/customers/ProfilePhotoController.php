@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\customers;
 
-use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\customers\ProfilePhotoRequest;
 use App\Services\Auth\Google\GooglePicture;
 use App\Services\customers\CustomerPortalService;
 use App\Services\customers\ProfilePhotoService;
@@ -13,18 +13,15 @@ use Illuminate\Http\Request;
 /** «حسابي»: the signed-in customer uploads, replaces or removes their profile photo (#253). */
 class ProfilePhotoController extends Controller
 {
-    use ValidatesApiRequests;
-
     public function __construct(
         private readonly CustomerPortalService $customerPortalService,
         private readonly ProfilePhotoService $profilePhotoService,
         private readonly GooglePicture $googlePicture,
     ) {}
 
-    public function store(Request $request): JsonResponse
+    public function store(ProfilePhotoRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $this->validateApiRequest($request, ['photo' => ProfilePhotoService::rules()]);
             $this->profilePhotoService->replace($request->user(), $request->file('photo'));
 
             return $this->profileResponse($request, 'Profile photo updated successfully.');

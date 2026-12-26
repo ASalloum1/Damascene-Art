@@ -2,20 +2,13 @@
 
 namespace App\Http\Requests\admins;
 
+use App\Http\Requests\ApiFormRequest;
 use App\Http\Requests\Auth\CustomerAccountRequest;
 use App\Rules\UniqueEmail;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Contracts\Validation\Validator;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
-class CreateStoreManagerRequest extends FormRequest
+class CreateStoreManagerRequest extends ApiFormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         $name = trim((string) $this->input('name', ''));
@@ -61,13 +54,5 @@ class CreateStoreManagerRequest extends FormRequest
             'status.required' => 'The status field is required.',
             'password.confirmed' => 'The password confirmation does not match.',
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(response()->json([
-            'message' => 'Validation failed.',
-            'errors' => $validator->errors(),
-        ], 422));
     }
 }

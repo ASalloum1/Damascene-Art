@@ -2,19 +2,12 @@
 
 namespace App\Http\Requests\customers;
 
+use App\Http\Requests\ApiFormRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Contracts\Validation\Validator;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
-class GetProductsByCategoryRequest extends FormRequest
+class GetProductsByCategoryRequest extends ApiFormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         if ($this->filled('id') && ! $this->filled('category_id')) {
@@ -43,13 +36,5 @@ class GetProductsByCategoryRequest extends FormRequest
             'category_id.required' => 'The category id field is required.',
             'category_id.exists' => 'The selected category does not exist.',
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(response()->json([
-            'message' => 'Validation failed.',
-            'errors' => $validator->errors(),
-        ], 422));
     }
 }

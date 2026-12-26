@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Http\Resources\Accounts\SignedInUserResource;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
-use App\Services\customers\ProfilePhotoService;
 use App\Services\messaging\BroadcastChannelGrantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,34 +78,10 @@ trait OpensPortalSessions
         return response()->json(['message' => 'A different account is already signed in.', 'code' => 'already_authenticated'], 409);
     }
 
-    /**
-     * @scramble-return JsonResponse<array{data: array{user: array{
-     *     id: int, type: string, first_name: string, last_name: string, email: string, phone: string|null,
-     *     address: string|null, broadcast_channel_key: string|null, profile_photo_url?: string|null,
-     *     google_picture_waiting?: bool, has_password?: bool, actor_profile_id?: int|null, store_id?: int|null
-     * }}}, 200, array{}>
-     */
     private function identity(Request $request, User $user, string $scope): JsonResponse
     {
-        $identity = $user->only(['id', 'type', 'first_name', 'last_name', 'email', 'phone', 'address']);
-        $identity['broadcast_channel_key'] = app(BroadcastChannelGrantService::class)->keyForRequest($request, $user, $scope);
-        if ($scope === 'customer') {
-            $identity['profile_photo_url'] = ProfilePhotoService::url($user);
-            $identity['google_picture_waiting'] = $user->google_picture !== null;
-            $identity['has_password'] = $user->password !== null;
-        }
-        if ($scope === 'staff') {
-            $manager = in_array($user->type, ['store-manager', 'online-manager'], true)
-                ? $user->storeManager()->with('store')->first()
-                : null;
-            $identity['actor_profile_id'] = match ($user->type) {
-                'admin' => $user->admin()->value('id'),
-                'store-manager', 'online-manager' => $manager?->id,
-                default => null,
-            };
-            $identity['store_id'] = $manager?->store?->id;
-        }
+        $channelKey = app(BroadcastChannelGrantService::class)->keyForRequest($request, $user, $scope);
 
-        return response()->json(['data' => ['user' => $identity]]);
+        return response()->json(['data' => ['user' => SignedInUserResource::make($user, $scope, $channelKey)->resolve()]]);
     }
 }

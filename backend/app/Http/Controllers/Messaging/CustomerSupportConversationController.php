@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Messaging;
 
-use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\customers\StartSupportConversationRequest;
+use App\Http\Requests\Messaging\MarkReadRequest;
+use App\Http\Requests\Messaging\SupportMessageRequest;
 use App\Services\messaging\SupportConversationService;
-use App\Support\SupportConversationRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -16,8 +17,6 @@ use Throwable;
 
 class CustomerSupportConversationController extends Controller
 {
-    use ValidatesApiRequests;
-
     public function __construct(
         private readonly SupportConversationService $service,
     ) {}
@@ -42,20 +41,12 @@ class CustomerSupportConversationController extends Controller
         }, 'Unable to retrieve support conversations right now.', 'Messaging.CustomerSupportConversationController.index', translateHttpExceptions: true);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StartSupportConversationRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'subject' => ['required', 'string', 'max:'.SupportConversationRules::SUBJECT_MAX],
-                'body' => ['nullable', 'string', 'max:'.SupportConversationRules::BODY_MAX],
-                'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-                'linked_type' => ['nullable', 'string', 'in:order,return_request,special_order'],
-                'linked_id' => ['nullable', 'integer', 'min:1'],
-            ]);
-
             $result = $this->service->createFromCustomer(
                 $request->user(),
-                $data,
+                $request->validated(),
                 $request->file('image'),
             );
 
@@ -76,18 +67,13 @@ class CustomerSupportConversationController extends Controller
         }, 'Unable to retrieve support conversation right now.', 'Messaging.CustomerSupportConversationController.show', translateHttpExceptions: true);
     }
 
-    public function storeMessage(Request $request, int $conversation): JsonResponse
+    public function storeMessage(SupportMessageRequest $request, int $conversation): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $conversation): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'body' => ['nullable', 'string', 'max:'.SupportConversationRules::BODY_MAX],
-                'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-            ]);
-
             $result = $this->service->sendMessageByCustomer(
                 $request->user(),
                 $conversation,
-                $data['body'] ?? null,
+                $request->validated('body'),
                 $request->file('image'),
             );
 
@@ -98,12 +84,10 @@ class CustomerSupportConversationController extends Controller
         }, 'Unable to send support message right now.', 'Messaging.CustomerSupportConversationController.storeMessage', translateHttpExceptions: true);
     }
 
-    public function markRead(Request $request, int $conversation): JsonResponse
+    public function markRead(MarkReadRequest $request, int $conversation): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $conversation): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'last_read_message_id' => ['nullable', 'integer', 'min:1'],
-            ]);
+            $data = $request->validated();
 
             $result = $this->service->markReadForCustomer(
                 $request->user(),

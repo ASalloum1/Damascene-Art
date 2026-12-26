@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\StoreManagers;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Pos\PairPhoneRequest;
+use App\Http\Requests\Pos\RenamePhoneRequest;
 use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
 use App\Services\Auth\PortalActorAccess;
@@ -22,15 +24,18 @@ class PhonePairingController extends Controller
             ->where('expires_at', '>', now())->orderBy('id')
             ->get(['id', 'label', 'device_name', 'expires_at', 'last_scanned_at', 'last_seen_at', 'scan_count']);
 
-        return response()->json(['devices' => $devices, 'pos_ready' => $this->readyDraft($storeId) !== null])->header('Cache-Control', 'no-store');
+        return response()->json([
+            /** @var list<array{id: int, label: string, device_name: string|null, expires_at: string, last_scanned_at: string|null, last_seen_at: string|null, scan_count: int}> */
+            'devices' => $devices,
+            'pos_ready' => $this->readyDraft($storeId) !== null,
+        ])->header('Cache-Control', 'no-store');
     }
 
-    public function rename(Request $request, int $id): JsonResponse
+    public function rename(RenamePhoneRequest $request, int $id): JsonResponse
     {
-        $data = $request->validate(['label' => ['required', 'string', 'max:80']]);
         $storeId = $request->user()->storeManager?->store?->id;
         abort_unless($storeId, 403);
-        $label = trim($data['label']);
+        $label = trim($request->validated('label'));
         abort_if($label === '', 422);
         DB::transaction(function () use ($request, $id, $storeId, $label): void {
             app(EnsurePortalGrant::class)->insideTransaction($request);
@@ -74,8 +79,18 @@ class PhonePairingController extends Controller
         $draft = $this->readyDraft($device->store_id);
 
         return response()->json([
-            'label' => $device->label, 'store_name' => $store, 'expires_at' => $device->expires_at,
-            'ready' => $draft !== null, 'generation' => $draft?->generation, 'revision' => $draft?->revision,
+            /** @var string */
+            'label' => $device->label,
+            /** @var string */
+            'store_name' => $store,
+            /** @var string */
+            'expires_at' => $device->expires_at,
+            'ready' => $draft !== null,
+            /** @var int|null */
+            'generation' => $draft?->generation,
+            /** @var int|null */
+            'revision' => $draft?->revision,
+            /** @var string|null */
             'coupon_code' => json_decode($draft?->coupon ?? 'null', true)['code'] ?? null,
         ])->header('Cache-Control', 'no-store');
     }
@@ -166,13 +181,9 @@ class PhonePairingController extends Controller
         return response()->json(['status' => $status])->header('Cache-Control', 'no-store');
     }
 
-    public function redeem(Request $request): JsonResponse
+    public function redeem(PairPhoneRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'code' => ['required', 'string', 'size:64'],
-            'label' => ['required', 'string', 'max:80'],
-            'device_name' => ['nullable', 'string', 'max:80'],
-        ]);
+        $data = $request->validated();
         $hash = hash('sha256', $data['code']);
         $candidate = DB::table('pos_phone_pairing_codes')->where('code_hash', $hash)->first(['store_id', 'user_id']);
         abort_unless($candidate, 422, 'Pairing code is invalid or expired.');
@@ -215,6 +226,6 @@ class PhonePairingController extends Controller
             return $issued->plainTextToken;
         });
 
-        return response()->json(['token' => $token], 201)->header('Cache-Control', 'no-store');
+        return response()->json([/** @var string */ 'token' => $token], 201)->header('Cache-Control', 'no-store');
     }
 }

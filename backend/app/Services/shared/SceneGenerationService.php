@@ -88,6 +88,7 @@ class SceneGenerationService
             }
 
             $clean[] = [
+                /** @var string */
                 'id' => $theme['id'],
                 'name_en' => (string) ($theme['name_en'] ?? ''),
                 'name_ar' => (string) ($theme['name_ar'] ?? ''),

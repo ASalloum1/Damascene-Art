@@ -22,6 +22,16 @@ class ReviewModerationEvent extends Model
         return $this->belongsTo(User::class, 'actor_id');
     }
 
+    /** What the decision that led to a stored review status is called. */
+    public static function actionFor(string $status): string
+    {
+        return match ($status) {
+            'rejected' => 'hidden',
+            'published' => 'published',
+            default => 'returned_to_review',
+        };
+    }
+
     /** Log one decision or edit on a product review or store rating (ADR 0031). */
     public static function record(RateFeedback|RateFeedbackProduct $review, string $action, ?int $actorId, ?string $reason = null): self
     {

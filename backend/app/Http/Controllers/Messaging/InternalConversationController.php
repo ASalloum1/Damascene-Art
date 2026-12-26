@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Messaging;
 
-use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Messaging\DirectMessageRequest;
+use App\Http\Requests\Messaging\MarkReadRequest;
+use App\Http\Requests\Messaging\StartDirectConversationRequest;
 use App\Services\messaging\InternalConversationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,8 +17,6 @@ use Throwable;
 
 class InternalConversationController extends Controller
 {
-    use ValidatesApiRequests;
-
     public function __construct(
         private readonly InternalConversationService $service,
     ) {}
@@ -43,13 +43,10 @@ class InternalConversationController extends Controller
         }, 'Unable to retrieve conversations right now.', 'Messaging.InternalConversationController.index', translateHttpExceptions: true);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StartDirectConversationRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'recipient_user_id' => ['required', 'integer', 'min:1'],
-            ]);
-            $result = $this->service->startOrFindDirect($request->user(), (int) $data['recipient_user_id']);
+            $result = $this->service->startOrFindDirect($request->user(), (int) $request->validated('recipient_user_id'));
 
             return response()->json([
                 'message' => $result['created']
@@ -72,18 +69,13 @@ class InternalConversationController extends Controller
         }, 'Unable to retrieve conversation right now.', 'Messaging.InternalConversationController.show', translateHttpExceptions: true);
     }
 
-    public function storeMessage(Request $request, int $conversation): JsonResponse
+    public function storeMessage(DirectMessageRequest $request, int $conversation): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $conversation): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'body' => ['nullable', 'string', 'max:5000'],
-                'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-            ]);
-
             $result = $this->service->sendMessage(
                 $request->user(),
                 $conversation,
-                $data['body'] ?? null,
+                $request->validated('body'),
                 $request->file('image'),
             );
 
@@ -94,12 +86,10 @@ class InternalConversationController extends Controller
         }, 'Unable to send message right now.', 'Messaging.InternalConversationController.storeMessage', translateHttpExceptions: true);
     }
 
-    public function markRead(Request $request, int $conversation): JsonResponse
+    public function markRead(MarkReadRequest $request, int $conversation): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $conversation): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'last_read_message_id' => ['nullable', 'integer', 'min:1'],
-            ]);
+            $data = $request->validated();
 
             $result = $this->service->markRead(
                 $request->user(),

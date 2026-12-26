@@ -210,7 +210,8 @@ The product search is tested against a stand-in for its engine. `npm run test:se
 | `routes/Api.php` | Mounts the route groups: `/api/admin`, `/api/customers`, `/api/store-manager`, `/api/online-manager` |
 | `routes/Admin.php`, `routes/Customers.php`, `routes/StoreManager.php`, `routes/OnlineManager.php` | Routes for each actor; online-manager access requires an account assigned to the unique Online store |
 | `app/Http/Controllers/` | Controllers, grouped by actor |
-| `app/Http/Requests/` | Form request validation |
+| `app/Http/Requests/` | The fields each route takes, with their rules |
+| `app/Http/Resources/` | The fields each route answers with, one class for each kind of record |
 | `app/Services/` | Business logic, grouped by actor plus `shared` and `backoffice` |
 | `app/Support/` | Helpers such as the API presenter |
 | `database/migrations/`, `database/seeders/` | Schema and demo data |
@@ -239,5 +240,6 @@ npx --yes @redocly/cli@2.99.0 lint storage/app/openapi.json
 - **A new route** needs one line in `app/ApiDocs/contents.php`, under the role that calls it; `ApiReferenceTest` fails without it.
 - **A field that is needed only in some cases** says so itself when the rule names the case (`required_if:type,custom`). When the case is written in PHP, a PHPDoc comment above the rule says it.
 - **A check written as a function** needs a PHPDoc comment on the function that says what it wants. A rule that `app/ApiDocs/FieldRules.php` has no words for stops the page.
-- **An answer that Scramble cannot read** is listed on the page as "Not described yet". Describe it with `@scramble-return` on the method that builds it.
+- **The fields of a route** are the rules of its form request in `app/Http/Requests/`. A controller or service that checks the request itself stops the page.
+- **An answer about a record** is a resource in `app/Http/Resources/`, resolved where the record is read: `XResource::make($record)->resolve()`. A field that Scramble cannot work out gets a `/** @var type */` above its key; a list put together in a service gets `@scramble-return` on the method. `ApiReferenceTest` names each part that nothing describes.
 - **The main routes** (`app/ApiDocs/main-routes.php`) also have a sentence and an example. `MainRoutesTest` calls them and fails when an answer changes; write the examples again with `WRITE_API_EXAMPLES=1 php artisan test tests/Feature/ApiDocs/MainRoutesTest.php`.

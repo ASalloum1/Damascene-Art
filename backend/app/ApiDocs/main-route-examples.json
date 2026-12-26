@@ -135,15 +135,15 @@
             "message": "Product added to cart successfully.",
             "data": {
                 "cart": {
+                    "id": 1,
                     "customer_id": 1,
                     "status": "in-progres",
-                    "total_price_before_coupon": 160,
                     "total_price_after_coupon": 160,
-                    "pricing_revision": 1,
-                    "updated_at": "2027-01-05T09:30:00.000000Z",
+                    "total_price_before_coupon": 160,
                     "created_at": "2027-01-05T09:30:00.000000Z",
-                    "id": 1,
+                    "updated_at": "2027-01-05T09:30:00.000000Z",
                     "last_items_changed_at": "2027-01-05T09:30:00.000000Z",
+                    "pricing_revision": 1,
                     "price_review_required": false,
                     "price_review_token": "a token of 64 characters",
                     "product_carts": [
@@ -1375,7 +1375,7 @@
             "data": {
                 "request": {
                     "id": 1,
-                    "reference_code": "RET-1-QR63BO",
+                    "reference_code": "RET-1-IPXYCZ",
                     "status": "open",
                     "submitted_at": "2027-01-05T09:30:00.000000Z",
                     "closed_at": null,
@@ -1417,7 +1417,7 @@
                     },
                     "return_request": {
                         "id": 1,
-                        "reference_code": "RET-1-QR63BO",
+                        "reference_code": "RET-1-IPXYCZ",
                         "status": "open",
                         "items": [
                             {

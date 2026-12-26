@@ -2,6 +2,9 @@
 
 namespace App\Services\returns;
 
+use App\Http\Resources\Returns\BranchReturnRequestResource;
+use App\Http\Resources\Returns\ReturnableLineResource;
+use App\Http\Resources\Returns\ReturnVisitResource;
 use App\Models\Cart;
 use App\Models\CustomerReturnRequest;
 use App\Models\CustomerReturnRequestItem;
@@ -52,6 +55,12 @@ class CustomerReturnService
 
             $lines = $order->productCarts->sortBy('id')->values();
             $this->ensureRefundableUnitPrices($order, $lines);
+            $returnRequest = CustomerReturnRequest::query()
+                ->with('items.productCart')
+                ->where('cart_id', $order->id)
+                ->where('status', 'open')
+                ->latest('submitted_at')
+                ->first();
 
             return [
                 'id' => (int) $order->id,
@@ -63,14 +72,9 @@ class CustomerReturnService
                 'agreed_shipping_price' => $order->shipping?->agreed_shipping_price === null ? null : (float) $order->shipping->agreed_shipping_price,
                 // #297: after the window only the units promised inside it stay redeemable.
                 'return_window' => OrderReturnWindow::summary($order),
-                'return_request' => $this->mapBranchRequest(CustomerReturnRequest::query()
-                    ->with('items.productCart')
-                    ->where('cart_id', $order->id)
-                    ->where('status', 'open')
-                    ->latest('submitted_at')
-                    ->first()),
+                'return_request' => $returnRequest ? BranchReturnRequestResource::make($returnRequest)->resolve() : null,
                 'treasury_balance' => (float) DB::table('treasury_movements')->where('store_id', $store->id)->sum('signed_amount'),
-                'items' => $lines->map(fn (ProductCart $line): array => $this->mapLookupLine($line))->all(),
+                'items' => $lines->map(fn (ProductCart $line): array => $this->lookupLine($line))->all(),
             ];
         });
     }
@@ -92,7 +96,10 @@ class CustomerReturnService
             $window = OrderReturnWindow::summary($visit->order);
             $expired = $window && ! $window['open'] && ! $this->onlyPromisedUnits($promised, $visit->items);
 
-            return $this->mapVisit($visit) + ['return_expired_on' => $expired ? $window['ends_on'] : null];
+            return $this->visit($visit) + [
+                /** @var string|null */
+                'return_expired_on' => $expired ? $window['ends_on'] : null,
+            ];
         })->all()];
     }
 
@@ -215,7 +222,7 @@ class CustomerReturnService
                 ]);
             }
 
-            return $this->mapVisit($visit->fresh(['order', 'store', 'items']));
+            return $this->visit($visit->fresh(['order', 'store', 'items']));
         });
     }
 
@@ -339,7 +346,7 @@ class CustomerReturnService
             $this->assertReviewedDraft($visit, $data);
             $this->reconcileDraftItems($visit, $order, $data['items']);
 
-            return $this->mapVisit($visit->fresh(['order', 'store', 'returnRequest', 'items']));
+            return $this->visit($visit->fresh(['order', 'store', 'returnRequest', 'items']));
         });
     }
 
@@ -373,7 +380,7 @@ class CustomerReturnService
             }
 
             if ($visit->status === 'confirmed') {
-                return $this->mapVisit($visit->load(['order', 'store', 'items']));
+                return $this->visit($visit->load(['order', 'store', 'items']));
             }
 
             if ($visit->status !== 'draft') {
@@ -613,7 +620,7 @@ class CustomerReturnService
                 ]);
             }
 
-            return $this->mapVisit($visit->fresh(['order', 'store', 'items']));
+            return $this->visit($visit->fresh(['order', 'store', 'items']));
         });
 
         if ($acceptedUnits) {
@@ -795,9 +802,8 @@ class CustomerReturnService
     }
 
     /** @return array<string, mixed> */
-    private function mapLookupLine(ProductCart $line): array
+    private function lookupLine(ProductCart $line): array
     {
-        $snapshot = $line->product_snapshot;
         $acceptedOrdinals = CustomerReturnUnitAcceptance::query()
             ->where('product_cart_id', $line->id)
             ->pluck('unit_ordinal')
@@ -812,41 +818,7 @@ class CustomerReturnService
             ->get(['id', 'unit_ordinal'])
             ->keyBy(fn (CustomerReturnVisitItem $item): int => (int) $item->unit_ordinal);
 
-        $units = [];
-        for ($ordinal = 1; $ordinal <= (int) $line->count; $ordinal++) {
-            $units[] = [
-                'unit_ordinal' => $ordinal,
-                'gross_unit_amount' => (float) $snapshot['price'],
-                'refundable_amount' => (float) $snapshot['refundable_unit_prices'][$ordinal - 1],
-                'available_for_return' => ! in_array($ordinal, $acceptedOrdinals, true)
-                    && ! $promisesByOrdinal->has($ordinal),
-                /** @var int|null */
-                'open_promise_item_id' => $promisesByOrdinal->get($ordinal)?->id,
-            ];
-        }
-
-        return [
-            'product_cart_id' => (int) $line->id,
-            'quantity' => (int) $line->count,
-            'snapshot' => [
-                /** @var int */
-                'product_id' => $snapshot['product_id'] ?? $snapshot['id'] ?? $line->product_id,
-                /** @var string|null */
-                'code' => $snapshot['code'] ?? null,
-                /** @var string|null */
-                'name' => $snapshot['name'] ?? null,
-                /** @var string|null */
-                'image' => $snapshot['image'] ?? null,
-                'price' => (float) $snapshot['price'],
-                /** @var array{id: int, name: string}|string|null */
-                'category' => $snapshot['category'] ?? null,
-                /** @var array{id: int, name: string}|null */
-                'store' => $snapshot['store'] ?? null,
-                /** @var string|null */
-                'specifications' => $snapshot['specifications'] ?? null,
-            ],
-            'units' => $units,
-        ];
+        return ReturnableLineResource::make($line, $acceptedOrdinals, $promisesByOrdinal)->resolve();
     }
 
     /** @param  Collection<int, CustomerReturnVisitItem>  $accepted */
@@ -902,7 +874,7 @@ class CustomerReturnService
     }
 
     /** @return array<string, mixed> */
-    private function mapVisit(CustomerReturnVisit $visit): array
+    private function visit(CustomerReturnVisit $visit): array
     {
         $visit->loadMissing(['order.productCarts', 'order.shipping', 'items']);
         $due = (float) $visit->due_amount;
@@ -924,91 +896,16 @@ class CustomerReturnService
             $due = ($merchandise + $this->toCents($shippingDue)) / 100;
         }
 
-        $result = [
-            'id' => (int) $visit->id,
-            'status' => $visit->status,
-            'order_id' => (int) $visit->cart_id,
-            'order_number' => $visit->order?->order_number,
-            'store' => [
-                'id' => (int) $visit->store_id,
-                'name' => $visit->store?->name,
-            ],
-            'return_request' => $visit->returnRequest ? [
-                'id' => (int) $visit->returnRequest->id,
-                'reference_code' => $visit->returnRequest->reference_code,
-            ] : null,
-            'merchandise_due_amount' => $merchandiseDue,
-            /** @var float */
-            'shipping_due_amount' => $shippingDue,
-            /** @var array{store_error?: float, arrival_damage?: float} */
-            'shipping_refund_by_reason' => (object) $shippingRefundByReason,
-            'due_amount' => $due,
-            'preview_valid' => $previewValid,
-            'actual_paid' => $visit->actual_paid === null ? null : (float) $visit->actual_paid,
-            'created_at' => $visit->created_at?->toISOString(),
-            'confirmed_at' => $visit->confirmed_at?->toISOString(),
-            'items' => $visit->items->map(fn (CustomerReturnVisitItem $item): array => [
-                'id' => (int) $item->id,
-                'product_cart_id' => (int) $item->product_cart_id,
-                'unit_ordinal' => (int) $item->unit_ordinal,
-                'return_request_item_id' => $item->customer_return_request_item_id === null ? null : (int) $item->customer_return_request_item_id,
-                'fulfills_visit_item_id' => $item->fulfills_visit_item_id === null ? null : (int) $item->fulfills_visit_item_id,
-                'snapshot' => [
-                    /** @var string|null */
-                    'name' => $item->product_snapshot['name'] ?? null,
-                    /** @var string|null */
-                    'image' => $item->product_snapshot['image'] ?? null,
-                    /** @var string|null */
-                    'code' => $item->product_snapshot['code'] ?? null,
-                    'price' => isset($item->product_snapshot['price']) ? (float) $item->product_snapshot['price'] : null,
-                ],
-                'gross_unit_amount' => (float) $item->gross_unit_amount,
-                'refundable_amount' => (float) $item->refundable_amount,
-                'refund_amount' => $item->refund_amount === null ? null : (float) $item->refund_amount,
-                'decision' => $item->decision,
-                'reason' => $item->reason,
-                'note' => $item->note,
-                'promise_resolution' => $item->promise_resolution,
-                'promise_resolution_note' => $item->promise_resolution_note,
-            ])->values()->all(),
-        ];
-
-        $result['preview_fingerprint'] = $visit->status === 'draft'
-            ? hash('sha256', json_encode([$result['due_amount'], $result['items'], $priorKeys], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE))
-            : null;
-
-        return $result;
+        return ReturnVisitResource::make($visit, $merchandiseDue, $shippingDue, $shippingRefundByReason, $due, $previewValid, $priorKeys)->resolve();
     }
 
     private function assertReviewedDraft(CustomerReturnVisit $visit, array $data): void
     {
         if (isset($data['preview_fingerprint'])) {
-            $current = $this->mapVisit($visit->fresh(['order', 'store', 'returnRequest', 'items']));
+            $current = $this->visit($visit->fresh(['order', 'store', 'returnRequest', 'items']));
             if (! hash_equals($current['preview_fingerprint'], $data['preview_fingerprint'])) {
                 throw new HttpException(409, 'The return invoice changed. Review it again before continuing.');
             }
         }
-    }
-
-    /** @return array<string, mixed>|null */
-    private function mapBranchRequest(?CustomerReturnRequest $request): ?array
-    {
-        if (! $request) {
-            return null;
-        }
-
-        return [
-            'id' => (int) $request->id,
-            'reference_code' => $request->reference_code,
-            'status' => $request->status,
-            'items' => $request->items->map(fn (CustomerReturnRequestItem $item): array => [
-                'id' => (int) $item->id,
-                'product_cart_id' => (int) $item->product_cart_id,
-                'unit_ordinal' => (int) $item->unit_ordinal,
-                'reason' => $item->reason,
-                'note' => $item->note,
-                'status' => $item->status,
-            ])->values()->all(),
-        ];
     }
 }

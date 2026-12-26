@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -44,6 +45,22 @@ class BranchSettlement extends Model
     public function events(): HasMany
     {
         return $this->hasMany(BranchSettlementEvent::class)->orderBy('id');
+    }
+
+    /** @return array{received_cents: int, released_cents: int, outstanding_cents: int} */
+    public function balances(): array
+    {
+        $centsOf = fn (string $type): int => $this->events
+            ->where('event_type', $type)
+            ->sum(fn (BranchSettlementEvent $event): int => Money::nearestCents($event->amount));
+        $receivedCents = $centsOf('receipt');
+        $releasedCents = $centsOf('shortfall_release');
+
+        return [
+            'received_cents' => $receivedCents,
+            'released_cents' => $releasedCents,
+            'outstanding_cents' => max(0, Money::nearestCents($this->sent_amount) - $receivedCents - $releasedCents),
+        ];
     }
 
     public function reference(): string

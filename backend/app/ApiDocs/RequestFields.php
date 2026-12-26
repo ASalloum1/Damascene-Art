@@ -12,7 +12,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The fields a route takes, as validation rules, read from the code it can run.
+ * The fields a route takes, as validation rules: from its form request, and the single values that the
+ * code reads without a rule.
  */
 final class RequestFields
 {
@@ -28,15 +29,14 @@ final class RequestFields
      */
     public function of(string $class, string $action): array
     {
-        $checked = [[], []];
-        $unchecked = [];
+        $checked = $unchecked = [];
         $action = $this->code->method($class, $action);
         $reachable = $action ? $this->code->reachableFrom($action) : [];
         $this->fieldNames = [];
         foreach ($action->node->params ?? [] as $parameter) {
             if ($parameter->type instanceof Node\Name && is_a($parameter->type->toString(), FormRequest::class, true)
                 && $rules = $this->code->method($parameter->type->toString(), 'rules')) {
-                $checked[0][] = $this->read((new NodeFinder)->findFirstInstanceOf([$rules->node], Node\Stmt\Return_::class)->expr, $rules);
+                $checked = $this->read((new NodeFinder)->findFirstInstanceOf([$rules->node], Node\Stmt\Return_::class)->expr, $rules);
             }
         }
         foreach ($reachable as $method) {
@@ -50,9 +50,8 @@ final class RequestFields
         }
         foreach ($reachable as $method) {
             foreach ($this->code->callNodesIn($method) as $call) {
-                if ($rules = $this->rulesArgument($call, $method)) {
-                    $isPartOfCases = $this->code->isPartOfCases($call);
-                    $checked[(int) $isPartOfCases][] = $this->read($rules, $method, $isPartOfCases);
+                if ($this->checksTheRequest($call, $method)) {
+                    throw new RuntimeException("{$method->id()} checks the request itself in line {$call->getStartLine()}. The API reference reads the fields of a route from its form request.");
                 }
                 $unchecked += $this->readWithoutRules($call, $method);
             }
@@ -66,20 +65,7 @@ final class RequestFields
             }
         }
 
-        // What is checked in every case says more than what is checked in one of them, and the first
-        // check, in the controller, more than a later one.
-        return array_filter(array_merge([], ...array_reverse([...$checked[0], ...$checked[1]]))) + $unchecked;
-    }
-
-    /** Whether the code checks the request, and so can answer that a field is wrong. */
-    public function areChecked(string $class, string $action): bool
-    {
-        $action = $this->code->method($class, $action);
-
-        return array_any($action ? $this->code->reachableFrom($action) : [], fn (AppMethod $method): bool => array_any(
-            $this->code->callNodesIn($method),
-            fn (Expr\CallLike $call): bool => $this->rulesArgument($call, $method) !== null,
-        ));
+        return array_filter($checked) + $unchecked;
     }
 
     /**
@@ -139,27 +125,17 @@ final class RequestFields
         return array_values(array_unique($keys));
     }
 
-    /** The rules a call checks the whole request with, if it does so. */
-    private function rulesArgument(Expr\CallLike $call, AppMethod $method): ?Expr
+    /** `$request->validate(...)`, or a validator that gets `$request->all()`. */
+    private function checksTheRequest(Expr\CallLike $call, AppMethod $method): bool
     {
         $name = AppCode::calledName($call);
-        if ($call instanceof Expr\MethodCall) {
-            return match ($name) {
-                'validate' => $this->isRequest($call->var, $method) ? $call->args[0]->value : null,
-                'validateApiRequest' => $call->args[1]->value,
-                default => null,
-            };
+        if ($call instanceof Expr\MethodCall && $name === 'validate' && $this->isRequest($call->var, $method)) {
+            return true;
         }
-        if ($call instanceof Expr\StaticCall && $call->class instanceof Node\Name
-            && ($call->class->toString() === Validator::class && $name === 'make' || $name === 'validate')
-            && ($call->args[0]->value ?? null) instanceof Expr\MethodCall && $this->isRequest($call->args[0]->value->var, $method)) {
-            $rules = $call->args[1]->value;
+        $fields = $call->args[0]->value ?? null;
+        $isValidator = $name === 'validate' || $call instanceof Expr\StaticCall && $call->class instanceof Node\Name && $call->class->toString() === Validator::class;
 
-            // The helper behind validateApiRequest() gets its rules from the call above.
-            return $rules instanceof Expr\Variable && ! $this->code->assignedTo($rules->name, $call, $method) ? null : $rules;
-        }
-
-        return null;
+        return $isValidator && $fields instanceof Expr\MethodCall && $this->isRequest($fields->var, $method);
     }
 
     private function isRequest(Expr $expression, AppMethod $method): bool
@@ -170,8 +146,8 @@ final class RequestFields
     /** @return array<string, list<mixed>|null> */
     private function read(Expr $rules, AppMethod $method, bool $hasCases = false): array
     {
-        if ($rules instanceof Expr\Variable && is_string($rules->name) && $assigned = $this->code->assignedTo($rules->name, $rules, $method)) {
-            return $this->read($assigned, $method, $hasCases);
+        if ($rules instanceof Expr\Match_) {
+            return array_merge(...array_map(fn (Node\MatchArm $case): array => $this->read($case->body, $method, true), $rules->arms));
         }
         if (! $rules instanceof Expr\Array_) {
             return array_map(fn (string|array $rules): ?array => FieldRules::told($rules, $hasCases), $this->value($rules, $method));

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\customers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\StoreWishListRequest;
+use App\Http\Resources\Products\WishListItemResource;
 use App\Models\Customer;
+use App\Models\WishList;
 use App\Services\customers\WishListService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +26,8 @@ class WishListController extends Controller
             return response()->json([
                 'message' => 'Wishlist retrieved successfully.',
                 'data' => [
-                    'wish_lists' => $this->wishListService->index($customer),
+                    'wish_lists' => $this->wishListService->index($customer)
+                        ->map(fn (WishList $item): array => WishListItemResource::make($item)->resolve())->all(),
                 ],
             ]);
         }, 'Unable to retrieve wishlist right now.', 'Wishlist index failed.');
@@ -43,7 +46,7 @@ class WishListController extends Controller
                     ? 'Product added to wishlist successfully.'
                     : 'Product is already in wishlist.',
                 'data' => [
-                    'wish_list' => $result['wish_list'],
+                    'wish_list' => WishListItemResource::make($result['wish_list'])->resolve(),
                 ],
             ], $result['created'] ? 201 : 200);
         }, 'Unable to add product to wishlist right now.', 'Wishlist store failed.', translateModelNotFound: true);

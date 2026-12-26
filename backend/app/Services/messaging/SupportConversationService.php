@@ -5,6 +5,10 @@ namespace App\Services\messaging;
 use App\Events\CustomerSupportInboxUpdated;
 use App\Events\SupportConversationUpdated;
 use App\Events\SupportMessageSent;
+use App\Http\Resources\Messaging\CustomerSupportConversationResource;
+use App\Http\Resources\Messaging\CustomerSupportMessageResource;
+use App\Http\Resources\Messaging\StaffSupportConversationResource;
+use App\Http\Resources\Messaging\StaffSupportMessageResource;
 use App\Models\Cart;
 use App\Models\ContactUs;
 use App\Models\Conversation;
@@ -204,7 +208,7 @@ class SupportConversationService
 
         $totalUnread = 0;
         $presented = $conversations->map(function (Conversation $conversation) use ($customerUser, &$totalUnread): array {
-            $item = $this->presentConversationForCustomer($conversation, $customerUser);
+            $item = $this->conversationForCustomer($conversation, $customerUser);
             $totalUnread += $item['unread_count'];
 
             return $item;
@@ -329,7 +333,7 @@ class SupportConversationService
             'claimedBy',
         ]);
 
-        $customerMessage = $this->presentMessageForCustomer($savedMessage, $savedConversation);
+        $customerMessage = CustomerSupportMessageResource::make($savedMessage, $savedConversation)->resolve();
         $inboxSummary = $this->presentInboxSummary($savedConversation, $savedMessage->id);
 
         DB::afterCommit(function () use ($savedConversation, $customerMessage, $inboxSummary, $staffNotifications): void {
@@ -339,7 +343,7 @@ class SupportConversationService
         });
 
         return [
-            'conversation' => $this->presentConversationForCustomer($savedConversation, $customerUser),
+            'conversation' => $this->conversationForCustomer($savedConversation, $customerUser),
             'message' => $customerMessage,
         ];
     }
@@ -359,9 +363,9 @@ class SupportConversationService
         ]);
 
         return [
-            'conversation' => $this->presentConversationForCustomer($conversation, $customerUser),
+            'conversation' => $this->conversationForCustomer($conversation, $customerUser),
             'messages' => $conversation->messages
-                ->map(fn (ConversationMessage $message): array => $this->presentMessageForCustomer($message, $conversation))
+                ->map(fn (ConversationMessage $message): array => CustomerSupportMessageResource::make($message, $conversation)->resolve())
                 ->values()
                 ->all(),
         ];
@@ -462,7 +466,7 @@ class SupportConversationService
             'claimedBy',
         ]);
 
-        $customerMessage = $this->presentMessageForCustomer($savedMessage, $savedConversation);
+        $customerMessage = CustomerSupportMessageResource::make($savedMessage, $savedConversation)->resolve();
         $inboxSummary = $this->presentInboxSummary($savedConversation, $savedMessage->id);
         $eventType = $reopened ? 'reopened' : 'customer_replied';
 
@@ -473,7 +477,7 @@ class SupportConversationService
         });
 
         return [
-            'conversation' => $this->presentConversationForCustomer($savedConversation, $customerUser),
+            'conversation' => $this->conversationForCustomer($savedConversation, $customerUser),
             'message' => $customerMessage,
             'reopened' => $reopened,
         ];
@@ -553,7 +557,7 @@ class SupportConversationService
 
         $totalUnread = 0;
         $presented = $conversations->map(function (Conversation $conversation) use ($staffUser, &$totalUnread): array {
-            $item = $this->presentConversationForStaff($conversation, $staffUser);
+            $item = $this->conversationForStaff($conversation, $staffUser);
             $totalUnread += $item['unread_count'];
 
             return $item;
@@ -728,8 +732,8 @@ class SupportConversationService
             'latestMessage.sender.storeManager.store',
         ]);
 
-        $customerMessage = $this->presentMessageForCustomer($savedMessage, $savedConversation);
-        $staffMessage = $this->presentMessageForStaff($savedMessage, $savedConversation);
+        $customerMessage = CustomerSupportMessageResource::make($savedMessage, $savedConversation)->resolve();
+        $staffMessage = StaffSupportMessageResource::make($savedMessage, $savedConversation)->resolve();
         $inboxSummary = $this->presentInboxSummary($savedConversation, $savedMessage->id);
 
         DB::afterCommit(function () use ($savedConversation, $customerMessage, $inboxSummary): void {
@@ -741,7 +745,7 @@ class SupportConversationService
         });
 
         return [
-            'conversation' => $this->presentConversationForStaff($savedConversation, $staffUser),
+            'conversation' => $this->conversationForStaff($savedConversation, $staffUser),
             'message' => $staffMessage,
         ];
     }
@@ -764,9 +768,9 @@ class SupportConversationService
         ]);
 
         return [
-            'conversation' => $this->presentConversationForStaff($conversation, $staffUser),
+            'conversation' => $this->conversationForStaff($conversation, $staffUser),
             'messages' => $conversation->messages
-                ->map(fn (ConversationMessage $message): array => $this->presentMessageForStaff($message, $conversation))
+                ->map(fn (ConversationMessage $message): array => StaffSupportMessageResource::make($message, $conversation)->resolve())
                 ->values()
                 ->all(),
         ];
@@ -867,8 +871,8 @@ class SupportConversationService
             'latestMessage.sender.storeManager.store',
         ]);
 
-        $customerMessage = $this->presentMessageForCustomer($savedMessage, $savedConversation);
-        $staffMessage = $this->presentMessageForStaff($savedMessage, $savedConversation);
+        $customerMessage = CustomerSupportMessageResource::make($savedMessage, $savedConversation)->resolve();
+        $staffMessage = StaffSupportMessageResource::make($savedMessage, $savedConversation)->resolve();
         $inboxSummary = $this->presentInboxSummary($savedConversation, $savedMessage->id);
 
         DB::afterCommit(function () use ($savedConversation, $customerMessage, $inboxSummary): void {
@@ -880,7 +884,7 @@ class SupportConversationService
         });
 
         return [
-            'conversation' => $this->presentConversationForStaff($savedConversation, $staffUser),
+            'conversation' => $this->conversationForStaff($savedConversation, $staffUser),
             'message' => $staffMessage,
         ];
     }
@@ -942,7 +946,7 @@ class SupportConversationService
         });
 
         return [
-            'conversation' => $this->presentConversationForStaff($savedConversation, $staffUser),
+            'conversation' => $this->conversationForStaff($savedConversation, $staffUser),
         ];
     }
 
@@ -996,7 +1000,7 @@ class SupportConversationService
         });
 
         return [
-            'conversation' => $this->presentConversationForStaff($savedConversation, $staffUser),
+            'conversation' => $this->conversationForStaff($savedConversation, $staffUser),
         ];
     }
 
@@ -1069,7 +1073,7 @@ class SupportConversationService
         });
 
         return [
-            'conversation' => $this->presentConversationForStaff($savedConversation, $staffUser),
+            'conversation' => $this->conversationForStaff($savedConversation, $staffUser),
         ];
     }
 
@@ -1421,6 +1425,8 @@ class SupportConversationService
 
     /**
      * @return array<string, mixed>|null
+     *
+     * @scramble-return array{type: string, id: int, reference: string, order_type?: string}|null
      */
     private function presentLinkedRecord(Conversation $conversation): ?array
     {
@@ -1453,134 +1459,31 @@ class SupportConversationService
     /**
      * @return array<string, mixed>
      */
-    private function presentConversationForCustomer(Conversation $conversation, User $customerUser): array
+    private function conversationForCustomer(Conversation $conversation, User $customerUser): array
     {
-        $participant = $conversation->participants->firstWhere('user_id', $customerUser->id);
-        $lastReadId = $participant?->last_read_message_id;
-        $latestMessage = $conversation->latestMessage;
+        $lastReadId = $conversation->participants->firstWhere('user_id', $customerUser->id)?->last_read_message_id;
 
-        return [
-            'id' => $conversation->id,
-            'kind' => $conversation->kind,
-            'subject' => $conversation->subject ?: 'محادثة دعم',
-            'status' => $conversation->status,
-            'linked_record' => $this->presentLinkedRecord($conversation),
-            'last_message_at' => $conversation->last_message_at?->toISOString(),
-            'unread_count' => $this->unreadCountForUser($conversation->id, $customerUser->id, $lastReadId),
-            'last_read_message_id' => $lastReadId,
-            'support_identity' => [
-                'ar' => self::SUPPORT_TEAM_AR,
-                'en' => self::SUPPORT_TEAM_EN,
-            ],
-            'last_message' => $latestMessage ? $this->presentMessageForCustomer($latestMessage, $conversation) : null,
-        ];
+        return CustomerSupportConversationResource::make(
+            $conversation,
+            $this->presentLinkedRecord($conversation),
+            $this->unreadCountForUser($conversation->id, $customerUser->id, $lastReadId),
+            $lastReadId,
+        )->resolve();
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function presentConversationForStaff(Conversation $conversation, User $staffUser): array
+    private function conversationForStaff(Conversation $conversation, User $staffUser): array
     {
-        $participant = $conversation->participants->firstWhere('user_id', $staffUser->id);
-        $lastReadId = $participant?->last_read_message_id;
-        $latestMessage = $conversation->latestMessage;
-        $customerUser = $conversation->customerUser;
-        $claimedBy = $conversation->claimedBy;
+        $lastReadId = $conversation->participants->firstWhere('user_id', $staffUser->id)?->last_read_message_id;
 
-        return [
-            'id' => $conversation->id,
-            'kind' => $conversation->kind,
-            'subject' => $conversation->subject ?: 'محادثة دعم',
-            'status' => $conversation->status,
-            'linked_record' => $this->presentLinkedRecord($conversation),
-            'customer' => $customerUser ? [
-                'id' => $customerUser->id,
-                'full_name' => ApiPresenter::fullName($customerUser->first_name, $customerUser->last_name) ?: $customerUser->email,
-                'email' => $customerUser->email,
-                'phone' => $customerUser->phone,
-            ] : null,
-            'claimed_by' => $claimedBy ? [
-                'id' => $claimedBy->id,
-                'full_name' => ApiPresenter::fullName($claimedBy->first_name, $claimedBy->last_name) ?: $claimedBy->email,
-                'role' => $claimedBy->type,
-            ] : null,
-            'claimed_at' => $conversation->claimed_at?->toISOString(),
-            'closed_at' => $conversation->closed_at?->toISOString(),
-            'last_message_at' => $conversation->last_message_at?->toISOString(),
-            'unread_count' => $this->unreadCountForUser($conversation->id, $staffUser->id, $lastReadId),
-            'last_read_message_id' => $lastReadId,
-            'last_message' => $latestMessage ? $this->presentMessageForStaff($latestMessage, $conversation) : null,
-        ];
-    }
-
-    /**
-     * Customer-safe message payload: NEVER exposes internal staff user ID, name, or email.
-     *
-     * @return array<string, mixed>
-     */
-    private function presentMessageForCustomer(ConversationMessage $message, Conversation $conversation): array
-    {
-        $isCustomerSender = (int) $message->sender_user_id === (int) $conversation->customer_user_id;
-
-        return [
-            'id' => $message->id,
-            'conversation_id' => $conversation->id,
-            'sender_role' => $isCustomerSender ? 'customer' : 'support_team',
-            'sender_display_name' => $isCustomerSender
-                ? (ApiPresenter::fullName($message->sender?->first_name, $message->sender?->last_name) ?: 'أنت')
-                : self::SUPPORT_TEAM_AR,
-            'sender_display_name_en' => $isCustomerSender
-                ? (ApiPresenter::fullName($message->sender?->first_name, $message->sender?->last_name) ?: 'You')
-                : self::SUPPORT_TEAM_EN,
-            'body' => $message->body,
-            'attachments' => $message->attachments
-                ->map(fn (ConversationMessageAttachment $attachment): array => [
-                    'id' => $attachment->id,
-                    'original_name' => $attachment->original_name,
-                    'mime_type' => $attachment->mime_type,
-                    'size_bytes' => $attachment->size_bytes,
-                    'url' => '/api/customers/support-conversations/'.$conversation->id.'/attachments/'.$attachment->id,
-                ])
-                ->values()
-                ->all(),
-            'created_at' => $message->created_at?->toISOString(),
-        ];
-    }
-
-    /**
-     * Staff-visible message payload: retains actual internal sender identity.
-     *
-     * @return array<string, mixed>
-     */
-    private function presentMessageForStaff(ConversationMessage $message, Conversation $conversation): array
-    {
-        $isCustomerSender = (int) $message->sender_user_id === (int) $conversation->customer_user_id;
-        $sender = $message->sender;
-
-        return [
-            'id' => $message->id,
-            'conversation_id' => $conversation->id,
-            'sender_user_id' => $message->sender_user_id,
-            'sender_role' => $isCustomerSender ? 'customer' : 'support_team',
-            'sender' => $sender ? [
-                'id' => $sender->id,
-                'full_name' => ApiPresenter::fullName($sender->first_name, $sender->last_name) ?: $sender->email,
-                'email' => $sender->email,
-                'role' => $sender->type,
-            ] : null,
-            'body' => $message->body,
-            'attachments' => $message->attachments
-                ->map(fn (ConversationMessageAttachment $attachment): array => [
-                    'id' => $attachment->id,
-                    'original_name' => $attachment->original_name,
-                    'mime_type' => $attachment->mime_type,
-                    'size_bytes' => $attachment->size_bytes,
-                    'url' => '/api/staff/support-conversations/'.$conversation->id.'/attachments/'.$attachment->id,
-                ])
-                ->values()
-                ->all(),
-            'created_at' => $message->created_at?->toISOString(),
-        ];
+        return StaffSupportConversationResource::make(
+            $conversation,
+            $this->presentLinkedRecord($conversation),
+            $this->unreadCountForUser($conversation->id, $staffUser->id, $lastReadId),
+            $lastReadId,
+        )->resolve();
     }
 
     /**

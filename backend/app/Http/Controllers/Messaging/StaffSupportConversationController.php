@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Messaging;
 
-use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Messaging\MarkReadRequest;
+use App\Http\Requests\Messaging\SupportMessageRequest;
+use App\Http\Requests\Staff\ClaimConversationRequest;
+use App\Http\Requests\Staff\ConversationStatusRequest;
+use App\Http\Requests\Staff\StartSupportConversationRequest;
 use App\Services\messaging\SupportConversationService;
-use App\Support\SupportConversationRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -16,8 +19,6 @@ use Throwable;
 
 class StaffSupportConversationController extends Controller
 {
-    use ValidatesApiRequests;
-
     public function __construct(
         private readonly SupportConversationService $service,
     ) {}
@@ -44,23 +45,12 @@ class StaffSupportConversationController extends Controller
         }, 'Unable to retrieve support conversations right now.', 'Messaging.StaffSupportConversationController.index', translateHttpExceptions: true);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StartSupportConversationRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'customer_user_id' => ['required', 'integer', 'min:1'],
-                // A conversation about a custom order or a wholesale request is named by the server (#262).
-                'subject' => ['required_unless:linked_type,special_order', 'nullable', 'string', 'max:'.SupportConversationRules::SUBJECT_MAX],
-                'body' => ['nullable', 'string', 'max:'.SupportConversationRules::BODY_MAX],
-                'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-                // Staff may also link the review a conversation is about (#96); customers may not.
-                'linked_type' => ['nullable', 'string', 'in:order,return_request,special_order,product_review,store_rating'],
-                'linked_id' => ['nullable', 'integer', 'min:1'],
-            ]);
-
             $result = $this->service->startByStaff(
                 $request->user(),
-                $data,
+                $request->validated(),
                 $request->file('image'),
             );
 
@@ -81,18 +71,13 @@ class StaffSupportConversationController extends Controller
         }, 'Unable to retrieve support conversation right now.', 'Messaging.StaffSupportConversationController.show', translateHttpExceptions: true);
     }
 
-    public function storeMessage(Request $request, int $conversation): JsonResponse
+    public function storeMessage(SupportMessageRequest $request, int $conversation): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $conversation): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'body' => ['nullable', 'string', 'max:'.SupportConversationRules::BODY_MAX],
-                'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-            ]);
-
             $result = $this->service->sendMessageByStaff(
                 $request->user(),
                 $conversation,
-                $data['body'] ?? null,
+                $request->validated('body'),
                 $request->file('image'),
             );
 
@@ -103,17 +88,13 @@ class StaffSupportConversationController extends Controller
         }, 'Unable to send support reply right now.', 'Messaging.StaffSupportConversationController.storeMessage', translateHttpExceptions: true);
     }
 
-    public function claim(Request $request, int $conversation): JsonResponse
+    public function claim(ClaimConversationRequest $request, int $conversation): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $conversation): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'takeover' => ['nullable', 'boolean'],
-            ]);
-
             $result = $this->service->claim(
                 $request->user(),
                 $conversation,
-                (bool) ($data['takeover'] ?? false),
+                (bool) ($request->validated('takeover') ?? false),
             );
 
             return response()->json([
@@ -133,26 +114,18 @@ class StaffSupportConversationController extends Controller
         }, 'Unable to release support conversation right now.', 'Messaging.StaffSupportConversationController.release', translateHttpExceptions: true);
     }
 
-    public function updateStatus(Request $request, int $conversation): JsonResponse
+    public function updateStatus(ConversationStatusRequest $request, int $conversation): JsonResponse
     {
-        return $this->handleRequestFailure(function () use ($request, $conversation): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'in:open,closed'],
-            ]);
-
-            return response()->json([
-                'message' => 'Support conversation status updated successfully.',
-                'data' => $this->service->updateStatus($request->user(), $conversation, (string) $data['status']),
-            ]);
-        }, 'Unable to update support conversation status right now.', 'Messaging.StaffSupportConversationController.updateStatus', translateHttpExceptions: true);
+        return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
+            'message' => 'Support conversation status updated successfully.',
+            'data' => $this->service->updateStatus($request->user(), $conversation, (string) $request->validated('status')),
+        ]), 'Unable to update support conversation status right now.', 'Messaging.StaffSupportConversationController.updateStatus', translateHttpExceptions: true);
     }
 
-    public function markRead(Request $request, int $conversation): JsonResponse
+    public function markRead(MarkReadRequest $request, int $conversation): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $conversation): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'last_read_message_id' => ['nullable', 'integer', 'min:1'],
-            ]);
+            $data = $request->validated();
 
             return response()->json([
                 'message' => 'Support conversation marked as read successfully.',

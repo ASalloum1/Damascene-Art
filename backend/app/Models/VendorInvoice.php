@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -61,5 +62,24 @@ class VendorInvoice extends Model
     public function statusChanges(): HasMany
     {
         return $this->hasMany(VendorInvoiceStatusChange::class);
+    }
+
+    public function paidCents(): int
+    {
+        return $this->payments->sum(fn (VendorInvoicePayment $payment): int => Money::nearestCents($payment->amount));
+    }
+
+    /**
+     * What the store still owes on the invoice, never below zero. To check a new entry against it, read
+     * the invoice under its lock first, in the transaction that saves the entry (ADR 0058).
+     *
+     * @param  ?VendorInvoiceDiscount  $except  a discount to leave out, because it is being corrected
+     */
+    public function remainingCents(?VendorInvoiceDiscount $except = null): int
+    {
+        $paidCents = $this->paidCents();
+        $discountCents = $this->discounts->except($except?->id)->sum(fn ($discount): int => Money::nearestCents($discount->amount));
+
+        return max(0, Money::nearestCents($this->total_amount) - $paidCents - $discountCents);
     }
 }
