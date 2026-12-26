@@ -107,6 +107,8 @@ final readonly class DemoShop
             'queue.default' => 'null',
             'queue.connections.null' => ['driver' => 'null'],
             'broadcasting.default' => 'null',
+            // Without a key the shop's saves tell no search engine.
+            'product_search.key' => '',
             'cache.default' => 'array',
             'cache.limiter' => null,
             'cache.stores.file' => ['driver' => 'array'],

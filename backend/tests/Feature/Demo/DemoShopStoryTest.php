@@ -9,7 +9,10 @@ use Database\Seeders\Demo\ProductPhotos;
 use Database\Seeders\Demo\ShopBooks;
 use Database\Seeders\Demo\ShopPlan;
 use Database\Seeders\Demo\ShopStates;
+use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use PDO;
 use Tests\TestCase;
@@ -20,7 +23,20 @@ class DemoShopStoryTest extends TestCase
     /** The defense is on this day, a Saturday early in its month. */
     private const AS_OF = '2027-01-09 12:30';
 
+    /** A machine that works for the real shop: each of these reaches a service when it is used. */
+    private const REAL_SETTINGS = [
+        'mail.default' => 'gmail',
+        'services.typesafe.api_key' => 'a-real-key',
+        'services.chatbot.url' => 'http://chatbot.test',
+        'services.chatbot.api_key' => 'a-real-key',
+        'services.visual_search.url' => 'http://photo-search.test',
+        'product_search.key' => 'a-real-key-of-the-search',
+    ];
+
     private static ?string $folder = null;
+
+    /** @var list<string> */
+    private static array $reached = [];
 
     protected function setUp(): void
     {
@@ -31,7 +47,16 @@ class DemoShopStoryTest extends TestCase
             self::$folder = sys_get_temp_dir().'/damascene-story-'.bin2hex(random_bytes(6));
             mkdir(self::$folder);
             $this->useStandInPhotos();
+            config(self::REAL_SETTINGS);
+            Http::fake(function (Request $request): PromiseInterface {
+                self::$reached[] = $request->url();
+
+                return Http::response();
+            });
             $this->artisan('demo:build', ['--database' => self::$folder.'/demo.sqlite', '--as-of' => self::AS_OF])->assertSuccessful();
+            if (config('mail.default') !== 'array') {
+                self::$reached[] = 'the mailer '.config('mail.default');
+            }
             // Every test starts with its own disks, and only the build fills them.
             $this->app->offsetUnset(ProductPhotos::class);
         }
@@ -50,6 +75,12 @@ class DemoShopStoryTest extends TestCase
     {
         $this->assertSame([], app(ShopBooks::class)->differences());
         $this->assertSame([], app(ShopStates::class)->problems());
+    }
+
+    public function test_the_build_reaches_no_mailer_and_no_service_whatever_the_machine_is_set_to(): void
+    {
+        $this->assertSame([], array_unique(self::$reached));
+        $this->assertSame(0, DB::table('jobs')->count());
     }
 
     public function test_the_check_names_what_a_rehearsal_has_used_up(): void
