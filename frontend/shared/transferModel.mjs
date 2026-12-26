@@ -1,0 +1,92 @@
+// What somebody may do with a stock transfer, whose turn it is, and the order of the list: what waits for the reader
+// first, then what is short or on its way, then what is finished. Every number is the server's. No markup.
+import { productCode } from './productCode.mjs';
+import { holdsWords } from './searchText.mjs';
+
+const FINISHED = new Set(['received', 'resolved', 'cancelled']);
+export const isFinished = (transfer) => FINISHED.has(transfer.status);
+
+/**
+ * The steps this reader may take now. The admin speaks for the warehouse and closes every shortage (#243); a manager
+ * sends from and counts at their own place, and cancels only what the admin did not direct (16.8).
+ *
+ * @param {{ admin: true } | { placeId: number }} viewer
+ * @returns {{ ship, receive, reportFound, resolveFound, resolveLost, cancel: boolean, reported: number, missing: number }}
+ *   `reported`: found by the sender and not approved yet; `missing`: short, and nobody has found it
+ */
+export function rightsOf(transfer, viewer) {
+  const { from, to, status } = transfer;
+  const speaksFor = (place) => (viewer.admin ? place.system_key === 'central-warehouse' : place.id === viewer.placeId);
+  const short = status === 'shortage';
+  // What can still arrive is what nobody has found: the server keeps back the pieces of a report that waits.
+  const missing = transfer.receivable_quantity;
+  const reported = short ? transfer.outstanding_quantity - missing : 0;
+  return {
+    ship: speaksFor(from) && status === 'awaiting_sender',
+    receive: speaksFor(to) && ['in_transit', 'shortage'].includes(status) && missing > 0,
+    reportFound: speaksFor(from) && short && missing > 0,
+    resolveFound: Boolean(viewer.admin) && short && reported > 0,
+    resolveLost: Boolean(viewer.admin) && short && missing > 0,
+    cancel: status === 'awaiting_sender' && (viewer.admin || (speaksFor(from) && !transfer.created_by_admin)),
+    reported,
+    missing,
+  };
+}
+
+/**
+ * Whether the next step is this reader's. Cancelling is never what a transfer waits for, and a receiver who has counted
+ * may still take in what turns up, but the sender looks for it and the admin closes it.
+ */
+export function isMine(transfer, viewer) {
+  const { ship, receive, reportFound, resolveFound, resolveLost } = rightsOf(transfer, viewer);
+  return ship || (receive && transfer.status === 'in_transit') || reportFound || resolveFound || resolveLost;
+}
+
+/** The moment of the last step, which is since when the next one waits. */
+export function lastStepAt(transfer) {
+  return transfer.events?.at(-1)?.at ?? transfer.completed_at ?? transfer.shipped_at ?? transfer.created_at ?? null;
+}
+
+const GROUPS = {
+  mine: (transfer, viewer) => isMine(transfer, viewer),
+  moving: (transfer) => ['awaiting_sender', 'in_transit'].includes(transfer.status),
+  shortage: (transfer) => transfer.status === 'shortage',
+  done: isFinished,
+};
+export const TRANSFER_GROUPS = Object.keys(GROUPS);
+
+/** The list's filters as the address says them. */
+export const transferFilters = (query) => ({ q: query.q ?? '', status: TRANSFER_GROUPS.includes(query.status) ? query.status : 'all' });
+
+function rank(transfer, viewer) {
+  if (isFinished(transfer)) return 4;
+  if (isMine(transfer, viewer)) return 0;
+  return { shortage: 1, in_transit: 2 }[transfer.status] ?? 3;
+}
+
+/**
+ * @returns {{ listed: Array, counts: object }} what waits longest stands first, and of the finished the newest
+ */
+export function transferList(transfers, viewer, { q = '', status = 'all' }) {
+  const time = (transfer) => Date.parse(lastStepAt(transfer)) || 0;
+  const rows = transfers.toSorted((a, b) => {
+    const place = rank(a, viewer);
+    return place - rank(b, viewer) || (place === 4 ? time(b) - time(a) || b.id - a.id : time(a) - time(b) || a.id - b.id);
+  });
+  const counts = { all: rows.length };
+  for (const [key, belongs] of Object.entries(GROUPS)) counts[key] = rows.filter((transfer) => belongs(transfer, viewer)).length;
+  const listed = rows.filter((transfer) => (status === 'all' || GROUPS[status](transfer, viewer))
+    && holdsWords([transfer.product_name, productCode(transfer.product_id), transfer.reference, transfer.request_number, transfer.from?.name, transfer.to?.name], q));
+  return { listed, counts };
+}
+
+/** What became of the pieces, where that is not simply all or nothing: `[['received', 4], ['missing', 2]]`. */
+export function transferParts(transfer) {
+  const parts = [
+    ['received', transfer.received_quantity],
+    ['missing', transfer.status === 'shortage' ? transfer.receivable_quantity : 0],
+    ['found', transfer.found_reported_quantity],
+    ['lost', transfer.lost_quantity],
+  ].filter(([, quantity]) => quantity > 0);
+  return transfer.received_quantity === transfer.quantity ? [] : parts;
+}

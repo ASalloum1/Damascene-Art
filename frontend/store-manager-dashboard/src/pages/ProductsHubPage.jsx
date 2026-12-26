@@ -77,7 +77,7 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
         ) : activeTab === 'inventory' ? (
           <InventoryPage onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (
-          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={productAction?.action === 'transfer' ? productAction.id : null} />
+          <StockTransfersPage navigationOptions={navigationOptions} onFilterChange={onFilterChange} transferProductId={productAction?.action === 'transfer' ? productAction.id : null} />
         ) : activeTab === 'review-requests' && isOnlineManager ? (
           <ProductRequestsPage onNavigate={onNavigate} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : (

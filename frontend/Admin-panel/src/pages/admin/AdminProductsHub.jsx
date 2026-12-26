@@ -24,9 +24,9 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
 
   // A product's «نقل بضاعة» continues in the transfers tab, which opens its window for it when it mounts. Choosing a
   // tab yourself drops it, so a later visit opens nothing (#243).
-  const [transferId, setTransferId] = useState(null);
-  const goTo = (tab, productToTransfer = null) => {
-    setTransferId(productToTransfer);
+  const [productToTransfer, setProductToTransfer] = useState(null);
+  const goTo = (tab, productId = null) => {
+    setProductToTransfer(productId);
     onFilterChange({ ...NO_PRODUCT_FILTERS, tab });
   };
   const startTransfer = (productId) => goTo('transfers', productId);
@@ -41,7 +41,7 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
         {activeTab === 'warehouse' ? (
           <WarehouseInventory navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : activeTab === 'transfers' ? (
-          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={transferId} />
+          <StockTransfersPage navigationOptions={navigationOptions} onFilterChange={onFilterChange} transferProductId={productToTransfer} />
         ) : activeTab === 'requests' ? (
           <ProductRequestsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : (

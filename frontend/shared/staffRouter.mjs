@@ -33,8 +33,8 @@ export function parsePositiveIntParam(value) {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-/** The parts of the address that open a record: an order or a parcel, its customer, a product, a purchase that is returned. */
-export const OPENERS = Object.freeze(['open', 'customer', 'product', 'productId', 'receipt', 'invoice', 'posDraft']);
+/** The parts of the address that open a record: an order or a parcel, its customer, a product, a transfer, a purchase that is returned. */
+export const OPENERS = Object.freeze(['open', 'customer', 'product', 'productId', 'transfer', 'transferId', 'receipt', 'invoice', 'posDraft']);
 
 /** Whether two addresses differ only in what is open over the page, so the page under it stays as it is (#404). */
 export function samePageUnder(from, to) {
@@ -55,12 +55,14 @@ export function buildNavigationOptions(routeState, navNonce = 0) {
   // Server links name the record `settlement=` and `product=`; the pages read the `…Id` options.
   const settlementId = parsePositiveIntParam(query.settlementId) ?? parsePositiveIntParam(query.settlement);
   const productId = parsePositiveIntParam(query.productId) ?? parsePositiveIntParam(query.product);
+  const transferId = parsePositiveIntParam(query.transferId) ?? parsePositiveIntParam(query.transfer);
 
   delete query.conversationId;
   delete query.orderId;
   delete query.allocationId;
   delete query.settlementId;
   delete query.productId;
+  delete query.transferId;
   delete query.navNonce;
 
   return {
@@ -71,6 +73,7 @@ export function buildNavigationOptions(routeState, navNonce = 0) {
     ...(allocationId !== null ? { allocationId } : {}),
     ...(settlementId !== null ? { settlementId } : {}),
     ...(productId !== null ? { productId } : {}),
+    ...(transferId !== null ? { transferId } : {}),
     navNonce,
   };
 }

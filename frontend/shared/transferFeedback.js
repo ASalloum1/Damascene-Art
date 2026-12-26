@@ -2,7 +2,7 @@ import { isolateText } from './textDirection.js';
 import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { transferQty } from './StockTransferParts.jsx';
 
-export function transferSuccess(english, action, transfer, amount) {
+export function transferSuccess(english, action, transfer, amount, admin = false) {
   const { reference } = transfer;
   if (action === 'create') {
     return english
@@ -25,6 +25,11 @@ export function transferSuccess(english, action, transfer, amount) {
   }
   if (action === 'cancel') {
     return english ? `Transfer ${reference} cancelled. No stock moved.` : `أُلغي التحويل ${reference}. لم تتحرك أي كمية.`;
+  }
+  if (action === 'report-found') {
+    const found = transferQty(amount, english, { afterPreposition: true });
+    if (admin) return english ? `Reported ${found} found on ${reference}. Approve the release to close the shortage.` : `أُبلغ عن العثور على ${found} في ${reference}. اعتمد فك الحجز لإغلاق النقص.`;
+    return english ? `Reported ${found} as found. The Stores Manager approves releasing it.` : `أُبلغ عن العثور على ${found}. فك الحجز بانتظار اعتماد مدير المتاجر.`;
   }
   return english ? `Transfer ${reference} updated` : `تم تحديث التحويل ${reference}`;
 }

@@ -8,7 +8,7 @@ import { stockLevel } from './stockLevel.mjs';
 /** Every filter of every products tab, cleared, and no opened product. A tab change starts the next tab like this. */
 export const NO_PRODUCT_FILTERS = Object.freeze({
   q: undefined, category: undefined, status: undefined, price: undefined, location: undefined, type: undefined,
-  product: undefined, productId: undefined,
+  product: undefined, productId: undefined, transfer: undefined, transferId: undefined,
 });
 
 /** Whether a card has the typed words in its names, number, code or details. */

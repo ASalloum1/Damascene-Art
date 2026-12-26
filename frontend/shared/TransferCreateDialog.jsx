@@ -9,6 +9,7 @@ import { TransferBalances, quantityProblem, transferQty } from './StockTransferP
 import { useUnsavedChanges } from './unsavedChanges.js';
 import StaffCatalogPicker, { PickerFooter } from './StaffCatalogPicker.jsx';
 import useProductPicker from './useProductPicker.js';
+import c from './ui/controls.module.css';
 import t from './stockTransfers.module.css';
 
 function ProductSummary({ product, imageFor }) {
@@ -90,13 +91,13 @@ export default function TransferCreateDialog({
             <div className={t.transferFields}>
               <label>
                 {tx('من موقع', 'From location')}
-                <select value={source?.id ?? ''} disabled={!sources} onChange={(event) => onChange('sourceId', event.target.value)}>
+                <select className={c.field} value={source?.id ?? ''} disabled={!sources} onChange={(event) => onChange('sourceId', event.target.value)}>
                   {senderOptions.map(siteOption)}
                 </select>
               </label>
               <label>
                 {tx('إلى موقع', 'To location')}
-                <select value={draft.destinationId} onChange={(event) => onChange('destinationId', event.target.value)}>
+                <select className={c.field} value={draft.destinationId} onChange={(event) => onChange('destinationId', event.target.value)}>
                   {destinations.map(siteOption)}
                 </select>
               </label>
@@ -104,7 +105,7 @@ export default function TransferCreateDialog({
             <label>
               {tx('الكمية', 'Quantity')}
               <input
-                type="number" min="1" max={selectedProduct ? available : undefined} step="1" value={draft.quantity}
+                className={c.field} type="number" min="1" max={selectedProduct ? available : undefined} step="1" value={draft.quantity}
                 aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? quantityErrorId : undefined}
                 onChange={(event) => onChange('quantity', event.target.value)}
               />
