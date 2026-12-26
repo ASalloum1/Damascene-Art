@@ -1,0 +1,112 @@
+<?php
+
+namespace Database\Seeders\Demo;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use SQLite3;
+use Throwable;
+
+/**
+ * A SQLite file the demo commands made. They replace its whole content, so they refuse every file
+ * without their mark, which SQLite keeps for this purpose in the file's header
+ * (https://www.sqlite.org/pragma.html#pragma_application_id).
+ */
+final readonly class DemoDatabase
+{
+    /** "DAMA" in ASCII. */
+    private const APPLICATION_ID = 0x44414D41;
+
+    public function __construct(public string $path) {}
+
+    public function exists(): bool
+    {
+        // A link to a missing file is a name somebody chose, not a free one.
+        return file_exists($this->path) || is_link($this->path);
+    }
+
+    /** @throws RuntimeException when the path holds anything these commands did not make */
+    public function refuseUnlessOurs(): void
+    {
+        if ($this->exists() && $this->header('application_id') !== self::APPLICATION_ID) {
+            throw new RuntimeException("{$this->path} was not made by demo:build, so it stays as it is. Give --database another path.");
+        }
+    }
+
+    /** The moment the content was built for: its dates end there. */
+    public function builtOn(): ?string
+    {
+        $day = $this->exists() ? $this->header('user_version') : 0;
+
+        return $day ? CarbonImmutable::createFromFormat('!Ymd', (string) $day)->toDateString() : null;
+    }
+
+    /** Starts an empty marked file here and makes it the application's database. */
+    public function create(string $day): void
+    {
+        $this->refuseUnlessOurs();
+        $this->delete();
+        $file = new SQLite3($this->path);
+        $file->enableExceptions(true);
+        $file->exec('PRAGMA application_id = '.self::APPLICATION_ID.'; PRAGMA user_version = '.str_replace('-', '', $day));
+        $file->close();
+        $this->connect();
+    }
+
+    public function connect(): void
+    {
+        config(['database.default' => 'sqlite', 'database.connections.sqlite.url' => null, 'database.connections.sqlite.database' => $this->path]);
+        DB::purge('sqlite');
+    }
+
+    /**
+     * Copies this whole database over another one. A server or a queue worker can keep the other file
+     * open: SQLite's backup writes into it under its locks, so they see the new content.
+     */
+    public function copyTo(self $other): void
+    {
+        $other->refuseUnlessOurs();
+        $from = new SQLite3($this->path, SQLITE3_OPEN_READONLY);
+        $to = new SQLite3($other->path);
+        $to->enableExceptions(true);
+        $to->busyTimeout(5000);
+        $copied = $from->backup($to);
+        $from->close();
+        $to->close();
+        if (! $copied) {
+            throw new RuntimeException("{$other->path} is busy, so it was not replaced. Try again.");
+        }
+    }
+
+    /** Gives the file another name on the same disk. */
+    public function moveTo(self $other): void
+    {
+        DB::purge('sqlite');
+        rename($this->path, $other->path);
+    }
+
+    public function delete(): void
+    {
+        $this->refuseUnlessOurs();
+        foreach (['', '-journal', '-wal', '-shm'] as $suffix) {
+            if (is_file($this->path.$suffix)) {
+                unlink($this->path.$suffix);
+            }
+        }
+    }
+
+    private function header(string $pragma): int
+    {
+        try {
+            $file = new SQLite3($this->path, SQLITE3_OPEN_READONLY);
+            $file->enableExceptions(true);
+            $value = (int) $file->querySingle('PRAGMA '.$pragma);
+            $file->close();
+
+            return $value;
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+}
