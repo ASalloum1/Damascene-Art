@@ -3,6 +3,7 @@ import { echo } from '@laravel/echo-react';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { Camera, Check, MonitorSmartphone, Plus, RotateCcw, Search, Smartphone, Undo2, X } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
+import { focusWasLost } from '../../../shared/focusWasLost.js';
 import { countWords } from '../../../shared/countWords.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import LoadFailure from '../../../shared/LoadFailure.jsx';
@@ -342,9 +343,9 @@ export default function PosSalesPage({ onNavigate }) {
   /** Where the keyboard goes when a window over the till closes: to the search, or on a touch screen to the pressed button. */
   const backToSearch = () => (withKeyboard() && searchField.current) || true;
   const editing = !sale && !reviewOpen;
-  useEffect(() => { if (editing) focusSearch(); }, [editing, focusSearch]);
-  // The button that was pressed can go with its line, or turn off with the last piece.
-  useEffect(() => { if (editing && document.activeElement === document.body) focusSearch(); }, [cart, editing, focusSearch]);
+  // Only when nothing else has it: while the till was loading, somebody may have gone to the menu. The button that
+  // was pressed can go with its line, or turn off with the last piece.
+  useEffect(() => { if (editing && focusWasLost()) focusSearch(); }, [cart, editing, focusSearch]);
 
   /** Why the product cannot join the invoice, as a sentence, or null when it can. */
   function whyNot(product) {

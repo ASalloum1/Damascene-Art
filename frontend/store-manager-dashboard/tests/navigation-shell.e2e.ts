@@ -100,7 +100,36 @@ test('a manager gets the font, the tab icon and Arabic hints on the right side',
 });
 
 test('a manager opens a page from the sidebar with the focus on it', { session: 'store-manager' }, async (fixtures) => {
-  await checkPageFocus({ ...fixtures, expect }, '/store/', ['بيع حضوري', 'السجل اليومي', 'الرسائل']);
+  await checkPageFocus({ ...fixtures, expect }, '/store/', ['طلبات التجهيز', 'السجل اليومي', 'الرسائل']);
+});
+
+// The till wants the keyboard for its search, but only when nobody else has it (#404).
+test('the till takes the focus for its search, never from somebody on the menu', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  const main = screen.getByRole('main');
+  const search = main.getByLabel('البحث عن منتج بالاسم');
+  const rail = screen.getByRole('navigation', 'القائمة الرئيسية');
+  const till = '**/src/pages/PosSalesPage.jsx*';
+  for (const waits of [true, false]) {
+    const release = Promise.withResolvers<void>();
+    await browser.route(till, async (route) => { await release.promise; await route.continue(); });
+    try {
+      await app.open('/store/');
+      await rail.getByRole('link', 'بيع حضوري').tap();
+      await expect(main).toHaveAttribute('aria-label', 'بيع حضوري');
+      await expect(main).toBeFocused();
+      if (!waits) await rail.getByRole('link', 'السجل اليومي').focus();
+    } finally {
+      release.resolve();
+    }
+    await expect(search).toBeVisible({ timeout: 15_000 });
+    // The list of the branch is there: whatever the till does at its start is done.
+    await expect(main.getByRole('button', 'إضافة Mosaic Mirror')).toBeEnabled({ timeout: 15_000 });
+    await expect(waits ? search : rail.getByRole('link', 'السجل اليومي')).toBeFocused();
+    await browser.unroute(till);
+  }
+  await browser.keyboard.press('Enter');
+  await expect(main).toHaveAttribute('aria-label', 'السجل اليومي');
 });
 
 test('branch manager sidebar (9 items), header controls, history sync, 403/404, and matrix', { session: 'store-manager' }, async ({ app, browser, screen }) => {
