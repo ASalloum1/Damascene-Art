@@ -9,7 +9,6 @@ use App\Support\AiPhoto;
 use App\Support\BusinessDay;
 use App\Support\RestorationStatus;
 use Closure;
-use Illuminate\Database\ConcurrencyErrorDetector;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -82,7 +81,7 @@ class RestorationService
         $mask = DamageMask::fromUpload($mask, $photo);
         $folder = $this->pictures->store($photo, $mask);
         try {
-            return $this->commit(function () use ($customer, $photo, $folder): Restoration {
+            return ShortTransaction::run(function () use ($customer, $photo, $folder): Restoration {
                 $this->countToday($customer);
                 $this->refuseASecond($customer);
 
@@ -101,7 +100,8 @@ class RestorationService
             });
         } catch (Throwable $exception) {
             $this->pictures->delete($folder);
-            throw $exception;
+            // Two requests at the same moment: the index in the migration keeps the second one out.
+            throw $exception instanceof UniqueConstraintViolationException ? $this->inProgress() : $exception;
         }
     }
 
@@ -202,36 +202,5 @@ class RestorationService
     private function inProgress(): RestorationRefused
     {
         return new RestorationRefused('restoration_in_progress', 409);
-    }
-
-    /**
-     * One short transaction, repeated while SQLite is busy with another writer.
-     *
-     * @template T
-     *
-     * @param  Closure(): T  $changes
-     * @return T
-     */
-    private function commit(Closure $changes): mixed
-    {
-        for ($attempt = 1; ; $attempt++) {
-            try {
-                return DB::transaction($changes);
-            } catch (UniqueConstraintViolationException) {
-                // Two requests at the same moment: the index in the migration keeps the second one out.
-                throw $this->inProgress();
-            } catch (Throwable $exception) {
-                // Laravel counts a transaction as over when SQLite refuses its COMMIT; SQLite keeps it open.
-                if (DB::transactionLevel() === 0 && DB::getPdo()->inTransaction()) {
-                    DB::getPdo()->rollBack();
-                }
-                if (! (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)) {
-                    throw $exception;
-                }
-                if ($attempt === 3) {
-                    throw new RestorationRefused('store_busy', 503, headers: ['Retry-After' => 1]);
-                }
-            }
-        }
     }
 }
