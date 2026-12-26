@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Cart;
 use App\Models\Product;
+use App\Models\ProductCart;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -62,5 +64,19 @@ class AnswerShapesTest extends TestCase
         $wish = $this->postJson('/api/customers/wish-lists', ['product_id' => $this->product->id])->assertCreated()->json('data.wish_list.product');
         $this->assertArrayHasKey('category', $wish);
         $this->assertNull($wish['category']);
+    }
+
+    public function test_the_product_of_an_order_line_is_never_an_empty_list(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        $order = Cart::query()->create(['customer_id' => $customer->id, 'status' => 'new']);
+        // Some saved copies hold nothing but the branch that sent the product, which a customer never sees.
+        $line = ['cart_id' => $order->id, 'count' => 1, 'sum_price' => 120, 'product_snapshot' => ['store' => ['id' => 1, 'name' => 'Main Store']]];
+        ProductCart::query()->create([...$line, 'product_id' => $this->product->id]);
+        ProductCart::query()->create([...$line, 'product_id' => null]);
+
+        $lines = $this->signInPortal($user)->getJson('/api/customers/orders/'.$order->id)->assertOk()->json('data.order.product_carts');
+        $this->assertSame('Mosaic Mirror', $lines[0]['product']['name']);
+        $this->assertNull($lines[1]['product']);
     }
 }

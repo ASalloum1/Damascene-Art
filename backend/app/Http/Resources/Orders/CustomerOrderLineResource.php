@@ -15,7 +15,8 @@ class CustomerOrderLineResource extends ApiResource
     public function toArray(Request $request): array
     {
         $product = $this->product;
-        $snapshot = $this->product_snapshot;
+        // A saved line may name its supplying branch for staff; customers never see it (#322).
+        $asSold = Arr::except($this->product_snapshot ?? [], ['store', 'store_id', 'amount']);
 
         return [
             'id' => $this->id,
@@ -25,7 +26,6 @@ class CustomerOrderLineResource extends ApiResource
             'sum_price' => $this->sum_price,
             /**
              * As it was sold (an older order saved fewer fields), or as it is now when the line has no saved copy.
-             * A saved line may name its supplying branch for staff; customers never see it (#322).
              *
              * @var array{
              *     id?: int, product_id?: int, code?: string|null, name?: string|null, english_name?: string|null, image?: string|null, price?: float|string,
@@ -33,9 +33,7 @@ class CustomerOrderLineResource extends ApiResource
              *     average_rate?: float|null, category?: array{id: int, name: string}|string|null, category_id?: int|null, specifications?: string|null,
              * }|CatalogProductResource|null
              */
-            'product' => is_array($snapshot)
-                ? Arr::except($snapshot, ['store', 'store_id', 'amount'])
-                : ($product ? CatalogProductResource::make($product)->resolve() : null),
+            'product' => $asSold ?: ($product ? CatalogProductResource::make($product)->resolve() : null),
             'allocations' => $this->allocations
                 ->map(fn (OrderItemAllocation $allocation): array => [
                     'store_id' => (int) $allocation->store_id,
