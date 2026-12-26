@@ -3,6 +3,7 @@
 namespace Tests\Feature\Demo;
 
 use App\Models\Product;
+use App\Support\SpecialOrderStatus;
 use Carbon\CarbonImmutable;
 use Database\Seeders\Demo\Demand;
 use Database\Seeders\Demo\DemoDatabase;
@@ -221,6 +222,15 @@ class DemoShopStoryTest extends TestCase
             $this->assertGreaterThan(10, $hours->count());
             $this->assertGreaterThanOrEqual(9, $hours->min());
         }
+    }
+
+    public function test_the_conversation_of_a_finished_request_is_closed(): void
+    {
+        $finished = DB::table('special_orders')->join('conversations', 'linked_id', '=', 'special_orders.id')->where('linked_type', 'special_order')
+            ->whereIn('special_orders.status', ['completed', ...SpecialOrderStatus::ENDED])->pluck('conversations.status');
+
+        $this->assertGreaterThan(15, $finished->count());
+        $this->assertSame(['closed'], $finished->unique()->all());
     }
 
     public function test_nobody_shares_a_phone_number(): void

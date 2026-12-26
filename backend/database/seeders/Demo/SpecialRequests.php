@@ -62,6 +62,11 @@ final readonly class SpecialRequests
             'deliver' => $stages->advance($order, 'completed', $admin, $with),
             'cancel' => $stages->cancel($order, $with, $admin),
         };
+        // What was agreed is done: the conversation leaves the list of those that wait for an answer.
+        $conversation = in_array($step, ['reject', 'close', 'deliver', 'cancel'], true) ? $this->conversationAbout($order) : null;
+        if ($conversation !== null) {
+            app(SupportConversationService::class)->updateStatus($admin, $conversation, 'closed');
+        }
     }
 
     private function say(SpecialOrder $order, string $words): void
