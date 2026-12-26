@@ -18,7 +18,8 @@
   padding: 1px 8px;
   border: 1px solid transparent;
   border-radius: var(--radius-full);
-  background: var(--ra-tint);
+  /* The tint lies on the card's own colour, so the word stays readable on a chosen row too. */
+  background: linear-gradient(var(--ra-tint), var(--ra-tint)) var(--wb-surface);
   color: var(--ra-ink);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);

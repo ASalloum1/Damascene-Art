@@ -327,6 +327,9 @@
   font-size: var(--od-fs-meta);
   color: var(--quiet);
 }
+.parcel-sections-D .od-return-nav button[aria-pressed='true'] .return-nav-meta {
+  color: inherit;
+}
 .od .parcel-sections-D .od-return-nav + section,
 .od .parcel-sections-D .od-return-nav + div {
   margin-block-start: 0;
