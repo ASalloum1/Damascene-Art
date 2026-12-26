@@ -6,7 +6,13 @@
  * by their file in the owner's photo folder outside the repository (DEMO_PHOTOS_PATH); no photo is
  * kept here, because the repository is public.
  *
- * `sells` says how often a product is picked at each place, against the other products there.
+ * To add a product, put its photos in the photo folder and write one entry in `products`: its name, its
+ * description, both in English too, its category, its price and its photos, the main one first. Its stock
+ * and its past sales follow, and `php artisan demo:check` names a photo or a text that is missing.
+ * An entry can also say:
+ * - `old_price`: the price before a discount.
+ * - `sells`: how often the product is picked at each place, against the other products there.
+ * - `ends`: how many pieces are left at each branch today. 0 is sold out.
  */
 $wood = "\nيُنظَّف بقطعة قماش ناعمة وجافة، ويُحفظ بعيداً عن الماء والشمس المباشرة.";
 $woodEn = "\nClean it with a soft, dry cloth and keep it away from water and direct sun.";
@@ -86,7 +92,7 @@ return [
             'details' => 'صندوق مربّع من خشب بني داكن، على غطائه نجمة داخل دائرة وحولها زهور من الصدف، وعلى جوانبه أغصان ملتفّة.'.$wood,
             'details_en' => 'A square box in dark brown wood. The lid carries a star in a circle with shell flowers around it, the sides curling branches.'.$woodEn,
             'photos' => ['products-extra/16-star-medallion-box-baby.png'],
-            'sells' => ['hamidiyah' => 7, 'salihiyah' => 8, 'bab-sharqi' => 4, 'online' => 6],
+            'sells' => ['hamidiyah' => 7, 'salihiyah' => 8, 'bab-sharqi' => 4, 'online' => 6], 'ends' => 0,
         ],
         'jewellery-box' => [
             'name' => 'علبة مجوهرات بأغصان الصدف', 'name_en' => 'Jewellery box with shell branches',
@@ -110,7 +116,7 @@ return [
             'details' => 'صندوق لعب من الخشب، على وجهه رقعة مربعات من صدف أبالون والصدف الأبيض، وحولها أغصان وزهور من الصدف، وعلى حافته شريط من القطع الصغيرة.'.$wood,
             'details_en' => 'A wooden game box. Its face is a board of abalone and white shell squares, with shell branches and flowers around it and a band of small pieces along the edge.'.$woodEn,
             'photos' => ['products-extra/11-abalone-backgammon.png'],
-            'sells' => ['hamidiyah' => 5, 'salihiyah' => 3, 'bab-sharqi' => 9, 'online' => 5],
+            'sells' => ['hamidiyah' => 5, 'salihiyah' => 3, 'bab-sharqi' => 9, 'online' => 5], 'ends' => 1,
         ],
         'wavy-tray' => [
             'name' => 'صينية مثمّنة محفورة ومطعّمة بالصدف', 'name_en' => 'Carved octagonal tray with shell inlay',
@@ -179,8 +185,14 @@ return [
     ],
 
     /*
-     * The branches of the approved «فروعنا» design (#364). Phones are the store's own numbers, as the
-     * site's footer shows them. `pace` is how strong each weekday is there, Saturday first; 0 is a day off.
+     * The store's own numbers, as the site's footer shows them (frontend/customer-guest/src/utils/storeContact.js).
+     * Every branch has them.
+     */
+    'phone' => '+963 937 257 257',
+    'landline' => '+963 11 224 2521',
+
+    /*
+     * The branches of the approved «فروعنا» design (#364). `pace` is how strong each weekday is there, Saturday first; 0 is a day off.
      */
     'branches' => [
         'hamidiyah' => [

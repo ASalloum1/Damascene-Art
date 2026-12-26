@@ -1,0 +1,51 @@
+<?php
+
+namespace Database\Seeders\Demo;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Str;
+use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidInterface;
+
+/**
+ * The past months of the demo shop, played day by day through the application's own services on an
+ * empty database. The same day gives the same shop: only the password hashes differ.
+ */
+final readonly class ShopStory
+{
+    public function __construct(private ShopPlan $plan, private ProductPhotos $photos) {}
+
+    public function playUntil(CarbonImmutable $now): void
+    {
+        $calendar = new ShopCalendar($now);
+        $timeline = new Timeline($calendar->now);
+        $floor = new ShopFloor($this->plan, $calendar, $timeline, $this->photos);
+        $stockRooms = new StockRooms($floor);
+        $management = new Management($floor);
+        $branchDays = new BranchDays($floor, $stockRooms);
+
+        // The tables hold a few rows of their own, such as the online store, which open with the shop.
+        $timeline->at($calendar->firstDay->setTime(6, 0), fn () => Artisan::call('migrate', ['--force' => true]));
+        $timeline->at($calendar->firstDay->setTime(7, 0), function () use ($floor, $stockRooms, $management, $branchDays): void {
+            $floor->open();
+            $stockRooms->fillShelves();
+            (new Coupons($floor))->open();
+            $management->open();
+
+            $stockRooms->plan();
+            $branchDays->plan();
+            $management->plan();
+        });
+
+        $dice = new Dice('names of files and references');
+        Str::createRandomStringsUsing($dice->text(...));
+        Str::createUuidsUsing(fn (): UuidInterface => Uuid::fromString($dice->uuid()));
+        try {
+            $timeline->run();
+        } finally {
+            Str::createRandomStringsNormally();
+            Str::createUuidsNormally();
+        }
+    }
+}

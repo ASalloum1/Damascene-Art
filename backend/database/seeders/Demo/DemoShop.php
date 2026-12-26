@@ -4,8 +4,8 @@ namespace Database\Seeders\Demo;
 
 use App\Support\BusinessDay;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 
 /**
  * The shop of the defense in a database of its own (#420). It is built beside its final place and
@@ -19,11 +19,14 @@ final readonly class DemoShop
 
     private DemoDatabase $unfinished;
 
+    private DemoFiles $files;
+
     public function __construct(string $path)
     {
         $this->database = new DemoDatabase($path);
         $this->finished = new DemoDatabase($path.'.built');
         $this->unfinished = new DemoDatabase($path.'.building');
+        $this->files = new DemoFiles($path.'.files');
     }
 
     /** Every date in the shop ends at this moment. */
@@ -31,13 +34,18 @@ final readonly class DemoShop
     {
         $this->database->refuseUnlessOurs();
         $this->finished->refuseUnlessOurs();
+        $plan = ShopPlan::fromFile();
+        $photos = app(ProductPhotos::class, ['folder' => (string) config('demo.photos_path'), 'kept' => $this->database->path.'.photos']);
+        if ($problems = $plan->problems($photos)) {
+            throw new RuntimeException("The shop's plan is not complete:\n".implode("\n", $problems));
+        }
         $this->leaveTheOutsideAlone();
 
         $this->unfinished->create(BusinessDay::containing($now)->date());
-        Artisan::call('migrate', ['--force' => true]);
+        $this->files->collect(fn () => (new ShopStory($plan, $photos))->playUntil($now));
         $this->finished->delete();
         $this->unfinished->moveTo($this->finished);
-        $this->finished->copyTo($this->database);
+        $this->putInPlace();
         $this->database->connect();
     }
 
@@ -50,9 +58,15 @@ final readonly class DemoShop
 
             return false;
         }
-        $this->finished->copyTo($this->database);
+        $this->putInPlace();
 
         return true;
+    }
+
+    private function putInPlace(): void
+    {
+        $this->files->publish();
+        $this->finished->copyTo($this->database);
     }
 
     /**
