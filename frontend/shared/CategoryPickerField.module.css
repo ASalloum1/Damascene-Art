@@ -176,7 +176,7 @@
   --cp-muted: var(--color-text-secondary);
   --cp-gold-bg: var(--color-gold-bg);
   --cp-gold-text: var(--color-gold-dark);
-  --cp-shadow: 0 12px 32px rgba(17, 21, 40, 0.18);
+  --cp-shadow: 0 12px 32px rgba(43, 18, 22, 0.18);
   --cp-option-focus: var(--color-gold-dark);
   --cp-focus: var(--cp-option-focus);
   font-family: var(--font-arabic, 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif);

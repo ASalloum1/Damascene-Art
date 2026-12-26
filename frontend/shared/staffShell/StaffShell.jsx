@@ -3,13 +3,14 @@ import { Bell, Check, ChevronDown, ChevronLeft, Languages, LogOut, Menu, Monitor
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { profileInitials } from '../staffProfile.mjs';
 import { hasDraft } from '../staff-orders/useDraftNavigation.js';
-import { StoreMark, StoreName } from '../StoreBrand.jsx';
+import { StoreName } from '../StoreBrand.jsx';
 import PageLink from './PageLink.jsx';
+import StaffLogo from './StaffLogo.jsx';
 import { NotificationPage, NotificationPreview } from './Notifications.jsx';
 import s from './StaffShell.module.css';
 
 function Brand() {
-  return <strong className={s.brand}><StoreMark place="sidebar" size={27} /><span><StoreName /></span></strong>;
+  return <strong className={s.brand}><StaffLogo className={s.logo} /><span><StoreName /></span></strong>;
 }
 
 function Destinations({ ui }) {

@@ -11,7 +11,7 @@
   --accent: color-mix(in srgb, var(--color-gold-dark) 72%, var(--color-navy));
   --rail: 4.5rem;
   --rail-open: 20.5rem;
-  --rail-motion: 260ms cubic-bezier(.22, .8, .24, 1);
+  --rail-motion: 140ms cubic-bezier(.23, 1, .32, 1);
   --bar: 4rem;
   display: flex;
   flex: 1;
@@ -96,7 +96,7 @@
 .header button:disabled, .timeline button:disabled { cursor: default; }
 .title { min-inline-size: 0; flex: 1; }
 .title strong, .account span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.title strong { font-size: 1.125rem; }
+.title strong { font-size: 1.1875rem; }
 .header small { display: block; font-size: .8125rem; color: var(--muted); font-weight: 500; }
 .controls { gap: .25rem; }
 .controls .account { padding: .25rem .5rem; line-height: 1.3; margin-inline-start: .5rem; font-size: .9375rem; font-weight: 700; text-align: start; }
@@ -184,8 +184,7 @@
   .header { block-size: var(--bar); padding-block: .75rem; }
   .rail nav, .drawer nav { padding-block-start: .75rem; padding-inline: .75rem; }
   .destination:hover { padding-inline-start: 1.25rem; }
-  .brand svg { box-sizing: content-box; padding: .5625rem; }
-  .rail:not(:hover, :has(:focus-visible)) .brand { padding-inline: 1rem; }
+  .brand, .rail:not(:hover, :has(:focus-visible)) .brand { padding-inline: 1.15625rem; }
 }
 .rail, .drawer {
   --tint: var(--color-navy-mid);
@@ -209,10 +208,10 @@
 }
 /* The labels stay on one line, so nothing in the rail changes height while it opens. */
 .rail :is(.brand, .destination) { transition: padding var(--rail-motion), gap var(--rail-motion), background-color 140ms ease; }
-.rail :is(.brand, .destination) > span:not(.railIcon) { transition: opacity 160ms ease, visibility 160ms; }
-.brand { min-block-size: 5.1875rem; padding: 1.125rem 2.375rem; gap: 1.25rem; white-space: nowrap; font-size: 1.125rem; }
-.rail:not(:hover, :has(:focus-visible)) .brand { padding-inline: 1.40625rem; }
-.brand svg { color: var(--color-gold-light); }
+.rail :is(.brand, .destination) > span:not(.railIcon) { transition: opacity 120ms ease, visibility 120ms; }
+.brand { min-block-size: 4rem; padding: .5rem 1rem; gap: .875rem; white-space: nowrap; font-size: 1.125rem; }
+.rail:not(:hover, :has(:focus-visible)) .brand { padding-inline: 1rem; }
+.logo { flex: none; inline-size: 2.5rem; block-size: 2.5rem; }
 .rail nav, .drawer nav {
   min-block-size: 0;
   scroll-padding-block: .75rem;
@@ -244,7 +243,7 @@
 .rail .destination b { position: absolute; inset-inline-start: 1.5rem; inset-block-start: 0; }
 .header .destination[aria-current] { background: var(--color-gold-light); color: var(--color-navy); font-weight: 750; }
 /* A pointer that only passes over the edge does not move the page. */
-.shell:has(.rail:hover) { --rail-motion: 260ms cubic-bezier(.22, .8, .24, 1) 80ms; }
+.shell:has(.rail:hover) { --rail-motion: 140ms cubic-bezier(.23, 1, .32, 1) 80ms; }
 .rail:is(:hover, :has(:focus-visible)) { inline-size: var(--rail-open); box-shadow: var(--shadow-elevated); }
 .rail:is(:hover, :has(:focus-visible)) span { visibility: visible; opacity: 1; }
 .rail:is(:hover, :has(:focus-visible)) .destination b { position: static; }

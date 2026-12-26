@@ -91,9 +91,10 @@
   text-align: start;
 }
 
-.mark {
+.logo {
   flex: none;
-  color: var(--sl-brand-gold);
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
 }
 
 .brand {
@@ -224,8 +225,9 @@
     max-width: none;
   }
 
-  .mark {
-    display: none;
+  .logo {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
   }
 
   .brand {

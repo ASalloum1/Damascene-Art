@@ -3,9 +3,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   font-family: var(--font-arabic);
-  font-weight: var(--font-weight-medium);
+  font-weight: 650;
   letter-spacing: 0.01em;
   cursor: pointer;
   border: 1px solid transparent;
@@ -30,49 +30,47 @@
 
 /* ── Sizes ── */
 .size-sm {
-  font-size: var(--font-size-xs);
+  font-size: 13px;
   padding-block: var(--space-1);
-  padding-inline: var(--space-3);
-  height: 30px;
+  padding-inline: 14px;
+  height: 34px;
 }
 
 .size-md {
-  font-size: var(--font-size-sm);
+  font-size: 14px;
   padding-block: var(--space-2);
-  padding-inline: var(--space-4);
-  height: 38px;
+  padding-inline: 18px;
+  height: 40px;
 }
 
 .size-lg {
-  font-size: var(--font-size-base);
+  font-size: 16px;
   padding-block: var(--space-3);
   padding-inline: var(--space-6);
-  height: 46px;
+  height: 48px;
 }
 
 /* ── Variants ── */
 .variant-primary {
-  background-color: var(--color-gold);
-  color: var(--color-text-on-gold);
-  border-color: var(--color-gold);
+  background-color: var(--color-main);
+  color: var(--color-on-main);
+  border-color: var(--color-main);
 }
 
 .variant-primary:hover:not(:disabled, .loading) {
-  background-color: var(--color-gold-hover);
-  border-color: var(--color-gold-hover);
-  box-shadow: 0 4px 15px rgba(200, 164, 90, 0.35);
+  background-color: var(--color-main-hover);
+  border-color: var(--color-main-hover);
 }
 
 .variant-primary:active:not(:disabled, .loading) {
-  background-color: var(--color-gold-hover);
+  background-color: var(--color-main-hover);
   transform: scale(0.97);
-  box-shadow: 0 2px 8px rgba(200, 164, 90, 0.25);
 }
 
 .variant-outline {
   background-color: transparent;
-  color: var(--color-gold-dark);
-  border-color: var(--color-gold);
+  color: var(--color-text-primary);
+  border-color: var(--color-field-border);
 }
 
 .variant-outline:hover:not(:disabled, .loading) {
@@ -132,7 +130,7 @@
 
 .spinner {
   flex-shrink: 0;
-  color: var(--color-gold);
+  color: currentColor;
   animation: spin 0.8s linear infinite;
 }
 

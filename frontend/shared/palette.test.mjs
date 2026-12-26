@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const css = readFileSync(new URL('./palette.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const block = (start) => Object.fromEntries([...css.slice(css.indexOf(start)).split('}')[0]
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = read('./palette.css');
+const block = (start, text = css) => Object.fromEntries([...text.slice(text.indexOf(start)).split('}')[0]
   .matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]));
 const light = block(':root {');
 const dark = { ...light, ...block(":root[data-color-mode='dark'] {") };
@@ -85,6 +86,7 @@ test('the main text reaches 7:1 in both modes', () => {
 
 test('labels stay readable on solid buttons, at rest and under the pointer', () => {
   for (const tokens of [light, dark]) {
+    assertPairs(tokens, ['--color-on-main'], ['--color-main', '--color-main-hover'], 7);
     assertPairs(tokens, ['--color-text-on-gold'], ['--color-gold', '--color-gold-hover'], 4.5);
     assertPairs(tokens, ['--color-on-danger'], ['--color-danger-fill'], 4.5);
     assertPairs(tokens, ['--color-on-status'], ['--color-green', '--color-orange', '--color-blue', '--color-purple'], 4.5);
@@ -102,12 +104,14 @@ test('the dark page is not pure black and its text is not pure white', () => {
   assert.notEqual(hex(dark, '--dark-text').toUpperCase(), '#FFFFFF');
 });
 
-// Email programs do not read CSS variables, so App\Support\EmailColors repeats the light values.
-test('the colours of the emails are the light values of the palette', () => {
+// Email programs do not read CSS variables, so App\Support\EmailColors repeats the light values of the
+// storefront's palette: the emails go to customers.
+test('the colours of the emails are the light values of the storefront palette', () => {
+  const store = block(':root {', read('../customer-guest/src/styles/palette.css'));
   const php = readFileSync(new URL('../../backend/app/Support/EmailColors.php', import.meta.url), 'utf8');
   const emails = [...php.matchAll(/const (\w+) = '([^']*)'/g)].map(([, name, value]) => [name, value]);
   const palette = { TEXT: '--color-text-primary', TEXT_SOFT: '--color-text-secondary' };
   assert.ok(emails.length > 0);
   assert.deepEqual(emails, emails.map(([name]) =>
-    [name, hex(light, palette[name] ?? `--color-${name.toLowerCase().replaceAll('_', '-')}`).toUpperCase()]));
+    [name, hex(store, palette[name] ?? `--color-${name.toLowerCase().replaceAll('_', '-')}`).toUpperCase()]));
 });

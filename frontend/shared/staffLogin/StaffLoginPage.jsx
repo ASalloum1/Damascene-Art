@@ -2,7 +2,8 @@
 import { useEffect } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
-import { StoreMark, StoreName } from '../StoreBrand.jsx';
+import { StoreName } from '../StoreBrand.jsx';
+import StaffLogo from '../staffShell/StaffLogo.jsx';
 import { InlayPattern } from './InlayPattern.jsx';
 import { STAFF_LOGIN_COPY } from './staffLoginCopy.js';
 import {
@@ -66,7 +67,7 @@ export default function StaffLoginPage({ standaloneRole, notify }) {
           </div>
           <div className={styles.panelBody}>
             <p className={styles.brand}>
-              <StoreMark place="signIn" size={32} strokeWidth={1.5} className={styles.mark} />
+              <StaffLogo size={56} className={styles.logo} />
               <StoreName />
             </p>
             <p className={styles.line}>{copy.brandLine}</p>

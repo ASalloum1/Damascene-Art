@@ -43,10 +43,10 @@
   --sl-warning-bg: color-mix(in srgb, var(--sl-warning-base), transparent 90%);
   --sl-warning-border: color-mix(in srgb, var(--sl-warning-base), transparent 55%);
 
-  --sl-btn-bg: var(--color-gold);
-  --sl-btn-bg-hover: var(--color-gold-dark);
-  --sl-btn-text: var(--color-navy);
-  --sl-btn-text-hover: var(--color-white);
+  --sl-btn-bg: var(--color-main);
+  --sl-btn-bg-hover: var(--color-main-hover);
+  --sl-btn-text: var(--color-on-main);
+  --sl-btn-text-hover: var(--color-on-main);
 
   --sl-shadow: 0 6px 24px color-mix(in srgb, var(--color-navy) 9%, transparent);
   --sl-focus: var(--color-gold-dark);
@@ -92,10 +92,10 @@
   --sl-warning-bg: color-mix(in srgb, var(--sl-warning-base), transparent 84%);
   --sl-warning-border: color-mix(in srgb, var(--sl-warning-base), transparent 45%);
 
-  --sl-btn-bg: var(--color-gold);
-  --sl-btn-bg-hover: var(--color-gold-light);
-  --sl-btn-text: var(--color-navy);
-  --sl-btn-text-hover: var(--color-navy);
+  --sl-btn-bg: var(--color-main);
+  --sl-btn-bg-hover: var(--color-main-hover);
+  --sl-btn-text: var(--color-on-main);
+  --sl-btn-text-hover: var(--color-on-main);
 
   --sl-shadow: 0 12px 36px var(--color-black-alpha-40);
   --sl-focus: var(--color-gold-light);
@@ -124,10 +124,10 @@
     --sl-warning-bg: color-mix(in srgb, var(--sl-warning-base), transparent 84%);
     --sl-warning-border: color-mix(in srgb, var(--sl-warning-base), transparent 45%);
 
-    --sl-btn-bg: var(--color-gold);
-    --sl-btn-bg-hover: var(--color-gold-light);
-    --sl-btn-text: var(--color-navy);
-    --sl-btn-text-hover: var(--color-navy);
+    --sl-btn-bg: var(--color-main);
+    --sl-btn-bg-hover: var(--color-main-hover);
+    --sl-btn-text: var(--color-on-main);
+    --sl-btn-text-hover: var(--color-on-main);
 
     --sl-shadow: 0 12px 36px var(--color-black-alpha-40);
     --sl-focus: var(--color-gold-light);

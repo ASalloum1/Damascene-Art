@@ -225,7 +225,7 @@
 
 /* The work area stays put on hover (owner, 2026-12-10): only its shadow and top edge change. */
 .im-layout:hover {
-  box-shadow: var(--shadow-card-hover, 0 8px 32px rgba(26, 31, 58, 0.14));
+  box-shadow: var(--shadow-card-hover, 0 8px 32px rgba(43, 18, 22, 0.14));
   border-block-start-color: var(--color-gold);
 }
 
