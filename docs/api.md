@@ -3103,6 +3103,12 @@ The session must belong to a user with actor type `admin`. Mutations also requir
 
 Return global intervention queues, channel/site financial metrics, and a site breakdown for the admin dashboard. The `branch_receivables` metric is the sum of what each branch is still owed: its settlement receivable less money in transit, floored at zero. The `receivable_amount` fields and `workbench.totals.total_receivables` stay the raw ledger receivable.
 
+The `workbench` of all three dashboards (`/admin`, `/store-manager` and `/online-manager`) also holds:
+
+- `tasks`: at most five of a kind, the longest waiting first. `since` is the full time a task began to wait (`null` for a payment that can be sent), `image` the piece's photo and `quantity` its pieces.
+- `counts`: the whole number of open tasks of each kind, keyed by the task's `key`. Take counts from here, never from the length of `tasks`.
+- `sales_pace`: today's net sales beside the same weekday last week. `today_hours` and `last_week_hours` are running totals at the end of each hour in the store's time zone; `last_week_same_time` is last week's total at the present clock time, the only fair figure to compare `today_amount` with while the day is running.
+
 Integration note: use on the admin landing page cards and charts.
 
 Body: none
