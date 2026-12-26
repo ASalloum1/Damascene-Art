@@ -3,6 +3,7 @@
 namespace App\Services\backoffice;
 
 use App\Http\Resources\Accounts\UserResource;
+use App\Http\Resources\Categories\CategoryOptionResource;
 use App\Http\Resources\Coupons\CouponResource;
 use App\Http\Resources\Messages\ContactMessageResource;
 use App\Http\Resources\Notifications\StaffNotificationResource;
@@ -443,13 +444,15 @@ class BackofficeService
         }
     }
 
-    /** @return Collection<int, Category> */
-    public function productCategoryOptions(): Collection
+    /** @return array<int, array<string, mixed>> */
+    public function productCategoryOptions(): array
     {
         return Category::query()
             ->orderBy('position')
             ->orderBy('id')
-            ->get(['id', 'name', 'name_en', 'is_active']);
+            ->get(['id', 'name', 'name_en', 'is_active'])
+            ->map(fn (Category $category): array => CategoryOptionResource::make($category)->resolve())
+            ->all();
     }
 
     /**

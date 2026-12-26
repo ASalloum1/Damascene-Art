@@ -4,6 +4,7 @@ namespace App\Http\Controllers\customers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\StoreContactUsRequest;
+use App\Http\Resources\Messages\SentContactMessageResource;
 use App\Services\customers\ContactUsService;
 use Illuminate\Http\JsonResponse;
 
@@ -25,7 +26,7 @@ class ContactUsController extends Controller
             return response()->json([
                 'message' => 'Contact message sent successfully.',
                 'data' => [
-                    'contact_us' => $result['contact_us'],
+                    'contact_us' => SentContactMessageResource::make($result['contact_us'])->resolve(),
                     'conversation' => $result['conversation'],
                     'message' => $result['message'],
                 ],

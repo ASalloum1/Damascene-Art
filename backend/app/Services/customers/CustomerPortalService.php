@@ -3,6 +3,7 @@
 namespace App\Services\customers;
 
 use App\Http\Resources\Accounts\CustomerProfileResource;
+use App\Http\Resources\Carts\CartResource;
 use App\Http\Resources\Orders\CustomerOrderLineResource;
 use App\Http\Resources\Orders\CustomerOrderResource;
 use App\Http\Resources\Products\ShopProductResource;
@@ -139,18 +140,20 @@ class CustomerPortalService
         $charges = $this->presentedCharges($cart, $customer);
         $productCarts = $cart?->productCarts ?? collect();
         $itemsCount = (int) $productCarts->sum('count');
+        // Before the cart: they load the pictures of its products, and the cart shows them only when loaded.
+        $lines = $productCarts
+            ->map(fn (ProductCart $productCart): array => CustomerOrderLineResource::make($productCart)->resolve())
+            ->values()
+            ->all();
 
         return [
-            'cart' => $cart,
+            'cart' => $cart ? CartResource::make($cart)->resolve() : null,
             ...ApiPresenter::paymentMethod('cash_on_delivery'),
             'count' => $itemsCount,
             'items_count' => $itemsCount,
             'products_count' => $productCarts->count(),
             ...$charges,
-            'product_carts' => $productCarts
-                ->map(fn (ProductCart $productCart): array => CustomerOrderLineResource::make($productCart)->resolve())
-                ->values()
-                ->all(),
+            'product_carts' => $lines,
         ];
     }
 
