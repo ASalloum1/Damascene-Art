@@ -46,16 +46,33 @@ The photos show the inside of people's homes. The spec promises that only their 
 
 ## Measured
 
-On the development laptop on 2026-12-26, with the worker of `npm run dev` and a stand-in service that takes 60 seconds per picture. Three customers were in the line. Each run took 45 seconds, and the staff member wrote either every 100 ms or without a pause.
+On the development laptop on 2026-12-26, with the worker of `npm run dev` and a stand-in service that takes 60 seconds per picture. The polite worker still insisted after 2 seconds then, and had none of the longer patience above. Three customers were in the line. Each run took 45 seconds, and the staff member wrote either every 100 ms or without a pause.
 
 | Staff writes refused | No restoration | Restoration, worker as in ADR 0054 | Restoration, polite worker |
 | --- | --- | --- | --- |
 | One every 100 ms | 0 of 450 | 1 of 450 | 0 of 450 |
 | Without a pause | 0 of 2,563 | 7 of 2,564 | 0 of 2,572 |
 
+What this can show: only a transaction of the worker refuses a staff write, and it makes two or three in each step of the line, every 3 to 10 seconds. The row without a pause meets the most of them, so 7 against 0 says that the polite worker helps, but not by how much: it is one run each. The row with one write every 100 ms says nothing, 1 against 0 is chance.
+
+What it did not measure: staff actions that also send an email, customers' changes, a scene being drawn beside a restoration (later, with scenes of 9 to 18 seconds: 0 of 10 drawn scenes were saved beside the old worker and 2 of 9 beside this first polite one), and a server that answers several requests at once.
+
 The worker found a free moment every time, also beside the writes without a pause. Three open pages that asked for their pictures every 3 seconds changed nothing. (The laptop's server answers one request at a time, so there only the worker can be in a staff request's way.)
 
 A small chance stays, because each try holds the lock for some microseconds: in a loop made to meet it, 12 of 27,595 writes were refused.
+
+**The worker as it is now.** <!-- FINAL NUMBERS: fill in from lock-load (load.mjs and scene.mjs) on the last commit of the spec, then remove this comment. -->
+
+| Commit: _not measured yet_ | Worker as in ADR 0054 | Polite worker |
+| --- | --- | --- |
+| Staff writes refused | | |
+| Staff replies (they send an email) refused | | |
+| Customers' changes refused | | |
+| Emails that left, sent twice, and their delay | | |
+| A restoration, from sending to the proposal | | |
+| Drawn scenes that were saved | | |
+
+Everything below was measured with the first version of the polite worker.
 
 - **Emails:** one every 4 seconds left after 1.7 seconds at the median and 2.9 at most without a restoration, 1.8 and 3.4 with one.
 - **Worker killed in the middle of a step:** the picture was ready after 102 seconds instead of 45, because the queue waits 90 seconds before it gives the job out again. It was sent to the engine once. An email left 0.2 seconds after the new worker started.
