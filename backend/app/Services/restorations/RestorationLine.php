@@ -284,10 +284,11 @@ class RestorationLine
      */
     private function move(Restoration $restoration, array $changes): bool
     {
-        $moved = Restoration::query()->whereKey($restoration->id)
+        // One write needs no transaction, but only a transaction of the worker waits politely (PoliteSqliteConnection).
+        $moved = DB::transaction(fn (): bool => Restoration::query()->whereKey($restoration->id)
             ->where('status', $restoration->status)
             ->where('engine_job_id', $restoration->engine_job_id)
-            ->update($changes) === 1;
+            ->update($changes) === 1);
         if ($moved && isset($changes['status'])) {
             $this->announcer->announce($restoration, $changes['status']);
         }

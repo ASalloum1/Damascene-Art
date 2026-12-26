@@ -47,7 +47,7 @@ class AdvanceRestorations implements ShouldQueue
     {
         $line = app(RestorationLine::class);
         if ($line->isMovedBy($this->token)) {
-            $line->start();
+            DB::transaction($line->start(...));
         }
     }
 }

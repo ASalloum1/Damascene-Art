@@ -6,6 +6,7 @@ use App\Mail\AccountExistsMail;
 use App\Models\Restoration;
 use App\Models\User;
 use App\Services\restorations\RestorationLine;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -412,6 +413,34 @@ class RestorationLineTest extends TestCase
         $this->step();
 
         $this->assertSame('ready', $this->restoration($id)['status']);
+    }
+
+    /** Only a transaction of the worker leaves staff requests alone (PoliteSqliteConnection, EmailOnSqliteTest). */
+    public function test_every_write_of_the_line_is_part_of_a_transaction(): void
+    {
+        $id = $this->signInAndStart();
+        $alone = [];
+        $outside = DB::transactionLevel();
+        DB::listen(function (QueryExecuted $query) use ($outside, &$alone): void {
+            if (! preg_match('/^select/i', $query->sql) && $query->connection->transactionLevel() === $outside) {
+                $alone[] = $query->sql;
+            }
+        });
+
+        $this->engine->down = true;
+        $this->step();
+        $this->engine->down = false;
+        $this->step();
+        $this->engine->restart();
+        $this->step();
+        $this->travel(10)->seconds();
+        Queue::pop()->fail(new RuntimeException('database is locked'));
+        $this->step();
+        $this->engine->finish('ready', picture: $this->restored());
+        $this->step();
+
+        $this->assertSame('ready', $this->restoration($id)['status']);
+        $this->assertSame([], array_values(array_filter($alone, fn (string $sql): bool => ! str_contains($sql, 'failed_jobs'))));
     }
 
     private function signInAndStart(): int

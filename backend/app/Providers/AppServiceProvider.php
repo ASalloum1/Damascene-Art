@@ -7,6 +7,7 @@ use App\Exceptions\RestorationRefused;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\SceneController;
 use App\Queue\PatientDatabaseConnector;
+use App\Queue\PoliteSqliteConnection;
 use App\Services\Auth\AccountEmailLimit;
 use App\Services\reviews\JevReviewEmotionAnalyser;
 use App\Services\reviews\ReviewEmotionAnalyser;
@@ -14,6 +15,7 @@ use App\Services\reviews\UnavailableReviewEmotionAnalyser;
 use Closure;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Queue\QueueManager;
@@ -152,7 +154,8 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Laravel's database queue reads the next job and then updates it, in one transaction. SQLite refuses
      * that update at once while a request is writing, and Laravel then fails the job before its first
-     * attempt (ADR 0054). So a worker with a job takes the write lock first and waits for it. Not
+     * attempt (ADR 0054). So a worker with a job takes the write lock first and waits for it, and does so
+     * without refusing anybody who has read and is about to write (PoliteSqliteConnection). Not
      * every request does: a portal request is one transaction from start to finish, and all of them would
      * wait in a line. BootstrapPortalSession decides which ones do.
      * Not in config/database.php, where `php artisan config:cache` would keep the value for requests.
@@ -165,6 +168,7 @@ class AppServiceProvider extends ServiceProvider
                 'database.connections.sqlite.transaction_mode' => 'IMMEDIATE',
                 'database.connections.sqlite.busy_timeout' => 5000,
             ]);
+            Connection::resolverFor('sqlite', fn (...$connection) => new PoliteSqliteConnection(...$connection));
             $this->callAfterResolving('queue', fn (QueueManager $queue) => $queue->addConnector('database', fn () => new PatientDatabaseConnector($this->app['db'])));
         }
     }
