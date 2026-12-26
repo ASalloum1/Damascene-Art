@@ -4,7 +4,7 @@ import json, tempfile
 from pathlib import Path
 import cv2 as cv, numpy as np
 from engine144 import gate as previous
-from engine136.core import ROOT, sha, load, verify, write_image
+from engine136.core import RESULTS, sha, load, verify, write_image
 from .retry import retry
 
 
@@ -114,11 +114,11 @@ def restore(
     )
     if p is None:
         return None, dict(r, version="1.45")
-    with tempfile.TemporaryDirectory(dir=ROOT / "results") as name:
+    with tempfile.TemporaryDirectory(dir=RESULTS) as name:
         tmp = Path(name)
         dest = tmp / "final"
         work = p.rename(tmp / "stages")
         row = publish(work, image, mask_file, dest)
         if keep:
             work.rename(dest / "baseline_1_44")
-        return dest.rename(ROOT / "results" / ("v145-" + tmp.name)), row
+        return dest.rename(RESULTS / ("v145-" + tmp.name)), row

@@ -1,0 +1,185 @@
+"""One restoration in its own process: `python -I -B app/worker.py <jobdir>`.
+
+The job folder holds `photo`, `mask.png` and optionally `corners.json`. The answer is
+`response.json` and, when the code is `ready`, `restored.png`. Whoever starts the
+worker sets TMPDIR and the thread limits, stops it when it takes too long, and deletes
+the job folder. `--probe` loads the engine and prints its version and build.
+"""
+
+import json
+import os
+import sys
+import time
+import traceback
+from pathlib import Path
+
+import cv2 as cv
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
+import active
+
+# Lengths below are in pixels of a photo this long. They grow with a longer one.
+SIDE = 1120
+# How many pixels the painted damage grows before the work starts. A mask painted on a
+# phone-sized preview misses the outermost damaged pixels. The engine can also miss a
+# pattern at one width and find it at another, so the rest are second tries. The wider one
+# goes first: it is the one that most often helped.
+WIDTHS = (4, 8, 2)
+# No second try after this many seconds, so that a job ends within the time limit.
+LAST_TRY = 240
+# The engine refuses more than 64 separate marks.
+MAX_MARKS = 60
+
+CODES = {"area_limit": "damage_too_large", "uncertain_area": "damage_too_large"}
+# No usable lid: marked corners may help, unless they were already given.
+NO_LID = ("geometry", "outside_lid")
+# Nothing found to copy from. Another width may help.
+TRY_AGAIN = ("no_match", "boundary", "partial")
+# The engine may leave damaged pixels grey. They are closed from both sides, so what counts
+# is how deep the deepest one lies. Up to SLIT nobody sees it. Up to MAX_GAP it is a small
+# smear, taken when no other width leaves less. Anything deeper is a hole, not a result.
+SLIT, MAX_GAP = 4, 7
+# From this share of the lid on, a hole says that too much of the pattern is missing. Below
+# it, that this photo does not show the pattern well enough.
+LARGE = 0.10
+
+
+class Refused(Exception):
+    def __init__(self, reason, code=None, share=None):
+        super().__init__(reason)
+        self.reason, self.code, self.share = reason, code, share
+
+
+def scaled(length, shape):
+    return round(length * max(1, max(shape[:2]) / SIDE))
+
+
+def widen(mask, width):
+    size = 2 * width + 1
+    wide = cv.dilate(np.uint8(mask), cv.getStructuringElement(cv.MORPH_ELLIPSE, (size, size)))
+    count, labels, stats, _ = cv.connectedComponentsWithStats(wide)
+    if count - 1 <= MAX_MARKS:
+        return wide > 0
+    # Stray specks beside the strokes may go. A cloud of dots is not a painted damage.
+    order = np.argsort(-stats[1:, cv.CC_STAT_AREA]) + 1
+    kept = np.isin(labels, order[:MAX_MARKS])
+    if kept.sum() < 0.98 * wide.sum():
+        raise Refused("too_many_marks", "image_unsuitable")
+    return kept
+
+
+def read(job):
+    photo = cv.imread(str(job / "photo"))
+    if photo is None:
+        raise Refused("invalid_image", "image_unsuitable")
+    mask = cv.imread(str(job / "mask.png"), cv.IMREAD_GRAYSCALE)
+    if mask is None or mask.shape != photo.shape[:2]:
+        raise Refused("invalid_mask", "error")
+    mask = mask >= 128
+    if not mask.any():
+        raise Refused("missing_mask", "error")
+    marked = job / "corners.json"
+    return photo, mask, json.loads(marked.read_text()) if marked.exists() else None
+
+
+def restore(photo, mask, corners, work):
+    """The best result, or the first reason why there is none."""
+    start = time.monotonic()
+    best = refusal = None
+    for width in WIDTHS:
+        folder = work / f"width-{width}"
+        folder.mkdir()
+        try:
+            wide = widen(mask, scaled(width, mask.shape))
+            out, facts, gap = attempt(photo, wide, corners, folder)
+            if gap <= scaled(SLIT, photo.shape):
+                return out, facts
+            if best is None or gap < best[2]:
+                best = out, facts, gap
+            refusal = refusal or Refused("partial")
+        except Refused as no:
+            refusal = refusal or no
+        if refusal.reason not in TRY_AGAIN or time.monotonic() - start > LAST_TRY:
+            break
+    if best is None:
+        raise refusal
+    return best[:2]
+
+
+def attempt(photo, mask, corners, work):
+    """The restored photo, what the engine says about it, and how deep its deepest gap was."""
+    import lid
+
+    try:
+        job = lid.prepare(photo, mask, corners)
+    except lid.Refused as no:
+        raise Refused(no.reason, share=no.share)
+    # The engine takes damage as pure black paint in a lossless picture.
+    painted = photo.copy()
+    painted[job.mask] = 0
+    files = work / "painted.png", work / "damage.png"
+    for path, picture in zip(files, (painted, np.uint8(job.mask) * 255)):
+        if not cv.imwrite(str(path), picture):
+            raise OSError("Cannot write " + path.name)
+    dest = work / "result"
+    with lid.known(job.face):
+        report = active.run("restore", *files, dest, synthetic=True, painted=True)
+    if report["code"]:
+        raise Refused(report["code"], share=job.share)
+    result = cv.imread(str(dest / "restored.png"))
+    gaps = job.mask & (cv.imread(str(dest / "unresolved_final.png"), 0) > 0)
+    # Zeros around the picture, so that a gap on its edge has a depth too.
+    gap = cv.distanceTransform(np.uint8(np.pad(gaps, 1)), cv.DIST_L2, 5).max()
+    if gap > scaled(MAX_GAP, photo.shape):
+        raise Refused("partial", share=job.share)
+    if gap:
+        result = cv.inpaint(result, np.uint8(gaps) * 255, 3, cv.INPAINT_TELEA)
+    out = photo.copy()
+    out[job.mask] = result[job.mask]
+    facts = dict(detail=report["status"], coverage=report["coverage"], damage_share=job.share)
+    return out, facts, gap
+
+
+def process(job):
+    cv.setNumThreads(2)
+    work = job / "tmp"
+    work.mkdir(exist_ok=True)
+    os.environ["MOSAIC_RESULTS"] = str(work / "results")
+    answer = dict(
+        code="ready", detail=None, coverage=None, damage_share=None, width=None, height=None
+    )
+    corners = None
+    try:
+        active.load()
+        photo, mask, corners = read(job)
+        answer.update(width=photo.shape[1], height=photo.shape[0])
+        out, facts = restore(photo, mask, corners, work)
+        answer.update(facts)
+        if not cv.imwrite(str(job / "restored.png"), out):
+            raise OSError("Cannot write the result")
+    except Refused as no:
+        code = no.code or CODES.get(no.reason, "image_unsuitable")
+        if no.reason in NO_LID and corners is None:
+            code = "corners_not_found"
+        if no.reason == "partial" and no.share and no.share > LARGE:
+            code = "damage_too_large"
+        answer.update(code=code, detail=no.reason, damage_share=no.share)
+    except Exception as err:
+        traceback.print_exc()
+        mixed = isinstance(err, active.ReleaseError)
+        answer.update(code="error", detail="engine_mismatch" if mixed else "processing")
+    return dict(answer, **active.identity())
+
+
+def main(arguments):
+    if arguments == ["--probe"]:
+        active.load()
+        print(json.dumps(active.identity()))
+        return
+    job = Path(arguments[0]).resolve()
+    (job / "response.json").write_text(json.dumps(process(job)))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

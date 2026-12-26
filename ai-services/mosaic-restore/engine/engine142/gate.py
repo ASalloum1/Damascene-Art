@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile, shutil, json
 import numpy as np, cv2 as cv
 from engine141 import gate as previous
-from engine136.core import ROOT, sha, load, verify, write_image
+from engine136.core import RESULTS, sha, load, verify, write_image
 from .selector import choose
 
 
@@ -103,11 +103,11 @@ def restore(
     )
     if path is None:
         return None, dict(r, version="1.42")
-    with tempfile.TemporaryDirectory(dir=ROOT / "results") as temp:
+    with tempfile.TemporaryDirectory(dir=RESULTS) as temp:
         tmp = Path(temp)
         d = tmp / "final"
         work = path.rename(tmp / "stages")
         row = publish(work, image, mask_file, d)
         if keep:
             work.rename(d / "baseline_1_41")
-        return d.rename(ROOT / "results" / ("v142-" + tmp.name)), row
+        return d.rename(RESULTS / ("v142-" + tmp.name)), row

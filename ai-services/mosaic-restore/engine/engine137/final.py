@@ -5,7 +5,7 @@ import json, time, shutil, tempfile
 from pathlib import Path
 from engine137.stage import base
 from engine137.detail import assess_detail
-from engine136.core import ROOT, sha, load, verify, write_image, PRODUCTS
+from engine136.core import RESULTS, sha, load, verify, write_image, PRODUCTS
 
 
 def finish(image, mask_file, path, dest):
@@ -105,12 +105,12 @@ def restore(image, mask_file, *, physical=None, synthetic=False, keep=False):
     work, r = base(image, mask_file, physical=physical, synthetic=synthetic, keep=keep)
     if work is None:
         return None, r
-    with tempfile.TemporaryDirectory(dir=ROOT / "results") as tmp:
+    with tempfile.TemporaryDirectory(dir=RESULTS) as tmp:
         d = Path(tmp) / "final"
         info = finish(image, mask_file, work, d)
         if keep:
             work.rename(d / "before_detail")
         else:
             shutil.rmtree(work)
-        path = d.rename(ROOT / "results" / ("v137-" + Path(tmp).name))
+        path = d.rename(RESULTS / ("v137-" + Path(tmp).name))
     return path, info

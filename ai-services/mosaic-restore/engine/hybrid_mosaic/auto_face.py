@@ -462,18 +462,34 @@ from copy import deepcopy
 from hashlib import sha256
 _original_detect = detect
 _lid_session = ContextVar("lid_session",default=None)
+# Corners that a person marked, or a lid found before this job, replace the search.
+_known_lid = ContextVar("known_lid",default=None)
+
+# Every gate asks again about the same photo. The search has no random part, so remember it.
+_searches = {}
+
+def _once(search,photo,mask):
+    key=(search,mask.shape,sha256(mask.tobytes()+photo.tobytes()).digest())
+    if key not in _searches:_searches[key]=search(photo,mask)
+    return deepcopy(_searches[key])
+
+def _locate(photo,mask):
+    lid=_known_lid.get()
+    if lid is None or lid["image_size"]!=list(mask.shape[::-1]):return _once(_original_detect,photo,mask)
+    outside=mask&~polygon(mask.shape,np.float32(lid["corners"]))
+    return dict(deepcopy(lid),mask_outside_face=int(outside.sum()))
 
 def detect(photo,mask):
     state=_lid_session.get()
-    if state is None:return _original_detect(photo,mask)
+    if state is None:return _locate(photo,mask)
     safe=photo.copy()
     safe[mask]=127
     token=(mask.shape,sha256(mask.tobytes()+safe.tobytes()).digest())
     if token in state:return deepcopy(state[token])
-    base=_original_detect(safe,mask)
-    if base['status']!='detected' or base.get('mask_outside_face',1)>0:
+    base=_locate(safe,mask)
+    if _known_lid.get() is None and (base['status']!='detected' or base.get('mask_outside_face',1)>0):
         from engine137.planes import find
-        row=find(safe,mask)
+        row=_once(find,safe,mask)
         if row:
             row['previous_reason']=base.get('reason','mask beyond original face')
             base=row
