@@ -73,6 +73,8 @@ A small chance stays, because each try holds the lock for some microseconds: in 
 | Scenes of 36 to 60 seconds: drawn and saved | 0 of 7 | 7 of 7 |
 | Scenes of 100 to 170 seconds: drawn and saved | 1 of 4 | 3 of 3 |
 
+Readers pay nothing for it that they did not pay before. With twenty emails in a row and six parts of the test suite keeping the disk busy, 7 of 759 reads beside the polite worker waited longer than the 250 ms a request allows, and 6 of 499 beside the other one. Of the writes after those reads 1 was refused beside the polite worker and 279 beside the other one.
+
 A scene that is drawn and not saved is paid for and lost. While one is drawn, the line of restorations and the emails wait for it.
 
 Everything below was measured with the first version of the polite worker.
