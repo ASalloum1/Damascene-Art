@@ -1076,7 +1076,7 @@ All of the customer's restorations, newest first, and the limits, so that the pa
 }
 ```
 
-The last two are different rules. Above `max_painted_share_of_picture` a new picture is refused; it is a share of the whole photo. From `large_damage_share`, compared with `damage_share`, the page only warns that the proposal is less certain; it is a share of the lid. The engine itself refuses a damage from about 0.31 to 0.34 of the lid, depending on the box (`damage_too_large`). So with the default of 0.4 no finished proposal reaches the warning; it needs a value below that.
+The last two are different rules. Above `max_painted_share_of_picture` a new picture is refused; it is a share of the whole photo. From `large_damage_share`, compared with `damage_share`, the page only warns that the proposal is less certain; it is a share of the lid. The engine itself refuses a damage from about 0.31 to 0.34 of the lid, depending on the box (`damage_too_large`). A lost middle that gets a star is restored up to 0.45. So with the default of 0.4 only such a star reaches the warning; any other proposal needs a value below that.
 
 ### POST `/customers/restorations`
 
