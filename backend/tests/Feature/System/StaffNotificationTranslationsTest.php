@@ -230,7 +230,7 @@ class StaffNotificationTranslationsTest extends TestCase
         $followUp = ['title' => 'متابعة نقص تحويل بضاعة '.$reference, 'audience' => 'admin'];
 
         $this->step($senderManager, 'store-manager', $id, 'ship');
-        $this->assertNotification("وصل إليك التحويل {$code}: 3 قطع من {$name}. افتح التحويل لتأكيد ما عُدّ فعلياً.",
+        $this->assertNotification("أُرسل إليك التحويل {$code}: 3 قطع من {$name}. افتح التحويل لتأكيد ما عُدّ فعلياً.",
             ['key' => 'transfer_shipped', 'title' => 'incoming', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'quantity' => 3], $incoming);
         SystemNotification::query()->update(['is_read' => true]);
 

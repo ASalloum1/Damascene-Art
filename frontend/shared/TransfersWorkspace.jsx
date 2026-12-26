@@ -67,7 +67,7 @@ export default function TransfersWorkspace({
     <section className={t.workspace} aria-labelledby={headingId} data-approved-theme="" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       <TransferList
         headingId={headingId} english={english} online={online} viewer={viewer} list={list} filters={filters} onFilterChange={onFilterChange}
-        openId={openId} onOpen={open} busy={busy} onShip={(transfer) => step(transfer, 'ship', { quantity: transfer.quantity })}
+        openId={openId} onOpen={open}
         balances={data?.balances ?? []} locations={data?.locations ?? []} currentLocation={data?.current_location}
         loaded={Boolean(data)} error={error} onRetry={refresh} onCreate={onCreate} canCreate={canCreate} imageFor={imageFor}
       />

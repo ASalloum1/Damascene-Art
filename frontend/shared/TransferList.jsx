@@ -12,7 +12,7 @@ import StockSearch from './StockSearch.jsx';
 import { partsText, transferTime, TransferStatus, waitingText } from './StockTransferParts.jsx';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import look from './tabLook.module.css';
-import { isFinished, isMine, lastStepAt, rightsOf, TRANSFER_GROUPS, transferParts } from './transferModel.mjs';
+import { isFinished, isMine, lastStepAt, TRANSFER_GROUPS, transferParts } from './transferModel.mjs';
 import Button from './ui/Button.jsx';
 import EmptyState from './ui/EmptyState.jsx';
 import Hint from './ui/Hint.jsx';
@@ -22,7 +22,7 @@ import table from './ui/table.module.css';
 import t from './stockTransfers.module.css';
 
 const CHIPS = {
-  all: ['كل التحويلات', 'All transfers'], mine: ['بانتظارك', 'Waiting for you'], moving: ['قيد النقل', 'On the way'],
+  all: ['كل التحويلات', 'All transfers'], mine: ['بانتظارك', 'Waiting for you'], moving: ['قيد النقل', 'Under way'],
   shortage: ['نقص', 'Short'], done: ['منتهية', 'Finished'],
 };
 
@@ -30,11 +30,9 @@ const CHIPS = {
  * @param {{ listed: Array, counts: object }} list — from `transferList`
  * @param {{ q: string, status: string }} filters — from `transferFilters`
  * @param {{ admin: true } | { placeId: number }} viewer
- * @param {{ id: number, action: string } | null} busy — the step that is being saved
- * @param {function} onShip — sends a transfer from its row
  */
 export default function TransferList({
-  headingId, english, online = false, viewer, list: { listed, counts }, filters, onFilterChange, openId, onOpen, busy, onShip,
+  headingId, english, online = false, viewer, list: { listed, counts }, filters, onFilterChange, openId, onOpen,
   balances, locations, currentLocation, loaded, error, onRetry, onCreate, canCreate, imageFor,
 }) {
   const [now] = useState(() => Date.now());
@@ -105,8 +103,8 @@ export default function TransferList({
                   <tbody>
                     {listed.map((transfer) => {
                       const { id, reference, status, quantity } = transfer;
-                      const rights = rightsOf(transfer, viewer);
                       const mine = isMine(transfer, viewer);
+                      const step = status === 'awaiting_sender' ? tx('إرسال', 'Send') : status === 'shortage' ? tx('متابعة النقص', 'Follow up') : tx('عدّ واستلام', 'Count and receive');
                       const parts = transferParts(transfer);
                       const at = lastStepAt(transfer);
                       return (
@@ -131,13 +129,8 @@ export default function TransferList({
                           </td>
                           <td><time dateTime={at ?? undefined} title={transferTime(at, english)}>{isFinished(transfer) ? shortDayText(at, english) : ageOf(at, now, lang)?.text ?? '—'}</time></td>
                           <td className={table.edge}>
-                            {rights.ship ? (
-                              <Button size="sm" loading={busy?.id === id && busy.action === 'ship'} disabled={Boolean(busy)} aria-label={tx(`تأكيد إرسال ${reference}`, `Confirm dispatch ${reference}`)} onClick={() => onShip(transfer)}>{tx('تأكيد الإرسال', 'Confirm Dispatch')}</Button>
-                            ) : mine ? (
-                              <Button size="sm" variant="outline" aria-haspopup="dialog" aria-label={`${status === 'shortage' ? tx('متابعة النقص', 'Follow up') : tx('عدّ واستلام', 'Count and receive')} ${reference}`} onClick={() => onOpen(transfer)}>
-                                {status === 'shortage' ? tx('متابعة النقص', 'Follow up') : tx('عدّ واستلام', 'Count and receive')}
-                              </Button>
-                            ) : null}
+                            {/* Every button of a row opens the transfer; what it changes is confirmed there. */}
+                            {mine ? <Button size="sm" variant="outline" aria-haspopup="dialog" aria-label={`${step} ${reference}`} onClick={() => onOpen(transfer)}>{step}</Button> : null}
                           </td>
                         </tr>
                       );

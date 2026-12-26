@@ -119,11 +119,13 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(browser).toHaveURL(/[?&]transfer=\d+/);
   await expect(transfer.getByLabel('مسار Mosaic Mirror')).toContainText('Damascene Art Downtown');
   await expect(transfer.getByRole('button', 'تأكيد إرسال قطعة واحدة')).toBeVisible();
-  // Back closes the panel; the row sends the pieces by itself.
+  // Back closes the panel, and the row's button opens it again: what cannot be undone is confirmed there.
   await browser.back();
   await expect(transfer).toHaveCount(0);
-  await row.getByRole('button', `تأكيد إرسال ${reference}`).tap();
+  await row.getByRole('button', `إرسال ${reference}`).tap();
+  await transfer.getByRole('button', 'تأكيد إرسال قطعة واحدة').tap();
   await expect(toasts.getByRole('alert').filter({ hasText: 'بقيت محجوزة خارج المتاح' })).toBeVisible();
+  await transfer.press('Escape');
   await expect(row).toContainText('بالطريق');
   await expect(row).toContainText('بانتظار مدير متجر Damascene Art Downtown ليعدّ الشحنة');
   await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);

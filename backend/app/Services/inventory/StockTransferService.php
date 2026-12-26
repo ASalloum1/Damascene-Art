@@ -143,7 +143,7 @@ class StockTransferService
                 'product' => $this->englishProductName($transfer),
                 'quantity' => $transfer->quantity,
             ], sprintf(
-                'وصل إليك التحويل %s: %s من %s. افتح التحويل لتأكيد ما عُدّ فعلياً.',
+                'أُرسل إليك التحويل %s: %s من %s. افتح التحويل لتأكيد ما عُدّ فعلياً.',
                 StaffText::code($transfer->reference()),
                 StaffText::count('piece', $transfer->quantity),
                 StaffText::name($transfer->product_name),

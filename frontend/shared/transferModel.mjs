@@ -34,12 +34,13 @@ export function rightsOf(transfer, viewer) {
 }
 
 /**
- * Whether the next step is this reader's. Cancelling is never what a transfer waits for, and a receiver who has counted
- * may still take in what turns up, but the sender looks for it and the admin closes it.
+ * Whether the next step is this reader's. Cancelling is never what a transfer waits for. A shortage waits for its sender,
+ * who looks for the pieces, and then for the admin, who approves what was found: writing them off as lost, or taking in
+ * what turned up, stays possible but is nobody's next step.
  */
 export function isMine(transfer, viewer) {
-  const { ship, receive, reportFound, resolveFound, resolveLost } = rightsOf(transfer, viewer);
-  return ship || (receive && transfer.status === 'in_transit') || reportFound || resolveFound || resolveLost;
+  const { ship, receive, reportFound, resolveFound } = rightsOf(transfer, viewer);
+  return ship || (receive && transfer.status === 'in_transit') || reportFound || resolveFound;
 }
 
 /** The moment of the last step, which is since when the next one waits. */

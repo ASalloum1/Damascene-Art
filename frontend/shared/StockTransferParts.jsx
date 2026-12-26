@@ -40,10 +40,10 @@ export function transferTime(value, english = false) {
 
 /** The person who acts for a location, as the prototype names them. */
 export function actualActor(location, english = false) {
-  if (location?.kind === 'online') return english ? 'Online manager' : 'مدير المتجر الإلكتروني';
-  if (location?.kind === 'warehouse') return english ? 'Stores Manager' : 'مدير المتاجر';
+  if (location?.kind === 'online') return english ? 'the online manager' : 'مدير المتجر الإلكتروني';
+  if (location?.kind === 'warehouse') return english ? 'the stores manager' : 'مدير المتاجر';
   const name = <bdi>{location?.name}</bdi>;
-  return english ? <>{name} Store manager</> : <>مدير متجر {name}</>;
+  return english ? <>the manager of {name}</> : <>مدير متجر {name}</>;
 }
 
 const PARTS = { received: ['وصل', 'received'], missing: ['ناقص', 'missing'], found: ['وُجد', 'found'], lost: ['فُقد', 'lost'] };
@@ -102,7 +102,7 @@ export function waitingText(transfer, english = false) {
   }
   // The pieces that were found wait for the approval that frees them; counting cannot go on without it.
   if (transfer.status === 'shortage' && transfer.receivable_quantity < transfer.outstanding_quantity) {
-    return english ? 'Waiting for the Stores Manager to approve what was found.' : 'بانتظار مدير المتاجر ليعتمد ما وُجد.';
+    return english ? 'Waiting for the stores manager to approve what was found.' : 'بانتظار مدير المتاجر ليعتمد ما وُجد.';
   }
   if (transfer.status === 'shortage') {
     return english ? <>Waiting for {actualActor(transfer.from, true)} to look for what is missing.</> : <>بانتظار {actualActor(transfer.from)} ليبحث عن الناقص.</>;

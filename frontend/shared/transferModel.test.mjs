@@ -32,9 +32,10 @@ test('a shortage is looked for by its sender and closed by the admin', () => {
   assert.deepEqual(allowed(short, at(downtown)), ['reportFound']);
   assert.deepEqual(allowed(short, admin), ['resolveLost']);
   assert.deepEqual(allowed(short, at(coast)), ['receive'], 'what turns up can still be counted in');
-  assert.deepEqual([at(downtown), at(coast), admin].map((viewer) => isMine(short, viewer)), [true, false, true], 'the receiver has done their part');
+  assert.deepEqual([at(downtown), at(coast), admin].map((viewer) => isMine(short, viewer)), [true, false, false], 'only the sender can look for it');
   const found = { ...short, found_reported_quantity: 1, receivable_quantity: 1 };
   assert.deepEqual(allowed(found, admin), ['resolveFound', 'resolveLost']);
+  assert.equal(isMine(found, admin), true, 'what was found waits for its approval');
   assert.deepEqual([rightsOf(found, admin).reported, rightsOf(found, admin).missing], [1, 1]);
   const all = { ...short, found_reported_quantity: 2, receivable_quantity: 0 };
   assert.deepEqual(allowed(all, at(downtown)), [], 'nothing is left to look for');

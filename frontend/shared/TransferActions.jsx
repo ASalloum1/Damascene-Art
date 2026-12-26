@@ -11,21 +11,23 @@ import t from './stockTransfers.module.css';
  *
  * @param {number} maximum — how many pieces the step can take, shown beside the field
  * @param {string} limit — what that number is, such as «ناقص»
- * @param {number} start — the count it opens with
+ * @param {number|string} [start] — the count it opens with. A count of pieces starts empty: a number that nobody counted would
+ *   turn the rest into a shortage with one press
  * @param {string} [reason] — the name of a second field that has to be filled
  * @param {function} onSubmit — takes `{ quantity, reason }`; true once it is saved
  */
-function CountStep({ label, name, maximum, limit, start, reason, button, variant = 'primary', busy, english, onSubmit }) {
+function CountStep({ label, name, maximum, limit, start = '', reason, button, variant = 'primary', busy, english, onSubmit }) {
   const id = useId();
   const [value, setValue] = useState(String(start));
   const [why, setWhy] = useState('');
   const [saved, setSaved] = useState(false);
-  const problem = quantityProblem(value, maximum, english);
+  const empty = value.trim() === '';
+  const problem = empty ? null : quantityProblem(value, maximum, english);
   const edited = !saved && (value !== String(start) || Boolean(why));
 
   async function submit(event) {
     event.preventDefault();
-    if (problem || busy || saved || (reason && !why.trim())) return;
+    if (empty || problem || busy || saved || (reason && !why.trim())) return;
     if (await onSubmit({ quantity: Number(value), reason: why.trim() })) setSaved(true);
   }
 
@@ -38,7 +40,7 @@ function CountStep({ label, name, maximum, limit, start, reason, button, variant
           aria-label={name} aria-invalid={Boolean(problem)} aria-describedby={`${id}-limit${problem ? ` ${id}-error` : ''}`}
           disabled={busy || saved} onChange={(event) => setValue(event.target.value)}
         />
-        <span id={`${id}-limit`}>{limit} {transferQty(maximum, english)}</span>
+        <span id={`${id}-limit`}>{limit}: {transferQty(maximum, english)}</span>
       </div>
       {reason ? (
         <input
@@ -46,7 +48,7 @@ function CountStep({ label, name, maximum, limit, start, reason, button, variant
           disabled={busy || saved} onChange={(event) => setWhy(event.target.value)}
         />
       ) : null}
-      <Button type="submit" variant={variant} loading={busy} disabled={Boolean(problem) || saved || Boolean(reason && !why.trim())}>{button}</Button>
+      <Button type="submit" variant={variant} loading={busy} disabled={empty || Boolean(problem) || saved || Boolean(reason && !why.trim())}>{button}</Button>
       {problem ? <span id={`${id}-error`} className={t.stepError} role="alert">{problem}</span> : null}
     </form>
   );
@@ -63,26 +65,27 @@ export default function TransferActions({ transfer, rights, admin = false, busy,
   const { reference } = transfer;
   const { missing, reported } = rights;
   const step = (action) => ({ busy: busy === action, english, onSubmit: (fields) => onStep(action, fields) });
-  const left = { maximum: missing, limit: transfer.status === 'shortage' ? tx('ناقص', 'Missing') : tx('أُرسل', 'Sent') };
+  const left = { maximum: missing, limit: transfer.status === 'shortage' ? tx('الناقص', 'Missing') : tx('المُرسَل', 'Sent') };
   return (
     <>
       {rights.receive ? (
         <CountStep
-          key={`receive-${missing}`} {...step('receipt')} {...left} start={transfer.status === 'shortage' ? missing : 1}
+          key={`receive-${missing}`} {...step('receipt')} {...left}
           label={tx('الكمية المستلمة الآن', 'Quantity received now')} name={tx(`الكمية المستلمة الآن ${reference}`, `Received qty ${reference}`)}
           button={tx('تأكيد استلام الكمية', 'Confirm Received Qty')}
         />
       ) : null}
       {rights.resolveFound ? (
         <CountStep
-          key={`approve-${reported}`} {...step('resolve-found')} maximum={reported} limit={tx('وُجد', 'Found')} start={reported}
-          label={tx('الكمية التي أبلغ المرسل عن العثور عليها', 'Quantity the sender reported as found')}
+          key={`approve-${reported}`} {...step('resolve-found')} maximum={reported} limit={tx('الموجود', 'Found')} start={reported}
+          label={tx('وجدها المرسل. اعتمادها يعيدها إلى رصيده المتاح.', 'The sender found these. Approving puts them back into their available stock.')}
+          name={tx('الكمية التي أبلغ المرسل عن العثور عليها', 'Quantity the sender reported as found')}
           button={tx('اعتماد فك الحجز', 'Approve Release')}
         />
       ) : null}
       {rights.reportFound ? (
         <CountStep
-          key={`found-${missing}`} {...step('report-found')} {...left} start={1} variant="outline"
+          key={`found-${missing}`} {...step('report-found')} {...left} variant="outline"
           label={admin ? tx('الكمية التي وُجدت في المستودع', 'Quantity found at the warehouse') : tx('الكمية التي عُثر عليها', 'Quantity found')}
           name={admin ? undefined : tx(`الكمية التي عُثر عليها ${reference}`, `Quantity found ${reference}`)}
           button={tx('إبلاغ عن كمية وُجدت', 'Report Found Quantity')}
@@ -90,7 +93,7 @@ export default function TransferActions({ transfer, rights, admin = false, busy,
       ) : null}
       {rights.resolveLost ? (
         <CountStep
-          key={`lost-${missing}`} {...step('resolve-lost')} {...left} start={1} variant="outline"
+          key={`lost-${missing}`} {...step('resolve-lost')} {...left} variant="outline"
           label={tx('الكمية المفقودة وسببها', 'Lost quantity and reason')} reason={tx('سبب الفاقد', 'Loss reason')}
           button={tx('تسجيل فاقد', 'Record Loss')}
         />

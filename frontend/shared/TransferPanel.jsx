@@ -58,6 +58,8 @@ export default function TransferPanel({ transfer, list, viewer, english, busy, s
           <TransferStatus transfer={transfer} english={english} />
           {parts.length ? <p data-short={transfer.status === 'shortage' || undefined}>{partsText(parts, english)}</p> : null}
           <p>{mine ? tx('بانتظارك.', 'Waiting for you.') : waitingText(transfer, english)}</p>
+          {rights.ship ? <p>{tx('لا يمكن إلغاء التحويل بعد إرساله.', 'A transfer cannot be cancelled once it is sent.')}</p> : null}
+          {rights.resolveLost && !mine ? <p>{tx('إن لم توجد القطع، سجّلها فاقداً من هنا.', 'If the pieces do not turn up, record them as lost here.')}</p> : null}
         </div>
         <TransferRoute transfer={transfer} english={english} />
         <TransferActions transfer={transfer} rights={rights} admin={Boolean(viewer.admin)} busy={busy} english={english} onStep={onStep} />
