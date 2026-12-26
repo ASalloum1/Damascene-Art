@@ -14,9 +14,9 @@ final class StandInPhotos extends ProductPhotos
         return true;
     }
 
-    protected function keptPath(array $photo): string
+    protected function keptPath(string $photo): string
     {
-        return $this->folder.'/'.hash('xxh128', $photo['file'].($photo['square'] ?? '')).'.jpg';
+        return $this->folder.'/'.hash('xxh128', $photo).'.jpg';
     }
 
     protected function convert(array $photos): void

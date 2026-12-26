@@ -55,7 +55,7 @@ final readonly class ShopPlan
         $this->landline = $plan['landline'];
         $this->products = array_map(fn (array $product): array => [
             ...$product,
-            'photos' => array_map(fn (array|string $photo): array => is_array($photo) ? $photo : ['file' => $photo], $product['photos'] ?? []),
+            'photos' => $product['photos'] ?? [],
             'sells' => ($product['sells'] ?? []) + array_fill_keys(array_keys($plan['months']), self::USUAL_WEIGHT),
             'ends' => $product['ends'] ?? null,
         ], $plan['products']);
@@ -89,8 +89,8 @@ final readonly class ShopPlan
                 $problems[] = "{$key}: it has ".count($product['photos']).' photos, and a gallery holds '.ProductImageGalleryService::MAX_IMAGES.'.';
             }
             foreach ($product['photos'] as $photo) {
-                if (! $photos->has($photo['file'])) {
-                    $problems[] = "{$key}: the photo {$photo['file']} is not in {$photos->folder}.";
+                if (! $photos->has($photo)) {
+                    $problems[] = "{$key}: the photo {$photo} is not in {$photos->folder}.";
                 }
             }
         }

@@ -33,7 +33,7 @@ class ShopPlanTest extends TestCase
 
     public function test_it_names_the_missing_photo_or_text(): void
     {
-        $this->assertSame(['new-tray: the photo new/lost.png is not in '.$this->photos.'.'], $this->problemsWith(['photos' => ['new/tray.png', ['file' => 'new/lost.png', 'square' => 'left']]]));
+        $this->assertSame(['new-tray: the photo new/lost.png is not in '.$this->photos.'.'], $this->problemsWith(['photos' => ['new/tray.png', 'new/lost.png']]));
         $this->assertSame(['new-tray: it has no photo.'], $this->problemsWith(['photos' => []]));
         $this->assertSame(['new-tray: details_en is empty.'], $this->problemsWith(['details_en' => ' ']));
         $this->assertSame(['new-tray: name is empty.', 'new-tray: the price is not a positive number.'], $this->problemsWith(['name' => null, 'price' => 0]));

@@ -334,14 +334,14 @@ return [
         'photos' => ['shop-2026-12-26/vases/vase-64-1.jpg'],
     ],
     'footed-vase' => [
-        'name' => 'فازة «الله أكبر» بقاعدة ومقبضين', 'name_en' => 'Footed vase with two handles and “Allahu akbar”',
+        'name' => 'فازة «الله أكبر» بقاعدة عالية', 'name_en' => 'Footed vase with “Allahu akbar”',
         'category' => 'vases', 'price' => 160, 'sells' => $at(3, 1, 5, 3),
-        'details' => 'فازة من القيشاني المزجّج بفوهة عريضة وقاعدة مرتفعة ومقبضين على الجانبين. على وسطها «الله أكبر» بالخط العربي الأزرق، وفوقها وتحتها أشرطة من الزهور.',
-        'details_en' => 'A glazed ceramic vase with a wide mouth, a high foot and a handle on each side. “Allahu akbar” is written around the middle in blue, with bands of flowers above and below.',
+        'details' => 'فازة من القيشاني المزجّج بفوهة عريضة وقاعدة عالية ومقابض على جوانبها. على وسطها «الله أكبر» بالخط العربي الأزرق، وفوقها وتحتها أشرطة من الزهور.',
+        'details_en' => 'A glazed ceramic vase with a wide mouth, a high foot and handles on its sides. “Allahu akbar” is written around the middle in blue, with bands of flowers above and below.',
         'photos' => ['shop-2026-12-26/vases/vase-65-1.jpg'],
     ],
     'two-handle-vase' => [
-        'name' => 'فازة «الحلم سيد الأخلاق» بمقبضين', 'name_en' => 'Two-handled vase with a saying about forbearance',
+        'name' => 'فازة بمقبضين وعنق عريض', 'name_en' => 'Two-handled vase with a wide neck',
         'category' => 'vases', 'price' => 155, 'sells' => $at(3, 2, 4, 3),
         'details' => 'فازة من القيشاني المزجّج بعنق عريض مفتوح ومقبضين على الجانبين. على وسطها عبارة «الحلم سيد الأخلاق» بالخط العربي الأزرق، وعلى عنقها زهور كبيرة.',
         'details_en' => 'A glazed ceramic vase with a wide, open neck and a handle on each side. The Arabic saying “Forbearance is the best of manners” is written on the middle in blue, with large flowers on the neck.',
