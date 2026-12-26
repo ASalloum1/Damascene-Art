@@ -102,6 +102,7 @@ class Store extends Model
         return ['lat' => 'float', 'lng' => 'float', 'off' => 'array'];
     }
 
+    /** @return array{opens: string, closes: string, off: list<int>} */
     public function openingHours(): array
     {
         return [

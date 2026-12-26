@@ -2,6 +2,14 @@
 
 namespace App\Services\backoffice;
 
+use App\Http\Resources\Accounts\UserResource;
+use App\Http\Resources\Coupons\CouponResource;
+use App\Http\Resources\Messages\ContactMessageResource;
+use App\Http\Resources\Notifications\StaffNotificationResource;
+use App\Http\Resources\Products\StaffProductResource;
+use App\Http\Resources\Reviews\ReviewResource;
+use App\Http\Resources\Stores\StoreResource;
+use App\Http\Resources\Treasury\OrderTransactionResource;
 use App\Mail\OrderCancelledMail;
 use App\Mail\ReviewReplyMail;
 use App\Mail\StoreRatingMail;
@@ -38,7 +46,6 @@ use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
 use App\Support\DomesticDelivery;
-use App\Support\ReviewAnalysis;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -91,7 +98,7 @@ class BackofficeService
         // Cash on delivery was never paid for a refused parcel: no payment and no refund (#297).
         $orders = $this->withoutRefused($this->orderQuery()->get());
         $transactions = $orders
-            ->map(fn (Cart $cart): array => $this->mapTransaction($cart))
+            ->map(fn (Cart $cart): array => OrderTransactionResource::make($cart, $this->calculateScopedMerchandiseTotal($cart)[1])->resolve())
             ->values();
 
         return [
@@ -108,6 +115,8 @@ class BackofficeService
     /**
      * @param  array<string, mixed>  $filters
      * @return array<int, array<string, mixed>>
+     *
+     * @scramble-return list<UserResource>
      */
     public function users(array $filters = []): array
     {
@@ -128,7 +137,7 @@ class BackofficeService
         $noDefectRefusals = NoDefectRefusalCounts::forCustomers($users->map(fn (User $user) => $user->customer?->id));
 
         return $users
-            ->map(fn (User $user): array => $this->mapUser($user, $noDefectRefusals))
+            ->map(fn (User $user): array => UserResource::make($user, $noDefectRefusals)->resolve())
             ->values()
             ->all();
     }
@@ -167,7 +176,7 @@ class BackofficeService
             return $user->fresh(['admin', 'customer', 'storeManager.store']);
         });
 
-        return $this->mapUser($user);
+        return UserResource::make($user)->resolve();
     }
 
     /**
@@ -183,7 +192,7 @@ class BackofficeService
             throw new HttpException(404, 'User not found.');
         }
 
-        return $this->mapUser($user);
+        return UserResource::make($user)->resolve();
     }
 
     /**
@@ -244,7 +253,7 @@ class BackofficeService
                 $this->assignOnlineStoreManager($user);
             }
 
-            return $this->mapUser($user->fresh(['admin', 'customer', 'storeManager.store']));
+            return UserResource::make($user->fresh(['admin', 'customer', 'storeManager.store']))->resolve();
         });
     }
 
@@ -270,7 +279,7 @@ class BackofficeService
                 ])->save();
             }
 
-            return $this->mapUser($user->fresh(['admin', 'customer', 'storeManager.store']));
+            return UserResource::make($user->fresh(['admin', 'customer', 'storeManager.store']))->resolve();
         });
     }
 
@@ -295,7 +304,7 @@ class BackofficeService
             ->with(['manager.user', 'products'])
             ->latest('id')
             ->get()
-            ->map(fn (Store $store): array => $this->mapStore($store))
+            ->map(fn (Store $store): array => $this->storeWithFigures($store))
             ->values()
             ->all();
     }
@@ -325,7 +334,7 @@ class BackofficeService
             return $store;
         });
 
-        return $this->mapStore($store->fresh(['manager.user', 'products']));
+        return $this->storeWithFigures($store->fresh(['manager.user', 'products']));
     }
 
     /**
@@ -333,7 +342,7 @@ class BackofficeService
      */
     public function showStore(int $storeId): array
     {
-        return $this->mapStore($this->findBranch($storeId));
+        return $this->storeWithFigures($this->findBranch($storeId));
     }
 
     /**
@@ -374,7 +383,7 @@ class BackofficeService
             return $store;
         });
 
-        return $this->mapStore($store->fresh(['manager.user', 'products']));
+        return $this->storeWithFigures($store->fresh(['manager.user', 'products']));
     }
 
     public static function closesBeforeOpensMessage(Request $request): string
@@ -461,7 +470,7 @@ class BackofficeService
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', ApiPresenter::normalizeProductStatus($status)))
             ->latest('id')
             ->get()
-            ->map(fn (Product $product): array => $this->mapProduct($product, $store))
+            ->map(fn (Product $product): array => StaffProductResource::make($product, $store)->resolve())
             ->values()
             ->all();
     }
@@ -527,7 +536,7 @@ class BackofficeService
 
         $this->notificationService->notifyLowStock($product->fresh('category'));
 
-        return $this->mapProduct($product->fresh('category'));
+        return StaffProductResource::make($product->fresh('category'))->resolve();
     }
 
     /**
@@ -537,7 +546,7 @@ class BackofficeService
     {
         $product = $this->resolveProduct($productId, $store);
 
-        return $this->mapProduct($product, $store);
+        return StaffProductResource::make($product, $store)->resolve();
     }
 
     /**
@@ -555,7 +564,7 @@ class BackofficeService
         ], fn ($value): bool => $value !== null) + array_intersect_key($data, array_flip(['name_en', 'details', 'max_quantity_per_order']))
             + (array_key_exists('category_id', $data) ? ['category_id' => $this->resolveCategoryId($data)] : []))->save();
 
-        return $this->mapProduct($product->fresh('category'));
+        return StaffProductResource::make($product->fresh('category'))->resolve();
     }
 
     public function updateProduct(int $productId, array $data, ?Store $store = null, array $images = [], ?User $actor = null): array
@@ -606,7 +615,7 @@ class BackofficeService
 
         $this->notificationService->notifyLowStock($product->fresh('category'));
 
-        return $this->mapProduct($product->fresh('category'));
+        return StaffProductResource::make($product->fresh('category'))->resolve();
     }
 
     public function deleteProduct(int $productId, ?Store $store = null): void
@@ -790,13 +799,13 @@ class BackofficeService
             ->with('admin.user')
             ->latest('id')
             ->get()
-            ->map(fn (Coupon $coupon): array => $this->mapCoupon($coupon, 'public'));
+            ->map(fn (Coupon $coupon): array => CouponResource::make($coupon, 'public')->resolve());
 
         $vipCoupons = SpecialCoupon::query()
             ->with(['admin.user', 'customer.user'])
             ->latest('id')
             ->get()
-            ->map(fn (SpecialCoupon $coupon): array => $this->mapCoupon($coupon, 'vip'));
+            ->map(fn (SpecialCoupon $coupon): array => CouponResource::make($coupon, 'vip')->resolve());
 
         return $publicCoupons->concat($vipCoupons)->values()->all();
     }
@@ -821,7 +830,7 @@ class BackofficeService
                 'is_active' => (bool) ($data['is_active'] ?? true),
             ]);
 
-            return $this->mapCoupon($coupon->fresh(['admin.user', 'customer.user']), 'vip');
+            return CouponResource::make($coupon->fresh(['admin.user', 'customer.user']), 'vip')->resolve();
         }
 
         $coupon = Coupon::query()->create([
@@ -834,7 +843,7 @@ class BackofficeService
             'is_active' => (bool) ($data['is_active'] ?? true),
         ]);
 
-        return $this->mapCoupon($coupon->fresh('admin.user'), 'public');
+        return CouponResource::make($coupon->fresh('admin.user'), 'public')->resolve();
     }
 
     /**
@@ -856,7 +865,7 @@ class BackofficeService
                 'is_active' => $data['is_active'] ?? $coupon->is_active,
             ])->save();
 
-            return $this->mapCoupon($coupon->fresh(['admin.user', 'customer.user']), 'vip');
+            return CouponResource::make($coupon->fresh(['admin.user', 'customer.user']), 'vip')->resolve();
         }
 
         $coupon->forceFill([
@@ -868,7 +877,7 @@ class BackofficeService
             'is_active' => $data['is_active'] ?? $coupon->is_active,
         ])->save();
 
-        return $this->mapCoupon($coupon->fresh('admin.user'), 'public');
+        return CouponResource::make($coupon->fresh('admin.user'), 'public')->resolve();
     }
 
     public function deleteCoupon(string $audience, int $couponId): void
@@ -966,7 +975,7 @@ class BackofficeService
             'reply' => $data['reply'] ?? $model->reply,
         ])->save();
 
-        return $this->mapMessage($model->fresh(['customer.user', 'store']));
+        return ContactMessageResource::make($model->fresh(['customer.user', 'store']))->resolve();
     }
 
     /**
@@ -1007,10 +1016,10 @@ class BackofficeService
                 'moderated_at' => now(),
                 'moderated_by' => $actor?->id,
             ])->save();
-            ReviewModerationEvent::record($review, $this->moderationAction($status), $actor?->id, $reason);
+            ReviewModerationEvent::record($review, ReviewModerationEvent::actionFor($status), $actor?->id, $reason);
         });
 
-        return $this->mapReview($source, $review->fresh($this->reviewRelations($source)));
+        return $this->reviewWithLinks($source, $review->fresh($this->reviewRelations($source)));
     }
 
     /**
@@ -1045,7 +1054,7 @@ class BackofficeService
             });
         }
 
-        return $this->mapReview($source, $review->fresh($this->reviewRelations($source)));
+        return $this->reviewWithLinks($source, $review->fresh($this->reviewRelations($source)));
     }
 
     /**
@@ -1123,7 +1132,7 @@ class BackofficeService
             ->latest()
             ->latest('id')
             ->get()
-            ->map(fn (SystemNotification $notification): array => $this->mapNotification($notification))
+            ->map(fn (SystemNotification $notification): array => StaffNotificationResource::make($notification)->resolve())
             ->values()
             ->all();
     }
@@ -1135,7 +1144,7 @@ class BackofficeService
             ->latest()
             ->latest('id')
             ->get()
-            ->map(fn (SystemNotification $notification): array => $this->mapNotification($notification))
+            ->map(fn (SystemNotification $notification): array => StaffNotificationResource::make($notification)->resolve())
             ->values()
             ->all();
     }
@@ -1152,7 +1161,7 @@ class BackofficeService
 
         $notification->forceFill(['is_read' => true])->save();
 
-        return $this->mapNotification($notification);
+        return StaffNotificationResource::make($notification)->resolve();
     }
 
     public function markAllOnlineManagerNotificationsRead(?User $actor = null): void
@@ -1176,7 +1185,7 @@ class BackofficeService
             'is_read' => true,
         ])->save();
 
-        return $this->mapNotification($notification);
+        return StaffNotificationResource::make($notification)->resolve();
     }
 
     public function markAllNotificationsRead(?Store $store = null, ?User $actor = null): void
@@ -1221,7 +1230,7 @@ class BackofficeService
     {
         $user->loadMissing(['admin', 'customer', 'storeManager.store']);
 
-        return $this->mapUser($user);
+        return UserResource::make($user)->resolve();
     }
 
     /**
@@ -1238,7 +1247,7 @@ class BackofficeService
             'address' => $data['address'] ?? $user->address,
         ])->save();
 
-        return $this->mapUser($user->fresh(['admin', 'customer', 'storeManager.store']));
+        return UserResource::make($user->fresh(['admin', 'customer', 'storeManager.store']))->resolve();
     }
 
     public function updatePassword(User $user, string $currentPassword, string $password): void
@@ -1413,42 +1422,9 @@ class BackofficeService
     }
 
     /**
-     * @param  array<int, int>|null  $noDefectRefusals  a list's preloaded counts (#303)
      * @return array<string, mixed>
      */
-    private function mapUser(User $user, ?array $noDefectRefusals = null): array
-    {
-        $store = $user->storeManager?->store;
-
-        return [
-            'id' => $user->id,
-            'first_name' => $user->first_name,
-            'last_name' => $user->last_name,
-            'full_name' => ApiPresenter::fullName($user->first_name, $user->last_name),
-            'email' => $user->email,
-            'phone' => $user->phone,
-            'address' => $user->address,
-            'role' => $user->type,
-            'role_label' => ApiPresenter::roleLabel($user->type),
-            // stores.manager_id expects this id, not users.id.
-            'store_manager_id' => $user->storeManager?->id,
-            'status' => ApiPresenter::normalizeUserStatus($user->status ?: $user->storeManager?->status),
-            'status_label' => ApiPresenter::userStatusLabel($user->status ?: $user->storeManager?->status),
-            'store' => $store ? [
-                'id' => $store->id,
-                'name' => $store->name,
-            ] : null,
-            'registered_at' => $user->created_at,
-            'last_active_at' => $user->last_active_at,
-            // Customers only (#303): staff have no refusals to count.
-            'no_defect_refusals' => $user->type === 'customers' ? NoDefectRefusalCounts::of($user->customer?->id, $noDefectRefusals) : null,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapStore(Store $store): array
+    private function storeWithFigures(Store $store): array
     {
         $store->loadMissing(['manager.user', 'products']);
         $ordersCount = $this->orderQuery($store)->count();
@@ -1458,80 +1434,12 @@ class BackofficeService
             ->get()
             ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]);
 
-        return [
-            'id' => $store->id,
-            'name' => $store->name,
-            'description' => $store->description,
-            'email' => $store->email,
-            'phone' => $store->phone,
-            'landline' => $store->landline,
-            'address' => $store->address,
-            'has_location' => $store->lat !== null && $store->lng !== null,
-            'visit' => [...$store->only(Store::VISIT_FIELDS), ...$store->openingHours()],
-            'status' => ApiPresenter::normalizeStoreStatus($store->status),
-            'status_label' => ApiPresenter::storeStatusLabel($store->status),
-            'manager' => $store->manager?->user ? [
-                'id' => $store->manager->user->id,
-                'store_manager_id' => $store->manager->id,
-                'name' => ApiPresenter::fullName($store->manager->user->first_name, $store->manager->user->last_name),
-                'email' => $store->manager->user->email,
-            ] : null,
-            'products_count' => $store->products->count(),
-            'orders_count' => $ordersCount,
-            'monthly_revenue' => round($monthlyRevenue, 2),
-            'employees_count' => $store->manager ? 1 : 0,
-            'created_at' => $store->created_at,
-            'updated_at' => $store->updated_at,
-        ];
+        return StoreResource::make($store, $ordersCount, $monthlyRevenue)->resolve();
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapProduct(Product $product, ?Store $inventoryStore = null): array
-    {
-        $product->loadMissing(['category', 'productImages']);
-
-        return [
-            'id' => $product->id,
-            'name' => $product->name,
-            // What staff wrote; the form never shows the automatic translation as theirs.
-            'name_en' => $product->name_en,
-            'max_quantity_per_order' => $product->max_quantity_per_order,
-            'english_name' => $product->english_name,
-            'details' => $product->details,
-            'image' => $product->image,
-            'images' => $product->images,
-            'qr_enabled' => (bool) $product->qr_enabled,
-            'qr_code' => $product->qr_code,
-            'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
-            'old_price' => $product->old_price,
-            'new_price' => $product->new_price,
-            ...($inventoryStore ? ['has_site_balance' => $product->stockBalances->isNotEmpty()] : []),
-            'stock' => $inventoryStore
-                ? (int) ($product->stockBalances->first()?->quantity ?? 0)
-                : (int) $product->amount,
-            'status' => ApiPresenter::normalizeProductStatus($product->status),
-            'status_label' => ApiPresenter::productStatusLabel($product->status),
-            'rating' => (float) ($product->average_rate ?? 0),
-            'review_count' => $product->rateFeedbackProducts()->count(),
-            'category' => $product->category ? [
-                'id' => $product->category->id,
-                'name' => $product->category->name,
-                'name_en' => $product->category->name_en,
-            ] : null,
-            // The English QR label prints it, as it prints `english_name` (#375).
-            'category_english_name' => $product->category?->english_name,
-            'created_at' => $product->created_at,
-            'updated_at' => $product->updated_at,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
     /**
      * @param  array<int, int>|null  $noDefectRefusals  a list's preloaded counts (#303)
+     * @return array<string, mixed>
      */
     private function mapOrder(Cart $cart, ?Store $store = null, ?array $noDefectRefusals = null): array
     {
@@ -1609,31 +1517,6 @@ class BackofficeService
         ];
     }
 
-    /**
-     * @param  Coupon|SpecialCoupon  $coupon
-     * @return array<string, mixed>
-     */
-    private function mapCoupon(object $coupon, string $audience): array
-    {
-        return [
-            'id' => $coupon->id,
-            'resource_type' => $audience,
-            'name' => $coupon->name,
-            'code' => $coupon->code,
-            'type' => $coupon->type,
-            'value' => (float) $coupon->value,
-            'audience' => $audience,
-            'customer_ids' => $audience === 'vip' ? [$coupon->customer_id] : [],
-            'customers' => $audience === 'vip' && $coupon->customer?->user ? [[
-                'id' => $coupon->customer_id,
-                'name' => ApiPresenter::fullName($coupon->customer->user->first_name, $coupon->customer->user->last_name),
-            ]] : [],
-            'is_active' => (bool) $coupon->is_active,
-            'created_at' => $coupon->created_at,
-            'updated_at' => $coupon->updated_at,
-        ];
-    }
-
     /** A contact's optional store address cannot override its conversation's audience. */
     private function visibleContacts(?Store $store): Builder
     {
@@ -1654,36 +1537,9 @@ class BackofficeService
         return $this->visibleContacts($store)
             ->latest('id')
             ->get()
-            ->map(fn (ContactUs $contactUs): array => $this->mapMessage($contactUs))
+            ->map(fn (ContactUs $contactUs): array => ContactMessageResource::make($contactUs)->resolve())
             ->sortByDesc('date')
             ->values();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapMessage(ContactUs $message): array
-    {
-        $customerName = ApiPresenter::fullName($message->customer?->user?->first_name, $message->customer?->user?->last_name);
-
-        return [
-            'id' => $message->id,
-            'kind' => 'contact',
-            'type_key' => 'inquiry',
-            'type' => ApiPresenter::messageTypeLabel('inquiry'),
-            'sender' => $customerName ?: 'عميل',
-            'subject' => $message->subject ?: 'بدون عنوان',
-            'preview' => $message->message ?: $message->description,
-            'store_id' => $message->store_id,
-            'store' => $message->store?->name,
-            'status' => ApiPresenter::normalizeMessageStatus($message->status),
-            'status_label' => ApiPresenter::messageStatusLabel($message->status),
-            'unread' => ! (bool) $message->is_read,
-            'urgent' => false,
-            'reply' => $message->reply,
-            'date' => $message->created_at,
-            'updated_at' => $message->updated_at,
-        ];
     }
 
     /** `{kind}` is `contact`; any other kind, `special-order` included, is not found. */
@@ -1707,14 +1563,14 @@ class BackofficeService
             ->latest('id')
             ->get();
         $productLinks = $this->reviewLinks('product', $productReviews->modelKeys());
-        $productReviews = $productReviews->map(fn (RateFeedbackProduct $review): array => $this->mapProductReview($review, $productLinks));
+        $productReviews = $productReviews->map(fn (RateFeedbackProduct $review): array => ReviewResource::make($review, $productLinks)->resolve());
 
         $generalReviews = RateFeedback::query()
             ->with($this->reviewRelations('customer'))
             ->latest('id')
             ->get();
         $generalLinks = $this->reviewLinks('customer', $generalReviews->modelKeys());
-        $generalReviews = $generalReviews->map(fn (RateFeedback $review): array => $this->mapGeneralReview($review, $generalLinks));
+        $generalReviews = $generalReviews->map(fn (RateFeedback $review): array => ReviewResource::make($review, $generalLinks)->resolve());
 
         return $productReviews->concat($generalReviews)->sortByDesc('date')->values();
     }
@@ -1722,39 +1578,9 @@ class BackofficeService
     /**
      * @return array<string, mixed>
      */
-    private function mapProductReview(RateFeedbackProduct $review, ?array $links = null): array
+    private function reviewWithLinks(string $source, RateFeedback|RateFeedbackProduct $review): array
     {
-        // A review without a customer account or a product sends null: the
-        // staff screens name it in their own language.
-        return [
-            'id' => $review->id,
-            'source' => 'product',
-            'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: null,
-            'email' => $review->customer?->user?->email,
-            'product' => $review->product?->name,
-            'rating' => (int) ($review->rate ?? 0),
-            'text' => $review->feedback,
-            'date' => $review->created_at,
-            ...$this->reviewModerationFields($review, $links ?? $this->reviewLinks('product', [$review->id])),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapGeneralReview(RateFeedback $review, ?array $links = null): array
-    {
-        return [
-            'id' => $review->id,
-            'source' => 'customer',
-            'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: null,
-            'email' => $review->customer?->user?->email,
-            'product' => null,
-            'rating' => (int) ($review->rate ?? 0),
-            'text' => $review->feedback,
-            'date' => $review->created_at,
-            ...$this->reviewModerationFields($review, $links ?? $this->reviewLinks('customer', [$review->id])),
-        ];
+        return ReviewResource::make($review, $this->reviewLinks($source, [$review->id]))->resolve();
     }
 
     /**
@@ -1796,52 +1622,6 @@ class BackofficeService
     }
 
     /**
-     * The status customers see, the 72-hour deadline and the last staff decision (ADR 0031).
-     *
-     * @return array<string, mixed>
-     */
-    private function reviewModerationFields(RateFeedback|RateFeedbackProduct $review, array $links): array
-    {
-        $status = ReviewVisibility::effectiveStatus($review);
-        $storedStatus = ApiPresenter::normalizeReviewStatus($review->status);
-
-        return [
-            'status' => $status,
-            'status_label' => ApiPresenter::reviewStatusLabel($status),
-            'submitted_at' => ReviewVisibility::submittedAt($review)?->toIso8601String(),
-            'auto_published' => ReviewVisibility::autoPublished($review),
-            'decision_due_at' => ReviewVisibility::decisionDueAt($review)?->toIso8601String(),
-            'auto_publish_at' => ReviewVisibility::autoPublishAt($review)?->toIso8601String(),
-            'overdue' => ReviewVisibility::overdue($review),
-            'moderation' => $review->moderated_at ? [
-                'action' => $this->moderationAction($storedStatus),
-                'reason' => $review->moderation_reason,
-                'by' => $review->moderator ? ApiPresenter::fullName($review->moderator->first_name, $review->moderator->last_name) : null,
-                'at' => $review->moderated_at->toIso8601String(),
-            ] : null,
-            'public_reply' => filled($review->public_reply) ? [
-                'text' => $review->public_reply,
-                'by' => $review->publicReplier ? ApiPresenter::fullName($review->publicReplier->first_name, $review->publicReplier->last_name) : null,
-                'at' => $review->public_reply_at?->toIso8601String(),
-            ] : null,
-            'customer_user_id' => $review->customer?->user_id,
-            'edited_at' => $links['edited'][$review->getKey()] ?? null,
-            'support_conversation' => $links['conversations'][$review->getKey()] ?? null,
-            // Emotion analysis is the Admin's and the online manager's only (ADR 0033); store-scoped lists drop it.
-            'analysis' => ReviewAnalysis::present($review),
-        ];
-    }
-
-    private function moderationAction(string $status): string
-    {
-        return match ($status) {
-            'rejected' => 'hidden',
-            'published' => 'published',
-            default => 'returned_to_review',
-        };
-    }
-
-    /**
      * @return list<string>
      */
     private function reviewRelations(string $source): array
@@ -1864,32 +1644,6 @@ class BackofficeService
         }
 
         return $review;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapReview(string $source, RateFeedback|RateFeedbackProduct $review): array
-    {
-        return $source === 'product' ? $this->mapProductReview($review) : $this->mapGeneralReview($review);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapNotification(SystemNotification $notification): array
-    {
-        return [
-            'id' => $notification->id,
-            'type' => $notification->type,
-            'type_label' => ApiPresenter::notificationTypeLabel($notification->type),
-            'title' => $notification->title,
-            'description' => $notification->description,
-            ...($notification->translation ? ['translation' => $notification->translation] : []),
-            'timestamp' => $notification->created_at,
-            'read' => (bool) $notification->is_read,
-            'link' => $notification->link,
-        ];
     }
 
     /**
@@ -2010,32 +1764,5 @@ class BackofficeService
     private function withoutRefused(Collection $orders): Collection
     {
         return $orders->reject(fn (Cart $cart): bool => ApiPresenter::normalizeOrderStatus($cart->status) === 'refused')->values();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapTransaction(Cart $cart): array
-    {
-        $status = ApiPresenter::normalizeOrderStatus($cart->status);
-        $type = in_array($status, ['cancelled', 'returned'], true) ? 'استرداد' : 'دفعة';
-        $transactionStatus = match ($status) {
-            'completed', 'shipped' => 'مكتملة',
-            'cancelled', 'returned' => 'فاشلة',
-            default => 'معلقة',
-        };
-
-        return [
-            'id' => $cart->id,
-            'transaction_number' => 'TXN-'.str_pad((string) $cart->id, 6, '0', STR_PAD_LEFT),
-            'type' => $type,
-            'amount' => round($this->calculateScopedMerchandiseTotal($cart)[1], 2),
-            'payment_method' => ApiPresenter::paymentMethodLabel($cart->payment_method),
-            'order_id' => $cart->id,
-            'customer' => ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name),
-            'store' => $cart->productCarts->first()?->product_snapshot['store']['name'] ?? null,
-            'date' => $cart->placed_at ?? $cart->created_at,
-            'status' => $transactionStatus,
-        ];
     }
 }
