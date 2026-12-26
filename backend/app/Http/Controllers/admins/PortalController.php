@@ -7,12 +7,16 @@ use App\Http\Controllers\Concerns\ManagesReviews;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\admins\ActiveStatusRequest;
+use App\Http\Requests\admins\AddStockRequest;
+use App\Http\Requests\admins\AllocateRestockLineRequest;
 use App\Http\Requests\admins\CreateProductRequest;
 use App\Http\Requests\admins\CreateStoreRequest;
 use App\Http\Requests\admins\CreateUserRequest;
 use App\Http\Requests\admins\ResetUserPasswordRequest;
+use App\Http\Requests\admins\RestockComparisonRequest;
 use App\Http\Requests\admins\UpdateProductRequest;
 use App\Http\Requests\admins\UpdateProductStatusRequest;
+use App\Http\Requests\admins\UpdateRestockLineRequest;
 use App\Http\Requests\admins\UpdateStoreRequest;
 use App\Http\Requests\admins\UpdateUserRequest;
 use App\Http\Requests\admins\UpdateWarehouseAllowanceRequest;
@@ -22,6 +26,7 @@ use App\Http\Requests\DailyLogRequest;
 use App\Http\Requests\Online\OnlineVisibilityRequest;
 use App\Http\Requests\Online\SourceOrderRequest;
 use App\Http\Requests\Online\SourceStatusRequest;
+use App\Http\Requests\ProductRequests\ReviewProductRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
@@ -31,7 +36,6 @@ use App\Services\backoffice\ProductRequestService;
 use App\Services\backoffice\RestockReviewService;
 use App\Services\online\OnlineInventoryService;
 use App\Services\online\OnlineOrderFulfillmentService;
-use App\Services\shared\ProductNameTranslator;
 use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -341,25 +345,10 @@ class PortalController extends Controller
         ], 'Marketing scene added to the proposed gallery.', 'Unable to add the marketing scene right now.');
     }
 
-    public function reviewProductRequest(Request $request, int $productRequest): JsonResponse
+    public function reviewProductRequest(ReviewProductRequest $request, int $productRequest): JsonResponse
     {
         return $this->respond(function () use ($request, $productRequest): array {
-            $data = $this->validateApiRequest($request, [
-                'decision' => ['required', 'in:approve,edit,link,reject'],
-                'linked_product_id' => ['nullable', 'required_if:decision,link', 'integer', 'exists:products,id'],
-                'rejection_reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:2000'],
-                'name_en' => ['exclude_if:decision,reject', ...ProductNameTranslator::englishNameRules()],
-                'max_quantity_per_order' => ['exclude_if:decision,reject', ...BackofficeService::orderLimitRules()],
-                'name' => ['sometimes', 'string', 'max:255'],
-                'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
-                'price' => ['sometimes', 'numeric', 'min:0'],
-                'gallery' => ['nullable', 'string'],
-                'images' => ['sometimes', 'array', 'max:5'],
-                'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-                'image' => ['prohibited'],
-                'approve_scene' => ['sometimes', 'boolean'],
-                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
-            ]);
+            $data = $request->validated();
 
             $images = $request->file('images', []);
             $images = is_array($images) ? $images : [];
@@ -370,28 +359,17 @@ class PortalController extends Controller
         }, 'Product request reviewed successfully.', 'Unable to review product request right now.');
     }
 
-    public function restockComparison(Request $request, int $productRequest): JsonResponse
+    public function restockComparison(RestockComparisonRequest $request, int $productRequest): JsonResponse
     {
-        return $this->respond(function () use ($request, $productRequest): array {
-            $data = $this->validateApiRequest($request, [
-                'days' => ['sometimes', 'integer', 'in:7,30,90'],
-            ]);
-
-            return [
-                'comparison' => $this->restockReviewService->comparison($productRequest, (int) ($data['days'] ?? 30)),
-            ];
-        }, 'Restock comparison retrieved successfully.', 'Unable to retrieve restock comparison right now.');
+        return $this->respond(fn (): array => [
+            'comparison' => $this->restockReviewService->comparison($productRequest, (int) ($request->validated('days') ?? 30)),
+        ], 'Restock comparison retrieved successfully.', 'Unable to retrieve restock comparison right now.');
     }
 
-    public function allocateRestockLine(Request $request, int $productRequest): JsonResponse
+    public function allocateRestockLine(AllocateRestockLineRequest $request, int $productRequest): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $productRequest): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'source_store_id' => ['required', 'integer', 'exists:stores,id'],
-                'quantity' => ['required', 'integer', 'min:1'],
-                'idempotency_key' => ['required', 'string', 'max:120'],
-            ]);
-            $allocation = $this->restockReviewService->allocate($request->user(), $productRequest, $data);
+            $allocation = $this->restockReviewService->allocate($request->user(), $productRequest, $request->validated());
 
             return response()->json([
                 'message' => 'Restock allocation created successfully.',
@@ -400,13 +378,9 @@ class PortalController extends Controller
         }, 'Unable to allocate this restock line right now.', 'Unable to allocate this restock line right now.', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
-    public function updateRestockLine(Request $request, int $productRequest, string $action): JsonResponse
+    public function updateRestockLine(UpdateRestockLineRequest $request, int $productRequest, string $action): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $productRequest, $action): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'idempotency_key' => ['required', 'string', 'max:120'],
-                'reason' => ['sometimes', 'nullable', 'string', 'max:2000'],
-            ]);
             $action = match ($action) {
                 'awaiting-purchase' => 'awaiting_purchase',
                 'reopen' => 'reopened',
@@ -417,8 +391,8 @@ class PortalController extends Controller
                 $request->user(),
                 $productRequest,
                 $action,
-                $data['idempotency_key'],
-                $data['reason'] ?? null,
+                $request->validated('idempotency_key'),
+                $request->validated('reason'),
             );
 
             return response()->json([
@@ -428,22 +402,10 @@ class PortalController extends Controller
         }, 'Unable to update this restock line right now.', 'Unable to update this restock line right now.', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
-    public function directAddProductRequest(Request $request): JsonResponse
+    public function directAddProductRequest(AddStockRequest $request): JsonResponse
     {
         return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'store_id' => ['required', 'integer', 'exists:stores,id'],
-                'product_id' => ['nullable', 'integer', 'exists:products,id'],
-                'category_id' => ['nullable', 'integer', 'exists:categories,id', 'prohibits:product_id'],
-                'quantity' => ['required', 'integer', 'min:1'],
-                'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
-                // A new card's optional English name (ADR 0038); without it the queue translates.
-                'name_en' => [...ProductNameTranslator::englishNameRules(), 'prohibits:product_id'],
-                'max_quantity_per_order' => [...BackofficeService::orderLimitRules(), 'prohibits:product_id'],
-                'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
-                'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
-                'qr_enabled' => ['nullable', 'boolean'],
-            ] + ProductRequestService::directAddImageRules());
+            $data = $request->validated();
             $store = Store::query()->findOrFail((int) $data['store_id']);
 
             return [

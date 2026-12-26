@@ -173,6 +173,9 @@ final class RequestFields
         if ($rules instanceof Expr\Variable && is_string($rules->name) && $assigned = $this->code->assignedTo($rules->name, $rules, $method)) {
             return $this->read($assigned, $method, $hasCases);
         }
+        if ($rules instanceof Expr\Match_) {
+            return array_merge(...array_map(fn (Node\MatchArm $case): array => $this->read($case->body, $method, true), $rules->arms));
+        }
         if (! $rules instanceof Expr\Array_) {
             return array_map(fn (string|array $rules): ?array => FieldRules::told($rules, $hasCases), $this->value($rules, $method));
         }

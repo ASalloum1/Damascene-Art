@@ -11,7 +11,10 @@ use App\Http\Requests\DailyLogRequest;
 use App\Http\Requests\Online\OnlineVisibilityRequest;
 use App\Http\Requests\Online\SourceOrderRequest;
 use App\Http\Requests\Online\SourceStatusRequest;
+use App\Http\Requests\OnlineManagers\AddStockRequest;
+use App\Http\Requests\OnlineManagers\RestockRequest;
 use App\Http\Requests\OnlineManagers\UpdateProductRequest;
+use App\Http\Requests\ProductRequests\ReviewProductRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
 use App\Models\OrderRefusal;
@@ -26,7 +29,6 @@ use App\Services\online\OnlineOrderFulfillmentService;
 use App\Services\online\OrderRefusalService;
 use App\Services\online\RefusedParcelService;
 use App\Services\returns\CustomerReturnRequestService;
-use App\Services\shared\ProductNameTranslator;
 use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -207,18 +209,13 @@ class PortalController extends Controller
         ], 'Your product requests retrieved successfully.', 'Unable to retrieve your product requests right now.');
     }
 
-    public function storeRestockRequest(Request $request): JsonResponse
+    public function storeRestockRequest(RestockRequest $request): JsonResponse
     {
         return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'items' => ['required', 'array', 'min:1', 'max:100'],
-                'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
-                'items.*.quantity' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            ]);
             $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
             return [
-                'request' => $this->productRequestService->submitRestock($request->user(), $store, $data['items']),
+                'request' => $this->productRequestService->submitRestock($request->user(), $store, $request->validated('items')),
             ];
         }, 'Restock request submitted successfully.', 'Unable to submit restock request right now.', 201);
     }
@@ -239,25 +236,10 @@ class PortalController extends Controller
         ], 'Marketing scene added to the proposed gallery.', 'Unable to add the marketing scene right now.');
     }
 
-    public function reviewProductRequest(Request $request, int $productRequest): JsonResponse
+    public function reviewProductRequest(ReviewProductRequest $request, int $productRequest): JsonResponse
     {
         return $this->respond(function () use ($request, $productRequest): array {
-            $data = $this->validateApiRequest($request, [
-                'decision' => ['required', 'in:approve,edit,link,reject'],
-                'linked_product_id' => ['nullable', 'required_if:decision,link', 'integer', 'exists:products,id'],
-                'rejection_reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:2000'],
-                'name_en' => ['exclude_if:decision,reject', ...ProductNameTranslator::englishNameRules()],
-                'max_quantity_per_order' => ['exclude_if:decision,reject', ...BackofficeService::orderLimitRules()],
-                'name' => ['sometimes', 'string', 'max:255'],
-                'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
-                'price' => ['sometimes', 'numeric', 'min:0'],
-                'gallery' => ['nullable', 'string'],
-                'images' => ['sometimes', 'array', 'max:5'],
-                'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-                'image' => ['prohibited'],
-                'approve_scene' => ['sometimes', 'boolean'],
-                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
-            ]);
+            $data = $request->validated();
 
             $images = $request->file('images', []);
             $images = is_array($images) ? $images : [];
@@ -270,21 +252,10 @@ class PortalController extends Controller
         }, 'Product request reviewed successfully.', 'Unable to review product request right now.');
     }
 
-    public function directAddProductRequest(Request $request): JsonResponse
+    public function directAddProductRequest(AddStockRequest $request): JsonResponse
     {
         return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'product_id' => ['nullable', 'integer', 'exists:products,id'],
-                'quantity' => ['required', 'integer', 'min:1'],
-                'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
-                'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
-                'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
-                'name_en' => [...ProductNameTranslator::englishNameRules(), 'prohibits:product_id'],
-                'max_quantity_per_order' => [...BackofficeService::orderLimitRules(), 'prohibits:product_id'],
-                // A new card's catalog-wide category from the staff list; inactive ones too (#325).
-                'category_id' => ['nullable', 'integer', 'exists:categories,id', 'prohibits:product_id'],
-                'qr_enabled' => ['nullable', 'boolean'],
-            ] + ProductRequestService::directAddImageRules());
+            $data = $request->validated();
             $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
             // ADR 0006: online responses never carry warehouse stock snapshots.

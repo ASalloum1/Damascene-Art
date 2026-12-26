@@ -9,6 +9,8 @@ use App\Http\Requests\DailyLogRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
 use App\Http\Requests\StoreManagers\BranchRequest;
+use App\Http\Requests\StoreManagers\GenerateRequestSceneRequest;
+use App\Http\Requests\StoreManagers\SubmitProductRequest;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
@@ -241,41 +243,15 @@ class PortalController extends Controller
             operation: 'StoreManagers\\PortalController.receiveRefusedParcel', context: ['refusal_id' => $refusal, 'user_id' => $request->user()?->id]);
     }
 
-    public function storeProductRequest(Request $request): JsonResponse
+    public function storeProductRequest(SubmitProductRequest $request): JsonResponse
     {
         return $this->respond($request, function (Store $store) use ($request): array {
-            $type = $this->validateApiRequest($request, [
-                'type' => ['required', 'in:addition,modification,restock'],
-            ])['type'];
-
-            if ($type === 'restock') {
-                $data = $this->validateApiRequest($request, [
-                    /** Only when `type` is `restock`. Required then. */
-                    'items' => ['required', 'array', 'min:1', 'max:100'],
-                    'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
-                    'items.*.quantity' => ['sometimes', 'nullable', 'integer', 'min:1'],
-                ]);
-
+            $data = $request->validated();
+            if ($data['type'] === 'restock') {
                 return [
                     'request' => $this->productRequestService->submitRestock($request->user(), $store, $data['items']),
                 ];
             }
-
-            $data = $this->validateApiRequest($request, [
-                'type' => ['required', 'in:addition,modification'],
-                'product_id' => ['nullable', 'integer', 'exists:products,id'],
-                'quantity' => ['nullable', 'integer', 'min:1'],
-                'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
-                'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
-                'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
-                'gallery' => ['nullable', 'string'],
-                'scene_draft_id' => ['nullable', 'uuid'],
-                'images' => ['sometimes', 'array', 'max:5'],
-                'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-                'image' => ['prohibited'],
-                'qr_enabled' => ['sometimes', 'boolean'],
-                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
-            ]);
 
             if ($data['type'] === 'modification' && ! isset($data['product_id'])) {
                 abort(422, 'A product is required for a card change request.');
@@ -303,18 +279,14 @@ class PortalController extends Controller
         ], 'Marketing scene added to the proposed gallery.', 'Unable to add the marketing scene right now.');
     }
 
-    public function generateProductRequestScene(Request $request, int $productRequest): JsonResponse
+    public function generateProductRequestScene(GenerateRequestSceneRequest $request, int $productRequest): JsonResponse
     {
         return $this->respond($request, function (Store $store) use ($request, $productRequest): array {
-            $data = $this->validateApiRequest($request, [
-                'theme_id' => ['required', 'string', 'max:100'],
-            ]);
-
             return [
                 'request' => $this->productRequestService->generateRequestScene(
                     $request->user(),
                     $productRequest,
-                    $data['theme_id'],
+                    $request->validated('theme_id'),
                     $store,
                 ),
             ];

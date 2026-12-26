@@ -47,7 +47,7 @@ final class FieldRules
         $told = array_values(array_filter($rules, fn (mixed $rule): bool => ! $rule instanceof ExcludeIf && ! $rule instanceof RequiredIf && ! $rule instanceof ProhibitedIf));
         $sentences = array_filter(array_map(fn (mixed $rule): ?string => self::sentence($rule, $comment), $rules));
         $hasCases = $hasCases || count($told) < count($rules) || array_any($rules, fn (mixed $rule): bool => is_string($rule) && Str::startsWith($rule, 'exclude_'));
-        if (! $hasCases && array_intersect(['prohibited', 'missing'], array_filter($told, is_string(...)))) {
+        if (in_array($rules, [['prohibited'], ['missing']], true) || ! $hasCases && array_intersect(['prohibited', 'missing'], array_filter($told, is_string(...)))) {
             return null;
         }
         $told = array_values(array_filter($told, fn (mixed $rule): bool => ! $rule instanceof ConditionalRules)); // Scramble's RulesMapper::conditionalRules() would show them for every case
