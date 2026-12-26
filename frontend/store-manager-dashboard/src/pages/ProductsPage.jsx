@@ -59,7 +59,7 @@ function ProductImage({ image, name, className, english }) {
     : <div className={className} aria-label={`${english ? 'No image for' : 'لا توجد صورة لـ'} ${name}`}><Package size={22} aria-hidden="true" /></div>;
 }
 
-export default function ProductsPage({ navigationOptions = {}, embedded = false, onTabChange, onFilterChange, onRequestRefill, onProductAction, productAction = null }) {
+export default function ProductsPage({ navigationOptions = {}, embedded = false, onTabChange, onFilterChange, onRequestRefill, onProductAction, productAction = null, onActionEnd }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
@@ -141,6 +141,11 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     else if (productAction.action === 'edit') openModification(pendingProduct);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per navigation intent
   }, [pendingProduct]);
+  const endAction = useEffectEvent(() => onActionEnd?.());
+  const actionOpen = modalOpen || singleQrId !== null;
+  useEffect(() => {
+    if (handledAction && !actionOpen) endAction();
+  }, [handledAction, actionOpen]);
 
   // The approved row menu: view, print QR, add a batch, refill, request an edit, transfer.
   const productActions = (product) => [

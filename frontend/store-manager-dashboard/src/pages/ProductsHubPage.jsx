@@ -36,12 +36,15 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
 
   // The approved quick "refill" product action opens the inventory request modal with that product.
   const [refillProductId, setRefillProductId] = useState(null);
-  // Details actions chosen in the inventory tab run where the products tab keeps them.
+  // Details actions chosen in the inventory tab run where the products tab keeps them. `from` is the address they
+  // were chosen at.
   const [productAction, setProductAction] = useState(null);
-  const openTab = (tab) => onFilterChange({ ...NO_PRODUCT_FILTERS, tab });
+  const openTab = (tab) => {
+    setProductAction(null);
+    onFilterChange({ ...NO_PRODUCT_FILTERS, tab });
+  };
   const selectTab = (tabId) => {
     setRefillProductId(null);
-    setProductAction(null);
     openTab(tabId);
   };
   const requestRefill = (productId) => {
@@ -50,9 +53,16 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
   };
   const runProductAction = (action, id) => {
     setRefillProductId(null);
-    setProductAction({ action, id });
+    const filters = Object.fromEntries(Object.keys(NO_PRODUCT_FILTERS).map((key) => [key, navigationOptions[key]]));
+    setProductAction({ action, id, from: { ...filters, tab: activeTab, product: navigationOptions.productId, productId: undefined } });
     const tab = action === 'transfer' ? 'transfers' : 'catalog';
     onFilterChange({ ...NO_PRODUCT_FILTERS, tab });
+  };
+  // Closing the action's window leads back to the product in the inventory tab, with its search and filters.
+  const endProductAction = () => {
+    if (!productAction) return;
+    setProductAction(null);
+    onFilterChange(productAction.from);
   };
 
   const fallback = (
@@ -63,7 +73,7 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
     <ProductsHubChrome english={english} tabs={tabs} activeTab={activeTab} onSelect={selectTab}>
       <Suspense fallback={fallback}>
         {activeTab === 'catalog' ? (
-          <ProductsPage key="catalog" embedded onTabChange={openTab} onProductAction={runProductAction} onFilterChange={onFilterChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
+          <ProductsPage key="catalog" embedded onTabChange={openTab} onProductAction={runProductAction} onFilterChange={onFilterChange} onRequestRefill={requestRefill} productAction={productAction?.action === 'transfer' ? null : productAction} onActionEnd={endProductAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
           <InventoryPage onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (
