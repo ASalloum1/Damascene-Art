@@ -1,9 +1,10 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, PackageOpen } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import ProductLine from './ProductLine.jsx';
 import CourierPayment from '../CourierPayment.jsx';
 import { countWords } from '../countWords.mjs';
+import { focusWasLost } from '../focusWasLost.js';
 import { formatMoney } from '../dailyWorkbenchHelpers.mjs';
 import { isMoneyAmount } from '../moneyAmount.mjs';
 import { toLatinDecimal } from '../toLatinDigits.mjs';
@@ -40,6 +41,9 @@ function Inspection({ parcel, close, receive, pending }) {
   const done = units.filter((unit) => !invalid(unit)).length;
   // Inside an opened order it is one of the order's parts, and only tells the result.
   const Title = close ? 'h2' : 'h3';
+  const title = useRef(null);
+  // The button that opened it, or confirmed it, is gone. The reader hears which parcel this is.
+  useEffect(() => { if (focusWasLost()) title.current?.focus({ preventScroll: true }); }, []);
 
   function update(i, changes) {
     setUnits((old) => old.map((unit, n) => (n === i ? { ...unit, ...changes } : unit)));
@@ -76,7 +80,7 @@ function Inspection({ parcel, close, receive, pending }) {
             <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
         ) : null}
-        <Title id={`${unitErrorId}-title`}>{t('فحص الطرد', 'Inspect parcel')} <bdi dir="ltr">{parcel.order_number}</bdi></Title>
+        <Title id={`${unitErrorId}-title`} ref={title} tabIndex={close ? -1 : undefined}>{t('فحص الطرد', 'Inspect parcel')} <bdi dir="ltr">{parcel.order_number}</bdi></Title>
         <span className="od-status" data-status={received ? 'received' : 'reserved'}>
           {received ? t('تم استلام الطرد', 'Parcel received') : t('بانتظار الاستلام', 'Awaiting receipt')}
         </span>
@@ -189,7 +193,7 @@ function Parcel({ parcel, open }) {
   const names = [...new Set(parcel.units.map((unit) => unit.product_name))];
   const photos = names.slice(0, PHOTOS).map((name) => parcel.units.find((unit) => unit.product_name === name).product_image);
   return (
-    <li className={styles.parcel}>
+    <li className={styles.parcel} data-parcel={parcel.id}>
       <div className={styles.which}>
         <strong><bdi dir="ltr">{parcel.order_number}</bdi></strong>
         <span>{parcel.received_at ? t('استُلم', 'Received') : t('رُفض', 'Refused')} <bdi dir="ltr">{date(parcel.received_at ?? parcel.refused_at)}</bdi></span>
@@ -216,14 +220,23 @@ function Parcel({ parcel, open }) {
 export function Parcels({ location, parcels, search = '', receive, pending }) {
   const { t, query, change } = useDesk();
   const online = location === 'online';
+  const list = useRef(null);
+  const shown = useRef(null);
   const visible = parcels.filter((parcel) =>
     [parcel.order_number, ...parcel.units.map((unit) => unit.product_name), destinationName(parcel.destination, t)]
       .join(' ')
       .toLowerCase()
       .includes(search.toLowerCase()),
   );
-  const selected = visible.find((parcel) => String(parcel.id) === query.open);
-  if (selected && (selected.can_receive || selected.received_at)) {
+  const found = visible.find((parcel) => String(parcel.id) === query.open);
+  const selected = found && (found.can_receive || found.received_at) ? found : null;
+  const openId = selected?.id;
+  // Back in the list the keyboard stands on the parcel that was open.
+  useEffect(() => {
+    if (openId) shown.current = openId;
+    else if (shown.current && focusWasLost()) list.current?.querySelector(`[data-parcel="${shown.current}"] button`)?.focus();
+  }, [openId]);
+  if (selected) {
     return (
       <Inspection
         key={selected.id + ':' + (selected.received_at ?? '')}
@@ -242,7 +255,7 @@ export function Parcels({ location, parcels, search = '', receive, pending }) {
     [t('مستلمة', 'Received'), visible.filter((parcel) => parcel.received_at)],
   ];
   return (
-    <section className={styles.card} aria-labelledby="refused-parcels">
+    <section className={styles.card} aria-labelledby="refused-parcels" ref={list}>
       <header className={styles.head}>
         <h2 id="refused-parcels">{t('طرود مرفوضة عند الاستلام', 'Parcels refused at delivery')}</h2>
         <Hint label={t('شرح الطرود المرفوضة', 'About refused parcels')}>
