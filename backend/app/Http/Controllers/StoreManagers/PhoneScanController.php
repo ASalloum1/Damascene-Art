@@ -82,7 +82,7 @@ class PhoneScanController extends Controller
             abort_unless((int) $draft->generation === (int) $data['generation'], 409);
             $updated = $coupons->updateDraft($draft, $data['revision'], $data['coupon_code']);
 
-            return ['revision' => $updated['revision'], 'coupon_code' => $updated['coupon']['code'] ?? null];
+            return ['revision' => $updated['revision'], /** @var string|null */ 'coupon_code' => $updated['coupon']['code'] ?? null];
         });
 
         return response()->json($result)->header('Cache-Control', 'no-store');
@@ -114,7 +114,14 @@ class PhoneScanController extends Controller
             event(new PosPhoneScanRequested($draft->user_id, $draft->session_id, $draft->auth_version, $scan->id));
         }
 
-        return response()->json(['scan_id' => $scan->id, 'request_id' => $scan->request_id, 'status' => $scan->status], 202)->header('Cache-Control', 'no-store');
+        return response()->json([
+            /** @var int */
+            'scan_id' => $scan->id,
+            /** @var string */
+            'request_id' => $scan->request_id,
+            /** @var 'pending'|'completed' */
+            'status' => $scan->status,
+        ], 202)->header('Cache-Control', 'no-store');
     }
 
     public function show(Request $request, string $requestId): JsonResponse
@@ -124,6 +131,11 @@ class PhoneScanController extends Controller
         abort_unless($scan, 404);
         $status = $scan->status === 'pending' && now()->gte($scan->expires_at) ? 'expired' : $scan->status;
 
-        return response()->json(['status' => $status, 'result' => $scan->result ? json_decode($scan->result, true) : null])->header('Cache-Control', 'no-store');
+        return response()->json([
+            /** @var 'pending'|'completed'|'expired' */
+            'status' => $status,
+            /** @var array{outcome: 'added'|'stock_limit'|'not_found', product_id?: int, name?: string, quantity?: int}|null */
+            'result' => $scan->result ? json_decode($scan->result, true) : null,
+        ])->header('Cache-Control', 'no-store');
     }
 }

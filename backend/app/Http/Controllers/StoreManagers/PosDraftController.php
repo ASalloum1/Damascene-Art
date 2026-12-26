@@ -208,6 +208,7 @@ class PosDraftController extends Controller
             return $result;
         });
 
+        /** @body array{outcome: 'added'|'stock_limit'|'not_found', product_id?: int, name?: string, quantity?: int} */
         return response()->json($result)->header('Cache-Control', 'no-store');
     }
 

@@ -2,6 +2,9 @@
 
 namespace App\Services\returns;
 
+use App\Http\Resources\Returns\CustomerReturnRequestResource;
+use App\Http\Resources\Returns\ManagerReturnRequestResource;
+use App\Http\Resources\Returns\ReturnFollowUpResource;
 use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\CustomerReturnRequest;
@@ -13,7 +16,6 @@ use App\Models\Store;
 use App\Models\User;
 use App\Services\online\NoDefectRefusalCounts;
 use App\Support\ApiPresenter;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -112,7 +114,7 @@ class CustomerReturnRequestService
             ->latest('id')
             ->first();
 
-        return $request ? $this->mapCustomerRequest($request) : null;
+        return $request ? CustomerReturnRequestResource::make($request)->resolve() : null;
     }
 
     /** @return array<string, mixed> */
@@ -169,13 +171,14 @@ class CustomerReturnRequestService
         $noDefectRefusals = NoDefectRefusalCounts::forCustomers($requestQuery->pluck('customer_id'));
 
         return [
-            'requests' => $requestQuery->map(fn (CustomerReturnRequest $request): array => $this->mapManagerRequest(
+            /** @var list<ManagerReturnRequestResource> */
+            'requests' => $requestQuery->map(fn (CustomerReturnRequest $request): array => ManagerReturnRequestResource::make(
                 $request,
                 (float) ($paidByOrder[$request->cart_id] ?? 0),
                 $visitsByOrder->get($request->cart_id, collect()),
                 $noDefectRefusals,
-            ))->all(),
-            'open_promises' => $openPromises->map(fn (CustomerReturnVisitItem $item): array => $this->mapPromise($item))->all(),
+            )->resolve())->all(),
+            'open_promises' => $openPromises->map(fn (CustomerReturnVisitItem $item): array => ReturnFollowUpResource::make($item)->resolve())->all(),
             'total_actual_paid' => (float) $paidByOrder->sum(),
             'treasury_by_store' => $treasuryByStore,
         ];
@@ -196,7 +199,7 @@ class CustomerReturnRequestService
             }
 
             if ($item->promise_resolution === 'retained') {
-                return ['followup' => $this->mapPromise($item->load(['visit.order', 'visit.store', 'returnRequestItem.returnRequest']))];
+                return ['followup' => ReturnFollowUpResource::make($item->load(['visit.order', 'visit.store', 'returnRequestItem.returnRequest']))->resolve()];
             }
             if ($item->promise_resolution !== null) {
                 throw new HttpException(409, 'This return follow-up has already been resolved.');
@@ -215,93 +218,8 @@ class CustomerReturnRequestService
                 $this->closeRequestIfComplete($requestItem->returnRequest);
             }
 
-            return ['followup' => $this->mapPromise($item->fresh(['visit.order', 'visit.store', 'returnRequestItem.returnRequest', 'productCart']))];
+            return ['followup' => ReturnFollowUpResource::make($item->fresh(['visit.order', 'visit.store', 'returnRequestItem.returnRequest', 'productCart']))->resolve()];
         });
-    }
-
-    /** @return array<string, mixed> */
-    private function mapCustomerRequest(CustomerReturnRequest $request): array
-    {
-        return [
-            'id' => (int) $request->id,
-            'reference_code' => $request->reference_code,
-            'status' => $request->status,
-            'submitted_at' => $request->submitted_at?->toISOString(),
-            'closed_at' => $request->closed_at?->toISOString(),
-            'items' => $request->items->map(fn (CustomerReturnRequestItem $item): array => [
-                'id' => (int) $item->id,
-                'product_cart_id' => (int) $item->product_cart_id,
-                'unit_ordinal' => (int) $item->unit_ordinal,
-                'product' => [
-                    /** @var string|null */
-                    'name' => $item->productCart?->product_snapshot['name'] ?? null,
-                    /** @var string|null */
-                    'image' => $item->productCart?->product_snapshot['image'] ?? null,
-                ],
-                'reason' => $item->reason,
-                'note' => $item->note,
-                'status' => $item->status,
-            ])->values()->all(),
-        ];
-    }
-
-    /**
-     * @param  Collection<int, CustomerReturnVisit>  $visits
-     * @param  array<int, int>  $noDefectRefusals  the list's preloaded counts (#303)
-     * @return array<string, mixed>
-     */
-    private function mapManagerRequest(CustomerReturnRequest $request, float $totalPaid, $visits, array $noDefectRefusals): array
-    {
-        $customerUser = $request->customer?->user;
-
-        return [
-            ...$this->mapCustomerRequest($request),
-            'order' => [
-                'id' => (int) $request->cart_id,
-                'order_number' => $request->order?->order_number,
-            ],
-            'customer' => $customerUser ? [
-                'name' => trim($customerUser->first_name.' '.$customerUser->last_name),
-                'phone' => $customerUser->phone,
-                'email' => $customerUser->email,
-                'no_defect_refusals' => NoDefectRefusalCounts::of($request->customer_id, $noDefectRefusals),
-            ] : null,
-            'total_actual_paid' => $totalPaid,
-            'visits' => $visits->map(fn (CustomerReturnVisit $visit): array => [
-                'id' => (int) $visit->id,
-                'store' => $visit->store ? ['id' => (int) $visit->store->id, 'name' => $visit->store->name] : null,
-                'actual_paid' => (float) $visit->actual_paid,
-                'confirmed_at' => $visit->confirmed_at?->toISOString(),
-            ])->values()->all(),
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function mapPromise(CustomerReturnVisitItem $item): array
-    {
-        $visit = $item->visit;
-
-        return [
-            'id' => (int) $item->id,
-            'order' => $visit?->order ? ['id' => (int) $visit->order->id, 'order_number' => $visit->order->order_number] : null,
-            'store' => $visit?->store ? ['id' => (int) $visit->store->id, 'name' => $visit->store->name] : null,
-            'product_cart_id' => (int) $item->product_cart_id,
-            'unit_ordinal' => (int) $item->unit_ordinal,
-            'gross_unit_amount' => (float) $item->gross_unit_amount,
-            'product' => [
-                'name' => $item->product_snapshot['name'] ?? $item->productCart?->product_snapshot['name'] ?? null,
-                'image' => $item->product_snapshot['image'] ?? $item->productCart?->product_snapshot['image'] ?? null,
-            ],
-            'reason' => $item->reason,
-            'note' => $item->note,
-            'promise_resolution' => $item->promise_resolution,
-            'promise_resolution_note' => $item->promise_resolution_note,
-            'return_request' => $item->returnRequestItem?->returnRequest ? [
-                'id' => (int) $item->returnRequestItem->returnRequest->id,
-                'reference_code' => $item->returnRequestItem->returnRequest->reference_code,
-            ] : null,
-            'created_at' => $item->created_at?->toISOString(),
-        ];
     }
 
     private function closeRequestIfComplete(?CustomerReturnRequest $request): void

@@ -24,7 +24,11 @@ class PhonePairingController extends Controller
             ->where('expires_at', '>', now())->orderBy('id')
             ->get(['id', 'label', 'device_name', 'expires_at', 'last_scanned_at', 'last_seen_at', 'scan_count']);
 
-        return response()->json(['devices' => $devices, 'pos_ready' => $this->readyDraft($storeId) !== null])->header('Cache-Control', 'no-store');
+        return response()->json([
+            /** @var list<array{id: int, label: string, device_name: string|null, expires_at: string, last_scanned_at: string|null, last_seen_at: string|null, scan_count: int}> */
+            'devices' => $devices,
+            'pos_ready' => $this->readyDraft($storeId) !== null,
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function rename(RenamePhoneRequest $request, int $id): JsonResponse
@@ -75,8 +79,18 @@ class PhonePairingController extends Controller
         $draft = $this->readyDraft($device->store_id);
 
         return response()->json([
-            'label' => $device->label, 'store_name' => $store, 'expires_at' => $device->expires_at,
-            'ready' => $draft !== null, 'generation' => $draft?->generation, 'revision' => $draft?->revision,
+            /** @var string */
+            'label' => $device->label,
+            /** @var string */
+            'store_name' => $store,
+            /** @var string */
+            'expires_at' => $device->expires_at,
+            'ready' => $draft !== null,
+            /** @var int|null */
+            'generation' => $draft?->generation,
+            /** @var int|null */
+            'revision' => $draft?->revision,
+            /** @var string|null */
             'coupon_code' => json_decode($draft?->coupon ?? 'null', true)['code'] ?? null,
         ])->header('Cache-Control', 'no-store');
     }
@@ -212,6 +226,6 @@ class PhonePairingController extends Controller
             return $issued->plainTextToken;
         });
 
-        return response()->json(['token' => $token], 201)->header('Cache-Control', 'no-store');
+        return response()->json([/** @var string */ 'token' => $token], 201)->header('Cache-Control', 'no-store');
     }
 }

@@ -14,6 +14,7 @@ use Dedoc\Scramble\Support\Type\ObjectType;
 use Dedoc\Scramble\Support\Type\Reference\MethodCallReferenceType;
 use Dedoc\Scramble\Support\Type\TemplateType;
 use Dedoc\Scramble\Support\Type\Type;
+use Dedoc\Scramble\Support\Type\Union;
 use Dedoc\Scramble\Support\Type\UnknownType;
 use Dedoc\Scramble\Support\TypeManagers\ResourceCollectionTypeManager;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -66,11 +67,16 @@ class ResolvedResource implements MethodReturnTypeExtension
         $given = $resource instanceof Generic ? $resource->templateTypes : [];
 
         return new Generic($resource->name, array_map(
-            fn (TemplateType $property, int $place): Type => ($given[$place] ?? new UnknownType) instanceof UnknownType
-                ? $property->is ?? new UnknownType
-                : $given[$place],
+            fn (TemplateType $property, int $place): Type => self::isKnown($given[$place] ?? new UnknownType)
+                ? $given[$place]
+                : $property->is ?? new UnknownType,
             $properties = app(Infer::class)->analyzeClass($resource->name)->templateTypes,
             array_keys($properties),
         ));
+    }
+
+    private static function isKnown(Type $type): bool
+    {
+        return ! array_any($type instanceof Union ? $type->types : [$type], fn (Type $choice): bool => $choice instanceof UnknownType);
     }
 }
