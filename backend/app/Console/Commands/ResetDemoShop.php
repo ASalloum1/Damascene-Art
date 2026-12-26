@@ -4,9 +4,9 @@ namespace App\Console\Commands;
 
 use App\Support\BusinessDay;
 use Carbon\CarbonImmutable;
+use Database\Seeders\Demo\CannotBuild;
 use Database\Seeders\Demo\DemoShop;
 use Illuminate\Console\Command;
-use RuntimeException;
 
 /** Puts the demo shop back as it was built, also while the application is using it (#420). */
 class ResetDemoShop extends Command
@@ -22,7 +22,7 @@ class ResetDemoShop extends Command
         try {
             $path = $this->option('database') ?: database_path('demo.sqlite');
             $restored = (new DemoShop($path))->reset(CarbonImmutable::parse($this->option('as-of') ?: 'now', BusinessDay::timezone()));
-        } catch (RuntimeException $exception) {
+        } catch (CannotBuild $exception) {
             $this->error($exception->getMessage());
 
             return self::FAILURE;

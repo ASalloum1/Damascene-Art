@@ -6,7 +6,6 @@ use App\Services\backoffice\ImageMagickPhotoShrinker;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Process\Pool;
 use Illuminate\Support\Facades\Process;
-use RuntimeException;
 
 /**
  * The owner's product photos, made ready for the shop: JPEG at the size the pages use, and a square
@@ -59,7 +58,7 @@ class ProductPhotos
     protected function convert(array $photos): void
     {
         $magick = app(ImageMagickPhotoShrinker::class)->binary()
-            ?? throw new RuntimeException('ImageMagick (magick or convert) is required to prepare the product photos.');
+            ?? throw new CannotBuild('ImageMagick (magick or convert) is required to prepare the product photos.');
         $edge = self::LONGEST_EDGE;
         $results = Process::pool(function (Pool $pool) use ($photos, $magick, $edge): void {
             foreach ($photos as $photo) {

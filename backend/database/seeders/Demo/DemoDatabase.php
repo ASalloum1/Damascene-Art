@@ -4,7 +4,6 @@ namespace Database\Seeders\Demo;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 use SQLite3;
 use Throwable;
 
@@ -26,11 +25,11 @@ final readonly class DemoDatabase
         return file_exists($this->path) || is_link($this->path);
     }
 
-    /** @throws RuntimeException when the path holds anything these commands did not make */
+    /** @throws CannotBuild when the path holds anything these commands did not make */
     public function refuseUnlessOurs(): void
     {
         if ($this->exists() && $this->header('application_id') !== self::APPLICATION_ID) {
-            throw new RuntimeException("{$this->path} was not made by demo:build, so it stays as it is. Give --database another path.");
+            throw new CannotBuild("{$this->path} was not made by demo:build, so it stays as it is. Give --database another path.");
         }
     }
 
@@ -75,7 +74,7 @@ final readonly class DemoDatabase
         $from->close();
         $to->close();
         if (! $copied) {
-            throw new RuntimeException("{$other->path} is busy, so it was not replaced. Try again.");
+            throw new CannotBuild("{$other->path} is busy, so it was not replaced. Try again.");
         }
     }
 

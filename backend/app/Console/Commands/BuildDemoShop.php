@@ -4,9 +4,9 @@ namespace App\Console\Commands;
 
 use App\Support\BusinessDay;
 use Carbon\CarbonImmutable;
+use Database\Seeders\Demo\CannotBuild;
 use Database\Seeders\Demo\DemoShop;
 use Illuminate\Console\Command;
-use RuntimeException;
 
 /** Builds the shop of the defense in a database of its own (#420). It never uses the application's database. */
 class BuildDemoShop extends Command
@@ -22,7 +22,7 @@ class BuildDemoShop extends Command
         try {
             $path = $this->option('database') ?: database_path('demo.sqlite');
             (new DemoShop($path))->build(CarbonImmutable::parse($this->option('as-of') ?: 'now', BusinessDay::timezone()));
-        } catch (RuntimeException $exception) {
+        } catch (CannotBuild $exception) {
             $this->error($exception->getMessage());
 
             return self::FAILURE;
