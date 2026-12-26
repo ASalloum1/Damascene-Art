@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import AdminLayout from './components/layout/AdminLayout.jsx';
 import ConfirmModal from './components/ui/ConfirmModal.jsx';
 import { useToast } from './components/ui/Toast.jsx';
@@ -23,6 +23,7 @@ import {
   resolveStaffRoute,
 } from '../../shared/staffRouter.mjs';
 import useDraftNavigation from '../../shared/staff-orders/useDraftNavigation.js';
+import useQueryChange from '../../shared/useQueryChange.js';
 import {
   ADMIN_FORBIDDEN_SLUGS,
   ADMIN_LEGACY_ALIASES,
@@ -176,28 +177,7 @@ function AdminShell() {
     navigate(nextUrl);
   }, [navigate, basePath]);
 
-  const opened = useRef(null);
-  const replaceQuery = useCallback((nextQuery = {}) => {
-    if (routeState.status !== 'ok') return;
-    const merged = { ...routeState.query, ...nextQuery };
-    for (const key of Object.keys(merged)) {
-      if (merged[key] === undefined || merged[key] === null || merged[key] === '') {
-        delete merged[key];
-      }
-    }
-    const nextUrl = buildRouteUrl(basePath, routeState.route.slug, merged);
-    // An order's window is a step of its own, so the browser's Back closes it instead of leaving the page.
-    const entry = opened.current;
-    if (entry?.from === nextUrl && entry.index === window.history.state?.staffIndex) {
-      opened.current = null;
-      leave(() => window.history.back());
-      return;
-    }
-    const opens = Boolean(merged.open) && !routeState.query.open;
-    const from = window.location.pathname + window.location.search;
-    navigate(nextUrl, { replace: !opens });
-    if (opens) opened.current = { from, index: window.history.state?.staffIndex };
-  }, [navigate, leave, basePath, routeState]);
+  const replaceQuery = useQueryChange({ routeState, basePath, navigate, leave });
 
   const handleTabChange = useCallback((tabId) => {
     replaceQuery({ tab: tabId });

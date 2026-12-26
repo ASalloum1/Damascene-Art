@@ -36,6 +36,7 @@ import {
 } from '../../shared/staffRouter.mjs';
 import { storeDisplayName } from '../../shared/storeDisplayName.mjs';
 import useDraftNavigation from '../../shared/staff-orders/useDraftNavigation.js';
+import useQueryChange from '../../shared/useQueryChange.js';
 import styles from './App.module.css';
 
 function StaffNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
@@ -172,17 +173,7 @@ function Dashboard() {
     navigate(nextUrl);
   }, [navigate, basePath, isOnlineManager]);
 
-  const replaceQuery = useCallback((nextQuery = {}) => {
-    if (routeState.status !== 'ok') return;
-    const merged = { ...routeState.query, ...nextQuery };
-    for (const key of Object.keys(merged)) {
-      if (merged[key] === undefined || merged[key] === null || merged[key] === '') {
-        delete merged[key];
-      }
-    }
-    const nextUrl = buildRouteUrl(basePath, routeState.route.slug, merged);
-    navigate(nextUrl, { replace: true });
-  }, [navigate, basePath, routeState]);
+  const replaceQuery = useQueryChange({ routeState, basePath, navigate, leave });
 
   const handleTabChange = useCallback((tabId) => {
     replaceQuery({ tab: tabId });
