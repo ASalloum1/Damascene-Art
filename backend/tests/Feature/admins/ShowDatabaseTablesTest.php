@@ -5,6 +5,7 @@ namespace Tests\Feature\admins;
 use App\Models\Admin;
 use App\Models\Customer;
 use App\Models\OneTimeLink;
+use App\Models\Restoration;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -83,6 +84,25 @@ class ShowDatabaseTablesTest extends TestCase
         $this->assertTrue($admins->contains(fn (array $row): bool => (int) $row['id'] === $admin->id && (int) $row['user_id'] === $adminUser->id));
         $this->assertTrue($customers->contains(fn (array $row): bool => (int) $row['id'] === $customer->id && (int) $row['user_id'] === $customerUser->id));
         $this->assertIsArray($response->json('data.tables.addresses'));
+    }
+
+    /** Only the customer sees anything of their pictures (#414). */
+    public function test_the_tables_show_and_take_nothing_of_a_customers_restorations(): void
+    {
+        [, $customer] = $this->createCustomer();
+        Restoration::query()->create([
+            'customer_id' => $customer->id, 'status' => 'queued', 'folder' => '5c1f3a52-0a1f-4a7e-9c56-3f6f2f3f6b11', 'width' => 400, 'height' => 300, 'queued_at' => now(),
+        ]);
+        $this->signInPortal($this->createAdmin());
+
+        $response = $this->getJson('/api/admin/tables')->assertOk();
+
+        $this->assertContains('restorations', $response->json('data.table_names'));
+        $this->assertSame([], $response->json('data.tables.restorations'));
+        foreach (['restorations', 'restoration_days', 'restoration_line'] as $table) {
+            $this->postJson('/api/admin/insert', ['table_name' => $table, 'data' => ['customer_id' => $customer->id]])
+                ->assertStatus(422)->assertJsonPath('errors.table_name.0', 'The selected table is not allowed for admin inserts.');
+        }
     }
 
     public function test_tables_route_requires_authentication(): void
