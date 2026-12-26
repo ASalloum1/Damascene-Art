@@ -223,16 +223,21 @@ test('#243 stored and current branch order and low-stock notifications open thei
   await expect(browser).toHaveURL(new RegExp(`/store/fulfillment-tasks\\?allocation=${task!.id}$`), { timeout: 10_000 });
   await expect.poll(() => browser.evaluate(() => document.activeElement?.id ?? ''), { timeout: 10_000 }).toBe(`dashboard-allocation-${task!.id}`);
 
-  // Every way out of the details drops the product, so it does not reopen: the refill window ...
+  // The refill window stands in the product's place and comes back to it (#404). Every way out of the details drops
+  // the product, so it does not reopen: its close button after that window ...
   await openNotification(screen, 'مخزون فرع برابط محفوظ قديم');
   let linkedAgain = screen.getByRole('dialog', product.name);
   await expect(linkedAgain).toBeVisible({ timeout: 15_000 });
   await linkedAgain.getByRole('button', 'طلب تعبئة').tap();
   const restock = screen.getByRole('dialog', /^طلب تعبئة متعدد المنتجات/);
   await expect(restock).toBeVisible();
-  await expect(browser).not.toHaveURL(/product=/);
+  await expect(linkedAgain).toHaveCount(0);
   await restock.getByRole('button', 'إغلاق').first().tap();
   await expect(restock).toHaveCount(0);
+  await expect(linkedAgain).toBeVisible();
+  await linkedAgain.getByRole('button', 'إغلاق').first().tap();
+  await expect(linkedAgain).toHaveCount(0);
+  await expect(browser).not.toHaveURL(/product=/);
 
   // ... and an action that moves to another tab.
   await openNotification(screen, 'مخزون فرع برابط محفوظ قديم');
