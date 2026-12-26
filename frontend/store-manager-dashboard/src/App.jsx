@@ -131,7 +131,7 @@ function Dashboard() {
   }, [routeState]);
 
   // Subscribe to browser Back/Forward navigation.
-  const { draftGuard, revision, navigate, leave } = useDraftNavigation(routeState, setLocationTick);
+  const { draftGuard, revision, navigate, leave, back } = useDraftNavigation(routeState, setLocationTick);
 
   // Sync the document title on every route/preference change.
   const portalTitle = isOnlineManager
@@ -173,7 +173,7 @@ function Dashboard() {
     navigate(nextUrl);
   }, [navigate, basePath, isOnlineManager]);
 
-  const replaceQuery = useQueryChange({ routeState, basePath, navigate, leave });
+  const replaceQuery = useQueryChange({ routeState, basePath, navigate, back });
 
   const handleTabChange = useCallback((tabId) => {
     replaceQuery({ tab: tabId });

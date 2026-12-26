@@ -14,6 +14,7 @@ const SIZE_MAP = {
   md: '560px',
   lg: '720px',
   xl: '900px',
+  sheet: '600px',
 };
 
 /**
@@ -29,7 +30,10 @@ const SIZE_MAP = {
  * @param {string} [lang] — language of the content; inherits the document's when omitted
  * @param {'ltr'|'rtl'} [dir] — direction of the content; inherits the document's when omitted
  * @param {'sm'|'discard'|'md'|'lg'|'xl'} [size='md']
+ * @param {ReactNode} [headerEnd] — beside the close button, such as the steps to the next record
  * @param {ReactNode} [footer] — the buttons
+ * @param {'sheet'} [variant] — a record beside its list: it stands at the page's end, as high as the window
+ * @param {function} [finalFocus] — gives the element that takes the focus on closing; by default the one that had it
  * @param {boolean} [closeOnBackdrop=true]
  * @param {Element} [container=document.body] — where the dialog is drawn
  */
@@ -45,10 +49,12 @@ export default function Modal({
   dir,
   size = 'md',
   children,
+  headerEnd,
   footer,
   closeOnBackdrop = true,
   variant,
   initialFocus,
+  finalFocus,
   describedBy,
   container,
   backdropClassName,
@@ -96,7 +102,7 @@ export default function Modal({
           <Dialog.Popup
             ref={popup}
             className={styles.dialog}
-            style={{ maxInlineSize: SIZE_MAP[size] || SIZE_MAP.md }}
+            style={{ maxInlineSize: SIZE_MAP[variant] || SIZE_MAP[size] || SIZE_MAP.md }}
             data-variant={variant}
             data-theme={resolvedTheme}
             aria-modal="true"
@@ -104,6 +110,7 @@ export default function Modal({
             lang={lang}
             dir={dir}
             initialFocus={firstFocus}
+            finalFocus={finalFocus}
             onFocusCapture={(event) => { lastControl.current = event.target; }}
           >
             <div className={styles.header} data-staff-dialog-header="">
@@ -111,6 +118,7 @@ export default function Modal({
                 <Dialog.Title className={styles.title}>{title}</Dialog.Title>
                 {subtitle ? <Dialog.Description className={styles.subtitle}>{subtitle}</Dialog.Description> : null}
               </div>
+              {headerEnd}
               <StaffDialogClose label={closeLabel} onClose={onClose} disabled={!onClose} />
             </div>
             <div className={styles.body}>{children}</div>

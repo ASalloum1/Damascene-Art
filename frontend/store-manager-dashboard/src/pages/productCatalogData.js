@@ -1,11 +1,12 @@
 // Catalog rows and online-visibility handlers shared by the products and inventory tabs (#86 prototype data, wired to the API).
 import { useMemo, useState } from 'react';
 import { productCategoryNames } from '../../../shared/displayCategoryName.mjs';
+import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 
 /**
  * Catalog rows for both roles. The online manager sees branches, the online store and the warehouse grant
- * (offered quantity), never warehouse stock (ADR 0006).
+ * (offered quantity), never warehouse stock (ADR 0006): that quantity is «منحة المستودع», the place itself has its own name.
  */
 export function useCatalogRows(data, { onlineManager, storeName }) {
   const rows = useMemo(() => (data?.products ?? []).map((product) => {
@@ -29,8 +30,7 @@ export function useCatalogRows(data, { onlineManager, storeName }) {
   }), [data, onlineManager, storeName]);
   const sources = useMemo(() => (data?.sources ?? []).map((source) => ({
     ...source,
-    name: source.kind === 'warehouse' ? 'منحة المستودع' : source.name,
-    nameEn: source.kind === 'warehouse' ? 'Warehouse allowance' : source.name,
+    nameEn: storeDisplayName(source, true),
   })), [data]);
   return { rows, sources };
 }

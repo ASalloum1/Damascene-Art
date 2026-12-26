@@ -261,7 +261,7 @@ export default function ProductIntakeDialog({
         <select {...field} name="store_id" required value={draft.store_id} onChange={(event) => change('store_id', event.target.value)}>
           <option value="">{english ? 'Choose a store or the warehouse' : 'اختر متجرًا أو مستودعًا'}</option>
           {locations.map((site) => (
-            <option key={site.id} value={site.id}>{storeDisplayName(site, english)}{site.kind === 'warehouse' && !english ? ' · مستودع' : ''}</option>
+            <option key={site.id} value={site.id}>{storeDisplayName(site, english)}</option>
           ))}
         </select>
       ) : (
@@ -274,7 +274,7 @@ export default function ProductIntakeDialog({
       isOpen
       onClose={busy ? undefined : requestClose}
       closeOnBackdrop={!busy}
-      title={!selected ? (english ? 'Add New Product' : 'إضافة منتج جديد') : (english ? 'Add Batch to Existing Product' : 'إضافة دفعة لمنتج موجود')}
+      title={!selected ? (english ? 'Add New Product' : 'إضافة منتج جديد') : (english ? 'Add Stock to Existing Product' : 'إضافة كمية لمنتج موجود')}
       variant="approved-restock"
       theme={theme}
       closeLabel={english ? 'Close' : 'إغلاق'}

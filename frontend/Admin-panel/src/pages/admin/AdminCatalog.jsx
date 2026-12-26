@@ -7,13 +7,12 @@ import { Ban, Eye, Package, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-r
 import ProductEditDialog from '../../../../shared/ProductEditDialog.jsx';
 import { draftChanged } from '../../../../shared/draftChanged.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
-import { catalogFilters } from '../../../../shared/productFilters.mjs';
+import { catalogFilters, catalogList } from '../../../../shared/productFilters.mjs';
 import ProductCatalog from '../../../../shared/ProductCatalog.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { CatalogControls, CatalogLoadError } from '../../../../shared/CatalogControls.jsx';
 import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
 import ActionMenu from '../../components/ui/ActionMenu.jsx';
-import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
@@ -41,11 +40,12 @@ import AdminCardGallery from './AdminCardGallery.jsx';
 import AdminProductDetails from './AdminProductDetails.jsx';
 import { adminCatalogRows, sourceName, useAdminOnlineVisibility } from './adminOnlineVisibility.js';
 import DirectAddStock from './DirectAddStock.jsx';
+import useOpenRestocks from './useOpenRestocks.js';
 import styles from './ProductRequestsManagement.module.css';
 
 // The delete refusals are two sentences each; the default 4 s toast is too short to read them.
 const DELETE_REFUSAL_TOAST_MS = 8000;
-const UI = { ActionMenu, Badge, DataTable, FilterBar };
+const UI = { ActionMenu, DataTable, FilterBar };
 
 /**
  * Why the server kept a card (#243): `BackofficeService::deleteProduct` answers 422 on `product` while a stock
@@ -145,7 +145,6 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
   const [loadError, setLoadError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [view, setView] = useState('table');
-  const [detailsId, setDetailsId] = useState(null);
   const [addFor, setAddFor] = useState(undefined);
   // An edit chosen in the inventory tab's details window opens here.
   const [editId, setEditId] = useState(() => (productAction?.action === 'edit' ? productAction.id : null));
@@ -172,16 +171,18 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
   }, [reloadKey]);
 
   const rows = useMemo(() => (data ? adminCatalogRows(data.products, data.stock, data.online) : []), [data]);
-  const filters = catalogFilters(navigationOptions, rows, { managesCardStatus: true, choosesLocation: true });
+  const filters = catalogFilters(navigationOptions, rows, { publishes: true });
+  const listed = catalogList(rows, filters);
+  const requested = useOpenRestocks(reloadKey);
   const storeSources = useMemo(() => (data?.online.sources ?? []).map((source) => ({ ...source, name: sourceName(source, false), nameEn: sourceName(source, true) })), [data]);
 
   const visibility = useAdminOnlineVisibility({ english, reload });
   const { run, busyKey } = visibility;
 
   const actions = (product) => [
-    { label: english ? 'View Product' : 'عرض المنتج', icon: Eye, onClick: () => setDetailsId(product.id) },
+    { label: english ? 'View Product' : 'عرض المنتج', icon: Eye, onClick: () => openProduct(product) },
     { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => setSingleQrId(product.id) },
-    { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => setAddFor(product) },
+    { label: english ? 'Add Stock' : 'إضافة كمية', icon: Plus, onClick: () => setAddFor(product) },
     { label: english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره', icon: Pencil, onClick: () => setEditId(product.id) },
     { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction?.('transfer', product.id) },
     {
@@ -193,10 +194,24 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
   ];
 
   const queue = useLabelQueue(rows);
-  const details = rows.find((product) => product.id === detailsId) ?? null;
+  // The address names the opened product, so Back closes it and a link opens it (#404).
+  const openId = navigationOptions.productId ?? null;
+  const openProduct = (product) => onFilterChange({ product: product.id, productId: undefined });
+  const closeProduct = () => onFilterChange({ product: undefined, productId: undefined });
+  const details = rows.find((product) => product.id === openId) ?? null;
   const editing = rows.find((product) => product.id === editId) ?? null;
   const deleting = rows.find((product) => product.id === deleteId) ?? null;
   const singleQrProduct = rows.find((product) => product.id === singleQrId && product.qr_code) ?? null;
+
+  // What was opened from a product goes with it when Back closes the product.
+  const [closedWith, setClosedWith] = useState(openId);
+  if (openId !== closedWith) {
+    setClosedWith(openId);
+    if (!openId) {
+      setAddFor(undefined);
+      setEditId(null);
+    }
+  }
 
   function closeDelete() {
     if (deleteBusy) return;
@@ -234,9 +249,11 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
       {!data && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading products…' : 'جارٍ تحميل المنتجات…'}</div> : null}
       {data ? (
         <ProductCatalog
-          managesCardStatus
           english={english}
           products={rows}
+          listed={listed}
+          openId={openId}
+          requested={requested}
           view={view}
           actions={actions}
           filters={filters}
@@ -244,7 +261,7 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
           selectedQrIds={queue.ids}
           onToggleQr={queue.toggle}
           selectionBar={queue.items.length ? <QrSelectionBar Button={Button} count={queue.items.length} english={english} onReview={() => setQrReviewOpen(true)} onClear={queue.clear} /> : null}
-          onOpenDetails={(product) => setDetailsId(product.id)}
+          onOpenDetails={openProduct}
           publication={{ sources: storeSources, busyKey, onToggleStore: visibility.toggleStore, onMoveStore: (index, offset) => visibility.moveStore(storeSources, index, offset), onToggleProduct: visibility.toggleProduct }}
           emptyState={<EmptyState icon={Package} title={english ? 'No data' : 'لا توجد بيانات'} description={english ? 'No results match the current search or filters.' : 'لا توجد نتائج تطابق معايير البحث أو التصفية.'} />}
           ui={UI}
@@ -252,8 +269,10 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
         />
       ) : null}
 
-      {details ? (
-        <AdminProductDetails product={details} location={filters.location} english={english} visibility={visibility} actions={actions(details).slice(2, 5)} onClose={() => setDetailsId(null)} />
+      {/* A form opened from the product stands in its place, and closing the form comes back to it. */}
+      {details && addFor === undefined && !editing ? (
+        <AdminProductDetails product={details} list={listed} onSelect={openProduct} requested={requested?.get(details.id)} location={filters.location}
+          english={english} visibility={visibility} actions={actions(details).slice(2, 5)} onClose={closeProduct} />
       ) : null}
 
       {singleQrProduct ? <QrSingleDialog location={filters.location} ui={labelUi} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}

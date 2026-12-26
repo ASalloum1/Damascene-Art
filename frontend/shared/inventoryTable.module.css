@@ -13,9 +13,12 @@
 
 .productCell { display: flex; align-items: center; gap: var(--space-3); min-width: 0; text-align: start; }
 .productCell > div { min-width: 0; }
+.productCell > :first-child { flex: none; }
 .productCell strong { color: var(--color-text-primary); }
 .balance { color: var(--color-text-primary); font-variant-numeric: tabular-nums; font-weight: var(--font-weight-semibold); }
 .mobileStatus { display: none; }
+.plain { composes: plain from './productCatalog.module.css'; }
+.figure { composes: figure from './productCatalog.module.css'; }
 
 .empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-8); color: var(--color-text-secondary); }
 .empty > svg { color: var(--color-gold-dark); }
@@ -116,13 +119,14 @@
   .searchField { max-inline-size: none; }
   .mobileStatus { display: block; }
   .stockTable :global(:is(table, thead, tbody)) { display: block; }
-  .stockTable :global(:is(thead, tbody) tr) { display: grid; grid-template-columns: minmax(0, 1fr) 10rem; align-items: center; border-block-end: 1px solid var(--wb-border); }
+  .stockTable :global(:is(thead, tbody) tr) { display: grid; grid-template-columns: minmax(0, 1fr) 11.5rem; align-items: center; border-block-end: 1px solid var(--wb-border); }
   .stockTable :global(tbody tr:last-child) { border-block-end: 0; }
   .stockTable.stockTable :global(:is(th, td)) { block-size: auto; padding-block: 0; border-block-end: 0; }
   .stockTable.stockTable :global(thead tr) { min-block-size: 40px; }
   .stockTable.stockTable :global(thead th:nth-child(n + 3)), .stockTable.stockTable :global(td:nth-child(3)) { display: none; }
   .stockTable.stockTable :global(td:first-child) { grid-row: 1 / span 2; padding-block: 8px; }
   .stockTable.stockTable :global(td:first-child:last-child) { grid-column: 1 / -1; }
-  .stockTable.stockTable :global(:is(th, td):nth-child(2)) { padding: 8px 16px 0; }
-  .stockTable.stockTable :global(td:nth-child(4)) { grid-column: 2; padding: 4px 16px 8px; }
+  .stockTable.stockTable :global(:is(th, td):nth-child(2)) { padding-inline: 12px; }
+  .stockTable.stockTable :global(td:nth-child(2)) { padding-block-start: 8px; }
+  .stockTable.stockTable :global(td:nth-child(4)) { grid-column: 2; padding: 4px 12px 8px; }
 }

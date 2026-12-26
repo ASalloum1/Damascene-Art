@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { pushRoute, replaceRoute } from '../staffRouter.mjs';
+import { pushRoute, replaceRoute, samePageUnder } from '../staffRouter.mjs';
 
 /** Whether any form on the page, or in a dialog over it, holds something typed and not saved. `part` looks in one element only. */
 export function hasDraft(part = document) {
   return Boolean(part?.querySelector('[data-edited=true]'));
+}
+
+// Opening or closing a record leaves the page under it as it is: only what was typed in a window is lost.
+function losesDraft(target) {
+  return samePageUnder(currentUrl(), target)
+    ? Boolean(document.querySelector(':is(dialog[open], [role="dialog"]) [data-edited=true]'))
+    : hasDraft();
 }
 
 function currentUrl() {
@@ -18,6 +25,8 @@ function currentIndex() {
 export default function useDraftNavigation(routeState, setLocationTick) {
   const pending = useRef(null);
   const released = useRef(false);
+  // The address that Back was approved for, so its popstate, which comes later, does not ask again.
+  const approved = useRef(null);
   const [confirming, setConfirming] = useState(false);
   const [revision, setRevision] = useState(0);
 
@@ -48,8 +57,8 @@ export default function useDraftNavigation(routeState, setLocationTick) {
     pending.current = null;
   }, [release]);
 
-  const leave = useCallback(async (action) => {
-    if (hasDraft() && !released.current) {
+  const leave = useCallback(async (action, loses = hasDraft()) => {
+    if (loses && !released.current) {
       if (!await confirmDiscard()) return;
       // A query change can keep the same page mounted. Drop its local edits too.
       setRevision((value) => value + 1);
@@ -66,14 +75,20 @@ export default function useDraftNavigation(routeState, setLocationTick) {
       if (replace) replaceRoute(url);
       else pushRoute(url);
       setLocationTick((tick) => tick + 1);
-    });
+    }, losesDraft(url));
   }, [leave, setLocationTick]);
+
+  /** One step back in the history, to `target`, which the caller knows is there. */
+  const back = useCallback((target, onLeave) => leave(() => {
+    onLeave?.();
+    approved.current = target;
+    window.history.back();
+  }, losesDraft(target)), [leave]);
 
   useEffect(() => {
     const url = currentUrl();
     const index = currentIndex();
     let restored;
-    let approved;
 
     function handlePopState() {
       const target = currentUrl();
@@ -83,7 +98,9 @@ export default function useDraftNavigation(routeState, setLocationTick) {
         ask?.();
         return;
       }
-      if (target === approved || !hasDraft()) {
+      const agreed = approved.current === target;
+      approved.current = null;
+      if (agreed || !(samePageUnder(url, target) ? losesDraft(url) : hasDraft())) {
         setLocationTick((tick) => tick + 1);
         return;
       }
@@ -92,9 +109,9 @@ export default function useDraftNavigation(routeState, setLocationTick) {
       // then replay just the requested traversal if the user discards.
       const delta = index - currentIndex();
       const ask = () => leave(() => {
-        approved = target;
+        approved.current = target;
         window.history.go(delta ? -delta : -1);
-      });
+      }, true);
       if (delta) {
         restored = ask;
         window.history.go(delta);
@@ -122,5 +139,5 @@ export default function useDraftNavigation(routeState, setLocationTick) {
     () => ({ confirming, confirmDiscard, release, answer }),
     [confirming, confirmDiscard, release, answer],
   );
-  return { draftGuard, revision, navigate, leave };
+  return { draftGuard, revision, navigate, leave, back };
 }

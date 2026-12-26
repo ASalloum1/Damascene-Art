@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Boxes, ClipboardList, Eye, Package, Pencil, Plus, QrCode, Truck } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { QrBatchDialog, QrSelectionBar, QrSingleDialog } from '../../../shared/ProductQrLabels.jsx';
@@ -11,8 +11,9 @@ import restockStyles from '../../../shared/restockLine.module.css';
 import Tabs from '../components/ui/Tabs.jsx';
 import ProductIntakeDialog, { FieldError } from '../../../shared/ProductIntakeDialog.jsx';
 import { draftChanged } from '../../../shared/draftChanged.mjs';
+import { openRestocks } from '../../../shared/openRestock.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
-import { catalogFilters, requestFilters } from '../../../shared/productFilters.mjs';
+import { catalogFilters, catalogList, requestFilters } from '../../../shared/productFilters.mjs';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -117,13 +118,18 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     );
   }, [english, products, search]);
 
-  const [detailsId, setDetailsId] = useState(null);
   const [handledAction, setHandledAction] = useState(null);
   const onlineStoreName = english ? 'Online Store' : 'المتجر الإلكتروني';
   const { rows: catalogRows, sources: storeSources } = useCatalogRows(productsResource.data, { onlineManager, storeName });
-  const filters = catalogFilters(navigationOptions, catalogRows, { choosesLocation: onlineManager });
+  const filters = catalogFilters(navigationOptions, catalogRows, { publishes: onlineManager });
+  const listed = catalogList(catalogRows, filters);
+  const requested = useMemo(() => openRestocks(requests), [requests]);
   const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources, onError: (message) => showToast({ message, type: 'error' }) });
-  const detailsProduct = catalogRows.find((product) => product.id === detailsId) ?? null;
+  // The address names the opened product, so Back closes it and a link opens it (#404).
+  const openId = tab === 'catalog' ? navigationOptions.productId ?? null : null;
+  const openProduct = (product) => onFilterChange({ product: product.id, productId: undefined });
+  const closeProduct = () => onFilterChange({ product: undefined, productId: undefined });
+  const detailsProduct = catalogRows.find((product) => product.id === openId) ?? null;
 
   // An action chosen in the inventory tab's details window runs here once the catalog has loaded.
   const pendingProduct = productAction && productAction !== handledAction ? products.find((product) => product.id === productAction.id) : null;
@@ -138,9 +144,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
   // The approved row menu: view, print QR, add a batch, refill, request an edit, transfer.
   const productActions = (product) => [
-    { label: english ? 'View Product' : 'عرض المنتج', icon: Eye, onClick: () => setDetailsId(product.id) },
+    { label: english ? 'View Product' : 'عرض المنتج', icon: Eye, onClick: () => openProduct(product) },
     { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => openSingleQrModal(product) },
-    { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => openIntake(product) },
+    { label: english ? 'Add Stock' : 'إضافة كمية', icon: Plus, onClick: () => openIntake(product) },
     ...(onRequestRefill ? [{ label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => onRequestRefill(product.id) }] : []),
     { label: onlineManager ? (english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => openModification(product) },
     ...(onProductAction ? [{ label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction('transfer', product.id) }] : []),
@@ -152,7 +158,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     refresh: 'Refresh requests', cards: 'Product cards', locationBalance: <>Balance for <bdi>{storeName}</bdi></>, searchProducts: 'Search products', searchPlaceholder: 'Search by name, details, or product ID',
     category: 'Category', sharedPrice: 'Shared price', stock: 'Location balance', actions: 'Actions', notCategorized: 'Uncategorized', noDetails: 'No product details',
     proposeProduct: 'Suggest a new product', noResults: 'No matching products', noProducts: 'No product cards yet', trySearch: 'Try another search.',
-    approveCards: 'Approved cards appear here when added to the catalog.', requestRestock: 'Request restock', requestEdit: 'Request edit', addBatch: 'Add a batch',
+    approveCards: 'Approved cards appear here when added to the catalog.', requestRestock: 'Request restock', requestEdit: 'Request edit', addBatch: 'Add stock',
     findProduct: 'Search for a product', findPlaceholder: 'Search by name, card number, or details', chooseProduct: 'Choose an existing product',
     requestDetails: 'Request details',
     restock: 'Restock',
@@ -168,7 +174,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     refresh: 'تحديث الطلبات', cards: 'بطاقات المنتجات', locationBalance: <>الرصيد في <bdi>{storeName}</bdi></>, searchProducts: 'البحث في المنتجات', searchPlaceholder: 'ابحث بالاسم أو المواصفات أو رقم المنتج',
     category: 'التصنيف', sharedPrice: 'السعر المشترك', stock: 'رصيد الموقع', actions: 'الإجراءات', notCategorized: 'غير مصنف', noDetails: 'لا توجد مواصفات مسجلة',
     proposeProduct: 'اقتراح منتج جديد', noResults: 'لا توجد نتائج مطابقة', noProducts: 'لا توجد بطاقات منتجات بعد', trySearch: 'جرّب كلمة بحث أخرى.',
-    approveCards: 'تظهر البطاقات المعتمدة هنا عند إضافتها إلى الكتالوج.', requestRestock: 'طلب تعبئة', requestEdit: 'طلب تعديل', addBatch: 'إضافة دفعة',
+    approveCards: 'تظهر البطاقات المعتمدة هنا عند إضافتها إلى الكتالوج.', requestRestock: 'طلب تعبئة', requestEdit: 'طلب تعديل', addBatch: 'إضافة كمية',
     findProduct: 'البحث عن منتج', findPlaceholder: 'ابحث بالاسم أو رقم البطاقة أو المواصفات', chooseProduct: 'اختر المنتج الموجود',
     requestDetails: 'تفاصيل الطلب',
     restock: 'طلب تعبئة',
@@ -205,6 +211,17 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setErrors({});
     setActionError('');
   }
+
+  // What was opened from a product goes with it when Back closes the product.
+  const closeForms = useEffectEvent(() => {
+    closeModal();
+    setSingleQrId(null);
+  });
+  const lastOpen = useRef(openId);
+  useEffect(() => {
+    if (lastOpen.current && !openId) closeForms();
+    lastOpen.current = openId;
+  }, [openId]);
 
   function openIntake(product = null) {
     setKind(product ? 'existing' : 'new');
@@ -445,13 +462,16 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           <ProductCatalog
             english={english}
             products={catalogRows}
+            listed={listed}
+            openId={openId}
+            requested={requested}
             view={view}
             filters={filters}
             onFilterChange={onFilterChange}
             selectedQrIds={queue.ids}
             onToggleQr={queue.toggle}
             actions={productActions}
-            onOpenDetails={(product) => setDetailsId(product.id)}
+            onOpenDetails={openProduct}
             publication={onlineManager ? { sources: storeSources, busyKey: visibility.savingKey, onToggleStore: visibility.toggleStore, onMoveStore: visibility.moveStore, onToggleProduct: visibility.toggleProduct } : null}
             emptyState={<EmptyState icon={Package} title={english ? 'No data' : 'لا توجد بيانات'} description={english ? 'No results match the current search or filters.' : 'لا توجد نتائج تطابق معايير البحث أو التصفية.'} />}
             selectionBar={queue.items.length ? <QrSelectionBar Button={Button} count={queue.items.length} english={english} onReview={() => setQrReviewOpen(true)} onClear={queue.clear} /> : null}
@@ -461,7 +481,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       ) : tab === 'intake' ? (
         <section className={styles.section} aria-labelledby="intake-heading">
           <div className={styles.sectionHeader}>
-            <div><h2 id="intake-heading">{english ? 'Choose an existing product' : 'اختر المنتج الموجود'}</h2><p>{english ? <>Choose a product card to add stock to <bdi>{storeName}</bdi>.</> : <>اختر بطاقة المنتج لإضافة دفعة إلى <bdi>{storeName}</bdi>.</>}</p></div>
+            <div><h2 id="intake-heading">{english ? 'Choose an existing product' : 'اختر المنتج الموجود'}</h2><p>{english ? <>Choose a product card to add stock to <bdi>{storeName}</bdi>.</> : <>اختر بطاقة المنتج لإضافة كمية إلى <bdi>{storeName}</bdi>.</>}</p></div>
             <div className={styles.search}>
               <SearchInput lang={english ? 'en' : 'ar'} label={english ? 'Search products' : 'البحث عن منتج'} placeholder={english ? 'Search by name, card number, or details' : 'ابحث بالاسم أو رقم البطاقة أو المواصفات'} value={search} onChange={setSearch} />
             </div>
@@ -472,9 +492,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards…' : 'جارٍ تحميل بطاقات المنتجات…'}</div> : null}
           {!productsResource.isLoading && !productsResource.error && !filteredProducts.length ? <EmptyState icon={Boxes} title={english ? 'No matching products' : 'لا توجد منتجات مطابقة'} description={english ? 'Try another search or suggest a product.' : 'جرّب كلمة بحث أخرى أو اقترح منتجًا جديدًا.'} actionLabel={english ? 'Suggest a new product' : 'اقتراح منتج جديد'} onAction={() => openIntake()} /> : null}
           {!productsResource.isLoading && filteredProducts.length > 0 ? <div className={styles.grid}>{filteredProducts.map((product) => (
-            <button type="button" className={styles.intakeCard} key={product.id} onClick={() => openIntake(product)} aria-label={english ? `Add a stock batch for ${product.name}` : `إضافة دفعة ${product.name}`}>
+            <button type="button" className={styles.intakeCard} key={product.id} onClick={() => openIntake(product)} aria-label={english ? `Add stock for ${product.name}` : `إضافة كمية ${product.name}`}>
               <ProductImage image={product.image} name={product.name} className={styles.cardImage} english={english} />
-              <span className={styles.intakeCardBody}><strong><bdi>{product.name}</bdi></strong><small>#{displayNumber(product.id, english)} · <bdi>{product.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</bdi></small><span>{english ? <>Stock at <bdi>{storeName}</bdi>:</> : <>رصيد <bdi>{storeName}</bdi>:</>} {displayNumber(product.stock ?? 0, english)} {english ? 'units' : 'قطعة'}</span><span><bdi dir="ltr">{formatCurrency(product.price)}</bdi> · {english ? 'Add stock' : 'إضافة دفعة'}</span></span>
+              <span className={styles.intakeCardBody}><strong><bdi>{product.name}</bdi></strong><small>#{displayNumber(product.id, english)} · <bdi>{product.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</bdi></small><span>{english ? <>Stock at <bdi>{storeName}</bdi>:</> : <>رصيد <bdi>{storeName}</bdi>:</>} {displayNumber(product.stock ?? 0, english)} {english ? 'units' : 'قطعة'}</span><span><bdi dir="ltr">{formatCurrency(product.price)}</bdi> · {english ? 'Add stock' : 'إضافة كمية'}</span></span>
             </button>
           ))}</div> : null}
         </section>
@@ -538,14 +558,18 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         ) : null}
       </Modal>
 
-      {detailsProduct ? (
+      {/* A form opened from the product stands in its place, and closing the form comes back to it. */}
+      {detailsProduct && !modalOpen && !singleQrProduct ? (
         <ProductDetailsHost
           product={detailsProduct}
+          list={listed}
+          onSelect={openProduct}
+          requested={requested.get(detailsProduct.id)}
           english={english}
           onlineManager={onlineManager}
           visibility={visibility}
           actions={productActions(detailsProduct).slice(1)}
-          onClose={() => setDetailsId(null)}
+          onClose={closeProduct}
         />
       ) : null}
 

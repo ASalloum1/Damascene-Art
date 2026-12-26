@@ -1,10 +1,12 @@
 // #86 BranchInventoryPrototype at 24c50983. Each page supplies physical stock
 // for its own scope and the last column (restock selection or warehouse grant).
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Package, Search } from 'lucide-react';
 import StockSearch from './StockSearch.jsx';
 import StockLoadState from './StockLoadState.jsx';
+import StockRequested from './StockRequested.jsx';
 import { productCode } from './productCode.mjs';
+import { LOW_STOCK, stockLevel } from './stockLevel.mjs';
 import look from './tabLook.module.css';
 import table from './ui/table.module.css';
 import styles from './inventoryTable.module.css';
@@ -17,10 +19,15 @@ export function ProductImage({ product, imageFor }) {
     : <span className={table.photo} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
 }
 
-const stockVariant = (stock) => (stock === 0 ? 'danger' : stock <= 3 ? 'warning' : 'success');
+const VARIANTS = { empty: 'danger', low: 'warning' };
 
+/**
+ * @param {{ listed: Array, counts: object }} list — from `inventoryList`; the opened product steps through the same rows
+ * @param openId the product that is open beside the list
+ * @param requested what was asked for and has not come yet, from `openRestocks`
+ */
 export default function InventoryTable({
-  products, site, english, loaded, error, onRetry, onDetails, actionColumn, children, filters, onFilterChange,
+  list: { listed, counts }, openId = null, requested, site, english, loaded, error, onRetry, onDetails, actionColumn, children, filters, onFilterChange,
   imageFor, toLatinNum, components: { DataTable, Badge, Button },
 }) {
   // Read from the address by `inventoryFilters`.
@@ -33,7 +40,7 @@ export default function InventoryTable({
         indicators: 'Inventory indicators', all: site ? 'Site Products' : 'All Products', low: 'Low Stock', empty: 'Out of Stock',
         out: 'Out of stock', lowBadge: 'Low stock', inStock: 'In stock',
         levels: 'Product stock levels', heading: site ? <><bdi>{site}</bdi> Stock</> : 'Warehouse & Branch Stock',
-        hint: site ? 'Alert at 3 units or less. Select products then click Review & Send Restock.' : 'Alert at 3 units or less.',
+        hint: site ? `Low at ${LOW_STOCK} pieces or fewer. Select products then click Review & Send Restock.` : `Low at ${LOW_STOCK} pieces or fewer.`,
         search: 'Search stock items', placeholder: 'Search by name or code…', clear: 'Clear search', showAll: 'Show all products',
         noMatch: 'No products match your search', noEmpty: 'No out-of-stock products', noLow: 'No low-stock products', noProducts: 'No products available',
         product: 'Product', balance: 'Physical Stock', status: 'Status',
@@ -42,22 +49,21 @@ export default function InventoryTable({
         indicators: 'مؤشرات المخزون', all: site ? 'منتجات الموقع' : 'كل المنتجات', low: 'مخزون منخفض', empty: 'نافد المخزون',
         out: 'نافد', lowBadge: 'منخفض', inStock: 'متوفر',
         levels: 'أرصدة المنتجات', heading: site ? <>أرصدة <bdi>{site}</bdi></> : 'أرصدة المستودع والفروع',
-        hint: site ? 'تنبيه عند 3 قطع أو أقل. حدّد المنتجات المطلوبة ثم اضغط «مراجعة وإرسال طلب التعبئة».' : 'تنبيه عند 3 قطع أو أقل.',
+        hint: site ? `تنبيه عند ${LOW_STOCK} قطع أو أقل. حدّد المنتجات المطلوبة ثم اضغط «مراجعة وإرسال طلب التعبئة».` : `تنبيه عند ${LOW_STOCK} قطع أو أقل.`,
         search: 'بحث في أرصدة المنتجات', placeholder: 'بحث بالاسم أو الكود…', clear: 'مسح البحث', showAll: 'عرض كل المنتجات',
         noMatch: 'لا توجد منتجات مطابقة للبحث', noEmpty: 'لا توجد منتجات نافدة المخزون', noLow: 'لا توجد منتجات منخفضة المخزون', noProducts: 'لا توجد منتجات متوفرة',
         product: 'المنتج', balance: 'الرصيد الفعلي', status: 'الحالة',
       };
 
-  const rows = useMemo(() => [...products].sort((a, b) => b.id - a.id), [products]);
-  const low = rows.filter((product) => product.stock > 0 && product.stock <= 3);
-  const empty = rows.filter((product) => product.stock === 0);
-  const query = search.trim().toLocaleLowerCase(lang);
-  const visible = (filter === 'low' ? low : filter === 'empty' ? empty : rows)
-    .filter((product) => !query || `${product.name} ${product.id} QR-${productCode(product.id)} ${product.code ?? ''} ${product.sku ?? ''} ${product.details ?? ''}`
-      .toLocaleLowerCase(lang).includes(query));
-  const stockBadge = (stock) => (
-    <Badge text={stock === 0 ? label.out : stock <= 3 ? label.lowBadge : label.inStock} variant={stockVariant(stock)} />
-  );
+  const typed = search.trim();
+  const words = { empty: label.out, low: label.lowBadge, ok: label.inStock };
+  const stockBadge = (stock) => {
+    const level = stockLevel(stock);
+    return VARIANTS[level] ? <Badge text={words[level]} variant={VARIANTS[level]} /> : <span className={styles.plain}>{words[level]}</span>;
+  };
+
+  // The admin's table is of every shop, so the shop that asked is named.
+  const requestedLine = (product) => <StockRequested requests={requested?.get(product.id)} english={english} named={!site} />;
 
   return (
     <>
@@ -70,9 +76,9 @@ export default function InventoryTable({
           <StockSearch value={search} onChange={setSearch} label={label.search} placeholder={label.placeholder} clearLabel={label.clear} />
           <div className={styles.filters} role="group" aria-label={label.indicators}>
             {[
-              ['all', label.all, rows.length],
-              ['low', label.low, low.length],
-              ['empty', label.empty, empty.length],
+              ['all', label.all, counts.all],
+              ['low', label.low, counts.low],
+              ['empty', label.empty, counts.empty],
             ].map(([key, title, value]) => (
               <button key={key} type="button" className={look.chip} aria-label={loaded ? `${title} ${toLatinNum(value)}` : title} aria-pressed={filter === key} onClick={() => setFilter(key)}>
                 {title} <span className={look.chipCount}>{loaded ? toLatinNum(value) : '—'}</span>
@@ -86,12 +92,13 @@ export default function InventoryTable({
           <div className={styles.stockTable}>
             <DataTable
               lang={lang}
-              rows={visible}
+              rows={listed}
+              selected={openId ? [openId] : undefined}
               emptyState={(
                 <div className={styles.empty}>
-                  {query ? <Search size={28} aria-hidden="true" /> : <Package size={28} aria-hidden="true" />}
-                  <strong>{query ? label.noMatch : filter === 'empty' ? label.noEmpty : filter === 'low' ? label.noLow : label.noProducts}</strong>
-                  {query
+                  {typed ? <Search size={28} aria-hidden="true" /> : <Package size={28} aria-hidden="true" />}
+                  <strong>{typed ? label.noMatch : filter === 'empty' ? label.noEmpty : filter === 'low' ? label.noLow : label.noProducts}</strong>
+                  {typed
                     ? <Button size="sm" variant="outline" onClick={() => setSearch('')}>{label.clear}</Button>
                     : filter !== 'all' ? <Button size="sm" variant="outline" onClick={() => setFilter('all')}>{label.showAll}</Button> : null}
                 </div>
@@ -101,13 +108,13 @@ export default function InventoryTable({
                   <div className={styles.productCell}>
                     <ProductImage product={product} imageFor={imageFor} />
                     <div>
-                      <button type="button" className={styles.productName} onClick={() => onDetails(product.id)}><strong><bdi>{product.name}</bdi></strong><small><bdi dir="ltr">{productCode(product.id)}</bdi></small></button>
-                      <span className={styles.mobileStatus}>{stockBadge(product.stock)}</span>
+                      <button type="button" className={styles.productName} data-product={product.id} onClick={() => onDetails(product)}><strong><bdi>{product.name}</bdi></strong><small><bdi dir="ltr">{productCode(product.id)}</bdi></small></button>
+                      <span className={styles.mobileStatus}>{stockBadge(product.stock)}{requestedLine(product)}</span>
                     </div>
                   </div>
                 ) },
-                { key: 'stock', label: label.balance, end: true, render: (stock) => <strong className={styles.balance}>{toLatinNum(stock)}</strong> },
-                { key: 'status', label: label.status, render: (_, product) => stockBadge(product.stock) },
+                { key: 'stock', label: label.balance, end: true, render: (stock) => <strong className={`${styles.balance} ${styles.figure}`} data-level={stockLevel(stock)}>{toLatinNum(stock)}</strong> },
+                { key: 'status', label: label.status, render: (_, product) => <>{stockBadge(product.stock)}{requestedLine(product)}</> },
                 { edge: true, ...actionColumn },
               ]}
             />

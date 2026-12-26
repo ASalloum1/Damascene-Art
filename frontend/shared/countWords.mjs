@@ -26,6 +26,7 @@ const WORDS = {
   photo: { one: 'صورة واحدة', two: 'صورتان', few: 'صور', many: 'صورة', other: 'صورة', en: ['photo', 'photos'] },
   star: { one: 'نجمة واحدة', two: 'نجمتان', few: 'نجوم', many: 'نجمة', other: 'نجمة', en: ['star', 'stars'] },
   branch: { one: 'فرع واحد', two: 'فرعان', few: 'فروع', many: 'فرعاً', other: 'فرع', en: ['branch', 'branches'] },
+  location: { one: 'موقع واحد', two: 'موقعان', few: 'مواقع', many: 'موقعاً', other: 'موقع', en: ['location', 'locations'] },
   address: { one: 'عنوان واحد', two: 'عنوانان', few: 'عناوين', many: 'عنواناً', other: 'عنوان', en: ['address', 'addresses'] },
   result: { one: 'نتيجة واحدة', two: 'نتيجتان', few: 'نتائج', many: 'نتيجة', other: 'نتيجة', en: ['result', 'results'] },
   account: { one: 'حساب واحد', two: 'حسابان', few: 'حسابات', many: 'حساباً', other: 'حساب', en: ['account', 'accounts'] },

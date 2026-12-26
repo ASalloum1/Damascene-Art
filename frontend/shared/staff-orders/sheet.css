@@ -67,43 +67,6 @@
   gap: 2px 14px;
   font-size: var(--od-fs-meta);
 }
-.od-sheet-nav {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--quiet);
-  font-size: var(--od-fs-meta);
-}
-.od-sheet-nav > bdi {
-  margin-inline-end: 6px;
-  white-space: nowrap;
-}
-.od-sheet-step {
-  display: grid;
-  place-items: center;
-  block-size: 36px;
-  inline-size: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink);
-  transition: background-color 120ms ease;
-}
-.od-sheet-step[aria-disabled='false']:hover {
-  background: var(--wb-surface-hover);
-}
-.od-sheet-step[aria-disabled='true'] {
-  opacity: 0.35;
-  cursor: default;
-}
-.od-sheet-step svg:dir(ltr) {
-  transform: scaleX(-1);
-}
-@media (pointer: coarse) {
-  .od-sheet-step { block-size: 44px; inline-size: 44px; }
-}
-
 .od .od-sheet > :not(header) {
   flex: 1;
   min-block-size: 0;

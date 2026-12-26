@@ -52,8 +52,7 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
     setRefillProductId(null);
     setProductAction({ action, id });
     const tab = action === 'transfer' ? 'transfers' : 'catalog';
-    // The details window closes first and drops a linked product; the tab change keeps it dropped (#243).
-    onFilterChange({ ...NO_PRODUCT_FILTERS, tab, product: undefined, productId: undefined });
+    onFilterChange({ ...NO_PRODUCT_FILTERS, tab });
   };
 
   const fallback = (

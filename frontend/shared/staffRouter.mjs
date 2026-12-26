@@ -33,6 +33,20 @@ export function parsePositiveIntParam(value) {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
+/** The parts of the address that open something over the page: an order or a parcel, its customer, a product. */
+export const OPENERS = Object.freeze(['open', 'customer', 'product', 'productId']);
+
+/** Whether two addresses differ only in what is open over the page, so the page under it stays as it is (#404). */
+export function samePageUnder(from, to) {
+  const under = (address) => {
+    const url = new URL(address, 'http://staff.local');
+    OPENERS.forEach((key) => url.searchParams.delete(key));
+    url.searchParams.sort();
+    return `${url.pathname}?${url.searchParams}`;
+  };
+  return under(from) === under(to);
+}
+
 export function buildNavigationOptions(routeState, navNonce = 0) {
   const query = { ...(routeState?.query || {}) };
   const conversationId = parsePositiveIntParam(query.conversationId) ?? parsePositiveIntParam(query.conversation);

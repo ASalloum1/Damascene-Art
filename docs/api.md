@@ -4656,6 +4656,7 @@ Success `200` contains `sources` for global source status, `products` with a per
           "http://localhost/storage/product-images/11/side.png"
         ],
         "qr_code": "QR-DA-011",
+        "status": "active",
         "online_visible": true,
         "own_stock": 0,
         "has_site_balance": true,
@@ -4688,7 +4689,7 @@ Success `200` contains `sources` for global source status, `products` with a per
 }
 ```
 
-Warehouse source objects do not include `physical_quantity`. `available_quantity` is zero when a source is disabled globally or hidden for that product.
+`status` is the card's own state: `active`, `hidden` (sold nowhere) or `out_of_stock`. Warehouse source objects do not include `physical_quantity`. `available_quantity` is zero when a source is disabled globally or hidden for that product.
 
 ### Online Manager product requests
 

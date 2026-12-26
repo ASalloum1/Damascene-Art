@@ -16,6 +16,23 @@ class OnlineProductVisibilityTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    /** The products page reads a hidden card as hidden for the managers too, not as active (#404). */
+    public function test_both_managers_are_told_that_a_card_is_hidden(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        $hidden = $this->createProduct($branch, 'Hidden Tray', amount: 3);
+        $hidden->update(['status' => 'hidden']);
+        $shown = $this->createProduct($branch, 'Shown Tray', amount: 3);
+
+        foreach ([[$onlineManager, 'online-manager'], [$branchManager, 'store-manager']] as [$user, $area]) {
+            $this->signInPortal($user);
+            $status = collect($this->getJson("/api/{$area}/products")->assertOk()->json('data.products'))->pluck('status', 'id');
+            $this->assertSame('hidden', $status[$hidden->id]);
+            $this->assertSame('active', $status[$shown->id]);
+        }
+    }
+
     public function test_online_manager_hides_a_product_online_only_and_customers_stop_seeing_it(): void
     {
         $onlineManager = $this->createOnlineManager();

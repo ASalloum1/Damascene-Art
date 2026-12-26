@@ -1,6 +1,6 @@
 import { useContext, useMemo, useRef, useState } from 'react';
 import SendIcon from '../../../shared/SendIcon.jsx';
-import { AlertTriangle, Check, Package, Pencil, Plus, QrCode, Trash2, Truck, X } from 'lucide-react';
+import { AlertTriangle, Check, Plus, Trash2, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
@@ -23,10 +23,12 @@ import InventoryTable, { ProductImage } from '../../../shared/InventoryTable.jsx
 import StaffCatalogPicker, { PickerFooter } from '../../../shared/StaffCatalogPicker.jsx';
 import useProductPicker from '../../../shared/useProductPicker.js';
 import { productCode } from '../../../shared/productCode.mjs';
-import { inventoryFilters } from '../../../shared/productFilters.mjs';
+import { inventoryFilters, inventoryList } from '../../../shared/productFilters.mjs';
+import { openRestocks } from '../../../shared/openRestock.mjs';
+import { stockLevel } from '../../../shared/stockLevel.mjs';
 
 const balanceFor = (product) => Number(product.own_stock ?? product.stock ?? 0);
-const stockVariant = (balance) => (balance === 0 ? 'danger' : balance <= 3 ? 'warning' : 'success');
+const BALANCE_VARIANTS = { empty: 'danger', low: 'warning', ok: 'default' };
 const isInvalidQuantity = (value) => {
   const raw = String(value ?? '').trim();
   return raw !== '' && (!Number.isInteger(Number(raw)) || Number(raw) < 1);
@@ -57,25 +59,22 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   const { picking, trigger, openPicker, closePicker } = useProductPicker();
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
-  const [detailsId, setDetailsId] = useState(null);
-  // A notification link (`?product=`) opens that product's details once per navigation (#243).
-  const linkedProduct = navigationOptions.productId ? `${navigationOptions.productId}:${navigationOptions.navNonce}` : null;
-  const [openedLink, setOpenedLink] = useState(null);
-  if (linkedProduct !== openedLink) {
-    setOpenedLink(linkedProduct);
-    if (linkedProduct) setDetailsId(navigationOptions.productId);
-  }
-  // Filters and the details window keep this page with its quantities, so their address changes do not ask.
+  // The address names the opened product, so Back closes it and a notification's link opens it (#243, #404).
+  const openId = navigationOptions.productId ?? null;
+  // Filters and the opened product keep this page with its quantities, so their address changes do not ask.
   const guard = useContext(UnsavedChangesContext);
   const changeAddress = (change) => {
     guard?.release();
     onFilterChange?.(change);
   };
-  // Closing drops the product from the address, so a reload does not reopen it.
-  const closeDetails = () => {
-    setDetailsId(null);
-    if (navigationOptions.productId) changeAddress({ product: undefined, productId: undefined });
-  };
+  const openProduct = (product) => changeAddress({ product: product.id, productId: undefined });
+  const closeProduct = () => changeAddress({ product: undefined, productId: undefined });
+  // What was opened from a product goes with it when Back closes the product.
+  const [closedWith, setClosedWith] = useState(openId);
+  if (openId !== closedWith) {
+    setClosedWith(openId);
+    if (!openId) setModalOpen(false);
+  }
   const site = storeName || (onlineManager
     ? (english ? 'Online Store' : 'المتجر الإلكتروني')
     : (english ? 'Branch' : 'الفرع'));
@@ -108,7 +107,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   const typed = selectedProducts.some((product) => quantities[product.id]);
   const { rows: catalogRows, sources: storeSources } = useCatalogRows(productsResource.data, { onlineManager, storeName: site });
   const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources });
-  const details = catalogRows.find((product) => product.id === detailsId) ?? null;
+  const details = catalogRows.find((product) => product.id === openId) ?? null;
   // Asked here, before the products hub records an action for a tab that then does not open.
   async function runElsewhere(action, id) {
     if (typed && !await guard.confirmDiscard()) return;
@@ -116,13 +115,12 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   }
   // The approved details actions (#86); the ones the products tab owns run there.
   const detailActions = (product) => [
-    { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => runElsewhere('print', product.id) },
-    { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => runElsewhere('batch', product.id) },
-    { label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => refill(product.id) },
-    { label: onlineManager ? (english ? 'Edit Card' : 'تعديل البطاقة') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => runElsewhere('edit', product.id) },
+    { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', disabled: !product.qr_code, onClick: () => runElsewhere('print', product.id) },
+    { label: english ? 'Add Stock' : 'إضافة كمية', onClick: () => runElsewhere('batch', product.id) },
+    { label: english ? 'Refill Request' : 'طلب تعبئة', onClick: () => refill(product.id) },
+    { label: onlineManager ? (english ? 'Edit Card' : 'تعديل البطاقة') : (english ? 'Request Edit' : 'طلب تعديل'), onClick: () => runElsewhere('edit', product.id) },
     {
       label: english ? 'Transfer Stock' : 'نقل بضاعة',
-      icon: Truck,
       disabledReason: balanceFor(product) === 0 ? (english ? 'No stock at this site' : 'لا رصيد في هذا الموقع') : null,
       onClick: () => runElsewhere('transfer', product.id),
     },
@@ -152,9 +150,8 @@ export default function InventoryPage({ onProductAction, initialProductId = null
     setActionError('');
   }
 
-  // The details window's refill action: the restock window with this product in it.
+  // The product's refill action: the restock window with this product in it, in the product's place.
   function refill(id) {
-    setDetailsId(null);
     setActionError('');
     setSelectedIds((current) => new Set(current).add(id));
     setModalOpen(true);
@@ -210,14 +207,18 @@ export default function InventoryPage({ onProductAction, initialProductId = null
     }
   }
 
+  const filters = inventoryFilters(navigationOptions);
+  const list = inventoryList(inventory, filters, preferences.language);
+  const requested = useMemo(() => openRestocks(requestsResource.data?.requests), [requestsResource.data]);
+
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="" data-edited={typed}>
       <InventoryTable
-        products={inventory} site={storeDisplayName({ name: site, kind: onlineManager ? 'online' : 'branch' }, english)} english={english} loaded={Boolean(productsResource.data)}
+        list={list} openId={openId} requested={requested} site={storeDisplayName({ name: site, kind: onlineManager ? 'online' : 'branch' }, english)} english={english} loaded={Boolean(productsResource.data)}
         error={productsResource.error} onRetry={productsResource.refresh}
         components={{ DataTable, Badge, Button }} imageFor={resolveImageUrl}
-        toLatinNum={toLatinNum} onDetails={setDetailsId}
-        filters={inventoryFilters(navigationOptions)} onFilterChange={changeAddress}
+        toLatinNum={toLatinNum} onDetails={openProduct}
+        filters={filters} onFilterChange={changeAddress}
         actionColumn={{
           key: 'action', label: label.restock, render: (_, product) => {
             const added = selectedIds.has(product.id);
@@ -242,14 +243,17 @@ export default function InventoryPage({ onProductAction, initialProductId = null
         ) : null}
       </InventoryTable>
 
-      {details ? (
+      {details && !modalOpen ? (
         <ProductDetailsHost
           product={details}
+          list={list.listed}
+          onSelect={openProduct}
+          requested={requested.get(details.id)}
           english={english}
           onlineManager={onlineManager}
           visibility={visibility}
           actions={detailActions(details)}
-          onClose={closeDetails}
+          onClose={closeProduct}
         />
       ) : null}
 
@@ -295,7 +299,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
                       <strong><bdi>{product.name}</bdi></strong>
                       <div className={styles.modalProductMeta}>
                         <small><bdi dir="ltr">{productCode(product.id)}</bdi></small>
-                        <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={stockVariant(balance)} />
+                        <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={BALANCE_VARIANTS[stockLevel(balance)]} />
                       </div>
                     </div>
                   </div>

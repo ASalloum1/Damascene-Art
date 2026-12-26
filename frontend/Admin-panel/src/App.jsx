@@ -133,7 +133,7 @@ function AdminShell() {
     }
   }, [routeState]);
 
-  const { draftGuard, revision, navigate, leave } = useDraftNavigation(routeState, setLocationTick);
+  const { draftGuard, revision, navigate, leave, back } = useDraftNavigation(routeState, setLocationTick);
 
   const portalTitle = english ? 'Stores Manager' : 'لوحة مدير المتاجر';
   const pageTitle = routeState.status === 'ok'
@@ -177,7 +177,7 @@ function AdminShell() {
     navigate(nextUrl);
   }, [navigate, basePath]);
 
-  const replaceQuery = useQueryChange({ routeState, basePath, navigate, leave });
+  const replaceQuery = useQueryChange({ routeState, basePath, navigate, back });
 
   const handleTabChange = useCallback((tabId) => {
     replaceQuery({ tab: tabId });

@@ -56,6 +56,7 @@ class OnlineInventoryService
                 // The edit form opens on the card's category (#325).
                 'category_id' => $product->category_id,
                 'qr_code' => $product->qr_code,
+                'status' => ApiPresenter::normalizeProductStatus($product->status),
                 'online_visible' => ! $product->online_hidden,
                 'own_stock' => $snapshot['own_stock'],
                 'has_site_balance' => $snapshot['has_site_balance'],

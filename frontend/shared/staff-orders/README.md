@@ -21,7 +21,7 @@
 ## An opened order (#404)
 
 - It stands beside its list in `OrderSheet` (a `Dialog` with `sheet`), full screen on a phone. The list keeps its filter and its place, `?open=` keeps the order, Back closes it, ‹ › and the keys K and J go to its neighbours. `?variant=window` shows it as before #404 (B in a window, G in place of the list) while the owner compares the two; `useDesk().windowed` tells which. It is not the desk's own `variant`.
-- `Turn` says whose turn it is, from `turnOf(t, order, role)`. `Journey` draws the server's `journey` steps (`App\\Support\\OrderJourney`) and what is still to come, from `journeySteps`. A step without a date or a person says only what is known; never invent one.
+- `Turn` says whose turn it is, from `turnOf(t, order, role)`. `Journey` draws the server's `journey` steps (`App\Support\OrderJourney`) and what is still to come, from `journeySteps`. A step without a date or a person says only what is known; never invent one.
 - A list reads an order in preparation by its pieces: `stateOf(row)`, and `shownState(row, filter)` under a filter, so the word in a row and the filter that found it are the same. The admin's items carry `pieces` (read only), the online manager's `allocations` (with actions).
 - Tasks stand in the order they are worked (`inTurn`): the waiting ones first, the oldest on top. A task stays open after its hand-over; «التالي» takes the place and the focus of the pressed button.
 

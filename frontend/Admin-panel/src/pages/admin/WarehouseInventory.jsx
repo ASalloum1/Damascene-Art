@@ -1,10 +1,9 @@
 // Approved #86 "Inventory & Warehouse" view (BranchInventoryPrototype, stores-manager role):
 // every catalog card with its physical stock summed over the warehouse, branches and online store.
-import { useEffect, useMemo, useState } from 'react';
-import { Pencil, Plus, Truck } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import InventoryTable from '../../../../shared/InventoryTable.jsx';
-import { inventoryFilters } from '../../../../shared/productFilters.mjs';
+import { inventoryFilters, inventoryList } from '../../../../shared/productFilters.mjs';
 import { canBeGranted } from '../../../../shared/warehouseGrant.mjs';
 import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
 import '../../../../shared/approvedRestockTheme.css';
@@ -17,6 +16,7 @@ import { adminCatalogRows, useAdminOnlineVisibility } from './adminOnlineVisibil
 import DirectAddStock from './DirectAddStock.jsx';
 import GrantBatchModal from './GrantBatchModal.jsx';
 import GrantModal from './GrantModal.jsx';
+import useOpenRestocks from './useOpenRestocks.js';
 import { toLatinNum } from '../../utils/formatters.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 // Same approved stylesheet as the branch and online inventory, so the three stay identical.
@@ -35,19 +35,16 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
   const [stockData, setStockData] = useState(null);
   const [online, setOnline] = useState(null);
   const [addFor, setAddFor] = useState(null);
-  const [detailsId, setDetailsId] = useState(null);
-  // A notification link (`?product=`) opens that product's details once per navigation (#243).
-  const linkedProduct = navigationOptions.productId ? `${navigationOptions.productId}:${navigationOptions.navNonce}` : null;
-  const [openedLink, setOpenedLink] = useState(null);
-  if (linkedProduct !== openedLink) {
-    setOpenedLink(linkedProduct);
-    if (linkedProduct) setDetailsId(navigationOptions.productId);
+  // The address names the opened product, so Back closes it and a notification's link opens it (#243, #404).
+  const openId = navigationOptions.productId ?? null;
+  const openProduct = (product) => onFilterChange({ product: product.id, productId: undefined });
+  const closeProduct = () => onFilterChange({ product: undefined, productId: undefined });
+  // What was opened from a product goes with it when Back closes the product.
+  const [closedWith, setClosedWith] = useState(openId);
+  if (openId !== closedWith) {
+    setClosedWith(openId);
+    if (!openId) setAddFor(null);
   }
-  // Closing drops the product from the address, so a reload does not reopen it.
-  const closeDetails = () => {
-    setDetailsId(null);
-    if (navigationOptions.productId) onFilterChange?.({ product: undefined, productId: undefined });
-  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,17 +72,18 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
 
   const reload = () => setReloadKey((key) => key + 1);
   const visibility = useAdminOnlineVisibility({ english, reload });
-  const detailsProduct = useMemo(() => {
-    const product = products?.find((item) => item.id === detailsId);
-    return product ? adminCatalogRows([product], stockData, online)[0] : null;
-  }, [detailsId, online, products, stockData]);
+  const opened = products?.find((item) => item.id === openId);
+  const detailsProduct = opened ? adminCatalogRows([opened], stockData, online)[0] : null;
   // The approved details actions; editing and transfers continue in their own tabs.
   const detailActions = (product) => [
-    { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => setAddFor(product) },
-    { label: english ? 'Edit Card' : 'تعديل البطاقة', icon: Pencil, onClick: () => onProductAction?.('edit', product.id) },
-    { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction?.('transfer', product.id) },
+    { label: english ? 'Add Stock' : 'إضافة كمية', onClick: () => setAddFor(product) },
+    { label: english ? 'Edit Card' : 'تعديل البطاقة', onClick: () => onProductAction?.('edit', product.id) },
+    { label: english ? 'Transfer Stock' : 'نقل بضاعة', onClick: () => onProductAction?.('transfer', product.id) },
   ];
 
+  const filters = inventoryFilters(navigationOptions);
+  const list = inventoryList(products ?? [], filters, lang);
+  const requested = useOpenRestocks(reloadKey);
   const label = english
     ? { grant: 'Online grant', editGrant: 'Edit grant', batch: 'Grant to online store' }
     : { grant: 'منحة المتجر الإلكتروني', editGrant: 'تعديل المنحة', batch: 'منح المتجر الإلكتروني' };
@@ -96,10 +94,10 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
         <Button variant="outline" disabled={!allowances.size} onClick={() => setBatchOpen(true)}>{label.batch}</Button>
       </HubActions>
       <InventoryTable
-        products={products ?? []} english={english} loaded={Boolean(products)} error={loadError} onRetry={reload}
+        list={list} openId={openId} requested={requested} english={english} loaded={Boolean(products)} error={loadError} onRetry={reload}
         components={{ DataTable, Badge, Button }} imageFor={resolveImageUrl}
-        toLatinNum={toLatinNum} onDetails={setDetailsId}
-        filters={inventoryFilters(navigationOptions)} onFilterChange={onFilterChange}
+        toLatinNum={toLatinNum} onDetails={openProduct}
+        filters={filters} onFilterChange={onFilterChange}
         actionColumn={{
           key: 'grant', label: label.grant, render: (_, product) => (
             <Button size="sm" variant="outline" disabled={!canBeGranted(allowances.get(product.id))} aria-label={`${label.editGrant}: ${product.name}`} onClick={() => setGrantId(product.id)}>
@@ -109,8 +107,9 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
         }}
       />
 
-      {detailsProduct ? (
-        <AdminProductDetails product={detailsProduct} english={english} visibility={visibility} actions={detailActions(detailsProduct)} onClose={closeDetails} />
+      {detailsProduct && !addFor ? (
+        <AdminProductDetails product={detailsProduct} list={list.listed} onSelect={openProduct} requested={requested?.get(detailsProduct.id)}
+          english={english} visibility={visibility} actions={detailActions(detailsProduct)} onClose={closeProduct} />
       ) : null}
       {addFor ? <DirectAddStock key={addFor.id} product={addFor} onClose={() => setAddFor(null)} onAdded={reload} /> : null}
       {batchOpen ? (

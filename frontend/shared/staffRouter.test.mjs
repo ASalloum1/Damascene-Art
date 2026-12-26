@@ -7,6 +7,7 @@ import {
   normalizeBasePath,
   parsePositiveIntParam,
   resolveStaffRoute,
+  samePageUnder,
 } from './staffRouter.mjs';
 
 const STORE_ROUTES = [
@@ -256,4 +257,13 @@ test('resolveStaffRoute preserves query params across legacy notification aliase
   assert.equal(standaloneReturn.tab, 'returns');
   assert.equal(standaloneReturn.canonicalUrl, '/orders?order=55&tab=returns');
   assert.equal(buildNavigationOptions(standaloneReturn, 1).orderId, 55);
+});
+
+test('an address that only opens or closes a record leaves the page under it', () => {
+  const list = '/store/products?tab=inventory&status=low';
+  assert.equal(samePageUnder(`${list}&product=5`, list), true);
+  assert.equal(samePageUnder('/store/products?product=5&status=low&tab=inventory', list), true);
+  assert.equal(samePageUnder('/admin/orders?open=DA-1&customer=3', '/admin/orders?open=DA-2'), true);
+  assert.equal(samePageUnder(`${list}&product=5`, '/store/products?tab=catalog&status=low'), false);
+  assert.equal(samePageUnder('/store/orders', '/store/products'), false);
 });
