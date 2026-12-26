@@ -392,7 +392,8 @@ function VariantAEditorialGrid({
     const kept = images.findIndex((image) => image.id === request.id);
     const card = cards[kept >= 0 ? kept : Math.min(request.index, cards.length - 1)];
     const controls = Array.from(grid.querySelectorAll('button, [role="button"]'))
-      .filter((node) => !node.closest('[role="group"]'));
+      // Not the menu or the question inside a card. The window around the gallery may be in a group of its own.
+      .filter((node) => !grid.contains(node.closest('[role="group"]')));
     const anchor = card ? controls.indexOf(card.querySelector(`.${styles.deleteIconBtn}`)) : controls.length - 1;
     const enabled = (node) => node && !node.disabled && node.getAttribute('aria-disabled') !== 'true';
     for (let distance = 0; distance < controls.length; distance += 1) {
