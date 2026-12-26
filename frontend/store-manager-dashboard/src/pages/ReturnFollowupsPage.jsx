@@ -242,7 +242,7 @@ export default function ReturnFollowupsPage() {
     },
     { id: 'requests', label: t('طلبات الإرجاع', 'Return requests'), count: loading ? '—' : requests.length, countLabel: loading ? undefined : words('request', requests.length) },
     { id: 'promises', label: t('قطع موعودة', 'Promised pieces'), count: loading ? '—' : promises.length || null, countLabel: loading ? undefined : words('piece', promises.length) },
-    { id: 'totals', label: t('المبالغ المدفوعة', 'Branch receivables'), count: loading || !totalOwed ? null : money(totalOwed), countLabel: `${t('مستحق', 'Owed')} ${money(totalOwed)}` },
+    { id: 'totals', label: t('المبالغ المدفوعة', 'Branch receivables'), count: loading || !totalOwed ? null : `${t('مستحق', 'Owed')} \u2066${money(totalOwed)}\u2069` },
   ];
 
   const panels = {
