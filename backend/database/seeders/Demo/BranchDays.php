@@ -220,22 +220,24 @@ final class BranchDays
     }
 
     /**
-     * Each branch counts its cash at the end of the week. One count a month ago was a little short and
-     * the admin settled it; the last one of the first branch is short too, and nobody has settled it yet.
+     * Each branch counts its cash once a week, the last time at the end of its last working day: a sale
+     * after a count changes the balance, and the admin's page asks about every such change. One count a
+     * month ago was a little short and the admin settled it; the last one of the first branch is short
+     * too, and nobody has settled it yet.
      */
     private function planCounts(string $branch): void
     {
         $calendar = $this->floor->calendar;
         $isFirst = $branch === $this->floor->branches()[0];
-        foreach (range(1, count($calendar->days()) - 1, 7) as $daysAgo) {
+        foreach (range(0, count($calendar->days()) - 1, 7) as $daysAgo) {
             $day = $this->floor->workingDayBefore($branch, $calendar->daysAgo($daysAgo));
             $short = match (true) {
-                $isFirst && $daysAgo === 1 => 12_00,
-                $isFirst && $daysAgo === 29 => 7_50,
+                $isFirst && $daysAgo === 0 => 12_00,
+                $isFirst && $daysAgo === 28 => 7_50,
                 default => 0,
             };
             if ($day->greaterThanOrEqualTo($calendar->firstDay)) {
-                $this->floor->timeline->at($calendar->during($day, 0.99, $this->floor->hoursOf($branch)), fn () => $this->count($branch, $short, settle: $daysAgo === 29));
+                $this->floor->timeline->at($calendar->during($day, 1, $this->floor->hoursOf($branch)), fn () => $this->count($branch, $short, settle: $daysAgo === 28));
             }
         }
     }
