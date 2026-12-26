@@ -115,3 +115,18 @@ test('the colours of the emails are the light values of the storefront palette',
   assert.deepEqual(emails, emails.map(([name]) =>
     [name, hex(store, palette[name] ?? `--color-${name.toLowerCase().replaceAll('_', '-')}`).toUpperCase()]));
 });
+
+// The storefront serves the staff sign-in, and its own :root has other values under these names.
+test('the staff sign-in carries the values of the staff apps, in light and dark', () => {
+  const files = ['./palette.css', './workbenchTokens.css', './type.css'].map(read);
+  const staffLight = Object.assign({}, ...files.map((text) => block(':root {', text)));
+  const staffDark = { ...staffLight, ...block(":root[data-color-mode='dark'] {", files[0]), ...block(":root[data-color-mode='dark'] {", files[1]) };
+  const resolve = (names, value) => value.replace(/^var\((--[\w-]+)\)$/, (_, name) => resolve(names, names[name]));
+  const page = read('./staffLogin/staffLoginSurface.css');
+  for (const [mode, names, selector] of [['light', staffLight, '.staff-login-surface {'], ['dark', staffDark, ".staff-login-surface[data-mode='dark'] {"]]) {
+    for (const [name, value] of Object.entries(block(selector, page))) {
+      if (names[name]) assert.equal(value.toLowerCase(), resolve(names, names[name]).toLowerCase(), `${mode}: ${name}`);
+      else assert.ok(['--radius-md', '--radius-full'].includes(name), `${name} is not a value of the staff apps`);
+    }
+  }
+});

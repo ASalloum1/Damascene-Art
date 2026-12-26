@@ -5,7 +5,7 @@ import large1 from '../brand/logo-56@1x.png';
 import large2 from '../brand/logo-56@2x.png';
 import large3 from '../brand/logo-56@3x.png';
 
-const FILES = { 40: [small1, small2, small3], 56: [large1, large2, large3] };
+const FILES = { 40: [small1, small2, small3], 56: [large1, large2, large3], 84: [large2, large3, large3] };
 
 /** The store's logo on the staff apps' dark walnut, with the owner's thin soft white edge. Its name stands beside it. */
 export default function StaffLogo({ size = 40, className }) {

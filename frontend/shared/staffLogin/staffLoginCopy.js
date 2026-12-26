@@ -4,13 +4,15 @@
 export const STAFF_LOGIN_COPY = {
   ar: {
     title: 'دخول المدراء',
-    subtitle: 'سجّل الدخول بحسابك الوظيفي للانتقال تلقائياً إلى لوحة دورك.',
-    brandLine: 'مدخل موحّد لإدارة الفروع، والمتجر الإلكتروني، والمستودع المركزي، والخزينة.',
+    subtitle: 'سجّل الدخول بحسابك الوظيفي.',
+    returnLine: 'سجّل الدخول لتعود إلى الصفحة التي طلبتها.',
     emailLabel: 'البريد الإلكتروني',
     emailPlaceholder: 'name@example.com',
     passwordLabel: 'كلمة المرور',
     showPassword: 'إظهار الأحرف',
     hidePassword: 'إخفاء الأحرف',
+    capsLock: 'زر الأحرف الكبيرة (Caps Lock) مفعّل.',
+    arabicKeys: 'لوحة المفاتيح على اللغة العربية.',
     rememberLabel: 'تذكرني',
     submitLabel: 'تسجيل الدخول',
     submittingLabel: 'جارٍ تسجيل الدخول…',
@@ -46,22 +48,27 @@ export const STAFF_LOGIN_COPY = {
       credentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
       wrongPortal: 'هذا الحساب مخصّص للعملاء.',
       disabled: 'هذا الحساب معطّل. تواصل مع مدير المتاجر.',
-      throttled: (seconds) => (seconds
-        ? ['تم تجاوز عدد محاولات الدخول المسموح بها. انتظر ', seconds, ' ثانية ثم أعد المحاولة.']
-        : 'تم تجاوز عدد محاولات الدخول المسموح بها. انتظر قليلاً ثم أعد المحاولة.'),
+      throttled: 'تم تجاوز عدد محاولات الدخول المسموح بها. انتظر قليلاً ثم أعد المحاولة.',
+      wait: (seconds, timer) => (seconds === 1
+        ? ['تم تجاوز عدد محاولات الدخول المسموح بها. انتظر ثانية واحدة ثم أعد المحاولة.']
+        : seconds === 2
+          ? ['تم تجاوز عدد محاولات الدخول المسموح بها. انتظر ثانيتين ثم أعد المحاولة.']
+          : ['تم تجاوز عدد محاولات الدخول المسموح بها. انتظر ', timer, seconds % 100 > 2 && seconds % 100 < 11 ? ' ثوانٍ ثم أعد المحاولة.' : ' ثانية ثم أعد المحاولة.']),
       unavailable: 'تعذّر تسجيل الدخول حالياً، حاول مرة أخرى.',
       network: 'تعذّر الاتصال بالخادم، تحقّق من الاتصال وحاول مرة أخرى.',
     },
   },
   en: {
     title: 'Staff sign in',
-    subtitle: 'Sign in with your staff account to open your role dashboard automatically.',
-    brandLine: 'One entry point for physical branches, the online store, the central warehouse, and treasury.',
+    subtitle: 'Sign in with your staff account.',
+    returnLine: 'Sign in to go back to the page you asked for.',
     emailLabel: 'Email address',
     emailPlaceholder: 'name@example.com',
     passwordLabel: 'Password',
     showPassword: 'Reveal characters',
     hidePassword: 'Hide characters',
+    capsLock: 'Caps Lock is on.',
+    arabicKeys: 'Your keyboard is set to Arabic.',
     rememberLabel: 'Remember me',
     submitLabel: 'Sign in',
     submittingLabel: 'Signing in…',
@@ -97,9 +104,8 @@ export const STAFF_LOGIN_COPY = {
       credentials: 'Email or password is incorrect.',
       wrongPortal: 'This account belongs to the customer portal.',
       disabled: 'This account is disabled. Contact the Stores Manager.',
-      throttled: (seconds) => (seconds
-        ? ['Too many sign-in attempts. Wait ', seconds, ' seconds and try again.']
-        : 'Too many sign-in attempts. Please wait a moment and try again.'),
+      throttled: 'Too many sign-in attempts. Please wait a moment and try again.',
+      wait: (seconds, timer) => ['Too many sign-in attempts. Wait ', timer, seconds === 1 ? ' second and try again.' : ' seconds and try again.'],
       unavailable: 'Unable to sign in right now. Please try again.',
       network: 'Unable to reach the server. Check your connection and try again.',
     },
