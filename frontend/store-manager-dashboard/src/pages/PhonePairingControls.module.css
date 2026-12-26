@@ -14,8 +14,8 @@
 /* The picture brings its own white margin, which a camera needs in every theme. */
 .code { position: relative; inline-size: 210px; block-size: 210px; overflow: hidden; border: 1px solid var(--wb-border-strong); border-radius: var(--radius-card); }
 .code img { display: block; image-rendering: pixelated; }
-.code[data-expired='true'] img { opacity: .08; }
-.over { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 8px; color: var(--wb-ink); }
+.code[data-expired='true'] img { opacity: .16; }
+.over { position: absolute; inset: 0; display: grid; justify-items: center; gap: 6px; inline-size: fit-content; block-size: fit-content; margin: auto; padding: 12px 16px; border-radius: var(--radius-card); background: var(--wb-surface); color: var(--wb-ink); }
 .time { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-base); font-variant-numeric: tabular-nums; }
 .time strong { color: var(--wb-ink); font-size: var(--font-size-md); }
 .time[data-soon='true'] strong { color: var(--color-red); }
