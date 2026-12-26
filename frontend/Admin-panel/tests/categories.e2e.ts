@@ -172,18 +172,23 @@ test('an admin turns a category on and off from its card and its forms', { sessi
       });
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
-    const ratio = (part: Element, element: Element) => {
-      const [a, b] = [luminance(parse(getComputedStyle(part).color).rgb), luminance(backdrop(element))].sort((x, y) => y - x);
+    const ratio = (colour: string, element: Element) => {
+      const [a, b] = [luminance(parse(colour).rgb), luminance(backdrop(element))].sort((x, y) => y - x);
       return (a + 0.05) / (b + 0.05);
     };
     const switches = [...document.querySelectorAll<HTMLElement>('[role="switch"]')];
     const wide = switches.find((item) => item.getAttribute('aria-label') === 'مفعّل (يظهر هو ومنتجاته في المتجر)');
     const icons = switches.filter((item) => item.getAttribute('aria-label')?.startsWith('ظهور '));
-    const measure = (element: HTMLElement | undefined, part: Element | null | undefined) => (element && part ? ratio(part, element) : 0);
+    // The words of the wide switch, and the knob of a card switch on its track.
+    const words = wide?.querySelector('span:not([aria-hidden])');
+    const knob = (item: HTMLElement) => {
+      const track = item.querySelector('[aria-hidden]')!;
+      return ratio(getComputedStyle(track, '::before').backgroundColor, track);
+    };
     // The weakest card switch, so an on and an off switch are both checked.
     return {
-      wide: measure(wide, wide?.querySelector('strong')),
-      icon: Math.min(...icons.map((item) => measure(item, item.querySelector('svg')))),
+      wide: wide && words ? ratio(getComputedStyle(words).color, wide) : 0,
+      icon: Math.min(...icons.map(knob)),
       iconStates: new Set(icons.map((item) => item.getAttribute('aria-checked'))).size,
     };
   });
@@ -276,7 +281,7 @@ test('an admin turns a category on and off from its card and its forms', { sessi
   await choosePreference(screen, 'المظهر', 'داكن');
   await expect.poll(pageTheme).toBe('dark');
   expect((await contrasts()).iconStates).toBe(2);
-  await expect.poll(async () => (await contrasts()).icon, { message: 'a card switch icon should stand out in dark' }).toBeGreaterThanOrEqual(3);
+  await expect.poll(async () => (await contrasts()).icon, { message: 'the knob of a card switch should stand out in dark' }).toBeGreaterThanOrEqual(3);
   await glass.getByRole('button', 'تعديل').tap();
   await expect(editStatus).toHaveAttribute('aria-checked', 'true');
   expect((await contrasts()).wide).toBeGreaterThanOrEqual(4.5);

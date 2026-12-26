@@ -275,10 +275,9 @@
 /* Queue filter */
 .filters {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 6px;
   max-inline-size: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 /* The selected chip is navy in light and gold in dark, so its count takes the chip's own text colour. */
