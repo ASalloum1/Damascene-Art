@@ -76,6 +76,7 @@ final readonly class ShopStates
             'in-store sale return the branch has not finished' => DB::table('in_store_sale_returns')->where('status', 'draft')->count(),
             'finished in-store sale return' => DB::table('in_store_sale_returns')->where('status', 'confirmed')->count(),
             'payment to a branch that has not arrived' => DB::table('branch_settlements')->whereNotIn('id', DB::table('branch_settlement_events')->select('branch_settlement_id'))->count(),
+            'payment that arrived short and waits for the admin' => $this->openShortfalls(),
             'payment a branch received' => DB::table('branch_settlement_events')->where('event_type', 'receipt')->count(),
             'damaged piece' => DB::table('damaged_inventory_units')->where('status', 'damaged')->count(),
             'repaired piece' => DB::table('damaged_inventory_units')->where('status', 'released')->count(),
@@ -108,6 +109,13 @@ final readonly class ShopStates
             'products without a photo' => DB::table('products')->whereNotIn('id', DB::table('product_images')->select('product_id'))->count(),
             'categories without an English name' => DB::table('categories')->whereNull('name_en')->count(),
         ];
+    }
+
+    private function openShortfalls(): int
+    {
+        return DB::table('branch_settlements')->joinSub(
+            DB::table('branch_settlement_events')->selectRaw('branch_settlement_id, SUM(amount) AS settled')->groupBy('branch_settlement_id'), 'events', 'events.branch_settlement_id', '=', 'branch_settlements.id',
+        )->whereColumn('settled', '<', 'sent_amount')->count();
     }
 
     private function unansweredMessages(): int

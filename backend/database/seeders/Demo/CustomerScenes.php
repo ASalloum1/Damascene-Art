@@ -139,6 +139,13 @@ final readonly class CustomerScenes
             $this->floor->atPlace($branch, 0, 0.7, fn () => $this->returns->visit($order, $branch, [['accepted_sellable', 'customer_preference', 'أصغر مما توقعت.']], confirm: false));
         });
 
+        // The online store's payment for this one arrived with a note too few.
+        $this->order(1, ['oval-hand-mirror' => 1], ordered: 13, arrived: 10, shipped: 10, delivered: 8, next: function (Cart $order): void {
+            $this->floor->onDay(8, 0.95, fn () => $this->returns->request($order, [['customer_preference', 'عندي واحدة تشبهها.']]));
+            $this->floor->atPlace('salihiyah', 6, 0.6, fn () => $this->returns->visit($order, 'salihiyah', [['accepted_sellable', 'customer_preference', 'عنده واحدة تشبهها.']]));
+            $this->floor->onDay(5, 0.3, fn () => $this->returns->settle('salihiyah', staysShort: true));
+        });
+
         // The branch paid this one back yesterday, and the online store's payment is on its way to it.
         $this->order(9, ['hand-mirror' => 1], ordered: 7, arrived: 5, shipped: 5, delivered: 2, next: function (Cart $order): void {
             $this->floor->onDay(2, 0.95, fn () => $this->returns->request($order, [['arrival_damage', 'وصلت والمرآة مكسورة من الطرف.']]));

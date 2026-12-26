@@ -7,6 +7,7 @@ use App\Models\InStoreSaleReturn;
 use App\Services\backoffice\ExpensesVendorsService;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\backoffice\RestockReviewService;
+use Carbon\CarbonImmutable;
 use Closure;
 
 /** What the branches and the office wrote down today, and their papers and requests that still wait for somebody. */
@@ -19,9 +20,11 @@ final readonly class BranchScenes
         $this->planRequests();
         $this->planInvoices();
         $this->planPapersOfToday();
+        $paying = $this->floor->openOn(0, 'salihiyah');
+        $this->floor->atPlace($paying, 0, 0.6, fn () => $this->returnLatestSale($paying, $this->floor->calendar->today));
         // Later than the last sale of the day, so the sale is still there to come back.
-        $branch = $this->floor->openOn(0, 'hamidiyah');
-        $this->floor->atPlace($branch, 0, 0.99, fn () => $this->startReturnOfSale($branch));
+        $open = $this->floor->openOn(0, 'hamidiyah');
+        $this->floor->atPlace($open, 0, 0.99, fn () => $this->returnLatestSale($open, $this->floor->calendar->now, confirm: false));
     }
 
     private function planRequests(): void
@@ -76,13 +79,13 @@ final readonly class BranchScenes
         ])['invoice']['id']));
     }
 
-    /** The branch opened a return for its latest sale and has not finished it. */
-    private function startReturnOfSale(string $branch): void
+    /** A piece of the branch's latest sale before this moment comes back, and the branch pays or leaves its paper open. */
+    private function returnLatestSale(string $branch, CarbonImmutable $before, bool $confirm = true): void
     {
-        $sale = InStoreSale::query()->where('store_id', $this->floor->place($branch)->id)
+        $sale = InStoreSale::query()->where('store_id', $this->floor->place($branch)->id)->where('confirmed_at', '<', $before->utc())
             ->whereNotIn('id', InStoreSaleReturn::query()->select('in_store_sale_id'))->latest('confirmed_at')->latest('id')->value('id');
         if ($sale !== null) {
-            $this->returns->takeBackSale($branch, $sale, 'sellable', confirm: false);
+            $this->returns->takeBackSale($branch, $sale, 'sellable', $confirm);
         }
     }
 }
