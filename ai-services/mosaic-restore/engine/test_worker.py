@@ -358,6 +358,15 @@ class Worker(unittest.TestCase):
             self.large(engine)
         self.assertEqual(seen, [1280, worker.SIDE])
 
+    def test_the_second_smaller_try_may_start_later(self):
+        # On a busy machine the large tries alone take nearly LAST_TRY seconds.
+        engine, seen = self.sizes(*["no_match"] * 4)
+        clock = iter([0, 80, 160, 235, 300, 370])
+        with patch.object(worker.time, "monotonic", side_effect=lambda: next(clock)):
+            answer, _, _ = self.large(engine)
+        self.assertEqual(seen, [1280] * 3 + [worker.SIDE] * 2)
+        self.assertEqual(answer["code"], "ready")
+
     def test_no_smaller_try_when_it_cannot_help(self):
         for reason in ("geometry", "quality", "area_limit"):
             engine, seen = self.sizes(reason)
