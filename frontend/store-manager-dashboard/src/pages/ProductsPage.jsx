@@ -6,14 +6,15 @@ import { useLabelQueue } from '../../../shared/useLabelQueue.js';
 import { labelUi } from './StoreQrLabels.jsx';
 import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
 import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDialog.jsx';
-import RestockLineSummary, { RestockRequestFooter, RestockRequestHead } from '../../../shared/RestockLineSummary.jsx';
-import restockStyles from '../../../shared/restockLine.module.css';
+import RestockLineSummary from '../../../shared/RestockLineSummary.jsx';
+import RestockPanel from '../../../shared/RestockPanel.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
 import ProductIntakeDialog from '../../../shared/ProductIntakeDialog.jsx';
 import { draftChanged } from '../../../shared/draftChanged.mjs';
 import { openRestocks } from '../../../shared/openRestock.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
-import { catalogFilters, catalogList, requestFilters } from '../../../shared/productFilters.mjs';
+import { catalogFilters, catalogList, NO_PRODUCT_FILTERS } from '../../../shared/productFilters.mjs';
+import { openedRequest, requestFilters, requestList } from '../../../shared/requestModel.mjs';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -83,9 +84,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const [modalOpen, setModalOpen] = useState(false);
   const [kind, setKind] = useState('existing');
   const [requestType, setRequestType] = useState('addition');
-  const listFilters = requestFilters(navigationOptions);
-  const [requestSort, setRequestSort] = useState('newest');
-  const [requestDetailId, setRequestDetailId] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
   const [openedForm, setOpenedForm] = useState(INITIAL_FORM);
@@ -157,41 +155,10 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     ...(onProductAction ? [{ label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction('transfer', product.id) }] : []),
   ];
 
-  const copy = english ? {
-    products: 'Products', catalog: 'Catalog', intake: 'Add stock',
-    view: 'Product view', table: 'Table view', grid: 'Grid view', newProduct: 'Suggest a product', addStock: 'Add stock to existing product',
-    refresh: 'Refresh requests', cards: 'Product cards', locationBalance: <>Balance for <bdi>{storeName}</bdi></>, searchProducts: 'Search products', searchPlaceholder: 'Search by name, details, or product ID',
-    category: 'Category', sharedPrice: 'Shared price', stock: 'Location balance', actions: 'Actions', notCategorized: 'Uncategorized', noDetails: 'No product details',
-    proposeProduct: 'Suggest a new product', noResults: 'No matching products', noProducts: 'No product cards yet', trySearch: 'Try another search.',
-    approveCards: 'Approved cards appear here when added to the catalog.', requestRestock: 'Request restock', requestEdit: 'Request edit', addBatch: 'Add stock',
-    findProduct: 'Search for a product', findPlaceholder: 'Search by name, card number, or details', chooseProduct: 'Choose an existing product',
-    requestDetails: 'Request details',
-    restock: 'Restock',
-    requestCount: 'requests', pending: 'Awaiting review', approvedStatus: 'Approved', linked: 'Linked', rejected: 'Rejected', processing: 'In review',
-    partiallyFulfilled: 'Partially fulfilled', awaitingPurchase: 'Awaiting purchase', fulfilled: 'Fulfilled', closed: 'Closed',
-    transferShortage: 'Shortage reported',
-    requestNumber: 'Request', requested: 'Requested', current: 'Current balance', typeAddition: 'Stock addition request', typeModification: 'Shared card edit request',
-    currentBalance: 'Current stock', noStockImpact: 'This card change does not affect stock.', effect: 'Stock impact', before: 'Before', after: 'After', reviewer: 'Reviewed by',
-    waiting: 'Waiting for the Stores Manager or the Online manager', reason: 'Rejection reason', today: 'Date', piece: 'pcs', update: 'Refresh',
-  } : {
-    products: 'إدارة المنتجات', catalog: 'المنتجات', intake: 'إضافة البضاعة',
-    view: 'طريقة عرض المنتجات', table: 'عرض الجدول', grid: 'عرض الشبكة', newProduct: 'إضافة منتج جديد', addStock: 'إضافة بضاعة لمنتج موجود',
-    refresh: 'تحديث الطلبات', cards: 'بطاقات المنتجات', locationBalance: <>الرصيد في <bdi>{storeName}</bdi></>, searchProducts: 'البحث في المنتجات', searchPlaceholder: 'ابحث بالاسم أو المواصفات أو رقم المنتج',
-    category: 'التصنيف', sharedPrice: 'السعر المشترك', stock: 'رصيد الموقع', actions: 'الإجراءات', notCategorized: 'غير مصنف', noDetails: 'لا توجد مواصفات مسجلة',
-    proposeProduct: 'اقتراح منتج جديد', noResults: 'لا توجد نتائج مطابقة', noProducts: 'لا توجد بطاقات منتجات بعد', trySearch: 'جرّب كلمة بحث أخرى.',
-    approveCards: 'تظهر البطاقات المعتمدة هنا عند إضافتها إلى الكتالوج.', requestRestock: 'طلب تعبئة', requestEdit: 'طلب تعديل', addBatch: 'إضافة كمية',
-    findProduct: 'البحث عن منتج', findPlaceholder: 'ابحث بالاسم أو رقم البطاقة أو المواصفات', chooseProduct: 'اختر المنتج الموجود',
-    requestDetails: 'تفاصيل الطلب',
-    restock: 'طلب تعبئة',
-    requestCount: 'طلبات', pending: 'بانتظار المراجعة', approvedStatus: 'معتمد', linked: 'تم الربط', rejected: 'مرفوض', processing: 'قيد المراجعة',
-    partiallyFulfilled: 'تلبية جزئية', awaitingPurchase: 'بانتظار الشراء', fulfilled: 'تمت التلبية', closed: 'مغلق',
-    transferShortage: 'نقص مسجّل',
-    requestNumber: 'الطلب', requested: 'الكمية المطلوبة', current: 'الرصيد الحالي', typeAddition: 'طلب إضافة بضاعة', typeModification: 'طلب تعديل البطاقة المشتركة',
-    currentBalance: 'رصيد المخزون', noStockImpact: 'تعديل البطاقة لا يغيّر الرصيد.', effect: 'أثر الطلب على الرصيد', before: 'قبل', after: 'بعد', reviewer: 'راجعه',
-    waiting: 'بانتظار مراجعة مدير المتاجر أو مدير المتجر الإلكتروني', reason: 'سبب الرفض', today: 'التاريخ', piece: 'قطعة', update: 'تحديث',
-  };
-
-  const detailRequest = requests.find((requestItem) => requestItem.id === requestDetailId) ?? null;
+  // The address names the opened request, so Back closes it.
+  const detailRequest = tab === 'requests' ? openedRequest(requests, navigationOptions) : null;
+  const openDetail = (item) => onFilterChange({ requestId: item?.id, request: undefined });
+  const myRefills = detailRequest ? requestList(requests, requestFilters(navigationOptions), undefined, english ? 'en' : 'ar').items.filter((item) => item.type === 'restock') : [];
 
   // Every window opens and closes with an empty gallery state (draft, proposal and its saved base).
   function resetImages() {
@@ -511,12 +478,10 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             readOnly
             requests={requests}
             lang={english ? 'en' : 'ar'}
-            typeFilter={listFilters.type}
-            statusFilter={listFilters.status}
+            query={navigationOptions}
             onFilterChange={onFilterChange}
-            sortBy={requestSort}
-            onSortByChange={setRequestSort}
-            openRequest={(requestItem) => setRequestDetailId(requestItem.id)}
+            openId={detailRequest?.id}
+            onOpen={openDetail}
             imageFor={resolveImageUrl}
             fallbackStoreName={storeName}
           /> : null}
@@ -531,29 +496,17 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         english={english}
         theme={preferences.theme}
         imageFor={resolveImageUrl}
-        onClose={() => setRequestDetailId(null)}
+        onClose={() => openDetail(null)}
       /> : null}
 
-      <Modal
-        isOpen={detailRequest?.type === 'restock'}
-        onClose={() => setRequestDetailId(null)}
-        title={`${copy.requestDetails} ${detailRequest?.number || ''}`}
-        size="xl"
-        theme={preferences.theme}
-        dir={english ? 'ltr' : 'rtl'}
-        variant="approved-restock"
-        closeLabel={english ? 'Close' : 'إغلاق'}
-        footer={<RestockRequestFooter english={english} onBack={() => setRequestDetailId(null)} />}
-      >
-        {detailRequest?.type === 'restock' ? (
-          <div className={restockStyles.review} dir={english ? 'ltr' : 'rtl'}>
-            <RestockRequestHead request={detailRequest} english={english} />
-            <div className={restockStyles.restockLines}>
-              {detailRequest.lines?.map((line) => <RestockLineSummary key={line.id} line={line} english={english} imageSrc={resolveImageUrl(line.product?.image)} />)}
-            </div>
-          </div>
-        ) : null}
-      </Modal>
+      {detailRequest?.type === 'restock' ? (
+        <RestockPanel readOnly request={detailRequest} list={myRefills} english={english} fallbackStoreName={storeName} onSelect={openDetail} onClose={() => openDetail(null)}>
+          {detailRequest.lines?.map((line) => (
+            <RestockLineSummary key={line.id} own line={line} english={english} imageSrc={resolveImageUrl(line.product?.image)}
+              onOpenTransfer={(id) => onFilterChange({ ...NO_PRODUCT_FILTERS, tab: 'transfers', transfer: id })} />
+          ))}
+        </RestockPanel>
+      ) : null}
 
       {/* A form opened from the product stands in its place, and closing the form comes back to it. */}
       {detailsProduct && !modalOpen && !singleQrProduct ? (

@@ -79,7 +79,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   // Approved intake window (#86): one submit button, labelled for a branch request.
   await intake.getByRole('button', 'إرسال طلب الإضافة').tap();
 
-  const branchRequest = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
+  const branchRequest = () => main.getByRole('row').filter({ hasText: product });
   await expect(branchRequest().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await expect(branchRequest()).toContainText('4 قطع');
 
@@ -97,7 +97,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await openFromRail(screen, 'إدارة المنتجات');
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
-  const reviewCard = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
+  const reviewCard = () => main.getByRole('row').filter({ hasText: product });
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
   const reviewDialog = () => screen.getByRole('dialog', /مراجعة الطلب/);
@@ -157,7 +157,8 @@ test('a branch submits new stock and the Online Manager approves it once', async
   }, product);
   expect(savedProduct.max_quantity_per_order).toBe(2);
   expect(savedProduct.name_en).toBe('Handmade Copper Tray');
-  await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
+  // Nobody has to decide about it any more, so its name opens it.
+  await reviewCard().getByRole('button', product).tap();
   await expect(reviewDialog()).toContainText('حسمه');
   await expect(reviewDialog().getByLabel('أقصى كمية بالطلب')).toHaveCount(0);
   await expect(storeCells().nth(0)).toHaveText('0');
@@ -203,18 +204,17 @@ test('a branch chooses an existing photo card and requests a stock addition', { 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.screenshot('existing-intake-modal-ar-light-desktop');
   await dialog.getByRole('button', 'إرسال طلب الإضافة').tap();
-  const request = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' })
-    .filter({ hasText: 'قطعتان' }).filter({ hasText: 'طلب إضافة' });
+  const request = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' })
+    .filter({ hasText: 'قطعتان' }).filter({ hasText: 'إضافة' });
   await expect(request).toContainText('قطعتان');
   await expect(request).toContainText('بانتظار المراجعة');
-  await expect(request.getByRole('button', /عرض التفاصيل/)).toBeVisible();
-  await request.getByRole('button', /عرض التفاصيل/).tap();
+  await request.getByRole('button', 'Mosaic Mirror').tap();
   const requestDetails = screen.getByRole('dialog', /تفاصيل الطلب/);
   await expect(requestDetails).toContainText('Mosaic Mirror');
   await expect(requestDetails).toContainText('الكمية المطلوب إضافتها: قطعتان');
   await expect(requestDetails).toContainText('بانتظار المراجعة');
   await expect(requestDetails.getByRole('button', 'قبول', { exact: true })).toHaveCount(0);
-  await requestDetails.getByRole('button', 'العودة إلى الطلبات').tap();
+  await requestDetails.getByRole('button', 'إغلاق').tap();
 });
 
 test('a manager selects approved product QR labels and downloads a print PDF', { session: 'store-manager' }, async ({ app, screen, browser }) => {
@@ -668,7 +668,7 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
   await expect(onlineNavigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
   await openFromRail(screen, 'إدارة المنتجات');
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  const reviewCard = () => main.getByRole('article').filter({ hasText: submitted.number });
+  const reviewCard = () => main.getByRole('row').filter({ hasText: submitted.number });
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
   const reviewDialog = screen.getByRole('dialog', /مراجعة الطلب/);
@@ -734,7 +734,7 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
   expect(staffGallery.findIndex((image: { is_primary: boolean }) => image.is_primary)).toBe(saved + 1);
 
   // Approval clears the temporary tags; reopening shows the clean approved gallery.
-  await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
+  await reviewCard().getByRole('button', 'Mosaic Mirror').tap();
   const approvedGallery = screen.getByRole('dialog', /مراجعة الطلب/).getByRole('region', 'الصور المقترحة / المعتمدة');
   await expect(approvedGallery.getByRole('article')).toHaveCount(saved + 2);
   await expect(approvedGallery.getByText('مضافة')).toHaveCount(0);

@@ -180,10 +180,10 @@ test('a failed request list shows one failure card with a retry and no empty que
   const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل طلباتك' });
   await expect(failure).toBeVisible({ timeout: 15_000 });
   await expect(main.getByText('لا توجد طلبات مطابقة للفلاتر الحالية.')).toHaveCount(0);
-  await expect(main.getByRole('tablist', 'نوع طلباتي')).toHaveCount(0);
+  await expect(main.getByRole('group', 'نوع طلباتي')).toHaveCount(0);
   await browser.unroute(endpoint);
   await failure.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByRole('tablist', 'نوع طلباتي')).toBeVisible();
+  await expect(main.getByRole('group', 'نوع طلباتي')).toBeVisible();
   await expect(failure).toHaveCount(0);
 });
 
@@ -320,13 +320,13 @@ test('#179 the branch add-product window names each wrong field, and asks before
 test('#179 the request filters stay in the address through a reload, and an unknown value is ignored', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/?page=products&tab=requests&type=no-such-type&status=no-such-status');
   const main = screen.getByRole('main');
-  const types = main.getByRole('tablist', 'نوع طلباتي');
+  const types = main.getByRole('group', 'نوع طلباتي');
   const all = main.getByRole('button', 'كل الحالات');
-  await expect(types.getByRole('tab', /^الكل/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(types.getByRole('button', /^الكل/)).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
   await expect(all).toHaveAttribute('aria-pressed', 'false');
-  await types.getByRole('tab', /^طلبات تعبئة/).tap();
+  await types.getByRole('button', /^طلبات تعبئة/).tap();
   await all.tap();
   await browser.reload();
-  await expect(types.getByRole('tab', /^طلبات تعبئة/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(types.getByRole('button', /^طلبات تعبئة/)).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
   await expect(all).toHaveAttribute('aria-pressed', 'true');
 });

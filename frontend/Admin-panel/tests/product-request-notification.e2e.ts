@@ -60,8 +60,8 @@ test('the admin is notified of a branch product request and opens the review pag
     await expect(entry).toContainText(`${label} من \u2068${BRANCH}\u2069: ${names}.`);
     await entry.tap();
     await expect(browser).toHaveURL(/\/products\?(?=.*tab=requests)/, { timeout: 10_000 });
-    await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
-    await expect(main.getByRole('article').filter({ hasText: number })).toBeVisible();
+    // The bell opens the request itself beside its list (#404).
+    await expect(screen.getByRole('dialog')).toContainText(number, { timeout: 10_000 });
     await app.open('/');
   }
 

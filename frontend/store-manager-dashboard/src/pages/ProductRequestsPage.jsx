@@ -11,8 +11,7 @@ import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDial
 import { onlineLocationRows } from '../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
-import { requestFilters } from '../../../shared/productFilters.mjs';
-import { parsePositiveIntParam } from '../../../shared/staffRouter.mjs';
+import { openedRequest } from '../../../shared/requestModel.mjs';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 
 const REVIEW_TYPES = ['addition', 'modification'];
@@ -27,24 +26,16 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
   const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const categories = useMemo(() => productsResource.data?.categories ?? [], [productsResource.data]);
-  const filters = requestFilters(navigationOptions, REVIEW_TYPES);
-  const [requestSort, setRequestSort] = useState('newest');
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
-  const [pressedId, setSelectedRequestId] = useState(null);
-  // A link from the home names its request.
-  const selectedRequestId = pressedId ?? parsePositiveIntParam(navigationOptions.requestId);
-
-  function closeRequest() {
-    setSelectedRequestId(null);
-    if (navigationOptions.requestId) onFilterChange({ requestId: undefined });
-  }
-  const { closeSaved } = useUnsavedChanges(true, closeRequest);
-
-  function openRequest(item) {
+  // The address names the opened request, so Back closes it, and the bell and the work list of the home link to it.
+  const opened = openedRequest(requests.filter((item) => REVIEW_TYPES.includes(item.type)), navigationOptions);
+  const openRequest = (item) => {
     setActionError('');
-    setSelectedRequestId(item.id);
-  }
+    onFilterChange({ requestId: item?.id, request: undefined });
+  };
+  const closeRequest = () => openRequest(null);
+  const { closeSaved } = useUnsavedChanges(true, closeRequest);
 
   async function decide(item, payload) {
     setBusyId(item.id);
@@ -121,28 +112,24 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
       {productsResource.error ? (
         <ProductLoadFailure title={english ? 'Could not load product cards' : 'تعذّر تحميل بطاقات المنتجات'} compact error={productsResource.error} onRetry={productsResource.refresh} english={english} />
       ) : null}
-      {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
+      {actionError && !opened ? <p className={styles.error} role="alert">{actionError}</p> : null}
       {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
       {requestsResource.data ? <ProductRequestQueue
         requests={requests}
         types={REVIEW_TYPES}
         lang={english ? 'en' : 'ar'}
-        typeFilter={filters.type}
-        statusFilter={filters.status}
+        query={navigationOptions}
         onFilterChange={onFilterChange}
-        sortBy={requestSort}
-        onSortByChange={setRequestSort}
-        openRequest={openRequest}
+        openId={opened?.id}
+        onOpen={openRequest}
         imageFor={resolveImageUrl}
       /> : null}
 
-      {(() => {
-        const item = requests.find((requestItem) => requestItem.id === selectedRequestId);
-        if (!item || item.type === 'restock') return null;
-        return <ProductRequestReviewDialog
-          key={item.id}
+      {opened ? (
+        <ProductRequestReviewDialog
+          key={opened.id}
           Modal={Modal}
-          item={item}
+          item={opened}
           english={english}
           theme={preferences.theme}
           products={products}
@@ -151,13 +138,12 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
           loadLocationStock={(productId) => request('locationStock', productId).then(onlineLocationRows)}
           busy={busyId !== null}
           error={actionError}
-          onDecide={(payload) => decide(item, payload)}
-          onRetryScene={() => retryScenePublication(item)}
-          onAddSceneToGallery={() => addSceneToGallery(item)}
+          onDecide={(payload) => decide(opened, payload)}
+          onRetryScene={() => retryScenePublication(opened)}
+          onAddSceneToGallery={() => addSceneToGallery(opened)}
           onClose={closeRequest}
-        />;
-      })()}
-
+        />
+      ) : null}
     </div>
   );
 }

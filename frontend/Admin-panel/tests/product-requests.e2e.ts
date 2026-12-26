@@ -19,8 +19,8 @@ test('an admin can review additions and modifications in English', { session: 'a
   await main.getByRole('tab', 'Review Requests', { exact: true }).tap();
   await expect(main.getByRole('tab', 'Review Requests', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
 
-  const typeFilters = main.getByRole('tablist', 'Request type');
-  await expect(typeFilters.getByRole('tab', /^All/)).toHaveAttribute('aria-selected', 'true');
+  const typeFilters = main.getByRole('group', 'Request type');
+  await expect(typeFilters.getByRole('button', /^All/)).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('button', 'Open Requests')).toHaveAttribute('aria-pressed', 'true');
   await app.screenshot('product-request-queue-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
@@ -30,7 +30,7 @@ test('an admin can review additions and modifications in English', { session: 'a
   await app.screenshot('product-request-queue-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
 
-  const additionCard = () => main.getByRole('article').filter({ hasText: 'E2E Pending Brass Tray' });
+  const additionCard = () => main.getByRole('row').filter({ hasText: 'E2E Pending Brass Tray' });
   await expect(additionCard().getByRole('button', /Review Request/)).toBeVisible();
   await expect(additionCard().getByLabel(/Name/)).toHaveCount(0);
   await additionCard().getByRole('button', /Review Request/).tap();
@@ -59,7 +59,7 @@ test('an admin can review additions and modifications in English', { session: 'a
   await screen.getByRole('dialog').getByRole('button', 'Close').tap();
 
   // PR-000002 is E2EProductRequestSeeder's edit; later seeders add more Mosaic Mirror edits.
-  const modificationCard = () => main.getByRole('article').filter({ hasText: 'Mosaic Mirror' }).filter({ hasText: 'PR-000002' });
+  const modificationCard = () => main.getByRole('row').filter({ hasText: 'PR-000002' });
   await modificationCard().getByRole('button', /Review Request/).tap();
   const modification = () => screen.getByRole('dialog', /Review Request/);
   await expect(modification().getByLabel('Product Name', { exact: true })).toBeVisible();
@@ -90,7 +90,7 @@ test('a failed request list shows one failure card with a retry and no empty que
   await expect(main.getByText('لا توجد طلبات مطابقة للفلاتر الحالية.')).toHaveCount(0);
   await browser.unroute(endpoint);
   await failure.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByRole('tablist', 'نوع الطلب')).toBeVisible();
+  await expect(main.getByRole('group', 'نوع الطلب')).toBeVisible();
   await expect(failure).toHaveCount(0);
 });
 
@@ -102,7 +102,7 @@ test('#179 an empty price is named under its field and never approved as 0, and 
   });
   await app.open('/products?tab=requests');
   const main = screen.getByRole('main');
-  await main.getByRole('article').filter({ hasText: 'E2E Pending Brass Tray' }).getByRole('button', /مراجعة الطلب/).tap();
+  await main.getByRole('row').filter({ hasText: 'E2E Pending Brass Tray' }).getByRole('button', /مراجعة الطلب/).tap();
   const review = screen.getByRole('dialog', /مراجعة الطلب/);
   const price = review.getByLabel('السعر', { exact: true });
   await price.fill('');
@@ -140,17 +140,18 @@ test('an admin reviews a branch request and directly adds a product into the war
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('review-queue-ar-light-mobile');
   await browser.setViewport({ width: 1280, height: 720 });
-  const typeFilters = main.getByRole('tablist', 'نوع الطلب');
-  await expect(typeFilters.getByRole('tab', /^الكل/)).toHaveAttribute('aria-selected', 'true');
+  const typeFilters = main.getByRole('group', 'نوع الطلب');
+  await expect(typeFilters.getByRole('button', /^الكل/)).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('button', 'الطلبات المفتوحة')).toHaveAttribute('aria-pressed', 'true');
-  const restockCard = () => main.getByRole('article').filter({ hasText: 'RR-000001' });
+  const restockCard = () => main.getByRole('row').filter({ hasText: 'RR-000001' });
   await expect(restockCard()).toBeVisible();
   await restockCard().getByRole('button', /مراجعة الطلب/).tap();
-  const arabicRestockDialog = () => screen.getByRole('dialog', /مراجعة الطلب/);
-  await expect(arabicRestockDialog().getByRole('button', 'مقارنة الفروع')).toBeVisible();
+  const arabicRestockDialog = () => screen.getByRole('dialog', /طلب التعبئة/);
+  // The next product to decide about has its comparison open from the start (#404).
+  await expect(arabicRestockDialog().getByRole('region', 'مقارنة الفروع').getByRole('table')).toBeVisible();
   await arabicRestockDialog().getByRole('button', 'إغلاق').tap();
   // PR-000002 is E2EProductRequestSeeder's edit; later seeders add more Mosaic Mirror edits.
-  const modificationCard = () => main.getByRole('article').filter({ hasText: 'Mosaic Mirror' }).filter({ hasText: 'PR-000002' });
+  const modificationCard = () => main.getByRole('row').filter({ hasText: 'PR-000002' });
   await modificationCard().getByRole('button', /مراجعة الطلب/).tap();
   const modificationRequest = () => screen.getByRole('dialog', /مراجعة الطلب/);
   await expect(modificationRequest()).toBeVisible();
@@ -177,11 +178,11 @@ test('an admin reviews a branch request and directly adds a product into the war
   // The typed reason is not dropped without a question (#179).
   await screen.getByRole('dialog').getByRole('button', 'إغلاق').tap();
   await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'تجاهل التغييرات').tap();
-  await main.getByRole('tab', /^طلبات تعديل/).tap();
+  await typeFilters.getByRole('button', /^طلبات تعديل/).tap();
   await expect(modificationCard()).toBeVisible();
-  await main.getByRole('tab', /^طلبات إضافة/).tap();
+  await typeFilters.getByRole('button', /^طلبات إضافة/).tap();
 
-  const pendingCard = () => main.getByRole('article').filter({ hasText: pendingProduct });
+  const pendingCard = () => main.getByRole('row').filter({ hasText: pendingProduct });
   await expect(pendingCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await expect(pendingCard()).toContainText('3 قطع');
   await pendingCard().getByRole('button', /مراجعة الطلب/).tap();
@@ -217,9 +218,10 @@ test('an admin reviews a branch request and directly adds a product into the war
   await browser.setViewport({ width: 1280, height: 720 });
   await pendingRequest().getByRole('button', 'تأكيد الربط وإضافة الكمية').tap();
   await main.getByRole('button', 'كل الحالات').tap();
-  const linkedCard = () => main.getByRole('article').filter({ hasText: pendingProduct });
+  const linkedCard = () => main.getByRole('row').filter({ hasText: pendingProduct });
   await expect(linkedCard().getByText('تم الربط بمنتج موجود')).toBeVisible({ timeout: 10_000 });
-  await linkedCard().getByRole('button', /مراجعة الطلب/).tap();
+  // Nobody has to decide about it any more, so its name opens it.
+  await linkedCard().getByRole('button', pendingProduct).tap();
   const linkedRequest = screen.getByRole('dialog', /مراجعة الطلب/);
   await expect(linkedRequest).toContainText('حسمه Admin User');
   // The approved resolved panel names how it was settled (#130).
@@ -259,29 +261,26 @@ test('an admin reviews a branch request and directly adds a product into the war
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
   await main.getByRole('button', 'كل الحالات').tap();
 
-  const directRequest = () => main.getByRole('article').filter({ hasText: product }).filter({ hasText: 'تم الاعتماد' });
+  const directRequest = () => main.getByRole('row').filter({ hasText: product }).filter({ hasText: 'تم الاعتماد' });
   await expect(directRequest().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
   await expect(directRequest()).toContainText('المستودع المركزي');
-  await directRequest().getByRole('button', /مراجعة الطلب/).tap();
+  await directRequest().getByRole('button', product).tap();
   const directDetails = screen.getByRole('dialog', /مراجعة الطلب/);
   await expect(directDetails).toContainText('حسمه Admin User');
   await expect(directDetails).toContainText('إضافة مباشرة');
   await directDetails.getByRole('button', 'إغلاق').tap();
 
-  await main.getByRole('tab', /^طلبات تعبئة/).tap();
+  await typeFilters.getByRole('button', /^طلبات تعبئة/).tap();
   await expect(restockCard()).toContainText('Mosaic Mirror');
   await restockCard().getByRole('button', /مراجعة الطلب/).tap();
-  const restockDetails = screen.getByRole('dialog', /مراجعة الطلب/);
+  const restockDetails = screen.getByRole('dialog', /طلب التعبئة/);
   await expect(restockDetails).toContainText('تقدير المدير');
   const mosaicLine = restockDetails.getByRole('group', 'بند التعبئة: Mosaic Mirror');
   await expect(mosaicLine).toContainText('المطلوب: بلا كمية (تقدير المدير)');
   await expect(mosaicLine).toContainText('بانتظار المعالجة');
-  await expect(restockDetails.getByRole('img', 'Mosaic Mirror')).toBeVisible();
-  await expect.poll(() => browser.evaluate(() => document.querySelector('[role="dialog"] img[alt="Mosaic Mirror"]')?.naturalWidth ?? 0)).toBeGreaterThan(0);
+  await expect.poll(() => browser.evaluate(() => document.querySelector('[role="dialog"] [role="group"] img')?.naturalWidth ?? 0)).toBeGreaterThan(0);
   await expect(restockDetails.getByRole('button', 'تأكيد اكتمال التلبية')).toHaveCount(0);
-  await expect(restockDetails.getByRole('button', 'مقارنة الفروع')).toBeVisible();
   await expect(restockDetails.getByRole('button', 'بانتظار الشراء')).toBeVisible();
-  await restockDetails.getByRole('button', 'مقارنة الفروع').tap();
   const comparison = restockDetails.getByRole('region', 'مقارنة الفروع');
   await expect(comparison.getByRole('table')).toBeVisible();
   await expect(comparison.getByRole('button', 'آخر 30 يوماً')).toHaveAttribute('aria-pressed', 'true');
@@ -291,7 +290,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(restockDetails.getByLabel(/^سبب الإغلاق/)).toBeVisible();
   await restockDetails.getByRole('button', 'إلغاء').tap();
   await restockDetails.getByRole('button', 'مقارنة الفروع').tap();
-  const transferSourceButton = comparison.getByRole('button', 'تحويل من هذا الفرع').first();
+  const transferSourceButton = comparison.getByRole('button', /^تحويل من هذا الفرع/).first();
   await transferSourceButton.tap();
   const transferFormLayout = await browser.evaluate(() => {
     const form = document.querySelector('[role="dialog"] form');
@@ -333,12 +332,10 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(screen.getByRole('tab', 'Review Requests', { exact: true })).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('tab', 'Review Requests', { exact: true }).tap();
   await expect(main.getByRole('tab', 'Review Requests', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
-  await main.getByRole('tab', /^Restock Requests/).tap();
+  await main.getByRole('button', /^Restock Requests/).tap();
   await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');
   await restockCard().getByRole('button', /Review Request/).tap();
-  const englishRestockDialog = screen.getByRole('dialog', /Review Request/);
-  await expect(englishRestockDialog.getByRole('button', 'Compare Branches')).toBeVisible();
-  await englishRestockDialog.getByRole('button', 'Compare Branches').tap();
+  const englishRestockDialog = screen.getByRole('dialog', /Restock Request/);
   const englishComparison = englishRestockDialog.getByRole('region', 'Branch comparison');
   await expect(englishComparison.getByRole('table')).toContainText('Available Now');
   await expect(englishComparison.getByRole('button', 'Last 30d')).toHaveAttribute('aria-pressed', 'true');
@@ -365,7 +362,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   })).toBe(true);
   await app.screenshot('restock-comparison-mobile');
   await browser.setViewport({ width: 1280, height: 720 });
-  await englishComparison.getByRole('button', 'Transfer from here').first().tap();
+  await englishComparison.getByRole('button', /^Transfer from here/).first().tap();
   const transferQuantity = englishRestockDialog.getByLabel(/^Qty/);
   const prefills = await browser.evaluate(() => {
     const input = document.querySelector('[role="dialog"] form input[type="number"]');
@@ -374,16 +371,13 @@ test('an admin reviews a branch request and directly adds a product into the war
   expect(prefills.value).toBeGreaterThan(0);
   expect(prefills.value).toBeLessThanOrEqual(prefills.max);
   await englishRestockDialog.getByRole('button', 'Confirm & Notify Sender').tap();
-  const banner = englishRestockDialog.getByRole('status').filter({ hasText: 'Transfer Created' });
-  await expect(banner).toContainText('Mosaic Mirror', { timeout: 10_000 });
-  const reference = await browser.evaluate(() => {
-    const heading = document.querySelector('[role="dialog"] [role="status"] strong');
-    return heading?.textContent.match(/\((.+)\)/)?.[1] ?? '';
-  });
+  const created = screen.getByRole('region', 'Notifications').getByRole('alert').filter({ hasText: /Transfer TR-\d+ created/ });
+  await created.waitFor({ timeout: 10_000 });
+  const reference = (await created.textContent()).match(/TR-\d+/)?.[0] ?? '';
   expect(reference).not.toBe('');
   const englishLine = englishRestockDialog.getByRole('group', 'Restock line: Mosaic Mirror');
   await expect(englishLine).toContainText('Partially Fulfilled (Open)');
-  await expect(englishLine).toContainText(`Transfers: ${reference}`);
+  await expect(englishLine.getByRole('list', 'Transfers of this line')).toContainText(reference);
   await expect(englishLine.getByRole('button', 'Mark Fulfilled')).toBeVisible();
   // The panel closes after a transfer; reopened, it stays exclusive with the close panel.
   await expect(englishComparison).toHaveCount(0);
@@ -393,11 +387,9 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(englishComparison).toHaveCount(0);
   await expect(englishRestockDialog.getByLabel(/^Close reason/)).toBeVisible();
   await englishRestockDialog.getByRole('button', 'Cancel').tap();
-  await banner.getByRole('button', 'View in Transfers').tap();
-  await expect(screen.getByRole('dialog')).toHaveCount(0);
-  // The transfers page follows the English preference (#157); the card proves the linked transfer was persisted.
-  const transfer = main.getByRole('article', `Transfer ${reference}`);
+  // Its number opens the transfer itself, which names the restock request it fulfils (#130).
+  await englishLine.getByRole('button', reference).tap();
+  const transfer = screen.getByRole('dialog', 'Mosaic Mirror');
   await expect(transfer).toContainText('Awaiting Sender', { timeout: 10_000 });
-  // The approved card names the restock request it fulfils (#130).
-  await expect(transfer).toContainText(/Req RR-\d{6}/);
+  await expect(transfer).toContainText(/RR-\d{6}/);
 });

@@ -150,7 +150,7 @@ test('a branch proposes a gallery photo at the size limit and the online manager
   // The online manager adds another photo at the size limit in the review window, then approves.
   await openProductsAs({ app, browser, screen }, 'online');
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  const card = main.getByRole('article').filter({ hasText: requestNumber });
+  const card = main.getByRole('row').filter({ hasText: requestNumber });
   await expect(card.getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await card.getByRole('button', /مراجعة الطلب/).tap();
   const reviewDialog = screen.getByRole('dialog', /مراجعة الطلب/);

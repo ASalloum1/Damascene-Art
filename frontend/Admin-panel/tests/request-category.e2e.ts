@@ -25,7 +25,7 @@ test('an admin changes a branch request category during review and the new card 
 
   // An addition sent before #326 has no category key (E2EOnlineManagerSeeder): it starts at
   // «غير مصنف» and says the branch suggested none, with nothing to restore.
-  await main.getByRole('article').filter({ hasText: 'E2E Pending Online Brass Tray' }).getByRole('button', /مراجعة الطلب/).tap();
+  await main.getByRole('row').filter({ hasText: 'E2E Pending Online Brass Tray' }).getByRole('button', /مراجعة الطلب/).tap();
   await expect(picker()).toContainText('غير مصنف');
   await expect(reviewDialog()).toContainText('لم يقترح الفرع تصنيفاً');
   await expect(reviewDialog()).not.toContainText('اقتراح الفرع:');
@@ -38,14 +38,14 @@ test('an admin changes a branch request category during review and the new card 
     const request = (await reply.json()).data.requests.find((row) => row.number === 'PR-000009');
     return request.product.category?.name ?? 'غير مصنف';
   });
-  await main.getByRole('article').filter({ hasText: 'PR-000009' }).getByRole('button', /مراجعة الطلب/).tap();
+  await main.getByRole('row').filter({ hasText: 'PR-000009' }).getByRole('button', /مراجعة الطلب/).tap();
   await expect(picker()).toContainText('إكسسوارات تراثية');
   await expect(reviewDialog()).toContainText(`الحالي: ${current}`);
   await expect(reviewDialog()).toContainText('اقتراح الفرع: إكسسوارات تراثية');
   await reviewDialog().getByRole('button', 'إغلاق').tap();
 
   // A new card starts from the branch suggestion, marked inactive.
-  await main.getByRole('article').filter({ hasText: 'PR-000007' }).getByRole('button', /مراجعة الطلب/).tap();
+  await main.getByRole('row').filter({ hasText: 'PR-000007' }).getByRole('button', /مراجعة الطلب/).tap();
   await expect(picker()).toContainText(SUGGESTED);
   await expect(picker()).toContainText('موقف');
   const restore = () => reviewDialog().getByRole('button', 'استعادة اقتراح الفرع');

@@ -79,7 +79,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   expect(secondCreatedResponse.status).toBe(201);
   const secondRequest = await secondCreatedResponse.json();
 
-  const requestCard = () => main.getByRole('article').filter({ hasText: product });
+  const requestCard = () => main.getByRole('row').filter({ hasText: product });
   const imageIsLoaded = (alt: string) => browser.evaluate((label: string) => {
     const image = Array.from(document.images).find((item) => item.alt === label);
     return Boolean(image?.complete && image.naturalWidth > 0);
@@ -192,7 +192,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await app.screenshot('online-review-queue-ar-light-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
 
-  const reviewCard = () => main.getByRole('article').filter({ hasText: product });
+  const reviewCard = () => main.getByRole('row').filter({ hasText: product });
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
   const reviewDialog = screen.getByRole('dialog', /مراجعة الطلب/);
@@ -231,7 +231,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   expect(reviewedRequest.proposal.gallery.entries.find((entry: { source: string }) => entry.source === 'marketing_scene').is_primary).toBe(false);
   await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
   await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
-  await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
+  await reviewCard().getByRole('button', product).tap();
   const approvedDialog = screen.getByRole('dialog', /مراجعة الطلب/);
   const approvedGallery = approvedDialog.getByRole('region', 'الصور المقترحة / المعتمدة');
   await expect(approvedGallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
@@ -249,7 +249,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   });
   const mirrorBefore = await mirrorGallery();
   await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
-  const secondCard = () => main.getByRole('article').filter({ hasText: secondNumber });
+  const secondCard = () => main.getByRole('row').filter({ hasText: secondNumber });
   await secondCard().getByRole('button', /مراجعة الطلب/).tap();
   const linkDialog = screen.getByRole('dialog', /مراجعة الطلب/);
   await expect(linkDialog.getByRole('region', 'صور الطلب المرفوعة')).toBeVisible();

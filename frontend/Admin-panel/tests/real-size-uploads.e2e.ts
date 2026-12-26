@@ -240,7 +240,7 @@ test('an admin adds a photo at the size limit to a branch gallery proposal and a
   await app.open('/?real-size-uploads=review');
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
-  const card = main.getByRole('article').filter({ hasText: requestNumber });
+  const card = main.getByRole('row').filter({ hasText: requestNumber });
   await expect(card).toBeVisible({ timeout: 10_000 });
   await card.getByRole('button', /مراجعة الطلب/).tap();
   const dialog = screen.getByRole('dialog', /مراجعة الطلب/);

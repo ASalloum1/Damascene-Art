@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { cardState, catalogFilters, catalogList, inventoryFilters, inventoryList, requestFilters } from './productFilters.mjs';
+import { cardState, catalogFilters, catalogList, inventoryFilters, inventoryList } from './productFilters.mjs';
 import { comingTransfers, openRestocks, restockStateText } from './openRestock.mjs';
 import { LOW_STOCK, stockLevel } from './stockLevel.mjs';
 
@@ -31,12 +31,9 @@ test('a role without a filter ignores it in the address', () => {
   assert.equal(catalogFilters({ location: '1' }, products).location, '');
 });
 
-test('the inventory and the request lists fall back to their first choice', () => {
+test('the inventory list falls back to its first choice', () => {
   assert.deepEqual(inventoryFilters({ q: 'tray', status: 'low' }), { q: 'tray', status: 'low', location: '' });
   assert.deepEqual(inventoryFilters({ status: 'hidden' }), { q: '', status: 'all', location: '' });
-  assert.deepEqual(requestFilters({ type: 'addition', status: 'all' }), { type: 'addition', status: 'all' });
-  assert.deepEqual(requestFilters({ type: 'gift', status: 'late' }), { type: 'all', status: 'open' });
-  assert.equal(requestFilters({ type: 'restock' }, ['addition', 'modification']).type, 'all');
 });
 
 const card = (id, stock, more = {}) => ({ id, name: `Tray ${id}`, price: 100, stock, status: 'active', categoryName: null, locations: [], ...more });

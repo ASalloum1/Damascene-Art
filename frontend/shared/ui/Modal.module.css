@@ -27,6 +27,8 @@
 .header { display: flex; flex: none; align-items: center; gap: 16px; padding: 16px 24px 12px; }
 .heading { flex: 1; min-inline-size: 0; }
 .title { margin: 0; color: var(--wb-ink); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: var(--line-tight); overflow-wrap: anywhere; }
+/* A number such as RR-000007 stays in one piece on a phone. */
+.title bdi[dir='ltr'] { white-space: nowrap; }
 .subtitle { margin: 2px 0 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
 
 .body { flex: 1; overflow-y: auto; min-block-size: 0; padding: 12px 24px 24px; overscroll-behavior: contain; }

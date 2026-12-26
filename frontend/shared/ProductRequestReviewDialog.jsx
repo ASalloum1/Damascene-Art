@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, CircleCheck, GitMerge, ImagePlus, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, GitMerge, ImagePlus, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
 import LoadFailure from './LoadFailure.jsx';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
 import { DescriptionField, OrderLimitField, PriceField, ProductNames } from './ProductIntakeDialog.jsx';
@@ -10,12 +10,16 @@ import useProductDraftCheck from './useProductDraftCheck.js';
 import productForm from './ProductForm.module.css';
 import ProposalGalleryEditor from './ProposalGalleryEditor.jsx';
 import { MAX_GALLERY_IMAGES, activeImagesCount, proposalEntriesToImages } from './productGallery.mjs';
-import { moneyText, qtyText, requestStatusLabel, requestTitle } from './productRequestLabels.js';
+import { moneyText, qtyText, requestTitle } from './productRequestLabels.js';
 import { impactRows } from './productImpact.mjs';
 import { productCode } from './productCode.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import styles from './ProductRequestReviewDialog.module.css';
 import ui from './ui/controls.module.css';
+import { requestChanges } from './requestModel.mjs';
+import { changedFieldName, changeText, requestStateBadge } from './requestWords.mjs';
+import Badge from './ui/Badge.jsx';
+import table from './ui/table.module.css';
 import RequestCategoryField, { RequestCategoryLine } from './requestCategory/RequestCategoryField.jsx';
 import { requestCategoryPayload, requestCategoryStart } from './requestCategory/requestCategory.mjs';
 
@@ -112,6 +116,36 @@ function ImpactTable({ rows, failed, onRetry, english }) {
           </tbody>
         </table>
       </div>}
+    </section>
+  );
+}
+
+/** What a change request changes on the card, now and as asked (#404). The fields under it stay editable. */
+function ChangesTable({ item, english }) {
+  const changes = requestChanges(item);
+  const title = english ? 'What Changes' : 'ما الذي يتغيّر';
+  return (
+    <section className={styles.changes} aria-label={title}>
+      <h3>{title}</h3>
+      {changes.length ? (
+        <table className={table.table}>
+          <thead><tr>
+            <th scope="col">{english ? 'Field' : 'البيان'}</th>
+            <th scope="col">{english ? 'Now' : 'الآن'}</th>
+            <th scope="col">{english ? 'Asked for' : 'المطلوب'}</th>
+          </tr></thead>
+          <tbody>{changes.map((change) => {
+            const { from, to } = changeText(change, english);
+            return (
+              <tr key={change.field}>
+                <th scope="row">{changedFieldName(change.field, english)}</th>
+                <td><bdi>{from}</bdi></td>
+                <td><strong><bdi>{to}</bdi></strong></td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      ) : <p>{english ? 'The values asked for are the ones already on the card.' : 'القيم المطلوبة هي نفسها الموجودة على البطاقة الآن.'}</p>}
     </section>
   );
 }
@@ -360,7 +394,6 @@ export default function ProductRequestReviewDialog({
     }
   }
 
-  const BackArrow = english ? ArrowLeft : ArrowRight;
   const rejectButton = <button type="button" className={styles.reject} disabled={busy} onClick={() => setRejecting(true)}><X size={17} aria-hidden="true" />{english ? 'Reject with Reason' : 'رفض مع السبب'}</button>;
   const rejectionPanel = rejecting ? <RejectionPanel english={english} reason={reason} note={note} onReason={setReason} onNote={setNote} onConfirm={() => decide('reject')} onBack={() => setRejecting(false)} busy={busy} /> : null;
 
@@ -375,17 +408,7 @@ export default function ProductRequestReviewDialog({
   const categoryField = <RequestCategoryField item={item} categories={categories} value={categoryId} error={fieldErrors.category_id}
     onChange={(value) => { setCategoryId(value); clearRefusal('category_id'); }} english={english} theme={theme} />;
 
-  const footer = !reviewing ? (
-    <div className={styles.footer} dir={footerDir}>
-      <span className={styles.footerHint}>
-        <CircleCheck size={18} aria-hidden="true" />
-        {readOnly
-          ? (english ? 'Live status of your submitted request.' : 'متابعة حالة طلبك المرسل.')
-          : (english ? 'Decision saved in review log' : 'القرار محفوظ في سجل المراجعة')}
-      </span>
-      <button type="button" className={styles.primary} onClick={requestClose}><BackArrow size={16} aria-hidden="true" />{english ? 'Back to Requests' : 'العودة إلى الطلبات'}</button>
-    </div>
-  ) : rejecting ? (
+  const footer = !reviewing ? null : rejecting ? (
     <div className={`${styles.footer} ${styles.rejectFooter}`} dir={footerDir}>
       <span className={styles.footerHint}><CircleAlert size={16} aria-hidden="true" />{english ? 'Choose a rejection reason above to confirm, or cancel to go back.' : 'اختر سبب الرفض في النموذج أعلاه للتأكيد، أو اضغط إلغاء للرجوع.'}</span>
       <button type="button" className={styles.secondary} onClick={() => setRejecting(false)}>{english ? 'Cancel & Go Back' : 'إلغاء والرجوع'}</button>
@@ -417,7 +440,7 @@ export default function ProductRequestReviewDialog({
             </button>
           ) : <Photo alt="" />}
           <div>
-            <p>{requestStatusLabel(item, english)}</p>
+            <Badge {...requestStateBadge(item, item.status, english)} />
             <h3><bdi>{title}</bdi></h3>
             <p>{english ? 'Submitted by' : 'المتجر المقدّم'}: <strong><bdi>{storeDisplayName(item.store, english)}</bdi></strong></p>
             {addition ? <p>{english ? 'Quantity to add' : 'الكمية المطلوب إضافتها'}: {qtyText(item.quantity, english)}</p> : null}
@@ -425,6 +448,8 @@ export default function ProductRequestReviewDialog({
             {details ? <p><bdi>{details}</bdi></p> : null}
           </div>
         </div>
+
+        {pending && !addition ? <ChangesTable item={item} english={english} /> : null}
 
         {gallery && (pending || readOnly) && !(reviewing && linking) ? (readOnly || !pending ? <ProductGalleryGrid
           images={proposedImages}
@@ -542,7 +567,7 @@ export default function ProductRequestReviewDialog({
             <div className={styles.sectionHeading}>
               <div>
                 <h3>{addition ? (english ? 'Proposed Card Details' : 'بيانات البطاقة المقترحة') : (english ? 'Values After Decision' : 'القيم بعد القرار')}</h3>
-                {addition ? <p>{english ? 'Adjust values here if needed, then approve in the same decision.' : 'عدّل القيم هنا إذا لزم الأمر، ثم اعتمدها بالقرار نفسه.'}</p> : null}
+                <p>{english ? 'Adjust values here if needed, then approve in the same decision.' : 'عدّل القيم هنا إذا لزم الأمر، ثم اعتمدها بالقرار نفسه.'}</p>
               </div>
             </div>
             <fieldset ref={fields} className={styles.fieldsGrid} disabled={rejecting}>

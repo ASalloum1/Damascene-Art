@@ -8,7 +8,7 @@ import { stockLevel } from './stockLevel.mjs';
 /** Every filter of every products tab, cleared, and no opened product. A tab change starts the next tab like this. */
 export const NO_PRODUCT_FILTERS = Object.freeze({
   q: undefined, category: undefined, status: undefined, price: undefined, location: undefined, type: undefined,
-  product: undefined, productId: undefined, transfer: undefined, transferId: undefined,
+  product: undefined, productId: undefined, transfer: undefined, transferId: undefined, request: undefined, requestId: undefined, sort: undefined,
 });
 
 /** Whether a card has the typed words in its names, number, code or details. */
@@ -93,9 +93,4 @@ export function inventoryFilters(query, places = []) {
     q: query.q ?? '', status: known(query.status, ['low', 'empty']) || 'all',
     location: places.some((place) => String(place.id) === query.location) ? query.location : '',
   };
-}
-
-/** `types` are the request types the page lists; open requests come first unless the address asks for all. */
-export function requestFilters(query, types = ['restock', 'addition', 'modification']) {
-  return { type: known(query.type, types) || 'all', status: query.status === 'all' ? 'all' : 'open' };
 }

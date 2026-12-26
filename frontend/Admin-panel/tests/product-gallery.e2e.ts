@@ -882,7 +882,7 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
   await app.open('/?review-gallery=signed-in');
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
-  const card = () => main.getByRole('article').filter({ hasText: requestNumber });
+  const card = () => main.getByRole('row').filter({ hasText: requestNumber });
   await expect(card()).toBeVisible({ timeout: 10_000 });
   await card().getByRole('button', /مراجعة الطلب/).tap();
   const dialog = screen.getByRole('dialog', /مراجعة الطلب/);
@@ -928,7 +928,8 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
     .toEqual([['uploaded', false], ['uploaded', false], ['uploaded', true], ['marketing_scene', false]]);
   await expect(dialog).toHaveCount(0);
   await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
-  await card().getByRole('button', /مراجعة الطلب/).tap();
+  // Nobody has to decide about it any more, so its name opens it.
+  await card().getByRole('button').first().tap();
   const approved = dialog.getByRole('region', 'الصور المقترحة / المعتمدة');
   await expect(approved.getByRole('article')).toHaveCount(4);
   await expect(approved.getByRole('button', /حذف|إبقاء|تعيين|تقديم|تأخير|اسحب|رفع/)).toHaveCount(0);

@@ -15,7 +15,7 @@ const TABS = [
   { id: 'requests', ar: 'مراجعة الطلبات', en: 'Review Requests' },
 ];
 
-export default function AdminProductsHub({ onNavigate, navigationOptions = {}, onFilterChange }) {
+export default function AdminProductsHub({ navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const activeTab = TABS.some((item) => item.id === navigationOptions.tab)
@@ -43,7 +43,7 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage navigationOptions={navigationOptions} onFilterChange={onFilterChange} transferProductId={productToTransfer} />
         ) : activeTab === 'requests' ? (
-          <ProductRequestsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
+          <ProductRequestsManagementPage navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : (
           <AdminCatalog onTransfer={startTransfer} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         )}

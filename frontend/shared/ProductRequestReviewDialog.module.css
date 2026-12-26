@@ -28,7 +28,6 @@
 .summary img { width: 100%; height: 140px; object-fit: contain; }
 .summary h3 { font-size: var(--font-size-lg); line-height: 1.7; }
 .summary p { margin-block: 6px; font-size: var(--font-size-sm); overflow-wrap: anywhere; }
-.summary p:first-child { color: var(--color-text-secondary); }
 .photoPreview { display: flex; flex-direction: column; align-items: center; background: var(--color-white); color: var(--wb-ink); border-radius: var(--radius-sm); }
 .photoPreview > span:last-child { display: flex; align-items: center; gap: 6px; padding-block: 6px; font-size: var(--font-size-xs); }
 .photoPreview:hover { background: var(--color-cream); }
@@ -63,7 +62,15 @@
 .results small { font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: 1.6; }
 .selectedCheck { flex-shrink: 0; }
 
-.productFields, .impactPanel, .decisionPanel { min-width: 0; padding: var(--space-4); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+/* The parts of the window lie on its one surface, with a hairline between them. */
+.productFields, .impactPanel, .changes { min-width: 0; padding-block-start: 20px; border-block-start: 1px solid var(--wb-border); color: var(--wb-ink); }
+.summary + :is(.productFields, .impactPanel, .changes) { padding-block-start: 0; border-block-start: 0; }
+.changes h3 { margin-block-end: 8px; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.changes > p { color: var(--wb-ink-muted); }
+.changes :is(td, tbody th) { padding-block: 8px; vertical-align: baseline; }
+.changes td { overflow-wrap: anywhere; }
+.changes strong { color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.decisionPanel { min-width: 0; padding: var(--space-4); color: var(--ink); border-radius: var(--radius-md); }
 .sectionHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-block-end: var(--space-3); }
 .sectionHeading h3, .pendingNote h3 { margin: 0; color: var(--ink); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
 .sectionHeading p, .pendingNote p { margin-block-start: 3px; color: var(--ink-muted); font-size: var(--font-size-xs); }
@@ -77,14 +84,14 @@
 .changedQuantity { color: var(--good) !important; font-weight: var(--font-weight-bold); }
 .impactState { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin: 0; color: var(--ink-muted); font-size: var(--font-size-sm); }
 
-.decisionPanel { background: var(--panel-soft); }
+.decisionPanel { background: var(--wb-surface-subtle); }
 .pendingNote { display: flex; align-items: flex-start; gap: var(--space-3); }
 .actionButtons { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 .dangerButton { composes: danger from './ui/controls.module.css'; }
 .sceneAttachment .secondaryButton { margin-block-start: var(--space-3); }
 .rejectionForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; gap: var(--space-3); }
 .rejectionForm .actionButtons { grid-column: 1 / -1; }
-.resolutionPanel { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); color: var(--good); background: var(--good-soft); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.resolutionPanel { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); color: var(--good); background: var(--good-soft); border-radius: var(--radius-md); }
 .rejectedResolution { color: var(--color-danger-text); background: var(--danger-soft); }
 .resolutionIcon { display: inline-flex; flex: 0 0 auto; margin-block-start: 2px; }
 .resolutionPanel strong { display: block; color: var(--ink); font-size: var(--font-size-sm); }
@@ -119,7 +126,6 @@
   .summary img { height: 120px; }
   .summary strong { display: inline-block; max-inline-size: 100%; }
   /* Let the cells' own padding align their text with the panel heading. */
-  .tableScroll { width: auto; margin-inline: -10px; }
   .summary h3 { font-size: var(--font-size-base); }
   .choices, .sceneAttachment { grid-template-columns: 1fr; }
   .sceneAttachment img { height: 170px; }
