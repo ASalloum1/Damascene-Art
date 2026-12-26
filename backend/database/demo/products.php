@@ -82,7 +82,7 @@ return [
         'photos' => ['shop-2026-12-26/shell-boxes/petal-box-1.png', 'products-extra/03-carved-tulip-box-wide.png'],
     ],
     'star-circle-box' => [
-        'name' => 'صندوق بنجمة ودوائر من الصدف', 'name_en' => 'Box with a star and circles in shell',
+        'name' => 'صندوق بنجمة ودوائر من الصدف', 'name_en' => 'Box with shell star and circles',
         'category' => 'shell-boxes', 'price' => 150, 'sells' => $at(7, 8, 4, 6), 'ends' => 0,
         'details' => 'صندوق مربّع من خشب بني داكن، على غطائه نجمة داخل دائرة وحولها زهور من الصدف، وعلى جوانبه أغصان ملتفّة.'.$wood,
         'details_en' => 'A square box in dark brown wood. The lid carries a star in a circle with shell flowers around it, the sides curling branches.'.$woodEn,
@@ -234,7 +234,7 @@ return [
 
     // Wooden tables
     'wavy-table' => [
-        'name' => 'طاولة بحافة متموّجة مطعّمة بالصدف', 'name_en' => 'Table with a wavy edge and shell inlay',
+        'name' => 'طاولة بحافة متموّجة مطعّمة بالصدف', 'name_en' => 'Wavy-edged table with shell inlay',
         'category' => 'tables', 'price' => 480, 'sells' => $at(0, 0, 4, 3),
         'details' => 'طاولة صغيرة من خشب بني داكن بوجه على شكل زهرة وحافة متموّجة، تقف على ساق واحدة بثلاث أرجل منحنية. يغطي الصدف الأبيض وجهها وساقها وأرجلها.'.$table,
         'details_en' => 'A small table in dark brown wood with a flower-shaped top and a wavy edge, on one column with three curved legs. White shell covers the top, the column and the legs.'.$tableEn,
@@ -299,7 +299,7 @@ return [
         'photos' => ['homepage-13/IMG_0389.jpg'],
     ],
     'love-vase' => [
-        'name' => 'فازة «حب» بعنق طويل', 'name_en' => 'Long-necked vase with the word “love”',
+        'name' => 'فازة «حب» بعنق طويل', 'name_en' => 'Long-necked vase with the word love',
         'category' => 'vases', 'price' => 72, 'sells' => $at(8, 6, 4, 6),
         'details' => 'فازة صغيرة من القيشاني المزجّج بعنق طويل وفوهة مفتوحة. على وسطها كلمة «حب» بالخط العربي الأزرق بين زهور تركوازية وحمراء.',
         'details_en' => 'A small glazed ceramic vase with a long neck and an open mouth. The Arabic word for love is written on it in blue among turquoise and red flowers.',
@@ -313,28 +313,28 @@ return [
         'photos' => ['shop-2026-12-26/vases/vase-60-1.jpg'],
     ],
     'manners-vase' => [
-        'name' => 'فازة «الحلم سيد الأخلاق»', 'name_en' => 'Vase with the saying “Forbearance is the best of manners”',
+        'name' => 'فازة «الحلم سيد الأخلاق»', 'name_en' => 'Vase with a saying about forbearance',
         'category' => 'vases', 'price' => 98, 'sells' => $at(5, 3, 4, 4),
         'details' => 'فازة من القيشاني المزجّج بجسم بيضوي وعنق ضيّق. على وجهها عبارة «الحلم سيد الأخلاق» بخط أزرق متداخل، وحولها زهور تركوازية وحمراء.',
         'details_en' => 'A glazed ceramic vase with an oval body and a narrow neck. An Arabic saying, “Forbearance is the best of manners”, is written on it in interlaced blue letters among turquoise and red flowers.',
         'photos' => ['shop-2026-12-26/vases/vase-61-1.jpg'],
     ],
     'heart-vase' => [
-        'name' => 'فازة «إذا أحب القلب قلباً»', 'name_en' => 'Vase with a line about the loving heart',
+        'name' => 'فازة «إذا أحب القلب قلباً»', 'name_en' => 'Vase with a line about the heart',
         'category' => 'vases', 'price' => 115, 'sells' => $at(4, 3, 4, 4),
         'details' => 'فازة من القيشاني المزجّج على شكل جرّة بفوهة قصيرة. على وجهها عبارة «إذا أحب القلب قلباً لا ترى العين عيباً» بالخط العربي الأزرق بين الزهور.',
         'details_en' => 'A jar-shaped glazed ceramic vase with a short mouth. An Arabic line, “When a heart loves a heart, the eye sees no fault”, is written on it in blue among flowers.',
         'photos' => ['shop-2026-12-26/vases/vase-63-1.jpg'],
     ],
     'soul-vase' => [
-        'name' => 'فازة «وكنت للروح روحاً»', 'name_en' => 'Vase with the line “You were a soul to the soul”',
+        'name' => 'فازة «وكنت للروح روحاً»', 'name_en' => 'Vase with a line about the soul',
         'category' => 'vases', 'price' => 140, 'sells' => $at(4, 3, 5, 5),
         'details' => 'فازة من القيشاني المزجّج بجسم كروي وعنق يتّسع إلى فوهة عريضة. على وجهها عبارة «وكنت للروح روحاً» بالخط العربي الأزرق، وحولها زهور كبيرة.',
         'details_en' => 'A glazed ceramic vase with a round body and a neck that opens into a wide mouth. An Arabic line, “You were a soul to the soul”, is written on it in blue among large flowers.',
         'photos' => ['shop-2026-12-26/vases/vase-64-1.jpg'],
     ],
     'footed-vase' => [
-        'name' => 'فازة «الله أكبر» بقاعدة عالية', 'name_en' => 'Footed vase with “Allahu akbar”',
+        'name' => 'فازة «الله أكبر» بقاعدة عالية', 'name_en' => 'Footed vase inscribed Allahu akbar',
         'category' => 'vases', 'price' => 160, 'sells' => $at(3, 1, 5, 3),
         'details' => 'فازة من القيشاني المزجّج بفوهة عريضة وقاعدة عالية ومقابض على جوانبها. على وسطها «الله أكبر» بالخط العربي الأزرق، وفوقها وتحتها أشرطة من الزهور.',
         'details_en' => 'A glazed ceramic vase with a wide mouth, a high foot and handles on its sides. “Allahu akbar” is written around the middle in blue, with bands of flowers above and below.',
@@ -355,7 +355,7 @@ return [
         'photos' => ['shop-2026-12-26/vases/vase-67-1.jpg'],
     ],
     'eye-vase' => [
-        'name' => 'فازة «كنت للعين قرّة»', 'name_en' => 'Vase with a line about the joy of the eye',
+        'name' => 'فازة «كنت للعين قرّة»', 'name_en' => 'Vase with a line about the eye',
         'category' => 'vases', 'price' => 125, 'sells' => $at(4, 3, 4, 4),
         'details' => 'فازة من القيشاني المزجّج بجسم كروي وفوهة قصيرة عريضة. يلفّها بخط أزرق كبير «كنت للعين قرّة» بين صفّين من الأوراق الزرقاء، وتحتها شريط من الزهور.',
         'details_en' => 'A glazed ceramic vase with a round body and a short, wide mouth. An Arabic line, “You were the joy of the eye”, runs around it in large blue letters between two rows of blue leaves, with a band of flowers below.',
@@ -452,21 +452,21 @@ return [
         'photos' => ['shop-2026-12-26/brass/brass-three-smooth-1.jpg'],
     ],
     'brass-three-hammered' => [
-        'name' => 'طقم 3 دلال مطروقة بمقبض أسود', 'name_en' => 'Set of 3 hammered coffee pots with black handles',
+        'name' => 'طقم 3 دلال مطروقة بمقبض أسود', 'name_en' => 'Set of 3 hammered coffee pots',
         'category' => 'brass', 'price' => 195, 'sells' => $at(4, 1, 5, 3),
         'details' => 'ثلاث دلال من النحاس المطروق بمقاسات متدرّجة، مقابضها ملفوفة بالأسود، وغطاء كل منها مربوط بسلسلة.'.$brass,
         'details_en' => 'Three hammered brass coffee pots in stepped sizes, with handles wrapped in black and a chain that holds each lid.'.$brassEn,
         'photos' => ['shop-2026-12-26/brass/brass-three-hammered-1.jpg'],
     ],
     'brass-cream-set' => [
-        'name' => 'طقم ضيافة كريمي بدلتين وفناجين', 'name_en' => 'Cream hospitality set with two pots and cups',
+        'name' => 'طقم ضيافة كريمي بدلتين وفناجين', 'name_en' => 'Cream coffee set with two pots',
         'category' => 'brass', 'price' => 240, 'sells' => $at(3, 3, 3, 3),
         'details' => 'دلتان من النحاس وفناجين بيضاء في قاعدة من القماش الكريمي المطرّز، لكل قطعة منها مكانها.'.$brass,
         'details_en' => 'Two brass coffee pots and white cups in an embroidered cream fabric base, with a place for each piece.'.$brassEn,
         'photos' => ['shop-2026-12-26/brass/brass-cream-set-1.jpg'],
     ],
     'brass-red-set' => [
-        'name' => 'طقم ضيافة أحمر بدلة وفناجين', 'name_en' => 'Red hospitality set with a pot and cups',
+        'name' => 'طقم ضيافة أحمر بدلة وفناجين', 'name_en' => 'Red coffee set with one pot',
         'category' => 'brass', 'price' => 165, 'sells' => $at(4, 3, 3, 4),
         'details' => 'دلة من النحاس بمقبض جانبي وفناجين بيضاء في وسادة حمراء مطرّزة بخيوط بلون الذهب، في زواياها شرّابات.'.$brass,
         'details_en' => 'A brass coffee pot with a side handle and white cups in a red cushion embroidered in gold-coloured thread, with tassels at the corners.'.$brassEn,

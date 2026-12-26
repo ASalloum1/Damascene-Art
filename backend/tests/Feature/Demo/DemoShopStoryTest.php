@@ -149,7 +149,7 @@ class DemoShopStoryTest extends TestCase
         $left = DB::table('store_stock_balances')->join('products', 'products.id', '=', 'product_id')
             ->selectRaw('products.name_en, SUM(quantity) AS pieces')->groupBy('product_id')->pluck('pieces', 'name_en');
 
-        $ending = ['Box with a star and circles in shell' => 0, 'Cup with a swan-shaped saucer' => 0, 'Backgammon box with shell inlay' => 3];
+        $ending = ['Box with shell star and circles' => 0, 'Cup with a swan-shaped saucer' => 0, 'Backgammon box with shell inlay' => 3];
         $this->assertEquals($ending, $left->only(array_keys($ending))->all());
         $this->assertGreaterThan(5, $left->except(array_keys($ending))->min());
     }

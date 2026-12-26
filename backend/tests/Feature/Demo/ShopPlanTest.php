@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Demo;
 
+use App\Services\shared\ProductImageGalleryService;
 use Database\Seeders\Demo\Dice;
 use Database\Seeders\Demo\ProductPhotos;
 use Database\Seeders\Demo\ShopPlan;
@@ -38,7 +39,21 @@ class ShopPlanTest extends TestCase
         $this->assertSame(['new-tray: details_en is empty.'], $this->problemsWith(['details_en' => ' ']));
         $this->assertSame(['new-tray: name is empty.', 'new-tray: the price is not a positive number.'], $this->problemsWith(['name' => null, 'price' => 0]));
         $this->assertSame(['new-tray: there is no category called carpets.'], $this->problemsWith(['category' => 'carpets']));
-        $this->assertSame(['new-tray: it has 6 photos, and a gallery holds 5.'], $this->problemsWith(['photos' => array_fill(0, 6, 'new/tray.png')]));
+        $most = ProductImageGalleryService::MAX_IMAGES;
+        $this->assertSame(['new-tray: it has '.($most + 1)." photos, and a gallery holds {$most}."], $this->problemsWith(['photos' => array_fill(0, $most + 1, 'new/tray.png')]));
+    }
+
+    public function test_an_english_name_is_one_the_product_form_accepts(): void
+    {
+        $this->assertSame(['new-tray: The English name takes Latin letters, digits 0-9 and simple punctuation only.'], $this->problemsWith(['name_en' => 'Tray with the word “love”']));
+    }
+
+    public function test_the_shops_own_plan_lacks_nothing_but_the_photos_and_writes_digits_0_to_9(): void
+    {
+        $this->assertSame([], ShopPlan::fromFile()->problems(new StandInPhotos($this->photos, $this->photos)));
+        foreach (glob(database_path('demo/*.php')) as $file) {
+            $this->assertDoesNotMatchRegularExpression('/[\x{0660}-\x{0669}\x{06F0}-\x{06F9}]/u', file_get_contents($file), basename($file));
+        }
     }
 
     public function test_a_new_product_sells_everywhere_without_being_told_so(): void

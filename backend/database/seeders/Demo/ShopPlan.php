@@ -3,6 +3,8 @@
 namespace Database\Seeders\Demo;
 
 use App\Services\shared\ProductImageGalleryService;
+use App\Services\shared\ProductNameTranslator;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * What database/demo/shop.php and products.php say, with the parts a product may leave out filled in. A
@@ -75,6 +77,9 @@ final readonly class ShopPlan
                 if (trim((string) ($product[$text] ?? '')) === '') {
                     $problems[] = "{$key}: {$text} is empty.";
                 }
+            }
+            foreach (Validator::make(['name_en' => $product['name_en'] ?? null], ['name_en' => ProductNameTranslator::englishNameRules()])->errors()->all() as $error) {
+                $problems[] = "{$key}: {$error}";
             }
             if (! is_numeric($product['price'] ?? null) || $product['price'] <= 0) {
                 $problems[] = "{$key}: the price is not a positive number.";
