@@ -1555,6 +1555,8 @@ class BackofficeService
 
     /**
      * @return array<int, array<string, mixed>>
+     *
+     * @scramble-return list<array{month: string, label: string, total: float}>
      */
     private function monthlyRevenue(Collection $orders): array
     {
@@ -1579,6 +1581,8 @@ class BackofficeService
 
     /**
      * @return array<int, array<string, mixed>>
+     *
+     * @scramble-return list<array{status: string, status_label: string, count: int}>
      */
     private function ordersByStatus(Collection $orders): array
     {
@@ -1597,6 +1601,8 @@ class BackofficeService
 
     /**
      * @return array<int, array<string, mixed>>
+     *
+     * @scramble-return list<array{time: Carbon|null, user: string, role: string, action: string, details: string|null}>
      */
     private function recentActivities(): array
     {

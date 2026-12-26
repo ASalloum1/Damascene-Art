@@ -300,6 +300,19 @@ class DashboardService
                 'business_date' => $day->date(),
                 'as_of' => $asOf->toIso8601String(),
                 'timezone' => $timezone,
+                /** @var list<array{
+                 *     id: string, key: 'branch_settlements_awaiting_receipt'|'outgoing_transfers_awaiting_dispatch'|'incoming_transfers_awaiting_receipt'|'order_allocations_awaiting_handoff',
+                 *     item_id: int, category: 'settlement'|'transfer'|'fulfillment',
+                 *     sub_type: 'settlement_receipt'|'outgoing_transfer'|'incoming_transfer'|'allocation_handoff',
+                 *     priority: 'high'|'normal', ref: string, time: string, site_id: int,
+                 *     destination: 'settlements'|'stock-transfers'|'order-fulfillment-tasks',
+                 *     options: array{settlementId?: int, transferId?: int, allocationId?: int},
+                 *     action_type: 'confirm_settlement_receipt'|'ship_transfer'|'receive_transfer'|'handoff_allocation',
+                 *     action_payload: array{settlement_id?: int, sent_amount?: string, outstanding_amount?: string,
+                 *         transfer_id?: int, sent_quantity?: int, allocation_id?: int, quantity?: int},
+                 *     ar: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string},
+                 *     en: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string}
+                 * }> */
                 'tasks' => $workbenchTasks,
                 'site' => [
                     'store_id' => $branch->id,
@@ -605,6 +618,19 @@ class DashboardService
                 'business_date' => $day->date(),
                 'as_of' => $asOf->toIso8601String(),
                 'timezone' => $timezone,
+                /** @var list<array{
+                 *     id: string, key: 'incoming_allocations_awaiting_receipt'|'orders_ready_to_ship'|'product_requests_awaiting_review'|'branch_settlements_available',
+                 *     item_id: int, category: 'incoming'|'shipping'|'review'|'settlement',
+                 *     sub_type: 'incoming_allocation'|'ready_to_ship'|'product_request'|'send_settlement',
+                 *     priority: 'high'|'normal', ref: string, time: string, site_id: int,
+                 *     destination: 'online-orders'|'product-requests'|'settlements',
+                 *     options: array{orderId?: int|null, allocationId?: int, requestId?: int, branchStoreId?: int},
+                 *     action_type: 'receive_allocation'|'ship_order'|'navigate'|'send_settlement',
+                 *     action_payload: array{order_id?: int|null, allocation_id?: int, quantity?: int, max_agreed_shipping_price?: float, order_total?: string,
+                 *         request_id?: int, branch_store_id?: int, branch_name?: string, available_amount?: string},
+                 *     ar: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string},
+                 *     en: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string}
+                 * }> */
                 'tasks' => $workbenchTasks,
                 'site' => [
                     'store_id' => $onlineStore->id,
@@ -773,7 +799,9 @@ class DashboardService
             $totalRecVerifyCents += $recVerifyCents;
 
             $receivablesPayload = [
+                /** @var int */
                 'store_id' => $store->id,
+                /** @var string */
                 'store_name' => $store->name,
                 'receivable_amount' => $this->moneyString($recAmountCents),
                 'available_amount' => $this->moneyString($recAvailCents),
@@ -783,7 +811,9 @@ class DashboardService
             $receivablesList[] = $receivablesPayload;
 
             $workbenchSites[] = [
+                /** @var int */
                 'store_id' => $store->id,
+                /** @var string */
                 'store_name' => $store->name,
                 'kind' => 'branch',
                 'sales' => [
@@ -797,7 +827,9 @@ class DashboardService
                 'receivables' => $receivablesPayload,
             ];
             $legacySites[] = [
+                /** @var int */
                 'store_id' => $store->id,
+                /** @var string */
                 'store_name' => $store->name,
                 'kind' => 'branch',
                 'sales_amount' => $this->money($storeSalesCents / 100),
@@ -1035,6 +1067,19 @@ class DashboardService
                 'business_date' => $day->date(),
                 'as_of' => $asOf->toIso8601String(),
                 'timezone' => $timezone,
+                /** @var list<array{
+                 *     id: string, key: 'transfer_differences_awaiting_review'|'settlements_with_shortfalls'|'cash_count_discrepancies'|'product_requests_awaiting_review'|'warehouse_allocations_awaiting_handoff',
+                 *     item_id: int, category: 'intervention'|'operations',
+                 *     sub_type: 'transfer_shortage'|'settlement_shortfall'|'cash_count'|'restock_request'|'warehouse_handoff',
+                 *     priority: 'urgent'|'normal', ref: string, time: string, site_id: int|null,
+                 *     destination: 'stock-transfers'|'branch-settlements'|'financial-reports'|'product-requests'|'warehouse-fulfillment',
+                 *     options: array{transferId?: int, settlementId?: int, tab?: 'treasury', filters?: array{storeId: int, countId: int|null}, requestId?: int, allocationId?: int},
+                 *     action_type: 'navigate'|'resolve_settlement_shortfall'|'audit_site'|'handoff_warehouse_allocation',
+                 *     action_payload: array{transfer_id?: int, settlement_id?: int, outstanding_amount?: string, branch_name?: string,
+                 *         store_id?: int, count_id?: int|null, diff?: string, request_id?: int, allocation_id?: int, order_ref?: string, quantity?: int},
+                 *     ar: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string},
+                 *     en: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string}
+                 * }> */
                 'tasks' => $workbenchTasks,
                 'sites' => $workbenchSites,
                 'receivables' => $receivablesList,

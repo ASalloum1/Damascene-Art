@@ -1617,6 +1617,25 @@ class FinancialReportService
     }
 
     /**
+     * The management movements of a site with the clock time that its home page shows.
+     *
+     * @return array<int, array<string, mixed>>
+     *
+     * @scramble-return list<array{
+     *     id: string, type: 'treasury_withdrawal'|'site_cash_funding'|'treasury_variance_adjustment'|'movement_reversal',
+     *     reference: string, movement_id: int|null, reversed_by: string|null, reverses_reference?: string,
+     *     signed_amount: string, direction: 'incoming'|'outgoing', amount: string, posted_at: string|null,
+     *     recorded_by: string, note: string|null, time: string
+     * }>
+     */
+    private function timedManagementMovements(Store $store, CarbonImmutable $start, string $asOfSql): array
+    {
+        return array_map(fn (array $movement): array => $movement + [
+            'time' => $movement['posted_at'] ? CarbonImmutable::parse($movement['posted_at'])->setTimezone(BusinessDay::timezone())->format('H:i') : '',
+        ], $this->siteManagementMovements($store, $start, $asOfSql));
+    }
+
+    /**
      * The book balance a count reconciles with: its calculated snapshot, or, once an active
      * (unreversed) variance adjustment closed its difference, the counted cash itself.
      */
@@ -1775,9 +1794,7 @@ class FinancialReportService
             ? BranchSettlement::query()->with('branchStore:id,name,kind')->whereIn('id', $settlementIds)->get()->keyBy('id')
             : collect();
 
-        $managementMovements = array_map(fn (array $movement): array => $movement + [
-            'time' => $movement['posted_at'] ? CarbonImmutable::parse($movement['posted_at'])->setTimezone(BusinessDay::timezone())->format('H:i') : '',
-        ], $this->siteManagementMovements($store, $start, $asOfSql));
+        $managementMovements = $this->timedManagementMovements($store, $start, $asOfSql);
         $managementReferences = collect($managementMovements)->pluck('reference', 'id')->all();
 
         if ($isOnline) {
@@ -1833,6 +1850,10 @@ class FinancialReportService
                 'operating_expenses' => $this->money($operatingExpenses),
                 'other_non_settlement_outflows' => $this->money($otherNonSettlementOutflows),
                 'subtotal_before_branch_settlements' => $this->money($subtotalBeforeBranchSettlements),
+                /** @var list<array{
+                 *     id: int, settlement_id: int, reference: string, branch_id: int|null, branch_name: string,
+                 *     time: string, posted_at: string|null, amount: string
+                 * }> */
                 'settlement_payments_today' => $settlementPaymentsToday,
                 'paid_to_branches_today' => $this->money($paidToBranchesToday),
                 'net_management_impact' => $this->money($netManagementImpact),

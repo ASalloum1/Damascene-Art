@@ -33,6 +33,7 @@ class WorkbenchMovementResource extends TreasuryMovementResource
 
         return [
             ...parent::toArray($request),
+            /** @var string */
             'time' => $this->posted_at?->setTimezone(BusinessDay::timezone())->format('H:i') ?? '',
             'reference' => $reference,
             'description_ar' => $descriptionAr,
