@@ -30,6 +30,12 @@ class StoreExpense extends Model
         ];
     }
 
+    /** The one number of an expense, for a record that holds only its id. */
+    public static function numberOf(int $id): string
+    {
+        return 'M-'.str_pad((string) $id, 6, '0', STR_PAD_LEFT);
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->whereNull('voided_at');

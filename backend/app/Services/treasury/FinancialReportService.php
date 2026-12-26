@@ -25,6 +25,7 @@ use App\Models\TreasuryMovementReversal;
 use App\Models\TreasuryVarianceAdjustment;
 use App\Models\TreasuryWithdrawal;
 use App\Models\User;
+use App\Models\VendorInvoice;
 use App\Models\VendorInvoicePayment;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
@@ -2006,16 +2007,17 @@ class FinancialReportService
         }
 
         $running = $opening;
+        $paidFor = $this->paidFor($movements);
 
         return [
             'treasury' => $treasury,
             'latest_count' => $latestCount,
             'cash_count_status' => $cashCountStatus,
-            'movements' => $movements->map(function (TreasuryMovement $movement) use ($settlementMap, $managementReferences, &$running): array {
+            'movements' => $movements->map(function (TreasuryMovement $movement) use ($settlementMap, $managementReferences, $paidFor, &$running): array {
                 $running += $this->cents($movement->signed_amount);
 
                 return [
-                    ...$this->mapWorkbenchMovement($movement, $settlementMap, $managementReferences),
+                    ...$this->mapWorkbenchMovement($movement, $settlementMap, $managementReferences, $paidFor),
                     'balance_after' => $this->money($running),
                 ];
             })->all(),
@@ -2101,21 +2103,41 @@ class FinancialReportService
     }
 
     /**
+     * What the expenses and vendor payments among these movements paid for: the number that their own page shows, and
+     * the expense's words or the vendor's name. Reversals of an expense carry the expense's id.
+     *
+     * @param  Collection<int, TreasuryMovement>  $movements
+     * @return array<string, array{string, ?string}>
+     */
+    private function paidFor(Collection $movements): array
+    {
+        $ids = fn (string $source): Collection => $movements->where('source_type', $source)->pluck('source_id')->unique();
+        $expenses = StoreExpense::query()->whereKey($ids('store_expense'))->get(['id', 'description'])
+            ->mapWithKeys(fn (StoreExpense $expense): array => ['store_expense-'.$expense->id => [StoreExpense::numberOf($expense->id), $expense->description]]);
+        $payments = VendorInvoicePayment::query()->whereKey($ids('vendor_invoice_payment'))->with('invoice.vendor:id,name')->get(['id', 'vendor_invoice_id'])
+            ->mapWithKeys(fn (VendorInvoicePayment $payment): array => ['vendor_invoice_payment-'.$payment->id => [VendorInvoice::numberOf($payment->vendor_invoice_id), $payment->invoice?->vendor?->name]]);
+
+        return [...$expenses->all(), ...$payments->all()];
+    }
+
+    /**
      * @param  Collection<int, BranchSettlement>  $settlementMap
+     * @param  array<string, array{string, ?string}>  $paidFor
      * @return array<string, mixed>
      */
-    private function mapWorkbenchMovement(TreasuryMovement $movement, $settlementMap, array $managementReferences = []): array
+    private function mapWorkbenchMovement(TreasuryMovement $movement, $settlementMap, array $managementReferences, array $paidFor): array
     {
         $base = $this->mapMovement($movement);
         $time = $movement->posted_at?->setTimezone(BusinessDay::timezone())->format('H:i') ?? '';
         $type = (string) $movement->movement_type;
         $settlement = $type === 'branch_settlement_sent' ? $settlementMap->get($movement->source_id) : null;
 
+        [$number, $detail] = $paidFor[$movement->source_type.'-'.$movement->source_id] ?? [null, null];
+
         $ref = match ($type) {
             'pos_sale' => InStoreSale::numberOf((int) $movement->source_id),
             'pos_return_refund' => 'POS-RET-'.$movement->source_id,
-            'store_expense', 'store_expense_reversal' => 'EXP-'.$movement->source_id,
-            'vendor_invoice_payment' => 'VND-'.$movement->source_id,
+            'store_expense', 'store_expense_reversal', 'vendor_invoice_payment' => $number,
             'customer_return_refund' => 'RET-'.$movement->source_id,
             'branch_settlement_sent' => $settlement ? $settlement->reference() : 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
             'branch_settlement_receipt' => 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
@@ -2128,7 +2150,7 @@ class FinancialReportService
             'pos_return_refund' => ['ردّ بيع الفرع', 'In-store sale refund'],
             'store_expense' => ['مصروف تشغيلي للمتجر', 'Store operating expense'],
             'store_expense_reversal' => ['عكس مصروف المتجر', 'Store expense reversal'],
-            'vendor_invoice_payment' => ['دفعة فاتورة مورّد', 'Vendor invoice payment'],
+            'vendor_invoice_payment' => ['دفعة فاتورة تاجر', 'Vendor invoice payment'],
             'customer_return_refund' => ['دفع مرتجع طلب أونلاين', 'Online order return refund'],
             'branch_settlement_sent' => [
                 $settlement?->branchStore?->name
@@ -2151,6 +2173,7 @@ class FinancialReportService
             ...$base,
             'time' => $time,
             'reference' => $ref,
+            'detail' => $detail,
             'description_ar' => $descAr,
             'description_en' => $descEn,
         ];

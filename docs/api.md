@@ -4974,6 +4974,8 @@ Omit `date` for the current business day. The response includes the resolved `da
 
 `GET /admin/treasury?date=YYYY-MM-DD[&store_id=...]`, `GET /store-manager/treasury?date=YYYY-MM-DD`, and `GET /online-manager/treasury?date=YYYY-MM-DD` return `opening_balance`, `incoming_amount`, `outgoing_amount`, `calculated_balance`, posted movement details, and cash counts for the site and date. An administrator without `store_id` receives a `sites` array with one statement per active site.
 
+Every posted movement carries `reference` and a nullable `detail`. An expense and a vendor payment use the numbers of the expenses page, `M-000001` and `F-000001`, and `detail` holds the expense's description or the vendor's name.
+
 The opening balance sums signed movements before the local day's start. A current-day statement includes movements through its `as_of` timestamp; a past-day statement includes the full local day. A statement is calculated from treasury movements and does not write a movement. Store-manager and online-manager statements also include `management_movements` for same-day management withdrawals, funding, variance adjustments, and reversals at that site; these rows remain separate from sales, expenses, and the generic site movement list. Each row carries `movement_id` (the site movement, for a reversal request) and `reversed_by` (the reversal reference, or `null`); a reversal row also carries `reverses_reference`, and its `note` is the reversal reason only (clients render the reversed reference in their own language).
 
 ### GET management treasury and POST management operations

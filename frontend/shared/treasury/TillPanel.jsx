@@ -156,6 +156,7 @@ function Movement({ movement, operation, english, say, onReverse }) {
           <bdi>{kind}</bdi>
           {operation?.reversed_by ? <Badge text={<>{say('معكوسة', 'Reversed')} · <bdi dir="ltr">{operation.reversed_by}</bdi></>} /> : null}
         </span>
+        {movement.detail ? <span className={s.note} dir="auto">{movement.detail}</span> : null}
         {operation?.note ? <span className={s.note} dir="auto">{operation.note}</span> : null}
         <small><time className={s.timeHere} dateTime={movement.posted_at}>{timeText(movement.time, english)} · </time><bdi dir="ltr">{movement.reference}</bdi>{by ? <> · <bdi>{by}</bdi></> : null}</small>
         {canReverse ? (

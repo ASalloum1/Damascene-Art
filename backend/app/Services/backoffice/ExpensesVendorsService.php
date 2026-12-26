@@ -865,7 +865,7 @@ class ExpensesVendorsService
 
         return [
             'id' => $invoice->id,
-            'invoice_number' => 'F-'.str_pad((string) $invoice->id, 6, '0', STR_PAD_LEFT),
+            'invoice_number' => VendorInvoice::numberOf($invoice->id),
             'store' => ApiPresenter::storeRef($invoice->store),
             'vendor' => ['id' => $invoice->vendor->id, 'name' => $invoice->vendor->name],
             'total_amount' => (float) $invoice->total_amount,
@@ -924,7 +924,7 @@ class ExpensesVendorsService
     {
         return [
             'id' => $expense->id,
-            'expense_number' => 'M-'.str_pad((string) $expense->id, 6, '0', STR_PAD_LEFT),
+            'expense_number' => StoreExpense::numberOf($expense->id),
             'order_number' => $expense->orderNumber(),
             'courier_paid_max' => $expense->cart_id === null ? null : OrderRefusal::COURIER_PAID_MAX,
             'store' => ApiPresenter::storeRef($expense->store),

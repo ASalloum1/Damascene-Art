@@ -104,6 +104,25 @@ class ExpensesVendorsSystemTest extends TestCase
             ->assertJsonPath('data.treasury_movements.0.signed_amount', -85_000);
     }
 
+    public function test_the_till_names_an_expense_and_a_vendor_payment_as_the_expenses_page_does(): void
+    {
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $invoices = collect(['ورشة الصدف', 'ورشة الياسمين'])->map(fn (string $vendor): array => $this->postJson('/api/store-manager/vendor-invoices', [
+            'request_key' => (string) Str::uuid(), 'vendor_name' => $vendor, 'total_amount' => 90,
+        ])->assertCreated()->json('data.invoice'));
+        // The second invoice gets the first payment, so the two numbers differ.
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoices[1]['id']}/payments", ['request_key' => (string) Str::uuid(), 'amount' => 40])->assertCreated();
+        $expense = $this->postJson('/api/store-manager/expenses', [
+            'request_key' => (string) Str::uuid(), 'description' => 'أكياس تغليف', 'category' => 'supplies', 'amount' => 15,
+        ])->assertCreated()->json('data.expense');
+
+        $movements = collect($this->getJson('/api/store-manager/dashboard')->assertOk()->json('data.workbench.site.movements'));
+
+        $this->assertSame([$invoices[1]['invoice_number'], $expense['expense_number']], $movements->pluck('reference')->all());
+        $this->assertSame(['ورشة الياسمين', 'أكياس تغليف'], $movements->pluck('detail')->all());
+    }
+
     public function test_invoice_balance_status_and_later_payment_remain_separate_from_manual_close(): void
     {
         [$manager] = $this->createStoreManagerWithStore();
