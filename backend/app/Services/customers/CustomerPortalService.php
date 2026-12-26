@@ -404,17 +404,19 @@ class CustomerPortalService
             $user = $customer->user()->firstOrFail();
             $address = $this->resolveAddress($customer, $data);
 
+            // The order keeps its own recipient, so a gift changes nobody's account. This only fills
+            // what the account lacks: Google gives no phone, and sometimes no last name.
             $user->forceFill([
-                'first_name' => $data['first_name'] ?? $user->first_name,
-                'last_name' => $data['last_name'] ?? $user->last_name,
-                'phone' => $data['phone'] ?? $user->phone,
-                'address' => $data['address'] ?? $address?->street ?? $user->address,
+                'first_name' => $user->first_name ?: $data['first_name'],
+                'last_name' => $user->last_name ?: $data['last_name'],
+                'phone' => $user->phone ?: $data['phone'],
+                'address' => $user->address ?: $address?->street,
             ])->save();
 
             $cart->forceFill([
                 'status' => 'new',
                 'payment_method' => $data['payment_method'],
-                'secondary_phone' => $data['phone'] ?? $user->phone,
+                'secondary_phone' => $data['phone'],
                 'note' => $data['note'] ?? $cart->note,
                 'placed_at' => now(),
                 'language' => $data['language'] ?? null,
@@ -427,8 +429,8 @@ class CustomerPortalService
             Shipping::query()->updateOrCreate(
                 ['cart_id' => $cart->id],
                 [
-                    'recipient_name' => trim(($data['first_name'] ?? $user->first_name).' '.($data['last_name'] ?? $user->last_name)),
-                    'recipient_phone' => $data['phone'] ?? $user->phone,
+                    'recipient_name' => trim($data['first_name'].' '.$data['last_name']),
+                    'recipient_phone' => $data['phone'],
                     'country' => isset($data['address_id']) ? $address->country : ($data['country'] ?? $address?->country),
                     'street' => $data['street'] ?? $address?->street,
                     'city' => $data['city'] ?? $address?->city,
