@@ -3,8 +3,10 @@
 namespace Tests\Feature\customers;
 
 use App\Models\SystemNotification;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -209,6 +211,29 @@ class RestorationRequestTest extends TestCase
         }
         // Pressed again on a page that was open all the time: still the same request.
         $this->sendToStore(['restoration_id' => $attempt])->assertOk()->assertJsonPath('data.special_order.id', $request['id']);
+    }
+
+    /** SQLite starts from the highest number left when a later migration builds a table again. */
+    public function test_a_new_restoration_with_the_number_of_a_deleted_one_is_not_taken_for_it(): void
+    {
+        $this->signedInCustomer();
+        $first = $this->inState('ready');
+        $request = $this->sendToStore(['restoration_id' => $first, 'note' => 'The chest.'])->assertCreated()->json('data.special_order.id');
+        $this->deleteJson("/api/customers/restorations/{$first}")->assertOk();
+        Schema::table('restorations', fn (Blueprint $table) => $table->string('reason', 41)->nullable()->change());
+
+        $second = $this->inState('ready');
+
+        $this->assertSame($first, $second);
+        $this->assertNull($this->restoration($second)['request_id']);
+        $this->assertSame([null], array_column($this->getJson('/api/customers/restorations')->json('data.restorations'), 'request_id'));
+        $new = $this->sendToStore(['restoration_id' => $second, 'note' => 'The tray.'])->assertCreated()->json('data.special_order.id');
+        $this->assertNotSame($request, $new);
+        $this->assertSame($new, $this->restoration($second)['request_id']);
+        $this->sendToStore(['restoration_id' => $second])->assertOk()->assertJsonPath('data.special_order.id', $new);
+        // Deleted too: the page that shows it knows only its number.
+        $this->deleteJson("/api/customers/restorations/{$second}")->assertOk();
+        $this->sendToStore(['restoration_id' => $second])->assertOk()->assertJsonPath('data.special_order.id', $new);
     }
 
     /** A request that broke off between its files and its row. */

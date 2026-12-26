@@ -46,9 +46,9 @@ class Restoration extends Model
         return $this->belongsTo(Customer::class);
     }
 
-    /** What the customer sent the store from it (#415); one at most. */
+    /** What the customer sent the store from it (#415); one at most. Never by its number (migration 000415). */
     public function request(): HasOne
     {
-        return $this->hasOne(SpecialOrder::class);
+        return $this->hasOne(SpecialOrder::class, 'request_key', 'folder');
     }
 }
