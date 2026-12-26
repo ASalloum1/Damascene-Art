@@ -447,12 +447,8 @@ class DashboardService
         $directShippingRefundsCents = $this->cents($siteTreasury['treasury']['direct_shipping_refunds']);
         $directDailyNetSalesCents = $todayOnlineSalesCents - $directShippingRefundsCents;
 
-        $allRefundsToday = $this->money(-TreasuryMovement::query()
-            ->where('movement_type', 'customer_return_refund')
-            ->where('posted_at', '>=', $start->format('Y-m-d H:i:s'))
-            ->where('posted_at', '<', $end->format('Y-m-d H:i:s'))
-            ->where('signed_amount', '<', 0)
-            ->sum('signed_amount'));
+        $onlineRefundsCents = $this->onlineRefundsCents($day);
+        $allRefundsToday = $this->money($onlineRefundsCents / 100);
 
         $workbenchTasks = [];
         foreach ($shortageModels as $allocation) {
@@ -723,6 +719,7 @@ class DashboardService
                         'orders_count' => $todayOnlineOrdersCount,
                         'direct_shipping_refunds' => $this->moneyString($directShippingRefundsCents),
                         'direct_daily_net_sales' => $this->moneyString($directDailyNetSalesCents),
+                        'net_sales' => $this->moneyString($todayOnlineSalesCents - $onlineRefundsCents),
                     ],
                     'treasury' => $siteTreasury['treasury'],
                     'latest_count' => $siteTreasury['latest_count'],
@@ -778,6 +775,7 @@ class DashboardService
                 ->get(['id', 'total_price_after_coupon'])
             : collect();
         $onlineSalesCents = $this->sumCents($onlineOrdersToday->pluck('total_price_after_coupon'));
+        $onlineNetCents = $onlineSalesCents - $this->onlineRefundsCents($day);
         $onlineOrdersCount = $onlineOrdersToday->count();
 
         $posSalesByStore = InStoreSale::query()
@@ -819,6 +817,7 @@ class DashboardService
                     'orders_count' => $onlineOrdersCount,
                     'direct_shipping_refunds' => $this->moneyString($onlineDirectRefundsCents),
                     'direct_daily_net_sales' => $this->moneyString($onlineSalesCents - $onlineDirectRefundsCents),
+                    'net_sales' => $this->moneyString($onlineNetCents),
                 ],
                 'treasury' => $onlineTreasury['treasury'],
                 'latest_count' => $onlineTreasury['latest_count'],
@@ -1170,12 +1169,13 @@ class DashboardService
                 'totals' => [
                     'online_gross_sales' => $this->moneyString($onlineSalesCents),
                     'online_direct_net_sales' => $this->moneyString($onlineDirectNetCents),
+                    'online_net_sales' => $this->moneyString($onlineNetCents),
                     'online_direct_shipping_refunds' => $this->moneyString($onlineDirectRefundsCents),
                     'online_paid_to_branches_today' => $this->moneyString($onlinePaidToBranchesCents),
                     'branch_pos_sales' => $this->moneyString($branchSalesCents),
                     'branch_pos_refunds' => $this->moneyString($branchPosRefundsCents),
                     'branch_pos_net_sales' => $this->moneyString($branchSalesCents - $branchPosRefundsCents),
-                    'combined_sales' => $this->moneyString($onlineDirectNetCents + $branchSalesCents - $branchPosRefundsCents),
+                    'combined_sales' => $this->moneyString($onlineNetCents + $branchSalesCents - $branchPosRefundsCents),
                     'combined_treasury' => $this->moneyString($combinedTreasuryCents),
                     'cash_alert_count' => $cashAlertCount,
                     'total_receivables' => $this->moneyString($totalRecCents),
@@ -1185,6 +1185,17 @@ class DashboardService
                 ],
             ],
         ];
+    }
+
+    /** What was paid back today for online orders, whichever store paid it: the refunds of the sales report's online channel. */
+    private function onlineRefundsCents(BusinessDay $day): int
+    {
+        return $this->cents(-TreasuryMovement::query()
+            ->where('movement_type', 'customer_return_refund')
+            ->where('posted_at', '>=', $day->startUtc()->format('Y-m-d H:i:s'))
+            ->where('posted_at', '<', $day->endUtc()->format('Y-m-d H:i:s'))
+            ->where('signed_amount', '<', 0)
+            ->sum('signed_amount'));
     }
 
     /**

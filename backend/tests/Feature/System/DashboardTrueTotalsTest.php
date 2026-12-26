@@ -137,7 +137,7 @@ class DashboardTrueTotalsTest extends TestCase
         $this->order('400.00', '2026-12-10 08:15:00');
         $this->order('999.00', '2026-12-10 08:20:00', 'cancelled');
         $this->refund($online, 'customer_return_refund', '-30.00', '2026-12-10 10:00:00');
-        // A return the branch pays for an online order is its cash, not its sales.
+        // A return that the branch pays for an online order is the branch's cash and the online store's sales (#50).
         $this->refund($branch, 'customer_return_refund', '-70.00', '2026-12-10 10:00:00');
         $this->sale($branch, '80.00', '2026-12-03 10:00:00');
         $this->sale($branch, '500.00', '2026-12-03 12:00:01');
@@ -145,20 +145,23 @@ class DashboardTrueTotalsTest extends TestCase
         $this->sale($branch, '7000.00', '2026-12-02 10:00:00');
 
         $pace = $this->home($admin, '/api/admin/dashboard')['sales_pace'];
-        $this->assertSame(['500.05', '2026-12-03', '280.00', '780.00'], [
+        $this->assertSame(['430.05', '2026-12-03', '280.00', '780.00'], [
             $pace['today_amount'], $pace['last_week_date'], $pace['last_week_same_time'], $pace['last_week_amount'],
         ]);
         $this->assertCount(13, $pace['today_hours'], 'The hours of today that have begun.');
         $this->assertCount(24, $pace['last_week_hours']);
-        $this->assertSame(['400.00', '500.00', '470.00', '500.05', '500.05'], array_slice($pace['today_hours'], 8));
+        $this->assertSame(['400.00', '500.00', '400.00', '430.05', '430.05'], array_slice($pace['today_hours'], 8));
         $this->assertSame(['80.00', '80.00', '780.00'], array_slice($pace['last_week_hours'], 10, 3));
-        $this->assertSame($this->home($admin, '/api/admin/dashboard')['totals']['combined_sales'], $pace['today_amount']);
+        $totals = $this->home($admin, '/api/admin/dashboard')['totals'];
+        $this->assertSame([$pace['today_amount'], '300.00'], [$totals['combined_sales'], $totals['online_net_sales']]);
+        $report = $this->getJson('/api/admin/reports/financial?from=2026-12-10&to=2026-12-10')->assertOk()->json('data.sales_by_channel');
+        $this->assertEquals(430.05, $report['online']['net_amount'] + $report['in_store']['net_amount'], 'The home and the report it opens say one number.');
 
         $branchPace = $this->home($manager, '/api/store-manager/dashboard')['sales_pace'];
         $this->assertSame(['130.05', '80.00'], [$branchPace['today_amount'], $branchPace['last_week_same_time']]);
         $onlineHome = $this->home($onlineManager, '/api/online-manager/dashboard');
-        $this->assertSame(['370.00', '200.00'], [$onlineHome['sales_pace']['today_amount'], $onlineHome['sales_pace']['last_week_same_time']]);
-        $this->assertSame($onlineHome['site']['sales']['direct_daily_net_sales'], $onlineHome['sales_pace']['today_amount']);
+        $this->assertSame(['300.00', '200.00'], [$onlineHome['sales_pace']['today_amount'], $onlineHome['sales_pace']['last_week_same_time']]);
+        $this->assertSame($onlineHome['site']['sales']['net_sales'], $onlineHome['sales_pace']['today_amount']);
     }
 
     public function test_the_admin_is_asked_about_a_count_that_was_off_and_not_about_the_sales_after_a_matching_one(): void

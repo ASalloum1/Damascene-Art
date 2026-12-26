@@ -13,8 +13,9 @@ use Carbon\CarbonImmutable;
  * Today's net sales hour by hour, beside the same weekday last week (#404). A day that is still running is
  * compared with last week at the same clock time, never with its whole day, which would always read as a fall.
  *
- * Net means what the homes already call it: online orders that are neither cancelled nor refused, less the
- * refunds the online store paid itself, plus in-store sales less their returns.
+ * Net means what the sales report calls it, so the home and the report it opens say one number: online orders that are
+ * neither cancelled nor refused less the refunds of online orders, whichever store paid them, plus in-store sales less
+ * their returns.
  */
 class SalesPaceService
 {
@@ -78,8 +79,8 @@ class SalesPaceService
             ->where('signed_amount', '<', 0)
             ->where('posted_at', '>=', $range[0])->where('posted_at', '<', $range[1])
             ->where(fn ($query) => $query
-                ->where(fn ($online) => $online->where('store_id', $onlineStoreId ?? 0)->where('movement_type', 'customer_return_refund'))
-                ->orWhere(fn ($branch) => $branch->whereIn('store_id', $branchIds)->where('movement_type', 'pos_return_refund')))
+                ->where(fn ($branch) => $branch->whereIn('store_id', $branchIds)->where('movement_type', 'pos_return_refund'))
+                ->when($onlineStoreId !== null, fn ($online) => $online->orWhere('movement_type', 'customer_return_refund')))
             ->get(['id', 'posted_at', 'signed_amount'])
             ->each(function (TreasuryMovement $refund) use (&$rows): void {
                 $rows[] = [CarbonImmutable::parse($refund->posted_at), $this->cents($refund->signed_amount)];
