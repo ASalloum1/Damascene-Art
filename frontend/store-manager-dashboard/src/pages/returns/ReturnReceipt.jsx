@@ -10,7 +10,7 @@ import styles from './ReturnReceipt.module.css';
 function Hint({ locked, saved, chosen, undecided }) {
   const { t } = useDesk();
   if (locked) return t('القرار مفتوح في نافذة ردّ المبلغ.', 'The decision is open in the refund window.');
-  if (saved) return t('محفوظ في المسودات. أكّد الآن أو أكمله لاحقاً.', 'Saved in the drafts. Confirm now, or finish it later.');
+  if (saved && chosen) return t('محفوظ في المسودات. أكّد الآن أو أكمله لاحقاً.', 'Saved in the drafts. Confirm now, or finish it later.');
   if (!chosen) return t('سجّل قرارك على كل قطعة أحضرها العميل.', 'Record a decision for each piece the customer brought.');
   if (!undecided) return t('كل القطع جاهزة.', 'All pieces are ready.');
   return t(
@@ -48,17 +48,17 @@ export default function ReturnReceipt({ order, facts, units, busy, locked, saved
         </h3>
         <p>{facts}</p>
       </header>
-      <div className={styles.columns}>
+      {open.length ? <div className={styles.columns}>
         <label className={styles.all}>
-          <input type="checkbox" ref={all} checked={everything} disabled={!open.length || locked || busy} onChange={toggleAll} />
+          <input type="checkbox" ref={all} checked={everything} disabled={locked || busy} onChange={toggleAll} />
           {t('تحديد الكل', 'Select all')}
         </label>
         <span aria-hidden="true">{t('مبلغ الردّ', 'Refund amount')}</span>
-      </div>
+      </div> : null}
       <div className={styles.pieces}>
         {units.map((entry, index) => <Piece key={entry.key} {...{ entry, index, locked, toggle, update, requestReasons }} />)}
       </div>
-      <footer className={styles.decision}>
+      {open.length ? <footer className={styles.decision}>
         <progress aria-label={t('اكتمال قرارات القطع', 'Inspection progress')} max={Math.max(1, chosen.length)} value={decided.length} />
         <div className={styles.state} role="status">
           <strong>{t(`القطع المختارة: ${chosen.length}، الجاهز: ${decided.length}`, `${chosen.length} selected, ${decided.length} ready`)}</strong>
@@ -71,7 +71,14 @@ export default function ReturnReceipt({ order, facts, units, busy, locked, saved
         <Button size="lg" icon={Check} loading={busy} disabled={locked || !chosen.length || decided.length < chosen.length} onClick={commit}>
           {t('تأكيد القرار', 'Confirm decision')}
         </Button>
-      </footer>
+      </footer> : (
+        <footer className={styles.decision}>
+          <div className={styles.state} role="status">
+            <strong>{units.every((entry) => entry.complete) ? t('أُرجعت كل القطع.', 'Every piece has been returned.') : t('لا قطعة يمكن إرجاعها الآن.', 'No piece can be returned now.')}</strong>
+            {units.some((entry) => entry.complete) ? <span data-saved>{t('المبلغ المُعاد ووقته في السجل اليومي.', 'The refund and its time are in the daily log.')}</span> : null}
+          </div>
+        </footer>
+      )}
       {children}
     </section>
   );

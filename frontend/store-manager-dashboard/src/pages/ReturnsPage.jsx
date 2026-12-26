@@ -760,6 +760,7 @@ function BranchReturns({ catalog }) {
           facts={(
             <>
               <span>{t('طلب مسلّم للعميل.', 'Order delivered to the customer.')}</span>
+              {order.return_window?.open ? <span>{t('آخر يوم للإرجاع', 'Last day for a return')} <bdi dir="ltr">{formatDate(order.return_window.ends_on)}</bdi></span> : null}
               {order.return_request ? <span>{t('طلب إرجاع مرتبط', 'Linked return request')} <bdi dir="ltr">{order.return_request.reference_code}</bdi></span> : null}
             </>
           )}
