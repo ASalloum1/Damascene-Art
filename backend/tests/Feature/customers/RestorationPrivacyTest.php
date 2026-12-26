@@ -32,7 +32,7 @@ class RestorationPrivacyTest extends TestCase
         parent::setUp();
         Storage::fake('local');
         Storage::fake('public');
-        config(['queue.default' => 'database', 'services.mosaic.per_minute' => 100]);
+        config(['queue.default' => 'database']);
         $this->engine = new FakeMosaicEngine;
         $this->freezeSecond();
     }
@@ -46,7 +46,7 @@ class RestorationPrivacyTest extends TestCase
         $id = Restoration::query()->sole()->id;
         $before = Restoration::query()->sole()->getRawOriginal();
         $requests = [
-            ['GET', ''], ['POST', ''], ['GET', "/{$id}"], ['GET', "/{$id}/pictures/photo"], ['GET', "/{$id}/pictures/mask"], ['GET', "/{$id}/pictures/result"],
+            ['GET', ''], ['POST', ''], ['GET', "/{$id}"], ['GET', "/{$id}/pictures/photo"], ['GET', "/{$id}/pictures/mask"], ['GET', "/{$id}/pictures/proposal"],
             ['POST', "/{$id}/corners"], ['POST', "/{$id}/retry"], ['DELETE', "/{$id}"],
         ];
 
@@ -84,7 +84,7 @@ class RestorationPrivacyTest extends TestCase
                 ->assertHeader('Cache-Control', 'no-store, private')
                 ->assertHeader('X-Content-Type-Options', 'nosniff');
         }
-        $this->get("/api/customers/restorations/{$sent['id']}/pictures/result")->assertNotFound();
+        $this->get("/api/customers/restorations/{$sent['id']}/pictures/proposal")->assertNotFound();
         $this->get("/api/customers/restorations/{$sent['id']}/pictures/folder")->assertNotFound();
         $this->assertSame([], Storage::disk('public')->allFiles());
         foreach (Storage::disk('local')->allFiles() as $file) {
@@ -116,7 +116,7 @@ class RestorationPrivacyTest extends TestCase
         $this->deleteJson("/api/customers/restorations/{$id}")->assertNotFound();
         $this->getJson('/api/customers/restorations')->assertJsonPath('data.restorations', [])
             // Deleting gives no picture of the day back.
-            ->assertJsonPath('data.limits.left_today', 9);
+            ->assertJsonPath('data.limits.left_today', config('services.mosaic.per_day') - 1);
         $this->assertSame($others, Storage::disk('local')->allFiles());
         $this->assertSame(1, Restoration::query()->count());
         $this->step(20);
@@ -222,7 +222,7 @@ class RestorationPrivacyTest extends TestCase
         $this->step();
 
         $this->assertSame('ready', $this->restoration($id)['status']);
-        $this->picture($this->restoration($id)['result_url']);
+        $this->picture($this->restoration($id)['proposal_url']);
         $this->assertSame(0, DB::table('jobs')->count());
     }
 

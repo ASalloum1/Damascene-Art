@@ -3,8 +3,11 @@
 namespace Tests\Feature\customers;
 
 use App\Models\SystemNotification;
+use App\Services\restorations\RestorationRequestService;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -29,7 +32,7 @@ class RestorationRequestTest extends TestCase
         parent::setUp();
         Storage::fake('local');
         Storage::fake('public');
-        config(['queue.default' => 'database', 'services.mosaic.per_minute' => 100]);
+        config(['queue.default' => 'database']);
         $this->engine = new FakeMosaicEngine;
         $this->freezeSecond();
     }
@@ -62,7 +65,7 @@ class RestorationRequestTest extends TestCase
     #[TestWith(['rejected'])]
     #[TestWith(['failed'])]
     #[TestWith(['needs_corners'])]
-    public function test_a_restoration_without_a_result_can_be_sent_too(string $status): void
+    public function test_a_restoration_without_a_proposal_can_be_sent_too(string $status): void
     {
         $this->signedInCustomer();
 
@@ -102,6 +105,56 @@ class RestorationRequestTest extends TestCase
         Http::assertNothingSent();
     }
 
+    /** The painting of a customer whose picture cannot become a restoration: too much of it is painted, or the day's pictures are used up. */
+    public function test_a_customer_who_painted_sends_the_painting_with_the_photo(): void
+    {
+        $this->signedInCustomer();
+        config(['services.mosaic.per_day' => 0]);
+
+        $request = $this->sendToStore([...$this->photoAndWords(), 'note' => null, 'mask' => $this->mask(share: 0.7)])
+            ->assertCreated()->json('data.special_order.restoration');
+
+        $this->assertNull($request['note']);
+        $this->assertFalse($request['has_proposal']);
+        $this->assertSame(['original', 'marked'], array_column($request['pictures'], 'kind'));
+        [$original, $marked] = array_map($this->picture(...), array_column($request['pictures'], 'url'));
+        $this->assertSame('red green / blue yellow', $this->seenIn($original));
+        $middle = fn ($image): int => imagecolorat($image, 195, 145);
+        $this->assertNotEquals($middle($original), $middle($marked));
+        $this->assertSame([], $this->getJson('/api/customers/restorations')->json('data.restorations'));
+        Http::assertNothingSent();
+    }
+
+    /** By the rules of a restoration's painting, and never left out in silence. */
+    public function test_a_painting_that_does_not_fit_the_photo_is_refused(): void
+    {
+        $this->signedInCustomer();
+        $refused = [
+            'mask_empty' => $this->mask(share: 0),
+            'mask_size_mismatch' => $this->mask(300, 400),
+            'mask_unreadable' => $this->file('mask.png', 'not a picture'),
+            'mask_required' => 'not a file',
+        ];
+
+        foreach ($refused as $code => $mask) {
+            $this->sendToStore([...$this->photoAndWords(), 'mask' => $mask])->assertUnprocessable()->assertJsonPath('error_code', $code);
+        }
+
+        $this->assertNothingWasSent();
+    }
+
+    public function test_a_restoration_brings_its_own_photo_and_painting(): void
+    {
+        $this->signedInCustomer();
+        $attempt = $this->inState('ready');
+
+        foreach ([['photo' => $this->photo()], ['mask' => $this->mask()], ['mask' => 'not a file']] as $extra) {
+            $this->sendToStore(['restoration_id' => $attempt, ...$extra])->assertUnprocessable()->assertJsonPath('error_code', 'request_invalid');
+        }
+
+        $this->assertNothingWasSent();
+    }
+
     /** @param  array<string, mixed>  $change */
     #[TestWith([['note' => null], 'note_required'])]
     #[TestWith([['note' => '   '], 'note_required'])]
@@ -119,17 +172,18 @@ class RestorationRequestTest extends TestCase
         $this->assertNothingWasSent();
     }
 
-    public function test_a_note_is_at_most_2000_characters(): void
+    public function test_a_note_is_no_longer_than_its_limit(): void
     {
         $this->signedInCustomer();
-        $this->sendPhoto(note: str_repeat('ك', 2001))->assertUnprocessable()
-            ->assertJsonPath('error_code', 'note_too_long')->assertJsonPath('message', 'The note is longer than 2000 characters. Shorten it.');
+        $longest = str_repeat('ك', RestorationRequestService::NOTE_MAX);
+        $this->sendPhoto(note: $longest.'ك')->assertUnprocessable()
+            ->assertJsonPath('error_code', 'note_too_long')->assertJsonPath('message', 'The note is longer than '.RestorationRequestService::NOTE_MAX.' characters. Shorten it.');
         $attempt = $this->inState('ready');
-        $this->sendToStore(['restoration_id' => $attempt, 'note' => str_repeat('ك', 2001)])
+        $this->sendToStore(['restoration_id' => $attempt, 'note' => $longest.'ك'])
             ->assertUnprocessable()->assertJsonPath('error_code', 'note_too_long');
         $this->assertNothingWasSent();
 
-        $this->sendPhoto(note: str_repeat('ك', 2000))->assertCreated();
+        $this->sendPhoto(note: $longest)->assertCreated();
     }
 
     #[TestWith(['twelve'])]
@@ -209,6 +263,29 @@ class RestorationRequestTest extends TestCase
         }
         // Pressed again on a page that was open all the time: still the same request.
         $this->sendToStore(['restoration_id' => $attempt])->assertOk()->assertJsonPath('data.special_order.id', $request['id']);
+    }
+
+    /** SQLite starts from the highest number left when a later migration builds a table again. */
+    public function test_a_new_restoration_with_the_number_of_a_deleted_one_is_not_taken_for_it(): void
+    {
+        $this->signedInCustomer();
+        $first = $this->inState('ready');
+        $request = $this->sendToStore(['restoration_id' => $first, 'note' => 'The chest.'])->assertCreated()->json('data.special_order.id');
+        $this->deleteJson("/api/customers/restorations/{$first}")->assertOk();
+        Schema::table('restorations', fn (Blueprint $table) => $table->string('reason', 41)->nullable()->change());
+
+        $second = $this->inState('ready');
+
+        $this->assertSame($first, $second);
+        $this->assertNull($this->restoration($second)['request_id']);
+        $this->assertSame([null], array_column($this->getJson('/api/customers/restorations')->json('data.restorations'), 'request_id'));
+        $new = $this->sendToStore(['restoration_id' => $second, 'note' => 'The tray.'])->assertCreated()->json('data.special_order.id');
+        $this->assertNotSame($request, $new);
+        $this->assertSame($new, $this->restoration($second)['request_id']);
+        $this->sendToStore(['restoration_id' => $second])->assertOk()->assertJsonPath('data.special_order.id', $new);
+        // Deleted too: the page that shows it knows only its number.
+        $this->deleteJson("/api/customers/restorations/{$second}")->assertOk();
+        $this->sendToStore(['restoration_id' => $second])->assertOk()->assertJsonPath('data.special_order.id', $new);
     }
 
     /** A request that broke off between its files and its row. */

@@ -35,8 +35,9 @@ class AdvanceRestorations implements ShouldQueue
         if ($seconds === null) {
             return;
         }
-        DB::transaction(function () use ($line, $seconds): void {
-            if ($line->noteStep($this->token)) {
+        $steppedAt = now();
+        DB::transaction(function () use ($line, $seconds, $steppedAt): void {
+            if ($line->noteStep($this->token, $steppedAt)) {
                 $this->release($seconds);
             }
         });

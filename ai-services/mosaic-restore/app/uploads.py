@@ -28,20 +28,23 @@ def _open(raw: bytes, formats: tuple[str, ...], refusal: Refused) -> Image.Image
     try:
         return Image.open(io.BytesIO(raw), formats=formats)
     except Image.DecompressionBombError:
-        raise Refused("image_unsuitable", "too_large") from None
+        raise Refused("error", "too_large") from None
     except Exception:  # Pillow's decoders raise almost anything on a broken file.
         raise refusal from None
 
 
 def check_photo(raw: bytes, settings: Settings) -> tuple[int, int]:
-    """The photo's size, once it is known to be one whole, upright, opaque picture within the limits."""
+    """The photo's size, once it is known to be one whole, upright, opaque picture within the limits.
+
+    Laravel shrinks every photo below these limits, so one above them is Laravel's mistake. Another photo of
+    the customer's would end the same way."""
     invalid = Refused("image_unsuitable", "invalid_image")
     if len(raw) > settings.MOSAIC_MAX_IMAGE_BYTES:
-        raise Refused("image_unsuitable", "too_large")
+        raise Refused("error", "too_large")
     with _open(raw, ("JPEG", "PNG"), invalid) as photo:
         # From the header, before any pixel is decoded.
         if max(photo.size) > settings.MOSAIC_MAX_IMAGE_SIDE:
-            raise Refused("image_unsuitable", "too_large")
+            raise Refused("error", "too_large")
         if getattr(photo, "is_animated", False):
             raise invalid
         try:

@@ -45,6 +45,7 @@ Schedule::command('marketing-scenes:prune-drafts')
     ->hourly();
 
 // Starts a line of restorations that lost its job, and deletes pictures whose restoration is gone (ADR 0060).
-// `npm run dev` runs no scheduler: there the customer's own page starts the line.
+// `npm run dev` runs no scheduler: there it runs once at each start (tools/dev/database.mjs), and later the
+// customer's own page starts the line.
 Schedule::command('restorations:tidy')
     ->everyFiveMinutes();

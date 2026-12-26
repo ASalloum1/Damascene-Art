@@ -297,7 +297,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/customers/restorations/{id}/corners` | The corners of the lid, when the box was not found in the photo. |
 | `POST` | `/customers/restorations/{id}/retry` | Repeat a picture that failed. |
 | `DELETE` | `/customers/restorations/{id}` | Delete a picture and everything made from it. |
-| `GET` | `/customers/restorations/{id}/pictures/{kind}` | The photo, the painted damage (`mask`) or the result, for an `<img>` on the same origin. |
+| `GET` | `/customers/restorations/{id}/pictures/{kind}` | The photo, the painted damage (`mask`) or the proposed restoration, for an `<img>` on the same origin. |
 
 ### Physical Store Manager
 
@@ -994,7 +994,7 @@ Settings are `services.mosaic` in [`backend/config/services.php`](../backend/con
 | `POST` | `/customers/restorations/{id}/corners` | `202` | `409`, `422`, `429`, `503` |
 | `POST` | `/customers/restorations/{id}/retry` | `202` | `409`, `429`, `503` |
 | `DELETE` | `/customers/restorations/{id}` | `200` | `503` |
-| `GET` | `/customers/restorations/{id}/pictures/{photo\|mask\|result}` | `200`, the picture | |
+| `GET` | `/customers/restorations/{id}/pictures/{photo\|mask\|proposal}` | `200`, the picture | |
 | `POST` | `/customers/restoration-requests` | `201`, or `200` when it was sent before | `409`, `413`, `422`, `429`, `503` |
 
 A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message is for the customer, in the language of `Accept-Language` (Arabic unless English is asked for). Two answers have no code and an English message: `401`, and the `503` with `Retry-After: 1` that every customer change can get while the database is busy (ADR 0054).
@@ -1012,11 +1012,11 @@ A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message
 | `422` | `photo_too_many_pixels` | Over 65 megapixels |
 | `422` | `mask_unreadable`, `mask_size_mismatch` | Not a readable PNG, or not of the photo's shape |
 | `422` | `mask_empty` | Nothing is painted |
-| `422` | `mask_covers_too_much` | More than 40% of the picture is painted |
+| `422` | `mask_covers_too_much` | More than 40% of the picture is painted. The store still takes this painting ([`POST /customers/restoration-requests`](#post-customersrestoration-requests)) |
 | `422` | `corners_invalid` | Not 4 or 8 points around a lid |
-| `422` | `note_required`, `note_too_long` | A photo sent to the store without the damage in words, or a note over 2000 characters |
-| `422` | `request_invalid` | A page's mistake in a request to the store: both a restoration and a photo, or no valid `restoration_id` or `request_key` |
-| `429` | `daily_limit_reached` | The day's new pictures are used up. The day is the store's business day |
+| `422` | `note_required`, `note_too_long` | A photo sent to the store with the damage neither painted nor in words, or a note over 2000 characters |
+| `422` | `request_invalid` | A page's mistake in a request to the store: both a restoration and a photo or a mask, or no valid `restoration_id` or `request_key` |
+| `429` | `daily_limit_reached` | The day's new pictures are used up. The day is the store's business day. The store still takes the photo and the painting |
 | `429` | `rate_limited` | Too many of these `POST` requests in a minute, counted together; see `Retry-After` |
 | `503` | `store_busy` | The database was busy at every try. Nothing was saved; see `Retry-After` |
 
@@ -1033,7 +1033,7 @@ A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message
   "corners": null,
   "photo_url": "/api/customers/restorations/12/pictures/photo",
   "mask_url": "/api/customers/restorations/12/pictures/mask",
-  "result_url": "/api/customers/restorations/12/pictures/result",
+  "proposal_url": "/api/customers/restorations/12/pictures/proposal",
   "request_id": null,
   "created_at": "2026-12-26T02:15:00.000000Z",
   "finished_at": "2026-12-26T02:16:20.000000Z"
@@ -1045,7 +1045,7 @@ A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message
 | `queued` | Saved, waiting for its turn | Wait, delete |
 | `processing` | The engine works on it | Wait, delete |
 | `needs_corners` | The box was not found in the photo | Point at the corners, delete |
-| `ready` | `result_url` has the picture | Look, delete |
+| `ready` | `proposal_url` has the proposed restoration | Look, delete |
 | `rejected` | This photo cannot be restored; `reason` says why | Send another photo, delete |
 | `failed` | Our fault: the service was down or stopped | Repeat it without a new upload, delete |
 
@@ -1076,7 +1076,7 @@ All of the customer's restorations, newest first, and the limits, so that the pa
 }
 ```
 
-The last two are different rules. Above `max_painted_share_of_picture` a new picture is refused; it is a share of the whole photo. From `large_damage_share`, compared with `damage_share`, the page only warns that the proposal is less certain; it is a share of the lid.
+The last two are different rules. Above `max_painted_share_of_picture` a new picture is refused; it is a share of the whole photo. From `large_damage_share`, compared with `damage_share`, the page only warns that the proposal is less certain; it is a share of the lid. The engine itself refuses a damage from about 0.31 to 0.34 of the lid, depending on the box (`damage_too_large`). So with the default of 0.4 no finished proposal reaches the warning; it needs a value below that.
 
 ### POST `/customers/restorations`
 
@@ -1107,11 +1107,11 @@ Only while the status is `failed`. No body. `202` with the restoration, `queued`
 
 ### DELETE `/customers/restorations/{id}`
 
-At every status, also while the engine works: it is told to stop. The photo, the mask, the corners and the result are deleted for good. `200` with `{ "message": "Restoration deleted." }`.
+At every status, also while the engine works: it is told to stop. The photo, the mask, the corners and the proposal are deleted for good. `200` with `{ "message": "Restoration deleted." }`.
 
-### GET `/customers/restorations/{id}/pictures/{photo|mask|result}`
+### GET `/customers/restorations/{id}/pictures/{photo|mask|proposal}`
 
-The picture itself, through the customer's session. There is no public address, and the answer is `Cache-Control: private, no-store`. The photo and the result are JPEG. The mask is a PNG, white on a transparent ground, so it can be laid over the photo.
+The picture itself, through the customer's session. There is no public address, and the answer is `Cache-Control: private, no-store`. The photo and the proposal are JPEG. The mask is a PNG, white on a transparent ground, so it can be laid over the photo.
 
 ### POST `/customers/restoration-requests`
 
@@ -1119,13 +1119,14 @@ The picture itself, through the customer's session. There is no public address, 
 
 | Body | Field | Rules |
 | --- | --- | --- |
-| From a restoration (JSON or a form) | `restoration_id` | One of the customer's own at `ready`, `needs_corners`, `rejected` or `failed`: with a result or without one, also when the customer does not like the result |
+| From a restoration (JSON or a form) | `restoration_id` | One of the customer's own at `ready`, `needs_corners`, `rejected` or `failed`: with a proposed restoration or without one, also when the customer does not like it |
 | | `note` | Optional, at most 2000 characters |
-| Photo and words (`multipart/form-data`), for a customer who cannot paint | `photo` | As in `POST /customers/restorations`. It is not sent to the engine and is none of the day's ten |
-| | `note` | Required: where the box is broken, at most 2000 characters |
+| Photo (`multipart/form-data`), for a customer who cannot paint, or whose painting was refused with `mask_covers_too_much` or `daily_limit_reached` | `photo` | As in `POST /customers/restorations`. It is not sent to the engine and does not count as one of the day's pictures |
+| | `mask` | Optional: the painted damage, by the rules of `POST /customers/restorations` but of any share of the picture. Leave it out when nothing is painted |
+| | `note` | Where the box is broken, at most 2000 characters. Required without a `mask`, optional with one |
 | | `request_key` | Required: a UUID the page makes once per form (`crypto.randomUUID()`) and sends again when the customer presses again or the answer got lost |
 
-No budget and no products. The request gets copies of the photo and of the result, and a picture of the photo with the damage outlined. So deleting the restoration changes nothing in the request.
+No budget and no products. The request gets copies of the photo and of the proposal, and a picture of the photo with the damage outlined when there is a mask. So deleting the restoration changes nothing in the request.
 
 `201` with `{ "message": …, "data": { "special_order": … } }`, the shape of [`POST /customers/special-orders`](#post-customersspecial-orders) with `restoration` filled in. The same restoration or the same `request_key` a second time answers `200` with the request that exists, also when both arrive at the same moment.
 
@@ -5107,7 +5108,7 @@ Sales, returns and refused parcels include `image_urls` on each line. Transfers 
 | `pos_return` | Refund movement or unpaid receipt as described below | `amount`, `actor`, `invoice_number`, accepted `lines`. An unverified local invoice gives null and an empty list. |
 | `refused_parcel` | Refusal at receipt, referenced by order number | `actor`, `lines` grouped by item and `condition` (intact, damaged, missing), `courier_paid` (null for a legacy unknown), `courier_paid_max`. No `amount` or contribution to sales or returns. |
 | `expense` | Operating expense at payment | `description`, `category`, current corrected `amount`, `actor`, nullable `order_number` for linked courier payments |
-| `custom`, `wholesale` | Special request at creation | Current `status`, nullable `description`, `lines`, and `restoration`: `true` on a restoration request, which is a `custom` entry with the customer's note as its `description` and no `lines` |
+| `custom`, `restoration`, `wholesale` | Special request at creation | Current `status`, nullable `description` and `lines`. A `restoration` request has the customer's note as its `description` and no `lines`, and the page counts it with the custom orders |
 
 A `pos_return` entry uses `pos_return:<movement id>` on the payout day. A confirmed receipt with accepted units and no payout movement uses `pos_return_receipt:<return id>` on the confirmation day with amount `"0.00"`. It adds no treasury movement.
 

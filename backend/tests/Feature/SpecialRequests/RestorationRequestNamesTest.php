@@ -77,8 +77,7 @@ class RestorationRequestNamesTest extends TestCase
         $this->assertSame([$expected['type'], $restoration], [$onBoard['type'], $onBoard['restoration'] !== null]);
 
         $today = $this->getJson('/api/admin/daily-log')->assertOk()->json('data.entries.0');
-        $this->assertSame([$expected['type'], $restoration], [$today['type'], $today['restoration']]);
-        $this->assertSame($expected['type'].':'.$id, $today['id']);
+        $this->assertSame([$kind, $kind.':'.$id], [$today['type'], $today['id']]);
         $this->assertSame($expected['said'], $today['description']);
 
         // The price goes to the customer in a conversation that carries the request's name.

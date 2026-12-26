@@ -27,7 +27,7 @@ class RestorationRequestPictures extends PictureFolders
     public function __construct(private readonly RestorationPictures $restorations) {}
 
     /**
-     * Copies of the restoration's photo and of the restored box, and the damage drawn on the photo.
+     * Copies of the restoration's photo and of its proposal, and the damage drawn on the photo.
      *
      * @return ?array<string, string> contents by kind, or null when its files are gone
      */
@@ -35,15 +35,15 @@ class RestorationRequestPictures extends PictureFolders
     {
         $photo = $this->restorations->photo($restoration);
         $mask = $this->restorations->mask($restoration);
-        $result = $this->restorations->result($restoration);
-        if ($photo === null || $mask === null || $restoration->result !== null && $result === null) {
+        $proposal = $this->restorations->proposal($restoration);
+        if ($photo === null || $mask === null || $restoration->proposal !== null && $proposal === null) {
             return null;
         }
 
         return array_filter([
             self::ORIGINAL => $photo,
             self::MARKED => MarkedPhoto::draw($photo, $mask),
-            self::PROPOSAL => $result,
+            self::PROPOSAL => $proposal,
         ]);
     }
 
@@ -57,18 +57,12 @@ class RestorationRequestPictures extends PictureFolders
     }
 
     /**
-     * To somebody who may see the request; the caller has checked that. An ordinary custom order or a wholesale
-     * request has no folder, so nothing is found for it.
+     * To somebody who may see the request. An ordinary custom order or a wholesale request has no folder, so
+     * nothing is found for it.
      */
     public function response(SpecialOrder $request, string $kind): Response
     {
-        $path = self::ROOT.'/'.$request->pictures_folder.'/'.$this->file($kind);
-        if (! $this->disk()->exists($path)) {
-            return response()->json(['message' => 'This request has no such picture.'], 404);
-        }
-
-        // BootstrapPortalSession keeps it out of every cache, like all answers to a signed-in person.
-        return $this->disk()->response($path, headers: ['X-Content-Type-Options' => 'nosniff']);
+        return $this->answerWith($request->pictures_folder === null ? null : self::ROOT.'/'.$request->pictures_folder.'/'.$this->file($kind));
     }
 
     protected function root(): string

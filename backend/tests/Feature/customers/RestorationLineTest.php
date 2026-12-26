@@ -6,15 +6,16 @@ use App\Mail\AccountExistsMail;
 use App\Models\Restoration;
 use App\Models\User;
 use App\Services\restorations\RestorationLine;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
+use Tests\Concerns\FindsWritesOutsideTransactions;
 use Tests\Concerns\SendsRestorations;
 use Tests\Fakes\FakeMosaicEngine;
 use Tests\TestCase;
@@ -25,6 +26,7 @@ use Tests\TestCase;
  */
 class RestorationLineTest extends TestCase
 {
+    use FindsWritesOutsideTransactions;
     use RefreshDatabase;
     use SendsRestorations;
 
@@ -60,7 +62,7 @@ class RestorationLineTest extends TestCase
         $this->assertSame('ready', $ready['status']);
         $this->assertSame(0.21, $ready['damage_share']);
         $this->assertNotNull($ready['finished_at']);
-        $this->assertSame('yellow yellow / yellow yellow', $this->seenIn($this->picture($ready['result_url'])));
+        $this->assertSame('yellow yellow / yellow yellow', $this->seenIn($this->picture($ready['proposal_url'])));
         $this->assertSame('red green / blue yellow', $this->seenIn($this->picture($ready['photo_url'])));
 
         // The engine keeps nothing of it, and the line stops by itself.
@@ -88,7 +90,7 @@ class RestorationLineTest extends TestCase
         $this->step();
 
         $end = $this->restoration($id);
-        $this->assertSame([$status, $reason, $share, null], [$end['status'], $end['reason'], $end['damage_share'], $end['result_url']]);
+        $this->assertSame([$status, $reason, $share, null], [$end['status'], $end['reason'], $end['damage_share'], $end['proposal_url']]);
         $this->assertSame(['job-1'], $this->engine->forgotten);
         $this->assertSame(0, DB::table('jobs')->count(), 'The line goes on without a picture.');
     }
@@ -189,8 +191,8 @@ class RestorationLineTest extends TestCase
         $this->assertSame(0, DB::table('jobs')->count());
     }
 
-    /** It is asked for the picture and is gone: the result is not lost. */
-    public function test_a_result_that_could_not_be_fetched_is_fetched_by_the_next_step(): void
+    /** It is asked for the picture and is gone: the proposal is not lost. */
+    public function test_a_proposal_that_could_not_be_fetched_is_fetched_by_the_next_step(): void
     {
         $id = $this->signInAndStart();
         $this->engine->finish('ready', picture: $this->restored());
@@ -204,14 +206,14 @@ class RestorationLineTest extends TestCase
         $this->assertSame('ready', $this->restoration($id)['status']);
     }
 
-    public function test_a_result_that_is_no_picture_fails(): void
+    public function test_a_proposal_that_is_no_picture_fails(): void
     {
         $id = $this->signInAndStart();
         $this->engine->finish('ready', picture: 'not a picture');
 
         $this->step();
 
-        $this->assertSame(['failed', null], [$this->restoration($id)['status'], $this->restoration($id)['result_url']]);
+        $this->assertSame(['failed', null], [$this->restoration($id)['status'], $this->restoration($id)['proposal_url']]);
     }
 
     /** Its jobs live in memory, so after a restart it does not know the picture. */
@@ -236,7 +238,7 @@ class RestorationLineTest extends TestCase
     public function test_a_picture_that_never_ends_is_given_up_and_the_engine_is_freed(): void
     {
         $id = $this->signInAndStart();
-        $this->step(660);
+        $this->step(config('services.mosaic.give_up_after'));
         $this->assertSame('processing', $this->restoration($id)['status']);
 
         $this->step();
@@ -246,7 +248,7 @@ class RestorationLineTest extends TestCase
     }
 
     /** The worker was off for an hour: an answer that is there counts more than the time that passed. */
-    public function test_a_result_that_waited_long_is_still_taken(): void
+    public function test_a_proposal_that_waited_long_is_still_taken(): void
     {
         $id = $this->signInAndStart();
         $this->engine->finish('ready', picture: $this->restored());
@@ -373,8 +375,8 @@ class RestorationLineTest extends TestCase
 
         $ready = $this->restoration($id);
         $this->assertSame('ready', $ready['status']);
-        $this->picture($ready['result_url']);
-        $this->assertCount(3, Storage::disk('local')->allFiles(), 'The refused step left its result behind.');
+        $this->picture($ready['proposal_url']);
+        $this->assertCount(3, Storage::disk('local')->allFiles(), 'The refused step left its proposal behind.');
     }
 
     /** `npm run dev` runs no scheduler, so the customer's own page starts a line that lost its job. */
@@ -402,6 +404,131 @@ class RestorationLineTest extends TestCase
         $this->assertSame(0, DB::table('jobs')->count(), 'Nobody waits, and the line was started.');
     }
 
+    /**
+     * The laptop was switched off while the service had just gone, and the worker starts before the service is
+     * ready. The hour in between is no outage, whoever starts the line again first.
+     */
+    #[DataProvider('whoeverComesFirst')]
+    public function test_a_running_picture_goes_on_after_everything_was_off(callable $comesFirst): void
+    {
+        $id = $this->signInAndStart();
+        $this->engine->down = true;
+        $this->step();
+        $this->engine->restart();
+        $this->travel(1)->hours();
+        $comesFirst($this);
+
+        $this->step(0);
+        foreach (range(1, 5) as $step) {
+            $this->step();
+        }
+        $this->assertSame('processing', $this->restoration($id)['status']);
+        $this->engine->down = false;
+        $this->step();
+
+        $this->assertSame('processing', $this->restoration($id)['status']);
+        $this->assertCount(2, $this->engine->received);
+        $this->engine->finish('ready', picture: $this->restored());
+        $this->step();
+        $this->assertSame('ready', $this->restoration($id)['status']);
+    }
+
+    #[DataProvider('whoeverComesFirst')]
+    public function test_a_waiting_picture_keeps_its_place_while_everything_starts(callable $comesFirst): void
+    {
+        $this->signedInCustomer();
+        $id = $this->send()->assertStatus(202)->json('data.restoration.id');
+        $this->engine->down = true;
+        $this->travel(1)->hours();
+        $comesFirst($this);
+
+        $this->step(0);
+        foreach (range(1, 5) as $step) {
+            $this->step();
+        }
+        $this->assertSame('queued', $this->restoration($id)['status']);
+        $this->engine->down = false;
+        $this->step();
+
+        $this->assertSame('processing', $this->restoration($id)['status']);
+        $this->assertCount(1, $this->engine->received);
+    }
+
+    /** @return array<string, array{callable(self): mixed}> */
+    public static function whoeverComesFirst(): array
+    {
+        return [
+            'the worker' => [fn () => null],
+            'the customer' => [fn (self $test) => $test->getJson('/api/customers/restorations')->assertOk()],
+            'the tidying' => [fn (self $test) => $test->artisan('restorations:tidy')->assertSuccessful()->run()],
+            'another customer' => [fn (self $test) => $test->app->make(RestorationLine::class)->start()],
+        ];
+    }
+
+    #[TestWith(['queued'])]
+    #[TestWith(['processing'])]
+    public function test_a_service_that_does_not_come_back_with_the_rest_fails_the_picture_after_a_minute(string $status): void
+    {
+        $this->signedInCustomer();
+        $id = $this->inState($status);
+        $this->engine->down = true;
+        $this->travel(1)->hours();
+
+        $this->step(0);
+        foreach (range(1, 5) as $step) {
+            $this->step();
+        }
+        $this->assertSame($status, $this->restoration($id)['status']);
+        $this->step();
+
+        $this->assertSame('failed', $this->restoration($id)['status']);
+        $this->assertSame(0, DB::table('jobs')->count());
+    }
+
+    /**
+     * The worker lets a scene finish before it writes, for minutes (PoliteSqliteConnection). Nobody asks the
+     * service meanwhile, so that wait is no outage of it: neither before the first missing answer is noted nor after.
+     */
+    #[TestWith([2])]
+    #[TestWith([3])]
+    public function test_a_wait_for_the_database_is_no_outage_of_the_service(int $waitingTransaction): void
+    {
+        $id = $this->signInAndStart();
+        $this->engine->down = true;
+        $transactions = 0;
+        $outside = DB::transactionLevel();
+        // Of this step: 1 takes the job, 2 notes the missing answer, 3 ends the step.
+        DB::connection()->beforeStartingTransaction(function () use (&$transactions, $outside, $waitingTransaction): void {
+            if (DB::transactionLevel() === $outside && ++$transactions === $waitingTransaction) {
+                $this->travel(100)->seconds();
+            }
+        });
+
+        $this->step(3);
+        $this->assertSame(3, $transactions);
+        $this->step();
+        $this->assertSame('processing', $this->restoration($id)['status']);
+
+        $this->engine->down = false;
+        $this->engine->finish('ready', picture: $this->restored());
+        $this->step();
+        $this->assertSame('ready', $this->restoration($id)['status']);
+    }
+
+    /** An hour without a picture is no pause: only a service that starts together with the line gets time. */
+    public function test_a_picture_sent_after_a_quiet_hour_while_the_service_is_off_fails_at_once(): void
+    {
+        $this->signedInCustomer();
+        $this->inState('ready');
+        $this->travel(1)->hours();
+        $this->engine->down = true;
+        $id = $this->send()->assertStatus(202)->json('data.restoration.id');
+
+        $this->step(3);
+
+        $this->assertSame('failed', $this->restoration($id)['status']);
+    }
+
     /** The queue gives up a job that it could not even take, when SQLite was too busy. */
     public function test_a_line_whose_job_the_queue_gave_up_goes_on(): void
     {
@@ -415,29 +542,23 @@ class RestorationLineTest extends TestCase
         $this->assertSame('ready', $this->restoration($id)['status']);
     }
 
-    /** Only a transaction of the worker leaves staff requests alone (PoliteSqliteConnection, EmailOnSqliteTest). */
     public function test_every_write_of_the_line_is_part_of_a_transaction(): void
     {
         $id = $this->signInAndStart();
-        $alone = [];
-        $outside = DB::transactionLevel();
-        DB::listen(function (QueryExecuted $query) use ($outside, &$alone): void {
-            if (! preg_match('/^select/i', $query->sql) && $query->connection->transactionLevel() === $outside) {
-                $alone[] = $query->sql;
-            }
-        });
 
-        $this->engine->down = true;
-        $this->step();
-        $this->engine->down = false;
-        $this->step();
-        $this->engine->restart();
-        $this->step();
-        $this->travel(10)->seconds();
-        Queue::pop()->fail(new RuntimeException('database is locked'));
-        $this->step();
-        $this->engine->finish('ready', picture: $this->restored());
-        $this->step();
+        $alone = $this->writesOutsideTransactions(function (): void {
+            $this->engine->down = true;
+            $this->step();
+            $this->engine->down = false;
+            $this->step();
+            $this->engine->restart();
+            $this->step();
+            $this->travel(10)->seconds();
+            Queue::pop()->fail(new RuntimeException('database is locked'));
+            $this->step();
+            $this->engine->finish('ready', picture: $this->restored());
+            $this->step();
+        });
 
         $this->assertSame('ready', $this->restoration($id)['status']);
         $this->assertSame([], array_values(array_filter($alone, fn (string $sql): bool => ! str_contains($sql, 'failed_jobs'))));

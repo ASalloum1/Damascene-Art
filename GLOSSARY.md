@@ -150,7 +150,7 @@ _Avoid_: Bulk order
 
 **Restoration request** (طلب ترميم)
 
-A signed-in customer's request that the store restore their own broken box. It comes from a **Restoration**, with or without a **Proposed restoration**, or from a photo with the damage described in words. It has no products and no budget. It is handled as a **Custom order** and counted with them, and it keeps its own copies of the pictures.
+A signed-in customer's request that the store restore their own broken box. It comes from a **Restoration**, with or without a **Proposed restoration**, or from a photo with the **Damaged area** painted on it or described in words. It has no products and no budget. It is handled as a **Custom order** and counted with them, and it keeps its own copies of the pictures.
 _Avoid_: **Restoration** (the customer's own attempt on the page), طلب مخصص for one of these
 
 **Follow-up stage**

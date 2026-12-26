@@ -10,6 +10,7 @@ use App\Services\shared\NotificationService;
 use App\Support\RestorationStatus;
 use App\Support\SpecialOrderPresenter;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Throwable;
 
@@ -26,46 +27,59 @@ class RestorationRequestService
     public const NOTE_MAX = 2000;
 
     public function __construct(
-        private readonly RestorationService $restorations,
         private readonly RestorationRequestPictures $pictures,
         private readonly NotificationService $notifications,
     ) {}
 
     /**
-     * One of the customer's restorations, with a result or without one. The second time answers with the
+     * One of the customer's restorations, with a proposal or without one. The second time answers with the
      * request of the first, which `wasRecentlyCreated` tells apart.
      */
     public function sendRestoration(Customer $customer, int $restorationId, ?string $note): SpecialOrder
     {
-        $source = ['restoration_id' => $restorationId];
+        $restoration = Restoration::query()->where('customer_id', $customer->id)->find($restorationId);
+        if ($restoration === null) {
+            return $this->sentBeforeDeletion($customer, $restorationId) ?? throw $this->notFound();
+        }
+        // Its folder's random name and not its number, which SQLite can give out again (migration 000415).
+        $source = ['request_key' => $restoration->folder];
         if ($sent = $this->alreadySent($customer, $source)) {
             return $sent;
         }
-        $restoration = $this->restorations->findFor($customer, $restorationId);
         if (in_array($restoration->status, RestorationStatus::IN_PREPARATION, true)) {
             throw $this->notFinished();
         }
         $pictures = $this->pictures->of($restoration) ?? throw $this->notFound();
 
-        return $this->keep($customer, $source, $note, $pictures, fn () => $this->refuseIfChanged($restoration));
+        return $this->keep($customer, [...$source, 'restoration_id' => $restoration->id], $note, $pictures, fn () => $this->refuseIfChanged($restoration));
     }
 
     /**
-     * Without a restoration: the damage in words, from a customer who cannot paint it.
+     * Without a restoration: from a customer who cannot paint the damage, or whose painting cannot become a
+     * restoration (it covers too much, or the day's pictures are used up).
      *
      * @param  string  $requestKey  a UUID that the page makes once for each form it shows
      * @param  mixed  $photo  the request's file
+     * @param  ?string  $note  the damage in words; the caller asks for it when there is no mask
+     * @param  mixed  $mask  the request's file with the damage painted on that photo, or null
      */
-    public function sendPhoto(Customer $customer, string $requestKey, mixed $photo, string $note): SpecialOrder
+    public function sendPhoto(Customer $customer, string $requestKey, mixed $photo, ?string $note, mixed $mask = null): SpecialOrder
     {
         $source = ['request_key' => $requestKey];
+        if ($sent = $this->alreadySent($customer, $source)) {
+            return $sent;
+        }
+        $photo = UprightPhoto::fromUpload($photo);
+        $pictures = [RestorationRequestPictures::ORIGINAL => $photo->jpeg];
+        if ($mask !== null) {
+            $pictures[RestorationRequestPictures::MARKED] = MarkedPhoto::draw($photo->jpeg, DamageMask::fromUpload($mask, $photo)->png);
+        }
 
-        return $this->alreadySent($customer, $source)
-            ?? $this->keep($customer, $source, $note, [RestorationRequestPictures::ORIGINAL => UprightPhoto::fromUpload($photo)->jpeg]);
+        return $this->keep($customer, $source, $note, $pictures);
     }
 
     /**
-     * @param  array<string, int|string>  $source  what the customer sends only once
+     * @param  array{request_key: string, restoration_id?: int}  $source  what the customer sends only once
      * @param  array<string, string>  $pictures  contents by kind
      * @param  ?Closure(): void  $check  a last look, under the write lock
      */
@@ -102,16 +116,28 @@ class RestorationRequestService
         return $request->load(SpecialOrderPresenter::RELATIONS);
     }
 
-    /** @param  array<string, int|string>  $source */
+    /** @param  array{request_key: string}  $source */
     private function alreadySent(Customer $customer, array $source): ?SpecialOrder
     {
-        return SpecialOrder::query()->where('customer_id', $customer->id)->where($source)->with(SpecialOrderPresenter::RELATIONS)->first();
+        return $this->requestsOf($customer)->firstWhere('request_key', $source['request_key']);
+    }
+
+    /** Pressed again on a page that was open while the restoration was deleted: the page knows only its number. */
+    private function sentBeforeDeletion(Customer $customer, int $restorationId): ?SpecialOrder
+    {
+        return $this->requestsOf($customer)->where('restoration_id', $restorationId)->latest('id')->first();
+    }
+
+    /** @return Builder<SpecialOrder> */
+    private function requestsOf(Customer $customer): Builder
+    {
+        return SpecialOrder::query()->where('customer_id', $customer->id)->with(SpecialOrderPresenter::RELATIONS);
     }
 
     /** Copying its pictures took a moment. Changes nothing, but it is a write: it takes the write lock (ShortTransaction). */
     private function refuseIfChanged(Restoration $restoration): void
     {
-        $asCopied = Restoration::query()->whereKey($restoration->id)->where('status', $restoration->status)
+        $asCopied = Restoration::query()->whereKey($restoration->id)->where('folder', $restoration->folder)->where('status', $restoration->status)
             ->toBase()->update(['folder' => $restoration->folder]);
         if ($asCopied === 0) {
             throw Restoration::query()->whereKey($restoration->id)->exists() ? $this->notFinished() : $this->notFound();

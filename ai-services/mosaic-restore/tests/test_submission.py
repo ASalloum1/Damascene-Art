@@ -51,15 +51,15 @@ def test_a_file_that_is_no_usable_photo(service, photo, detail):
 
 
 @pytest.mark.parametrize("limits", [{"MOSAIC_MAX_IMAGE_SIDE": 63}, {"MOSAIC_MAX_IMAGE_BYTES": 100}])
-def test_a_photo_above_a_limit(start, limits):
+def test_a_photo_above_a_limit_is_the_callers_mistake(start, limits):
     with start(**limits) as service:
-        refused(service.submit(), "image_unsuitable", "too_large")
+        refused(service.submit(), "error", "too_large")
 
 
 def test_an_upload_far_above_the_limit_is_refused_before_it_is_read(start):
     with start(MOSAIC_MAX_IMAGE_BYTES=1000) as service:
         answer = service.client.post("/restorations", content=b"x" * 3_000_000, headers={"Content-Type": "multipart/form-data"})
-        refused(answer, "image_unsuitable", "too_large")
+        refused(answer, "error", "too_large")
 
 
 @pytest.mark.parametrize("damage, detail", [

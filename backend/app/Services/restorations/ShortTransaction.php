@@ -29,7 +29,8 @@ class ShortTransaction
             try {
                 return DB::transaction($changes);
             } catch (Throwable $exception) {
-                // Laravel counts a transaction as over when SQLite refuses its COMMIT; SQLite keeps it open.
+                // When SQLite refuses the COMMIT, Laravel counts the transaction as over and rolls nothing back on
+                // the last attempt (ManagesTransactions::handleCommitTransactionException). SQLite keeps it open.
                 if (DB::transactionLevel() === 0 && DB::getPdo()->inTransaction()) {
                     DB::getPdo()->rollBack();
                 }

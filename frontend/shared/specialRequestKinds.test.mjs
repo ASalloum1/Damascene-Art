@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  countRequests, filterRequests, fromApi, quoteMessage, requestKind, requestReference,
+  countRequests, filterRequests, fromApi, quoteMessage, requestKind, requestReference, TYPE_META,
 } from './specialRequests/requestsModel.js';
 import { fromLogApi } from './specialRequests/log/fromLogApi.js';
 import { linkedRecordLabel } from './supportInbox/supportInboxText.js';
@@ -31,6 +31,11 @@ test('every request is named by its kind, in both languages', () => {
   assert.equal(requestReference(custom, true), 'Custom order #13');
   assert.equal(requestReference(wholesale, false), 'طلب جملة #14');
   assert.equal(requestReference(wholesale, true), 'Wholesale request #14');
+});
+
+test('the small label of a restoration request says that it is a request', () => {
+  // «Restoration» alone is the customer's own attempt (GLOSSARY.md), which staff never see.
+  assert.deepEqual(TYPE_META.restoration.short, { ar: 'ترميم', en: 'Restoration request' });
 });
 
 test('the price message names a restoration as the server does', () => {

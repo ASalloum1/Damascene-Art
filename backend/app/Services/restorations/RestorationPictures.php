@@ -4,6 +4,7 @@ namespace App\Services\restorations;
 
 use App\Models\Restoration;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 /** The pictures of the restorations. */
 class RestorationPictures extends PictureFolders
@@ -33,9 +34,9 @@ class RestorationPictures extends PictureFolders
     }
 
     /** The restored box, or null when the engine made none or the file is gone. */
-    public function result(Restoration $restoration): ?string
+    public function proposal(Restoration $restoration): ?string
     {
-        $path = $this->path($restoration, 'result');
+        $path = $this->path($restoration, 'proposal');
 
         return $path === null ? null : $this->disk()->get($path);
     }
@@ -44,22 +45,20 @@ class RestorationPictures extends PictureFolders
      * @param  string  $picture  the engine's PNG; a JPEG of it is a quarter as large on the customer's phone
      * @return ?string the new file's name, or null when that is no picture of the photo's size
      */
-    public function storeResult(Restoration $restoration, string $picture): ?string
+    public function storeProposal(Restoration $restoration, string $picture): ?string
     {
         $image = @imagecreatefromstring($picture);
         if (! $image || imagesx($image) !== $restoration->width || imagesy($image) !== $restoration->height) {
             return null;
         }
-        ob_start();
-        imagejpeg($image, null, UprightPhoto::JPEG_QUALITY);
-        $file = 'result-'.Str::random(12).'.jpg';
-        $this->put($restoration->folder, $file, ob_get_clean());
+        $file = 'proposal-'.Str::random(12).'.jpg';
+        $this->put($restoration->folder, $file, UprightPhoto::jpeg($image));
 
         return $file;
     }
 
-    /** A result that nobody waits for any more. Storing it may have made the folder of a deleted restoration again. */
-    public function deleteResult(Restoration $restoration, string $file): void
+    /** A proposal that nobody waits for any more. Storing it may have made the folder of a deleted restoration again. */
+    public function deleteProposal(Restoration $restoration, string $file): void
     {
         if (Restoration::query()->whereKey($restoration->id)->exists()) {
             $this->disk()->delete(self::ROOT.'/'.$restoration->folder.'/'.$file);
@@ -68,13 +67,19 @@ class RestorationPictures extends PictureFolders
         }
     }
 
+    /** To the restoration's owner. */
+    public function response(Restoration $restoration, string $kind): Response
+    {
+        return $this->answerWith($this->path($restoration, $kind));
+    }
+
     /** @return ?string its path on the private disk, or null when the restoration has no such picture */
-    public function path(Restoration $restoration, string $kind): ?string
+    private function path(Restoration $restoration, string $kind): ?string
     {
         $file = match ($kind) {
             'photo' => self::PHOTO,
             'mask' => self::MASK,
-            'result' => $restoration->result,
+            'proposal' => $restoration->proposal,
         };
 
         return $file === null ? null : self::ROOT.'/'.$restoration->folder.'/'.$file;

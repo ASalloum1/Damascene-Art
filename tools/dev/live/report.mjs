@@ -13,7 +13,7 @@ export const SETTING_NAMES = {
   chatbot: ['LLM_MODEL', 'LLM_REASONING_EFFORT', 'LLM_TEMPERATURE', 'LLM_TIMEOUT', 'EMBEDDING_MODEL', 'TOP_K'],
   'visual-search': ['MODEL_NAME', 'VISUAL_SEARCH_MIN_SCORE', 'DEVICE'],
   'scene-generation': ['GEMINI_MODEL', 'GEMINI_THINKING_LEVEL', 'GEMINI_MARKETING_THINKING_LEVEL', 'GEMINI_TIMEOUT_SECONDS', 'MAX_IMAGE_BYTES', 'CUSTOMER_EDIT_MAX_OUTPUT_BYTES'],
-  'mosaic-restore': ['MOSAIC_TIME_LIMIT_SECONDS', 'MOSAIC_MAX_IMAGE_SIDE', 'MOSAIC_MAX_IMAGE_PIXELS'],
+  'mosaic-restore': ['MOSAIC_TIME_LIMIT_SECONDS', 'MOSAIC_MAX_IMAGE_SIDE', 'MOSAIC_MAX_IMAGE_BYTES'],
 };
 // USD per 1K image for each scene model with a price on record (ADR 0026); an estimate, not a bill.
 const USD_PER_IMAGE = { 'gemini-3.1-flash-lite-image': 0.017 };

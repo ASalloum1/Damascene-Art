@@ -2,11 +2,13 @@
 
 namespace App\Services\restorations;
 
+use App\Exceptions\RestorationRefused;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -22,6 +24,21 @@ abstract class PictureFolders
     abstract protected function root(): string;
 
     abstract protected function hasOwner(string $folder): bool;
+
+    /**
+     * To the picture's owner, or to staff who may see it; the caller has checked that.
+     *
+     * @param  ?string  $path  on the private disk, or null when the row has no such picture
+     */
+    protected function answerWith(?string $path): Response
+    {
+        if ($path === null || ! $this->disk()->exists($path)) {
+            throw new RestorationRefused('not_found', 404);
+        }
+
+        // BootstrapPortalSession keeps it out of every cache, like all answers to a signed-in person.
+        return $this->disk()->response($path, headers: ['X-Content-Type-Options' => 'nosniff']);
+    }
 
     /** What the disk refuses to delete now, `restorations:tidy` deletes later. */
     public function delete(string $folder): void

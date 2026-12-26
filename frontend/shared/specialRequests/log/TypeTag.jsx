@@ -11,7 +11,7 @@ const TYPE_META = {
   special_order: { ar: 'طلب مخصص', en: 'Custom order', short: { ar: 'مخصص', en: 'Custom' } },
   wholesale: { ar: 'طلب جملة', en: 'Wholesale request', short: { ar: 'جملة', en: 'Wholesale' } },
   // #415
-  restoration: { ar: 'طلب ترميم', en: 'Restoration request', short: { ar: 'ترميم', en: 'Restoration' } },
+  restoration: { ar: 'طلب ترميم', en: 'Restoration request', short: { ar: 'ترميم', en: 'Restoration request' } },
 };
 
 const ICONS = { special_order: Sparkles, wholesale: Boxes, restoration: Wrench };

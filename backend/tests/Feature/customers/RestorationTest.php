@@ -41,7 +41,7 @@ class RestorationTest extends TestCase
         $this->assertSame([400, 300], [$sent['width'], $sent['height']]);
         $this->assertNull($sent['reason']);
         $this->assertNull($sent['damage_share']);
-        $this->assertNull($sent['result_url']);
+        $this->assertNull($sent['proposal_url']);
         $this->assertSame($sent, $this->restoration($sent['id']));
         $this->assertSame('red green / blue yellow', $this->seenIn($this->picture($sent['photo_url'])));
         $mask = $this->picture($sent['mask_url']);
@@ -64,7 +64,7 @@ class RestorationTest extends TestCase
         $this->engine->finish('ready', picture: $this->restored());
         $this->step();
         $this->assertSame('ready', $this->restoration($id)['status']);
-        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 9);
+        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', config('services.mosaic.per_day') - 1);
     }
 
     /** The engine is never asked to look for the box again, so this answer would be its mistake. */
@@ -139,7 +139,7 @@ class RestorationTest extends TestCase
         $this->engine->finish('ready', picture: $this->restored());
         $this->step();
         $this->assertSame('ready', $this->restoration($id)['status']);
-        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', 9);
+        $this->getJson('/api/customers/restorations')->assertJsonPath('data.limits.left_today', config('services.mosaic.per_day') - 1);
     }
 
     public function test_a_repeated_picture_keeps_its_corners(): void

@@ -24,6 +24,14 @@ async function openIn(language: 'ar' | 'en', theme: 'light' | 'dark', { app, bro
 }
 
 const sidewaysScroll = (browser) => browser.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+/** How far the card's first line (the label, the number and the age) runs past the card's edge. */
+const cardLineOverflow = (browser, id: number) => browser.evaluate((number: string) => {
+  const reference = [...document.querySelectorAll('article button span')].find((part) => part.textContent === number);
+  const line = reference?.parentElement;
+  if (!line) return null;
+  const end = Math.max(...[...line.children].map((part) => part.getBoundingClientRect().right));
+  return Math.max(0, Math.round(end - line.getBoundingClientRect().right));
+}, `#${id}`);
 const uniqueText = (label: string) => `${label} ${Date.now()}`;
 
 test('the notification of a restoration opens its page with three named pictures and no products', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -107,9 +115,15 @@ test('an English phone says that a restoration has no proposal', { session: 'adm
   const main = screen.getByRole('main');
   // By the button's name: in a card's bare text «#1» and «2 min. ago» read «#12».
   const card = main.getByRole('button', { name: new RegExp(`#${id} `) });
-  await expect(card).toContainText('Restoration', { timeout: 15_000 });
+  await expect(card).toContainText('Restoration request', { timeout: 15_000 });
   await expect(card).toContainText('The customer wrote no note');
   expect(await sidewaysScroll(browser)).toBe(0);
+  // The board's three columns are narrower than a phone just above the width where they become one.
+  for (const width of [PHONE.width, 800, 1024]) {
+    await browser.setViewport({ width, height: PHONE.height });
+    expect([width, await cardLineOverflow(browser, id)]).toEqual([width, 0]);
+  }
+  await browser.setViewport(PHONE);
   await card.tap();
 
   const pictures = main.getByRole('region', 'Request pictures');
