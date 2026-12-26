@@ -36,6 +36,36 @@ class RestorationPictures
         return $folder;
     }
 
+    /** The photo as it goes to the engine. */
+    public function photo(Restoration $restoration): string
+    {
+        return $this->get($restoration, 'photo');
+    }
+
+    /** The painted damage as it goes to the engine. */
+    public function mask(Restoration $restoration): string
+    {
+        return $this->get($restoration, 'mask');
+    }
+
+    /**
+     * @param  string  $picture  the engine's PNG; a JPEG of it is a tenth as large on the customer's phone
+     * @return ?string the new file's name, or null when that is no picture of the photo's size
+     */
+    public function storeResult(Restoration $restoration, string $picture): ?string
+    {
+        $image = @imagecreatefromstring($picture);
+        if (! $image || imagesx($image) !== $restoration->width || imagesy($image) !== $restoration->height) {
+            return null;
+        }
+        ob_start();
+        imagejpeg($image, null, UprightPhoto::JPEG_QUALITY);
+        $file = 'result-'.Str::random(12).'.jpg';
+        $this->put($restoration->folder, $file, ob_get_clean());
+
+        return $file;
+    }
+
     public function delete(string $folder): void
     {
         $this->disk()->deleteDirectory(self::ROOT.'/'.$folder);
@@ -51,6 +81,11 @@ class RestorationPictures
         };
 
         return $file === null ? null : self::ROOT.'/'.$restoration->folder.'/'.$file;
+    }
+
+    private function get(Restoration $restoration, string $kind): string
+    {
+        return $this->disk()->get($this->path($restoration, $kind)) ?? throw new RuntimeException('A restoration picture is missing.');
     }
 
     /** The disk answers a failed write with false. */

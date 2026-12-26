@@ -18,7 +18,10 @@ use Throwable;
 /** What a customer does with the restorations of their boxes (#414, ADR 0060). */
 class RestorationService
 {
-    public function __construct(private readonly RestorationPictures $pictures) {}
+    public function __construct(
+        private readonly RestorationPictures $pictures,
+        private readonly RestorationLine $line,
+    ) {}
 
     /** @return Collection<int, Restoration> newest first */
     public function listFor(Customer $customer): Collection
@@ -72,7 +75,7 @@ class RestorationService
                 $this->countToday($customer);
                 $this->refuseASecond($customer);
 
-                return Restoration::query()->create([
+                $restoration = Restoration::query()->create([
                     'customer_id' => $customer->id,
                     'status' => RestorationStatus::Queued,
                     'folder' => $folder,
@@ -80,6 +83,9 @@ class RestorationService
                     'height' => $photo->height,
                     'queued_at' => now(),
                 ]);
+                $this->line->start();
+
+                return $restoration;
             });
         } catch (Throwable $exception) {
             $this->pictures->delete($folder);

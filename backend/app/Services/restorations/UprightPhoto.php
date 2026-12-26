@@ -25,7 +25,8 @@ final readonly class UprightPhoto
      */
     public const MAX_PIXELS = 65_000_000;
 
-    private const JPEG_QUALITY = 92;
+    /** Of everything the store keeps: the photo and the result look the same beside each other. */
+    public const JPEG_QUALITY = 92;
 
     /**
      * @param  int  $takenWidth  the customer's own photo, upright, before it was made smaller
