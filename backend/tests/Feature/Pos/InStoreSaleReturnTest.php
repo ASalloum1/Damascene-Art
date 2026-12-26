@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\backoffice\PointOfSaleService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -88,6 +89,47 @@ class InStoreSaleReturnTest extends TestCase
             ->assertJsonPath('data.0.sale_number', $sale['sale_number'])
             ->assertJsonPath('data.0.timezone', 'Asia/Dubai')
             ->assertJsonPath('data.0.confirmed_at', '2026-12-10T20:30:00+00:00');
+    }
+
+    public function test_recent_sales_name_their_products_and_count_the_pieces_that_came_back(): void
+    {
+        $sale = $this->sale();
+        $line = InStoreSale::findOrFail($sale['id'])->items()->firstOrFail();
+        $item = ['product_id' => $line->product_id, 'product_name' => $line->product_name, 'quantity' => 3];
+        $this->getJson(self::SALES)->assertOk()->assertJsonPath('data.0.items', [$item + ['returned' => 0]]);
+
+        $draft = $this->postJson(self::RETURNS, $this->selection($sale, 1, 2))->assertCreated()->json('data.id');
+        $this->getJson(self::SALES)->assertJsonPath('data.0.items.0.returned', 0);
+        $this->confirm($draft)->assertOk();
+        $this->getJson(self::SALES)->assertJsonPath('data.0.items', [$item + ['returned' => 2]]);
+    }
+
+    public function test_recent_sales_take_the_same_number_of_queries_for_one_sale_and_for_many(): void
+    {
+        $first = $this->sale();
+        $queries = fn (): int => $this->countQueries(fn () => $this->getJson(self::SALES)->assertOk());
+        $queries(); // the first request also loads the session's user
+        $one = $queries();
+        $manager = User::whereEmail('manager@example.com')->firstOrFail();
+        $store = InStoreSale::findOrFail($first['id'])->store;
+        foreach (range(1, 4) as $_) {
+            app(PointOfSaleService::class)->confirmSale($store, $manager, [
+                'confirmation_key' => (string) Str::uuid(),
+                'items' => [['product_id' => $this->createProduct($store)->id, 'quantity' => 1, 'unit_price' => null]],
+            ]);
+        }
+        $this->assertSame($one, $queries());
+        $this->getJson(self::SALES)->assertJsonCount(5, 'data');
+    }
+
+    private function countQueries(callable $run): int
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $run();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
     }
 
     public function test_recent_list_and_lookup_respect_selling_branch_and_damascus_midnight(): void

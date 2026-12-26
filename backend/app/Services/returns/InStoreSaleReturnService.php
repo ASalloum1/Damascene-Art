@@ -37,9 +37,21 @@ class InStoreSaleReturnService
     {
         $now = CarbonImmutable::now();
 
-        return InStoreSale::where('store_id', $store->id)
+        $sales = InStoreSale::where('store_id', $store->id)
             ->whereBetween('confirmed_at', [ReturnWindow::opensFrom($now), $now])
-            ->latest('confirmed_at')->latest('id')->get()->map($this->summary(...))->all();
+            ->with(['items' => fn ($items) => $items->orderBy('id')])
+            ->latest('confirmed_at')->latest('id')->get();
+        $returned = DB::table('in_store_sale_acceptances')
+            ->whereIn('sale_item_id', $sales->flatMap(fn ($sale) => $sale->items->modelKeys())->all())
+            ->selectRaw('sale_item_id, count(*) as pieces')->groupBy('sale_item_id')->pluck('pieces', 'sale_item_id');
+
+        // A customer without the receipt is found by what they bought.
+        return $sales->map(fn (InStoreSale $sale) => $this->summary($sale) + [
+            'items' => $sale->items->map(fn ($line) => [
+                'product_id' => $line->product_id, 'product_name' => $line->product_name,
+                'quantity' => $line->quantity, 'returned' => (int) ($returned[$line->id] ?? 0),
+            ])->all(),
+        ])->all();
     }
 
     private function ensureOpen(Store $store, InStoreSale $sale, ?CarbonImmutable $now = null): void
