@@ -119,7 +119,7 @@ def junction(q, segments, dist, valid):
             yield score, faces, dict(edge=hits.tolist(), visible=vis.tolist())
 
 
-def detect(s, r):
+def outline(s, r):
     h, w = r.shape
     factor = min(1.0, 1500 / max(h, w))
     size = round(w * factor), round(h * factor)
@@ -146,7 +146,11 @@ def detect(s, r):
     )
     require(best is not None, "No supported three-face corner")
     score, faces, meta = best
-    faces = np.float32((faces + 0.5) * np.array([w, h]) / size - 0.5)
+    return np.float32((faces + 0.5) * np.array([w, h]) / size - 0.5), meta
+
+
+def detect(s, r):
+    faces, meta = outline(s, r)
     owner = np.zeros_like(r, "uint8")
     for i, face in enumerate(faces, 1):
         field = cv.fillConvexPoly(np.zeros_like(owner), np.int32(np.rint(face)), 1) > 0

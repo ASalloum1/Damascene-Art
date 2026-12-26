@@ -1,8 +1,9 @@
 """Which face is the lid, and which part of a hand-painted damage lies on it.
 
-The engine takes damage only inside one confirmed face: a single damaged pixel
-outside makes it answer "unknown". A finger paints over the rim, so the damage is
-cut to the lid here, before the engine starts.
+The engine places the damage itself, on the lid, on a side or on both. This is for
+what it cannot place: a finger paints over the rim, and a single damaged pixel beside
+the box can make it answer "unknown"; or it does not find the lid. Then the lid comes
+from its corners or from a second search, and the damage is cut to it.
 """
 
 from collections import namedtuple
@@ -11,13 +12,14 @@ import cv2 as cv
 import numpy as np
 from inlay.limit import assess
 from auto_face import _known_lid, _lid_session, detect, ordered, polygon, rectify
+from engine2120 import geometry as pair
+from engine2150 import corner
 from face_v2.detector import detect as rescue
 
 # The engine may widen a round or square damage by up to 2 pixels.
 MARGIN = 2
 
-# mask: the damage on the lid. share: its part of the lid. face: set when the
-# engine must use this lid, None when its own search already agrees.
+# mask: the damage on the lid. share: its part of the lid. face: the lid the engine must use.
 Job = namedtuple("Job", "mask share face")
 
 
@@ -84,6 +86,39 @@ def cut(mask, face):
     return mask & (cv.erode(inside, np.ones((size, size), "uint8")) > 0)
 
 
+def three_sides(photo, mask):
+    return corner.outline(photo, mask)[0]
+
+
+def two_sides(photo, mask):
+    return pair.detect(photo, mask, place=lambda *_: None)[0].values()
+
+
+def sides(photo, mask):
+    """Every pixel of the two or three sides of a box that the engine can tell apart."""
+    safe = photo.copy()
+    safe[mask] = 127
+    for search in (three_sides, two_sides):
+        try:
+            found = search(safe, mask)
+        except (ValueError, cv.error, np.linalg.LinAlgError):
+            continue
+        whole = np.zeros(mask.shape, "uint8")
+        for side in found:
+            cv.fillConvexPoly(whole, np.int32(np.rint(side)), 1)
+        return whole
+
+
+def on_sides(photo, mask):
+    """The damage on those sides, or None when that changes nothing or leaves too little."""
+    whole = sides(photo, mask)
+    if whole is None:
+        return None
+    size = 2 * MARGIN + 1
+    inside = mask & (cv.erode(whole, np.ones((size, size), "uint8")) > 0)
+    return inside if 0.5 * mask.sum() <= inside.sum() < mask.sum() else None
+
+
 def find(photo, mask):
     """The engine's own search, in the order that its gate uses."""
     safe = photo.copy()
@@ -109,12 +144,15 @@ def look_again(photo, mask):
     return find(photo, point)
 
 
+def shown(photo, mask):
+    """The lid that this job already knows, else the one that a search finds."""
+    return _known_lid.get() or find(photo, mask) or look_again(photo, mask)
+
+
 def prepare(photo, mask, corners=None):
-    agreed = False
+    """The lid, marked or found, and the damage on it."""
     if corners is None:
-        face = find(photo, mask)
-        agreed = bool(face) and not (mask & ~on_lid(mask, face)).any()
-        face = face or look_again(photo, mask)
+        face = shown(photo, mask)
         if face is None:
             raise Refused("geometry")
     else:
@@ -124,18 +162,10 @@ def prepare(photo, mask, corners=None):
             raise Refused("corners")
     if on_lid(mask, face).sum() < 0.5 * mask.sum():
         raise Refused("outside_lid")
-    # When the engine's own check finds the same lid, it keeps working as delivered.
-    share = None
-    if agreed:
-        area, _ = assess(photo, mask, synthetic=True)
-        share = area.get("estimated_face_fraction")
-    if share is not None:
-        damage, face = mask, None
-    else:
-        damage = cut(mask, face)
-        with known(face):
-            area, _ = assess(photo, damage, synthetic=True)
-        share = area.get("estimated_face_fraction")
+    damage = cut(mask, face)
+    with known(face):
+        area, _ = assess(photo, damage, synthetic=True)
+    share = area.get("estimated_face_fraction")
     if share is not None and area["status"] != "eligible":
         raise Refused("area_limit", share)
     return Job(damage, share, face)

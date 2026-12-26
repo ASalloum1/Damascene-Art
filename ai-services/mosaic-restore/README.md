@@ -79,15 +79,19 @@ The answers carry codes only. The text a customer reads is the site's, in their 
 | Code | Meaning |
 |---|---|
 | `ready` | The restored picture is there |
-| `corners_not_found` | No usable lid was found. Send the same picture again with its corners. Never answered when corners were sent. A stroke that lies mostly beside the found lid gets it too |
+| `corners_not_found` | The engine could not place the damage on the box, and no usable lid was found. Send the same picture again with its corners. Never answered when corners were sent |
 | `damage_too_large` | Too much of the lid is missing: above the engine's limit, about a third of the lid, or a larger damage in which a hole was left. Another photo would not help |
-| `image_unsuitable` | This photo cannot be restored: ask for another one |
+| `image_unsuitable` | This photo cannot be restored: ask for another one. Also when the damage lies mostly beside a lid that was found, on a side that the engine could not read |
 | `busy` | Another picture is being restored (`409`). Try again later |
 | `error` | A fault on our side, in the service or in the request Laravel built, such as a photo above the service's limits. Not the customer's photo |
 
-`damage_share` is the damage's share of the lid, from 0 to 1, seen from above and after the damage was widened. It comes with every answer in which the engine knew the lid, refusals included, else it is `null`. The engine refuses from 0.31 to 0.34, depending on the box.
+`damage_share` is the damage's share of the lid, from 0 to 1, seen from above and after the damage was widened. It comes with every answer in which the damage is on one face, refusals included, else it is `null`: damage on several faces of the box has no single share. When the photo shows only a side of the box, it is the share of that side. The engine refuses from 0.31 to 0.34, depending on the box.
 
 `detail` gives the exact reason (`timeout`, `mask_size`, `no_match`, ...). It is for logs, not for people.
+
+## Who decides where the damage is
+
+The engine does. It restores the lid and the sides of a box, and damage on several of them, so it gets the damage first, as it was painted. Only when it cannot place it (`geometry`) does the worker help: it cuts the damage to the sides of the box that it can tell apart, because a few pixels over the outline are enough to make the engine refuse, and then to the lid, found or marked by its corners. Marked corners name the lid, so then the damage is cut to it at once.
 
 ## One picture at a time
 

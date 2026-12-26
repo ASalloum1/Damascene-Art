@@ -14,6 +14,7 @@ import cv2 as cv
 import numpy as np
 import active
 import lid
+from auto_face import _known_lid
 
 WORKER = active.ROOT.parent / "app/worker.py"
 spec = importlib.util.spec_from_file_location("mosaic_worker", WORKER)
@@ -282,10 +283,18 @@ class Worker(unittest.TestCase):
         self.assertFalse((changed & (cv.dilate(np.uint8(damaged), np.ones((25, 25))) == 0)).any())
 
     def test_a_smaller_try_that_fails_too_keeps_the_first_reason(self):
-        engine, seen = self.sizes("no_match", "no_match", "no_match", "boundary")
+        engine, seen = self.sizes("no_match", "no_match", "no_match", "boundary", "boundary")
         answer, _, _ = self.large(engine)
         self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "no_match"))
-        self.assertEqual(seen, [1280] * 3 + [worker.SIDE])
+        self.assertEqual(seen, [1280] * 3 + [worker.SIDE] * 2)
+
+    def test_a_slow_job_gets_no_further_width(self):
+        # The smaller tries count from the start of the job too, so that it ends in time.
+        engine, seen = self.sizes(*["no_match"] * 5)
+        clock = iter(range(0, 10000, worker.LAST_TRY + 1))
+        with patch.object(worker.time, "monotonic", side_effect=lambda: next(clock)):
+            self.large(engine)
+        self.assertEqual(seen, [1280, worker.SIDE])
 
     def test_no_smaller_try_when_it_cannot_help(self):
         for reason in ("geometry", "quality", "area_limit"):
@@ -315,13 +324,83 @@ class Worker(unittest.TestCase):
         answer = self.run_job(Engine(), box(5, 200, 120, 260), FLAT)
         self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "outside_lid"))
 
+    def seen(self, *codes):
+        """The engine answers with these codes in turn. Keeps what it was given each time."""
+        runs, codes = [], list(codes)
+
+        def engine(action, image, mask, dest, **options):
+            runs.append((cv.imread(str(mask), 0) > 0, _known_lid.get()))
+            return Engine(code=codes.pop(0))(action, image, mask, dest, **options)
+
+        return engine, runs
+
+    def test_damage_on_a_side_reaches_the_engine_whole(self):
+        # The engine restores the box's sides too. Only it can say what it cannot do.
+        engine, runs = self.seen(None)
+        side = box(60, 420, 300, 460)
+        with patch.object(lid, "find", return_value=lid.from_corners((480, 640), FLAT)):
+            answer = self.run_job(engine, side)
+        self.assertEqual((answer["code"], answer["damage_share"]), ("ready", None))
+        (mask, face), = runs
+        self.assertIsNone(face)
+        self.assertTrue(mask[side > 0].all())
+        out = cv.imread(str(self.job / "restored.png"))
+        self.assertTrue(np.any(out != photo(), 2)[side > 0].all())
+
+    def test_the_lid_is_a_help_for_what_the_engine_cannot_place(self):
+        engine, runs = self.seen("geometry", None)
+        with patch.object(lid, "find", return_value=lid.from_corners((480, 640), FLAT)):
+            answer = self.run_job(engine, box(60, 200, 140, 260))
+        self.assertEqual(answer["code"], "ready")
+        self.assertAlmostEqual(answer["damage_share"], 0.02, delta=0.01)
+        (whole, none), (cut, face) = runs
+        self.assertIsNone(none)
+        self.assertTrue(whole[205:255, 62:138].all())
+        self.assertEqual(face["corners"], lid.from_corners((480, 640), FLAT)["corners"])
+        self.assertFalse(cut[:, :100].any())
+        self.assertTrue(cut[205:255, 104:138].all())
+
+    def test_a_mask_over_the_boxs_outline_is_cut_to_its_sides(self):
+        # Three sides of a box seen from a corner, and a stroke that leaves the photo's box.
+        sides = np.float32(
+            [
+                [[320, 60], [520, 150], [320, 240], [120, 150]],
+                [[120, 150], [320, 240], [320, 400], [120, 310]],
+                [[320, 240], [520, 150], [520, 310], [320, 400]],
+            ]
+        )
+        engine, runs = self.seen("geometry", None)
+        with patch.object(lid, "three_sides", return_value=sides):
+            answer = self.run_job(engine, box(80, 200, 200, 260))
+        self.assertEqual((answer["code"], len(runs)), ("ready", 2))
+        (whole, _), (cut, face) = runs
+        self.assertIsNone(face)
+        self.assertTrue(whole[205:255, 82:198].all())
+        self.assertFalse(cut[:, :120].any())
+        self.assertTrue(cut[205:240, 124:198].all())
+        # Beside the box, the photo stays as it was.
+        out = cv.imread(str(self.job / "restored.png"))
+        self.assertTrue((out[:, :120] == photo()[:, :120]).all())
+
+    def test_other_refusals_are_the_engines_last_word(self):
+        for reason in ("area_limit", "quality"):
+            engine, runs = self.seen(reason)
+            self.run_job(engine, box(60, 200, 140, 260))
+            self.assertEqual(len(runs), 1, reason)
+
+    def test_damage_beside_a_found_lid_needs_no_corners(self):
+        # The lid is known already, so its corners would not help.
+        engine, _ = self.seen("geometry")
+        with patch.object(lid, "find", return_value=lid.from_corners((480, 640), FLAT)):
+            answer = self.run_job(engine, box(60, 420, 300, 460))
+        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "outside_lid"))
+
     def test_no_lid_in_the_photo_asks_for_corners(self):
-        # Without a lid nothing says which pixels may change, so the engine does not start.
-        engine = Engine()
+        engine, runs = self.seen("geometry")
         plain = np.full((480, 640, 3), 90, "uint8")
         answer = self.run_job(engine, box(200, 200, 260, 250), image=plain)
         self.assertEqual((answer["code"], answer["detail"]), ("corners_not_found", "geometry"))
-        self.assertFalse(hasattr(engine, "mask"))
+        self.assertEqual(len(runs), 1)
 
     def test_unusable_corners(self):
         answer = self.run_job(Engine(), box(200, 200, 260, 250), [[1, 1], [9, 1], [9, 2], [1, 2]])

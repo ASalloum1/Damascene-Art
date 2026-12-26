@@ -12,7 +12,8 @@ def fit(points):
     return np.array([-w, v, w * x - v * y], float)
 
 
-def detect(s, mask):
+def detect(s, mask, place=None):
+    place = place or ownership
     h, w = mask.shape
     if max(h, w) > 1500:
         scale = 1440 / max(h, w)
@@ -20,12 +21,12 @@ def detect(s, mask):
         small = cv.resize(s, size, interpolation=cv.INTER_AREA)
         loss = cv.resize(mask.astype("f"), size, interpolation=cv.INTER_AREA) > 0
         small[loss] = 127
-        shapes, _, validation = detect(small, loss)
+        shapes, _, validation = detect(small, loss, place)
         geo = {
             key: np.float32((q + 0.5) * np.array([w, h]) / size - 0.5)
             for key, q in shapes.items()
         }
-        return geo, ownership(geo, mask, w), validation
+        return geo, place(geo, mask, w), validation
     gray = cv.cvtColor(s, cv.COLOR_BGR2GRAY)
     # Use the silhouette only for hypotheses. All six sides and the seam
     # must also have unmasked image gradients across their lengths.
@@ -135,7 +136,7 @@ def detect(s, mask):
         and np.min(front[2:, 1] - front[:2, 1][::-1]) > 0.035 * span,
         "Shallow surface",
     )
-    return geo, ownership(geo, mask, span), validation
+    return geo, place(geo, mask, span), validation
 
 
 def ownership(geo, mask, span):

@@ -26,14 +26,15 @@ SIDE = 1120
 # pattern at one width and find it at another, so the rest are second tries. The wider one
 # goes first: it is the one that most often helped.
 WIDTHS = (4, 8, 2)
-# No further width after this many seconds, so that a job ends within the time limit.
-LAST_TRY = 240
+# No further width when the job has run this many seconds, so that it ends within the time limit.
+# A try at the smaller size is shorter, so it may start later.
+LAST_TRY, LAST_SMALL_TRY = 240, 360
+# How often the engine gets the damage before the search for the lid.
+LOOKS = 3
 # The engine refuses more than 64 separate marks.
 MAX_MARKS = 60
 
 CODES = {"area_limit": "damage_too_large", "uncertain_area": "damage_too_large"}
-# No usable lid: marked corners may help, unless they were already given.
-NO_LID = ("geometry", "outside_lid")
 # Nothing found to copy from. Another width may help, and then a smaller photo.
 TRY_AGAIN = ("no_match", "boundary", "partial")
 # The engine may leave damaged pixels grey. They are closed from both sides, so what counts
@@ -85,20 +86,21 @@ def read(job):
 
 def restore(photo, mask, corners, work):
     """The best result at the photo's size, else at SIDE, else the first reason why there is none."""
+    start = time.monotonic()
     try:
-        return tries(photo, mask, corners, work / "full")[:2]
+        return tries(photo, mask, corners, work / "full", WIDTHS, start + LAST_TRY)[:2]
     except Refused as no:
-        if no.reason not in TRY_AGAIN or max(mask.shape) <= SIDE:
-            raise
-        try:
-            return smaller(photo, mask, corners, work / "small")
-        except Refused:
-            raise no
+        if no.reason in TRY_AGAIN and max(mask.shape) > SIDE:
+            try:
+                return smaller(photo, mask, corners, work / "small", start + LAST_SMALL_TRY)
+            except Refused:
+                pass
+        raise
 
 
-def smaller(photo, mask, corners, work):
+def smaller(photo, mask, corners, work, deadline):
     """Damage that the engine cannot complete in a large photo can succeed in a smaller one.
-    The result is less sharp, so this is the last resort, and at one width only: it makes
+    The result is less sharp, so this is the last resort, and at two widths only: it makes
     everybody in the line wait."""
     scale = SIDE / max(mask.shape)
     size = tuple(round(length * scale) for length in mask.shape[::-1])
@@ -106,7 +108,9 @@ def smaller(photo, mask, corners, work):
     # Every pixel that holds some damage counts.
     damage = cv.resize(np.float32(mask), size, interpolation=cv.INTER_AREA) > 0
     corners = corners and [[x * scale, y * scale] for x, y in corners]
-    result, facts, _, changed = tries(small, damage, corners, work, WIDTHS[:1])
+    result, facts, _, changed = tries(
+        small, damage, corners, work, (WIDTHS[0], WIDTHS[-1]), deadline
+    )
     full = mask.shape[::-1]
     changed = cv.resize(np.uint8(changed), full, interpolation=cv.INTER_NEAREST) > 0
     out = photo.copy()
@@ -114,11 +118,10 @@ def smaller(photo, mask, corners, work):
     return out, facts
 
 
-def tries(photo, mask, corners, work, widths=None):
+def tries(photo, mask, corners, work, widths, deadline):
     """The best attempt over the mask's widths, or the first reason why there is none."""
-    start = time.monotonic()
     best = refusal = None
-    for width in widths or WIDTHS:
+    for width in widths:
         folder = work / f"width-{width}"
         folder.mkdir(parents=True)
         try:
@@ -131,7 +134,7 @@ def tries(photo, mask, corners, work, widths=None):
             refusal = refusal or Refused("partial")
         except Refused as no:
             refusal = refusal or no
-        if refusal.reason not in TRY_AGAIN or time.monotonic() - start > LAST_TRY:
+        if refusal.reason not in TRY_AGAIN or time.monotonic() > deadline:
             break
     if best is None:
         raise refusal
@@ -143,34 +146,67 @@ def attempt(photo, mask, corners, work):
     which pixels it changed."""
     import lid
 
+    if corners is None:
+        # The engine knows the lid and the sides of a box, and damage on several of them. So it
+        # decides first, on the damage as it is painted. A few pixels over the box's outline are
+        # enough to make it refuse, and the widening alone can add them: then without those. The
+        # damage hides some of the outline, so the next look can place it a little differently.
+        damage = mask
+        for look in range(LOOKS):
+            if look:
+                damage = lid.on_sides(photo, damage)
+            if damage is None:
+                break
+            try:
+                return run(photo, damage, work / f"box-{look}")
+            except Refused as no:
+                if no.reason != "geometry":
+                    raise
     try:
         job = lid.prepare(photo, mask, corners)
     except lid.Refused as no:
         raise Refused(no.reason, share=no.share)
+    with lid.known(job.face):
+        return run(photo, job.mask, work / "lid", job.share)
+
+
+def run(photo, mask, work, share=None):
     # The engine takes damage as pure black paint in a lossless picture.
+    work.mkdir()
     painted = photo.copy()
-    painted[job.mask] = 0
+    painted[mask] = 0
     files = work / "painted.png", work / "damage.png"
-    for path, picture in zip(files, (painted, np.uint8(job.mask) * 255)):
+    for path, picture in zip(files, (painted, np.uint8(mask) * 255)):
         if not cv.imwrite(str(path), picture):
             raise OSError("Cannot write " + path.name)
     dest = work / "result"
-    with lid.known(job.face):
-        report = active.run("restore", *files, dest, synthetic=True, painted=True)
+    report = active.run("restore", *files, dest, synthetic=True, painted=True)
+    if share is None:
+        # Known for damage on one face: the lid, or the side when the photo shows only that.
+        share = report.get("area", {}).get("estimated_face_fraction")
     if report["code"]:
-        raise Refused(report["code"], share=job.share)
+        raise Refused(report["code"], share=share)
     result = cv.imread(str(dest / "restored.png"))
-    gaps = job.mask & (cv.imread(str(dest / "unresolved_final.png"), 0) > 0)
-    # Zeros around the picture, so that a gap on its edge has a depth too.
-    gap = cv.distanceTransform(np.uint8(np.pad(gaps, 1)), cv.DIST_L2, 5).max()
+    gaps = mask & (cv.imread(str(dest / "unresolved_final.png"), 0) > 0)
+    gap = deepest(gaps)
     if gap > scaled(MAX_GAP, photo.shape):
-        raise Refused("partial", share=job.share)
-    if gap:
+        raise Refused("partial", share=share)
+    facts = dict(detail=report["status"], coverage=report["coverage"], damage_share=share)
+    return closed(photo, mask, result, gaps), facts, gap, mask
+
+
+def deepest(gaps):
+    # Zeros around the picture, so that a gap on its edge has a depth too.
+    return cv.distanceTransform(np.uint8(np.pad(gaps, 1)), cv.DIST_L2, 5).max()
+
+
+def closed(photo, mask, result, gaps):
+    """The photo with the result on the damage, and what is left of the gaps smeared shut."""
+    if gaps.any():
         result = cv.inpaint(result, np.uint8(gaps) * 255, 3, cv.INPAINT_TELEA)
     out = photo.copy()
-    out[job.mask] = result[job.mask]
-    facts = dict(detail=report["status"], coverage=report["coverage"], damage_share=job.share)
-    return out, facts, gap, job.mask
+    out[mask] = result[mask]
+    return out
 
 
 def process(job):
@@ -192,7 +228,8 @@ def process(job):
             raise OSError("Cannot write the result")
     except Refused as no:
         code = no.code or CODES.get(no.reason, "image_unsuitable")
-        if no.reason in NO_LID and corners is None:
+        # Marked corners may help, unless they were already given.
+        if no.reason == "geometry" and corners is None:
             code = "corners_not_found"
         if no.reason == "partial" and no.share and no.share > LARGE:
             code = "damage_too_large"

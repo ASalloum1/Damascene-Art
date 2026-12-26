@@ -1050,7 +1050,7 @@ A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message
 | `failed` | Our fault: the service was down or stopped | Repeat it without a new upload, delete |
 
 - `reason` is set only with `rejected`: `image_unsuitable` (the pattern could not be read or continued) or `damage_too_large` (too much of the lid is missing).
-- `damage_share` is the share of the **lid** that is damaged, 0 to 1. It comes with every end at which the engine knew the lid, a refusal included, and is `null` otherwise.
+- `damage_share` is the share of the **lid** that is damaged, 0 to 1 (of the side, when the photo shows only a side of the box). It comes with every end at which the damage is on one face, a refusal included, and is `null` otherwise, also with `ready` for damage on several faces of the box.
 - `width` and `height` are the size of all three pictures: the photo turned upright, at most 1600 px on its longest side.
 - `corners` are the points the customer gave, or `null`.
 - `request_id` is the restoration request the customer sent the store from it (`GET /customers/special-orders/{id}`), or `null`. A restoration is sent once, so the page then shows the request instead of the button.
