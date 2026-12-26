@@ -64,7 +64,7 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
     <ProductsHubChrome english={english} tabs={tabs} activeTab={activeTab} onSelect={selectTab}>
       <Suspense fallback={fallback}>
         {activeTab === 'catalog' ? (
-          <ProductsPage key="catalog" embedded onTabChange={openTab} onFilterChange={onFilterChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
+          <ProductsPage key="catalog" embedded onTabChange={openTab} onProductAction={runProductAction} onFilterChange={onFilterChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
           <InventoryPage onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (

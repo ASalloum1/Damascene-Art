@@ -51,6 +51,7 @@ import {
   setPrimaryImage,
 } from './productGallery.mjs';
 import './approvedRestockTheme.css';
+import { focusWasLost } from './focusWasLost.js';
 import styles from './ProductGalleryGrid.module.css';
 
 function MoveHandle({ index, total, english, busy, onMove, setActivatorNodeRef, listeners }) {
@@ -64,7 +65,7 @@ function MoveHandle({ index, total, english, busy, onMove, setActivatorNodeRef, 
   useEffect(() => {
     if (busy || !restoreAfterMove.current) return;
     restoreAfterMove.current = false;
-    if (document.activeElement === document.body) handle.current?.focus();
+    if (focusWasLost()) handle.current?.focus();
   }, [busy]);
 
   function close() {
@@ -386,7 +387,7 @@ function VariantAEditorialGrid({
     if (!request || busy || !grid) return;
     focusAfterDelete.current = null;
     const active = document.activeElement;
-    if (active && active !== document.body && !grid.contains(active)) return;
+    if (!focusWasLost() && !grid.contains(active)) return;
     const cards = Array.from(grid.children).filter((node) => node.tagName === 'ARTICLE');
     const kept = images.findIndex((image) => image.id === request.id);
     const card = cards[kept >= 0 ? kept : Math.min(request.index, cards.length - 1)];

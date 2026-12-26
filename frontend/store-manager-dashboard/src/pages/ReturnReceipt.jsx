@@ -234,7 +234,7 @@ export default function ReturnReceipt({
             <div className="order-title">
               <div>
                 <h3>
-                  {order?.sale_number ? t('قطع الفاتورة', 'Invoice items') : t('قطع الطلب', 'Order items')} <bdi dir="ltr">{order?.sale_number ?? order?.order_number}</bdi>
+                  {order?.sale_number ? t('منتجات الفاتورة', 'Invoice products') : t('منتجات الطلب', 'Order products')} <bdi dir="ltr">{order?.sale_number ?? order?.order_number}</bdi>
                 </h3>
                 {order?.return_request && (
                   <p className="muted">

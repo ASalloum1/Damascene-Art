@@ -160,7 +160,7 @@ export default function ImageLightbox({
         </div>
         <div className={styles.footerBar}>
           <p className={styles.caption} aria-live="polite">
-            {hasGallery ? `${activeIndex + 1} / ${gallery.length} · ${resolvedAlt}` : resolvedAlt}
+            {hasGallery ? `${activeIndex + 1} ${english ? 'of' : 'من'} ${gallery.length} · ${resolvedAlt}` : resolvedAlt}
           </p>
           {hasGallery && (
             <div className={styles.thumbStrip} role="group" aria-label={english ? 'Gallery thumbnails' : 'صور المعرض'}>

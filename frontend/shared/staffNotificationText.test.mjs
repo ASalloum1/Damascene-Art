@@ -23,8 +23,8 @@ const EXPECTED = {
     [{ order_number: 'DA-2043', customer: null, amount: '65.00' }, `New order ${c('DA-2043')}`, 'New order received from a customer for $65.'],
   ],
   fulfillment_task: [
-    [{ order_number: 'DA-2043', with_order: true }, `New order ${c('DA-2043')}`, 'You have a fulfilment task for this order, to send to the Online Store.'],
-    [{ order_number: 'DA-2043', with_order: false }, `Fulfilment task for order ${c('DA-2043')}`, 'Your branch was assigned a fulfilment task for this order, to send to the Online Store.'],
+    [{ order_number: 'DA-2043', with_order: true }, `New order ${c('DA-2043')}`, 'You have a fulfillment task for this order, to send to the Online Store.'],
+    [{ order_number: 'DA-2043', with_order: false }, `Fulfillment task for order ${c('DA-2043')}`, 'Your branch was assigned a fulfillment task for this order, to send to the Online Store.'],
   ],
   refused_parcel: [
     [{ order_number: 'DA-2043' }, `Parcel refused at delivery ${c('DA-2043')}`, `The customer refused order ${c('DA-2043')} at delivery. The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.`],

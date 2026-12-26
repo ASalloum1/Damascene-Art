@@ -14,6 +14,7 @@ import './staffSurface.css';
 import Switch from './ui/Switch.jsx';
 import look from './tabLook.module.css';
 import styles from './CouponsWorkspace.module.css';
+import { focusWasLost } from './focusWasLost.js';
 import PageHead from './staffShell/PageHead.jsx';
 
 const FILTERS = ['all', 'public', 'vip'];
@@ -31,8 +32,7 @@ function TicketCard({ coupon, copy, ui, confirming, deleting, toggling, onEdit, 
     if (confirming) {
       cancelRef.current?.focus();
     } else if (wasConfirming.current) {
-      const active = document.activeElement;
-      if (!active || active === document.body) trashRef.current?.focus();
+      if (focusWasLost()) trashRef.current?.focus();
     }
     wasConfirming.current = confirming;
   }, [confirming]);
@@ -126,8 +126,7 @@ export default function CouponsWorkspace({ api, ui, english, notify, audience, o
   // After a delete the card is gone; keep keyboard focus on the page, not on <body>.
   async function confirmDelete() {
     if (!(await state.confirmDelete())) return;
-    const active = document.activeElement;
-    if (!active || active === document.body) titleRef.current?.focus();
+    if (focusWasLost()) titleRef.current?.focus();
   }
 
   const matching = (key) => (key === 'all' ? coupons : coupons?.filter((coupon) => coupon.audience === key));

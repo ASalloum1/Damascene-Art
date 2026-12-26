@@ -171,7 +171,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);
   await expect(main.getByLabel('رقم الطلب أو فاتورة بيع الفرع')).toHaveValue('');
-  await expect(main.getByRole('heading', 'قطع الطلب ' + orderNumber)).toHaveCount(0);
+  await expect(main.getByRole('heading', 'منتجات الطلب ' + orderNumber)).toHaveCount(0);
   await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /^التالف/).tap();
   await expect(main.getByRole('heading', /^سجل التالف المشترك/)).toBeVisible();
   const damagedInventory = main.getByRole('region', /^سجل التالف المشترك/);
@@ -253,7 +253,7 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
 
   notDelivered = false;
   await main.getByRole('button', 'بحث').tap();
-  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', `منتجات الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   await expect(treasury).toHaveCount(0);
   await expect.soft(main.getByText('طلب مسلّم للعميل.', { exact: true })).toBeVisible();
   await expect.soft(orderField).not.toHaveAttribute('aria-invalid', 'true');
@@ -347,7 +347,7 @@ test('at phone width only the review bar is fixed and the decision panel covers 
     .find((number: string) => ORDER_NUMBER.test(number));
   await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
-  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', `منتجات الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   const units: string[] = await browser.evaluate(() => [...document.querySelectorAll('.piece input[type="checkbox"]')]
     .filter((box) => !(box as HTMLInputElement).disabled)
     .map((box) => document.querySelector(`label[for="${box.id}"]`)?.textContent ?? ''));

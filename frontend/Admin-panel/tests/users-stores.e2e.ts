@@ -297,14 +297,14 @@ test('an admin searches users, filters them with role counts, clears the filters
   // Part of the last name finds the 14 accounts; counts come from the search before any role filter.
   await search.fill(tag);
   await expect(tagged).toHaveCount(10);
-  await expect(main.getByText('1 / 2')).toBeVisible();
+  await expect(main.getByText('1 من 2', { exact: true })).toBeVisible();
   await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (1)', 'مدير متجر (3)', 'مدير متجر إلكتروني (0)', 'عميل (10)']);
   await expect.poll(() => readDetails(browser)).toMatchObject({ title: nameOf(14) });
 
   // The next page shows the rest, and the details follow the first visible result.
   await main.getByRole('button', 'الصفحة التالية').tap();
   await expect(tagged).toHaveCount(4);
-  await expect(main.getByText('2 / 2')).toBeVisible();
+  await expect(main.getByText('2 من 2', { exact: true })).toBeVisible();
   await expect.poll(() => readDetails(browser)).toMatchObject({ title: nameOf(4) });
 
   // Choosing an identity opens its details and leaves the bulk checkboxes as they were.
@@ -319,7 +319,7 @@ test('an admin searches users, filters them with role counts, clears the filters
 
   // A status filter goes back to page 1, clears the bulk selection and recounts the roles.
   await statusFilter.selectOption('نشط');
-  await expect(main.getByText('1 / 2')).toBeVisible();
+  await expect(main.getByText('1 من 2', { exact: true })).toBeVisible();
   await expect(tagged).toHaveCount(10);
   await expect(bulkCount).toHaveCount(0);
   await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (1)', 'مدير متجر (3)', 'مدير متجر إلكتروني (0)', 'عميل (8)']);
@@ -347,10 +347,10 @@ test('an admin searches users, filters them with role counts, clears the filters
 
   // Page size.
   await roleFilter.selectOption('كل الأدوار');
-  await expect(main.getByText('1 / 2')).toBeVisible();
+  await expect(main.getByText('1 من 2', { exact: true })).toBeVisible();
   await main.getByRole('combobox', 'عدد الصفوف في الصفحة').selectOption('25');
   await expect(tagged).toHaveCount(14);
-  await expect(main.getByText('1 / 1')).toBeVisible();
+  await expect(main.getByText('1 من 1', { exact: true })).toBeVisible();
   await main.getByRole('combobox', 'عدد الصفوف في الصفحة').selectOption('10');
   await expect(tagged).toHaveCount(10);
 

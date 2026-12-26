@@ -621,7 +621,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
       <div className="slip-body">
         <div className="slip-lines">
           <div className="od-line slip-section-head">
-            <h3>{task ? t('القطع المطلوبة', 'Items to prepare') : t('ملخّص الطلب', 'Order summary')}</h3>
+            <h3>{task ? t('المنتجات المطلوبة', 'Products to prepare') : t('ملخّص الطلب', 'Order summary')}</h3>
             {online && row.can_cancel && active.length > 0 && (
               <small role="status" className="slip-assembly-tally">
                 {t('المستلم بعد العدّ', 'Counted')}{' '}

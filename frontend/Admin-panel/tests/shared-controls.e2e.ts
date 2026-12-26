@@ -8,18 +8,18 @@ const wait = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms);
 test('the products table stays on the page it was turned to, and still searches', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/products');
   const main = screen.getByRole('main');
-  const position = main.getByText(/^\d+ \/ \d+$/);
+  const position = main.getByText(/^\d+ من \d+$/);
   await main.getByRole('button', 'الصفحة التالية').tap();
-  await expect(position).toHaveText(/^2 \/ \d+$/);
+  await expect(position).toHaveText(/^2 من \d+$/);
 
   const search = main.getByRole('searchbox', 'بحث عن منتج أو رمز QR…');
   const rows = main.getByRole('table').getByRole('row');
   await search.fill('لا يوجد منتج بهذا الاسم');
-  await expect(main.getByText(/^2 \/ \d+$/)).toHaveCount(0);
+  await expect(main.getByText(/^2 من \d+$/)).toHaveCount(0);
   await expect(rows.filter({ has: screen.getByRole('button', 'خيارات') })).toHaveCount(0);
   await main.getByRole('button', /مسح الفلاتر/).tap();
   await expect(search).toHaveValue('');
-  await expect(position).toHaveText(/^1 \/ \d+$/);
+  await expect(position).toHaveText(/^1 من \d+$/);
   await expect(rows.filter({ has: screen.getByRole('button', 'خيارات') }).first()).toBeVisible();
 });
 

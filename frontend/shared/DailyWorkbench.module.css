@@ -486,7 +486,7 @@
 }
 
 /* ─── Tables ───────────────────────────────────────────────────── */
-.tableWrap {
+.tableWrap { composes: more from './ui/table.module.css';
   position: relative;
   width: 100%;
   overflow-x: auto;

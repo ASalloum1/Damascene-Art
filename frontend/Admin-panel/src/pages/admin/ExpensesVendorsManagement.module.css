@@ -244,7 +244,7 @@
   font-size: var(--font-size-xs);
 }
 
-.tableWrap { width: 100%; min-width: 0; overflow-x: auto; }
+.tableWrap { composes: more from '../../../../shared/ui/table.module.css';  width: 100%; min-width: 0; overflow-x: auto; }
 .moneyCell { color: var(--color-navy); font-weight: var(--font-weight-bold); white-space: nowrap; }
 
 .treasurySection { display: grid; gap: var(--space-4); }

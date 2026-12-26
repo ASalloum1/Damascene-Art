@@ -338,7 +338,7 @@
   font-size: var(--font-size-sm);
 }
 
-.tableWrap {
+.tableWrap { composes: more from '../../../shared/ui/table.module.css';
   width: 100%;
   min-width: 0;
   overflow-x: auto;

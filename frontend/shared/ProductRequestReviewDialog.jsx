@@ -477,7 +477,7 @@ export default function ProductRequestReviewDialog({
                 ? (english ? 'The request was approved, but the scene is waiting to publish. Its image is saved for a retry.' : 'اعتمد الطلب، لكن المشهد ينتظر النشر. بقيت صورته محفوظة للمحاولة مجدداً.')
                 : scene.status === 'not_approved' || scene.status === 'rejected'
                   ? (english ? 'The marketing scene was not approved.' : 'لم يُعتمد المشهد التسويقي.')
-                  : (english ? 'Review alongside product photo before deciding.' : 'راجعه مع صورة القطعة قبل اتخاذ القرار.')}</p>
+                  : (english ? 'Review alongside product photo before deciding.' : 'راجعه مع صورة المنتج قبل اتخاذ القرار.')}</p>
             {reviewing && !gallery && scene.status === 'pending' ? <label className={styles.sceneApproval}>
               <input type="checkbox" aria-label={`${english ? 'Approve the scene and add it to the product gallery' : 'اعتماد المشهد وإضافته إلى معرض المنتج'} ${item.number}`} checked={approveScene} onChange={(event) => setApproveScene(event.target.checked)} />
               {english ? 'Approve the scene and add it to the product gallery' : 'اعتماد المشهد وإضافته إلى معرض المنتج'}

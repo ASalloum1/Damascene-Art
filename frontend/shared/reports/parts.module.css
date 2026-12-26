@@ -223,7 +223,7 @@
 .formError svg { flex: none; margin-block-start: 2px; }
 
 /* Tables shared by the variants */
-.tableWrap { max-inline-size: 100%; overflow-x: auto; }
+.tableWrap { composes: more from '../ui/table.module.css';  max-inline-size: 100%; overflow-x: auto; }
 
 /* 13px in both staff apps: --font-size-sm is 13px in Admin and 12px in the store app. */
 /* Owner 2026-12-18: the «مستحقّات الفروع» balances table centres every cell; other report tables keep start/end. */

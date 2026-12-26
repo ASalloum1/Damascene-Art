@@ -116,7 +116,7 @@ test('the catalog picks a one-photo product at once, opens a gallery, and genera
   await expect(strip).toBeVisible();
   await main.getByRole('button', AR.removePhoto).tap();
   await expect(strip).toHaveCount(0);
-  await expect(main.getByRole('button', /اسحب صورة القطعة هنا/)).toBeVisible();
+  await expect(main.getByRole('button', /اسحب صورة المنتج هنا/)).toBeVisible();
   await browser.unroute(GENERATE);
 });
 

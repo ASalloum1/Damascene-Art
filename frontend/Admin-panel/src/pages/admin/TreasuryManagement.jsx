@@ -164,7 +164,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
 
   return (
     <div className={styles.page} lang={lang} dir={english ? 'ltr' : 'rtl'}>
-      <PageHead>
+      <PageHead help={copy.intro}>
         {/* These forms start from the balances, so they wait for them. */}
         <Button variant="outline" icon={PlusCircle} disabled={!data} onClick={() => openOperation('deposit')}>{copy.depositAction}</Button>
         <Button variant="outline" icon={SendIcon} disabled={!data} onClick={() => openOperation('funding')}>{copy.fundAction}</Button>

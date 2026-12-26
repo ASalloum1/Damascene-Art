@@ -158,6 +158,8 @@ export function PublicReplyComposer({ review, english, ui, saving, serverError, 
   const edited = text !== (review.public_reply?.text ?? '');
   const { requestClose } = useUnsavedChanges(edited, onCancel);
   const form = useRef(null);
+  // The box opens because somebody pressed «reply», so what they type next belongs in it.
+  useEffect(() => { form.current.querySelector('textarea')?.focus(); }, []);
 
   function submit(event) {
     event.preventDefault();

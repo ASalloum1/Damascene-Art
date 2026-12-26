@@ -255,7 +255,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
 
   return (
     <div className={`${styles.page} staff-surface`}>
-      <PageHead help={t('تعرض هذه الصفحة مصاريف وفواتير الفرع المرتبط بحسابك فقط. تصحيح القيود السابقة متاح لمدير المتاجر.', 'This page shows only the expenses and invoices of your own store. The Stores Manager can correct earlier entries.')}>
+      <PageHead help={t('تعرض هذه الصفحة مصاريف وفواتير الفرع المرتبط بحسابك فقط. تُسجّل الفاتورة عند استلام البضاعة، والرصيد لا يحدد حالة الإغلاق. تصحيح القيود السابقة متاح لمدير المتاجر.', 'This page shows only the expenses and invoices of your own store. Record an invoice when the goods arrive. The balance does not decide whether it is closed. The Stores Manager can correct earlier entries.')}>
           <Button variant="outline" icon={Banknote} onClick={() => openDialog('expense')}>
             {t('تسجيل مصروف', 'Record expense')}
           </Button>

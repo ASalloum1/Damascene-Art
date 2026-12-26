@@ -201,7 +201,7 @@ test('an admin generates a marketing scene from a photo at the size limit', { se
   await screen.getByRole('navigation').getByRole('link', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'توليد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   // #345: the photo goes straight into the drop zone; no product is needed.
-  await main.getByRole('button', /اسحب صورة القطعة هنا/).setInputFiles(realSizePhoto(SOURCE, 'admin-scene-source.png', SCENE_PHOTO_BYTES));
+  await main.getByRole('button', /اسحب صورة المنتج هنا/).setInputFiles(realSizePhoto(SOURCE, 'admin-scene-source.png', SCENE_PHOTO_BYTES));
   await expect(main.getByRole('img', 'صورة المصدر الأصلية')).toBeVisible();
   await main.getByRole('radio', new RegExp(THEME.name_ar)).tap();
 

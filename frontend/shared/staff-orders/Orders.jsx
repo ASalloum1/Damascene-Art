@@ -421,7 +421,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
       ? close()
       : change({ open: String(row.id), order: null, orderId: null, allocation: null, allocationId: null });
   const title = task
-    ? t('طلبات التجهيز', 'Fulfilment tasks')
+    ? t('طلبات التجهيز', 'Fulfillment tasks')
     : admin
       ? t('كل الطلبات', 'All orders')
       : t('طلبات العملاء', 'Customer orders');

@@ -68,7 +68,7 @@ test('a scene without a product offers only download and zoom, downloads as a fi
   await setPreferences(app, browser, 'ar', 'light', 'no-product-ar-light');
   const before = await galleryCounts(browser);
   const main = await openScenePage(screen);
-  const dropZone = main.getByRole('button', /اسحب صورة القطعة هنا/);
+  const dropZone = main.getByRole('button', /اسحب صورة المنتج هنا/);
 
   // Refused before sending: a file that is not JPEG, PNG or WebP, and a photo over 10 MB.
   await dropZone.setInputFiles('package.json');
@@ -78,7 +78,7 @@ test('a scene without a product offers only download and zoom, downloads as a fi
   await expect(main.getByRole('img', AR.original)).toHaveCount(0);
 
   // A dropped photo becomes the source, with no product linked.
-  await dropPhoto(browser, 'اسحب صورة القطعة هنا', SQUARE_PHOTO);
+  await dropPhoto(browser, 'اسحب صورة المنتج هنا', SQUARE_PHOTO);
   await expect(main.getByRole('img', AR.original)).toBeVisible();
   await expect(main.getByRole('alert')).toHaveCount(0);
   await expect(main.getByRole('group', AR.strip)).toHaveCount(0);
@@ -140,7 +140,7 @@ test('an expired preview link shows an inform-only toast instead of opening a ta
   await browser.setViewport({ width: 1280, height: 900 });
   await setPreferences(app, browser, 'ar', 'light', 'expired-ar-light');
   const main = await openScenePage(screen);
-  await main.getByRole('button', /اسحب صورة القطعة هنا/).setInputFiles(SQUARE_PHOTO);
+  await main.getByRole('button', /اسحب صورة المنتج هنا/).setInputFiles(SQUARE_PHOTO);
   await chooseTheme(main);
   await main.getByRole('button', AR.generate).tap();
   await expect(main.getByRole('img', AR.result)).toBeVisible({ timeout: 15_000 });
@@ -282,7 +282,7 @@ test('theme failures retry, and the server limit, an outage and a refused role s
   await expect(main.getByRole('radio')).toHaveCount(7, { timeout: 10_000 });
   await browser.unroute('**/api/staff/scene/themes');
 
-  await main.getByRole('button', /اسحب صورة القطعة هنا/).setInputFiles(SQUARE_PHOTO);
+  await main.getByRole('button', /اسحب صورة المنتج هنا/).setInputFiles(SQUARE_PHOTO);
   await chooseTheme(main);
   await browser.route(GENERATE, (route) => route.fulfill({ status: 429, json: { error_code: 'scene.rate_limited', message: 'Too many attempts.' } }));
   await main.getByRole('button', AR.generate).tap();
@@ -308,7 +308,7 @@ test('keyboard focus stays on the catalog option while a toast leaves the screen
   await browser.setViewport({ width: 1280, height: 900 });
   await setPreferences(app, browser, 'ar', 'light', 'focus-ar-light');
   const main = await openScenePage(screen);
-  await main.getByRole('button', /اسحب صورة القطعة هنا/).setInputFiles(SQUARE_PHOTO);
+  await main.getByRole('button', /اسحب صورة المنتج هنا/).setInputFiles(SQUARE_PHOTO);
   await chooseTheme(main);
   // A refused generation raises a toast that leaves after its 4 seconds.
   await browser.route(GENERATE, (route) => route.fulfill({ status: 429, json: { error_code: 'scene.rate_limited', message: 'Too many attempts.' } }));

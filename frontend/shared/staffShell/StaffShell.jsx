@@ -52,7 +52,7 @@ function revealCurrent(container) {
 }
 
 function Navigation({ ui }) {
-  const { t } = ui;
+  const { t, restMenu } = ui;
   const drawer = useRef(null);
   const rail = useRef(null);
   const label = t('القائمة الرئيسية', 'Main navigation');
@@ -62,8 +62,8 @@ function Navigation({ ui }) {
 
   return (
     <>
-      <div className={s.rail} ref={rail}
-        onPointerEnter={event => revealCurrent(event.currentTarget)}>
+      <div className={s.rail} ref={rail} onPointerEnter={event => revealCurrent(event.currentTarget)}
+        onClick={event => { if (event.detail > 0 && event.target.closest('a')) restMenu(); }}>
         <Brand />
         <nav aria-label={label}><Destinations ui={ui} /></nav>
       </div>
@@ -222,6 +222,21 @@ function ShellHeader({ ui }) {
   );
 }
 
+// The header is rebuilt with each address, so its keys and its menu state live out here.
+const PAGE_KEYS = { PageDown: 1, PageUp: -1, End: Infinity, Home: -Infinity };
+
+/** After a press the menu gets out of the way, and opens again when the pointer comes back to it. */
+function useRestingMenu() {
+  const [resting, setResting] = useState(false);
+  useEffect(() => {
+    if (!resting) return undefined;
+    const wake = event => { if (!event.target.closest?.('.' + s.rail)) setResting(false); };
+    document.addEventListener('pointermove', wake);
+    return () => document.removeEventListener('pointermove', wake);
+  }, [resting]);
+  return [resting, () => setResting(true)];
+}
+
 export default function StaffShell({ children, identity = {}, navigationKey, showToast, ...props }) {
   const { preferences } = useAuthPreferences();
   const t = (ar, en) => preferences.language === 'en' ? en : ar;
@@ -230,8 +245,10 @@ export default function StaffShell({ children, identity = {}, navigationKey, sho
     'store-manager': t('مدير متجر', 'Store manager'),
     'online-manager': t('مدير متجر إلكتروني', 'Online manager'),
   }[identity.role];
-  const ui = { ...props, identity, t, role, fail: message => showToast({ message, type: 'error' }) };
+  const [resting, restMenu] = useRestingMenu();
+  const ui = { ...props, identity, t, role, restMenu, fail: message => showToast({ message, type: 'error' }) };
   const main = useRef(null);
+  const body = useRef(null);
   const [headSlot, setHeadSlot] = useState(null);
   const branch = identity.role === 'store-manager' ? identity.store : null;
   const head = useMemo(() => ({ slot: headSlot, branch, title: props.title }), [headSlot, branch, props.title]);
@@ -244,15 +261,28 @@ export default function StaffShell({ children, identity = {}, navigationKey, sho
     // that still has the focus keeps it.
     if (document.activeElement === document.body) main.current.focus({ preventScroll: true });
   }, [navigationKey]);
+  // The page scrolls under its head, so the keys of a reader whose focus is on the page itself or in its head
+  // would find nothing to scroll.
+  function scrollByKeys(event) {
+    const { target, currentTarget, key } = event;
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || body.current.contains(target)) return;
+    if (key in PAGE_KEYS && target.matches('input, select, textarea')) return;
+    const onPage = target === currentTarget ? { ArrowDown: .06, ArrowUp: -.06, ' ': event.shiftKey ? -1 : 1 } : {};
+    const step = PAGE_KEYS[key] ?? onPage[key];
+    if (!step) return;
+    event.preventDefault();
+    const { clientHeight, scrollHeight } = body.current;
+    body.current.scrollBy({ top: Math.max(-scrollHeight, Math.min(scrollHeight, step * clientHeight * .875)) });
+  }
   return (
-    <div className={s.shell} data-role={ui.identity.role}>
+    <div className={s.shell} data-role={ui.identity.role} data-menu={resting ? 'resting' : undefined}>
       <a className={s.skip} href="#main-content">{t('تخطّ إلى المحتوى', 'Skip to content')}</a>
       <ShellHeader key={navigationKey} ui={ui} />
-      <main id="main-content" ref={main} tabIndex={-1} aria-label={ui.title} className={s.main}>
+      <main id="main-content" ref={main} tabIndex={-1} aria-label={ui.title} className={s.main} onKeyDown={scrollByKeys}>
         <div className={s.head} data-staff-page-head="" ref={setHeadSlot}>
           {/* The open page writes its name and its actions here (PageHead). The branch stands beside every name. */}
         </div>
-        <div className={s.content} data-page-body="">
+        <div className={s.content} ref={body} data-page-body="">
           <HeadSlot value={head}>
             {ui.active === 'notifications' ? <NotificationPage ui={ui} /> : children}
           </HeadSlot>

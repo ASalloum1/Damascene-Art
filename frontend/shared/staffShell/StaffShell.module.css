@@ -21,7 +21,7 @@
   --menu-accent: var(--color-gold-light);
 
   --rail: 4rem;
-  --rail-open: 16.5rem;
+  --rail-open: 18rem; /* the longest name with its number fits whole */
   --rail-motion: 140ms cubic-bezier(.23, 1, .32, 1);
   --bar: 4rem;
   display: grid;
@@ -34,6 +34,7 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+.shell[data-role='admin']:dir(ltr) { --rail-open: 21.75rem; }
 [data-staff-theme="dark"] .shell {
   --notification-body: var(--color-gold-light);
   --notification-unread: transparent;
@@ -260,12 +261,12 @@
   font-weight: var(--font-weight-semibold);
 }
 .rail :is(.brand > span, .groupName > span, .destination > span) { overflow: hidden; min-inline-size: 0; text-overflow: ellipsis; white-space: nowrap; transition: opacity 120ms ease, visibility 120ms; }
-.rail:not(:hover, :has(:focus-visible)) :is(.brand > span, .groupName > span, .destination > span) { visibility: hidden; opacity: 0; }
-.rail:not(:hover, :has(:focus-visible)) .destination b { position: absolute; inset-block-start: 0; inset-inline-start: 1.375rem; min-inline-size: 1.125rem; block-size: 1.125rem; }
-.rail:is(:hover, :has(:focus-visible)) .groupName::before, .drawer .groupName::before { opacity: 0; }
-.rail:is(:hover, :has(:focus-visible)) { inline-size: var(--rail-open); box-shadow: 0 0 48px rgb(20 8 9 / .28); }
+:is(.rail:not(:hover, :has(:focus-visible)), [data-menu='resting'] .rail) :is(.brand > span, .groupName > span, .destination > span) { visibility: hidden; opacity: 0; }
+:is(.rail:not(:hover, :has(:focus-visible)), [data-menu='resting'] .rail) .destination b { position: absolute; inset-block-start: 0; inset-inline-start: 1.375rem; min-inline-size: 1.125rem; block-size: 1.125rem; }
+.shell:not([data-menu]) .rail:is(:hover, :has(:focus-visible)) .groupName::before, .drawer .groupName::before { opacity: 0; }
+.shell:not([data-menu]) .rail:is(:hover, :has(:focus-visible)) { inline-size: var(--rail-open); box-shadow: 0 0 48px rgb(20 8 9 / .28); }
 /* A pointer that only passes over the edge does not open it. */
-.shell:has(.rail:hover) { --rail-motion: 140ms cubic-bezier(.23, 1, .32, 1) 80ms; }
+.shell:not([data-menu]):has(.rail:hover) { --rail-motion: 140ms cubic-bezier(.23, 1, .32, 1) 80ms; }
 .drawer { inline-size: min(20rem, 88vw); max-block-size: none; }
 .drawer > div { display: flex; flex-direction: column; block-size: 100%; }
 .drawerHead { flex: none; justify-content: space-between; padding-inline-end: .75rem; }

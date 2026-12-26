@@ -93,3 +93,20 @@
 .restockBtnDanger { composes:dangerQuiet sm from './ui/controls.module.css'; }
 .restockBtn { composes:outline sm from './ui/controls.module.css'; }
 .compareTable { composes:table from './ui/table.module.css'; }
+
+/* On a phone each place is a card, with the names of the two figures beside them. */
+@media (max-width: 600px) {
+  .compareTable.compareTable { display: block; }
+  .compareTable.compareTable thead { display: none; }
+  .compareTable.compareTable tbody { display: grid; gap: 8px; }
+  .compareTable.compareTable :is(td, tbody th) { display: flex; align-items: center; gap: 6px; block-size: auto; min-inline-size: 0; padding: 0; border: 0; background: none; }
+  .compareTable.compareTable tbody th { grid-column: 1 / -1; flex-wrap: wrap; }
+  .compareTable.compareTable td:is(:nth-child(2), :nth-child(3)) { justify-content: space-between; }
+  .compareTable.compareTable td:is(:nth-child(2), :nth-child(3))::before { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+  .compareTable.compareTable td:nth-child(2)::before { content: 'المتاح'; }
+  .compareTable.compareTable td:nth-child(3)::before { content: 'المبيعات'; }
+  .review[dir='ltr'] .compareTable.compareTable td:nth-child(2)::before { content: 'Available'; }
+  .review[dir='ltr'] .compareTable.compareTable td:nth-child(3)::before { content: 'Sold'; }
+  .compareTable.compareTable td:nth-child(4) { grid-column: 1 / -1; }
+  .compareTable.compareTable td:nth-child(4) button { flex: 1; }
+}

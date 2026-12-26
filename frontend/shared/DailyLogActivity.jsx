@@ -374,7 +374,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
   return (
     <section className={`daily-log-page ${w.workbench} ${s.page}`} lang={en ? 'en' : 'ar'} dir={en ? 'ltr' : 'rtl'}
       data-theme={resolveEffectiveTheme(preferences.theme, prefersDark)} aria-label={en ? 'Daily log' : 'السجل اليومي'}>
-      <PageHead>
+      <PageHead help={en ? 'Everything that happened on one day, entry by entry. Totals for a period are in Reports & Statistics.' : 'كل ما جرى في يوم واحد، حركة حركة. مجاميع الفترات في «التقارير والإحصائيات».'}>
           {stores && (
             <label><span className="visually-hidden">{en ? 'Location' : 'الموقع'}</span>
               <span className={w.selectWrap}>

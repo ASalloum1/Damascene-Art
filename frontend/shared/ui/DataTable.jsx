@@ -151,7 +151,7 @@ function Pages({ page, pageSize, total, onPageChange, onPageSizeChange, english 
           </label>
           {turn(1, ChevronFirst, english ? 'First page' : 'الصفحة الأولى', page <= 1)}
           {turn(page - 1, ChevronLeft, english ? 'Previous page' : 'الصفحة السابقة', page <= 1)}
-          <span className={t.pageOf}>{toLatinNum(page)} / {toLatinNum(last)}</span>
+          <span className={t.pageOf}>{toLatinNum(page)} {english ? 'of' : 'من'} {toLatinNum(last)}</span>
           {turn(page + 1, ChevronRight, english ? 'Next page' : 'الصفحة التالية', page >= last)}
           {turn(last, ChevronLast, english ? 'Last page' : 'الصفحة الأخيرة', page >= last)}
         </div>

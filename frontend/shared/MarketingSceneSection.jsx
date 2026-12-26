@@ -122,20 +122,20 @@ export default function MarketingSceneSection({
           </p>
         )}
         {sceneImage && comparisonSource ? (
-          <div className={styles.comparison} aria-label={english ? 'Compare product photo with proposed scene' : 'مقارنة صورة القطعة بالمشهد المقترح'} aria-live="polite">
+          <div className={styles.comparison} aria-label={english ? 'Compare product photo with proposed scene' : 'مقارنة صورة المنتج بالمشهد المقترح'} aria-live="polite">
             <figure className={styles.sourceFigure}>
               <button
                 type="button"
                 className={styles.imageFrame}
                 onClick={() => setPreview({
                   src: comparisonSource.url,
-                  alt: english ? 'Selected source product photo' : 'صورة القطعة المختارة كمصدر',
+                  alt: english ? 'Selected source product photo' : 'صورة المنتج المختارة كمصدر',
                   title: english ? 'Source Photo' : 'صورة المصدر',
                 })}
                 aria-label={english ? 'Zoom source photo' : 'تكبير صورة المصدر'}
                 title={english ? 'View full-size photo' : 'عرض الصورة بالحجم الكامل'}
               >
-                <img src={comparisonSource.url} alt={english ? 'Selected source product photo' : 'صورة القطعة المختارة كمصدر'} />
+                <img src={comparisonSource.url} alt={english ? 'Selected source product photo' : 'صورة المنتج المختارة كمصدر'} />
                 <span className={styles.zoomHint}><Maximize2 size={14} aria-hidden="true" /></span>
               </button>
               <figcaption>

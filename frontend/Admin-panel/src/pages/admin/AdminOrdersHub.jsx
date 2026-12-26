@@ -10,7 +10,7 @@ import Desk from '../../../../shared/staff-orders/Desk.jsx';
 import AdminRecords from './OrdersManagement.jsx';
 
 const sections = [
-  ['fulfillment', 'طلبات التجهيز', 'Fulfilment tasks'],
+  ['fulfillment', 'طلبات التجهيز', 'Fulfillment tasks'],
   ['all-orders', 'كل الطلبات', 'All orders'],
 ];
 

@@ -1,5 +1,5 @@
 import {
-  BarChart2, ClipboardList, FolderTree, LayoutDashboard, MessageSquare, Package, PackageCheck, PackagePlus, ReceiptText,
+  BarChart2, CalendarDays, FolderTree, LayoutDashboard, ListChecks, MessageSquare, Package, PencilRuler, ReceiptText,
   ShoppingBag, ShoppingCart, Sparkles, Star, Store, TicketPercent, Users, WalletCards,
 } from 'lucide-react';
 
@@ -13,21 +13,21 @@ const GROUPS = [
   { id: 'administration', ar: 'الإدارة', en: 'Administration', pages: ['stores', 'users'] },
 ];
 
-/* One picture for one place, the same for the three roles. */
+/* One picture for one place, the same for the three roles. Only the products are a box, so the closed menu can be read. */
 export const PAGE_ICONS = {
   dashboard: LayoutDashboard,
   pos: Store,
-  'order-fulfillment-tasks': PackageCheck,
+  'order-fulfillment-tasks': ListChecks,
   orders: ShoppingCart,
   'online-orders': ShoppingCart,
-  'special-requests': PackagePlus,
+  'special-requests': PencilRuler,
   messages: MessageSquare,
   reviews: Star,
   products: Package,
   categories: FolderTree,
   coupons: TicketPercent,
   'marketing-scene': Sparkles,
-  'daily-log': ClipboardList,
+  'daily-log': CalendarDays,
   'expenses-vendors': ReceiptText,
   'treasury-management': WalletCards,
   reports: BarChart2,

@@ -6,6 +6,17 @@
 .scroll { position: relative; inline-size: 100%; min-inline-size: 0; }
 /* A box that scrolls sideways would keep the head inside itself, so only narrow screens get one. */
 @media (max-width: 1023px) { .scroll { overflow-x: auto; overscroll-behavior-x: contain; } }
+/* The side where more columns wait is shaded; the cover moves with the content and hides the shade at the end. A box
+   of a page's own that scrolls sideways takes it with `composes: more`. */
+.more, .scroll {
+  --more: color-mix(in srgb, var(--wb-ink) 22%, transparent);
+  background:
+    linear-gradient(to right, var(--wb-surface) 50%, transparent) left / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--wb-surface) 50%, transparent) right / 40px 100% no-repeat local,
+    linear-gradient(to right, var(--more), transparent) left / 14px 100% no-repeat,
+    linear-gradient(to left, var(--more), transparent) right / 14px 100% no-repeat;
+}
+@media (max-width: 1023px) { .table thead th { background: none; } }
 
 .table { inline-size: 100%; border-collapse: separate; border-spacing: 0; color: var(--wb-ink-body); font-size: var(--font-size-base); font-variant-numeric: tabular-nums; text-align: start; }
 .table th {

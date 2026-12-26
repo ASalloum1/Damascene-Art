@@ -49,8 +49,8 @@ const SENTENCES = {
     `New order received from ${customerName(customer)} for ${formatCurrency(amount)}.`,
   ],
   fulfillment_task: ({ order_number, with_order }) => (with_order
-    ? [`New order ${code(order_number)}`, 'You have a fulfilment task for this order, to send to the Online Store.']
-    : [`Fulfilment task for order ${code(order_number)}`, 'Your branch was assigned a fulfilment task for this order, to send to the Online Store.']),
+    ? [`New order ${code(order_number)}`, 'You have a fulfillment task for this order, to send to the Online Store.']
+    : [`Fulfillment task for order ${code(order_number)}`, 'Your branch was assigned a fulfillment task for this order, to send to the Online Store.']),
   refused_parcel: ({ order_number }) => [
     `Parcel refused at delivery ${code(order_number)}`,
     `The customer refused order ${code(order_number)} at delivery. The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.`,

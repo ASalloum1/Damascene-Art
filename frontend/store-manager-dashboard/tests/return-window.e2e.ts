@@ -48,7 +48,7 @@ test('the branch desk refuses an order past its 3-day return window and names th
   const orderField = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
   await orderField.fill(open.order_number);
   await main.getByRole('button', 'بحث').tap();
-  await expect(main.getByRole('heading', `قطع الطلب ${open.order_number}`)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', `منتجات الطلب ${open.order_number}`)).toBeVisible({ timeout: 10_000 });
   await orderField.fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
 
@@ -59,9 +59,9 @@ test('the branch desk refuses an order past its 3-day return window and names th
     return describedBy ? document.getElementById(describedBy)?.textContent ?? '' : '';
   });
   expect(fieldError).toMatch(ENDED);
-  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toHaveCount(0);
+  await expect(main.getByRole('heading', `منتجات الطلب ${orderNumber}`)).toHaveCount(0);
   // The order opened before is closed too, so none of its pieces stays selectable.
-  await expect(main.getByRole('heading', `قطع الطلب ${open.order_number}`)).toHaveCount(0);
+  await expect(main.getByRole('heading', `منتجات الطلب ${open.order_number}`)).toHaveCount(0);
   await expect(main.getByRole('checkbox')).toHaveCount(0);
 
   // Save a draft while its window is open. On reopening, replay the expired order's real
@@ -143,7 +143,7 @@ test('after the window the desk offers only the promised piece', async ({ app, b
   await app.open('/store/returns');
   await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
-  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', `منتجات الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   const pieces = main.getByRole('checkbox');
   await expect(pieces.first()).toBeEnabled();
   await expect(main.getByText('قطعة موعودة', { exact: false })).toHaveCount(1);
@@ -180,7 +180,7 @@ test('the desk closes the order with its reason when it cannot reopen after a co
   const orderField = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
   await orderField.fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
-  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', `منتجات الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   const piece = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1');
   await piece.tap();
   await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
@@ -196,7 +196,7 @@ test('the desk closes the order with its reason when it cannot reopen after a co
 
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);
-  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toHaveCount(0);
+  await expect(main.getByRole('heading', `منتجات الطلب ${orderNumber}`)).toHaveCount(0);
   await expect(main.getByRole('checkbox')).toHaveCount(0);
   await expect(orderField).toHaveAttribute('aria-invalid', 'true');
   await expect(main.getByText('يمكن إرجاع الطلبات المسلّمة فقط', { exact: true })).toBeVisible();
@@ -237,7 +237,7 @@ test('a draft fulfilling an open promise can still be opened after the deadline'
   await expect(row).toBeVisible();
   await expect(row).not.toContainText('انتهت مهلة');
   await row.getByRole('button', 'فتح الفاتورة').tap();
-  await expect(main.getByRole('heading', 'قطع الطلب ' + number)).toBeVisible();
+  await expect(main.getByRole('heading', 'منتجات الطلب ' + number)).toBeVisible();
   const piece = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 3');
   await expect(piece).toBeChecked();
   await expect(piece).toBeEnabled();

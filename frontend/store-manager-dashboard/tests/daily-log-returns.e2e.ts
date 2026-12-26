@@ -93,7 +93,7 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);
-  await expect(main.getByRole('heading', 'قطع الطلب ' + orderNumber)).toHaveCount(0);
+  await expect(main.getByRole('heading', 'منتجات الطلب ' + orderNumber)).toHaveCount(0);
 
   await openFromRail(screen, 'السجل اليومي');
   await expect(browser).toHaveURL(/\/store\/daily-log$/);

@@ -25,7 +25,7 @@
 .varianceHint { color: var(--color-text-secondary) !important; }
 .varianceMatch { color: var(--color-green) !important; }
 .varianceMismatch { color: var(--color-red) !important; }
-.tableWrap { max-inline-size: 100%; overflow: auto; border-block-start: 1px solid var(--color-cream-deep); }
+.tableWrap { composes: more from '../../../shared/ui/table.module.css';  max-inline-size: 100%; overflow: auto; border-block-start: 1px solid var(--color-cream-deep); }
 .emptyCell { padding-block: var(--space-6) !important; color: var(--color-text-secondary) !important; text-align: center !important; }
 .inlineTotals { margin: calc(var(--space-3) * -1) 0 0; color: var(--color-text-secondary); }
 .loading { margin: 0; padding-block: var(--space-4); color: var(--color-text-secondary); }

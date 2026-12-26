@@ -25,7 +25,7 @@ export const AR = {
   changeCatalog: 'تغيير من الكتالوج',
   catalogDialog: 'اختيار صورة من الكتالوج',
   search: 'البحث في الكتالوج',
-  dropZone: /اسحب صورة القطعة هنا/,
+  dropZone: /اسحب صورة المنتج هنا/,
   generate: 'توليد المشهد',
   strip: 'صور المنتج المختار',
   addPhoto: 'رفع صورة جديدة للتوليد فقط',

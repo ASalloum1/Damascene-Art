@@ -236,12 +236,38 @@
     padding: 12px 14px;
   }
 }
+/* On a phone each order is a card: its number and amount, the customer, the products, then its state and day. */
 @container (max-width: 640px) {
   .vg-table thead {
     display: none;
   }
+  .vg-table,
   .vg-table tbody {
     display: block;
     width: 100%;
+  }
+  .vg-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 10px 12px;
+    border-block-end: 1px solid var(--rule);
+  }
+  .vg-table tbody tr:last-child {
+    border-block-end: 0;
+  }
+  .vg-table.vg-table tbody tr > td {
+    display: block;
+    block-size: auto;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+  }
+  .vg-table.vg-table tbody tr > td:is(:nth-child(2), :nth-child(3)) {
+    grid-column: 1 / -1;
+  }
+  .vg-table.vg-table tbody tr > td:nth-child(6) {
+    grid-area: 1 / 2;
   }
 }

@@ -73,7 +73,7 @@
 
 .impactPanel .sectionHeading { align-items: center; }
 .totalImpact { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 5px 9px; color: var(--ink); background: var(--panel-muted); border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
-.tableScroll { width: 100%; overflow-x: auto; }
+.tableScroll { composes: more from './ui/table.module.css';  width: 100%; overflow-x: auto; }
 .changedQuantity { color: var(--good) !important; font-weight: var(--font-weight-bold); }
 .impactState { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin: 0; color: var(--ink-muted); font-size: var(--font-size-sm); }
 
