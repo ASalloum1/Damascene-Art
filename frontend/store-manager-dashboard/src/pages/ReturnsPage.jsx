@@ -164,7 +164,7 @@ function BranchReturns({ catalog }) {
   const { request } = useStoreManager();
   // What stands in the search: the typed text, or the number of what is open.
   const [typed, setTyped] = useState(query.receipt || '');
-  // The opened in-store sale, `{ sale, draft, scanned }`, or the opened online order. Never both.
+  // The opened in-store sale, `{ sale, draft, scanned, key }`, or the opened online order. Never both.
   const [opened, setOpened] = useState(null);
   const [saleDirty, setSaleDirty] = useState(false);
   const [saleFailure, setSaleFailure] = useState(null);
@@ -369,7 +369,7 @@ function BranchReturns({ catalog }) {
       if (number.sale) {
         const sale = await request('returnSale', number.sale);
         closeAll();
-        setOpened({ sale, draft, scanned });
+        setOpened({ sale, draft, scanned, key: Date.now() });
         setTyped(sale.sale_number);
       } else {
         const { order: found } = await request('lookupReturnOrder', number.order);
@@ -615,6 +615,7 @@ function BranchReturns({ catalog }) {
         setSelectedUnits({});
         setDraftDirty(false);
       }
+      if (visit.sale_number) setOpened((current) => current?.draft?.id === visit.id ? { ...current, draft: undefined, scanned: undefined } : current);
       setDraftToDelete(null);
       showToast({ type: 'success', message: t('حُذفت مسودة الإرجاع. لم يتغير المخزون أو رصيد الخزينة.', 'Draft deleted. Stock and cash are unchanged.') });
       await refreshAfterSave('deleteDraft');
@@ -743,7 +744,7 @@ function BranchReturns({ catalog }) {
         onRecent={opened || order ? () => showRecent() : undefined}
       />
       {opened ? (
-        <PosReturnReceipt key={opened.sale.id} ref={counter} opened={opened} dirty={saleDirty} setDirty={setSaleDirty} setReviewing={setReviewing}
+        <PosReturnReceipt key={`${opened.sale.id}:${opened.key}`} ref={counter} opened={opened} onDraft={(draft) => setOpened((current) => ({ ...current, draft }))} dirty={saleDirty} setDirty={setSaleDirty} setReviewing={setReviewing}
           refresh={refreshAfterSave} setSavingKey={setSavingKey} onDone={finishSale} />
       ) : order ? (
         <ReturnReceipt

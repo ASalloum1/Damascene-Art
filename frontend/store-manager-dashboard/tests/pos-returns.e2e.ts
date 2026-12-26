@@ -136,6 +136,13 @@ test('a sellable POS return pays one refund and records one restock at the selli
   expect(await unsavedForms(browser)).toBe(0);
   await refund.press('Escape');
   await expect(main.getByText('محفوظ في المسودات. أكّد الآن أو أكمله لاحقاً.')).toBeVisible();
+  // After a look at another tab the receipt goes on with this draft and makes no second one.
+  await revisitReceipt();
+  await main.getByRole('button', 'تأكيد القرار').tap();
+  await expect(refund).toContainText('$12.50');
+  await refund.press('Escape');
+  const kept = (await browserApi(browser, '/api/store-manager/pos/returns')).payload.data;
+  expect(kept.filter(draft => draft.sale_number === invoice)).toHaveLength(1);
   await sections.getByRole('tab', /^المسودات/).tap();
   let unavailable = true;
   await browser.route('**/api/store-manager/pos/return-sales?*', async route => {

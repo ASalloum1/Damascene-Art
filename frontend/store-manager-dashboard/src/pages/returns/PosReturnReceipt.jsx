@@ -34,17 +34,17 @@ function onCounter(sale, productId) {
  * The return of an in-store sale.
  *
  * @param {object} opened — `{ sale, draft, scanned }`: the sale, the draft it continues, and the product whose scan found it
+ * @param {(draft: object) => void} onDraft — the saved draft. The page keeps it, so the sale comes back with it after a look at another tab
  * @param {boolean} dirty — there are decisions that no draft holds yet
  * @param {(dirty: boolean) => void} setDirty
  * @param {() => void} onDone — the return is in the books and nothing is left to read
  * @param {React.Ref} ref — `take(productId)` ticks the next piece of a scanned product; false when there is none
  */
-export default function PosReturnReceipt({ ref, opened, dirty, setDirty, refresh, setSavingKey, onDone, setReviewing }) {
+export default function PosReturnReceipt({ ref, opened, onDraft, dirty, setDirty, refresh, setSavingKey, onDone, setReviewing }) {
   const { t, showToast, money, english } = useDesk();
   const { request } = useStoreManager();
-  const { sale } = opened;
-  const [draft, setDraft] = useState(opened.draft);
-  const [selection, setSelection] = useState(() => opened.draft ? restore(opened.draft) : onCounter(sale, opened.scanned));
+  const { sale, draft } = opened;
+  const [selection, setSelection] = useState(() => draft ? restore(draft) : onCounter(sale, opened.scanned));
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -96,7 +96,7 @@ export default function PosReturnReceipt({ ref, opened, dirty, setDirty, refresh
         sale_item_id: line.id, unit_ordinal: unit.unit_ordinal, outcome: outcomes[value.decision], amount,
         rejected_condition: value.decision === 'rejected' ? value.condition : undefined,
       }));
-      setDraft(await request('savePosReturn', draft?.id, { sale_id: sale.id, revision: draft?.revision, items }));
+      onDraft(await request('savePosReturn', draft?.id, { sale_id: sale.id, revision: draft?.revision, items }));
       setDirty(false);
       await refresh('savePosReturn');
       show(true);
@@ -108,7 +108,7 @@ export default function PosReturnReceipt({ ref, opened, dirty, setDirty, refresh
       const paid = await request('confirmPosReturn', draft.id, draft.revision);
       if (paid.replayed) {
         // Another screen confirmed it, perhaps with other pieces: the window stays open on what was paid there.
-        setDraft(paid);
+        onDraft(paid);
         setSelection(restore(paid));
         showToast({ type: 'info', message: t(
           'سُجّل هذا الإرجاع مسبقاً. نعرض النتيجة المحفوظة.',
