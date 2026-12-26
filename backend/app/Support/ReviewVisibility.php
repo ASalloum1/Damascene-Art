@@ -119,6 +119,12 @@ final class ReviewVisibility
         return self::effectiveStatus($review) === 'pending' && $due !== null && $due->isPast();
     }
 
+    /** From 1 to 5, also for an older row outside them. */
+    public static function rating(Model $review): int
+    {
+        return max(1, min(5, (int) $review->rate));
+    }
+
     public static function submittedAt(Model $review): ?CarbonInterface
     {
         return $review->submitted_at ?? $review->created_at;

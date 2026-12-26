@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\admins\CategoryRequest;
 use App\Http\Requests\admins\DeleteCategoryRequest;
 use App\Http\Requests\admins\ReorderCategoriesRequest;
+use App\Http\Resources\Categories\StaffCategoryResource;
+use App\Http\Resources\Products\ProductPreviewResource;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\backoffice\CategoryCreator;
@@ -42,7 +44,7 @@ class CategoryController extends Controller
             return response()->json([
                 'message' => 'Category created successfully.',
                 'data' => [
-                    'category' => $this->presentCategory($category),
+                    'category' => StaffCategoryResource::make($category)->resolve(),
                 ],
             ], 201);
         }, 'Unable to create category right now.', 'CategoryController.store');
@@ -58,7 +60,7 @@ class CategoryController extends Controller
             return response()->json([
                 'message' => 'Category updated successfully.',
                 'data' => [
-                    'category' => $this->presentCategory($category),
+                    'category' => StaffCategoryResource::make($category)->resolve(),
                 ],
             ]);
         }, 'Unable to update category right now.', 'CategoryController.update', context: ['category_id' => $category->id]);
@@ -149,35 +151,15 @@ class CategoryController extends Controller
             ->orderBy('id')
             ->limit(4)
             ->get()
-            ->map(fn (Product $product): array => $this->presentPreviewProduct($product))
+            ->map(fn (Product $product): array => ProductPreviewResource::make($product)->resolve())
             ->values()
             ->all();
 
         return [
-            'categories' => $categories->map(fn (Category $category): array => $this->presentCategory($category))->values()->all(),
+            'categories' => $categories->map(fn (Category $category): array => StaffCategoryResource::make($category)->resolve())->values()->all(),
             'uncategorized_count' => $uncategorizedCount,
             'uncategorized_preview_products' => $uncategorizedPreview,
             'total_products_count' => Product::query()->count(),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function presentCategory(Category $category): array
-    {
-        $products = $category->relationLoaded('products') ? $category->products : collect();
-
-        return [
-            'id' => $category->id,
-            'name' => $category->name,
-            'name_en' => $category->name_en,
-            'is_active' => $category->is_active,
-            'position' => (int) $category->position,
-            'products_count' => (int) ($category->products_count ?? $products->count()),
-            'preview_products' => $products->take(4)->map(fn (Product $product): array => $this->presentPreviewProduct($product))->values()->all(),
-            'created_at' => $category->created_at?->toISOString(),
-            'updated_at' => $category->updated_at?->toISOString(),
         ];
     }
 
@@ -203,19 +185,5 @@ class CategoryController extends Controller
         return ['products' => fn ($query) => $query
             ->select('id', 'category_id', 'name', 'name_en', 'new_price', 'status')
             ->orderBy('id')];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function presentPreviewProduct(Product $product): array
-    {
-        return [
-            'id' => $product->id,
-            'name' => $product->name,
-            'name_en' => $product->name_en,
-            'price' => (float) ($product->new_price ?? 0),
-            'status' => $product->status,
-        ];
     }
 }

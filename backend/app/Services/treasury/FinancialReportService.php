@@ -13,6 +13,7 @@ use App\Http\Resources\Treasury\StoreFundingResource;
 use App\Http\Resources\Treasury\TreasuryMovementResource;
 use App\Http\Resources\Treasury\TreasuryWithdrawalResource;
 use App\Http\Resources\Treasury\VarianceAdjustmentResource;
+use App\Http\Resources\Treasury\WorkbenchMovementResource;
 use App\Models\BranchSettlement;
 use App\Models\BranchSettlementEvent;
 use App\Models\Cart;
@@ -1906,7 +1907,12 @@ class FinancialReportService
             'treasury' => $treasury,
             'latest_count' => $latestCount,
             'cash_count_status' => $cashCountStatus,
-            'movements' => $movements->map(fn (TreasuryMovement $movement): array => $this->mapWorkbenchMovement($movement, $settlementMap, $managementReferences))->all(),
+            'movements' => $movements->map(fn (TreasuryMovement $movement): array => WorkbenchMovementResource::make(
+                $movement,
+                $movement->movement_type === 'branch_settlement_sent' ? $settlementMap->get($movement->source_id) : null,
+                $managementReferences[$movement->movement_type.'-'.$movement->source_id]
+                    ?? $this->managementReference((string) $movement->movement_type, (int) $movement->source_id),
+            )->resolve())->all(),
         ];
     }
 
@@ -1978,62 +1984,6 @@ class FinancialReportService
             'current_diff' => $this->money($currentDiffCents),
             'balance_changed_since_count' => false,
             'has_alert' => true,
-        ];
-    }
-
-    /**
-     * @param  Collection<int, BranchSettlement>  $settlementMap
-     * @return array<string, mixed>
-     */
-    private function mapWorkbenchMovement(TreasuryMovement $movement, $settlementMap, array $managementReferences = []): array
-    {
-        $base = TreasuryMovementResource::make($movement)->resolve();
-        $time = $movement->posted_at?->setTimezone(BusinessDay::timezone())->format('H:i') ?? '';
-        $type = (string) $movement->movement_type;
-        $settlement = $type === 'branch_settlement_sent' ? $settlementMap->get($movement->source_id) : null;
-
-        $ref = match ($type) {
-            'pos_sale' => 'POS-'.$movement->source_id,
-            'pos_return_refund' => 'POS-RET-'.$movement->source_id,
-            'store_expense', 'store_expense_reversal' => 'EXP-'.$movement->source_id,
-            'vendor_invoice_payment' => 'VND-'.$movement->source_id,
-            'customer_return_refund' => 'RET-'.$movement->source_id,
-            'branch_settlement_sent' => $settlement ? $settlement->reference() : 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
-            'branch_settlement_receipt' => 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
-            'treasury_withdrawal', 'site_cash_funding', 'treasury_variance_adjustment', 'treasury_movement_reversal' => $managementReferences[$type.'-'.$movement->source_id] ?? $this->managementReference($type, (int) $movement->source_id),
-            default => strtoupper($type).'-'.$movement->source_id,
-        } ?? strtoupper($type).'-'.$movement->source_id;
-
-        [$descAr, $descEn] = match ($type) {
-            'pos_sale' => ['فاتورة بيع حضوري مؤكدة', 'Confirmed in-store POS invoice'],
-            'pos_return_refund' => ['ردّ بيع الفرع', 'In-store sale refund'],
-            'store_expense' => ['مصروف تشغيلي للمتجر', 'Store operating expense'],
-            'store_expense_reversal' => ['عكس مصروف المتجر', 'Store expense reversal'],
-            'vendor_invoice_payment' => ['دفعة فاتورة مورّد', 'Vendor invoice payment'],
-            'customer_return_refund' => ['دفع مرتجع طلب أونلاين', 'Online order return refund'],
-            'branch_settlement_sent' => [
-                $settlement?->branchStore?->name
-                    ? 'تسديد لـ '.$settlement->branchStore->name.' ('.$ref.')'
-                    : 'دفعة تسديد مرسلة لفرع ('.$ref.')',
-                $settlement?->branchStore?->name
-                    ? 'Settlement paid to '.$settlement->branchStore->name.' ('.$ref.')'
-                    : 'Settlement dispatched to branch ('.$ref.')',
-            ],
-            'branch_settlement_receipt' => ['استلام دفعة تسديد من المتجر الإلكتروني', 'Settlement payment received from Online Store'],
-            'opening_cash' => ['رصيد نقدي افتتاحي مسجّل', 'Recorded opening cash entry'],
-            'treasury_withdrawal' => ['سحب إلى خزينة الإدارة', 'Withdrawal to Management Treasury'],
-            'site_cash_funding' => ['تغذية من خزينة الإدارة', 'Funding from Management Treasury'],
-            'treasury_variance_adjustment' => ['تسوية فرق جرد', 'Treasury Variance Adjustment'],
-            'treasury_movement_reversal' => ['عكس حركة', 'Movement Reversal'],
-            default => ['حركة خزينة نقدية ('.$type.')', 'Cash treasury movement ('.$type.')'],
-        };
-
-        return [
-            ...$base,
-            'time' => $time,
-            'reference' => $ref,
-            'description_ar' => $descAr,
-            'description_en' => $descEn,
         ];
     }
 
