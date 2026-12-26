@@ -3,6 +3,9 @@
 namespace App\Services\messaging;
 
 use App\Events\InternalMessageSent;
+use App\Http\Resources\Messaging\InternalConversationResource;
+use App\Http\Resources\Messaging\InternalMessageResource;
+use App\Http\Resources\Messaging\StaffContactResource;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\ConversationMessageAttachment;
@@ -40,7 +43,7 @@ class InternalConversationService
             ->orderBy('id')
             ->get()
             ->filter(fn (User $user): bool => $this->isActiveStaffMember($user))
-            ->map(fn (User $user): array => $this->presentUser($user))
+            ->map(fn (User $user): array => StaffContactResource::make($user)->resolve())
             ->values()
             ->all();
     }
@@ -64,7 +67,7 @@ class InternalConversationService
 
         $totalUnread = 0;
         $presented = $conversations->map(function (Conversation $conversation) use ($actor, &$totalUnread): array {
-            $item = $this->presentConversation($conversation, $actor);
+            $item = $this->conversationFor($conversation, $actor);
             $totalUnread += $item['unread_count'];
 
             return $item;
@@ -103,7 +106,7 @@ class InternalConversationService
 
         if ($existing) {
             return [
-                'conversation' => $this->presentConversation($existing, $actor),
+                'conversation' => $this->conversationFor($existing, $actor),
                 'created' => false,
             ];
         }
@@ -136,7 +139,7 @@ class InternalConversationService
             $conversation->load(['participants.user.storeManager.store', 'latestMessage.attachments', 'latestMessage.sender']);
 
             return [
-                'conversation' => $this->presentConversation($conversation, $actor),
+                'conversation' => $this->conversationFor($conversation, $actor),
                 'created' => true,
             ];
         } catch (QueryException $exception) {
@@ -148,7 +151,7 @@ class InternalConversationService
 
             if ($existingAfterRace) {
                 return [
-                    'conversation' => $this->presentConversation($existingAfterRace, $actor),
+                    'conversation' => $this->conversationFor($existingAfterRace, $actor),
                     'created' => false,
                 ];
             }
@@ -172,9 +175,9 @@ class InternalConversationService
         ]);
 
         return [
-            'conversation' => $this->presentConversation($conversation, $actor),
+            'conversation' => $this->conversationFor($conversation, $actor),
             'messages' => $conversation->messages
-                ->map(fn (ConversationMessage $message): array => $this->presentMessage($message, $conversation->id))
+                ->map(fn (ConversationMessage $message): array => InternalMessageResource::make($message, $conversation->id)->resolve())
                 ->values()
                 ->all(),
         ];
@@ -294,8 +297,8 @@ class InternalConversationService
         $savedMessage->load(['sender.storeManager.store', 'attachments']);
         $savedConversation->load(['participants.user.storeManager.store', 'latestMessage.attachments', 'latestMessage.sender']);
 
-        $presentedMessage = $this->presentMessage($savedMessage, $savedConversation->id);
-        $presentedConversation = $this->presentConversation($savedConversation, $actor);
+        $presentedMessage = InternalMessageResource::make($savedMessage, $savedConversation->id)->resolve();
+        $presentedConversation = $this->conversationFor($savedConversation, $actor);
 
         // Broadcast after commit; never fail an already-committed message on broadcast outage.
         try {
@@ -496,62 +499,14 @@ class InternalConversationService
     /**
      * @return array<string, mixed>
      */
-    private function presentConversation(Conversation $conversation, User $actor): array
+    private function conversationFor(Conversation $conversation, User $actor): array
     {
-        $selfParticipant = $conversation->participants->firstWhere('user_id', $actor->id);
-        $peerParticipant = $conversation->participants->first(fn (ConversationParticipant $p): bool => (int) $p->user_id !== (int) $actor->id);
-        $latestMessage = $conversation->latestMessage;
+        $own = $conversation->participants->firstWhere('user_id', $actor->id);
 
-        return [
-            'id' => $conversation->id,
-            'kind' => $conversation->kind,
-            'status' => $conversation->status,
-            'last_message_at' => $conversation->last_message_at?->toISOString(),
-            'unread_count' => $selfParticipant
-                ? $this->unreadCountForParticipant($conversation->id, $actor->id, $selfParticipant->last_read_message_id)
-                : 0,
-            'last_read_message_id' => $selfParticipant?->last_read_message_id,
-            'peer' => $peerParticipant?->user ? $this->presentUser($peerParticipant->user) : null,
-            'last_message' => $latestMessage ? $this->presentMessage($latestMessage, $conversation->id) : null,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function presentMessage(ConversationMessage $message, int $conversationId): array
-    {
-        return [
-            'id' => $message->id,
-            'conversation_id' => $conversationId,
-            'sender_user_id' => $message->sender_user_id,
-            'sender' => $message->sender ? $this->presentUser($message->sender) : null,
-            'body' => $message->body,
-            'attachments' => $message->attachments
-                ->map(fn (ConversationMessageAttachment $attachment): array => [
-                    'id' => $attachment->id,
-                    'original_name' => $attachment->original_name,
-                    'mime_type' => $attachment->mime_type,
-                    'size_bytes' => $attachment->size_bytes,
-                    'url' => '/api/staff/internal-conversations/'.$conversationId.'/attachments/'.$attachment->id,
-                ])
-                ->values()
-                ->all(),
-            'created_at' => $message->created_at?->toISOString(),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function presentUser(User $user): array
-    {
-        return [
-            'id' => $user->id,
-            'full_name' => ApiPresenter::fullName($user->first_name, $user->last_name) ?: $user->email,
-            'email' => $user->email,
-            'role' => $user->type,
-            'store_name' => $user->storeManager?->store?->name,
-        ];
+        return InternalConversationResource::make(
+            $conversation,
+            $actor,
+            $own ? $this->unreadCountForParticipant($conversation->id, $actor->id, $own->last_read_message_id) : 0,
+        )->resolve();
     }
 }

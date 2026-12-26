@@ -2,19 +2,12 @@
 
 namespace App\Http\Requests\shared;
 
+use App\Http\Requests\ApiFormRequest;
 use App\Services\shared\ChatbotService;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Contracts\Validation\Validator;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
-class SendChatMessageRequest extends FormRequest
+class SendChatMessageRequest extends ApiFormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * Mirrors the chatbot service's ChatRequest (INTEGRATION.md section 4).
      *
@@ -30,13 +23,5 @@ class SendChatMessageRequest extends FormRequest
             'conversation_history.*.role' => ['required', 'string', 'in:user,assistant'],
             'conversation_history.*.content' => ['required', 'string', 'max:10000'],
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(response()->json([
-            'message' => 'Validation failed.',
-            'errors' => $validator->errors(),
-        ], 422));
     }
 }

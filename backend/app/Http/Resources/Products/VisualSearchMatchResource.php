@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Resources\Products;
+
+use App\Http\Resources\ApiResource;
+use App\Models\Product;
+use App\Models\ProductImage;
+use App\Support\ProductImagePath;
+use Illuminate\Http\Request;
+
+/**
+ * A product that looks like the customer's photo, at its best-matching image.
+ *
+ * @mixin Product
+ */
+class VisualSearchMatchResource extends ApiResource
+{
+    public function __construct(
+        Product $product,
+        private readonly ProductImage $image,
+        private readonly float $score,
+        private readonly int $rank,
+    ) {
+        parent::__construct($product);
+    }
+
+    public function toArray(Request $request): array
+    {
+        return [
+            'product' => [
+                'id' => (int) $this->id,
+                'name' => $this->name,
+                'price' => (float) ($this->new_price ?? $this->old_price ?? 0),
+                'currency' => 'USD',
+                /** @var bool */
+                'in_stock' => $this->in_stock,
+                /** @var string|null */
+                'thumbnail_url' => $this->images[0] ?? ProductImagePath::url((string) $this->resource->image),
+                'category' => $this->category ? [
+                    'id' => (int) $this->category->id,
+                    'name' => $this->category->name,
+                    'english_name' => $this->category->english_name,
+                ] : null,
+            ],
+            'product_image_id' => (int) $this->image->id,
+            'matched_image_url' => ProductImagePath::url($this->image->image_path),
+            'similarity_score' => $this->score,
+            'rank' => $this->rank,
+        ];
+    }
+}

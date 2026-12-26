@@ -2,14 +2,12 @@
 
 namespace App\Http\Requests\customers;
 
+use App\Http\Requests\ApiFormRequest;
 use App\Models\Product;
 use App\Models\SpecialOrder;
 use App\Support\BusinessDay;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Contracts\Validation\Validator;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 /**
@@ -20,14 +18,9 @@ use Illuminate\Validation\Rule;
  * and the extra «أخرى» needs its note.
  * The wholesale fields are dropped from a custom order.
  */
-class StoreSpecialOrderRequest extends FormRequest
+class StoreSpecialOrderRequest extends ApiFormRequest
 {
     public const MAX_LINES = 20;
-
-    public function authorize(): bool
-    {
-        return true;
-    }
 
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -113,13 +106,5 @@ class StoreSpecialOrderRequest extends FormRequest
                 $fail('The selected product is not available.');
             }
         };
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(response()->json([
-            'message' => 'Validation failed.',
-            'errors' => $validator->errors(),
-        ], 422));
     }
 }

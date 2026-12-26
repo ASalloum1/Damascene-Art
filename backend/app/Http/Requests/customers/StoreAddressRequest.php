@@ -2,20 +2,13 @@
 
 namespace App\Http\Requests\customers;
 
+use App\Http\Requests\ApiFormRequest;
 use App\Http\Requests\Auth\CustomerAccountRequest;
 use App\Support\Countries;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Contracts\Validation\Validator;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
-class StoreAddressRequest extends FormRequest
+class StoreAddressRequest extends ApiFormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         if ($this->filled('zipCode') && ! $this->filled('zip_code')) {
@@ -49,13 +42,5 @@ class StoreAddressRequest extends FormRequest
             'city.required' => 'The city field is required.',
             'zip_code.required' => 'The zip code field is required.',
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(response()->json([
-            'message' => 'Validation failed.',
-            'errors' => $validator->errors(),
-        ], 422));
     }
 }

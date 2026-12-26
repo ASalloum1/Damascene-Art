@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Support;
 
+use App\Http\Resources\Orders\OrderShippingResource;
 use App\Models\Cart;
 use App\Models\Shipping;
 use App\Support\ApiPresenter;
@@ -61,7 +62,7 @@ class ApiPresenterTest extends TestCase
             'wrapping_type' => 'gift_wrap',
         ]);
 
-        $mappedShipping = ApiPresenter::mapShipping($shipping);
+        $mappedShipping = OrderShippingResource::make($shipping)->resolve();
         $trackingSteps = ApiPresenter::trackingSteps($cart);
 
         $this->assertSame('standard', $mappedShipping['shipping_type']);

@@ -2,11 +2,9 @@
 
 namespace App\Services\customers;
 
+use App\Http\Resources\Orders\LatestOrderResource;
 use App\Models\Cart;
 use App\Models\Customer;
-use App\Models\ProductCart;
-use App\Models\Shipping;
-use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -16,7 +14,6 @@ class CartService
     public function __construct(
         private readonly CartPricingService $cartPricingService,
         private readonly CartLifecycleService $cartLifecycleService,
-        private readonly OrderTotals $orderTotals,
     ) {}
 
     public function inProgressCart(Customer $customer): ?Cart
@@ -111,32 +108,7 @@ class CartService
             ->latest('id')
             ->limit($limit)
             ->get()
-            ->map(function (Cart $cart): array {
-                return [
-                    'id' => $cart->id,
-                    'order_number' => ApiPresenter::orderNumber($cart),
-                    'status' => $cart->status,
-                    'coupon_name' => $cart->coupon_name,
-                    'feedback' => $cart->feedback,
-                    'rate' => $cart->rate,
-                    'note' => $cart->note,
-                    'secondary_phone' => $cart->secondary_phone,
-                    'items_count' => (int) $cart->productCarts->sum('count'),
-                    'products_count' => $cart->productCarts->count(),
-                    // Same total as «طلباتي», including historical charges only.
-                    'total_price' => $this->orderTotals->forCart($cart)['total_price'],
-                    'total_price_before_coupon' => $cart->total_price_before_coupon,
-                    'total_price_after_coupon' => $cart->total_price_after_coupon,
-                    'shipping' => $this->mapShipping($cart->shipping),
-                    'product_carts' => $cart->productCarts
-                        ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
-                        ->values()
-                        ->all(),
-                    'placed_at' => $cart->placed_at,
-                    'created_at' => $cart->created_at,
-                    'updated_at' => $cart->updated_at,
-                ];
-            })
+            ->map(fn (Cart $cart): array => LatestOrderResource::make($cart)->resolve())
             ->values();
     }
 
@@ -166,52 +138,5 @@ class CartService
                     'updated_at' => $cart->updated_at,
                 ];
             });
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function mapShipping(?Shipping $shipping): ?array
-    {
-        if (! $shipping) {
-            return null;
-        }
-
-        return [
-            'id' => $shipping->id,
-            'country' => $shipping->country,
-            'street' => $shipping->street,
-            'city' => $shipping->city,
-            'zip_code' => $shipping->zip_code,
-            'shipping_type' => $shipping->shipping_type,
-            'created_at' => $shipping->created_at,
-            'updated_at' => $shipping->updated_at,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapProductCart(ProductCart $productCart): array
-    {
-        $product = $productCart->product;
-
-        return [
-            'id' => $productCart->id,
-            'cart_id' => $productCart->cart_id,
-            'product_id' => $productCart->product_id,
-            'count' => (int) $productCart->count,
-            'sum_price' => $productCart->sum_price,
-            'created_at' => $productCart->created_at,
-            'updated_at' => $productCart->updated_at,
-            'product' => $product ? [
-                'id' => $product->id,
-                'name' => $product->name,
-                'image' => $product->image,
-                'status' => $product->status,
-                'old_price' => $product->old_price,
-                'new_price' => $product->new_price,
-            ] : null,
-        ];
     }
 }

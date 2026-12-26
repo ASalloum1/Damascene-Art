@@ -2,18 +2,11 @@
 
 namespace App\Http\Requests\customers;
 
+use App\Http\Requests\ApiFormRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Contracts\Validation\Validator;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
-class ApplyCouponRequest extends FormRequest
+class ApplyCouponRequest extends ApiFormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         $code = $this->input('code')
@@ -45,13 +38,5 @@ class ApplyCouponRequest extends FormRequest
         return [
             'code.required' => 'The coupon code field is required.',
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(response()->json([
-            'message' => 'Validation failed.',
-            'errors' => $validator->errors(),
-        ], 422));
     }
 }

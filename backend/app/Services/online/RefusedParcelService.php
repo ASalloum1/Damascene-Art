@@ -2,6 +2,7 @@
 
 namespace App\Services\online;
 
+use App\Http\Resources\Orders\RefusedParcelResource;
 use App\Models\Cart;
 use App\Models\DamagedInventoryUnit;
 use App\Models\OrderRefusal;
@@ -36,7 +37,6 @@ class RefusedParcelService
 
     public function __construct(
         private readonly ExpensesVendorsService $expenses,
-        private readonly OrderRefusalService $refusals,
         private readonly FulfillmentStatusAnnouncer $statusAnnouncer,
     ) {}
 
@@ -55,7 +55,7 @@ class RefusedParcelService
             ->latest('refused_at')
             ->latest('id')
             ->get()
-            ->map(fn (OrderRefusal $refusal): array => $this->mapParcel($refusal, $viewer))
+            ->map(fn (OrderRefusal $refusal): array => RefusedParcelResource::make($refusal, $viewer)->resolve())
             ->all();
     }
 
@@ -134,7 +134,7 @@ class RefusedParcelService
             $this->statusAnnouncer->announce((int) $candidate->cart_id, 'RefusedParcelService.receive');
         }
 
-        return $this->mapParcel(OrderRefusal::query()->with(self::RELATIONS)->findOrFail($refusalId), $location);
+        return RefusedParcelResource::make(OrderRefusal::query()->with(self::RELATIONS)->findOrFail($refusalId), $location)->resolve();
     }
 
     /**
@@ -170,33 +170,6 @@ class RefusedParcelService
             })
             ->values()
             ->all();
-    }
-
-    /**
-     * @return array<string, mixed>
-     *
-     * @scramble-return array{
-     *     agreed_shipping_price: string|null, courier_paid_max: string, courier_paid: string|null, order_id: int, order_number: string,
-     *     id: int, reason: string, note: string|null, destination: array{store_id: int, name: string|null, kind: string|null},
-     *     refused_at: string, refused_by: array{id: int, name: string}|null, received_at: string|null, received_by: array{id: int, name: string}|null,
-     *     units: list<array{product_cart_id: int, unit_ordinal: int, product_id: int|null, product_name: string, product_image: string|null, unit_price: string, condition: string|null, note: string|null}>,
-     *     can_receive: bool,
-     * }
-     */
-    private function mapParcel(OrderRefusal $refusal, Store $viewer): array
-    {
-        $agreed = $refusal->cart->shipping?->agreed_shipping_price;
-        $own = (int) $refusal->destination_store_id === (int) $viewer->id;
-
-        return [
-            'agreed_shipping_price' => $agreed === null ? null : number_format((float) $agreed, 2, '.', ''),
-            'courier_paid_max' => OrderRefusal::COURIER_PAID_MAX,
-            'courier_paid' => $own ? $refusal->courierPaid() : null,
-            'order_id' => (int) $refusal->cart_id,
-            'order_number' => ApiPresenter::orderNumber($refusal->cart),
-        ] + $this->refusals->mapRefusal($refusal) + [
-            'can_receive' => ! $refusal->received_at && $own,
-        ];
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\admins;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\admins\CreateStoreManagerRequest;
+use App\Http\Resources\Accounts\StoreManagerRecordResource;
 use App\Services\admins\StoreManagerService;
 use Illuminate\Http\JsonResponse;
 
@@ -21,7 +22,7 @@ class StoreManagerController extends Controller
             return response()->json([
                 'message' => 'Store manager created successfully.',
                 'data' => [
-                    'store_manager' => $storeManager,
+                    'store_manager' => StoreManagerRecordResource::make($storeManager)->resolve(),
                 ],
             ], 201);
         }, 'Unable to create store manager right now.', 'Store manager creation failed.');

@@ -4,7 +4,8 @@ namespace App\Http\Controllers\StoreManagers;
 
 use App\Events\PosPhoneScanRequested;
 use App\Http\Controllers\Controller;
-use App\Models\Coupon;
+use App\Http\Requests\Pos\PhoneCouponRequest;
+use App\Http\Requests\Pos\PhoneScanRequest;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\backoffice\PosCouponService;
@@ -71,13 +72,9 @@ class PhoneScanController extends Controller
         return $draft;
     }
 
-    public function coupon(Request $request, PosCouponService $coupons): JsonResponse
+    public function coupon(PhoneCouponRequest $request, PosCouponService $coupons): JsonResponse
     {
-        $data = $request->validate([
-            'generation' => ['required', 'integer', 'min:1'],
-            'revision' => ['required', 'integer', 'min:0'],
-            'coupon_code' => ['present', 'nullable', 'string', Coupon::CODE_RULE],
-        ]);
+        $data = $request->validated();
         $device = $request->attributes->get('phone.device');
         $result = DB::transaction(function () use ($coupons, $data, $device): array {
             $this->lockDevice($device);
@@ -85,18 +82,15 @@ class PhoneScanController extends Controller
             abort_unless((int) $draft->generation === (int) $data['generation'], 409);
             $updated = $coupons->updateDraft($draft, $data['revision'], $data['coupon_code']);
 
-            return ['revision' => $updated['revision'], 'coupon_code' => $updated['coupon']['code'] ?? null];
+            return ['revision' => $updated['revision'], /** @var string|null */ 'coupon_code' => $updated['coupon']['code'] ?? null];
         });
 
         return response()->json($result)->header('Cache-Control', 'no-store');
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(PhoneScanRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'request_id' => ['required', 'uuid'],
-            'code' => ['required', 'string', 'regex:/^QR-DA-[0-9]{3,}$/i', 'max:100'],
-        ]);
+        $data = $request->validated();
         $device = $request->attributes->get('phone.device');
         [$scan, $created] = DB::transaction(function () use ($device, $data): array {
             $this->lockDevice($device);
@@ -120,7 +114,14 @@ class PhoneScanController extends Controller
             event(new PosPhoneScanRequested($draft->user_id, $draft->session_id, $draft->auth_version, $scan->id));
         }
 
-        return response()->json(['scan_id' => $scan->id, 'request_id' => $scan->request_id, 'status' => $scan->status], 202)->header('Cache-Control', 'no-store');
+        return response()->json([
+            /** @var int */
+            'scan_id' => $scan->id,
+            /** @var string */
+            'request_id' => $scan->request_id,
+            /** @var 'pending'|'completed' */
+            'status' => $scan->status,
+        ], 202)->header('Cache-Control', 'no-store');
     }
 
     public function show(Request $request, string $requestId): JsonResponse
@@ -130,6 +131,11 @@ class PhoneScanController extends Controller
         abort_unless($scan, 404);
         $status = $scan->status === 'pending' && now()->gte($scan->expires_at) ? 'expired' : $scan->status;
 
-        return response()->json(['status' => $status, 'result' => $scan->result ? json_decode($scan->result, true) : null])->header('Cache-Control', 'no-store');
+        return response()->json([
+            /** @var 'pending'|'completed'|'expired' */
+            'status' => $status,
+            /** @var array{outcome: 'added'|'stock_limit'|'not_found', product_id?: int, name?: string, quantity?: int}|null */
+            'result' => $scan->result ? json_decode($scan->result, true) : null,
+        ])->header('Cache-Control', 'no-store');
     }
 }
