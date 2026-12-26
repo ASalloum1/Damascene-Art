@@ -13,7 +13,6 @@ import {
 } from '../../api/adminApi.js';
 import SpecialRequestsPage from '../../../../shared/specialRequests/SpecialRequestsPage.jsx';
 import { LANES, requestKind } from '../../../../shared/specialRequests/requestsModel.js';
-import RestorationLook from '../../../../shared/specialRequests/restoration/RestorationLook.jsx';
 
 const API = { list: fetchSpecialRequests, setRead: setSpecialRequestRead, log: fetchSpecialRequestsLog };
 const STAGE_HANDLERS = {
@@ -41,8 +40,6 @@ export default function SpecialRequests({ onNavigate, navigationOptions, onFilte
   const search = navigationOptions?.q ?? '';
   const type = ['custom', 'wholesale'].includes(navigationOptions?.type) ? navigationOptions.type : 'all';
   const turn = LANES.includes(navigationOptions?.turn) ? navigationOptions.turn : LANES[0];
-  // Development only, removed after the owner's pick (#415): another look of a restoration.
-  const variant = import.meta.env.DEV ? navigationOptions?.variant : undefined;
   const filters = useMemo(() => ({ search, type, turn }), [search, type, turn]);
   const changeFilters = useCallback((next) => {
     const { search: q, type: nextType, turn: nextTurn } = { ...filters, ...next };
@@ -57,9 +54,8 @@ export default function SpecialRequests({ onNavigate, navigationOptions, onFilte
       ...(search ? { q: search } : {}),
       ...(type === 'all' ? {} : { type }),
       ...(turn === LANES[0] ? {} : { turn }),
-      ...(variant ? { variant } : {}),
     });
-  }, [onNavigate, search, type, turn, variant]);
+  }, [onNavigate, search, type, turn]);
 
   const handlers = useMemo(() => ({
     ...STAGE_HANDLERS,
@@ -73,18 +69,16 @@ export default function SpecialRequests({ onNavigate, navigationOptions, onFilte
   }), [onNavigate]);
 
   return (
-    <RestorationLook variant={variant} onVariant={(next) => onFilterChange({ variant: next })}>
-      <SpecialRequestsPage
-        api={API}
-        view={view}
-        periodKey={period}
-        selectedId={selectedId}
-        filters={filters}
-        onFilters={changeFilters}
-        onNavigate={navigate}
-        notify={showToast}
-        handlers={handlers}
-      />
-    </RestorationLook>
+    <SpecialRequestsPage
+      api={API}
+      view={view}
+      periodKey={period}
+      selectedId={selectedId}
+      filters={filters}
+      onFilters={changeFilters}
+      onNavigate={navigate}
+      notify={showToast}
+      handlers={handlers}
+    />
   );
 }

@@ -3,7 +3,6 @@
 // `type` is round 3's key: `special_order` or `wholesale`, or `restoration` (fromLogApi.js sets it).
 
 import { Boxes, Sparkles, Wrench } from 'lucide-react';
-import { useRestorationVariant } from '../restoration/variant.js';
 import s from './TypeTag.module.css';
 
 // Round 3's labels, from its requestsModel.js.
@@ -17,13 +16,10 @@ const TYPE_META = {
 const ICONS = { special_order: Sparkles, wholesale: Boxes, restoration: Wrench };
 
 export function TypeTag({ type, english, compact = false }) {
-  // Option A of #415 leaves a restoration in the custom order's colours.
-  const asCustom = useRestorationVariant() === 'a' && type === 'restoration';
-  const mark = asCustom ? 'special_order' : type;
-  const Icon = ICONS[mark];
+  const Icon = ICONS[type];
   const meta = TYPE_META[type];
   return (
-    <span className={s.typeTag} data-type={mark}>
+    <span className={s.typeTag} data-type={type}>
       <Icon size={compact ? 12 : 14} aria-hidden="true" />
       {compact ? meta.short[english ? 'en' : 'ar'] : meta[english ? 'en' : 'ar']}
     </span>
