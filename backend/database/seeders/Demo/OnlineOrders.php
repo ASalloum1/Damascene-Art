@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\OrderItemAllocation;
 use App\Models\OrderRefusal;
+use App\Services\backoffice\ExpensesVendorsService;
 use App\Services\customers\CartService;
 use App\Services\customers\CustomerPortalService;
 use App\Services\customers\ProductCartService;
@@ -26,6 +27,7 @@ final readonly class OnlineOrders
         private ShopFloor $floor,
         private StockRooms $stockRooms,
         private Customers $customers,
+        private Management $management,
         private Returns $returns,
         private Reviews $reviews,
     ) {}
@@ -127,7 +129,8 @@ final readonly class OnlineOrders
     private function replaceOrCancel(Cart $order, OrderItemAllocation $part, int $customer, int $fate, Dice $dice): void
     {
         $source = $this->stockRooms->anotherSource($part);
-        if ($source === null) {
+        // Some customers do not want to wait for another piece.
+        if ($source === null || $dice->happens(35)) {
             $this->cancel($order);
 
             return;
@@ -215,21 +218,33 @@ final readonly class OnlineOrders
         ]);
         if ($comesBack) {
             $arrival = $this->nextTime($back, $this->now()->addDays($dice->between(1, 2)), 0.3);
-            $this->floor->timeline->at($arrival, fn () => $this->takeParcelBack($order, $back, $defect));
+            $this->floor->timeline->at($arrival, fn () => $this->takeParcelBack($order, $back, $defect, $dice));
         }
     }
 
-    private function takeParcelBack(Cart $order, string $place, bool $defect): void
+    private function takeParcelBack(Cart $order, string $place, bool $defect, Dice $dice): void
     {
-        $units = [];
+        $pieces = [];
         foreach ($order->productCarts()->orderBy('id')->get() as $line) {
             foreach (range(1, (int) $line->count) as $ordinal) {
-                $isBroken = $defect && $units === [];
-                $units[] = ['product_cart_id' => $line->id, 'unit_ordinal' => $ordinal, 'condition' => $isBroken ? 'damaged' : 'intact', 'note' => $isBroken ? 'كسر في زاوية الغطاء.' : null];
+                $pieces[] = ['product_cart_id' => $line->id, 'unit_ordinal' => $ordinal, 'condition' => 'intact', 'note' => null];
             }
         }
-        $refusal = OrderRefusal::query()->where('cart_id', $order->id)->firstOrFail();
-        app(RefusedParcelService::class)->receive($this->floor->place($place), $this->floor->keeperOf($place), $refusal->id, $units, '4.00');
+        if ($defect) {
+            $pieces[0] = [...$pieces[0], 'condition' => 'damaged', 'note' => 'كسر في زاوية الغطاء.'];
+        }
+        if (count($pieces) > 1 && $dice->happens(30)) {
+            $pieces[1] = [...$pieces[1], 'condition' => 'missing', 'note' => 'وصل الطرد مفتوحاً، وهذه القطعة ليست فيه.'];
+        }
+        $parcel = OrderRefusal::query()->where('cart_id', $order->id)->firstOrFail();
+        $paid = $dice->between(3, 6);
+        $this->management->cover($place, $paid * 2 * 100, 'لأجرة مندوب التوصيل.');
+        app(RefusedParcelService::class)->receive($this->floor->place($place), $this->floor->keeperOf($place), $parcel->id, $pieces, "{$paid}.00");
+        if ($dice->happens(25)) {
+            $this->floor->timeline->at($this->officeTime($this->now()->addHours(4), 0.35), fn () => app(ExpensesVendorsService::class)->correctCourierPayment($parcel->fresh(), $this->floor->admin(), [
+                'amount' => (string) ($paid + 2), 'reason' => 'أخذ المندوب أجرة الذهاب والعودة، والوصل عندي.',
+            ]));
+        }
     }
 
     /** @return Collection<int, OrderItemAllocation> */

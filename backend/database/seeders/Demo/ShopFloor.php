@@ -77,9 +77,14 @@ final class ShopFloor
     public function addProduct(string $key, int $quantity): void
     {
         $added = app(ProductRequestService::class)->directAdd($this->admin(), $this->place(self::WAREHOUSE), [
-            ...$this->card($key), ...$this->englishCard($key), 'quantity' => $quantity,
+            ...$this->card($key), ...$this->plan->firstCard($key), ...$this->englishCard($key), 'quantity' => $quantity,
         ], $this->photosOf($key));
         $this->keepProduct($key, (int) $added['product']['id']);
+    }
+
+    public function categoryId(string $key): int
+    {
+        return $this->categoryIds[$key];
     }
 
     /** @return array<string, mixed> what the forms of the staff ask about a product */

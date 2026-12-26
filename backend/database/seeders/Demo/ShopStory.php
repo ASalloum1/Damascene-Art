@@ -2,6 +2,8 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Services\backoffice\ProductRequestService;
+use App\Services\returns\DamagedInventoryService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
@@ -28,7 +30,7 @@ final readonly class ShopStory
         $customers = new Customers($floor);
         $coupons = new Coupons($floor, $customers);
         $reviews = new Reviews($floor);
-        $orders = new OnlineOrders($floor, $stockRooms, $customers, $returns, $reviews);
+        $orders = new OnlineOrders($floor, $stockRooms, $customers, $management, $returns, $reviews);
         $parts = [
             $arrivals,
             $stockRooms,
@@ -44,6 +46,9 @@ final readonly class ShopStory
             new SpecialRequests($floor, $customers),
             new Conversations($floor, $customers),
             new CustomerScenes($floor, $customers, $orders, $returns, $reviews),
+            new BranchTransfers($floor, $stockRooms),
+            new Proposals($floor, app(ProductRequestService::class)),
+            new Damages($floor, app(DamagedInventoryService::class)),
             new BranchScenes($floor, $returns),
         ];
 

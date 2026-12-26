@@ -159,15 +159,15 @@ final class StockRooms
         $this->owedToWorkshops = 0;
     }
 
-    /** The goods leave one place in the evening and reach the other on its next working morning. */
-    public function move(string $from, string $to, CarbonImmutable $day, int $transfer, ?Closure $next = null): void
+    /** The goods leave one place in the evening and reach the other, without the missing ones, on its next working morning. */
+    public function move(string $from, string $to, CarbonImmutable $day, int $transfer, ?Closure $next = null, int $missing = 0): void
     {
         $calendar = $this->floor->calendar;
         $leaves = $this->floor->workingDay($from, $day);
         $arrives = $this->floor->workingDay($to, $leaves->addDay());
         $this->floor->timeline->at($calendar->during($leaves, 0.9, $this->floor->hoursOf($from)), fn () => app(StockTransferService::class)->ship($this->floor->keeperOf($from), $transfer, "demo-ship-{$transfer}"));
-        $this->floor->timeline->at($calendar->during($arrives, 0.1, $this->floor->hoursOf($to)), function () use ($to, $transfer, $next): void {
-            $quantity = StockTransfer::query()->findOrFail($transfer)->receivableQuantity();
+        $this->floor->timeline->at($calendar->during($arrives, 0.1, $this->floor->hoursOf($to)), function () use ($to, $transfer, $next, $missing): void {
+            $quantity = StockTransfer::query()->findOrFail($transfer)->receivableQuantity() - $missing;
             app(StockTransferService::class)->receive($this->floor->keeperOf($to), $transfer, $quantity, "demo-receive-{$transfer}");
             if ($next !== null) {
                 $next();

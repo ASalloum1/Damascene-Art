@@ -86,6 +86,8 @@ return [
         ['days_ago' => 6, 'products' => ['jasmine-keychain', 'hamsa-keychain', 'backgammon-keychain']],
     ],
 
+    'proposals' => require __DIR__.'/proposals.php',
+
     /*
      * How much each place sells. `year` is its invoices or online orders in each month of the calendar, January
      * first, without the feasts and once the shop is known. `at_first` is the part of that it had in

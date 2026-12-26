@@ -51,6 +51,9 @@ final readonly class ShopPlan
     /** @var list<array{days_ago: int, products: list<string>, asked_by?: string}> the products that came after the first day */
     public array $waves;
 
+    /** @var array<string, list<array<string, mixed>>> what the branches asked to change or to add */
+    public array $proposals;
+
     public string $phone;
 
     public string $landline;
@@ -65,6 +68,7 @@ final readonly class ShopPlan
         $this->feasts = $plan['feasts'];
         $this->feastDays = $plan['feast_days'];
         $this->waves = $plan['waves'];
+        $this->proposals = $plan['proposals'];
         $this->phone = $plan['phone'];
         $this->landline = $plan['landline'];
         $this->products = array_map(fn (array $product): array => [
@@ -124,6 +128,12 @@ final readonly class ShopPlan
     public function arrivals(): array
     {
         return array_merge(...array_map(fn (array $wave): array => array_fill_keys($wave['products'], $wave['days_ago']), $this->waves));
+    }
+
+    /** @return array<string, mixed> what the card of the product said at first, where it has changed since */
+    public function firstCard(string $product): array
+    {
+        return array_column($this->proposals['agreed'], 'was', 'product')[$product] ?? [];
     }
 
     /** Whether the place has the product at all: the big tables stand in one branch each. */

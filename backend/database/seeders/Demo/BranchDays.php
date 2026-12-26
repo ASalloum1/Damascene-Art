@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Models\Product;
 use App\Services\backoffice\PointOfSaleService;
 use Carbon\CarbonImmutable;
 
@@ -109,13 +110,10 @@ final readonly class BranchDays
     }
 
     /** @param array<string, int> $quantities */
-    private function priceOf(array $quantities): int
+    private function priceOf(array $quantities): float
     {
-        $total = 0;
-        foreach ($quantities as $product => $quantity) {
-            $total += $this->floor->plan->products[$product]['price'] * $quantity;
-        }
+        $prices = Product::query()->whereKey(array_map($this->floor->productId(...), array_keys($quantities)))->pluck('new_price', 'id');
 
-        return $total;
+        return array_sum(array_map(fn (string $product, int $pieces): float => $prices[$this->floor->productId($product)] * $pieces, array_keys($quantities), $quantities));
     }
 }
