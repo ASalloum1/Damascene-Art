@@ -59,3 +59,31 @@ export async function loadedPictures(browser): Promise<string[]> {
     return figures().map((figure) => `${figure.querySelector('figcaption')?.textContent}${ready(figure) ? '' : ' (not loaded)'}`);
   });
 }
+
+/**
+ * What each picture of the seeded box (MakesRestorations) shows where its mosaic is missing, by its name on the
+ * page: `bare` wood, bare wood with the `outlined` damage, or the `whole` pattern.
+ */
+export async function damageShown(browser): Promise<Record<string, string>> {
+  return browser.evaluate(() => Object.fromEntries([...document.querySelectorAll('main figure')].map((figure) => {
+    const image = figure.querySelector('img')!;
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [image.naturalWidth, image.naturalHeight];
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    let line = 0;
+    for (let at = 0; at < data.length; at += 4) {
+      if (data[at] > 200 && data[at + 1] < 70 && data[at + 2] < 70) line += 1;
+    }
+    // Everywhere inside the missing piece: the bare wood is one colour, the pattern has light shell in it.
+    let shell = 0;
+    for (let y = 0.26; y < 0.38; y += 0.005) {
+      for (let x = 0.66; x < 0.76; x += 0.005) {
+        const at = (Math.round(y * canvas.height) * canvas.width + Math.round(x * canvas.width)) * 4;
+        if (data[at] > 200 && data[at + 2] > 170) shell += 1;
+      }
+    }
+    return [figure.querySelector('figcaption')!.textContent, shell > 0 ? 'whole' : line > 1000 ? 'outlined' : 'bare'];
+  })));
+}

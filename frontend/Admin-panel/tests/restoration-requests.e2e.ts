@@ -1,7 +1,7 @@
 import { afterEach, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
-import { customerApi, loadedPictures, sendPhotoAndWords, sendRestoration } from './support/restorationRequests.ts';
+import { customerApi, damageShown, loadedPictures, sendPhotoAndWords, sendRestoration } from './support/restorationRequests.ts';
 
 // #415: a restoration a customer sends to the store is a custom order that is called «طلب ترميم» on every
 // staff screen, shows its named pictures in place of products and a budget, and is priced, decided and
@@ -40,6 +40,7 @@ test('the notification of a restoration opens its page with three named pictures
   await expect(main.getByRole('navigation', 'مسار الصفحة').getByText(`طلب ترميم #${id}`)).toBeVisible({ timeout: 15_000 });
   await expect(main.getByText('طلب ترميم', { exact: true })).toBeVisible();
   expect(await loadedPictures(browser)).toEqual(['الصورة الأصلية', 'مكان الكسر', 'التصوّر المقترح']);
+  expect(await damageShown(browser)).toEqual({ 'الصورة الأصلية': 'bare', 'مكان الكسر': 'outlined', 'التصوّر المقترح': 'whole' });
   await expect(pictures).not.toContainText('لا يوجد');
   await expect(main.getByRole('region', 'ملاحظة العميل')).toContainText(note);
   // A restoration has none of these, so the page does not name them.

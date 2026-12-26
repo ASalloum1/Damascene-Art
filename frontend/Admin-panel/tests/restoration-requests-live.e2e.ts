@@ -2,9 +2,10 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { customerApi, loadedPictures, sendRestoration } from './support/restorationRequests.ts';
 
-// #415, ADR 0027: whether each picture shows what its name says is a judgment a locator cannot state.
-// CI has no model, so it skips live-model tests. The live model reads a test's name with its question, so a
-// name says only what the picture shows. The box is drawn by the seeder (MakesRestorations).
+// #415, ADR 0027: whether the damage is easy to find, and whether the page looks finished without a proposal,
+// are judgments a locator cannot state. CI has no model, so it skips live-model tests. The live model reads a
+// test's name with its question, so a name says only what the picture shows. It cannot tell the three small
+// pictures apart: restoration-requests.e2e.ts measures them. The box is drawn by the seeder (MakesRestorations).
 
 async function openRequest({ app, browser }, id: number, language: string, theme: string) {
   await browser.setViewport({ width: 1440, height: 1100 });
@@ -16,15 +17,17 @@ async function openRequest({ app, browser }, id: number, language: string, theme
   await app.open(`/special-requests?request=${id}`);
 }
 
-test('three named photos of one box: broken, broken with the damage outlined, and whole', {
+test('an enlarged photo of a patterned box lid with a red line around the damage', {
   session: 'admin', tags: ['live-model'],
 }, async ({ app, agent, browser, screen }) => {
   const id = await sendRestoration(await customerApi(app.baseUrl), { withProposal: true, note: 'سقطت ثلاث نجوم من زاوية الغطاء.' });
   await openRequest({ app, browser }, id, 'ar', 'light');
   await expect(screen.getByRole('main').getByRole('region', 'صور الطلب')).toBeVisible({ timeout: 15_000 });
   expect(await loadedPictures(browser)).toHaveLength(3);
+  await screen.getByRole('button', 'تكبير: مكان الكسر').tap();
+  await expect(screen.getByRole('dialog', 'مكان الكسر')).toBeVisible();
   await agent.assert(
-    'In the panel صور الطلب three pictures of the same patterned box lid stand side by side, each under its own name. The picture named الصورة الأصلية has a brown bare patch in its pattern and no red line. The picture named مكان الكسر has the same patch with a red line around it. The picture named التصوّر المقترح shows the full pattern, with no bare patch and no red line.',
+    'A window titled مكان الكسر shows one large picture of a patterned box lid. A part of the pattern is missing, and a bright red line runs all around that bare part, so it is found at a glance. The whole lid is in view, not cut off at any side.',
     { vision: 'only', timeout: 120_000 },
   );
 });
