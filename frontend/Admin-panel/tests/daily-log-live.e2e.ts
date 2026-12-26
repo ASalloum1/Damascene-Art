@@ -31,7 +31,7 @@ test('the online sale details distinguish product quantity from the order amount
 });
 
 // The live model reads a test's name with its question, so a name says only what the picture shows.
-test('the gold image button in the sale details stands beside its own item', {
+test('the image button in the sale details stands beside its own item', {
   session: 'admin', tags: ['live-model'],
 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -54,7 +54,7 @@ test('the gold image button in the sale details stands beside its own item', {
   const details = screen.getByRole('dialog', 'تفاصيل الحركة');
   await expect(details).toContainText('Wooden Box');
   await agent.assert(
-    'In تفاصيل الحركة a small gold picture icon inside a gold outlined button sits beside Mosaic Mirror, at the start of its line: in this right-to-left dialog the button is on the right of the product name, toward the dialog\'s right edge, and the name follows it to the left. Wooden Box has no photo button. Both quantities are legible and separate from the button.',
+    'In تفاصيل الحركة a small picture icon inside an outlined button sits beside Mosaic Mirror, at the start of its line: in this right-to-left dialog the button is on the right of the product name, toward the dialog\'s right edge, and the name follows it to the left. Wooden Box has no photo button. Both quantities are legible and separate from the button.',
     { vision: 'only', timeout: 120_000 },
   );
   await details.getByRole('button', 'عرض صور المنتج').tap();
@@ -74,7 +74,7 @@ test('the gold image button in the sale details stands beside its own item', {
   const lines = screen.getByRole('dialog', 'Entry details');
   await expect(lines.getByRole('button', 'View product photos')).toHaveCount(2);
   await agent.assert(
-    'The Entry details dialog lists three products on separate rows. The row of E2E Scene Gallery Product and the row of صينية نحاس each begin at the far left with a small gold picture button, and the product name follows right after it with only a small gap. No button floats in the middle of a row, away from its name. Damascus Lantern has no button. Every quantity is legible at the right end of its row.',
+    'The Entry details dialog lists three products on separate rows. The row of E2E Scene Gallery Product and the row of صينية نحاس each begin at the far left with a small outlined picture button, and the product name follows right after it with only a small gap. No button floats in the middle of a row, away from its name. Damascus Lantern has no button. Every quantity is legible at the right end of its row.',
     { vision: 'only', timeout: 120_000 },
   );
 });

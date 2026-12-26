@@ -151,14 +151,13 @@ test('a refused parcel after its courier amount is corrected to zero', {
   await checkExpense('0');
   await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة للبحث');
 
-  // The tests above measure the gold line on top and the cream buttons band of this dialog (#348, owner
-  // 2026-12-22): the model called a white band cream. It judges only whether the dialog reads well.
+  // The tests above measure what the model cannot see, such as thin lines. It judges only whether the dialog reads well.
   await app.open(`/daily-log?date=${day}`);
   await parcel.getByRole('button').tap();
   const details = screen.getByRole('dialog', 'تفاصيل الحركة');
   await expect(details.getByRole('button', 'تصحيح مبلغ المندوب')).toBeVisible();
   await agent.assert(
-    'The open تفاصيل الحركة dialog is easy to scan: a dark navy title bar with light words, then a list where each grey label on the right has its value on the left in darker bold words, and one gold button تصحيح مبلغ المندوب at the bottom. Every value is clear dark text on white, and no part covers or cuts off another.',
+    'The open تفاصيل الحركة dialog is easy to scan: the title with the place and date under it, then a list where each muted label on the right has its value on the left in darker, heavier words, and one dark wine-red button تصحيح مبلغ المندوب at the bottom. Every value is clear dark text on a light surface, and no part covers or cuts off another.',
     { vision: 'only', timeout: 120_000 },
   );
 });

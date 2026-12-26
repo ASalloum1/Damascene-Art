@@ -2862,7 +2862,7 @@ test('a new store without a location is clear in the Arabic store dialog', { ses
   });
   expect(outline).toBe('1px solid');
   await agent.assert(
-    'In the Arabic store dialog, الموقع والدوام is the chosen one of two tabs at the top: it is dark and filled, and the other is plain. Below the map, the coordinates field holds only a grey example, and beside it stands the button مسح الموقع, which is pale because there is nothing to clear yet. Right under them, before the hours, a brown warning with a crossed map-pin icon says that the branch will not appear on the branches page. The warning is easy to read, and nothing overlaps or clips it.',
+    'In the Arabic store dialog, الموقع والدوام is the chosen one of two text tabs at the top: a thick dark line stands under it, and there is none under the other. Below the map, the coordinates field holds only a grey example, and beside it stands the button مسح الموقع, which is pale because there is nothing to clear yet. Right under them, before the hours, a brown warning with a crossed map-pin icon says that the branch will not appear on the branches page. The warning is easy to read, and nothing overlaps or clips it.',
     { vision: true, timeout: 120_000 },
   );
 });
