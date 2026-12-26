@@ -52,4 +52,15 @@ class AnswerShapesTest extends TestCase
             }
         }
     }
+
+    public function test_a_product_without_a_category_says_so(): void
+    {
+        $this->product->update(['category_id' => null]);
+        [$user] = $this->createCustomer();
+        $this->signInPortal($user);
+
+        $wish = $this->postJson('/api/customers/wish-lists', ['product_id' => $this->product->id])->assertCreated()->json('data.wish_list.product');
+        $this->assertArrayHasKey('category', $wish);
+        $this->assertNull($wish['category']);
+    }
 }

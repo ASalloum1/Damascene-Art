@@ -36,9 +36,7 @@ class ProductRecordResource extends ApiResource
             ] : []),
             'images' => $this->images,
             'english_name' => $this->english_name,
-            ...($this->resource->relationLoaded('category') ? [
-                'category' => $this->category ? CategoryRecordResource::make($this->category)->resolve() : null,
-            ] : []),
+            'category' => $this->category ? CategoryRecordResource::make($this->category)->resolve() : null,
         ];
     }
 }
