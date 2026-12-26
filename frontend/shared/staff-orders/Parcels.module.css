@@ -42,6 +42,8 @@
 .summary { position: sticky; inset-block-start: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-block-start: 12px; padding-inline-start: 32px; border-inline-start: 1px solid var(--wb-border); }
 .summary p { margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
 .summary .wrong { color: var(--color-red); }
+.summary .above { color: var(--color-orange); font-weight: var(--font-weight-medium); }
+.summary .above:empty { display: none; }
 .tally { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px; color: var(--wb-ink); font-variant-numeric: tabular-nums; }
 .tally h3 { margin: 0; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
 .tally progress { grid-column: 1 / -1; display: block; inline-size: 100%; block-size: 4px; border: 0; border-radius: 2px; background: var(--wb-border); overflow: hidden; appearance: none; }

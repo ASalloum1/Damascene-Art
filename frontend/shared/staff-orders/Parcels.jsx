@@ -44,6 +44,8 @@ function Inspection({ parcel, close, receive, pending }) {
   const title = useRef(null);
   // The button that opened it, or confirmed it, is gone. The reader hears which parcel this is.
   useEffect(() => { if (focusWasLost()) title.current?.focus({ preventScroll: true }); }, []);
+  const agreed = parcel.agreed_shipping_price;
+  const above = agreed != null && paymentValid ? Math.round((Number(courierPaid) - Number(agreed)) * 100) / 100 : 0;
 
   function update(i, changes) {
     setUnits((old) => old.map((unit, n) => (n === i ? { ...unit, ...changes } : unit)));
@@ -161,9 +163,12 @@ function Inspection({ parcel, close, receive, pending }) {
                   aria-invalid={validate && !paymentValid} aria-describedby={validate && !paymentValid ? paymentErrorId : undefined}
                   onChange={(event) => setCourierPaid(toLatinDecimal(event.target.value))} />
               </label>
-              {parcel.agreed_shipping_price != null ? (
-                <p>{t('سعر التوصيل المتفق عليه:', 'Agreed shipping price:')} <bdi dir="ltr">{formatMoney(parcel.agreed_shipping_price)}</bdi></p>
+              {agreed != null ? (
+                <p>{t('سعر التوصيل المتفق عليه:', 'Agreed shipping price:')} <bdi dir="ltr">{formatMoney(agreed)}</bdi></p>
               ) : null}
+              <p className={styles.above} role="status">
+                {above > 0 ? <>{t('أعلى من السعر المتفق عليه بـ', 'Above the agreed price by')} <bdi dir="ltr">{formatMoney(above)}</bdi></> : null}
+              </p>
               {validate && !paymentValid ? (
                 <p className={styles.wrong} id={paymentErrorId} role="alert">
                   {courierPaid === ''

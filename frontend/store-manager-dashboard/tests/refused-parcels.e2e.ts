@@ -189,6 +189,8 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await app.screenshot('branch-parcel-courier-empty');
   await payment.fill('\u0661\u0662\u0665\u0660\u066b\u0665\u0660');
   await expect(payment).toHaveValue('1250.50');
+  // A sum far above the agreed price is taken, and said before it is paid.
+  await expect(card).toContainText('أعلى من السعر المتفق عليه بـ $1,238');
   const receive = new RegExp(`/api/store-manager/refused-parcels/${bowl.id}/receive$`);
   const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
   await browser.route(receive, (route) => route.fulfill({ status: 500, json: {} }));
