@@ -233,7 +233,9 @@ class CustomerReturnRequestService
                 'product_cart_id' => (int) $item->product_cart_id,
                 'unit_ordinal' => (int) $item->unit_ordinal,
                 'product' => [
+                    /** @var string|null */
                     'name' => $item->productCart?->product_snapshot['name'] ?? null,
+                    /** @var string|null */
                     'image' => $item->productCart?->product_snapshot['image'] ?? null,
                 ],
                 'reason' => $item->reason,

@@ -124,6 +124,7 @@ class FinancialReportService
         $refunds = $refundMovements->map(fn (TreasuryMovement $movement): array => [
             'id' => $movement->source_id,
             'channel' => $movement->movement_type === 'pos_return_refund' ? 'in_store' : 'online',
+            /** @var string|null */
             'order_number' => $movement->source_type === 'customer_return' ? $returnVisits->get($movement->source_id)?->order?->order_number : null,
             'reference' => $invoices->get($movement->id),
             'amount' => $this->money(abs($this->cents($movement->signed_amount))),
@@ -136,8 +137,10 @@ class FinancialReportService
         $sales = collect();
         foreach ($onlineOrders as $cart) {
             $sales->push([
+                /** @var int */
                 'id' => $cart->id,
                 'channel' => 'online',
+                /** @var string|null */
                 'reference' => $cart->order_number,
                 'amount' => $this->money($this->cents($cart->total_price_after_coupon)),
                 'business_date' => BusinessDay::containing($cart->placed_at ?? $cart->created_at)->date(),
@@ -147,6 +150,7 @@ class FinancialReportService
         }
         foreach ($posSales as $sale) {
             $sales->push([
+                /** @var int */
                 'id' => $sale->id,
                 'channel' => 'in_store',
                 'reference' => 'POS-'.$sale->id,
@@ -160,6 +164,7 @@ class FinancialReportService
         [$receivables, $settlements] = $this->settlementData($actor, $selectedStore, $start, $endExclusive, $settlementBalancesAsOf);
 
         return [
+            /** @var array{from: string, to: string, today: string, timezone: string} */
             'period' => ['from' => $from, 'to' => $to, 'today' => $today, 'timezone' => BusinessDay::timezone()],
             'sales_by_channel' => [
                 'online' => [
@@ -183,7 +188,11 @@ class FinancialReportService
         ];
     }
 
-    /** Rank units from exactly the sales included above, independent of the product's source store. */
+    /**
+     * Rank units from exactly the sales included above, independent of the product's source store.
+     *
+     * @scramble-return list<array{id: int, name: string, english_name: string|null, sold_count: int}>
+     */
     private function topProducts(Collection $onlineOrders, Collection $posSales): array
     {
         $online = ProductCart::query()->whereIntegerInRaw('cart_id', $onlineOrders->pluck('id'))
@@ -221,6 +230,7 @@ class FinancialReportService
             }
 
             return [
+                /** @var string */
                 'date' => $date,
                 'timezone' => BusinessDay::timezone(),
                 'sites' => Store::query()->active()->orderBy('id')->get()
@@ -1215,7 +1225,16 @@ class FinancialReportService
         return ['by_category' => $byCategory, 'total' => $this->money($totalCents)];
     }
 
-    /** @return array<int, array<string, mixed>> */
+    /**
+     * @return array<int, array<string, mixed>>
+     *
+     * @scramble-return list<array{
+     *     id: int, type: string, source_type: string, reference: string, category?: string, original_reference?: string,
+     *     amount: string, signed_amount: string, direction: string, balance_after: string,
+     *     store: array{id: int, name: string, kind: string, cash_type: string}|null, recorded_by: string, note: string|null, posted_at: string|null,
+     *     movement_id: int|null, reversed_by: string|null,
+     * }>
+     */
     private function managementLedger(int $managementTreasuryId): array
     {
         $withdrawals = TreasuryWithdrawal::query()->with(['sourceStore:id,name,kind,system_key', 'withdrawnBy:id,first_name,last_name'])
@@ -2269,7 +2288,9 @@ class FinancialReportService
             'source_id' => $movement->source_id,
             'reference' => $reference,
             'original_reference' => $originalReference,
+            /** @var string|null */
             'reversed_by' => $reversedBy,
+            /** @var string|null */
             'reason' => $reason,
             'signed_amount' => $this->money($signedCents),
             'direction' => $signedCents >= 0 ? 'incoming' : 'outgoing',
