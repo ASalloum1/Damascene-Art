@@ -2,6 +2,14 @@
 
 namespace App\Services\backoffice;
 
+use App\Http\Resources\Expenses\ExpenseMovementResource;
+use App\Http\Resources\Expenses\InvoiceDiscountResource;
+use App\Http\Resources\Expenses\InvoiceNoteResource;
+use App\Http\Resources\Expenses\StoreExpenseResource;
+use App\Http\Resources\Expenses\VendorInvoiceResource;
+use App\Http\Resources\Expenses\VendorLedgerResource;
+use App\Http\Resources\Expenses\VendorPaymentResource;
+use App\Http\Resources\Stores\StoreRefResource;
 use App\Models\Cart;
 use App\Models\OrderRefusal;
 use App\Models\Store;
@@ -14,6 +22,7 @@ use App\Models\VendorInvoiceDiscount;
 use App\Models\VendorInvoiceNote;
 use App\Models\VendorInvoicePayment;
 use App\Support\ApiPresenter;
+use App\Support\Money;
 use App\Support\StaffText;
 use DateTimeInterface;
 use Illuminate\Database\QueryException;
@@ -42,20 +51,20 @@ class ExpensesVendorsService
             ->orderByDesc('id')
             ->get();
         $movements = $this->ledgerMovements($expenses, $store->id);
-        $outstandingCents = $invoices->sum(fn (VendorInvoice $invoice): int => $this->remainingCents($invoice));
-        $paidCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => $this->toCents($payment->amount)));
-        $expensesCents = $expenses->sum(fn (StoreExpense $expense): int => $this->toCents($expense->amount));
+        $outstandingCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->remainingCents());
+        $paidCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => Money::nearestCents($payment->amount)));
+        $expensesCents = $expenses->sum(fn (StoreExpense $expense): int => Money::nearestCents($expense->amount));
 
         return [
             'stores' => [ApiPresenter::storeRef($store)],
-            'expenses' => $expenses->map(fn (StoreExpense $expense): array => $this->mapExpense($expense))->all(),
-            'invoices' => $invoices->map(fn (VendorInvoice $invoice): array => $this->mapInvoice($invoice))->all(),
-            'vendors' => $this->mapVendorLedgers($invoices),
-            'treasury_movements' => $movements->map(fn (TreasuryMovement $movement): array => $this->mapMovement($movement))->all(),
+            'expenses' => $expenses->map(fn (StoreExpense $expense): array => StoreExpenseResource::make($expense)->resolve())->all(),
+            'invoices' => $invoices->map(fn (VendorInvoice $invoice): array => VendorInvoiceResource::make($invoice)->resolve())->all(),
+            'vendors' => $this->vendorLedgers($invoices),
+            'treasury_movements' => $movements->map(fn (TreasuryMovement $movement): array => ExpenseMovementResource::make($movement)->resolve())->all(),
             'totals' => [
-                'vendor_outstanding' => $this->fromCents($outstandingCents),
-                'vendor_paid' => $this->fromCents($paidCents),
-                'expenses_paid' => $this->fromCents($expensesCents),
+                'vendor_outstanding' => Money::dollars($outstandingCents),
+                'vendor_paid' => Money::dollars($paidCents),
+                'expenses_paid' => Money::dollars($expensesCents),
             ],
         ];
     }
@@ -79,20 +88,20 @@ class ExpensesVendorsService
             ->orderByDesc('id')
             ->get();
         $movements = $this->ledgerMovements($expenses, $storeId);
-        $outstandingCents = $invoices->sum(fn (VendorInvoice $invoice): int => $this->remainingCents($invoice));
-        $paidCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => $this->toCents($payment->amount)));
-        $expensesCents = $expenses->sum(fn (StoreExpense $expense): int => $this->toCents($expense->amount));
+        $outstandingCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->remainingCents());
+        $paidCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => Money::nearestCents($payment->amount)));
+        $expensesCents = $expenses->sum(fn (StoreExpense $expense): int => Money::nearestCents($expense->amount));
 
         return [
-            'stores' => $stores->map(fn (Store $store): array => ApiPresenter::storeRef($store))->all(),
-            'expenses' => $expenses->map(fn (StoreExpense $expense): array => $this->mapExpense($expense))->all(),
-            'invoices' => $invoices->map(fn (VendorInvoice $invoice): array => $this->mapInvoice($invoice))->all(),
-            'vendors' => $this->mapVendorLedgers($invoices),
-            'treasury_movements' => $movements->map(fn (TreasuryMovement $movement): array => $this->mapMovement($movement))->all(),
+            'stores' => $stores->map(fn (Store $store): array => StoreRefResource::make($store)->resolve())->all(),
+            'expenses' => $expenses->map(fn (StoreExpense $expense): array => StoreExpenseResource::make($expense)->resolve())->all(),
+            'invoices' => $invoices->map(fn (VendorInvoice $invoice): array => VendorInvoiceResource::make($invoice)->resolve())->all(),
+            'vendors' => $this->vendorLedgers($invoices),
+            'treasury_movements' => $movements->map(fn (TreasuryMovement $movement): array => ExpenseMovementResource::make($movement)->resolve())->all(),
             'totals' => [
-                'vendor_outstanding' => $this->fromCents($outstandingCents),
-                'vendor_paid' => $this->fromCents($paidCents),
-                'expenses_paid' => $this->fromCents($expensesCents),
+                'vendor_outstanding' => Money::dollars($outstandingCents),
+                'vendor_paid' => Money::dollars($paidCents),
+                'expenses_paid' => Money::dollars($expensesCents),
             ],
         ];
     }
@@ -112,7 +121,7 @@ class ExpensesVendorsService
         if ($existing) {
             $this->assertSameRequest($existing->request_fingerprint, $fingerprint);
 
-            return ['expense' => $this->mapExpense($this->loadExpense($store, $existing->id)), 'created' => false];
+            return ['expense' => StoreExpenseResource::make($this->loadExpense($store, $existing->id))->resolve(), 'created' => false];
         }
 
         try {
@@ -134,10 +143,10 @@ class ExpensesVendorsService
             $this->assertSameRequest($existing->request_fingerprint, $fingerprint);
             $expenseId = $existing->id;
 
-            return ['expense' => $this->mapExpense($this->loadExpense($store, $expenseId)), 'created' => false];
+            return ['expense' => StoreExpenseResource::make($this->loadExpense($store, $expenseId))->resolve(), 'created' => false];
         }
 
-        return ['expense' => $this->mapExpense($this->loadExpense($store, $expenseId)), 'created' => true];
+        return ['expense' => StoreExpenseResource::make($this->loadExpense($store, $expenseId))->resolve(), 'created' => true];
     }
 
     /**
@@ -161,7 +170,7 @@ class ExpensesVendorsService
         if ($existing) {
             $this->assertSameRequest($existing->request_fingerprint, $requestFingerprint);
 
-            return ['invoice' => $this->mapInvoice($this->loadInvoice($store, $existing->id)), 'created' => false];
+            return ['invoice' => VendorInvoiceResource::make($this->loadInvoice($store, $existing->id))->resolve(), 'created' => false];
         }
 
         try {
@@ -205,10 +214,10 @@ class ExpensesVendorsService
             $this->assertSameRequest($existing->request_fingerprint, $requestFingerprint);
             $invoiceId = $existing->id;
 
-            return ['invoice' => $this->mapInvoice($this->loadInvoice($store, $invoiceId)), 'created' => false];
+            return ['invoice' => VendorInvoiceResource::make($this->loadInvoice($store, $invoiceId))->resolve(), 'created' => false];
         }
 
-        return ['invoice' => $this->mapInvoice($this->loadInvoice($store, $invoiceId)), 'created' => true];
+        return ['invoice' => VendorInvoiceResource::make($this->loadInvoice($store, $invoiceId))->resolve(), 'created' => true];
     }
 
     /**
@@ -244,9 +253,9 @@ class ExpensesVendorsService
                     throw new HttpException(409, 'Reopen the invoice before adding a payment.');
                 }
 
-                $dueCents = $this->remainingCents($invoice);
-                if ($note === '' && $this->toCents($data['amount']) > $dueCents) {
-                    $due = StaffText::money($this->fromCents($dueCents));
+                $dueCents = $invoice->remainingCents();
+                if ($note === '' && Money::nearestCents($data['amount']) > $dueCents) {
+                    $due = StaffText::money(Money::dollars($dueCents));
                     $this->refuseAboveDue('note', $dueCents, match (true) {
                         $dueCents === 0 => $language === 'en'
                             ? 'Nothing is still due on this invoice. Write the reason for the payment.'
@@ -296,7 +305,7 @@ class ExpensesVendorsService
         $payment = VendorInvoicePayment::query()->with('invoice')->findOrFail($result['payment_id']);
 
         return [
-            'payment' => $this->mapPayment($payment),
+            'payment' => VendorPaymentResource::make($payment)->resolve(),
             'created' => $result['created'],
         ];
     }
@@ -354,7 +363,7 @@ class ExpensesVendorsService
 
         $note = VendorInvoiceNote::query()->findOrFail($result['note_id']);
 
-        return ['note' => $this->mapNote($note), 'created' => $result['created']];
+        return ['note' => InvoiceNoteResource::make($note)->resolve(), 'created' => $result['created']];
     }
 
     /**
@@ -389,9 +398,9 @@ class ExpensesVendorsService
                     throw new HttpException(409, 'Reopen the invoice before adding a discount.');
                 }
 
-                $dueCents = $this->remainingCents($invoice);
-                if ($this->toCents($data['amount']) > $dueCents) {
-                    $due = StaffText::money($this->fromCents($dueCents));
+                $dueCents = $invoice->remainingCents();
+                if (Money::nearestCents($data['amount']) > $dueCents) {
+                    $due = StaffText::money(Money::dollars($dueCents));
                     $this->refuseAboveDue('amount', $dueCents, match (true) {
                         $dueCents === 0 => $language === 'en'
                             ? 'Nothing is left to discount on this invoice. You can record the reason in a note.'
@@ -428,7 +437,7 @@ class ExpensesVendorsService
 
         $discount = VendorInvoiceDiscount::query()->findOrFail($result['discount_id']);
 
-        return ['discount' => $this->mapDiscount($discount), 'created' => $result['created']];
+        return ['discount' => InvoiceDiscountResource::make($discount)->resolve(), 'created' => $result['created']];
     }
 
     /**
@@ -465,13 +474,15 @@ class ExpensesVendorsService
                 ]);
             }
 
-            return $this->mapInvoice($this->loadInvoice($store, $invoice->id));
+            return VendorInvoiceResource::make($this->loadInvoice($store, $invoice->id))->resolve();
         }, attempts: 3);
     }
 
     /**
      * @param  array{amount: int|float|string, description: string, category: string, reason: string}  $data
      * @return array<string, mixed>
+     *
+     * @scramble-return StoreExpenseResource
      */
     public function correctExpense(StoreExpense $record, User $actor, array $data): array
     {
@@ -570,7 +581,7 @@ class ExpensesVendorsService
                 $expense = $this->recordCourierExpense($store, $order, $actor, (string) $data['amount'], $now);
                 $this->auditExpenseCorrection($expense, $actor, $data, '0.00', $now);
 
-                return $this->mapExpense($expense->load($this->expenseRelations()));
+                return StoreExpenseResource::make($expense->load($this->expenseRelations()))->resolve();
             }
             $data += ['description' => $expense->description, 'category' => 'transport'];
             if ($data['category'] !== 'transport') {
@@ -580,7 +591,7 @@ class ExpensesVendorsService
             }
 
             if ($expense->amount === $this->money($data['amount']) && $expense->description === trim($data['description'])) {
-                return $this->mapExpense($expense->load($this->expenseRelations()));
+                return StoreExpenseResource::make($expense->load($this->expenseRelations()))->resolve();
             }
 
             return $this->applyExpenseCorrection($expense, $actor, $data);
@@ -622,7 +633,7 @@ class ExpensesVendorsService
                 'movement_type' => 'store_expense_reversal',
                 'source_type' => 'store_expense',
                 'source_id' => $expense->id,
-                'signed_amount' => $this->fromCents(-$this->toCents($movement->signed_amount)),
+                'signed_amount' => Money::dollars(-Money::nearestCents($movement->signed_amount)),
                 'recorded_by_user_id' => $actor->id,
                 'posted_at' => $correctedAt,
             ]);
@@ -635,7 +646,7 @@ class ExpensesVendorsService
             'amount' => $afterAmount,
         ]);
 
-        return $this->mapExpense($expense->load($this->expenseRelations()));
+        return StoreExpenseResource::make($expense->load($this->expenseRelations()))->resolve();
     }
 
     /**
@@ -699,7 +710,7 @@ class ExpensesVendorsService
             ->with(['corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
             ->findOrFail($paymentId);
 
-        return $this->mapPayment($payment);
+        return VendorPaymentResource::make($payment)->resolve();
     }
 
     /**
@@ -717,11 +728,11 @@ class ExpensesVendorsService
         $discount = DB::transaction(function () use ($invoiceId, $discountId, $actor, $data, $language): VendorInvoiceDiscount {
             $invoice = VendorInvoice::query()->lockForUpdate()->findOrFail($invoiceId);
             $discount = $invoice->discounts->findOrFail($discountId);
-            $dueCents = $this->remainingCents($invoice, except: $discount);
-            $presentCents = $this->toCents($discount->amount);
+            $dueCents = $invoice->remainingCents(except: $discount);
+            $presentCents = Money::nearestCents($discount->amount);
             $maxCents = max($dueCents, $presentCents);
-            if ($this->toCents($data['amount']) > $maxCents) {
-                $max = StaffText::money($this->fromCents($maxCents));
+            if (Money::nearestCents($data['amount']) > $maxCents) {
+                $max = StaffText::money(Money::dollars($maxCents));
                 $this->refuseAboveDue('amount', $dueCents, match (true) {
                     $maxCents > $dueCents => $language === 'en'
                         ? "This discount cannot go above its present {$max}."
@@ -748,7 +759,7 @@ class ExpensesVendorsService
             return $discount;
         }, attempts: 3);
 
-        return $this->mapDiscount($discount->load(['corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')]));
+        return InvoiceDiscountResource::make($discount->load(['corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')]))->resolve();
     }
 
     /**
@@ -784,7 +795,7 @@ class ExpensesVendorsService
             ->with(['corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
             ->findOrFail($noteId);
 
-        return $this->mapNote($note);
+        return InvoiceNoteResource::make($note)->resolve();
     }
 
     private function invoiceQuery(int $storeId)
@@ -812,26 +823,17 @@ class ExpensesVendorsService
         return Store::query()->whereKey($storeId)->lockForUpdate()->firstOrFail();
     }
 
-    /** @param Collection<int, VendorInvoice> $invoices
-     * @return array<int, array<string, mixed>>
+    /**
+     * @param  Collection<int, VendorInvoice>  $invoices
+     * @return list<array<string, mixed>>
+     *
+     * @scramble-return list<VendorLedgerResource>
      */
-    private function mapVendorLedgers(Collection $invoices): array
+    private function vendorLedgers(Collection $invoices): array
     {
         return $invoices
             ->groupBy('vendor_id')
-            ->map(function (Collection $vendorInvoices): array {
-                /** @var VendorInvoice $firstInvoice */
-                $firstInvoice = $vendorInvoices->first();
-
-                return [
-                    'id' => $firstInvoice->vendor->id,
-                    'name' => $firstInvoice->vendor->name,
-                    'invoice_count' => $vendorInvoices->count(),
-                    'outstanding_amount' => $this->fromCents($vendorInvoices->sum(fn (VendorInvoice $invoice): int => $this->remainingCents($invoice))),
-                    'paid_amount' => $this->fromCents($vendorInvoices->sum(fn (VendorInvoice $invoice): int => $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => $this->toCents($payment->amount)))),
-                    'store_ids' => $vendorInvoices->pluck('store_id')->unique()->values()->all(),
-                ];
-            })
+            ->map(fn (Collection $ofVendor): array => VendorLedgerResource::make($ofVendor->first()->vendor, $ofVendor)->resolve())
             ->values()
             ->all();
     }
@@ -854,193 +856,14 @@ class ExpensesVendorsService
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapInvoice(VendorInvoice $invoice): array
-    {
-        $paidCents = $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => $this->toCents($payment->amount));
-        $discountCents = $invoice->discounts->sum(fn ($discount): int => $this->toCents($discount->amount));
-
-        return [
-            'id' => $invoice->id,
-            'invoice_number' => 'F-'.str_pad((string) $invoice->id, 6, '0', STR_PAD_LEFT),
-            'store' => ApiPresenter::storeRef($invoice->store),
-            'vendor' => ['id' => $invoice->vendor->id, 'name' => $invoice->vendor->name],
-            'total_amount' => (float) $invoice->total_amount,
-            'paid_amount' => $this->fromCents($paidCents),
-            'discount_amount' => $this->fromCents($discountCents),
-            'remaining_amount' => $this->fromCents(max(0, $this->toCents($invoice->total_amount) - $paidCents - $discountCents)),
-            'status' => $invoice->status,
-            'hold_reason' => $invoice->hold_reason,
-            'status_changes' => $invoice->statusChanges->map(fn ($change): array => [
-                'id' => $change->id,
-                'changed_by_user_id' => $change->changed_by_user_id,
-                'status_before' => $change->status_before,
-                'status_after' => $change->status_after,
-                'hold_reason_before' => $change->hold_reason_before,
-                'hold_reason_after' => $change->hold_reason_after,
-                'changed_at' => $change->changed_at?->toIso8601String(),
-            ])->all(),
-            'received_at' => $invoice->received_at?->toIso8601String(),
-            'created_at' => $invoice->created_at?->toIso8601String(),
-            'payments' => $invoice->payments->map(fn (VendorInvoicePayment $payment): array => $this->mapPayment($payment))->all(),
-            'notes' => $invoice->notes->map(fn (VendorInvoiceNote $note): array => $this->mapNote($note))->all(),
-            'discounts' => $invoice->discounts->map(fn (VendorInvoiceDiscount $discount): array => $this->mapDiscount($discount))->all(),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapPayment(VendorInvoicePayment $payment): array
-    {
-        return [
-            'id' => $payment->id,
-            'invoice_id' => $payment->vendor_invoice_id,
-            'amount' => (float) $payment->amount,
-            'note' => $payment->note,
-            'paid_at' => $payment->paid_at?->toIso8601String(),
-            'created_at' => $payment->created_at?->toIso8601String(),
-            'corrections' => $payment->corrections->map(fn ($correction): array => [
-                'id' => $correction->id,
-                'corrected_by_user_id' => $correction->corrected_by_user_id,
-                'corrected_by_name' => $this->correctedByName($correction->correctedBy),
-                'reason' => $correction->reason,
-                'amount_before' => (float) $correction->amount_before,
-                'amount_after' => (float) $correction->amount_after,
-                'note_before' => $correction->note_before,
-                'note_after' => $correction->note_after,
-                'corrected_at' => $correction->corrected_at?->toIso8601String(),
-            ])->all(),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapExpense(StoreExpense $expense): array
-    {
-        return [
-            'id' => $expense->id,
-            'expense_number' => 'M-'.str_pad((string) $expense->id, 6, '0', STR_PAD_LEFT),
-            'order_number' => $expense->orderNumber(),
-            'courier_paid_max' => $expense->cart_id === null ? null : OrderRefusal::COURIER_PAID_MAX,
-            'store' => ApiPresenter::storeRef($expense->store),
-            'description' => $expense->description,
-            'category' => $expense->category,
-            'amount' => (float) $expense->amount,
-            'paid_at' => $expense->paid_at?->toIso8601String(),
-            'created_at' => $expense->created_at?->toIso8601String(),
-            'corrections' => $expense->corrections->map(fn ($correction): array => [
-                'id' => $correction->id,
-                'corrected_by_user_id' => $correction->corrected_by_user_id,
-                'corrected_by_name' => $this->correctedByName($correction->correctedBy),
-                'reason' => $correction->reason,
-                'description_before' => $correction->description_before,
-                'description_after' => $correction->description_after,
-                'category_before' => $correction->category_before,
-                'category_after' => $correction->category_after,
-                'amount_before' => (float) $correction->amount_before,
-                'amount_after' => (float) $correction->amount_after,
-                'corrected_at' => $correction->corrected_at?->toIso8601String(),
-            ])->all(),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapNote(VendorInvoiceNote $note): array
-    {
-        return [
-            'id' => $note->id,
-            'body' => $note->body,
-            'created_at' => $note->created_at?->toIso8601String(),
-            'corrections' => $note->corrections->map(fn ($correction): array => [
-                'id' => $correction->id,
-                'corrected_by_user_id' => $correction->corrected_by_user_id,
-                'corrected_by_name' => $this->correctedByName($correction->correctedBy),
-                'reason' => $correction->reason,
-                'body_before' => $correction->body_before,
-                'body_after' => $correction->body_after,
-                'corrected_at' => $correction->corrected_at?->toIso8601String(),
-            ])->all(),
-        ];
-    }
-
-    private function correctedByName(?User $user): ?string
-    {
-        if (! $user) {
-            return null;
-        }
-
-        $name = trim($user->first_name.' '.$user->last_name);
-
-        return $name !== '' ? $name : $user->email;
-    }
-
-    /** @return array<string, mixed> */
-    private function mapDiscount(VendorInvoiceDiscount $discount): array
-    {
-        return [
-            'id' => $discount->id,
-            'amount' => (float) $discount->amount,
-            'reason' => $discount->reason,
-            'created_at' => $discount->created_at?->toIso8601String(),
-            'corrections' => $discount->corrections->map(fn ($correction): array => [
-                'id' => $correction->id,
-                'corrected_by_user_id' => $correction->corrected_by_user_id,
-                'corrected_by_name' => $this->correctedByName($correction->correctedBy),
-                'reason' => $correction->reason,
-                'amount_before' => (float) $correction->amount_before,
-                'amount_after' => (float) $correction->amount_after,
-                'discount_reason_before' => $correction->discount_reason_before,
-                'discount_reason_after' => $correction->discount_reason_after,
-                'corrected_at' => $correction->corrected_at?->toIso8601String(),
-            ])->all(),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapMovement(TreasuryMovement $movement): array
-    {
-        return [
-            'id' => $movement->id,
-            'store_id' => $movement->store_id,
-            'movement_type' => $movement->movement_type,
-            'source_type' => $movement->source_type,
-            'source_id' => $movement->source_id,
-            'signed_amount' => (float) $movement->signed_amount,
-            'recorded_by_user_id' => $movement->recorded_by_user_id,
-            'posted_at' => $movement->posted_at?->toIso8601String(),
-        ];
-    }
-
-    /**
-     * What the store still owes on the invoice, never below zero. To check a new entry against it, read
-     * the invoice under its lock first, in the transaction that saves the entry (ADR 0058).
-     *
-     * @param  ?VendorInvoiceDiscount  $except  a discount to leave out, because it is being corrected
-     */
-    private function remainingCents(VendorInvoice $invoice, ?VendorInvoiceDiscount $except = null): int
-    {
-        $paidCents = $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => $this->toCents($payment->amount));
-        $discountCents = $invoice->discounts->except($except?->id)->sum(fn ($discount): int => $this->toCents($discount->amount));
-
-        return max(0, $this->toCents($invoice->total_amount) - $paidCents - $discountCents);
-    }
-
     /** The forms write these sentences themselves (vendorInvoiceDue.mjs), from the `amount_due` sent beside them. */
     private function refuseAboveDue(string $field, int $dueCents, string $message, ?int $maxCents = null): never
     {
         throw new HttpResponseException(response()->json([
             'message' => 'Validation failed.',
             'errors' => [$field => [$message]],
-            'amount_due' => $this->fromCents($dueCents),
-            ...($maxCents === null ? [] : ['amount_max' => $this->fromCents($maxCents)]),
+            'amount_due' => Money::dollars($dueCents),
+            ...($maxCents === null ? [] : ['amount_max' => Money::dollars($maxCents)]),
         ], 422));
     }
 
@@ -1067,15 +890,5 @@ class ExpensesVendorsService
     private function money(mixed $amount): string
     {
         return number_format(round((float) $amount, 2), 2, '.', '');
-    }
-
-    private function toCents(mixed $amount): int
-    {
-        return (int) round((float) $amount * 100);
-    }
-
-    private function fromCents(int $amount): float
-    {
-        return round($amount / 100, 2);
     }
 }

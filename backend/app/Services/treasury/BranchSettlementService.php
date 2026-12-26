@@ -2,6 +2,9 @@
 
 namespace App\Services\treasury;
 
+use App\Http\Resources\Settlements\SettlementEventResource;
+use App\Http\Resources\Settlements\SettlementResource;
+use App\Http\Resources\Settlements\SettlementStoreResource;
 use App\Models\BranchSettlement;
 use App\Models\BranchSettlementEvent;
 use App\Models\Store;
@@ -9,6 +12,7 @@ use App\Models\SystemNotification;
 use App\Models\TreasuryMovement;
 use App\Models\User;
 use App\Support\ApiPresenter;
+use App\Support\Money;
 use App\Support\StaffNotificationKind;
 use App\Support\StaffText;
 use Illuminate\Database\QueryException;
@@ -31,13 +35,13 @@ class BranchSettlementService
 
         return [
             'branches' => $branches->map(fn (Store $branch): array => array_merge(
-                $this->mapStore($branch),
+                SettlementStoreResource::make($branch)->resolve(),
                 $this->balanceSummary($branch->id),
             ))->all(),
             'settlements' => $this->settlementQuery()->where('online_store_id', $onlineStore->id)
                 ->latest('id')
                 ->get()
-                ->map(fn (BranchSettlement $settlement): array => $this->mapSettlement($settlement))
+                ->map(fn (BranchSettlement $settlement): array => SettlementResource::make($settlement)->resolve())
                 ->all(),
         ];
     }
@@ -48,12 +52,12 @@ class BranchSettlementService
         $branch = $this->branchStoreFor($actor);
 
         return [
-            'branch' => $this->mapStore($branch),
+            'branch' => SettlementStoreResource::make($branch)->resolve(),
             'summary' => $this->balanceSummary($branch->id),
             'settlements' => $this->settlementQuery()->where('branch_store_id', $branch->id)
                 ->latest('id')
                 ->get()
-                ->map(fn (BranchSettlement $settlement): array => $this->mapSettlement($settlement))
+                ->map(fn (BranchSettlement $settlement): array => SettlementResource::make($settlement)->resolve())
                 ->all(),
         ];
     }
@@ -66,11 +70,11 @@ class BranchSettlementService
 
         return [
             'branches' => $branches->map(fn (Store $branch): array => array_merge(
-                $this->mapStore($branch),
+                SettlementStoreResource::make($branch)->resolve(),
                 $this->balanceSummary($branch->id),
             ))->all(),
             'settlements' => $this->settlementQuery()->latest('id')->get()
-                ->map(fn (BranchSettlement $settlement): array => $this->mapSettlement($settlement))
+                ->map(fn (BranchSettlement $settlement): array => SettlementResource::make($settlement)->resolve())
                 ->all(),
         ];
     }
@@ -91,7 +95,7 @@ class BranchSettlementService
         $idempotencyKey = trim($data['idempotency_key']);
         $fingerprint = $this->fingerprint([
             'branch_store_id' => $branch->id,
-            'amount' => $this->money($amountCents),
+            'amount' => Money::text($amountCents),
             'sent_by_user_id' => $actor->id,
         ]);
 
@@ -113,13 +117,13 @@ class BranchSettlementService
                     $this->assertSameRequest($existing->request_fingerprint, $fingerprint);
 
                     return [
-                        'settlement' => $this->mapSettlement($this->loadSettlement($existing->id)),
+                        'settlement' => SettlementResource::make($this->loadSettlement($existing->id))->resolve(),
                         'replayed' => true,
                     ];
                 }
 
                 $summary = $this->balanceSummary($lockedBranch->id);
-                if ($amountCents > $this->toCents($summary['available_amount'])) {
+                if ($amountCents > Money::nearestCents($summary['available_amount'])) {
                     throw ValidationException::withMessages([
                         'amount' => 'The send amount exceeds the branch receivable available for settlement.',
                     ]);
@@ -129,7 +133,7 @@ class BranchSettlementService
                 $settlement = BranchSettlement::query()->create([
                     'online_store_id' => $lockedOnlineStore->id,
                     'branch_store_id' => $lockedBranch->id,
-                    'sent_amount' => $this->money($amountCents),
+                    'sent_amount' => Money::text($amountCents),
                     'sent_by_user_id' => $actor->id,
                     'idempotency_key' => $idempotencyKey,
                     'request_fingerprint' => $fingerprint,
@@ -140,7 +144,7 @@ class BranchSettlementService
                     'movement_type' => 'branch_settlement_sent',
                     'source_type' => 'branch_settlement',
                     'source_id' => $settlement->id,
-                    'signed_amount' => '-'.$this->money($amountCents),
+                    'signed_amount' => '-'.Money::text($amountCents),
                     'recorded_by_user_id' => $actor->id,
                     'posted_at' => $sentAt,
                 ]);
@@ -148,7 +152,7 @@ class BranchSettlementService
                 $this->notifyBranchSend($lockedBranch, $settlement, $amountCents);
 
                 return [
-                    'settlement' => $this->mapSettlement($this->loadSettlement($settlement->id)),
+                    'settlement' => SettlementResource::make($this->loadSettlement($settlement->id))->resolve(),
                     'replayed' => false,
                 ];
             }, attempts: 5);
@@ -164,7 +168,7 @@ class BranchSettlementService
             $this->assertSameRequest($existing->request_fingerprint, $fingerprint);
 
             return [
-                'settlement' => $this->mapSettlement($this->loadSettlement($existing->id)),
+                'settlement' => SettlementResource::make($this->loadSettlement($existing->id))->resolve(),
                 'replayed' => true,
             ];
         }
@@ -178,14 +182,14 @@ class BranchSettlementService
     {
         $candidate = BranchSettlement::query()->with(['branchStore', 'onlineStore'])->findOrFail($settlementId);
         $this->authorizeReceipt($actor, $candidate->branchStore);
-        $amountCents = $this->toCents($data['amount']);
+        $amountCents = Money::nearestCents($data['amount']);
         if ($amountCents < 0) {
             throw ValidationException::withMessages(['amount' => 'Enter a non-negative amount.']);
         }
         $idempotencyKey = trim($data['idempotency_key']);
         $fingerprint = $this->fingerprint([
             'event_type' => 'receipt',
-            'amount' => $this->money($amountCents),
+            'amount' => Money::text($amountCents),
             'recorded_by_user_id' => $actor->id,
             'actual_recipient_user_id' => $actor->id,
             'received_at_store_id' => $candidate->branch_store_id,
@@ -210,13 +214,13 @@ class BranchSettlementService
                     $this->assertSameRequest($existing->request_fingerprint, $fingerprint);
 
                     return [
-                        'settlement' => $this->mapSettlement($this->loadSettlement($settlement->id)),
-                        'receipt' => $this->mapEvent($existing->load(['recordedBy', 'actualRecipient', 'receivedAtStore'])),
+                        'settlement' => SettlementResource::make($this->loadSettlement($settlement->id))->resolve(),
+                        'receipt' => SettlementEventResource::make($existing->load(['recordedBy', 'actualRecipient', 'receivedAtStore']))->resolve(),
                         'replayed' => true,
                     ];
                 }
 
-                $balances = $this->settlementBalances($settlement);
+                $balances = $settlement->balances();
                 if ($balances['outstanding_cents'] <= 0) {
                     throw new HttpException(409, 'This settlement has no remaining amount to receive.');
                 }
@@ -229,7 +233,7 @@ class BranchSettlementService
                 $receivedAt = now();
                 $event = $settlement->events()->create([
                     'event_type' => 'receipt',
-                    'amount' => $this->money($amountCents),
+                    'amount' => Money::text($amountCents),
                     'recorded_by_user_id' => $actor->id,
                     'actual_recipient_user_id' => $actor->id,
                     'received_at_store_id' => $branch->id,
@@ -244,20 +248,20 @@ class BranchSettlementService
                         'movement_type' => 'branch_settlement_receipt',
                         'source_type' => 'branch_settlement_event',
                         'source_id' => $event->id,
-                        'signed_amount' => $this->money($amountCents),
+                        'signed_amount' => Money::text($amountCents),
                         'recorded_by_user_id' => $actor->id,
                         'posted_at' => $receivedAt,
                     ]);
                 }
 
                 $this->notifyOnlineReceipt($settlement, $event, $actor, $amountCents);
-                if (! $settlement->events->contains('event_type', 'receipt') && $amountCents < $this->toCents($settlement->sent_amount)) {
-                    $this->notifyAdminMismatch($settlement, $branch, $amountCents, $this->toCents($settlement->sent_amount));
+                if (! $settlement->events->contains('event_type', 'receipt') && $amountCents < Money::nearestCents($settlement->sent_amount)) {
+                    $this->notifyAdminMismatch($settlement, $branch, $amountCents, Money::nearestCents($settlement->sent_amount));
                 }
 
                 return [
-                    'settlement' => $this->mapSettlement($this->loadSettlement($settlement->id)),
-                    'receipt' => $this->mapEvent($event->fresh(['recordedBy', 'actualRecipient', 'receivedAtStore'])),
+                    'settlement' => SettlementResource::make($this->loadSettlement($settlement->id))->resolve(),
+                    'receipt' => SettlementEventResource::make($event->fresh(['recordedBy', 'actualRecipient', 'receivedAtStore']))->resolve(),
                     'replayed' => false,
                 ];
             }, attempts: 5);
@@ -273,8 +277,8 @@ class BranchSettlementService
             $this->assertSameRequest($existing->request_fingerprint, $fingerprint);
 
             return [
-                'settlement' => $this->mapSettlement($this->loadSettlement($settlementId)),
-                'receipt' => $this->mapEvent($existing->load(['recordedBy', 'actualRecipient', 'receivedAtStore'])),
+                'settlement' => SettlementResource::make($this->loadSettlement($settlementId))->resolve(),
+                'receipt' => SettlementEventResource::make($existing->load(['recordedBy', 'actualRecipient', 'receivedAtStore']))->resolve(),
                 'replayed' => true,
             ];
         }
@@ -293,7 +297,7 @@ class BranchSettlementService
         $idempotencyKey = trim($data['idempotency_key']);
         $fingerprint = $this->fingerprint([
             'event_type' => 'shortfall_release',
-            'amount' => $this->money($amountCents),
+            'amount' => Money::text($amountCents),
             'reason' => $reason,
             'recorded_by_user_id' => $actor->id,
         ]);
@@ -315,13 +319,13 @@ class BranchSettlementService
                     $this->assertSameRequest($existing->request_fingerprint, $fingerprint);
 
                     return [
-                        'settlement' => $this->mapSettlement($this->loadSettlement($settlement->id)),
-                        'resolution' => $this->mapEvent($existing->load(['recordedBy', 'actualRecipient', 'receivedAtStore'])),
+                        'settlement' => SettlementResource::make($this->loadSettlement($settlement->id))->resolve(),
+                        'resolution' => SettlementEventResource::make($existing->load(['recordedBy', 'actualRecipient', 'receivedAtStore']))->resolve(),
                         'replayed' => true,
                     ];
                 }
 
-                $balances = $this->settlementBalances($settlement);
+                $balances = $settlement->balances();
                 if (! $settlement->events->contains('event_type', 'receipt') || $balances['outstanding_cents'] <= 0) {
                     throw new HttpException(409, 'This settlement has no shortfall awaiting review.');
                 }
@@ -333,7 +337,7 @@ class BranchSettlementService
 
                 $resolution = $settlement->events()->create([
                     'event_type' => 'shortfall_release',
-                    'amount' => $this->money($amountCents),
+                    'amount' => Money::text($amountCents),
                     'recorded_by_user_id' => $actor->id,
                     'reason' => $reason,
                     'idempotency_key' => $idempotencyKey,
@@ -341,8 +345,8 @@ class BranchSettlementService
                 ]);
 
                 return [
-                    'settlement' => $this->mapSettlement($this->loadSettlement($settlement->id)),
-                    'resolution' => $this->mapEvent($resolution->fresh(['recordedBy', 'actualRecipient', 'receivedAtStore'])),
+                    'settlement' => SettlementResource::make($this->loadSettlement($settlement->id))->resolve(),
+                    'resolution' => SettlementEventResource::make($resolution->fresh(['recordedBy', 'actualRecipient', 'receivedAtStore']))->resolve(),
                     'replayed' => false,
                 ];
             }, attempts: 5);
@@ -358,8 +362,8 @@ class BranchSettlementService
             $this->assertSameRequest($existing->request_fingerprint, $fingerprint);
 
             return [
-                'settlement' => $this->mapSettlement($this->loadSettlement($settlementId)),
-                'resolution' => $this->mapEvent($existing->load(['recordedBy', 'actualRecipient', 'receivedAtStore'])),
+                'settlement' => SettlementResource::make($this->loadSettlement($settlementId))->resolve(),
+                'resolution' => SettlementEventResource::make($existing->load(['recordedBy', 'actualRecipient', 'receivedAtStore']))->resolve(),
                 'replayed' => true,
             ];
         }
@@ -382,7 +386,7 @@ class BranchSettlementService
     /** @return array<string, int|float> */
     private function balanceSummary(int $branchStoreId): array
     {
-        $accruedCents = $this->toCents(DB::table('customer_return_visits')
+        $accruedCents = Money::nearestCents(DB::table('customer_return_visits')
             ->where('store_id', $branchStoreId)
             ->where('status', 'confirmed')
             ->sum('actual_paid'));
@@ -396,7 +400,7 @@ class BranchSettlementService
         $inTransitCents = 0;
         $shortageCents = 0;
         foreach ($settlements as $settlement) {
-            $amounts = $this->settlementBalances($settlement);
+            $amounts = $settlement->balances();
             $receivedCents += $amounts['received_cents'];
             $blockedCents += $amounts['outstanding_cents'];
             if ($amounts['outstanding_cents'] > 0) {
@@ -411,87 +415,14 @@ class BranchSettlementService
         $receivableCents = max(0, $accruedCents - $receivedCents);
 
         return [
-            'accrued_amount' => $this->fromCents($accruedCents),
-            'received_amount' => $this->fromCents($receivedCents),
-            'receivable_amount' => $this->fromCents($receivableCents),
-            'blocked_amount' => $this->fromCents($blockedCents),
-            'in_transit_amount' => $this->fromCents($inTransitCents),
-            'shortage_amount' => $this->fromCents($shortageCents),
-            'available_amount' => $this->fromCents(max(0, $receivableCents - $blockedCents)),
+            'accrued_amount' => Money::dollars($accruedCents),
+            'received_amount' => Money::dollars($receivedCents),
+            'receivable_amount' => Money::dollars($receivableCents),
+            'blocked_amount' => Money::dollars($blockedCents),
+            'in_transit_amount' => Money::dollars($inTransitCents),
+            'shortage_amount' => Money::dollars($shortageCents),
+            'available_amount' => Money::dollars(max(0, $receivableCents - $blockedCents)),
         ];
-    }
-
-    /** @return array{received_cents: int, released_cents: int, outstanding_cents: int} */
-    private function settlementBalances(BranchSettlement $settlement): array
-    {
-        $receivedCents = $settlement->events
-            ->where('event_type', 'receipt')
-            ->sum(fn (BranchSettlementEvent $event): int => $this->toCents($event->amount));
-        $releasedCents = $settlement->events
-            ->where('event_type', 'shortfall_release')
-            ->sum(fn (BranchSettlementEvent $event): int => $this->toCents($event->amount));
-
-        return [
-            'received_cents' => $receivedCents,
-            'released_cents' => $releasedCents,
-            'outstanding_cents' => max(0, $this->toCents($settlement->sent_amount) - $receivedCents - $releasedCents),
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function mapSettlement(BranchSettlement $settlement): array
-    {
-        $settlement->loadMissing([
-            'branchStore:id,name',
-            'onlineStore:id,name',
-            'sender:id,first_name,last_name',
-            'events.recordedBy:id,first_name,last_name',
-            'events.actualRecipient:id,first_name,last_name',
-            'events.receivedAtStore:id,name',
-        ]);
-        $balances = $this->settlementBalances($settlement);
-        $sentCents = $this->toCents($settlement->sent_amount);
-        $status = $balances['outstanding_cents'] === 0
-            ? ($balances['released_cents'] > 0 ? 'resolved' : 'received')
-            : ($settlement->events->contains('event_type', 'receipt') ? 'shortage' : 'in_transit');
-
-        return [
-            'id' => $settlement->id,
-            'reference' => $settlement->reference(),
-            'branch' => $this->mapStore($settlement->branchStore),
-            'online_store' => $this->mapStore($settlement->onlineStore),
-            'sent_amount' => $this->fromCents($sentCents),
-            'received_amount' => $this->fromCents($balances['received_cents']),
-            'released_amount' => $this->fromCents($balances['released_cents']),
-            'outstanding_amount' => $this->fromCents($balances['outstanding_cents']),
-            'status' => $status,
-            'sent_by' => ApiPresenter::fullName($settlement->sender?->first_name, $settlement->sender?->last_name),
-            'sent_at' => $settlement->sent_at?->toIso8601String(),
-            'events' => $settlement->events->map(fn (BranchSettlementEvent $event): array => $this->mapEvent($event))->all(),
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function mapEvent(BranchSettlementEvent $event): array
-    {
-        $event->loadMissing(['recordedBy:id,first_name,last_name', 'actualRecipient:id,first_name,last_name', 'receivedAtStore:id,name']);
-
-        return [
-            'id' => $event->id,
-            'type' => $event->event_type,
-            'amount' => $this->fromCents($this->toCents($event->amount)),
-            'recorded_by' => ApiPresenter::fullName($event->recordedBy?->first_name, $event->recordedBy?->last_name),
-            'actual_recipient' => ApiPresenter::fullName($event->actualRecipient?->first_name, $event->actualRecipient?->last_name),
-            'received_at_store' => $event->receivedAtStore ? $this->mapStore($event->receivedAtStore) : null,
-            'reason' => $event->reason,
-            'at' => $event->created_at?->toIso8601String(),
-        ];
-    }
-
-    /** @return array{id: int, name: string} */
-    private function mapStore(Store $store): array
-    {
-        return ['id' => $store->id, 'name' => $store->name];
     }
 
     private function onlineStoreFor(User $actor): Store
@@ -539,7 +470,7 @@ class BranchSettlementService
 
     private function notifyBranchSend(Store $branch, BranchSettlement $settlement, int $amountCents): void
     {
-        $amount = $this->money($amountCents);
+        $amount = Money::text($amountCents);
         SystemNotification::record(StaffNotificationKind::SettlementSent, [
             'reference' => $settlement->reference(),
             'amount' => $amount,
@@ -557,7 +488,7 @@ class BranchSettlementService
     private function notifyOnlineReceipt(BranchSettlement $settlement, BranchSettlementEvent $event, User $actor, int $amountCents): void
     {
         $recipient = ApiPresenter::fullName($actor->first_name, $actor->last_name);
-        $amount = $this->money($amountCents);
+        $amount = Money::text($amountCents);
         SystemNotification::record(StaffNotificationKind::SettlementReceived, [
             'reference' => $settlement->reference(),
             'amount' => $amount,
@@ -575,9 +506,9 @@ class BranchSettlementService
 
     private function notifyAdminMismatch(BranchSettlement $settlement, Store $branch, int $receivedCents, int $sentCents): void
     {
-        $sent = $this->money($sentCents);
-        $received = $this->money($receivedCents);
-        $missing = $this->money(max(0, $sentCents - $receivedCents));
+        $sent = Money::text($sentCents);
+        $received = Money::text($receivedCents);
+        $missing = Money::text(max(0, $sentCents - $receivedCents));
         SystemNotification::record(StaffNotificationKind::SettlementShort, [
             'reference' => $settlement->reference(),
             'branch' => $branch->englishName(),
@@ -613,7 +544,7 @@ class BranchSettlementService
 
     private function positiveAmountCents(mixed $amount, string $field): int
     {
-        $cents = $this->toCents($amount);
+        $cents = Money::nearestCents($amount);
         if ($cents <= 0) {
             throw ValidationException::withMessages([
                 $field => 'Enter an amount greater than zero.',
@@ -633,20 +564,5 @@ class BranchSettlementService
         if (! hash_equals($storedFingerprint, $requestFingerprint)) {
             throw new HttpException(409, 'The idempotency key was already used for different data.');
         }
-    }
-
-    private function money(int $cents): string
-    {
-        return number_format($cents / 100, 2, '.', '');
-    }
-
-    private function toCents(mixed $amount): int
-    {
-        return (int) round((float) $amount * 100);
-    }
-
-    private function fromCents(int $amount): float
-    {
-        return round($amount / 100, 2);
     }
 }

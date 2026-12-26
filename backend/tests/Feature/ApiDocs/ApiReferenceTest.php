@@ -16,6 +16,7 @@ use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
+use stdClass;
 use Tests\Concerns\CreatesPortalFixtures;
 
 /**
@@ -201,9 +202,14 @@ class ApiReferenceTest extends ApiReferenceTestCase
         $this->assertSame([], DB::getQueryLog());
     }
 
-    public function test_an_answer_that_the_code_only_calls_an_array_is_marked_as_not_described(): void
+    public function test_a_part_that_the_code_only_calls_an_array_is_marked_as_not_described(): void
     {
-        $this->assertStringContainsString('**Not described yet:** `data.withdrawal`.', $this->operation('POST /api/admin/treasury/withdrawals')['description']);
+        $answer = ['content' => ['application/json' => ['schema' => [
+            'type' => 'object',
+            'properties' => ['id' => ['type' => 'integer'], 'withdrawal' => ['type' => 'object', 'additionalProperties' => new stdClass]],
+        ]]]];
+
+        $this->assertSame('**Not described yet:** `withdrawal`.', Schemas::openPartsOf([200 => $answer], []));
         $this->assertStringNotContainsString('Not described', $this->operation('GET /api/customers/me')['description']);
     }
 

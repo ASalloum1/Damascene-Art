@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Http\Resources\Stores\StoreRefResource;
 use App\Models\Cart;
 use App\Models\Shipping;
 use App\Models\Store;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -23,7 +25,18 @@ class ApiPresenter
      */
     public static function storeRef(?Store $store): ?array
     {
-        return $store ? ['id' => $store->id, 'name' => $store->name, 'kind' => $store->kind] : null;
+        return $store ? StoreRefResource::make($store)->resolve() : null;
+    }
+
+    public static function nameOrEmail(?User $user): ?string
+    {
+        if (! $user) {
+            return null;
+        }
+
+        $name = trim($user->first_name.' '.$user->last_name);
+
+        return $name !== '' ? $name : $user->email;
     }
 
     public static function roleLabel(?string $type): string
