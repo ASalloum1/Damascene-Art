@@ -61,7 +61,7 @@
 /* On a phone a row is two lines: what and how much, then when, how and its number. */
 @media (max-width: 640px) {
   .search { flex-basis: 100%; }
-  .store { max-inline-size: none; flex: 1; }
+  .store { max-inline-size: none; }
   .entries, .entries tbody { display: block; }
   .entries thead { position: absolute; clip-path: inset(50%); }
   .entries tbody tr { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 10px 12px; border-block-end: 1px solid var(--wb-border); }
