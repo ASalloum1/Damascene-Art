@@ -2,18 +2,11 @@
 
 namespace App\Http\Requests\customers;
 
+use App\Http\Requests\ApiFormRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Contracts\Validation\Validator;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
-class StoreWishListRequest extends FormRequest
+class StoreWishListRequest extends ApiFormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         if ($this->filled('products_id') && ! $this->filled('product_id')) {
@@ -42,13 +35,5 @@ class StoreWishListRequest extends FormRequest
             'product_id.required' => 'The product id field is required.',
             'product_id.exists' => 'The selected product does not exist.',
         ];
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        throw new HttpResponseException(response()->json([
-            'message' => 'Validation failed.',
-            'errors' => $validator->errors(),
-        ], 422));
     }
 }

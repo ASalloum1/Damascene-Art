@@ -2,6 +2,8 @@
 
 namespace App\Services\returns;
 
+use App\Http\Resources\Returns\InStoreSaleRefResource;
+use App\Http\Resources\Returns\InStoreSaleReturnResource;
 use App\Models\DamagedInventoryUnit;
 use App\Models\InStoreSale;
 use App\Models\InStoreSaleReturn;
@@ -27,7 +29,7 @@ class InStoreSaleReturnService
         $sale = InStoreSale::findOrFail($saleId);
         $this->ensureOpen($store, $sale);
 
-        return $this->summary($sale) + [
+        return InStoreSaleRefResource::make($sale)->resolve() + [
             'items' => $this->lines($sale),
             'treasury_balance' => $this->money($this->treasury->balanceCentsForStore($store->id)),
         ];
@@ -40,7 +42,7 @@ class InStoreSaleReturnService
 
         return InStoreSale::where('store_id', $store->id)
             ->whereBetween('confirmed_at', [ReturnWindow::opensFrom($now), $now])
-            ->latest('confirmed_at')->latest('id')->get()->map($this->summary(...))->all();
+            ->latest('confirmed_at')->latest('id')->get()->map(fn (InStoreSale $sale): array => InStoreSaleRefResource::make($sale)->resolve())->all();
     }
 
     private function ensureOpen(Store $store, InStoreSale $sale, ?CarbonImmutable $now = null): void
@@ -52,17 +54,6 @@ class InStoreSaleReturnService
         if ($sale->confirmed_at->gt($now) || ! ReturnWindow::isOpen($sale->confirmed_at, $now)) {
             abort(response()->json(['code' => 'pos_expired', 'message' => 'The return window for this sale is closed.'], 409));
         }
-    }
-
-    private function summary(InStoreSale $sale): array
-    {
-        return [
-            'id' => $sale->id,
-            'sale_number' => $sale->invoiceNumber(),
-            'confirmed_at' => $sale->confirmed_at->toIso8601String(),
-            'timezone' => BusinessDay::timezone(),
-            'total' => $sale->total,
-        ];
     }
 
     private function lines(InStoreSale $sale): array
@@ -101,23 +92,12 @@ class InStoreSaleReturnService
             ->with(['items', 'sale'])->latest('id')->get()->map(function (InStoreSaleReturn $return): array {
                 $start = $return->sale->confirmed_at;
 
-                return $this->receipt($return) + [
+                return InStoreSaleReturnResource::make($return)->resolve() + [
                     'return_expired_on' => ReturnWindow::isOpen($start)
                         ? null
                         : ReturnWindow::endsAt($start)->setTimezone(BusinessDay::timezone())->toDateString(),
                 ];
             })->all();
-    }
-
-    private function receipt(InStoreSaleReturn $return): array
-    {
-        return [
-            'id' => $return->id, 'revision' => $return->revision, 'status' => $return->status,
-            'sale_id' => $return->in_store_sale_id, 'sale_number' => $return->sale->invoiceNumber(),
-            'created_at' => $return->created_at->toIso8601String(),
-            'actual_paid' => $return->actual_paid, 'confirmed_at' => $return->confirmed_at?->toIso8601String(),
-            'items' => $return->items->map(fn ($item) => $item->only(['sale_item_id', 'unit_ordinal', 'outcome', 'rejected_condition', 'share', 'amount']))->all(),
-        ];
     }
 
     private function checkDraft(InStoreSaleReturn $return, int $revision): void
@@ -169,7 +149,7 @@ class InStoreSaleReturnService
                 $return->items()->create($item + ['share' => $unit['share']]);
             }
 
-            return $this->receipt($return);
+            return InStoreSaleReturnResource::make($return)->resolve();
         });
     }
 
@@ -215,7 +195,7 @@ class InStoreSaleReturnService
             $return = InStoreSaleReturn::where('store_id', $store->id)->where('in_store_sale_id', $saleId)
                 ->lockForUpdate()->findOrFail($id);
             if ($return->status === 'confirmed') {
-                return $this->receipt($return) + ['replayed' => true];
+                return InStoreSaleReturnResource::make($return)->resolve() + ['replayed' => true];
             }
             $this->checkDraft($return, $revision);
             $items = $return->items()->orderBy('id')->lockForUpdate()->get();
@@ -270,7 +250,7 @@ class InStoreSaleReturnService
                 ]);
             }
 
-            return $this->receipt($return->refresh()) + ['replayed' => false];
+            return InStoreSaleReturnResource::make($return->refresh())->resolve() + ['replayed' => false];
         });
     }
 }

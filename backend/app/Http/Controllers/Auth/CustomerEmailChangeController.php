@@ -29,7 +29,10 @@ class CustomerEmailChangeController extends Controller
                 CustomerEmailChangeService::OTHER_ACCOUNT => response()->json(['message' => 'This link belongs to another account.', 'code' => $status], 409),
                 // Only who reads the emails of this address has the link, so nobody else learns this.
                 CustomerEmailChangeService::TAKEN => response()->json(['message' => 'Another account uses this email.', 'code' => $status], 409),
-                default => response()->json(['data' => ['status' => $status]]),
+                default => response()->json(['data' => [
+                    /** @var 'confirmed'|'already_confirmed' */
+                    'status' => $status,
+                ]]),
             };
         }, 'Unable to confirm the email right now.', 'CustomerEmailChangeController.confirm');
     }

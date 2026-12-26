@@ -2,6 +2,7 @@
 
 namespace App\ApiDocs;
 
+use Illuminate\Support\Str;
 use stdClass;
 
 /**
@@ -74,14 +75,23 @@ final class Schemas
      * they hold.
      *
      * @param  array<int|string, mixed>  $answers
+     * @param  array<string, array<string, mixed>>  $named  the shapes that a `$ref` points to
      */
-    public static function openPartsOf(array $answers): ?string
+    public static function openPartsOf(array $answers, array $named): ?string
     {
         $open = [];
-        $look = function (mixed $schema, string $path) use (&$look, &$open): void {
+        $look = function (mixed $schema, string $path) use (&$look, &$open, &$named): void {
             $schema = (array) $schema;
+            if (isset($schema['$ref'])) {
+                $name = Str::afterLast($schema['$ref'], '/');
+                [$shape, $named[$name]] = [$named[$name], ['type' => 'null']]; // read once, also when it holds itself
+                $look($shape, $path);
+                $named[$name] = $shape;
+
+                return;
+            }
             $types = (array) ($schema['type'] ?? []);
-            $isKnown = $types !== [] || isset($schema['$ref']) || isset($schema['anyOf']);
+            $isKnown = $types !== [] || isset($schema['anyOf']);
             if (! $isKnown || in_array('array', $types, true) && ! isset($schema['items']) || in_array('object', $types, true) && ! isset($schema['properties']) && ! isset($schema['additionalProperties'])) {
                 $open[] = $path === '' ? 'the whole answer' : "`$path`";
             }

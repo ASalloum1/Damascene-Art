@@ -2,6 +2,7 @@
 
 namespace App\Services\backoffice;
 
+use App\Http\Resources\Sales\InStoreSaleResource;
 use App\Models\InStoreSale;
 use App\Models\Product;
 use App\Models\Store;
@@ -19,7 +20,7 @@ class PointOfSaleService
     {
         $sale = $this->findSale($store, $confirmationKey);
 
-        return $sale ? $this->mapSale($sale) : null;
+        return $sale ? InStoreSaleResource::make($sale)->resolve() : null;
     }
 
     /**
@@ -210,7 +211,7 @@ class PointOfSaleService
                     'posted_at' => $confirmedAt,
                 ]);
 
-                return $this->mapSale($sale->load(['store', 'items', 'confirmedBy']));
+                return InStoreSaleResource::make($sale->load(['store', 'items', 'confirmedBy']))->resolve();
             }, attempts: 3);
         } catch (QueryException $exception) {
             // A concurrent request may win the unique confirmation key. Only
@@ -263,39 +264,7 @@ class PointOfSaleService
             throw new HttpException(409, 'مفتاح التأكيد مستخدم لفاتورة أخرى.');
         }
 
-        return $this->mapSale($sale);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function mapSale(InStoreSale $sale): array
-    {
-        return [
-            'id' => $sale->id,
-            'sale_number' => $sale->invoiceNumber(),
-            'store' => [
-                'id' => $sale->store->id,
-                'name' => $sale->store->name,
-            ],
-            'confirmed_by' => $sale->confirmedBy?->first_name,
-            'confirmed_at' => $sale->confirmed_at?->toIso8601String(),
-            'coupon_code' => $sale->coupon_code,
-            'coupon_discount' => (float) $sale->coupon_discount,
-            'subtotal' => (float) $sale->subtotal,
-            'total' => (float) $sale->total,
-            'items' => $sale->items
-                ->map(fn ($line): array => [
-                    'product_id' => $line->product_id,
-                    'product_name' => $line->product_name,
-                    'quantity' => (int) $line->quantity,
-                    'catalog_unit_price' => (float) $line->catalog_unit_price,
-                    'unit_price' => (float) $line->unit_price,
-                    'line_total' => (float) $line->line_total,
-                ])
-                ->values()
-                ->all(),
-        ];
+        return InStoreSaleResource::make($sale)->resolve();
     }
 
     private function money(mixed $amount): string

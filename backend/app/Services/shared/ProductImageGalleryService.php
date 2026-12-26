@@ -2,6 +2,7 @@
 
 namespace App\Services\shared;
 
+use App\Http\Resources\Products\ProductImageResource;
 use App\Models\MarketingSceneDraft;
 use App\Models\Product;
 use App\Models\ProductImage;
@@ -460,17 +461,7 @@ class ProductImageGalleryService
     {
         return $images
             ->sortBy([['sort_order', 'asc'], ['id', 'asc']])
-            ->map(fn (ProductImage $image): array => [
-                'id' => $image->id,
-                'product_id' => $image->product_id,
-                'image_path' => $image->image_path,
-                'image_url' => ProductImagePath::url($image->image_path),
-                'source' => $image->source,
-                'created_by_user_id' => $image->created_by_user_id,
-                'is_primary' => (bool) $image->is_primary,
-                'sort_order' => (int) $image->sort_order,
-                'created_at' => $image->created_at,
-            ])
+            ->map(fn (ProductImage $image): array => ProductImageResource::make($image)->resolve())
             ->values()
             ->all();
     }

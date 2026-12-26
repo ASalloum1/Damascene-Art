@@ -47,6 +47,17 @@ class ProductCart extends Model
         return $this->hasMany(CustomerReturnUnitAcceptance::class);
     }
 
+    /** Its name when it was sold, or the product's name now on an older line. */
+    public function soldName(): string
+    {
+        return $this->product_snapshot['name'] ?? $this->product?->name ?? 'منتج غير متاح';
+    }
+
+    public function unitPrice(): float
+    {
+        return (int) $this->count > 0 ? round((float) $this->sum_price / (int) $this->count, 2) : 0;
+    }
+
     /**
      * The ordinals of the units accepted back, so a partly returned order shows them inside it
      * (#297, owner 2026-12-18). Load `returnAcceptances` with the order to keep lists to one query.

@@ -95,30 +95,6 @@ class OrderRefusalService
             ->all();
     }
 
-    /** @return array<string, mixed>|null */
-    public function mapRefusal(?OrderRefusal $refusal): ?array
-    {
-        if (! $refusal) {
-            return null;
-        }
-
-        return [
-            'id' => $refusal->id,
-            'reason' => $refusal->reason,
-            'note' => $refusal->note,
-            'destination' => [
-                'store_id' => (int) $refusal->destination_store_id,
-                'name' => $refusal->destinationStore?->name,
-                'kind' => $refusal->destinationStore?->kind,
-            ],
-            'refused_at' => $refusal->refused_at,
-            'refused_by' => self::person($refusal->refusedBy),
-            'received_at' => $refusal->received_at,
-            'received_by' => self::person($refusal->receivedBy),
-            'units' => RefusedParcelService::units($refusal),
-        ];
-    }
-
     /** @return array{id: int, name: string}|null */
     public static function person(?User $user): ?array
     {

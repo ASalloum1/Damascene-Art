@@ -2,6 +2,10 @@
 
 namespace App\Services\inventory;
 
+use App\Http\Resources\Inventory\StockBalanceResource;
+use App\Http\Resources\Inventory\StockLocationResource;
+use App\Http\Resources\Inventory\StockTransferResource;
+use App\Http\Resources\Inventory\TransferProductResource;
 use App\Models\Product;
 use App\Models\ProductRequest;
 use App\Models\RestockRequestAllocation;
@@ -37,7 +41,7 @@ class StockTransferService
         $location = $this->assignedLocation($actor);
 
         return [
-            'current_location' => $this->mapLocation($location),
+            'current_location' => StockLocationResource::make($location)->resolve(),
             'locations' => $this->activeLocations(),
             'products' => $this->productsAt($location->id),
             'balances' => $this->balancesAt($location->id),
@@ -63,7 +67,7 @@ class StockTransferService
                 ->whereHas('stockBalances')
                 ->orderBy('name')
                 ->get()
-                ->map(fn (Product $product): array => $this->mapProduct($product))
+                ->map(fn (Product $product): array => TransferProductResource::make($product)->resolve())
                 ->values()
                 ->all(),
             'balances' => $this->balancesAt(),
@@ -98,11 +102,11 @@ class StockTransferService
             $this->authorizeLocationAction($actor, $transfer->fromStore, 'send');
 
             if ($this->hasEventKey($transfer, $idempotencyKey)) {
-                return $this->mapTransfer($transfer->fresh());
+                return StockTransferResource::make($transfer->fresh())->resolve();
             }
 
             if ($transfer->status !== 'awaiting_sender') {
-                return $this->mapTransfer($transfer);
+                return StockTransferResource::make($transfer)->resolve();
             }
 
             $balance = StoreStockBalance::query()
@@ -145,7 +149,7 @@ class StockTransferService
                 StaffText::name($transfer->product_name),
             ));
 
-            return $this->mapTransfer($transfer->fresh());
+            return StockTransferResource::make($transfer->fresh())->resolve();
         }, attempts: 5);
     }
 
@@ -156,7 +160,7 @@ class StockTransferService
             $this->authorizeLocationAction($actor, $transfer->toStore, 'receive');
 
             if ($this->hasEventKey($transfer, $idempotencyKey)) {
-                return $this->mapTransfer($transfer->fresh());
+                return StockTransferResource::make($transfer->fresh())->resolve();
             }
 
             if (! in_array($transfer->status, ['in_transit', 'shortage'], true)) {
@@ -209,7 +213,7 @@ class StockTransferService
                 $this->notifyRecipientReceipt($transfer);
             }
 
-            return $this->mapTransfer($transfer->fresh());
+            return StockTransferResource::make($transfer->fresh())->resolve();
         }, attempts: 5);
     }
 
@@ -220,7 +224,7 @@ class StockTransferService
             $this->authorizeLocationAction($actor, $transfer->fromStore, 'send');
 
             if ($this->hasEventKey($transfer, $idempotencyKey)) {
-                return $this->mapTransfer($transfer->fresh());
+                return StockTransferResource::make($transfer->fresh())->resolve();
             }
 
             if ($transfer->status !== 'shortage') {
@@ -256,7 +260,7 @@ class StockTransferService
                 StaffText::code($transfer->reference()),
             ));
 
-            return $this->mapTransfer($transfer);
+            return StockTransferResource::make($transfer)->resolve();
         }, attempts: 5);
     }
 
@@ -268,7 +272,7 @@ class StockTransferService
             $transfer = $this->lockTransfer($transferId);
 
             if ($this->hasEventKey($transfer, $idempotencyKey)) {
-                return $this->mapTransfer($transfer->fresh());
+                return StockTransferResource::make($transfer->fresh())->resolve();
             }
 
             if ($transfer->status !== 'shortage' || $quantity > ($transfer->found_reported_quantity - $transfer->found_resolved_quantity)) {
@@ -298,7 +302,7 @@ class StockTransferService
                 $this->notifyShortage($transfer);
             }
 
-            return $this->mapTransfer($transfer->fresh());
+            return StockTransferResource::make($transfer->fresh())->resolve();
         }, attempts: 5);
     }
 
@@ -310,7 +314,7 @@ class StockTransferService
             $transfer = $this->lockTransfer($transferId);
 
             if ($this->hasEventKey($transfer, $idempotencyKey)) {
-                return $this->mapTransfer($transfer->fresh());
+                return StockTransferResource::make($transfer->fresh())->resolve();
             }
 
             $pendingFound = max(0, $transfer->found_reported_quantity - $transfer->found_resolved_quantity);
@@ -347,7 +351,7 @@ class StockTransferService
                 $this->notifyShortage($transfer);
             }
 
-            return $this->mapTransfer($transfer->fresh());
+            return StockTransferResource::make($transfer->fresh())->resolve();
         }, attempts: 5);
     }
 
@@ -364,7 +368,7 @@ class StockTransferService
             $this->authorizeCancel($actor, $transfer);
 
             if ($this->hasEventKey($transfer, $idempotencyKey)) {
-                return $this->mapTransfer($transfer->fresh());
+                return StockTransferResource::make($transfer->fresh())->resolve();
             }
 
             if ($transfer->status !== 'awaiting_sender') {
@@ -379,7 +383,7 @@ class StockTransferService
             $this->reopenRestockLine($transfer, $actor);
             $this->notifyCancelled($transfer, $actor);
 
-            return $this->mapTransfer($transfer->fresh());
+            return StockTransferResource::make($transfer->fresh())->resolve();
         }, attempts: 5);
     }
 
@@ -426,7 +430,7 @@ class StockTransferService
 
             $this->recordEvent($transfer, $actor, 'created');
 
-            return $this->mapTransfer($transfer);
+            return StockTransferResource::make($transfer)->resolve();
         }, attempts: 5);
     }
 
@@ -669,20 +673,9 @@ class StockTransferService
             ->orderBy('name')
             ->get()
             ->filter(fn (Store $store): bool => ApiPresenter::normalizeStoreStatus($store->status) === 'active')
-            ->map(fn (Store $store): array => $this->mapLocation($store))
+            ->map(fn (Store $store): array => StockLocationResource::make($store)->resolve())
             ->values()
             ->all();
-    }
-
-    /** @return array<string, mixed> */
-    private function mapLocation(Store $store): array
-    {
-        return [
-            'id' => $store->id,
-            'name' => $store->name,
-            'kind' => $store->kind,
-            'system_key' => $store->system_key,
-        ];
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -694,7 +687,7 @@ class StockTransferService
             ->orderBy('product_id')
             ->get()
             ->filter(fn (StoreStockBalance $balance): bool => $balance->product !== null)
-            ->map(fn (StoreStockBalance $balance): array => $this->mapProduct($balance->product))
+            ->map(fn (StoreStockBalance $balance): array => TransferProductResource::make($balance->product)->resolve())
             ->values()
             ->all();
     }
@@ -709,27 +702,9 @@ class StockTransferService
             ->orderBy('product_id')
             ->get()
             ->filter(fn (StoreStockBalance $balance): bool => $balance->product !== null && $balance->store !== null)
-            ->map(fn (StoreStockBalance $balance): array => [
-                'store_id' => $balance->store_id,
-                'product_id' => $balance->product_id,
-                'product_name' => $balance->product->name,
-                'store_name' => $balance->store->name,
-                'quantity' => (int) $balance->quantity,
-                'reserved_quantity' => (int) $balance->reserved_quantity,
-                'available_quantity' => $balance->availableQuantity(),
-            ])
+            ->map(fn (StoreStockBalance $balance): array => StockBalanceResource::make($balance)->resolve())
             ->values()
             ->all();
-    }
-
-    /** @return array<string, mixed> */
-    private function mapProduct(Product $product): array
-    {
-        return [
-            'id' => $product->id,
-            'name' => $product->name,
-            'image' => $product->image,
-        ];
     }
 
     /** @param  Collection<int, StockTransfer>  $transfers
@@ -738,48 +713,10 @@ class StockTransferService
     private function mapTransfers(Collection $transfers): array
     {
         return $transfers
-            ->loadMissing(['fromStore', 'toStore', 'events.actor', 'creator', 'restockAllocation.requestLine.restockRequest'])
-            ->map(fn (StockTransfer $transfer): array => $this->mapTransfer($transfer))
+            ->loadMissing(StockTransferResource::RELATIONS)
+            ->map(fn (StockTransfer $transfer): array => StockTransferResource::make($transfer)->resolve())
             ->values()
             ->all();
-    }
-
-    /** @return array<string, mixed> */
-    private function mapTransfer(StockTransfer $transfer): array
-    {
-        $transfer->loadMissing(['fromStore', 'toStore', 'events.actor', 'creator', 'restockAllocation.requestLine.restockRequest']);
-
-        return [
-            'id' => $transfer->id,
-            'reference' => $transfer->reference(),
-            'product_id' => $transfer->product_id,
-            'product_name' => $transfer->product_name,
-            'product_image' => $transfer->product_image,
-            'from' => $this->mapLocation($transfer->fromStore),
-            'to' => $this->mapLocation($transfer->toStore),
-            'quantity' => (int) $transfer->quantity,
-            'received_quantity' => (int) $transfer->received_quantity,
-            'found_reported_quantity' => (int) $transfer->found_reported_quantity,
-            'found_resolved_quantity' => (int) $transfer->found_resolved_quantity,
-            'lost_quantity' => (int) $transfer->lost_quantity,
-            'outstanding_quantity' => $transfer->outstandingQuantity(),
-            'receivable_quantity' => $transfer->receivableQuantity(),
-            'creator_name' => ApiPresenter::fullName($transfer->creator?->first_name, $transfer->creator?->last_name),
-            'created_by_admin' => $transfer->creator?->type === 'admin',
-            'restock_allocated' => $transfer->restockAllocation !== null,
-            'request_number' => $transfer->restockAllocation?->requestLine?->restockRequest?->request_number,
-            'status' => $transfer->status,
-            'created_at' => $transfer->created_at?->toIso8601String(),
-            'shipped_at' => $transfer->shipped_at?->toIso8601String(),
-            'completed_at' => $transfer->completed_at?->toIso8601String(),
-            'events' => $transfer->events->map(fn (StockTransferEvent $event): array => [
-                'type' => $event->event_type,
-                'quantity' => $event->quantity,
-                'reason' => $event->reason,
-                'actor_name' => ApiPresenter::fullName($event->actor?->first_name, $event->actor?->last_name),
-                'at' => $event->created_at?->toIso8601String(),
-            ])->values()->all(),
-        ];
     }
 
     private function recordEvent(

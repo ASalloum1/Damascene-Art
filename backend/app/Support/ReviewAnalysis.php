@@ -33,6 +33,7 @@ final class ReviewAnalysis
 
         return [
             'service' => self::serviceAvailable() ? 'available' : 'unavailable',
+            /** @var list<array{key: string, follow_up: bool}> */
             'emotions' => array_map(
                 fn (string $key): array => ['key' => $key, 'follow_up' => in_array($key, $followUp, true)],
                 array_values((array) config('review_analysis.emotions', [])),
