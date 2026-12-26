@@ -134,10 +134,13 @@ test('the turn names one actor, by the role that reads it', () => {
   assert.equal(turnOf(ar, order('cancelled', [piece('cancelled_at_source')]), 'online'), null);
   // A cancelled order whose pieces are still on the road waits for them to come back into stock.
   assert.equal(mine(order('cancelled', [piece('in_transit')]), 'online'), true);
-  const refused = (kind, received_at) => order('refused', [], { refusal: { received_at, destination: { name: 'فرع حلب', kind } } });
+  const refused = (kind, received_at) => order('refused', [], { refusal: { id: 7, received_at, destination: { name: 'فرع حلب', kind } } });
   assert.equal(turnOf(ar, refused('physical'), 'online').who, 'فرع حلب');
   assert.equal(mine(refused('online'), 'online'), true);
-  assert.match(turnOf(ar, refused('online'), 'online').act, /المرتجعات/);
+  // Only who receives the parcel is led to it, by a button beside the sentence.
+  assert.equal(turnOf(ar, refused('online'), 'online').parcel, 7);
+  assert.equal(turnOf(ar, refused('physical'), 'online').parcel, undefined);
+  assert.equal(turnOf(ar, refused('online'), 'admin').parcel, undefined);
   assert.equal(turnOf(ar, refused('physical', '2026-12-26'), 'online'), null);
 });
 
