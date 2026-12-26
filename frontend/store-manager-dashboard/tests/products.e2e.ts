@@ -246,7 +246,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   // Column order: product with its photo, category, price.
   const productPrice = (await productRow.getByRole('cell').nth(2).textContent()).trim();
   const labelPrice = `$${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')}`;
-  const stock = countIn(await productRow.getByRole('cell', /pieces?$/).textContent());
+  const stock = countIn(await productRow.getByRole('cell', /^\d+ pieces?$/).textContent());
   await productRow.getByRole('button', 'Options').tap();
   await screen.getByRole('menuitem', 'Print QR Labels').tap();
   const singleDialog = screen.getByRole('dialog', 'Print Single-Product QR Labels');
