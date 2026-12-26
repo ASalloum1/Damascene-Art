@@ -130,7 +130,7 @@
   transition: box-shadow 160ms ease, border-color 160ms ease;
 }
 
-.card:hover { border-color: var(--rq-gold); box-shadow: 0 6px 18px rgba(26, 31, 58, 0.12); }
+.card:hover { border-color: var(--rq-gold); box-shadow: var(--wb-shadow-sm); }
 .card[data-unread] { border-color: var(--rq-gold); }
 .card[data-just-moved] { border-color: var(--rq-success-text); box-shadow: 0 0 0 3px var(--rq-success-bg); }
 

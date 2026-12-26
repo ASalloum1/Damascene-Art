@@ -125,11 +125,11 @@
 .phoneHeaderStatusPaused {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.28);
-  color: #E5E7EB;
+  color: var(--dark-text-2);
 }
 
 .phoneHeaderStatusPaused .phoneHeaderStatusDot {
-  background: #9CA3AF;
+  background: var(--dark-muted);
 }
 
 .phoneHeaderStatusWarn {
@@ -156,12 +156,12 @@
 }
 
 .phoneIconBtn:hover {
-  background: rgba(200, 164, 90, 0.26);
+  background: color-mix(in srgb, var(--dark-gold) 26%, transparent);
   border-color: var(--color-gold);
 }
 
 .phoneIconBtn:focus-visible {
-  outline: 2px solid #E8D5A3;
+  outline: 2px solid var(--dark-gold-text);
   outline-offset: 2px;
 }
 
@@ -237,17 +237,17 @@
 /* Camera Viewfinder Canvas */
 .cameraStage {
   border-radius: var(--radius-lg);
-  background: #111528;
-  color: #F3EDE2;
+  background: var(--dark-page);
+  color: var(--dark-text);
   padding: 12px;
   display: grid;
   gap: 10px;
-  border: 1px solid #2D3460;
+  border: 1px solid var(--dark-line);
   transition: box-shadow 200ms ease, border-color 200ms ease;
 }
 
 .cameraStagePaused {
-  background: #1B2036;
+  background: var(--dark-surface);
 }
 
 .cameraStageTop {
@@ -277,7 +277,7 @@
 }
 
 .liveDotOff {
-  background: #9CA3AF;
+  background: var(--dark-muted);
 }
 
 .reticleCorners {
@@ -285,8 +285,8 @@
   width: 170px;
   height: 92px;
   border-radius: 12px;
-  border: 2px solid rgba(212, 176, 98, 0.65);
-  background: radial-gradient(circle at center, rgba(212, 176, 98, 0.12), rgba(17, 21, 40, 0.4));
+  border: 2px solid color-mix(in srgb, var(--dark-gold) 65%, transparent);
+  background: radial-gradient(circle at center, color-mix(in srgb, var(--dark-gold) 12%, transparent), color-mix(in srgb, var(--dark-page) 40%, transparent));
   overflow: hidden;
 }
 
