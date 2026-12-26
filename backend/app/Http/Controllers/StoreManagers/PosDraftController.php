@@ -38,7 +38,7 @@ class PosDraftController extends Controller
                 'lines' => json_encode($lines), 'confirmation_key' => null, 'updated_at' => now(),
             ]);
 
-            return ['state' => 'editing', 'revision' => $revision, 'lines' => $lines];
+            return ['state' => 'editing', 'revision' => $revision, /** @var list<array{product_id: int, quantity: int}> */ 'lines' => $lines];
         });
 
         return response()->json($result);
@@ -125,7 +125,7 @@ class PosDraftController extends Controller
                 && $draft->state === 'editing' && now()->lt($draft->lease_expires_at) && (int) $draft->revision === (int) $data['revision'], 409);
             DB::table('pos_drafts')->where('id', $draft->id)->update(['state' => 'review', 'generation' => $draft->generation + 1, 'updated_at' => now()]);
 
-            return ['state' => 'review', 'revision' => $draft->revision, 'lines' => json_decode($draft->lines, true)];
+            return ['state' => 'review', /** @var int */ 'revision' => $draft->revision, /** @var list<array{product_id: int, quantity: int}> */ 'lines' => json_decode($draft->lines, true)];
         });
 
         return response()->json($result);
@@ -162,7 +162,7 @@ class PosDraftController extends Controller
             $revision = $draft->revision + 1;
             DB::table('pos_drafts')->where('id', $draft->id)->update(['lines' => json_encode($lines), 'revision' => $revision, 'updated_at' => now()]);
 
-            return ['revision' => $revision, 'lines' => $lines];
+            return ['revision' => $revision, /** @var list<array{product_id: int, quantity: int}> */ 'lines' => $lines];
         });
 
         return response()->json($result);
@@ -267,7 +267,20 @@ class PosDraftController extends Controller
             ? app(PointOfSaleService::class)->savedSale($request->user()->storeManager->store, $draft->confirmation_key)
             : null;
 
-        return response()->json(['state' => $draft->state, 'generation' => $draft->generation, 'revision' => $draft->revision, 'lines' => $lines, 'products' => $products, 'sale' => $sale, 'coupon' => json_decode($draft->coupon ?? 'null', true)]);
+        return response()->json([
+            /** @var 'editing'|'review'|'receipt' */
+            'state' => $draft->state,
+            /** @var int */
+            'generation' => $draft->generation,
+            /** @var int */
+            'revision' => $draft->revision,
+            /** @var list<array{product_id: int, quantity: int}> */
+            'lines' => $lines,
+            'products' => $products,
+            'sale' => $sale,
+            /** @var array{id: int, code: string, type: string, value: float}|null */
+            'coupon' => json_decode($draft->coupon ?? 'null', true),
+        ]);
     }
 
     public function release(Request $request): Response

@@ -8,6 +8,12 @@ use App\Support\SpecialOrderStatus;
 
 final class Requests
 {
+    /**
+     * @scramble-return list<array{
+     *     id: string, type: 'wholesale'|'custom', store_id: null, occurred_at: string, reference: string, status: string,
+     *     description: string|null, lines: list<array{name: string|null, quantity: int}>,
+     * }>
+     */
     public function entries(BusinessDay $day): array
     {
         $rows = [];

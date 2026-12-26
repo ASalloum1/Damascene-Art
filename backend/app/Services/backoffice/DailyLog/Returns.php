@@ -19,6 +19,12 @@ final class Returns
         ];
     }
 
+    /**
+     * @scramble-return list<array{
+     *     id: string, type: 'online_return', store_id: int, occurred_at: string, reference: string, order_number: string, amount: string,
+     *     actor: string, lines: list<array{name: string|null, quantity: int, image_urls: list<string>}>,
+     * }>
+     */
     private function onlineVisits(DailyLogScope $scope): array
     {
         $rows = [];
@@ -50,6 +56,12 @@ final class Returns
         return $rows;
     }
 
+    /**
+     * @scramble-return list<array{
+     *     id: string, type: 'pos_return', store_id: int, occurred_at: string, reference: string, amount: string, actor: string,
+     *     invoice_number: string|null, lines: list<array{name: string|null, quantity: int, image_urls: list<string>}>,
+     * }>
+     */
     private function posRefunds(DailyLogScope $scope): array
     {
         $rows = [];
@@ -107,6 +119,13 @@ final class Returns
             ])->values()->all();
     }
 
+    /**
+     * @scramble-return list<array{
+     *     id: string, type: 'refused_parcel', store_id: int, occurred_at: string, reference: string,
+     *     courier_paid: string|null, courier_paid_max: string, actor: string,
+     *     lines: list<array{name: string|null, quantity: int, condition: string, image_urls: list<string>}>,
+     * }>
+     */
     private function refusedParcels(DailyLogScope $scope): array
     {
         $parcels = OrderRefusal::with(['cart', 'receivedBy', 'units.productCart.product.productImages', 'courierExpense:id,cart_id,store_id,amount'])

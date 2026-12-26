@@ -26,6 +26,9 @@ use stdClass;
  */
 final class ApiReference
 {
+    /** @var array<string, array<string, mixed>>|null */
+    private ?array $examples = null;
+
     public function __construct(
         private Router $router,
         private RouteAccess $access,
@@ -37,6 +40,12 @@ final class ApiReference
     public static function contents(): array
     {
         return require __DIR__.'/contents.php';
+    }
+
+    /** @return array<string, string> «METHOD uri» of the main routes, and what each does */
+    public static function mainRoutes(): array
+    {
+        return require __DIR__.'/main-routes.php';
     }
 
     /**
@@ -115,7 +124,7 @@ final class ApiReference
      */
     private function fieldsAndAnswers(array $routes): array
     {
-        config(['scramble.extensions' => [WrappedAnswerType::class, JoinedLists::class, ConditionalValues::class, TransactionResult::class, NumericColumns::class, UnknownAnswerPart::class]]);
+        config(['scramble.extensions' => [WrappedAnswerType::class, KnownCalls::class, JoinedLists::class, ConditionalValues::class, OptionalKeys::class, TransactionResult::class, NumericColumns::class, UnknownAnswerPart::class]]);
         $config = Scramble::registerApi('reference', ['api_path' => ''])
             ->routes(fn (Route $route): bool => isset($routes[self::nameOf($route)]))
             ->withParametersExtractors(fn (ParametersExtractors $extractors) => $extractors->use([
@@ -158,18 +167,62 @@ final class ApiReference
     {
         $access = $this->access->of($route);
         $answers = array_filter($made['responses'] ?? [], fn (int|string $status): bool => (int) $status < 400, ARRAY_FILTER_USE_KEY);
+        $name = self::nameOf($route);
+        $example = $this->examples()[$name] ?? null;
+        $body = $made['requestBody'] ?? null;
+        if (isset($example['fields'], $body)) {
+            $body['content'] = array_map(fn (array $content): array => $content + ['example' => $example['fields']], $body['content']);
+        }
+        if ($example) {
+            $answers[$example['status']]['content']['application/json']['example'] = $example['answer'];
+        }
 
         return array_filter([
             'tags' => [$tag],
             'summary' => $title,
-            'description' => implode("\n\n", array_filter(['**Who may call it:** '.$access->who, $access->limit])),
-            'operationId' => Str::camel(Str::slug(strtr(self::nameOf($route), ['/' => ' ', '{' => ' ', '}' => ' ', '_' => ' ']))),
+            'description' => implode("\n\n", array_filter([self::mainRoutes()[$name] ?? null, '**Who may call it:** '.$access->who, $access->limit, $this->openPartsOf($answers)])),
+            'operationId' => Str::camel(Str::slug(strtr($name, ['/' => ' ', '{' => ' ', '}' => ' ', '_' => ' ']))),
             'parameters' => [...($made['parameters'] ?? []), ...$access->parameters],
-            'requestBody' => $made['requestBody'] ?? null,
+            'requestBody' => $body,
         ]) + [
             'responses' => $this->withValuesAsExamples($answers) + $this->refusalsOf($route, $access),
             'security' => $access->security,
         ];
+    }
+
+    /** @return array<string, array{fields?: array<string, mixed>, status: int, answer: mixed}> of the main routes, written by MainRoutesTest */
+    private function examples(): array
+    {
+        return $this->examples ??= json_decode((string) file_get_contents(__DIR__.'/main-route-examples.json'), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Says which lists and sets of an answer the page shows without their fields.
+     *
+     * @param  array<int|string, mixed>  $answers
+     */
+    private function openPartsOf(array $answers): ?string
+    {
+        $open = [];
+        $look = function (mixed $schema, string $path) use (&$look, &$open): void {
+            if (! is_array($schema) || isset($schema['$ref'])) {
+                return;
+            }
+            $types = (array) ($schema['type'] ?? []);
+            if (in_array('array', $types, true) && ! isset($schema['items']) || in_array('object', $types, true) && ! isset($schema['properties']) && ! isset($schema['additionalProperties'])) {
+                $open[] = $path === '' ? 'the whole answer' : "`$path`";
+            }
+            array_map(fn (mixed $choice) => $look($choice, $path), $schema['anyOf'] ?? []);
+            foreach ($schema['properties'] ?? [] as $key => $part) {
+                $look($part, ltrim("$path.$key", '.'));
+            }
+            $look($schema['items'] ?? null, $path.'[]');
+        };
+        foreach ($answers as $answer) {
+            $look($answer['content']['application/json']['schema'] ?? null, '');
+        }
+
+        return $open === [] ? null : '**Not listed field by field:** '.implode(', ', array_unique($open)).'.';
     }
 
     /**
@@ -220,6 +273,10 @@ final class ApiReference
             if (is_a("App\\Models\\$name", Model::class, true)) {
                 unset($schemas[$name]['required']);
             }
+        }
+        foreach (require __DIR__.'/model-additions.php' as $name => $fields) {
+            $schemas[$name] ??= ['type' => 'object', 'title' => $name];
+            $schemas[$name]['properties'] = ($schemas[$name]['properties'] ?? []) + $fields;
         }
 
         return $schemas;

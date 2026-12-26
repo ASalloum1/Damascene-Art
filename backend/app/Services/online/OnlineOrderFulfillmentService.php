@@ -672,6 +672,7 @@ class OnlineOrderFulfillmentService
                 return [
                     'id' => $line->id,
                     'product_id' => $line->product_id,
+                    /** @var string */
                     'product_name' => $snapshot['name'] ?? $line->product?->name ?? 'منتج غير متاح',
                     'quantity' => (int) $line->count,
                     'returned_ordinals' => $line->returnedOrdinals(),
@@ -698,6 +699,7 @@ class OnlineOrderFulfillmentService
             'order_number' => ApiPresenter::orderNumber($order),
             'order_status' => ApiPresenter::normalizeOrderStatus($order->status),
             'order_cancelled' => ApiPresenter::normalizeOrderStatus($order->status) === 'cancelled',
+            /** @var string */
             'product_name' => $allocation->productCart->product_snapshot['name'] ?? $allocation->productCart->product?->name ?? 'منتج غير متاح',
             'unit_price' => $this->unitPrice($allocation->productCart),
             'quantity' => (int) $allocation->quantity,

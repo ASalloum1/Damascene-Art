@@ -1,0 +1,56 @@
+<?php
+
+/*
+ * Fields that an answer adds to a model while it runs (`setAttribute`, loaded relations), so they are
+ * not in its table. MainRoutesTest fails when a main answer has a field that is neither here nor there.
+ */
+
+$model = fn (string $name): array => ['$ref' => "#/components/schemas/$name"];
+$list = fn (string $name): array => ['type' => 'array', 'items' => ['$ref' => "#/components/schemas/$name"]];
+
+return [
+    // CartPricingService::presentCartQuote()
+    'Cart' => [
+        'product_carts' => $list('ProductCart'),
+        'price_review_required' => ['type' => 'boolean', 'description' => 'A price changed since the customer added the product, so checkout asks to accept it.'],
+        'price_review_token' => ['type' => 'string', 'description' => 'Sent back with the checkout to accept exactly these prices.'],
+    ],
+    // CartPricingService::buildQuote() and ProductService::presentCartLines()
+    'ProductCart' => [
+        'product' => ['anyOf' => [$model('Product'), ['type' => 'null']]],
+        'current_unit_price' => ['type' => 'number'],
+        'current_sum_price' => ['type' => 'number'],
+        'price_changed' => ['type' => 'boolean'],
+        'in_stock' => ['type' => 'boolean'],
+        'quantity_available' => ['type' => 'boolean', 'description' => 'Whether the wanted count can be bought now.'],
+        'max_quantity' => ['type' => 'integer'],
+        'customer_visible' => ['type' => 'boolean'],
+    ],
+    // ProductService
+    'Product' => [
+        'category' => ['anyOf' => [$model('Category'), ['type' => 'null']]],
+        'product_images' => $list('ProductImage'),
+        'in_stock' => ['type' => 'boolean'],
+        'max_quantity' => ['type' => 'integer'],
+    ],
+    // The pictures of a product, which only ever come with it
+    'ProductImage' => [
+        'id' => ['type' => 'integer'],
+        'product_id' => ['type' => 'integer'],
+        'image_path' => ['type' => 'string'],
+        'source' => ['type' => 'string'],
+        'source_product_request_id' => ['type' => ['integer', 'null']],
+        'source_marketing_scene_draft_id' => ['type' => ['integer', 'null']],
+        'publication_key' => ['type' => ['string', 'null']],
+        'created_by_user_id' => ['type' => ['integer', 'null']],
+        'approved_by_user_id' => ['type' => ['integer', 'null']],
+        'sort_order' => ['type' => 'integer'],
+        'is_primary' => ['type' => 'boolean'],
+        'created_at' => ['type' => ['string', 'null'], 'format' => 'date-time'],
+        'updated_at' => ['type' => ['string', 'null'], 'format' => 'date-time'],
+    ],
+    // CategoryService
+    'Category' => [
+        'products_count' => ['type' => 'integer'],
+    ],
+];

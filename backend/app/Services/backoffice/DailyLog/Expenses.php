@@ -7,6 +7,12 @@ use App\Support\ApiPresenter;
 
 final class Expenses
 {
+    /**
+     * @scramble-return list<array{
+     *     id: string, type: 'expense', store_id: int, occurred_at: string, reference: string,
+     *     description: string|null, category: string|null, amount: string, order_number: string|null, actor: string,
+     * }>
+     */
     public function entries(DailyLogScope $scope): array
     {
         $rows = [];

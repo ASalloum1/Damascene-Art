@@ -89,6 +89,7 @@ class InStoreSaleReturnService
             'quantity' => $line->quantity, 'unit_price' => $line->unit_price,
             'units' => collect($shares[$line->id])->map(fn ($share, $index) => [
                 'unit_ordinal' => $index + 1, 'share' => $share,
+                /** @var bool */
                 'returned' => $accepted->has($line->id.':'.($index + 1)),
             ])->all(),
         ])->all();

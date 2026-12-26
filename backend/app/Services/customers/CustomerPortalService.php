@@ -206,6 +206,7 @@ class CustomerPortalService
             'wrapping_cost' => 0,
             'total' => $total,
             'price_review_required' => (bool) $cart?->price_review_required,
+            /** @var string|null */
             'price_review_token' => $cart?->price_review_token,
         ];
     }
@@ -670,6 +671,20 @@ class CustomerPortalService
             'count' => (int) $productCart->count,
             'sum_price' => $productCart->sum_price,
             // A saved line may name its supplying branch for staff; customers never see it (#322).
+            /**
+             * As it was sold; an older order saved fewer fields. Without a saved copy, as it is now.
+             *
+             * @var array{
+             *     id?: int, product_id?: int, code?: string|null, name?: string|null, english_name?: string|null, image?: string|null, price?: float|string,
+             *     refundable_unit_prices?: list<string>, old_price?: float|null, new_price?: float|null, status?: string, status_label?: string,
+             *     average_rate?: float|null, category?: array{id: int, name: string}|string|null, category_id?: int|null, specifications?: string|null,
+             * }|array{
+             *     id: int, name: string, english_name: string|null, details: string|null, image: string|null, images: list<string>,
+             *     price: float, old_price: float|null, new_price: float|null, in_stock: bool|null, status: string, status_label: string,
+             *     average_rate: float|null, category: array{id: int, name: string, english_name: string|null}|null,
+             *     created_at: string, updated_at: string,
+             * }|null
+             */
             'product' => is_array($snapshot)
                 ? Arr::except($snapshot, ['store', 'store_id', 'amount'])
                 : ($product ? $this->mapCatalogProduct($product) : null),

@@ -3,31 +3,40 @@
 namespace App\ApiDocs;
 
 use Dedoc\Scramble\Infer\AutoResolvingArgumentTypeBag;
-use Dedoc\Scramble\Infer\Extensions\Event\StaticMethodCallEvent;
-use Dedoc\Scramble\Infer\Extensions\StaticMethodReturnTypeExtension;
+use Dedoc\Scramble\Infer\Extensions\Event\MethodCallEvent;
+use Dedoc\Scramble\Infer\Extensions\MethodReturnTypeExtension;
 use Dedoc\Scramble\Infer\Services\ReferenceTypeResolver;
 use Dedoc\Scramble\Support\Type\FunctionType;
+use Dedoc\Scramble\Support\Type\ObjectType;
 use Dedoc\Scramble\Support\Type\Type;
-use Illuminate\Support\Facades\DB;
+use Dedoc\Scramble\Support\Type\TypeHelper;
+use Illuminate\Database\DatabaseManager;
 
 /**
  * What `DB::transaction()` gives back is what its closure returns. When the closure is declared as
  * `: array` and Scramble is not sure that the found shape fits, it would keep only the word «array».
  */
-class TransactionResult implements StaticMethodReturnTypeExtension
+class TransactionResult implements MethodReturnTypeExtension
 {
-    public function shouldHandle(string $name): bool
+    public function shouldHandle(ObjectType $type): bool
     {
-        return $name === DB::class;
+        // Scramble reads a call to the DB facade as a call to the class behind it.
+        return $type->isInstanceOf(DatabaseManager::class);
     }
 
-    public function getStaticMethodReturnType(StaticMethodCallEvent $event): ?Type
+    public function getMethodReturnType(MethodCallEvent $event): ?Type
     {
         $arguments = $event->arguments instanceof AutoResolvingArgumentTypeBag ? $event->arguments->allUnresolved() : $event->arguments->all();
         $callback = array_values($arguments)[0] ?? null;
 
-        return $event->name === 'transaction' && $callback instanceof FunctionType
-            ? ReferenceTypeResolver::getInstance()->resolve($event->scope, $callback->getReturnType())
-            : null;
+        if ($event->name !== 'transaction' || ! $callback instanceof FunctionType) {
+            return null;
+        }
+        $result = ReferenceTypeResolver::getInstance()->resolve($event->scope, $callback->getReturnType());
+
+        // PHP itself refuses a null from a closure that is declared as `: array`.
+        return $callback->declaredReturnType && ! TypeHelper::canContainNull($callback->declaredReturnType)
+            ? TypeHelper::withoutNull($result)
+            : $result;
     }
 }

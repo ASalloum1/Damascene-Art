@@ -49,7 +49,7 @@ class ApiReferenceTest extends ApiReferenceTestCase
             $this->assertCount(1, $operation['tags'], $route);
             $this->assertArrayHasKey($operation['tags'][0], $groups, $route);
             $this->assertArrayHasKey($operation['tags'][0], $topics, $route);
-            $this->assertStringStartsWith('**Who may call it:** ', $operation['description'], $route);
+            $this->assertStringContainsString('**Who may call it:** ', $operation['description'], $route);
             $this->assertArrayHasKey('security', $operation, $route);
         }
     }

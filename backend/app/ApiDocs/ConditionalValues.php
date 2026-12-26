@@ -156,12 +156,12 @@ class ConditionalValues implements ExpressionTypeInferExtension
             }
         }
 
-        return new KeyedArrayType(array_values(array_map(fn (array $same): ArrayItemType_ => new ArrayItemType_(
+        return new KeyedArrayType(array_values(array_map(fn (array $same): Type => new ArrayItemType_(
             $same[0]->key,
             Union::wrap(array_map(fn (ArrayItemType_ $item): Type => $item->value, $same)),
             isOptional: count($same) < count($types) || array_any($same, fn (ArrayItemType_ $item): bool => $item->isOptional),
             shouldUnpack: $same[0]->shouldUnpack,
-        ), $items)));
+        )->mergeAttributes($same[0]->attributes()), $items)));
     }
 
     /** @return list<ArrayItemType_> */
