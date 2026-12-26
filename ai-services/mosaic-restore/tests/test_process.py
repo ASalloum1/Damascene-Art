@@ -72,4 +72,4 @@ def test_a_refused_caller_with_a_large_upload_still_reads_its_refusal(tmp_path):
         files = {"image": ("photo", b"x" * 12_000_000), "mask": ("mask.png", b"x")}
         assert service.client.post("/restorations", files=files, headers={"X-API-Key": "wrong"}).status_code == 401
         files["image"] = ("photo", b"x" * 40_000_000)
-        assert service.client.post("/restorations", files=files).json() == {"code": "image_unsuitable", "detail": "too_large"}
+        assert service.client.post("/restorations", files=files).json() == {"code": "error", "detail": "too_large"}

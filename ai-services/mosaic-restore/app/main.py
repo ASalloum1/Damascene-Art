@@ -58,7 +58,7 @@ def create_app(settings: Settings, worker: list[str] = WORKER) -> FastAPI:
         elif request.url.path != "/health" and not secrets.compare_digest(given.encode(), expected.encode()):
             response = JSONResponse({"code": "error", "detail": "invalid_key"}, 401)
         elif int(request.headers.get("content-length", 0)) > largest_request:
-            response = JSONResponse({"code": "image_unsuitable", "detail": "too_large"}, 422)
+            response = JSONResponse({"code": "error", "detail": "too_large"}, 422)
         else:
             response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"

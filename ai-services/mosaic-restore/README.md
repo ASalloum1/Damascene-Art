@@ -83,7 +83,7 @@ The answers carry codes only. The text a customer reads is the site's, in their 
 | `damage_too_large` | Too much of the lid is missing: above the engine's limit, about a third of the lid, or a larger damage in which a hole was left. Another photo would not help |
 | `image_unsuitable` | This photo cannot be restored: ask for another one |
 | `busy` | Another picture is being restored (`409`). Try again later |
-| `error` | A fault on our side, in the service or in the request Laravel built. Not the customer's photo |
+| `error` | A fault on our side, in the service or in the request Laravel built, such as a photo above the service's limits. Not the customer's photo |
 
 `damage_share` is the damage's share of the lid, from 0 to 1, seen from above and after the damage was widened. It comes with every answer in which the engine knew the lid, refusals included, else it is `null`. The engine refuses from 0.31 to 0.34, depending on the box.
 
