@@ -71,7 +71,7 @@ for (const session of ['store-manager', 'online-manager']) {
     await choosePreference(screen, 'المظهر', 'داكن');
     const requests = session === 'store-manager' ? 'requests' : 'my-requests';
     const pages = [
-      ['', '[data-daily-home]'],
+      ['', '[data-testid="daily-workbench"]'],
       ['products', '[data-auth-theme] > section[data-approved-theme]'],
       [`products?tab=${requests}`, '[data-auth-theme]'],
       ['daily-log', 'section.daily-log-page'],

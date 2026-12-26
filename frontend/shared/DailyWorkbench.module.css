@@ -14,12 +14,6 @@
   border-radius: 16px;
 }
 
-.workbench[data-daily-home] {
-  padding-block-end: 68px;
-  gap: 16px;
-  background: transparent;
-}
-
 .workbench :is(h1, h2, h3) {
   text-wrap: balance;
 }
