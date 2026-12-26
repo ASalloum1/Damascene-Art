@@ -286,7 +286,17 @@ test('#179 the branch add-product window names each wrong field, and asks before
   await expect(add).toHaveCount(0);
 
   await open.tap();
-  await browser.evaluate(() => (document.querySelector('[role="dialog"] button[type="submit"]') as HTMLButtonElement).click());
+  const submit = () => browser.evaluate(() => (document.querySelector('[role="dialog"] button[type="submit"]') as HTMLButtonElement).click());
+  await submit();
+  // The photos stand first in the window: a missing one is said together with the fields, and takes the focus (#404).
+  const photos = add.getByRole('button', 'Upload product photos by dragging or clicking');
+  const missing = add.getByRole('alert').filter({ hasText: 'Add at least one photo to create this product.' });
+  await expect(photos).toBeFocused();
+  await expect(missing).toHaveCount(1);
+  await expect(add.getByText('Enter the product name.', { exact: true })).toBeVisible();
+  await photos.setInputFiles('tests/fixtures/product-request.png');
+  await expect(missing).toHaveCount(0);
+  await submit();
   await expect(name).toBeFocused();
   // Every marked field, with the text its aria-describedby points at.
   expect(await browser.evaluate(() => Object.fromEntries([...document.querySelectorAll('[role="dialog"] form [aria-invalid="true"]')]

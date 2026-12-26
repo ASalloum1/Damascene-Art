@@ -69,9 +69,10 @@ test('the Admin add and edit windows show the scene section under the gallery an
   await expect(scene.getByRole('button', 'Generate Scene')).toHaveCount(0);
   await expectSceneUnderGallery(browser, 'Product Photos', 'Marketing Scene', 'Product Name');
 
-  // The submit error reads left to right in English.
+  // The submit error reads left to right in English. The photos stand first, so a missing one takes the focus (#404).
   await intake.getByRole('button', 'Add & Approve Now').tap();
-  await expect(intake.getByLabel('Product Name')).toBeFocused();
+  await expect(intake.getByRole('button', 'Upload product photos by dragging or clicking')).toBeFocused();
+  await expect(intake.getByText('Enter the product name.', { exact: true })).toBeVisible();
   await intake.getByLabel('Product Name').fill(productName);
   await intake.getByLabel('Approved price').fill('70');
   await intake.getByLabel('Material & Specifications').fill('Damascene brass');

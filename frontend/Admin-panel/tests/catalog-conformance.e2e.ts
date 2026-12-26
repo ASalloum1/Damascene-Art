@@ -296,15 +296,25 @@ test('#179 the add-product window names each wrong field, and asks before it dro
   await open.tap();
   // The window fills in the first location; without one, that field is named too.
   await add.getByLabel('الموقع').selectOption({ value: '' });
-  await add.getByRole('button', 'إضافة واعتماد مباشرة').tap();
-  await expect(name).toBeFocused();
-  expect(await wrongFields()).toEqual({
+  const save = add.getByRole('button', 'إضافة واعتماد مباشرة');
+  await save.tap();
+  // The photos stand first in the window: a missing one is said together with the fields, and takes the focus (#404).
+  const photos = add.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار');
+  await expect(photos).toBeFocused();
+  await expect(add.getByText('أضف صورة واحدة على الأقل لإنشاء المنتج.', { exact: true })).toBeVisible();
+  const problems = {
     name: 'أدخل اسم المنتج.',
     details: 'أدخل مواصفات المنتج.',
     price: 'أدخل السعر رقماً من 0 فما فوق، بمنزلتين عشريتين على الأكثر.',
     quantity: 'أدخل كمية صحيحة لا تقل عن 1.',
     store_id: 'اختر الموقع.',
-  });
+  };
+  expect(await wrongFields()).toEqual(problems);
+  await photos.setInputFiles('tests/fixtures/product-request.png');
+  await expect(add.getByText('أضف صورة واحدة على الأقل لإنشاء المنتج.', { exact: true })).toHaveCount(0);
+  await save.tap();
+  await expect(name).toBeFocused();
+  expect(await wrongFields()).toEqual(problems);
   await name.fill('صينية نحاس');
   expect(Object.keys(await wrongFields())).toEqual(['details', 'price', 'store_id', 'quantity']);
 
