@@ -78,8 +78,8 @@ export default function AdminReportsHub({ onNavigate, navigationOptions = {}, on
   return (
     <div className={styles.hub}>
       <PageHead help={english
-        ? 'Totals of sales, treasury and dues, for one day or a period. The entries themselves are in the Daily Log.'
-        : 'مجاميع المبيعات والخزينة والمستحقّات، ليوم واحد أو لفترة. الحركات نفسها في «السجل اليومي».'} />
+        ? 'Totals of sales, treasury and dues, for every store or for one store from the filter, for one day or a period. The entries themselves are in the Daily Log.'
+        : 'مجاميع المبيعات والخزينة والمستحقّات، لكل المتاجر أو لمتجر واحد من الفلتر، ليوم واحد أو لفترة. الحركات نفسها في «السجل اليومي».'} />
       <ReportTabs tabs={TABS} active={activeTab} onSelect={handleOuterTabChange} english={english}>
         <Suspense fallback={fallback}>
           {activeTab === 'settlements' ? (

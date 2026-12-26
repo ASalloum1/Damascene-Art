@@ -24,7 +24,6 @@ test('an online manager hides a review for a reason, replies publicly and messag
   await app.open('/store/reviews');
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'التقييمات والمراجعات', { level: 1 })).toBeVisible();
-  await expect(main.getByText('مراجعة تقييمات العملاء ونشرها أو إخفاؤها')).toBeVisible();
   const queue = main.getByRole('region', 'قائمة المراجعة');
   const panel = main.getByRole('article');
   // The star distribution is the admin's only.

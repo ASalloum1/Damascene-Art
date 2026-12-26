@@ -57,7 +57,7 @@ test('a branch manager can keep an unsent task message or discard it on departur
   const home = rail.getByRole('link', 'الرئيسية');
   await keepDraft(() => home.tap());
   await expect(home).toBeFocused();
-  await screen.getByRole('banner').hover();
+  await screen.getByRole('button', 'قائمة الحساب').hover();
   await keepDraft(() => queueItem.tap(), () => browser.keyboard.press('Escape'));
   await expect(queueItem).toBeFocused();
   await keepDraft(() => browser.evaluate(() => window.history.back()), () => popup.getByRole('button', 'إغلاق').tap());

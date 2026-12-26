@@ -40,7 +40,10 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
   expect(requested.has('to')).toBe(false);
   const initial = (await response.json()).data;
   await expect(main.getByRole('group', 'الفترة').getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByText('مبيعات فرعك الحضورية')).toBeVisible();
+  // What the figures cover stands behind the page's «i».
+  await main.getByRole('button', 'شرح هذه الصفحة').tap();
+  await expect(screen.getByText(/^مبيعات فرعك الحضورية/)).toBeVisible();
+  await browser.keyboard.press('Escape');
 
   const day = await serverDay(browser, '/api/store-manager/dashboard');
   expect(initial.period.from).toBe(day);
@@ -84,9 +87,9 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
     (th) => th.textContent?.trim(),
   ))).toEqual(['الفرع', 'دفعه عن مرتجعات', 'المتبقي له', 'نقص', 'بالطريق', 'وصله']);
   expect(await browser.evaluate(() => Array.from(
-    document.querySelectorAll('main [aria-label="أرصدة الفروع"] table :is(th, td)'),
+    document.querySelectorAll('main [aria-label="أرصدة الفروع"] table tr > :not(:first-child)'),
     (cell) => getComputedStyle(cell).textAlign,
-  ).every((align) => align === 'center'))).toBe(true);
+  ).every((align) => align === 'right'))).toBe(true); // one edge for the amounts of a column (#404)
 });
 
 test('online sales opens on today with online sales only, and the dues board sorts payments by state', { session: 'online-manager' }, async ({ app, browser, screen }) => {
@@ -103,7 +106,9 @@ test('online sales opens on today with online sales only, and the dues board sor
   expect(requested.has('to')).toBe(false);
   const initial = (await response.json()).data;
   await expect(main.getByRole('group', 'الفترة').getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByText('مبيعات المتجر الإلكتروني فقط')).toBeVisible();
+  await main.getByRole('button', 'شرح هذه الصفحة').tap();
+  await expect(screen.getByText(/^مبيعات المتجر الإلكتروني فقط/)).toBeVisible();
+  await browser.keyboard.press('Escape');
 
   const day = await serverDay(browser, '/api/online-manager/dashboard');
   expect(initial.period.from).toBe(day);

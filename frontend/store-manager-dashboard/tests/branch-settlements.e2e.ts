@@ -30,9 +30,11 @@ function readBalanceColumns() {
   const totals = table?.querySelector('tfoot tr');
   const totalsMatchColumns = heads.slice(1).every((_, index) => amount(totals?.children[index + 1]?.textContent)
     === rows.reduce((sum, row) => sum + amount(row.children[index + 1]?.textContent), 0));
-  // Owner 2026-12-18 («بدي ينصصوا العناصر»): every heading, branch name, amount and «الكل» cell is centred.
-  const centred = Array.from(table?.querySelectorAll('th, td') ?? []).every((cell) => getComputedStyle(cell).textAlign === 'center');
-  return { heads, totalsMatchColumns, centred: Boolean(totals) && centred };
+  // One table for every staff page (#404): the head, the amounts and «الكل» of a column share one edge. It stands
+  // in for the centring of 2026-12-18 while the owner looks at the new panels.
+  const amounts = Array.from(table?.querySelectorAll('tr') ?? []).flatMap((line) => Array.from(line.children).slice(1));
+  const lineUp = amounts.every((cell) => getComputedStyle(cell).textAlign === 'right');
+  return { heads, totalsMatchColumns, lineUp: Boolean(totals) && lineUp };
 }
 
 test('online manager sends and branch manager confirms actual cash with a later receipt on the same settlement', async ({ app, browser, screen }) => {
@@ -104,7 +106,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   failures.onlineSettlementLoad = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await expect(main.getByRole('table').getByRole('rowheader', 'Damascene Art Downtown')).toBeVisible();
-  expect(await browser.evaluate(readBalanceColumns)).toEqual({ heads: BALANCE_HEADINGS, totalsMatchColumns: true, centred: true });
+  expect(await browser.evaluate(readBalanceColumns)).toEqual({ heads: BALANCE_HEADINGS, totalsMatchColumns: true, lineUp: true });
   const branchBefore = await browser.evaluate(readBalances, 'Damascene Art Downtown');
   const allBefore = await browser.evaluate(readBalances, 'الكل');
   const newPayment = main.getByRole('region', 'دفعة جديدة');

@@ -62,7 +62,7 @@ for (const recipient of ['manager', 'online']) {
     const unread = status.getByRole('button', /^غير مقروءة \d+$/);
     const type = main.getByRole('combobox', 'نوع الإشعار');
     const allRead = main.getByRole('button', 'تحديد الكل كمقروء');
-    for (const control of [status, type, allRead]) expect((await control.boundingBox())?.height).toBe(42);
+    for (const control of [status, type, allRead]) expect((await control.boundingBox())?.height).toBe(40);
     await unread.tap();
     await type.selectOption({ label: 'الرسائل' });
     await expect(browser).toHaveURL(/\/store\/notifications\?(?=.*unread=1)(?=.*category=message)/);

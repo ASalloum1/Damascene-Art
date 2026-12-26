@@ -22,6 +22,7 @@ export async function checkPhoneHeader({ app, browser, screen }, path, titles) {
           width: header.scrollWidth,
           font: getComputedStyle(label).fontSize,
           titleWidth: label.clientWidth,
+          titleFits: label.scrollWidth <= label.clientWidth,
           overflow: getComputedStyle(label).textOverflow,
           buttons: buttons.map(button => [button.offsetWidth, button.offsetHeight]),
           contentBottom: Math.round(document.querySelector('#main-content').getBoundingClientRect().bottom),
@@ -31,7 +32,8 @@ export async function checkPhoneHeader({ app, browser, screen }, path, titles) {
       assert.equal(sizes.height, 64);
       assert.equal(sizes.width, width);
       assert.equal(sizes.font, '18px');
-      assert.ok(sizes.titleWidth >= 160);
+      // A short name is only as wide as its words; a long one keeps at least 160px before it is cut (#404).
+      assert.ok(sizes.titleFits || sizes.titleWidth >= 160);
       assert.equal(sizes.overflow, 'ellipsis');
       assert.equal(sizes.buttons.length, 3);
       for (const [w, h] of sizes.buttons) assert.ok(w >= 44 && h >= 44);

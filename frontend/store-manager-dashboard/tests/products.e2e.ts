@@ -171,6 +171,8 @@ test('a branch chooses an existing photo card and requests a stock addition', { 
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
+  // The browser remembers 250 requests, and the dev server sends every module by itself.
+  await browser.evaluate(() => performance.setResourceTimingBufferSize(5000));
   await openFromRail(screen, 'إدارة المنتجات');
   const transferModuleRequested = () => browser.evaluate(() => performance
     .getEntriesByType('resource')
@@ -247,6 +249,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   // Approved column order: photo, product, category, price.
   const productPrice = (await productRow.getByRole('cell').nth(3).textContent()).trim();
   const labelPrice = `$${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')}`;
+  const stock = countIn(await productRow.getByRole('cell', /pieces?$/).textContent());
   await productRow.getByRole('button', 'Options').tap();
   await screen.getByRole('menuitem', 'Print QR Labels').tap();
   const singleDialog = screen.getByRole('dialog', 'Print Single-Product QR Labels');
@@ -267,7 +270,6 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await app.screenshot('single-label-modal-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
   const singleQuantity = singleDialog.getByRole('group', 'Label quantity');
-  const stock = countIn(await productRow.getByRole('cell', /pieces?$/).textContent());
   await expect(singleQuantity).toHaveText(String(stock));
   await singleQuantity.getByRole('button', 'Increase label count').tap();
   await expect(singleQuantity).toHaveText(String(stock + 1));

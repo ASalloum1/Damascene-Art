@@ -63,12 +63,20 @@ test('an online manager controls global and per-product sales sources', { sessio
   // The approved catalog pages ten rows at a time (#86); search narrows it to the product under test.
   const search = main.getByLabel('بحث عن منتج أو رمز QR…');
   await search.fill('Fulfillment Test Bowl');
-  await expect(main.getByRole('row').filter({ hasText: 'Fulfillment Test Bowl' })).toContainText('منحة المستودع 0');
+  // One total in the row; the places that hold it open behind it (#404).
+  const allowance = async (product: string, count: number) => {
+    const places = main.getByRole('row').filter({ hasText: product }).getByRole('button', new RegExp(`^مخزون ${product}: .*حسب الموقع$`));
+    await places.tap();
+    await expect(screen.getByRole('dialog', new RegExp(`^مخزون ${product}: `))).toContainText(`منحة المستودع${count}`);
+    await browser.keyboard.press('Escape');
+    await expect(places).toBeFocused();
+  };
+  await allowance('Fulfillment Test Bowl', 0);
   await search.fill('Mosaic Mirror');
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(productRow).toContainText('8 قطع');
-  // The warehouse chip is the offered grant, never the warehouse's stock (ADR 0006).
-  await expect(productRow).toContainText('منحة المستودع 2');
+  // The warehouse's figure is the offered grant, never the warehouse's stock (ADR 0006).
+  await allowance('Mosaic Mirror', 2);
   const branchToggle = storeSection.getByRole('switch', 'ظهور كل منتجات Damascene Art Downtown أونلاين');
   const productSource = () => screen.getByRole('dialog', 'Mosaic Mirror').getByRole('switch', 'ظهور Mosaic Mirror من Damascene Art Downtown أونلاين');
   const openDetails = () => productRow.getByRole('button', /^Mosaic Mirror/).tap();

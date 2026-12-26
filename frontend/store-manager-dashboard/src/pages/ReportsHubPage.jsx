@@ -85,9 +85,13 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
 
   return (
     <div className={styles.hub}>
-      <PageHead help={english
-        ? 'Totals of sales, treasury and dues, for one day or a period. The entries themselves are in the Daily Log.'
-        : 'مجاميع المبيعات والخزينة والمستحقّات، ليوم واحد أو لفترة. الحركات نفسها في «السجل اليومي».'} />
+      <PageHead help={role === 'online'
+        ? (english
+          ? 'Online store sales only, with its treasury and the branches’ dues, for one day or a period. The entries themselves are in the Daily Log.'
+          : 'مبيعات المتجر الإلكتروني فقط، مع خزينته ومستحقّات الفروع، ليوم واحد أو لفترة. الحركات نفسها في «السجل اليومي».')
+        : (english
+          ? 'Your branch’s in-store sales, its treasury and its dues, for one day or a period. The entries themselves are in the Daily Log.'
+          : 'مبيعات فرعك الحضورية، مع خزينته ومستحقّاته، ليوم واحد أو لفترة. الحركات نفسها في «السجل اليومي».')} />
       <ReportTabs tabs={tabs} active={activeTab} onSelect={handleOuterTabChange} english={english}>
         <Suspense fallback={fallback}>
           {activeTab === 'settlements' ? (

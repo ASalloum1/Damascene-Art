@@ -54,7 +54,7 @@ async function checkShell(screen, expected: string[], store: string, role: strin
   await expect(brand).toBeHidden();
   await nav.hover();
   await expect(brand).toBeVisible();
-  await banner.hover();
+  await banner.getByRole('button', 'قائمة الحساب').hover();
   await expect(brand).toBeHidden();
   await banner.getByRole('button', 'قائمة الحساب').tap();
   const account = banner.getByRole('group', 'قائمة الحساب');
@@ -82,7 +82,9 @@ for (const session of ['store-manager', 'online-manager']) {
       const layers = await browser.evaluate((wrapper) => {
         const main = document.querySelector('main')!;
         const backgrounds = [];
-        for (let node = main.querySelector(wrapper); node && node !== main; node = node.parentElement) {
+        // The page's own box paints the one background; nothing between it and the page's work paints another.
+        const page = main.querySelector('[data-page-body]')!;
+        for (let node = main.querySelector(wrapper); node && node !== page && node !== main; node = node.parentElement) {
           const color = getComputedStyle(node).backgroundColor;
           if (color !== 'rgba(0, 0, 0, 0)') backgrounds.push(color);
         }

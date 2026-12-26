@@ -15,7 +15,7 @@ async function openPos({ app, browser, screen }) {
   await browser.reload();
   await openFromRail(screen, 'Point of Sale');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'In-Store Sale (POS)')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'Point of Sale', { level: 1 })).toBeVisible({ timeout: 15_000 });
   return main;
 }
 

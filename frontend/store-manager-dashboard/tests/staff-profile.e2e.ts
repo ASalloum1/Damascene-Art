@@ -30,7 +30,7 @@ test('a branch manager sees and edits their own profile', async ({ app, browser,
 
   await expect(main.getByRole('heading', 'Store Manager One', { level: 2 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('مدير متجر')).toBeVisible();
-  await expect(main.getByText('Damascene Art Downtown')).toBeVisible();
+  await expect(browser.locator('[data-page-body]').getByText('Damascene Art Downtown')).toBeVisible();
   await expect(main.getByLabel('البريد الإلكتروني')).toHaveValue(manager.username);
   await expect(main.getByLabel('رقم الهاتف')).toHaveValue('0999000002');
 

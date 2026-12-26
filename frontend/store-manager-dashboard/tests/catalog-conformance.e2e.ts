@@ -50,7 +50,7 @@ const isDark = (colour: string) => {
 function headerLayout(browser) {
   return browser.evaluate(() => {
     const title = document.querySelector('[role="dialog"] h2');
-    const close = title?.parentElement?.querySelector('button');
+    const close = title?.closest('[data-staff-dialog-header]')?.querySelector('button');
     if (!title || !close) return 'missing';
     const start = document.querySelector('[role="dialog"]')?.getAttribute('dir') === 'rtl'
       ? title.getBoundingClientRect().right > close.getBoundingClientRect().right

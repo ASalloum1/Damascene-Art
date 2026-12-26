@@ -35,9 +35,9 @@ test('branch and online managers move split stock through one customer order', a
   await openFromRail(screen, 'طلبات العملاء');
   const tabs = main.getByRole('tablist', 'طلبات العملاء');
   await expect(tabs.getByRole('tab', /الطلبات\s*\d+/)).toHaveAttribute('aria-selected', 'true');
-  // The approved desk shows no title of its own: the h1 is for screen readers only (#179).
-  await expect(main.getByRole('heading', 'طلبات العملاء', { level: 1 })).toHaveCount(1);
-  expect(await browser.evaluate(() => document.querySelector<HTMLElement>('main h1')!.offsetWidth)).toBe(1);
+  // The page's name stands once, in the top bar (#404).
+  await expect(main.getByRole('heading', 'طلبات العملاء')).toHaveCount(1);
+  await expect(main.getByRole('heading', 'طلبات العملاء', { level: 1 })).toBeVisible();
   const ledger = main.getByRole('table');
   const row = ledger.getByRole('row').filter({ hasText: 'DA-E2E-70-001' });
   await expect(row.getByRole('button', 'فتح DA-E2E-70-001')).toBeVisible();
@@ -64,7 +64,7 @@ test('branch and online managers move split stock through one customer order', a
     await branchPage.getByRole('button', { name: 'تسجيل الدخول' }).click();
     await branchPage.waitForURL(/\/store\/$/, { timeout: 15_000 });
     await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'طلبات التجهيز' }).click();
-    await branchPage.getByRole('banner').hover();
+    await branchPage.getByRole('button', { name: /قائمة الحساب/ }).hover();
     const branchMain = branchPage.getByRole('main');
     // The approved D desk drops its h1: the shell header names the page (4cb96681).
     await branchPage.waitForURL(/\/store\/fulfillment-tasks/, { timeout: 15_000 });

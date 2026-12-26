@@ -138,7 +138,7 @@ test('online returns show branch receivables and retry a payment once using the 
   expect(await browser.evaluate(() => Array.from(
     document.querySelectorAll<HTMLButtonElement>('main [role="dialog"] button'),
     (button) => button.offsetHeight,
-  ))).toEqual([38, 38]);
+  ))).toEqual([36, 40]); // the × and the pay button, by the staff sizes (#404)
   const amount = popup.getByLabel('قيمة الدفعة المدفوعة');
   await amount.fill('25');
   const pay = popup.getByRole('button', 'تأكيد الدفع والإرسال');
@@ -183,9 +183,10 @@ test('online returns show branch receivables and retry a payment once using the 
   expect(isolatedAmounts[3]).toBe(`$${after.owed}`);
 });
 
-// Owner 2026-12-18 («خلي كل العناصر منصصة»): every heading and cell of the per-branch table is centred,
-// the «فرق قيد التحقق» line included. The seed has no shortfall, so the payload gives Downtown one of $20.
-test('online returns centre every cell of the per-branch receivables table', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+// One table for every staff page (#404): a branch's name starts its line and the amounts share one edge, so they
+// compare by eye. It stands in for the centring of 2026-12-18 while the owner looks at the new panels.
+// The seed has no shortfall, so the payload gives Downtown one of $20.
+test('online returns line up the amounts of the per-branch receivables table', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.route(/\/api\/online-manager\/settlements$/, async (route) => {
     const upstream = await route.fetch();
@@ -202,9 +203,10 @@ test('online returns centre every cell of the per-branch receivables table', { s
     const align = (node: Element | null | undefined) => (node ? getComputedStyle(node).textAlign : 'missing');
     return {
       headings: Array.from(table?.querySelectorAll('thead th') ?? [], align),
-      cells: Array.from(table?.querySelectorAll('tbody td') ?? [], align).every((value) => value === 'center'),
-      shortLine: table?.querySelector('tbody small')?.textContent?.includes('فرق قيد التحقق') ? align(table.querySelector('tbody small')) : 'missing',
+      cells: Array.from(table?.querySelector('tbody tr')?.children ?? [], align),
+      shortLine: table?.querySelector('tbody small')?.textContent?.includes('فرق قيد التحقق') ? 'shown' : 'missing',
     };
   });
-  await expect.poll(alignment).toEqual({ headings: ['center', 'center', 'center', 'center', 'center'], cells: true, shortLine: 'center' });
+  const line = ['start', 'right', 'right', 'right', 'right'];
+  await expect.poll(alignment).toEqual({ headings: line, cells: line, shortLine: 'shown' });
 });

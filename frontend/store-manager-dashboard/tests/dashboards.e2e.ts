@@ -168,7 +168,7 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   // #243 (13b): in English the home names the online store by its kind, not by its stored Arabic name.
   await choosePreference(screen, 'اللغة', 'English');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
-  await expect(main.getByTestId('daily-workbench').getByRole('heading', 'Online Store: Home')).toBeVisible();
+  await expect(main.getByRole('heading', 'Home', { level: 1 })).toBeVisible();
   await expect(main.getByTestId('daily-workbench')).not.toContainText('المتجر الإلكتروني');
   await choosePreference(screen, 'Language', 'العربية');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');

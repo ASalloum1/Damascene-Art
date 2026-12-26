@@ -28,10 +28,12 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
     const table = document.querySelector<HTMLTableElement>('[role="dialog"] table')!;
     return {
       columns: getComputedStyle(table).tableLayout,
-      centered: [...table.querySelectorAll('th, td')].every((cell) => getComputedStyle(cell).textAlign === 'center'),
+      // A head stands over its figures: both have the same alignment in every column (#404).
+      headsOverFigures: [...table.querySelectorAll('tbody tr')].every((line) => [...line.children].every((cell, index) =>
+        getComputedStyle(cell).textAlign === getComputedStyle(table.querySelectorAll('thead th')[index]).textAlign)),
     };
   });
-  expect(layout).toEqual({ columns: 'fixed', centered: true });
+  expect(layout).toEqual({ columns: 'fixed', headsOverFigures: true });
   const searchBalances = workspace.getByLabel('بحث في أرصدة المواقع');
   await searchBalances.fill('downtown');
   await expect(trayBalance).toBeVisible();
@@ -225,7 +227,8 @@ test('a branch manager opens the transfer window for a product from its inventor
       && code.top >= name.bottom && Math.abs(code.right - name.right) < 1
       && field.scrollWidth <= field.clientWidth;
   })).toBe(true);
-  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
+  // The window stands over the transfers tab.
+  await expect(browser.locator('main h2').filter({ hasText: 'تحويلات البضاعة' })).toBeVisible();
 });
 
 // #243: the branch that planned a transfer can cancel it while it still awaits shipment.

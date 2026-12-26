@@ -59,7 +59,8 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 3').tap();
   await main.getByRole('button', 'رفض الإرجاع Mosaic Mirror، القطعة 3').tap();
   await main.getByRole('button', 'تأكيد القرار').tap();
-  await expect(main.getByRole('status').filter({ hasText: 'حُفظت مسودة الفحص' })).toContainText('حُفظت مسودة الفحص', { timeout: 10_000 });
+  // The refund window is open over the page, which is hidden from the reader until it closes.
+  await expect(browser.locator('main [role="status"]').filter({ hasText: 'حُفظت مسودة الفحص' })).toBeVisible({ timeout: 10_000 });
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   await expect(refund.getByRole('listitem')).toHaveCount(2);
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$12.50');

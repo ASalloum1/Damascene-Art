@@ -120,7 +120,8 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await app.screenshot('return-inspection-mobile');
   await browser.setViewport({ width: 1440, height: 900 });
   await confirmDecision.tap();
-  await expect(main.getByRole('status').filter({ hasText: 'حُفظت مسودة الفحص' })).toContainText('حُفظت مسودة الفحص', { timeout: 10_000 });
+  // The refund window is open over the page, which is hidden from the reader until it closes.
+  await expect(browser.locator('main [role="status"]').filter({ hasText: 'حُفظت مسودة الفحص' })).toBeVisible({ timeout: 10_000 });
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   const invoiceLines = refund.getByRole('list', 'بنود فاتورة الإرجاع');
   await expect(invoiceLines).toContainText('Mosaic Mirror');

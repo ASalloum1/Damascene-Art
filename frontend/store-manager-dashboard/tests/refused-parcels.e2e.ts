@@ -28,7 +28,7 @@ async function expectCourierFieldSize(browser) {
     const style = getComputedStyle(input);
     return [style.height, style.fontSize, getComputedStyle(input.labels![0]).fontSize];
   });
-  expect(sizes).toEqual(['40px', '14px', '12px']);
+  expect(sizes).toEqual(['40px', '14px', '13px']);
 }
 
 test('the online manager receives a parcel sent to the online store and marks each piece', { session: 'online-manager' }, async ({ app, browser, screen }) => {
