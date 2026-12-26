@@ -106,7 +106,7 @@ final class Customers
     /** @return list<string> products that stay in the shop */
     private function someProducts(Dice $dice, int $count): array
     {
-        $products = array_filter($this->floor->plan->products, fn (array $product): bool => $product['ends'] === null);
+        $products = array_filter(array_intersect_key($this->floor->plan->products, $this->floor->productIds), fn (array $product): bool => $product['ends'] === null);
         $chosen = [];
         while (count($chosen) < min($count, count($products))) {
             $chosen[] = $dice->weighted(array_map(fn (array $product): int => $product['sells'][ShopFloor::ONLINE], array_diff_key($products, array_flip($chosen))));

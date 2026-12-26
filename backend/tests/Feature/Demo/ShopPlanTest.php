@@ -60,8 +60,20 @@ class ShopPlanTest extends TestCase
     {
         $plan = $this->planWith([]);
 
-        $this->assertGreaterThan(0, $plan->monthlyDemand('new-tray', 'hamidiyah', 0));
-        $this->assertGreaterThan(0, $plan->monthlyDemand('new-tray', 'online', 3));
+        foreach (['hamidiyah', 'salihiyah', 'bab-sharqi', 'online'] as $place) {
+            $this->assertGreaterThan(0, $plan->piecesPerCustomer('new-tray', $place, ['new-tray']));
+        }
+    }
+
+    public function test_it_names_a_product_that_arrives_twice_or_is_not_in_the_plan(): void
+    {
+        $plan = require database_path('demo/shop.php');
+        $plan['waves'] = [['days_ago' => 40, 'products' => ['octagon-box', 'lost-box']], ['days_ago' => 20, 'products' => ['octagon-box']]];
+
+        $this->assertSame([
+            'octagon-box: it arrives 2 times, and the plan has one product called so.',
+            'lost-box: it arrives 1 times, and the plan has no product called so.',
+        ], (new ShopPlan($plan))->problems(new StandInPhotos($this->photos, $this->photos)));
     }
 
     public function test_a_customer_takes_only_what_the_place_has(): void
@@ -84,7 +96,7 @@ class ShopPlanTest extends TestCase
 
     private function planWith(array $changes): ShopPlan
     {
-        $plan = require database_path('demo/shop.php');
+        $plan = [...require database_path('demo/shop.php'), 'waves' => []];
         $plan['products'] = ['new-tray' => array_filter([
             'name' => 'صينية جديدة', 'name_en' => 'New tray', 'category' => 'shell-trays', 'price' => 70,
             'details' => 'وصف', 'details_en' => 'Description', 'photos' => ['new/tray.png'],

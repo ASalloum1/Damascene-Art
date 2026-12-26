@@ -9,7 +9,6 @@ use App\Services\returns\CustomerReturnRequestService;
 use App\Services\returns\CustomerReturnService;
 use App\Services\returns\InStoreSaleReturnService;
 use App\Services\treasury\BranchSettlementService;
-use App\Services\treasury\FinancialReportService;
 use App\Support\ReturnWindow;
 use Carbon\CarbonImmutable;
 
@@ -88,6 +87,8 @@ final readonly class Returns
             ], array_keys($pieces)),
         ]);
         if ($confirm) {
+            // A quiet branch may have less cash than the piece cost.
+            $this->management->cover($branch, (int) round($draft['due_amount'] * 100), 'لردّ مبلغ مرتجع.');
             $visits->confirmVisit($this->floor->place($branch), $this->floor->keeperOf($branch), $draft['id'], []);
         }
     }
@@ -102,6 +103,7 @@ final readonly class Returns
             'rejected_condition' => $outcome === 'rejected' ? 'damaged' : null,
         ]]], null);
         if ($confirm) {
+            $this->management->cover($branch, (int) round((float) $line['units'][0]['share'] * 100), 'لردّ مبلغ مرتجع.');
             $returns->confirm($this->floor->place($branch), $this->floor->keeperOf($branch), $return['id'], $return['revision']);
         }
     }
@@ -122,12 +124,8 @@ final readonly class Returns
 
     private function send(string $branch, int $cents): void
     {
-        $online = $this->floor->place(ShopFloor::ONLINE);
-        $lacking = $cents + self::ONLINE_CHANGE - app(FinancialReportService::class)->balanceCentsForStore($online->id);
         $key = "demo-settlement-{$branch}-".now()->getTimestamp();
-        if ($lacking > 0) {
-            $this->management->fund($online, (int) ceil($lacking / 100_00) * 100_00, 'لتسديد مرتجعات الطلبات إلى الفروع.', $key.'-fund');
-        }
+        $this->management->cover(ShopFloor::ONLINE, $cents + self::ONLINE_CHANGE, 'لتسديد مرتجعات الطلبات إلى الفروع.');
         $settlements = app(BranchSettlementService::class);
         $settlement = $settlements->send($this->floor->onlineManager(), [
             'branch_store_id' => $this->floor->place($branch)->id, 'amount' => Money::text($cents), 'idempotency_key' => $key,

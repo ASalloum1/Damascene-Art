@@ -4,9 +4,11 @@ namespace Tests\Feature\Demo;
 
 use App\Models\Product;
 use Carbon\CarbonImmutable;
+use Database\Seeders\Demo\Demand;
 use Database\Seeders\Demo\DemoDatabase;
 use Database\Seeders\Demo\ProductPhotos;
 use Database\Seeders\Demo\ShopBooks;
+use Database\Seeders\Demo\ShopCalendar;
 use Database\Seeders\Demo\ShopPlan;
 use Database\Seeders\Demo\ShopStates;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -125,12 +127,28 @@ class DemoShopStoryTest extends TestCase
     public function test_every_product_of_the_plan_is_in_the_shop_with_its_photos_and_both_languages(): void
     {
         $plan = ShopPlan::fromFile();
-        $products = Product::query()->with('productImages')->orderBy('id')->get();
+        $products = Product::query()->with('productImages')->get()->keyBy('name');
 
-        $this->assertSame(array_column($plan->products, 'name'), $products->pluck('name')->all());
-        foreach (array_values($plan->products) as $index => $entry) {
-            $this->assertSame([$entry['name_en'], $entry['details_en']], [$products[$index]->name_en, $products[$index]->details_en]);
-            $this->assertCount(count($entry['photos']), $products[$index]->productImages);
+        $this->assertEqualsCanonicalizing(array_column($plan->products, 'name'), $products->keys()->all());
+        foreach ($plan->products as $entry) {
+            $product = $products[$entry['name']];
+            $this->assertSame([$entry['name_en'], $entry['details_en'], (float) $entry['price']], [$product->name_en, $product->details_en, (float) $product->new_price]);
+            $this->assertCount(count($entry['photos']), $product->productImages);
+        }
+    }
+
+    public function test_the_products_come_in_waves_over_the_year(): void
+    {
+        $plan = ShopPlan::fromFile();
+        $today = CarbonImmutable::parse(self::AS_OF, 'Asia/Damascus')->startOfDay();
+        $came = Product::query()->pluck('created_at', 'name')->map(fn (string $at): int => (int) CarbonImmutable::parse($at)->setTimezone($today->timezone)->startOfDay()->diffInDays($today));
+
+        foreach ($plan->products as $key => $product) {
+            $wanted = $plan->arrivals()[$key] ?? null;
+            // A product a branch proposed comes when the admin has answered, a working day or two later.
+            $wanted === null
+                ? $this->assertGreaterThan(365, $came[$product['name']], $key)
+                : $this->assertEqualsWithDelta($wanted, $came[$product['name']], 3, $key);
         }
     }
 
@@ -138,7 +156,7 @@ class DemoShopStoryTest extends TestCase
     {
         $months = DB::table('in_store_sales')->selectRaw("store_id, strftime('%Y-%m', confirmed_at) AS month, COUNT(*) AS sales")->groupBy('store_id', 'month')->get();
 
-        $this->assertCount(3 * 4, $months);
+        $this->assertCount(3 * 13, $months);
         $this->assertCount(3, $months->where('month', '2026-12')->pluck('sales')->unique());
         $days = DB::table('in_store_sales')->selectRaw('date(confirmed_at) AS day, COUNT(*) AS sales')->groupBy('day')->pluck('sales');
         $this->assertGreaterThan(3 * $days->min(), $days->max());
@@ -149,11 +167,17 @@ class DemoShopStoryTest extends TestCase
         $sales = DB::table('in_store_sales')->join('stores', 'stores.id', '=', 'store_id')
             ->selectRaw("stores.name AS branch, strftime('%Y-%m', confirmed_at, '+3 hours') AS month, COUNT(*) AS sales")->groupBy('branch', 'month')->get()->groupBy('branch');
         $plan = ShopPlan::fromFile();
+        $planned = (new Demand($plan, new ShopCalendar(CarbonImmutable::parse(self::AS_OF, 'Asia/Damascus'))))->sales;
         foreach ($plan->branches as $key => $branch) {
-            foreach ($sales[$branch['name']]->sortBy('month')->pluck('sales')->values() as $month => $count) {
-                $this->assertLessThanOrEqual($plan->months[$key][$month], $count);
-            }
+            $this->assertSame(array_slice($planned[$key], 0, 12), $sales[$branch['name']]->sortBy('month')->pluck('sales')->take(12)->values()->all());
         }
+    }
+
+    public function test_the_staff_is_paid_every_full_month(): void
+    {
+        $months = DB::table('management_treasury_spendings')->where('category', 'salaries')->selectRaw("strftime('%Y-%m', posted_at) AS month")->orderBy('month')->pluck('month');
+
+        $this->assertSame(['2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01'], $months->all());
     }
 
     public function test_customers_write_their_reviews_when_people_are_awake(): void

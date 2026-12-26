@@ -8,8 +8,10 @@ use App\Models\User;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\CategoryCreator;
 use App\Services\backoffice\ProductRequestService;
+use App\Services\treasury\FinancialReportService;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Http\UploadedFile;
 use RuntimeException;
 
 /** The people, places and products of the demo shop, by their names in the plan. */
@@ -28,14 +30,18 @@ final class ShopFloor
     /** @var array<string, Store> */
     private array $places = [];
 
-    /** @var array<string, int> */
+    /** @var array<string, int> the products that are in the shop by now */
     public private(set) array $productIds = [];
+
+    /** @var array<string, int> */
+    private array $categoryIds = [];
 
     private string $passwordHash;
 
     public function __construct(
         public readonly ShopPlan $plan,
         public readonly ShopCalendar $calendar,
+        public readonly Demand $demand,
         public readonly Timeline $timeline,
         private readonly ProductPhotos $photos,
     ) {
@@ -43,7 +49,7 @@ final class ShopFloor
         $this->passwordHash = bcrypt(self::PASSWORD);
     }
 
-    /** Hires the staff, opens the branches and puts the products in the catalogue and the warehouse. */
+    /** Hires the staff and opens the branches and the categories. */
     public function open(): void
     {
         $office = app(BackofficeService::class);
@@ -63,20 +69,52 @@ final class ShopFloor
         $this->places[self::WAREHOUSE] = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $this->places[self::ONLINE] = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
-        $categories = array_map(fn (array $category): int => app(CategoryCreator::class)->create($category)->id, $this->plan->categories);
+        $this->categoryIds = array_map(fn (array $category): int => app(CategoryCreator::class)->create($category)->id, $this->plan->categories);
         $this->photos->prepare(array_merge(...array_values(array_column($this->plan->products, 'photos'))));
-        foreach ($this->plan->products as $key => $product) {
-            $added = app(ProductRequestService::class)->directAdd($this->admin(), $this->place(self::WAREHOUSE), [
-                'name' => $product['name'], 'name_en' => $product['name_en'],
-                'details' => $product['details'], 'details_en' => $product['details_en'],
-                'price' => $product['price'], 'category_id' => $categories[$product['category']],
-                'quantity' => $this->plan->warehouseStock($key, 0),
-            ], $this->photos->uploads($product['photos']));
-            $this->productIds[$key] = (int) $added['product']['id'];
-            if (isset($product['old_price'])) {
-                $office->updateProduct($this->productIds[$key], ['old_price' => $product['old_price']], actor: $this->admin());
-            }
+    }
+
+    /** The admin puts a new product in the catalogue, with its first pieces in the warehouse. */
+    public function addProduct(string $key, int $quantity): void
+    {
+        $added = app(ProductRequestService::class)->directAdd($this->admin(), $this->place(self::WAREHOUSE), [
+            ...$this->card($key), ...$this->englishCard($key), 'quantity' => $quantity,
+        ], $this->photosOf($key));
+        $this->keepProduct($key, (int) $added['product']['id']);
+    }
+
+    /** @return array<string, mixed> what the forms of the staff ask about a product */
+    public function card(string $key): array
+    {
+        $product = $this->plan->products[$key];
+
+        return ['name' => $product['name'], 'details' => $product['details'], 'price' => $product['price'], 'category_id' => $this->categoryIds[$product['category']]];
+    }
+
+    /** @return array{name_en: string, details_en: string} */
+    public function englishCard(string $key): array
+    {
+        return array_intersect_key($this->plan->products[$key], ['name_en' => true, 'details_en' => true]);
+    }
+
+    /** @return list<UploadedFile> */
+    public function photosOf(string $key): array
+    {
+        return $this->photos->uploads($this->plan->products[$key]['photos']);
+    }
+
+    /** From now on the product can be sold. */
+    public function keepProduct(string $key, int $id): void
+    {
+        $this->productIds[$key] = $id;
+        if (isset($this->plan->products[$key]['old_price'])) {
+            app(BackofficeService::class)->updateProduct($id, ['old_price' => $this->plan->products[$key]['old_price']], actor: $this->admin());
         }
+    }
+
+    /** Whether the product has come to the shop yet. */
+    public function has(string $product): bool
+    {
+        return isset($this->productIds[$product]);
     }
 
     public function register(string $email, string $firstName, string $lastName, string $phone, string $role): User
@@ -210,5 +248,11 @@ final class ShopFloor
         $balances = StoreStockBalance::query()->where('store_id', $this->place($place)->id)->get()->keyBy('product_id');
 
         return array_map(fn (int $id): int => $balances->get($id)?->availableQuantity() ?? 0, $this->productIds);
+    }
+
+    /** What the place's cash drawer holds now, in cents. */
+    public function cash(string $place): int
+    {
+        return app(FinancialReportService::class)->balanceCentsForStore($this->place($place)->id);
     }
 }

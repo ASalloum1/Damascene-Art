@@ -5,11 +5,11 @@ namespace Database\Seeders\Demo;
 use App\Support\BusinessDay;
 use Carbon\CarbonImmutable;
 
-/** The days of the story in the store's own time: three full months, then this month up to now. */
+/** The days of the story in the store's own time: twelve full months, then this month up to now. */
 final readonly class ShopCalendar
 {
-    /** The full months before the running one; the plan's `months` holds one figure more. */
-    public const FULL_MONTHS = 3;
+    /** The full months before the running one, so this month can be compared with the same one a year ago. */
+    public const FULL_MONTHS = 12;
 
     public const OFFICE_HOURS = ['opens' => '09:00', 'closes' => '18:00'];
 
@@ -49,27 +49,10 @@ final readonly class ShopCalendar
         return array_map(fn (int $month): CarbonImmutable => $this->firstDay->addMonths($month), range(0, self::FULL_MONTHS));
     }
 
-    /**
-     * Spreads the events of a month over its days, more on the strong weekdays and no two weeks alike.
-     *
-     * @param  list<int|float>  $pace  how strong each weekday is, Saturday first
-     * @param  array{opens: string, closes: string}  $hours
-     * @return list<CarbonImmutable> the moment of each event, not in order
-     */
-    public function spread(int $events, CarbonImmutable $month, array $pace, array $hours, Dice $dice): array
+    /** The number of the story's month that this day is in. */
+    public function monthOf(CarbonImmutable $day): int
     {
-        $strength = [];
-        for ($day = $month; $day->isSameMonth($month); $day = $day->addDay()) {
-            // Carbon's week starts on Sunday.
-            $strength[$day->toDateString()] = $pace[($day->dayOfWeek + 1) % 7] * $dice->between(45, 155);
-        }
-        $moments = [];
-        for ($event = 0; $event < $events; $event++) {
-            $day = CarbonImmutable::parse($dice->weighted($strength), BusinessDay::timezone());
-            $moments[] = $this->during($day, $dice->share(), $hours);
-        }
-
-        return $moments;
+        return (int) $this->firstDay->diffInMonths($day->startOfMonth());
     }
 
     public function daysAgo(int $days): CarbonImmutable

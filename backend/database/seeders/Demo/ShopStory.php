@@ -9,7 +9,7 @@ use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 
 /**
- * The past months of the demo shop, played day by day through the application's own services on an
+ * The past year of the demo shop, played day by day through the application's own services on an
  * empty database. The same day gives the same shop: only the password hashes differ.
  */
 final readonly class ShopStory
@@ -20,18 +20,23 @@ final readonly class ShopStory
     {
         $calendar = new ShopCalendar($now);
         $timeline = new Timeline($calendar->now);
-        $floor = new ShopFloor($this->plan, $calendar, $timeline, $this->photos);
+        $floor = new ShopFloor($this->plan, $calendar, new Demand($this->plan, $calendar), $timeline, $this->photos);
         $stockRooms = new StockRooms($floor);
-        $management = new Management($floor);
+        $arrivals = new Arrivals($floor, $stockRooms);
+        $management = new Management($floor, $stockRooms);
         $returns = new Returns($floor, $management);
         $customers = new Customers($floor);
         $coupons = new Coupons($floor, $customers);
         $reviews = new Reviews($floor);
         $orders = new OnlineOrders($floor, $stockRooms, $customers, $returns, $reviews);
         $parts = [
+            $arrivals,
             $stockRooms,
             new BranchDays($floor, $stockRooms, $returns),
+            new BranchPapers($floor, $stockRooms, $management),
             $management,
+            new CashCounts($floor),
+            new TreasuryEvents($floor, $management),
             $returns,
             $customers,
             $coupons,
@@ -44,8 +49,9 @@ final readonly class ShopStory
 
         // The tables hold a few rows of their own, such as the online store, which open with the shop.
         $timeline->at($calendar->firstDay->setTime(6, 0), fn () => Artisan::call('migrate', ['--force' => true]));
-        $timeline->at($calendar->firstDay->setTime(7, 0), function () use ($floor, $stockRooms, $management, $coupons, $parts): void {
+        $timeline->at($calendar->firstDay->setTime(7, 0), function () use ($floor, $arrivals, $stockRooms, $management, $coupons, $parts): void {
             $floor->open();
+            $arrivals->open();
             $stockRooms->fillShelves();
             $coupons->open();
             $management->open();

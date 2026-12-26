@@ -11,6 +11,7 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryFunding;
 use App\Models\TreasuryMovement;
+use App\Models\TreasuryMovementReversal;
 use App\Models\TreasuryVarianceAdjustment;
 use App\Models\TreasuryWithdrawal;
 use App\Models\User;
@@ -152,6 +153,7 @@ final class ShopBooks
             'treasury_withdrawal' => -$this->sum(TreasuryWithdrawal::query()->where('source_store_id', $store->id)->get(), 'amount'),
             'site_cash_funding' => $this->sum(TreasuryFunding::query()->where('destination_store_id', $store->id)->get(), 'amount'),
             'treasury_variance_adjustment' => $this->sum(TreasuryVarianceAdjustment::query()->where('store_id', $store->id)->get(), 'variance_amount'),
+            'treasury_movement_reversal' => $this->sum(TreasuryMovementReversal::query()->where('store_id', $store->id)->get(), 'store_signed_amount'),
         ];
         foreach ($papers as $type => $cents) {
             // A corrected expense keeps its first movement and adds one that takes the difference back.

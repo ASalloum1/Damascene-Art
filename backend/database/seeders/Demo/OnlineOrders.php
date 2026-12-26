@@ -19,9 +19,6 @@ use Illuminate\Database\Eloquent\Collection;
 /** The online store's orders, from the checkout to the customer's door, and what goes wrong on the way. */
 final readonly class OnlineOrders
 {
-    /** How strong each weekday is online, Saturday first: people shop at the weekend. */
-    private const PACE = [1.4, 0.9, 0.8, 0.9, 1.0, 1.2, 1.7];
-
     /** Nobody takes more pieces of one product, so a product with this many left can still be ordered. */
     private const MOST_PIECES = 3;
 
@@ -35,9 +32,8 @@ final readonly class OnlineOrders
 
     public function plan(): void
     {
-        $calendar = $this->floor->calendar;
-        foreach ($calendar->months() as $index => $month) {
-            $moments = $calendar->spread($this->floor->plan->months[ShopFloor::ONLINE][$index], $month, self::PACE, ShopCalendar::ONLINE_HOURS, new Dice("orders {$month->format('Y-m')}"));
+        foreach ($this->floor->calendar->months() as $index => $month) {
+            $moments = $this->floor->demand->moments(ShopFloor::ONLINE, $index, ShopCalendar::ONLINE_HOURS, new Dice("orders {$month->format('Y-m')}"));
             foreach ($moments as $order => $moment) {
                 $this->floor->timeline->at($moment, fn () => $this->somebodyOrders(new Dice("order {$month->format('Y-m')} {$order}")));
             }
@@ -60,7 +56,7 @@ final readonly class OnlineOrders
     /** @return array<string, int> what the customer takes: they look for something else where hardly any piece is left */
     private function choose(Dice $dice): array
     {
-        $offered = array_filter($this->floor->plan->products, fn (string $product): bool => ! $this->stockRooms->isEnding($product, now()->toImmutable()), ARRAY_FILTER_USE_KEY);
+        $offered = array_filter($this->floor->productIds, fn (string $product): bool => ! $this->stockRooms->isEnding($product, now()->toImmutable()), ARRAY_FILTER_USE_KEY);
         do {
             $lines = $this->floor->plan->basket(ShopFloor::ONLINE, array_fill_keys(array_keys($offered), self::MOST_PIECES), $dice);
             $scarce = array_filter($this->stockRooms->onlinePieces(array_keys($lines)), fn (int $pieces): bool => $pieces < self::MOST_PIECES);

@@ -39,8 +39,17 @@ final readonly class ShopPlan
     /** @var array<string, array<string, string>> */
     public array $staff;
 
-    /** @var array<string, list<int>> sales of each place in each month, the running month last */
-    public array $months;
+    /** @var array<string, array{at_first: float, pace: list<float>, year: list<int>}> how much each place sells */
+    public array $sales;
+
+    /** @var array<string, list<string>> the days of each feast */
+    public array $feasts;
+
+    /** @var list<array{string, int, int, array<string, float>}> what the days around a feast do to the sales of each place */
+    public array $feastDays;
+
+    /** @var list<array{days_ago: int, products: list<string>, asked_by?: string}> the products that came after the first day */
+    public array $waves;
 
     public string $phone;
 
@@ -52,13 +61,16 @@ final readonly class ShopPlan
         $this->categories = $plan['categories'];
         $this->branches = $plan['branches'];
         $this->staff = $plan['staff'];
-        $this->months = $plan['months'];
+        $this->sales = $plan['sales'];
+        $this->feasts = $plan['feasts'];
+        $this->feastDays = $plan['feast_days'];
+        $this->waves = $plan['waves'];
         $this->phone = $plan['phone'];
         $this->landline = $plan['landline'];
         $this->products = array_map(fn (array $product): array => [
             ...$product,
             'photos' => $product['photos'] ?? [],
-            'sells' => ($product['sells'] ?? []) + array_fill_keys(array_keys($plan['months']), self::USUAL_WEIGHT),
+            'sells' => ($product['sells'] ?? []) + array_fill_keys(array_keys($plan['sales']), self::USUAL_WEIGHT),
             'ends' => $product['ends'] ?? null,
         ], $plan['products']);
     }
@@ -72,6 +84,11 @@ final readonly class ShopPlan
     public function problems(ProductPhotos $photos): array
     {
         $problems = [];
+        foreach (array_count_values(array_merge(...array_column($this->waves, 'products'))) as $key => $times) {
+            if (! isset($this->products[$key]) || $times > 1) {
+                $problems[] = "{$key}: it arrives {$times} times, and the plan has ".(isset($this->products[$key]) ? 'one' : 'no').' product called so.';
+            }
+        }
         foreach ($this->products as $key => $product) {
             foreach (self::TEXTS as $text) {
                 if (trim((string) ($product[$text] ?? '')) === '') {
@@ -101,6 +118,12 @@ final readonly class ShopPlan
         }
 
         return $problems;
+    }
+
+    /** @return array<string, int> how many days before the last one each product came that was not there from the start */
+    public function arrivals(): array
+    {
+        return array_merge(...array_map(fn (array $wave): array => array_fill_keys($wave['products'], $wave['days_ago']), $this->waves));
     }
 
     /** Whether the place has the product at all: the big tables stand in one branch each. */
@@ -137,26 +160,17 @@ final readonly class ShopPlan
         return $basket;
     }
 
-    /** Pieces of the product a place expects to sell in one full month of the plan. */
-    public function monthlyDemand(string $product, string $place, int $month): float
+    /**
+     * Pieces of the product that a customer of the place takes on average.
+     *
+     * @param  list<string>  $offered  the products they choose from
+     */
+    public function piecesPerCustomer(string $product, string $place, array $offered): float
     {
-        $all = array_sum(array_map(fn (array $other): int => $other['sells'][$place], $this->products));
-        $timesTaken = $this->months[$place][$month] * (1 + self::SECOND_PRODUCT / 100) * $this->products[$product]['sells'][$place] / $all;
+        $all = array_sum(array_map(fn (string $other): int => $this->products[$other]['sells'][$place], $offered));
+        $timesTaken = (1 + self::SECOND_PRODUCT / 100) * $this->products[$product]['sells'][$place] / $all;
 
         return $timesTaken * ($this->isSmallGift($product) ? 2 : 1 + self::TWO_PIECES / 100);
-    }
-
-    public function demandEverywhere(string $product, int $month): float
-    {
-        return array_sum(array_map(fn (string $place): float => $this->monthlyDemand($product, $place, $month), array_keys($this->months)));
-    }
-
-    /** What the warehouse wants to hold at the start of a month: what every place will ask for, and a little more unless the product ends. */
-    public function warehouseStock(string $product, int $month): int
-    {
-        $demand = $this->demandEverywhere($product, $month);
-
-        return (int) ceil($this->products[$product]['ends'] === null ? $demand * 1.4 + 5 : $demand);
     }
 
     private function isSmallGift(string $product): bool
