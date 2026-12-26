@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react
 import { createPortal } from 'react-dom';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 import { ToastContext } from './toastContext.js';
+import { isolateMoney } from '../../../../shared/inlineValue.jsx';
 import { documentToastLocale } from '../../../../shared/toastLocale.mjs';
 import { keepToastsAboveModalDialogs } from '../../../../shared/toastTopLayer.mjs';
 import styles from './Toast.module.css';
@@ -46,7 +47,7 @@ function ToastItem({ id, message, type = 'info', locale, duration, onDismiss }) 
       dir={locale.dir}
     >
       <Icon size={18} strokeWidth={1.8} className={styles.toastIcon} />
-      <span className={styles.toastMessage}>{message}</span>
+      <span className={styles.toastMessage}>{isolateMoney(message)}</span>
       <button
         type="button"
         onClick={handleDismiss}

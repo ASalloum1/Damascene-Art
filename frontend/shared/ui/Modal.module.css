@@ -49,6 +49,8 @@
 }
 @media (max-width: 500px) {
   .dialog[data-variant='sheet'] :is(.header, .body, .footer) { padding-inline: 16px; }
+  /* A message that appears over the record stays clear of its buttons. */
+  :global(body):has(.dialog[data-variant='sheet']) { --toast-block-end: 8rem; }
   /* The main button comes last: on its own line it is as wide as the thumb needs. */
   .dialog[data-variant='sheet'] .footer > * { flex: 1 1 auto; }
 }
