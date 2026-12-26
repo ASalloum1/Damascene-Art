@@ -135,8 +135,8 @@ function openModal(node, returnFocus, sheet) {
   // Unmounting removes the dialog, so focus would fall to <body>; hand it back to the opener.
   const opener = returnFocus?.current ?? document.activeElement;
   node.showModal();
-  // The first thing read is which record this is, not one of its buttons.
-  if (sheet) node.focus();
+  // The first thing read is which record this is, not one of its buttons. A link to one of its pieces goes to that piece.
+  if (sheet) (node.querySelector('[data-linked]') ?? node).focus();
   // A window with a form is opened to fill it.
   else node.querySelector(':scope > form :is(input, select, textarea)')?.focus();
   return () => {

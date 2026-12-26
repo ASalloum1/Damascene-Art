@@ -155,7 +155,7 @@ export function PieceRoute({ piece }) {
 
 /** @param next — for a task: the oldest one that still waits, and how to open it */
 export function PieceActions({ piece, order, run, pending, next }) {
-  const { t, Button, shortageFirst = false } = useDesk();
+  const { t, Button, shortageFirst = false, query } = useDesk();
   const [shortage, setShortage] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
   const [source, setSource] = useState('');
@@ -199,6 +199,7 @@ export function PieceActions({ piece, order, run, pending, next }) {
     <div
       className="piece-operations"
       id={online ? `dashboard-allocation-${id}` : undefined}
+      data-linked={(online && String(query?.allocationId) === String(id)) || undefined}
       tabIndex={online ? -1 : undefined}
       role={online ? 'region' : undefined}
       aria-label={online ? `${piece.product_name} ${t('من', 'from')} ${locationLabel(t, piece.source.name)}` : undefined}
