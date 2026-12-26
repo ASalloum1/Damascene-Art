@@ -14,6 +14,7 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
 use App\Services\backoffice\BackofficeService;
+use App\Services\backoffice\PointOfSaleService;
 use App\Services\customers\CustomerPortalService;
 use App\Services\customers\ProductCartService;
 use App\Services\online\OnlineOrderFulfillmentService;
@@ -23,6 +24,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -114,7 +116,9 @@ class OwnerPreviewBusyDaySeeder extends Seeder
         $previous = Carbon::getTestNow();
         try {
             $this->seedEarlierDays($today);
+            $this->seedSameDayLastWeek($today->copy()->subWeek());
             $this->seedToday($today, $now);
+            $this->seedShopSales($today, $now);
         } finally {
             $this->setClock($previous);
         }
@@ -173,6 +177,32 @@ class OwnerPreviewBusyDaySeeder extends Seeder
             $daysAgo = 21 - intdiv($index * 21, 30);
             $time = $today->copy()->subDays($daysAgo)->setTime(9 + ($index * 3) % 11, ($index * 17) % 60);
             $this->order($time, $index, $daysAgo <= 3 ? ['shipped', 'ready', 'shipped'][$index % 3] : $endings[$index % count($endings)]);
+        }
+    }
+
+    /** A whole working day a week ago, online and in the shop: the homes compare today with it hour by hour. */
+    private function seedSameDayLastWeek(Carbon $day): void
+    {
+        foreach ([2, 7, 8, 9, 10, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22] as $index => $hour) {
+            $this->order($day->copy()->setTime($hour, ($index * 23) % 60), 60 + $index, 'completed');
+        }
+        $this->seedShopSales($day, $day->copy()->setTime(21, 0));
+    }
+
+    /** One sale at the counter for every hour the shop has been open. */
+    private function seedShopSales(Carbon $day, Carbon $until): void
+    {
+        foreach (range(9, 20) as $index => $hour) {
+            $time = $day->copy()->setTime($hour, ($index * 17 + 8) % 60);
+            if ($time->greaterThan($until)) {
+                return;
+            }
+            $this->setClock($time->utc());
+            $product = $this->products[($index * 3 + $day->dayOfYear) % count($this->products)];
+            app(PointOfSaleService::class)->confirmSale($this->downtown, $this->downtown->manager->user, [
+                'confirmation_key' => (string) Str::uuid(),
+                'items' => [['product_id' => $product->id, 'quantity' => 1]],
+            ]);
         }
     }
 
