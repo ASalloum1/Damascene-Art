@@ -17,7 +17,7 @@ final class Reviews
     /** Stored as the source of the invented emotions, so nobody takes them for an answer of a model. */
     private const ANALYSED_BY = ['analysis_model_id' => 'demo', 'analysis_model_version' => 'written-by-hand'];
 
-    /** @var array{products: array<string, list<array<int|string, mixed>>>, stars_alone: list<int>, store: list<array<int|string, mixed>>} */
+    /** @var array{products: array<string, list<array<int|string, mixed>>>, stars_alone: list<int>, store: list<array<int|string, mixed>>, scenes: array<string, array<int|string, mixed>>} */
     private array $texts;
 
     public function __construct(private readonly ShopFloor $floor)
@@ -31,19 +31,31 @@ final class Reviews
         $delivered = $this->floor->calendar->now->setTimestamp(now()->getTimestamp());
         foreach ($order->productCarts()->orderBy('id')->pluck('product_id') as $productId) {
             if ($dice->happens(62)) {
-                $this->floor->timeline->at($delivered->addHours($dice->between(20, 90)), fn () => $this->aboutProduct($order, (int) $productId, $dice));
+                $this->floor->timeline->at($delivered->addHours($dice->between(20, 90)), fn () => $this->aboutProduct($order, (int) $productId, $this->wordsAbout((int) $productId, $dice)));
             }
         }
         if ($dice->happens(24)) {
-            $this->floor->timeline->at($delivered->addHours($dice->between(3, 60)), fn () => $this->aboutStore($order));
+            $this->floor->timeline->at($delivered->addHours($dice->between(3, 60)), fn () => $this->aboutStore($order, array_shift($this->texts['store'])));
         }
     }
 
-    public function aboutProduct(Cart $order, int $productId, Dice $dice, bool $decide = true): void
+    /** @return array<int|string, mixed> the words of a written scene */
+    public function scene(string $name): array
+    {
+        return $this->texts['scenes'][$name];
+    }
+
+    /** @return array<int|string, mixed> a product whose texts are used up, or that has none, gets a rating alone */
+    private function wordsAbout(int $productId, Dice $dice): array
     {
         $product = array_search($productId, $this->floor->productIds, true);
-        // A product whose texts are used up, or that has none, gets a rating alone.
-        $words = array_shift($this->texts['products'][$product]) ?? [$dice->pick($this->texts['stars_alone']), null, []];
+
+        return array_shift($this->texts['products'][$product]) ?? [$dice->pick($this->texts['stars_alone']), null, []];
+    }
+
+    /** @param array<int|string, mixed> $words */
+    public function aboutProduct(Cart $order, int $productId, array $words, bool $decide = true): void
+    {
         app(CustomerReviewService::class)->submitProductReview(Customer::query()->findOrFail($order->customer_id), $productId, ['rating' => $words[0], 'text' => $words[1]]);
         $review = RateFeedbackProduct::query()->where('product_id', $productId)->where('customer_id', $order->customer_id)->firstOrFail();
         $this->analysed($review, $words[2]);
@@ -52,9 +64,9 @@ final class Reviews
         }
     }
 
-    public function aboutStore(Cart $order, bool $decide = true): void
+    /** @param array<int|string, mixed>|null $words null when the texts about the store are used up */
+    public function aboutStore(Cart $order, ?array $words, bool $decide = true): void
     {
-        $words = array_shift($this->texts['store']);
         if ($words === null) {
             return;
         }

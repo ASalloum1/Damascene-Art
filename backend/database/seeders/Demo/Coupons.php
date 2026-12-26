@@ -11,7 +11,15 @@ final readonly class Coupons
 
     public const ONLINE = 'WELCOME10';
 
-    public function __construct(private ShopFloor $floor) {}
+    /** Only the main customer can use it. */
+    private const PERSONAL = 'LAYAN15';
+
+    public function __construct(private ShopFloor $floor, private Customers $customers) {}
+
+    public function plan(): void
+    {
+        $this->floor->onDay(30, 0.5, fn () => $this->create(['audience' => 'vip', 'customer_ids' => [$this->customers->get(Customers::MAIN)->id], 'code' => self::PERSONAL, 'name' => 'هدية لعميلة دائمة 15%', 'type' => 'percentage', 'value' => 15, 'is_active' => true]));
+    }
 
     public function open(): void
     {
@@ -21,9 +29,13 @@ final readonly class Coupons
             ['GIFT15', 'حسم 15 دولاراً على الهدايا', 'fixed', 15, true],
             ['SUMMER20', 'خصم الصيف 20%', 'percentage', 20, false],
         ] as [$code, $name, $type, $value, $isActive]) {
-            app(BackofficeService::class)->createCoupon($this->floor->admin()->admin, [
-                'audience' => 'public', 'code' => $code, 'name' => $name, 'type' => $type, 'value' => $value, 'is_active' => $isActive,
-            ], $this->floor->admin());
+            $this->create(['audience' => 'public', 'code' => $code, 'name' => $name, 'type' => $type, 'value' => $value, 'is_active' => $isActive]);
         }
+    }
+
+    /** @param array<string, mixed> $coupon */
+    private function create(array $coupon): void
+    {
+        app(BackofficeService::class)->createCoupon($this->floor->admin()->admin, $coupon, $this->floor->admin());
     }
 }

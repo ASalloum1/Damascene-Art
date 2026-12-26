@@ -106,19 +106,21 @@ final readonly class Returns
         }
     }
 
-    private function settle(): void
+    /** @param string|null $only the branch that gets its money now, all of them when left out */
+    public function settle(?string $only = null): void
     {
         $due = [];
         foreach (app(BranchSettlementService::class)->onlineIndex($this->floor->onlineManager())['branches'] as $branch) {
             $due[$branch['id']] = (int) round($branch['available_amount'] * 100);
         }
         foreach (array_filter($due) as $storeId => $cents) {
-            $this->send($this->floor->placeOf($storeId), $cents);
+            if ($only === null || $only === $this->floor->placeOf($storeId)) {
+                $this->send($this->floor->placeOf($storeId), $cents);
+            }
         }
     }
 
-    /** @param int|null $received what the branch counts when it is not all of it, in cents */
-    public function send(string $branch, int $cents, ?int $received = null): void
+    private function send(string $branch, int $cents): void
     {
         $online = $this->floor->place(ShopFloor::ONLINE);
         $lacking = $cents + self::ONLINE_CHANGE - app(FinancialReportService::class)->balanceCentsForStore($online->id);
@@ -131,7 +133,7 @@ final readonly class Returns
             'branch_store_id' => $this->floor->place($branch)->id, 'amount' => Money::text($cents), 'idempotency_key' => $key,
         ])['settlement']['id'];
         $this->floor->timeline->at($this->floor->nextTime($branch, CarbonImmutable::now()->addHours(12), 0.4), fn () => $settlements->receive($this->floor->keeperOf($branch), $settlement, [
-            'amount' => Money::text($received ?? $cents), 'idempotency_key' => $key,
+            'amount' => Money::text($cents), 'idempotency_key' => $key,
         ]));
     }
 }

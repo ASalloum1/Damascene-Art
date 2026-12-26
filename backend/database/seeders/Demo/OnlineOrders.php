@@ -160,7 +160,7 @@ final readonly class OnlineOrders
         $this->floor->timeline->at($this->officeTime($shipped->addDays($days)->startOfDay(), 0.2 + $dice->share() * 0.7), function () use ($order, $customer, $fate, $dice): void {
             $canComeBack = ! $this->customers->isAbroad($customer);
             if ($canComeBack && $fate > 9 && $fate <= 13) {
-                $this->refuse($order, $dice->happens(35), $dice);
+                $this->refuse($order, $dice->pick([ShopFloor::ONLINE, ...$this->floor->branches()]), $dice->happens(35), $dice);
 
                 return;
             }
@@ -214,9 +214,8 @@ final readonly class OnlineOrders
     }
 
     /** The customer does not take the parcel at the door, and the courier brings it back to a branch or the online store. */
-    public function refuse(Cart $order, bool $defect, Dice $dice, bool $comesBack = true): void
+    public function refuse(Cart $order, string $back, bool $defect, Dice $dice, bool $comesBack = true): void
     {
-        $back = $dice->pick([ShopFloor::ONLINE, ...$this->floor->branches()]);
         app(OrderRefusalService::class)->refuse($order->id, $this->floor->onlineManager(), [
             'reason' => $defect ? 'defect' : 'no_defect', 'destination_store_id' => $this->floor->place($back)->id,
             'note' => $defect ? 'فتح العميل الطرد ووجد كسراً في الزاوية.' : $dice->pick(['غيّر العميل رأيه عند الباب.', 'لم يكن في البيت أحد يدفع المبلغ.', 'قال إن المقاس لا يناسبه.']),

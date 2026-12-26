@@ -4,6 +4,7 @@ namespace Database\Seeders\Demo;
 
 use App\Models\Store;
 use App\Models\TreasuryMovement;
+use App\Services\backoffice\ExpensesVendorsService;
 use App\Services\treasury\FinancialReportService;
 
 /** What the owner does with the money: opens with a capital, collects from the places every week and pays the salaries. */
@@ -19,6 +20,9 @@ final readonly class Management
     private const SALARIES = 2_350_00;
 
     private const OWNER_DRAW = 2_500_00;
+
+    /** Customers pay the courier, so the online store lives on what the admin sends it. */
+    private const ONLINE_EXPENSES = 100_00;
 
     public function __construct(private ShopFloor $floor) {}
 
@@ -42,14 +46,18 @@ final readonly class Management
                 }
             }
         }
-        $spending = (require database_path('demo/papers.php'))['management_spending'];
+        $papers = require database_path('demo/papers.php');
         foreach ($calendar->months() as $month) {
             $dice = new Dice("management {$month->format('Y-m')}");
             if ($month->greaterThan($calendar->firstDay)) {
                 $this->floor->timeline->at($calendar->during($month->addDay(), 0.8), fn () => $this->spend('salaries', self::SALARIES, 'رواتب الشهر الماضي.', $dice->uuid()));
             }
             $this->floor->timeline->at($calendar->during($month->addDays(14), 0.8), fn () => $this->spend('owner_draw', self::OWNER_DRAW, null, $dice->uuid()));
-            foreach ($spending as $number => [$category, $note, $least, $most]) {
+            $this->floor->timeline->at($calendar->during($month->addDays(2), 0.3), fn () => $this->fund($this->floor->place(ShopFloor::ONLINE), self::ONLINE_EXPENSES, 'مصاريف التغليف والشحن لهذا الشهر.', "demo-online-{$month->format('Y-m')}"));
+            foreach ($papers['online_expenses'] as $number => $expense) {
+                $this->floor->timeline->at($calendar->during($month->addDays(5 + 7 * $number), 0.6), fn () => $this->payOnline($expense, $dice));
+            }
+            foreach ($papers['management_spending'] as $number => [$category, $note, $least, $most]) {
                 $this->floor->timeline->at($calendar->during($month->addDays(4 + 6 * $number), 0.7), fn () => $this->spend($category, $dice->between($least, $most) * 100, $note, $dice->uuid()));
             }
         }
@@ -83,6 +91,15 @@ final readonly class Management
                 'amount' => Money::text($cents), 'category' => $category, 'expected_balance' => Money::text($balance), 'note' => $note, 'idempotency_key' => $key,
             ]);
         }
+    }
+
+    /** @param array{string, string, int, int} $expense */
+    private function payOnline(array $expense, Dice $dice): void
+    {
+        [$category, $description, $least, $most] = $expense;
+        app(ExpensesVendorsService::class)->createExpense($this->floor->place(ShopFloor::ONLINE), $this->floor->onlineManager(), [
+            'request_key' => $dice->uuid(), 'category' => $category, 'description' => $description, 'amount' => (string) $dice->between($least, $most),
+        ]);
     }
 
     private function balance(): int

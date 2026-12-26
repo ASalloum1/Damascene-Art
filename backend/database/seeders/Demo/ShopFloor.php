@@ -10,6 +10,7 @@ use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\CategoryCreator;
 use App\Services\backoffice\ProductRequestService;
 use Carbon\CarbonImmutable;
+use Closure;
 use RuntimeException;
 
 /** The people, places and products of the demo shop, by their names in the plan. */
@@ -166,6 +167,27 @@ final class ShopFloor
         }
 
         return $day;
+    }
+
+    /** The branch, or the first one that works on this day while it rests. */
+    public function openOn(int $daysAgo, string $branch): string
+    {
+        $day = $this->calendar->daysAgo($daysAgo);
+
+        return array_find([$branch, ...$this->branches()], fn (string $place): bool => $this->isOpen($place, $day)) ?? $branch;
+    }
+
+    /** Plans what the office or a customer does on this day. */
+    public function onDay(int $daysAgo, float $share, Closure $event): void
+    {
+        $this->timeline->at($this->calendar->during($this->calendar->daysAgo($daysAgo), $share), $event);
+    }
+
+    /** Plans what a place does on this day, or on its last working day before it. */
+    public function atPlace(string $place, int $daysAgo, float $share, Closure $event): void
+    {
+        $day = $this->workingDayBefore($place, $this->calendar->daysAgo($daysAgo));
+        $this->timeline->at($this->calendar->during($day, $share, $this->hoursOf($place)), $event);
     }
 
     /** This part of the place's working day, on the first day it is still to come. */
