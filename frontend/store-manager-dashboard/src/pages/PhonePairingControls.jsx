@@ -123,6 +123,7 @@ export default function PhonePairingControls({ request, english, storeName, them
   const seconds = Math.max(0, Math.ceil(((pairing?.expires || now) - now) / 1000));
   const expired = Boolean(pairing) && !seconds;
   const atLimit = devices.length >= MAX_PHONES;
+  const full = atLimit && pairing?.status !== 'consumed'; // the window says so and leads to the paired phones itself
   const connected = devices.filter((device) => device.last_seen_at && now - timestamp(device.last_seen_at) < 15000).length;
   const dir = english ? 'ltr' : 'rtl';
   const close = english ? 'Close' : 'إغلاق';
@@ -137,7 +138,7 @@ export default function PhonePairingControls({ request, english, storeName, them
 
       <Modal isOpen={modal === 'pair'} onClose={() => setModal(null)} title={english ? 'Pair a phone as a scanner' : 'ربط هاتف كقارئ'} size="md" theme={theme} dir={dir} closeLabel={close}
         footer={<div className={styles.foot}>
-          {devices.length ? <Button variant="outline" icon={Smartphone} onClick={() => setModal('manage')}>{english ? <>Paired phones ({places})</> : <>الهواتف المربوطة ({places})</>}</Button> : null}
+          {devices.length && !full ? <Button variant="outline" icon={Smartphone} onClick={() => setModal('manage')}><span>{english ? <>Paired phones ({places})</> : <>الهواتف المربوطة ({places})</>}</span></Button> : null}
           <Button variant="ghost" onClick={() => setModal(null)}>{close}</Button>
         </div>}>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
@@ -148,7 +149,7 @@ export default function PhonePairingControls({ request, english, storeName, them
             <p>{english ? <>It scans products into the invoice of <bdi>{storeName}</bdi> for 7 days.</> : <>صار يمسح المنتجات إلى فاتورة <bdi>{storeName}</bdi> لمدة 7 أيام.</>}</p>
             {atLimit ? null : <Button variant="outline" icon={Plus} onClick={pair}>{english ? 'Pair another phone' : 'ربط هاتف آخر'}</Button>}
           </div>
-        ) : atLimit ? (
+        ) : full ? (
           <div className={styles.message} role="alert">
             <strong>{english ? `${MAX_PHONES} phones are paired, the most a branch can have` : `الفرع مربوط بـ${MAX_PHONES} هواتف، وهذا أقصى عدد`}</strong>
             <p>{english ? 'Disconnect one of them to pair another.' : 'افصل واحداً منها لتربط غيره.'}</p>
@@ -181,7 +182,7 @@ export default function PhonePairingControls({ request, english, storeName, them
         footer={<div className={styles.foot}>
           {devices.length ? <Button variant="ghost" className={styles.unlink} icon={Unlink} onClick={() => { setError(''); setConfirm(true); }}>{english ? 'Disconnect all' : 'فصل الكل'}</Button> : null}
           <Button variant="ghost" onClick={() => setModal(null)}>{close}</Button>
-          {devices.length ? <Button icon={Plus} onClick={pair} disabled={atLimit}>{atLimit ? (english ? <>No room for more ({places})</> : <>اكتمل العدد ({places})</>) : (english ? 'Pair another phone' : 'ربط هاتف آخر')}</Button> : null}
+          {devices.length ? <Button icon={Plus} onClick={pair} disabled={atLimit}>{atLimit ? <span>{english ? <>No room for more ({places})</> : <>اكتمل العدد ({places})</>}</span> : (english ? 'Pair another phone' : 'ربط هاتف آخر')}</Button> : null}
         </div>}>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         {devices.length ? <>

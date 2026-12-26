@@ -38,7 +38,7 @@
 .name { display: flex; align-items: center; gap: 4px; min-block-size: 32px; }
 .name strong { color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
 .icon { composes: icon from '../../../shared/ui/controls.module.css'; }
-.rename { display: flex; align-items: center; gap: 4px; }
+.rename { display: flex; align-items: center; gap: 4px; padding-block-end: 6px; }
 .field { composes: field from '../../../shared/ui/controls.module.css'; }
 .unlink.unlink { color: var(--color-red); }
 
