@@ -2,6 +2,7 @@
 
 namespace App\Services\shared;
 
+use App\Jobs\SyncProductSearch;
 use App\Models\Product;
 
 /**
@@ -26,6 +27,8 @@ class ProductNameTranslator
         }
 
         $this->names->translate($product, '/translate/product-name', self::MAX_LENGTH, 'ProductNameTranslator::request', 'product');
+        // The name is written past the model's events, so the search is told here (ADR 0062).
+        SyncProductSearch::whenConfigured();
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Services\shared;
 
+use App\Jobs\SyncProductSearch;
 use App\Models\Category;
 
 /**
@@ -27,5 +28,7 @@ class CategoryNameTranslator
         }
 
         $this->names->translate($category, '/translate/category-name', self::MAX_LENGTH, 'CategoryNameTranslator::request', 'category');
+        // The name is written past the model's events, so the search is told here (ADR 0062).
+        SyncProductSearch::whenConfigured();
     }
 }

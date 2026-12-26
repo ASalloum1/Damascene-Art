@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\reviews\ReviewEmotionAnalyser;
+use App\Services\search\ProductSearchIndex;
 use App\Services\shared\ArabicNameTranslator;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -31,6 +32,12 @@ Schedule::command('categories:translate-names')
 Schedule::command('branches:translate-texts')
     ->hourly()
     ->when(fn (): bool => ArabicNameTranslator::enabled());
+
+// Saves bring the search index up to date by themselves (ADR 0062). This also fills it after a
+// deploy, and covers a change that was written past the models.
+Schedule::command('products:sync-search')
+    ->hourly()
+    ->when(fn (): bool => ProductSearchIndex::configured());
 
 // Analyses the reviews Jev could not answer for (ADR 0052). `npm run dev` runs no
 // scheduler: run the command by hand there after an outage.
