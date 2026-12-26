@@ -366,6 +366,8 @@ export function PieceActions({ piece, order, run, pending, next }) {
           <label className="od-field">
             {t('ملاحظة النقص (اختيارية)', 'Shortage note (optional)')}
             <textarea
+              // He pressed «تبليغ نقص» to write here.
+              autoFocus
               className="growing-note"
               autoComplete="off"
               name="shortage"

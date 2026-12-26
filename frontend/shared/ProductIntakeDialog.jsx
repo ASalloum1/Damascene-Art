@@ -242,6 +242,7 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
 export default function ProductIntakeDialog({
   ui, english, theme, selected, imageSrc, draft, change, errors: refusals, edited, onClose, onSubmit, busy,
   footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, withEnglishName = false, branch = false, categories, children, Tabs,
+  missingPhoto = false, onMissingPhoto,
 }) {
   const { Button, Modal, QrCodePreview } = ui;
   const admin = Boolean(locations);
@@ -251,6 +252,13 @@ export default function ProductIntakeDialog({
     english,
     fields: [...(selected ? [] : ['name', 'details', 'price']), 'quantity', ...(admin ? ['store_id'] : [])],
   });
+  // Everything that is wrong is said at once, the photo too.
+  function checkAll() {
+    const problems = check();
+    if (!missingPhoto) return problems;
+    onMissingPhoto();
+    return { ...problems, photos: true };
+  }
   const quantityLabel = !selected ? (english ? 'Available quantity' : 'الكمية المتاحة')
     : admin ? (english ? 'Quantity' : 'الكمية') : (english ? 'Incoming quantity' : 'الكمية الواردة');
   const quantity = (
@@ -304,7 +312,7 @@ export default function ProductIntakeDialog({
     >
       {/* A new product's photos are unsaved drafts in every role: removing one needs no confirm (#344, D20). */}
       <ProductForm id={formId} english={english} Tabs={selected ? undefined : Tabs} gallery={children} className={`${styles.form} ${intake.intakeWindow}`}
-        edited={edited} check={check} onSubmit={onSubmit}>
+        edited={edited} check={checkAll} onSubmit={onSubmit}>
         {selected ? (
           <ProductSummary selected={selected} english={english} imageSrc={imageSrc} QrCodePreview={QrCodePreview} />
         ) : (

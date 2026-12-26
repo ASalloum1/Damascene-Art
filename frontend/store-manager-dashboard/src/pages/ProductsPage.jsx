@@ -9,7 +9,7 @@ import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDial
 import RestockLineSummary, { RestockRequestFooter, RestockRequestHead } from '../../../shared/RestockLineSummary.jsx';
 import restockStyles from '../../../shared/restockLine.module.css';
 import Tabs from '../components/ui/Tabs.jsx';
-import ProductIntakeDialog, { FieldError } from '../../../shared/ProductIntakeDialog.jsx';
+import ProductIntakeDialog from '../../../shared/ProductIntakeDialog.jsx';
 import { draftChanged } from '../../../shared/draftChanged.mjs';
 import { openRestocks } from '../../../shared/openRestock.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
@@ -22,7 +22,7 @@ import ProposalGalleryEditor from '../../../shared/ProposalGalleryEditor.jsx';
 import ProductGalleryDraftEditor from '../../../shared/ProductGalleryDraftEditor.jsx';
 import LiveCardGallery from '../../../shared/LiveCardGallery.jsx';
 import DraftMarketingScene from '../../../shared/DraftMarketingScene.jsx';
-import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission, gallerySceneDraftId, proposalEntriesToImages, requiredPhotoMessage } from '../../../shared/productGallery.mjs';
+import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission, gallerySceneDraftId, proposalEntriesToImages } from '../../../shared/productGallery.mjs';
 import * as productImagesApi from '../api/productImagesApi.js';
 import * as sceneMarketingApi from '../api/sceneMarketingApi.js';
 import { directAddResultToast } from '../../../shared/sceneSource.mjs';
@@ -103,7 +103,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const [sceneHandover, setSceneHandover] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
-  const [actionError, setActionError] = useState('');
+  const [photoRefused, setPhotoRefused] = useState(false);
   const [qrEnabled, setQrEnabled] = useState(true);
   const [singleQrId, setSingleQrId] = useState(null);
   const [qrReviewOpen, setQrReviewOpen] = useState(false);
@@ -209,7 +209,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     resetImages();
     setQrEnabled(true);
     setErrors({});
-    setActionError('');
+    setPhotoRefused(false);
   }
 
   // What was opened from a product goes with it when Back closes the product.
@@ -233,7 +233,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     resetImages();
     setQrEnabled(true);
     setErrors({});
-    setActionError('');
+    setPhotoRefused(false);
     setModalOpen(true);
   }
 
@@ -256,7 +256,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setGalleryLoading(!onlineManager);
     resetImages();
     setErrors({});
-    setActionError('');
+    setPhotoRefused(false);
     setModalOpen(true);
     // The online card edit mounts the live gallery itself; branch edit requests load the saved gallery as their proposal base.
     if (onlineManager) return;
@@ -291,11 +291,11 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
   function changeDraftImages(next) {
     setDraftImages(next);
-    if (next.length) setActionError('');
+    if (next.length) setPhotoRefused(false);
   }
 
   const handleProposalChange = useCallback((submission, images) => {
-    if (images?.some((image) => image.reviewChange !== 'removed')) setActionError('');
+    if (images?.some((image) => image.reviewChange !== 'removed')) setPhotoRefused(false);
     setGalleryDraft(submission);
     setProposalImages(images ?? []);
   }, []);
@@ -337,7 +337,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   async function submitRequest(event) {
     event.preventDefault();
     setErrors({});
-    setActionError('');
+    setPhotoRefused(false);
     setSubmitting(true);
     const body = new FormData();
     if (!onlineManager) body.append('type', requestType);
@@ -370,15 +370,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         const sceneDraftId = gallerySceneDraftId(proposalImages);
         if (sceneDraftId) body.append('scene_draft_id', sceneDraftId);
       }
-    }
-
-    const missingPhoto = onlineManager
-      ? kind === 'new' && requestType === 'addition' && draftGallerySubmission(draftImages).files.length === 0
-      : kind === 'new' && requestType === 'addition' && !galleryDraft?.manifest.entries.some((entry) => !entry.removed);
-    if (missingPhoto) {
-      setActionError(requiredPhotoMessage(english));
-      setSubmitting(false);
-      return { photos: true };
     }
 
     try {
@@ -583,15 +574,18 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           footerNote={intakeNote} submitLabel={intakeSubmit} location={onlineManager ? onlineStoreName : storeName}
           qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} branch={!onlineManager}
           categories={categories}
+          missingPhoto={!selectedProduct && (onlineManager
+            ? draftGallerySubmission(draftImages).files.length === 0
+            : !galleryDraft?.manifest.entries.some((entry) => !entry.removed))}
+          onMissingPhoto={() => setPhotoRefused(true)}
         >
           {onlineManager ? (
-            <ProductGalleryDraftEditor required images={draftImages} onChange={changeDraftImages} busy={submitting} productName={form.name} />
+            <ProductGalleryDraftEditor required refused={photoRefused} images={draftImages} onChange={changeDraftImages} busy={submitting} productName={form.name} />
           ) : (
-            <ProposalGalleryEditor key="new-product-gallery" required heading={english ? 'Product Photos' : 'صور المنتج'}
+            <ProposalGalleryEditor key="new-product-gallery" required refused={photoRefused} heading={english ? 'Product Photos' : 'صور المنتج'}
               productName={form.name} baseFingerprint={null} baseRevision={0} initialEntries={[]}
               onChange={handleProposalChange} appendImages={sceneHandover} />
           )}
-          <FieldError message={actionError} />
           <DraftMarketingScene images={onlineManager ? draftImages : branchGalleryImages} onAddScene={addDraftScene}
             api={sceneMarketingApi} english={english} busy={submitting} />
         </ProductIntakeDialog>

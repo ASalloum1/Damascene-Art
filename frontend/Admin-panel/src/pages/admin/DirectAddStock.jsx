@@ -5,13 +5,13 @@ import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js
 import '../../../../shared/approvedRestockTheme.css';
 import ProductGalleryDraftEditor from '../../../../shared/ProductGalleryDraftEditor.jsx';
 import DraftMarketingScene from '../../../../shared/DraftMarketingScene.jsx';
-import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission, requiredPhotoMessage } from '../../../../shared/productGallery.mjs';
+import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission } from '../../../../shared/productGallery.mjs';
 import { directAddResultToast } from '../../../../shared/sceneSource.mjs';
 import * as sceneMarketingApi from '../../api/sceneMarketingApi.js';
 import { describeApiError, directAddProductRequest, fetchAdminCategories, fetchProductRequestLocations } from '../../api/adminApi.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 
-import ProductIntakeDialog, { FieldError } from '../../../../shared/ProductIntakeDialog.jsx';
+import ProductIntakeDialog from '../../../../shared/ProductIntakeDialog.jsx';
 import { draftChanged } from '../../../../shared/draftChanged.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { labelUi } from './AdminQrLabels.jsx';
@@ -32,7 +32,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
   const [images, setImages] = useState([]);
   const [qrEnabled, setQrEnabled] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState('');
+  const [photoRefused, setPhotoRefused] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
@@ -57,7 +57,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
 
   const changeImages = (next) => {
     setImages(next);
-    if (next.length) setActionError('');
+    if (next.length) setPhotoRefused(false);
   };
 
   // «مشهد تسويقي» (#131): an explicit «إضافة إلى المعرض» appends the scene last, never primary.
@@ -75,13 +75,8 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
   async function submit(event) {
     event.preventDefault();
     const gallery = product ? null : draftGallerySubmission(images);
-    if (gallery && gallery.files.length === 0) {
-      setActionError(requiredPhotoMessage(english));
-      return { photos: true };
-    }
     setErrors({});
     setBusy(true);
-    setActionError('');
     let body;
     if (product) {
       body = { store_id: Number(form.store_id), product_id: product.id, quantity: Number(form.quantity) };
@@ -131,9 +126,9 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       locations={locations} loadError={loadError} retry={() => { setLoadError(false); setAttempt((value) => value + 1); }}
       qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} withEnglishName theme={preferences.theme}
       categories={categories}
+      missingPhoto={!product && draftGallerySubmission(images).files.length === 0} onMissingPhoto={() => setPhotoRefused(true)}
     >
-      <ProductGalleryDraftEditor images={images} onChange={changeImages} required busy={busy} productName={form.name.trim()} />
-      <FieldError message={actionError} />
+      <ProductGalleryDraftEditor images={images} onChange={changeImages} required refused={photoRefused} busy={busy} productName={form.name.trim()} />
       <DraftMarketingScene images={images} onAddScene={addScene} api={sceneMarketingApi} english={english} busy={busy} />
     </ProductIntakeDialog>
   );

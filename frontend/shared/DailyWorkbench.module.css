@@ -589,6 +589,11 @@
   font-size: var(--font-size-sm);
 }
 
+.priceHint {
+  color: var(--wb-ink-muted, var(--quiet));
+  font-size: var(--font-size-sm);
+}
+
 .selectWrap {
   position: relative;
   display: flex;
