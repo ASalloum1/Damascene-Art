@@ -41,7 +41,7 @@ trait ManagesReviews
                         $fail('The status must be published, pending or rejected.');
                     }
                 }],
-                // Hiding always names one of the listed reasons (ADR 0031, rule 2).
+                /** Required when `status` is `rejected`: hiding always names one of the listed reasons (ADR 0031, rule 2). */
                 'reason' => [
                     Rule::requiredIf(fn (): bool => ApiPresenter::normalizeReviewStatus((string) $request->input('status')) === 'rejected'),
                     'nullable',

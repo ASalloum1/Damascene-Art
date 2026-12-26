@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\FunctionLike;
+use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
@@ -127,6 +128,31 @@ final class AppCode
         }
 
         return $assigned;
+    }
+
+    /**
+     * Whether a method comes to this point only in some cases of a good request: inside an `if`, or
+     * after one that answers early for what the request holds.
+     */
+    public function isPartOfCases(Node $point): bool
+    {
+        for ($node = $point; $parent = $node->getAttribute('parent'); $node = $parent) {
+            if ($parent instanceof Stmt\If_ && $node !== $parent->cond || $parent instanceof Stmt\ElseIf_ && $node !== $parent->cond || $parent instanceof Stmt\Else_) {
+                return true;
+            }
+            foreach ($parent->stmts ?? [] as $earlier) {
+                if ($earlier === $node) {
+                    break;
+                }
+                if ($earlier instanceof Stmt\If_ && $this->finder->findFirstInstanceOf($earlier->stmts, Stmt\Return_::class)
+                    && $this->finder->findFirst([$earlier->cond], fn (Node $part): bool => $part instanceof Expr\MethodCall && $part->name instanceof Node\Identifier
+                        && in_array($part->name->name, ['has', 'filled', 'missing', 'input', 'query', 'boolean'], true))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /** @return class-string|null the app class an expression is an object of */

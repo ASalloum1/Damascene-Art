@@ -2,6 +2,7 @@
 
 namespace App\ApiDocs;
 
+use Illuminate\Http\Request;
 use PhpParser\Node\Stmt\ClassMethod;
 use ReflectionClass;
 use Throwable;
@@ -37,6 +38,9 @@ final class AppMethod
     {
         if ($this->instance || ! (new ReflectionClass($this->class))->isInstantiable()) {
             return $this->instance;
+        }
+        if (is_a($this->class, Request::class, true)) {
+            return $this->instance = new $this->class; // the container would check it, as a real one
         }
         try {
             return $this->instance = app($this->class);

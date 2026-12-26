@@ -6,7 +6,6 @@ use Dedoc\Scramble\Configuration\ParametersExtractors;
 use Dedoc\Scramble\Generator;
 use Dedoc\Scramble\Infer\Scope\Index;
 use Dedoc\Scramble\Scramble;
-use Dedoc\Scramble\Support\OperationExtensions\ParameterExtractor\FormRequestParametersExtractor;
 use Dedoc\Scramble\Support\OperationExtensions\ParameterExtractor\PathParametersExtractor;
 use Illuminate\Contracts\Routing\UrlRoutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -125,10 +124,11 @@ final class ApiReference
     private function fieldsAndAnswers(array $routes): array
     {
         config(['scramble.extensions' => [WrappedAnswerType::class, KnownCalls::class, JoinedLists::class, ConditionalValues::class, OptionalKeys::class, TransactionResult::class, NumericColumns::class, UnknownAnswerPart::class]]);
+        Scramble::throwOnError(); // a route without its fields must not pass in silence
         $config = Scramble::registerApi('reference', ['api_path' => ''])
             ->routes(fn (Route $route): bool => isset($routes[self::nameOf($route)]))
             ->withParametersExtractors(fn (ParametersExtractors $extractors) => $extractors->use([
-                PathParametersExtractor::class, FormRequestParametersExtractor::class, DocumentFields::class,
+                PathParametersExtractor::class, DocumentFields::class,
             ]));
         // A class takes over what is already known of its parent. Read after the plain collection, a
         // collection of models would lose the type of its items, so it goes first.

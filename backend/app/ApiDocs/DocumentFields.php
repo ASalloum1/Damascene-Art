@@ -30,7 +30,7 @@ class DocumentFields implements ParameterExtractor
         $rules = $routeInfo->isClassBased() ? $this->fields->of($routeInfo->className(), $routeInfo->methodName()) : [];
         foreach ($parameterExtractionResults as $known) {
             foreach ($known->parameters as $parameter) {
-                unset($rules[$parameter->name]); // a form request or the address says more about it
+                unset($rules[$parameter->name]); // the address says more about it
             }
         }
         if ($rules === []) {

@@ -67,6 +67,7 @@ trait ManagesCoupons
                 'code' => ['sometimes', 'string', Coupon::CODE_RULE, $this->uniqueCouponCode($audience, $stored->id)],
                 'type' => ['sometimes', 'in:fixed,percentage'],
                 'value' => ['sometimes', ...$this->couponValueRules($request->input('type', $stored->type))],
+                /** Only for a VIP coupon. */
                 'customer_ids' => $audience === 'vip' ? ['sometimes', 'array', 'size:1'] : ['exclude'],
                 'customer_ids.*' => ['integer', 'exists:customers,id'],
                 'is_active' => ['sometimes', 'boolean'],

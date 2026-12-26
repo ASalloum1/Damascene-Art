@@ -249,6 +249,7 @@ class PortalController extends Controller
 
             if ($type === 'restock') {
                 $data = $this->validateApiRequest($request, [
+                    /** Only when `type` is `restock`. Required then. */
                     'items' => ['required', 'array', 'min:1', 'max:100'],
                     'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
                     'items.*.quantity' => ['sometimes', 'nullable', 'integer', 'min:1'],

@@ -96,6 +96,34 @@ class ApiReferenceTest extends ApiReferenceTestCase
         $this->assertEqualsCanonicalizing(['search', 'role', 'status'], array_column($this->operation('GET /api/admin/users')['parameters'], 'name'));
     }
 
+    public function test_a_field_needed_only_in_some_cases_is_not_called_required_and_says_when_it_is(): void
+    {
+        foreach ([
+            // The rule names the case.
+            'POST /api/admin/coupons' => ['customer_ids' => 'Only when `audience` is `vip`. Required then.'],
+            // A condition in PHP, told by the comment above the rule.
+            'POST /api/customers/checkout' => ['country' => 'Required without `address_id`'],
+            // One of the two branches requires it.
+            'POST /api/customers/special-orders' => ['budget' => 'Required when `type` is `custom`.', 'organization' => 'Only when `type` is `wholesale`. Required then.'],
+            // A check of its own, inside an `if`.
+            'POST /api/store-manager/product-requests' => ['items' => 'Only when `type` is `restock`. Required then.'],
+        ] as $route => $fields) {
+            $body = $this->resolved(array_values($this->operation($route)['requestBody']['content'])[0]['schema']);
+            foreach ($fields as $field => $sentence) {
+                $this->assertNotContains($field, $body['required'], "$route $field");
+                $this->assertStringContainsString($sentence, $body['properties'][$field]['description'] ?? '', "$route $field");
+            }
+        }
+        // A check after an early answer.
+        $invoice = $this->operation('GET /api/store-manager/pos/return-sales')['parameters'][0];
+        $this->assertSame(['invoice', false], [$invoice['name'], $invoice['required'] ?? false]);
+        // What is required in every case stays so, and a field that is always refused is not offered.
+        $request = $this->resolved(array_values($this->operation('POST /api/store-manager/product-requests')['requestBody']['content'])[0]['schema']);
+        $this->assertContains('type', $request['required']);
+        $this->assertSame(['addition', 'modification', 'restock'], $request['properties']['type']['enum']);
+        $this->assertArrayNotHasKey('image', $request['properties']);
+    }
+
     public function test_known_refusals_come_from_the_code(): void
     {
         $checkout = $this->operation('POST /api/customers/checkout')['responses'];

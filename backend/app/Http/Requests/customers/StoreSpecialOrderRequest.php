@@ -41,6 +41,7 @@ class StoreSpecialOrderRequest extends FormRequest
             'lines.*.product_id' => ['nullable', 'integer', $this->visibleProduct()],
             'lines.*.quantity' => ['required', 'integer', 'min:'.$this->minPerProduct(), 'max:99999'],
             'lines.*.description' => ['nullable', 'string', 'max:2000', 'required_without:lines.*.product_id'],
+            /** Required when `type` is `custom`. */
             'budget' => [$this->isWholesale() ? 'nullable' : 'required', 'numeric', 'gt:0', 'max:99999999'],
             'budget_basis' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'string', Rule::in(SpecialOrder::BUDGET_BASES)],
             'organization' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'array'],
@@ -53,6 +54,7 @@ class StoreSpecialOrderRequest extends FormRequest
             'delivery.date' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'date_format:Y-m-d', 'after:'.$this->siteToday()],
             'customizations' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'array'],
             'customizations.*' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'string', 'distinct', Rule::in(SpecialOrder::CUSTOMIZATIONS)],
+            /** Only when `type` is `wholesale` and `customizations` holds `other`. Required then. */
             'notes' => $this->otherNoteRules(),
             // Reference image, sent as multipart/form-data. 10 MB like the other
             // customer photos; php/uploads.ini lets PHP accept it.

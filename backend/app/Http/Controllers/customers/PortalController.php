@@ -253,7 +253,7 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, [
                 'first_name' => ['required', 'string', 'max:255'],
                 'last_name' => ['required', 'string', 'max:255'],
-                // A saved address supplies its own country, so the inline one is neither used nor checked.
+                /** Required without `address_id`: a saved address supplies its own country, so this one is neither used nor checked. */
                 'country' => [Rule::excludeIf($request->filled('address_id')), ...Countries::rules()],
                 'street' => ['nullable', 'string', 'max:255'],
                 'city' => ['nullable', 'string', 'max:255'],
