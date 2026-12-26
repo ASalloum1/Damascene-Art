@@ -1,6 +1,7 @@
 """Marked corners, and strokes that cross the rim. Needs OpenCV, so laptop only."""
 
 import unittest
+from unittest.mock import patch
 import cv2 as cv
 import numpy as np
 import lid
@@ -102,6 +103,19 @@ class Rim(unittest.TestCase):
         with self.assertRaises(lid.Refused) as caught:
             lid.prepare(photo(), box(5, 200, 140, 260), QUAD)
         self.assertEqual(caught.exception.reason, "outside_lid")
+
+    def test_a_found_lid_is_fixed_when_its_area_cannot_be_confirmed(self):
+        # The search has more ways to find a lid than the area check has to confirm it.
+        # Without a share, nothing would have checked how much of the lid is damaged.
+        flat = [[100, 100], [500, 100], [500, 400], [100, 400]]
+        face = lid.from_corners(SHAPE, flat)
+        with patch.object(lid, "find", return_value=face):
+            job = lid.prepare(photo(), box(200, 200, 260, 250))
+            self.assertAlmostEqual(job.share, 60 * 50 / (400 * 300), delta=0.01)
+            self.assertIs(job.face, face)
+            with self.assertRaises(lid.Refused) as no:
+                lid.prepare(photo(), box(110, 110, 300, 390))
+        self.assertEqual(no.exception.reason, "area_limit")
 
     def test_share_is_measured_on_the_lid(self):
         # A flat, square-on lid of 400 x 300 with 60 x 50 of it damaged.

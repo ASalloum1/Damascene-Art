@@ -124,12 +124,18 @@ def prepare(photo, mask, corners=None):
             raise Refused("corners")
     if on_lid(mask, face).sum() < 0.5 * mask.sum():
         raise Refused("outside_lid")
+    # When the engine's own check finds the same lid, it keeps working as delivered.
+    share = None
     if agreed:
-        face = None
-    damage = mask if face is None else cut(mask, face)
-    with known(face):
-        area, _ = assess(photo, damage, synthetic=True)
-    share = area.get("estimated_face_fraction")
+        area, _ = assess(photo, mask, synthetic=True)
+        share = area.get("estimated_face_fraction")
+    if share is not None:
+        damage, face = mask, None
+    else:
+        damage = cut(mask, face)
+        with known(face):
+            area, _ = assess(photo, damage, synthetic=True)
+        share = area.get("estimated_face_fraction")
     if share is not None and area["status"] != "eligible":
         raise Refused("area_limit", share)
     return Job(damage, share, face)
