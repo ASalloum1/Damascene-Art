@@ -164,7 +164,7 @@ final readonly class OnlineOrders
         $this->floor->timeline->at($this->officeTime($shipped->addDays($days)->startOfDay(), 0.2 + $dice->share() * 0.7), function () use ($order, $customer, $fate, $dice): void {
             $canComeBack = ! $this->customers->isAbroad($customer);
             if ($canComeBack && $fate > 9 && $fate <= 13) {
-                $this->refuse($order, $dice->pick([ShopFloor::ONLINE, ...$this->floor->branches()]), $dice->happens(35), $dice);
+                $this->refuse($order, $dice->pick([ShopFloor::ONLINE, ...$this->floor->branchesSelling($order)]), $dice->happens(35), $dice);
 
                 return;
             }

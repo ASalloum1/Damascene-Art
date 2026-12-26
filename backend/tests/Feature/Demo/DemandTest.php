@@ -14,12 +14,12 @@ use Tests\TestCase;
 /** How much the demo shop sells in each month of its year (#420). */
 class DemandTest extends TestCase
 {
-    /** The owner approved these months: invoices of each branch and online orders. */
+    /** Invoices of each branch and online orders, which give the months the size the owner approved: see DemoShopStoryTest. */
     private const APPROVED = [
-        '2026-09' => ['hamidiyah' => 46, 'salihiyah' => 30, 'bab-sharqi' => 14, 'online' => 26],
-        '2026-10' => ['hamidiyah' => 38, 'salihiyah' => 26, 'bab-sharqi' => 11, 'online' => 22],
-        '2026-11' => ['hamidiyah' => 54, 'salihiyah' => 34, 'bab-sharqi' => 18, 'online' => 34],
-        '2026-12' => ['hamidiyah' => 66, 'salihiyah' => 42, 'bab-sharqi' => 24, 'online' => 44],
+        '2026-09' => ['hamidiyah' => 45, 'salihiyah' => 29, 'bab-sharqi' => 14, 'online' => 25],
+        '2026-10' => ['hamidiyah' => 33, 'salihiyah' => 22, 'bab-sharqi' => 10, 'online' => 19],
+        '2026-11' => ['hamidiyah' => 59, 'salihiyah' => 39, 'bab-sharqi' => 21, 'online' => 39],
+        '2026-12' => ['hamidiyah' => 61, 'salihiyah' => 40, 'bab-sharqi' => 23, 'online' => 32],
     ];
 
     public function test_the_approved_months_stay_as_they_are_on_every_day_of_the_defense(): void

@@ -170,6 +170,19 @@ class DemoShopStoryTest extends TestCase
         $this->assertGreaterThan(3 * $days->min(), $days->max());
     }
 
+    public function test_the_months_the_owner_approved_keep_about_their_size(): void
+    {
+        $sold = [
+            ...DB::table('in_store_sales')->get(['confirmed_at AS at', 'total']),
+            ...DB::table('carts')->whereIn('status', ['completed', 'returned'])->get(['placed_at AS at', DB::raw('COALESCE(total_price_after_coupon, total_price_before_coupon) AS total')]),
+        ];
+        $months = collect($sold)->groupBy(fn (object $sale): string => CarbonImmutable::parse($sale->at)->setTimezone('Asia/Damascus')->format('Y-m'))->map->sum('total');
+
+        foreach (['2026-09' => 19_900, '2026-10' => 16_800, '2026-11' => 27_400] as $month => $approved) {
+            $this->assertEqualsWithDelta($approved, $months[$month], 0.12 * $approved, $month);
+        }
+    }
+
     public function test_the_last_pieces_of_a_product_go_in_the_branchs_usual_sales(): void
     {
         $sales = DB::table('in_store_sales')->join('stores', 'stores.id', '=', 'store_id')

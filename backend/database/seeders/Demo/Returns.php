@@ -50,9 +50,11 @@ final readonly class Returns
         if ($dice->happens(80)) {
             $this->floor->timeline->at($delivered->addHours($dice->between(2, 9)), fn () => $this->request($order, [[$reason, $decision === 'promised' ? null : $note]]));
         }
+        // The branch that sells the product can put it back on its shelf.
+        $theirs = $this->floor->branchesSelling($order);
         foreach ($dice->happens(50) ? [1, 2, 3] : [2, 3] as $days) {
             $day = $delivered->startOfDay()->addDays($days);
-            $branches = array_filter($this->floor->branches(), fn (string $branch): bool => $this->floor->isOpen($branch, $day));
+            $branches = array_filter($theirs, fn (string $branch): bool => $this->floor->isOpen($branch, $day));
             if ($days <= ReturnWindow::DAYS && $branches !== []) {
                 $branch = $dice->pick($branches);
                 $this->floor->timeline->at($this->floor->calendar->during($day, 0.1 + $dice->share() * 0.8, $this->floor->hoursOf($branch)), function () use ($order, $branch, $decision, $reason, $note, $dice): void {
@@ -145,8 +147,11 @@ final readonly class Returns
         }
     }
 
-    /** @param string|null $only the branch that gets its money now, all of them when left out */
-    public function settle(?string $only = null): void
+    /**
+     * @param  string|null  $only  the branch that gets its money now, all of them when left out
+     * @param  bool  $staysShort  a note is missing in the envelope, and nobody has decided about it yet
+     */
+    public function settle(?string $only = null, bool $staysShort = false): void
     {
         $due = [];
         foreach (app(BranchSettlementService::class)->onlineIndex($this->floor->onlineManager())['branches'] as $branch) {
@@ -154,12 +159,12 @@ final readonly class Returns
         }
         foreach (array_filter($due) as $storeId => $cents) {
             if ($only === null || $only === $this->floor->placeOf($storeId)) {
-                $this->send($this->floor->placeOf($storeId), $cents);
+                $this->send($this->floor->placeOf($storeId), $cents, $staysShort);
             }
         }
     }
 
-    private function send(string $branch, int $cents): void
+    private function send(string $branch, int $cents, bool $staysShort): void
     {
         $key = "demo-settlement-{$branch}-".now()->getTimestamp();
         $this->management->cover(ShopFloor::ONLINE, $cents + self::ONLINE_CHANGE, 'لتسديد مرتجعات الطلبات إلى الفروع.');
@@ -168,10 +173,10 @@ final readonly class Returns
             'branch_store_id' => $this->floor->place($branch)->id, 'amount' => Money::text($cents), 'idempotency_key' => $key,
         ])['settlement']['id'];
         // Now and then a note is missing in the envelope. The admin lets the online store pay it again.
-        $missing = $cents > self::LEAST_SHORT_ENVELOPE && (new Dice($key))->happens(22) ? 10_00 : 0;
-        $this->floor->timeline->at($this->floor->nextTime($branch, CarbonImmutable::now()->addHours(12), 0.4), function () use ($settlements, $settlement, $branch, $cents, $missing, $key): void {
+        $missing = $staysShort || ($cents > self::LEAST_SHORT_ENVELOPE && (new Dice($key))->happens(22)) ? 10_00 : 0;
+        $this->floor->timeline->at($this->floor->nextTime($branch, CarbonImmutable::now()->addHours(12), 0.4), function () use ($settlements, $settlement, $branch, $cents, $missing, $staysShort, $key): void {
             $settlements->receive($this->floor->keeperOf($branch), $settlement, ['amount' => Money::text($cents - $missing), 'idempotency_key' => $key]);
-            if ($missing > 0) {
+            if ($missing > 0 && ! $staysShort) {
                 $this->floor->timeline->at($this->floor->nextTime(ShopFloor::WAREHOUSE, CarbonImmutable::now()->addDay(), 0.4), fn () => $settlements->releaseShortfall($this->floor->admin(), $settlement, [
                     'amount' => Money::text($missing), 'reason' => 'نقصت ورقة 10 دولارات في المغلّف، ويدفعها المتجر الإلكتروني مع الدفعة القادمة.', 'idempotency_key' => "{$key}-release",
                 ]));

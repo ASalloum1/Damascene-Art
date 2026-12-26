@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Models\Cart;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
@@ -183,6 +184,14 @@ final class ShopFloor
     public function branches(): array
     {
         return array_keys($this->plan->branches);
+    }
+
+    /** @return list<string> the branches that sell every product of the order */
+    public function branchesSelling(Cart $order): array
+    {
+        $products = array_keys(array_intersect($this->productIds, $order->productCarts()->pluck('product_id')->all()));
+
+        return array_values(array_filter($this->branches(), fn (string $branch): bool => array_all($products, fn (string $product): bool => $this->plan->isSoldAt($product, $branch))));
     }
 
     /** @return array{opens: string, closes: string} */
