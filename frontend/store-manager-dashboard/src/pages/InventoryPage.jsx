@@ -1,10 +1,11 @@
-import { useContext, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import SendIcon from '../../../shared/SendIcon.jsx';
 import { AlertTriangle, Check, Plus, Trash2, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
 import { focusFirstInvalid } from '../../../shared/focusFirstInvalid.mjs';
+import { focusWasLost } from '../../../shared/focusWasLost.js';
 import { UnsavedChangesContext } from '../../../shared/unsavedChanges.js';
 import '../../../shared/approvedRestockTheme.css';
 import Badge from '../components/ui/Badge.jsx';
@@ -146,6 +147,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   }
 
   const restockForm = useRef(null);
+  const sent = useRef(false);
 
   function updateQuantity(id, value) {
     setQuantities({ ...quantities, [id]: value });
@@ -200,6 +202,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
       setModalOpen(false);
       setSelectedIds(new Set());
       setQuantities({});
+      sent.current = true;
       requestsResource.refresh();
     } catch (error) {
       console.error('InventoryPage.submitRequest: restock request failed', { status: error?.status, message: error?.message });
@@ -212,6 +215,12 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   const filters = inventoryFilters(navigationOptions);
   const list = inventoryList(inventory, filters, preferences.language);
   const requested = useMemo(() => openRestocks(requestsResource.data?.requests), [requestsResource.data]);
+  // The bar that opened the window is gone once the request is sent: the focus goes to the search over the list.
+  useEffect(() => {
+    if (!sent.current) return;
+    sent.current = false;
+    if (focusWasLost()) document.querySelector('main input[type="search"]')?.focus();
+  }, [requested]);
   const here = transfersResource.data?.current_location?.id;
   const coming = useMemo(() => comingTransfers(transfersResource.data?.transfers), [transfersResource.data]);
   const comingTo = (product) => (coming.get(product.id) ?? []).filter((transfer) => transfer.toId === here);

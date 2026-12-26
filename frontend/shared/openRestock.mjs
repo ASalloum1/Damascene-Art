@@ -1,4 +1,5 @@
 import { isLineOpen, isRequestOpen } from './productRequestLabels.js';
+import { lineState } from './requestModel.mjs';
 
 /**
  * What was already asked for and has not come yet, by product: open lines of a restock request, and added pieces that
@@ -6,7 +7,7 @@ import { isLineOpen, isRequestOpen } from './productRequestLabels.js';
  *
  * @param {Array} requests — product requests as the server lists them
  * @returns {Map<number, Array<{ id, number, storeId, store: string|null, quantity: number|null, state: string }>>}
- *   `state` is a line's status: `pending`, `partially_fulfilled` or `awaiting_purchase`
+ *   `state` is that of a line (`lineState`), or `review` for added pieces
  */
 export function openRestocks(requests) {
   const open = new Map();
@@ -21,19 +22,21 @@ export function openRestocks(requests) {
       for (const line of request.lines ?? []) {
         // What is still to come: pieces on their way count, received ones do not.
         const coming = line.quantity === null ? null : line.quantity - (line.received_quantity ?? 0) - (line.closed_quantity ?? 0);
-        if (isLineOpen(line)) add(request, line.product, line.store ?? request.store, coming, line.status);
+        if (isLineOpen(line)) add(request, line.product, line.store ?? request.store, coming, lineState(line));
       }
-    } else if (request.type === 'addition' && isRequestOpen(request)) add(request, request.product, request.store, request.quantity, 'pending');
+    } else if (request.type === 'addition' && isRequestOpen(request)) add(request, request.product, request.store, request.quantity, 'review');
   }
   return open;
 }
 
-/** How far an open request is, in the words of the review. */
-export function restockStateText(state, english) {
-  if (state === 'awaiting_purchase') return english ? 'awaiting purchase' : 'بانتظار الشراء';
-  if (state === 'partially_fulfilled') return english ? 'partly sent' : 'أُرسل جزء منه';
-  return english ? 'waiting for review' : 'بانتظار المراجعة';
-}
+const STATES = {
+  pending: ['بانتظار المعالجة', 'waiting for action'], partially_fulfilled: ['تلبية جزئية', 'partly fulfilled'],
+  awaiting_purchase: ['بانتظار الشراء', 'awaiting purchase'], moving: ['التحويل جارٍ', 'transfer under way'],
+  review: ['بانتظار المراجعة', 'waiting for review'],
+};
+
+/** How far an open request is, in the words of the requests page. */
+export const restockStateText = (state, english) => (STATES[state] ?? STATES.pending)[english ? 1 : 0];
 
 /**
  * Pieces that are moving to a place, by product: a transfer that waits for its sender or is on its way.

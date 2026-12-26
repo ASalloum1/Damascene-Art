@@ -132,6 +132,9 @@
   .stockTable :global(:is(table, thead, tbody)) { display: block; }
   .stockTable :global(:is(thead, tbody) tr) { display: grid; align-items: center; border-block-end: 1px solid var(--wb-border); }
   .stockTable :global(tbody tr:last-child) { border-block-end: 0; }
+  /* A row in blocks is painted as a whole: a painted cell would cover the text beside it. */
+  .stockTable.stockTable :global(tbody tr > td) { background: none; }
+  .stockTable :global(tbody tr[aria-selected='true']) { background: var(--color-gold-bg); }
   .stockTable.stockTable :global(:is(th, td)) { block-size: auto; padding-block: 0; border-block-end: 0; }
   .stockTable.stockTable :global(td:first-child) { padding-block: 8px; }
   .stockTable.stockTable :global(td:first-child:last-child) { grid-column: 1 / -1; }

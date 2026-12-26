@@ -113,9 +113,12 @@ export default function WarehouseInventory({ navigationOptions = {}, onFilterCha
   // Under a number: what this place already asked for, and what is already moving to it.
   function atPlace(product, place) {
     const here = [
+      ...(place.stocked && place.available < place.quantity ? [{
+        key: 'available', text: `${english ? 'Available' : 'المتاح'} ${toLatinNum(place.available)}`, full: english ? 'the rest is held for transfers or orders' : 'الباقي محجوز لتحويلات أو طلبات',
+      }] : []),
       ...(requested?.get(product.id) ?? []).filter((request) => request.storeId === place.id).map((request) => ({
         key: `request-${request.id}`,
-        text: `${english ? 'Asked' : 'طلب'}${request.quantity === null ? '' : ` ${toLatinNum(request.quantity)}`}`,
+        text: request.quantity === null ? (english ? 'Asked, any quantity' : 'طلب بلا كمية') : `${english ? 'Asked' : 'طلب'} ${toLatinNum(request.quantity)}`,
         full: `${request.number}: ${restockStateText(request.state, english)}`,
       })),
       ...(coming.get(product.id) ?? []).filter((transferred) => transferred.toId === place.id).map((transferred) => ({
@@ -169,7 +172,7 @@ export default function WarehouseInventory({ navigationOptions = {}, onFilterCha
         components={{ DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={openProduct}
         filters={filters} onFilterChange={onFilterChange}
-        stockColumns={stockColumns} levelOf={(product) => placeLevel(product, filters.location)} levelText={levelText}
+        stockColumns={stockColumns} levelOf={(product) => (filters.status === 'low' ? 'low' : placeLevel(product, filters.location))} levelText={levelText}
         tools={places.length ? (
           <div className={styles.placeFilter}>
             <SelectField ariaLabel={label.place} value={filters.location} placeholder={label.allPlaces} onChange={(event) => onFilterChange({ location: event.target.value || undefined })}

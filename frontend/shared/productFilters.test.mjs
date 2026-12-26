@@ -100,11 +100,14 @@ test('an open request for more is found by its product', () => {
   assert.deepEqual([...open], [
     [1, [
       { id: 'restock-9', number: 'RR-000009', storeId: 7, store: 'Downtown', quantity: 4, state: 'partially_fulfilled' },
-      { id: 4, number: 'PR-000004', storeId: 7, store: 'Downtown', quantity: 3, state: 'pending' },
+      { id: 4, number: 'PR-000004', storeId: 7, store: 'Downtown', quantity: 3, state: 'review' },
     ]],
     [2, [{ id: 'restock-9', number: 'RR-000009', storeId: 7, store: 'Downtown', quantity: null, state: 'pending' }]],
   ]);
   assert.equal(openRestocks(undefined).size, 0);
+  // Everything was given out to transfers: it is no longer a part, and nothing says that it was sent.
+  const [[, [all]]] = openRestocks([{ type: 'restock', id: 'restock-9', lines: [line('partially_fulfilled', { remaining_quantity: 0 })] }]);
+  assert.equal(restockStateText(all.state, false), 'التحويل جارٍ');
   assert.equal(restockStateText('awaiting_purchase', false), 'بانتظار الشراء');
 });
 
