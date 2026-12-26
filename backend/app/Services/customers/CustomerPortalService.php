@@ -668,7 +668,7 @@ class CustomerPortalService
      *         refundable_unit_prices?: list<string>, old_price?: float|null, new_price?: float|null, status?: string, status_label?: string,
      *         average_rate?: float|null, category?: array{id: int, name: string}|string|null, category_id?: int|null, specifications?: string|null,
      *     }|array{
-     *         id: int, name: string, english_name: string|null, details: string|null, image: string|null, images: list<string>,
+     *         id: int, name: string, english_name: string|null, details: string|null, details_en: string|null, image: string|null, images: list<string>,
      *         price: float, old_price: float|null, new_price: float|null, in_stock: bool|null, status: string, status_label: string,
      *         average_rate: float|null, category: array{id: int, name: string, english_name: string|null}|null,
      *         created_at: string, updated_at: string,
