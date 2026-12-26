@@ -43,18 +43,28 @@ final class BranchDays
                 $this->floor->timeline->at($moment, fn () => $this->sell($branch, new Dice("sale {$branch} {$month->format('Y-m')} {$sale}")));
             }
         }
-        // A quiet branch may not have had enough customers for its last pieces.
-        foreach ([3, 2, 1] as $daysAgo) {
-            foreach ([0.2, 0.6] as $share) {
-                $dice = new Dice("last pieces {$branch} {$daysAgo} {$share}");
-                $this->floor->atPlace($branch, $daysAgo, $share + $dice->share() * 0.3, fn () => $this->sellLastPieces($branch, $dice));
+        // A quiet branch may not have had enough customers for its last pieces, and one can come back in
+        // the last days, so yesterday and today somebody comes for what is still over.
+        foreach (array_keys(array_filter($this->floor->plan->products, fn (array $entry): bool => $entry['ends'] !== null)) as $product) {
+            foreach ([1, 0] as $daysAgo) {
+                $dice = new Dice("last {$product} {$branch} {$daysAgo}");
+                $this->floor->atPlace($branch, $daysAgo, 0.75 + $dice->share() * 0.2, function () use ($branch, $product, $dice): void {
+                    $pieces = $this->lastPieces($branch)[$product] ?? 0;
+                    if ($pieces > 0) {
+                        $this->confirm($branch, $dice, [$product => $pieces]);
+                    }
+                });
             }
         }
     }
 
     private function sell(string $branch, Dice $dice): void
     {
-        if ($this->sellLastPieces($branch, $dice)) {
+        // The last pieces of a product go in the branch's usual sales, and nobody brings one back.
+        if ($last = $this->lastPieces($branch)) {
+            $product = $dice->pick(array_keys($last));
+            $this->confirm($branch, $dice, [$product => min(2, $last[$product])]);
+
             return;
         }
         $stock = array_filter($this->floor->stock($branch), fn (string $product): bool => ! $this->stockRooms->isEnding($product, now()->toImmutable()), ARRAY_FILTER_USE_KEY);
@@ -76,17 +86,13 @@ final class BranchDays
         }
     }
 
-    /**
-     * The customer takes a product that ends when the branch still has more of it than it may on this
-     * day, so the last pieces go in the branch's usual sales. Nobody brings one of these back.
-     *
-     * @return bool whether there was such a product
-     */
-    private function sellLastPieces(string $branch, Dice $dice): bool
+    /** @return array<string, int> of each product that ends, the pieces the branch has over what it may still have on this day */
+    private function lastPieces(string $branch): array
     {
-        $daysAgo = (int) round(CarbonImmutable::now($this->floor->calendar->now->timezone)->startOfDay()->diffInDays($this->floor->calendar->today));
+        $calendar = $this->floor->calendar;
+        $daysAgo = (int) round(CarbonImmutable::now($calendar->now->timezone)->startOfDay()->diffInDays($calendar->today));
         if ($daysAgo > self::LAST_PIECES_DAYS) {
-            return false;
+            return [];
         }
         $over = [];
         foreach ($this->floor->stock($branch) as $product => $pieces) {
@@ -95,14 +101,8 @@ final class BranchDays
                 $over[$product] = $pieces - $ends - ($daysAgo <= 2 ? 0 : intdiv($daysAgo, 2));
             }
         }
-        $over = array_filter($over, fn (int $pieces): bool => $pieces > 0);
-        if ($over === []) {
-            return false;
-        }
-        $product = $dice->pick(array_keys($over));
-        $this->confirm($branch, $dice, [$product => min(2, $over[$product])]);
 
-        return true;
+        return array_filter($over, fn (int $pieces): bool => $pieces > 0);
     }
 
     /**

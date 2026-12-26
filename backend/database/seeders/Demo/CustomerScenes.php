@@ -130,7 +130,7 @@ final readonly class CustomerScenes
     private function order(int $customer, array $lines, int $ordered, ?int $arrived = null, ?int $shipped = null, ?int $delivered = null, ?int $handedOver = null, ?Closure $next = null): void
     {
         // Before the branch prepares it, and before an order of the same day is cancelled.
-        $share = (new Dice("scene of customer {$customer}, {$ordered} days ago"))->between(2, 35) / 100;
+        $share = (new Dice("scene of customer {$customer}, {$ordered} days ago"))->share() * 0.35;
         $this->floor->onDay($ordered, $share, function () use ($customer, $lines, $arrived, $shipped, $delivered, $handedOver, $next): void {
             $order = $this->orders->order($this->customers->get($customer), $lines);
             if ($arrived !== null) {

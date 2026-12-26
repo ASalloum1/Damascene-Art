@@ -13,7 +13,7 @@ Run them in `backend/`.
 | `php artisan demo:check` | Names a missing product photo or text, a figure that does not agree, and a stage that nobody can find any more. | a second |
 
 - `--database=<file>` works on another file, so a preview can have a shop of its own.
-- `--as-of="2027-01-09 09:00"` ends the shop's dates at that moment. Run the build with the next morning's time the evening before, and every reset until the next midnight is a copy. Show such a shop after that moment: before it, some of its rows are still to come.
+- `--as-of="2027-01-09 09:00"` ends the shop's dates at that moment. Run the build with the next morning's time the evening before, and every reset until the end of the next day is a copy. Show such a shop after that moment: before it, some of its rows are still to come.
 - The product photos stay outside this public repository. `DEMO_PHOTOS_PATH` names their folder; `backend/config/demo.php` has the default. The first build also needs ImageMagick to make them smaller.
 - Built before a branch opens, today's work is still there: its hours are the last two before the build, so a few invoices can be earlier than the opening time.
 - A build sends no email and calls no service, whatever `backend/.env` holds.
