@@ -67,7 +67,7 @@
 .value {
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-black);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   line-height: 1.2;
 }
 

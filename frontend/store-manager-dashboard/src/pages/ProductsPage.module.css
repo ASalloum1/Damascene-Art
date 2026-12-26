@@ -71,7 +71,7 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-navy);
+  color: var(--wb-ink);
   cursor: pointer;
 }
 
@@ -83,7 +83,7 @@
 .viewToggle button:focus-visible,
 .tabs button:focus-visible,
 .table button:focus-visible {
-  outline: 2px solid var(--color-navy);
+  outline: 2px solid var(--wb-ink);
   outline-offset: 2px;
 }
 
@@ -109,7 +109,7 @@
 
 .tabs button[aria-current='page'] {
   border-block-end-color: var(--color-gold-dark);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-weight: var(--font-weight-bold);
 }
 
@@ -120,7 +120,7 @@
   place-items: center;
   border-radius: var(--radius-full);
   background: var(--color-cream-dark);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-size: var(--font-size-xs);
 }
 
@@ -167,7 +167,7 @@
 }
 
 .productCell strong {
-  color: var(--color-navy);
+  color: var(--wb-ink);
 }
 
 .productCell small {
@@ -237,7 +237,7 @@
 }
 
 .cardHeading h3 {
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-size: var(--font-size-md);
 }
 
@@ -253,7 +253,7 @@
 }
 
 .cardFacts strong {
-  color: var(--color-navy);
+  color: var(--wb-ink);
 }
 
 .loading,
@@ -274,7 +274,7 @@
 .field {
   display: grid;
   gap: var(--space-2);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -297,7 +297,7 @@
 
 .field input:focus-visible,
 .field textarea:focus-visible {
-  outline: 2px solid var(--color-navy);
+  outline: 2px solid var(--wb-ink);
   outline-offset: 2px;
 }
 
@@ -322,7 +322,7 @@
 }
 
 .selectedProduct strong {
-  color: var(--color-navy);
+  color: var(--wb-ink);
 }
 
 .modalFooter {

@@ -40,7 +40,7 @@
   margin: 0;
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-black);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   line-height: 1.25;
 }
 
@@ -89,7 +89,7 @@
   margin: 0;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
+  color: var(--wb-ink);
 }
 
 .stripFact .stripRole {

@@ -112,7 +112,7 @@
 
 .invoiceList > button strong {
   grid-column: 1 / -1;
-  color: var(--color-navy);
+  color: var(--wb-ink);
 }
 
 .status {
@@ -240,13 +240,13 @@
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-gold-alpha-05);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-size: var(--font-size-xs);
 }
 
 .tableWrap { composes: more from '../../../../shared/ui/table.module.css';  width: 100%; min-width: 0; overflow-x: auto; }
 @media (min-width: 1280px) { .tableWrap { overflow: visible; } } /* it fits here, and a scrolling box would keep the head from staying in sight */
-.moneyCell { color: var(--color-navy); font-weight: var(--font-weight-bold); white-space: nowrap; }
+.moneyCell { color: var(--wb-ink); font-weight: var(--font-weight-bold); white-space: nowrap; }
 
 .treasurySection { display: grid; gap: var(--space-4); }
 .treasurySummary { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-gold-alpha-05); color: var(--color-text-primary); }

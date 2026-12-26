@@ -1,18 +1,18 @@
 /* On the paired phone (R-PH): a panel with its own button. */
-.panel { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-md); background: var(--color-cream); color: var(--color-navy); }
+.panel { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-md); background: var(--color-cream); color: var(--wb-ink); }
 .heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .heading > div { display: flex; align-items: baseline; gap: var(--space-2); }
 .heading h3 { margin: 0; font-size: var(--font-size-md); }
 .heading span { color: var(--color-text-secondary); font-size: var(--font-size-md); }
 .entry { display: flex; align-items: center; gap: var(--space-2); }
 .entry > button { flex-shrink: 0; }
-.entry input { flex: 1 1 auto; inline-size: 100%; min-inline-size: 0; min-block-size: 44px; padding-inline: var(--space-3); border: 1px solid var(--color-field-border); border-radius: var(--radius-md); background: var(--color-white); color: var(--color-navy); font: inherit; }
+.entry input { flex: 1 1 auto; inline-size: 100%; min-inline-size: 0; min-block-size: 44px; padding-inline: var(--space-3); border: 1px solid var(--color-field-border); border-radius: var(--radius-md); background: var(--color-white); color: var(--wb-ink); font: inherit; }
 .entry input:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 .entry input[aria-invalid='true'] { border-color: var(--color-error); }
 .entry input:disabled { background: var(--color-cream-dark); color: var(--color-stone-dark); }
 .error { margin: 0; color: var(--color-error); font-size: var(--font-size-md); }
 .applied { margin: 0; color: var(--color-green, var(--color-success)); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
-.remove { min-block-size: 32px; padding-inline: var(--space-2); border: 0; background: transparent; color: var(--color-navy); font: inherit; font-weight: var(--font-weight-semibold); cursor: pointer; }
+.remove { min-block-size: 32px; padding-inline: var(--space-2); border: 0; background: transparent; color: var(--wb-ink); font: inherit; font-weight: var(--font-weight-semibold); cursor: pointer; }
 .remove:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 :global(body[data-theme="dark"] .employeePhoneBody) .panel {

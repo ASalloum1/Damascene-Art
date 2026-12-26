@@ -65,7 +65,7 @@
 .userName {
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   line-height: 1.2;
 }
 
@@ -119,7 +119,7 @@
 .viewUserValue {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
+  color: var(--wb-ink);
 }
 
 /* Form */
@@ -141,7 +141,7 @@
   box-shadow: inset 0 0 0 1px var(--wb-gold-border);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   line-height: 1.6;
 }
 

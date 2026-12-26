@@ -93,7 +93,7 @@
 .who strong {
   align-self: flex-start;
   font-size: var(--font-size-sm);
-  color: var(--color-navy);
+  color: var(--wb-ink);
 }
 
 .who span {

@@ -92,7 +92,7 @@
 }
 
 .cardLabelMain {
-  color: var(--theme-ink, var(--color-navy));
+  color: var(--theme-ink, var(--wb-ink));
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   line-height: 1.35;

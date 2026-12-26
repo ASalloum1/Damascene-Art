@@ -23,7 +23,7 @@
 }
 
 .cameraRunningBar strong {
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

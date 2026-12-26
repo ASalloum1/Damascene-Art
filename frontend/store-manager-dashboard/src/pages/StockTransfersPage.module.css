@@ -30,7 +30,7 @@
 .header h1,
 .header h2 {
   margin: 0 0 var(--space-2);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
 }
@@ -54,7 +54,7 @@
 
 .listHeading h3 {
   margin: 0 0 var(--space-1);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
 }
@@ -68,7 +68,7 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-full);
   background: var(--color-cream-dark);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
@@ -102,7 +102,7 @@
 
 .productTitle h4 {
   margin: 0 0 var(--space-1);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-size: var(--font-size-lg);
 }
 
@@ -121,10 +121,10 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.waiting { background: var(--color-cream-dark); color: var(--color-navy); }
-.moving { background: var(--color-info-bg); color: var(--color-navy); }
-.attention { background: var(--color-warning-bg); color: var(--color-navy); }
-.complete { background: var(--color-success-bg); color: var(--color-navy); }
+.waiting { background: var(--color-cream-dark); color: var(--wb-ink); }
+.moving { background: var(--color-info-bg); color: var(--wb-ink); }
+.attention { background: var(--color-warning-bg); color: var(--wb-ink); }
+.complete { background: var(--color-success-bg); color: var(--wb-ink); }
 
 .route {
   gap: var(--space-3);
@@ -149,7 +149,7 @@
 }
 
 .stop strong {
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-size: var(--font-size-md);
 }
 
@@ -169,7 +169,7 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--color-warning-bg);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-size: var(--font-size-md);
   line-height: 1.7;
 }
@@ -201,7 +201,7 @@
   border: 1px solid var(--color-field-border);
   border-radius: var(--radius-sm);
   background: var(--color-white);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font: inherit;
 }
 
@@ -240,9 +240,9 @@
   line-height: 1.7;
 }
 
-.notice { background: var(--color-success-bg); color: var(--color-navy); }
+.notice { background: var(--color-success-bg); color: var(--wb-ink); }
 .error { background: var(--color-error-bg); color: var(--color-text-primary); }
-.loadError { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-error-bg); color: var(--color-navy); font-size: var(--font-size-md); line-height: 1.7; }
+.loadError { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-error-bg); color: var(--wb-ink); font-size: var(--font-size-md); line-height: 1.7; }
 
 .form {
   display: grid;
@@ -251,7 +251,7 @@
 
 .form label {
   margin-block-start: var(--space-2);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
 }
@@ -266,7 +266,7 @@
   line-height: 1.7;
 }
 
-.availability strong { color: var(--color-navy); }
+.availability strong { color: var(--wb-ink); }
 .modalFooter p { max-width: 42ch; font-size: var(--font-size-sm); }
 
 .page :focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }

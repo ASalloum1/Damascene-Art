@@ -1,8 +1,8 @@
 /* Ported from #86 prototype ProductRequestCardsPrototype.module.css (commit 24c50983): the restock dialog. */
-.footer { width:100%; display:flex; flex-direction:column; gap:14px; color:var(--color-navy); }
+.footer { width:100%; display:flex; flex-direction:column; gap:14px; color:var(--wb-ink); }
 .footerHint { display:flex; align-items:center; gap:8px; color:var(--color-text-secondary); font-size:var(--font-size-xs); }
 .footer :focus-visible { outline:2px solid var(--color-focus-ring); outline-offset:3px; }
-.review { display:flex; flex-direction:column; gap:var(--space-5); color:var(--color-navy); }
+.review { display:flex; flex-direction:column; gap:var(--space-5); color:var(--wb-ink); }
 .review :focus-visible { outline:2px solid var(--color-focus-ring); outline-offset:3px; }
 .review input:disabled { opacity:.5; cursor:not-allowed; }
 .pillGroup { display:inline-flex; align-items:center; gap:4px; max-width:100%; flex-wrap:wrap; }
@@ -29,7 +29,7 @@
 .productSku { font-size:var(--font-size-xs); color:var(--color-text-secondary); }
 .closeReasonNote { margin:0; font-size:var(--font-size-xs); color:var(--color-text-secondary); }
 .restockMetrics { display:flex; flex-wrap:wrap; gap:8px; font-size:var(--font-size-xs); min-width:0; }
-.restockMetric { padding:4px 10px; border-radius:8px; background:var(--color-white); border:1px solid var(--color-cream-deep); color:var(--color-navy); max-width:100%; }
+.restockMetric { padding:4px 10px; border-radius:8px; background:var(--color-white); border:1px solid var(--color-cream-deep); color:var(--wb-ink); max-width:100%; }
 .restockActions { display:flex; flex-wrap:wrap; gap:8px; min-width:0; }
 .compareActionBtn { composes:outline sm from './ui/controls.module.css'; }
 .inlineFormBtn { composes:outline sm from './ui/controls.module.css'; }
@@ -42,13 +42,13 @@
 .inlinePanelForm { padding:12px; border-radius:var(--radius-sm); background:var(--color-cream); border:1px solid var(--color-cream-deep); display:grid; gap:10px; min-width:0; max-width:100%; }
 .inlineFormRow { display:flex; align-items:flex-end; flex-wrap:wrap; gap:10px; min-width:0; }
 .inlineQtyLabel { display:inline-flex; align-items:center; gap:6px; }
-.inlinePanelForm input { min-height:38px; padding:6px 10px; border:1px solid var(--color-field-border); border-radius:8px; background:var(--color-white); color:var(--color-navy); font:inherit; max-width:100%; }
+.inlinePanelForm input { min-height:38px; padding:6px 10px; border:1px solid var(--color-field-border); border-radius:8px; background:var(--color-white); color:var(--wb-ink); font:inherit; max-width:100%; }
 .inlinePanelForm .inlineQtyInput { width:84px; }
 .inlinePanelForm .inlineQtyInputError { border-color:var(--color-danger-text); }
 .transferError { margin:0; display:flex; align-items:center; gap:6px; color:var(--color-danger-text); font-size:var(--font-size-xs); font-weight:var(--font-weight-semibold); }
 .inlineFormHint { color:var(--color-text-secondary); }
 .closeReasonField { display:grid; gap:6px; font-size:var(--font-size-xs); }
-.statusPill { display:inline-flex; align-items:center; padding:4px 10px; border-radius:9999px; font-size:var(--font-size-xs); font-weight:var(--font-weight-semibold); background:var(--color-gold-bg); color:var(--color-navy); max-width:100%; flex-shrink:0; }
+.statusPill { display:inline-flex; align-items:center; padding:4px 10px; border-radius:9999px; font-size:var(--font-size-xs); font-weight:var(--font-weight-semibold); background:var(--color-gold-bg); color:var(--wb-ink); max-width:100%; flex-shrink:0; }
 .statusSuccess { background:var(--color-success-bg); color:var(--color-green); }
 .statusWarning { background:var(--color-warning-bg); color:var(--color-orange); }
 .overShipNote { margin:0; display:flex; align-items:center; gap:6px; padding:8px 10px; border-radius:var(--radius-sm); font-size:var(--font-size-xs); font-weight:var(--font-weight-semibold); }

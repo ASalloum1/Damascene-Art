@@ -1,6 +1,6 @@
 /* R-IMG ProductIntakeCardsPrototype, plus R-QR variant A */
 .form, .editPanels { --font-size-xs: 12px; --font-size-tiny: 12px; }
-.form{display:flex;flex-direction:column;gap:18px;color:var(--color-navy)}
+.form{display:flex;flex-direction:column;gap:18px;color:var(--wb-ink)}
 .field{color:var(--color-text-primary);display:flex;flex-direction:column;gap:6px;font-size:var(--font-size-base)}
 .field input,.field textarea,.field select{min-height:var(--control);padding:8px 12px;border:1px solid var(--color-field-border);border-radius:var(--radius-md);background:var(--wb-surface);color:var(--wb-ink-body);width:100%}
 .field input[readonly]{background:var(--wb-surface-subtle)}

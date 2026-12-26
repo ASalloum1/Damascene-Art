@@ -30,7 +30,7 @@
 }
 
 .metaValue {
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-weight: var(--font-weight-medium);
   word-break: break-word;
 }

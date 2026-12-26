@@ -6,15 +6,15 @@
 .filters label > :is(input, select) { inline-size: auto; min-inline-size: 10rem; }
 .section { display: grid; gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-lg); background: var(--color-white); box-shadow: var(--shadow-card); }
 .managementMovements { display: grid; gap: var(--space-3); padding-block-start: var(--space-4); border-block-start: 1px solid var(--color-cream-deep); }
-.managementMovements h3 { margin: 0; color: var(--color-navy); font-size: var(--font-size-lg); }
+.managementMovements h3 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-lg); }
 .managementMovements .sectionHeader p { margin: var(--space-1) 0 0; color: var(--color-text-secondary); line-height: 1.6; }
 .movementLink { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .reversedBadge { display: inline-flex; margin-inline-start: var(--space-2); padding: 0 var(--space-2); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-full); color: var(--color-text-secondary); font-size: var(--font-size-xs); white-space: nowrap; }
 .sectionHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
-.sectionHeader h2 { margin: 0; color: var(--color-navy); font-size: var(--font-size-xl); }
+.sectionHeader h2 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-xl); }
 .sectionHeader h3,
 .section > h3,
-.countForm h3 { margin: 0; color: var(--color-navy); font-size: var(--font-size-lg); }
+.countForm h3 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-lg); }
 .sectionHeader p,
 .countForm p { margin: var(--space-1) 0 0; color: var(--color-text-secondary); line-height: 1.6; }
 .countForm { display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(12rem, 16rem) minmax(12rem, auto) auto; align-items: end; gap: var(--space-3); padding-block: var(--space-4); border-block-end: 1px solid var(--color-cream-deep); }

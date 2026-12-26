@@ -100,7 +100,7 @@
   margin: 0;
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
+  color: var(--wb-ink);
 }
 
 .ticketOff .name {
@@ -172,7 +172,7 @@
   margin: 0;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
+  color: var(--wb-ink);
 }
 
 .confirmHint {
@@ -291,7 +291,7 @@
 
 .audienceText strong {
   font-size: var(--font-size-sm);
-  color: var(--color-navy);
+  color: var(--wb-ink);
 }
 
 .audienceText span {

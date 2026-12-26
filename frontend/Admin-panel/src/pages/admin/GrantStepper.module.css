@@ -1,7 +1,7 @@
 /* Compact like the app's small controls (30px), with a 44px hit area. Not composed from the POS
    quantity control: that stylesheet's print rule hides the whole page. */
 .stepper { display: inline-flex; align-items: center; gap: var(--space-2); }
-.stepper button, .remove { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-navy); cursor: pointer; }
+.stepper button, .remove { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--wb-ink); cursor: pointer; }
 .stepper button::after, .remove::after { content: ''; position: absolute; inset: -8px; }
 .stepper button:disabled, .remove:disabled { cursor: not-allowed; color: var(--color-stone-mid); opacity: 0.55; }
 .stepper button:focus-visible, .remove:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }

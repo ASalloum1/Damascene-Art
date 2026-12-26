@@ -73,7 +73,7 @@
 .profileName {
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-black);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   margin: 0;
 }
 .profileHeader:hover .profileName::after{
@@ -165,7 +165,7 @@
 .cardTitle {
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   margin: 0;
 }
 
@@ -227,7 +227,7 @@
 .uploadLabel {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--color-navy);
+  color: var(--wb-ink);
 }
 
 .uploadHint {
