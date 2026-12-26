@@ -602,7 +602,7 @@ class DashboardService
         }
 
         foreach ($pendingRequests as $productRequest) {
-            $reqRef = 'REQ-'.$productRequest->id;
+            $reqRef = $productRequest->request_number;
             $storeName = $productRequest->store?->name ?? '';
             $storeNameEn = $this->englishStoreName($productRequest->store);
             $proposalName = $productRequest->proposal['name'] ?? $productRequest->product?->name ?? $reqRef;
@@ -919,7 +919,7 @@ class DashboardService
 
         $requestQuery = ProductRequest::query()
             ->where('status', 'pending')
-            ->with(['store:id,name,kind', 'product:id,name,image'])
+            ->with(['store:id,name,kind', 'product:id,name,image', 'restockRequest:id'])
             ->oldest()
             ->oldest('id');
         $pendingRequests = $requestQuery->limit(self::LISTED_FOR_ADMIN)->get();
@@ -1035,7 +1035,8 @@ class DashboardService
         }
 
         foreach ($pendingRequests as $productRequest) {
-            $reqRef = 'REQ-'.$productRequest->id;
+            $refill = $productRequest->restockRequest;
+            $reqRef = $refill?->request_number ?? $productRequest->request_number;
             $storeName = $productRequest->store?->name ?? '';
             $storeNameEn = $this->englishStoreName($productRequest->store);
             $proposalName = $productRequest->proposal['name'] ?? $productRequest->product?->name ?? $reqRef;
@@ -1053,7 +1054,8 @@ class DashboardService
                 'quantity' => $productRequest->quantity,
                 'site_id' => $productRequest->store_id,
                 'destination' => 'product-requests',
-                'options' => ['requestId' => $productRequest->id],
+                // The page lists a refill as one request, whatever its number of products.
+                'options' => ['requestId' => $refill ? 'restock-'.$refill->id : $productRequest->id],
                 'action_type' => 'navigate',
                 'action_payload' => ['request_id' => $productRequest->id, 'request_type' => $productRequest->type],
                 'ar' => [
@@ -1103,10 +1105,10 @@ class DashboardService
                     'quantity' => $allocation->quantity,
                 ],
                 'ar' => [
-                    'type_label' => 'حصة مستودع للتجهيز',
-                    'title' => "تجهيز حصة المستودع لطلب أونلاين {$orderRef}",
-                    'subtitle' => "{$pieces} من حصة المستودع المعتمدة · بانتظار التسليم للأونلاين",
-                    'counterparty' => 'حصة المستودع للأونلاين',
+                    'type_label' => 'قطع للتجهيز من المستودع',
+                    'title' => "تجهيز قطع المستودع المركزي لطلب أونلاين {$orderRef}",
+                    'subtitle' => "{$pieces} من منحة المستودع · بانتظار التسليم للأونلاين",
+                    'counterparty' => 'المستودع المركزي',
                     'cta' => 'تأكيد التسليم',
                     'destination' => 'طلبات العملاء · تجهيز المستودع',
                 ],

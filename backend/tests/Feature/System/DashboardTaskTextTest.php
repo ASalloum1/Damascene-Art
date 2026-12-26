@@ -83,7 +83,7 @@ class DashboardTaskTextTest extends TestCase
         $this->assertSame('نقص في تحويل Mosaic Mirror: قطعتان', $shortage['ar']['title']);
         $this->assertSame('Shortage on Mosaic Mirror: 2 pieces', $shortage['en']['title']);
         $this->assertSubtitle($tasks, 'warehouse_allocations_awaiting_handoff',
-            '10 قطع من حصة المستودع المعتمدة · بانتظار التسليم للأونلاين', '10 pieces from approved warehouse allowance · Awaiting handoff to Online');
+            '10 قطع من منحة المستودع · بانتظار التسليم للأونلاين', '10 pieces from approved warehouse allowance · Awaiting handoff to Online');
 
         $this->assertSubtitle($tasks, 'cash_count_discrepancies',
             'الرصيد المحسوب $1,300 · المعدود فعلياً $1,287.50 · سجّله Admin User الساعة 03:05 م', 'Calculated $1,300 · Counted $1,287.50 · Recorded by Admin User at 03:05 PM');

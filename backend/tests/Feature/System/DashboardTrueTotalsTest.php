@@ -125,6 +125,29 @@ class DashboardTrueTotalsTest extends TestCase
         $this->assertSame([$product->name, 12], [$request['ar']['title'], $request['quantity']], 'A restock request says its product, not only its number.');
     }
 
+    public function test_a_request_has_the_number_of_its_page_on_the_homes_and_its_link_opens_it_there(): void
+    {
+        $admin = $this->createAdmin();
+        $onlineManager = $this->createOnlineManager($this->systemStore('online-store'));
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createLegacyProduct($branch);
+        $row = ['status' => 'pending', 'requester_id' => $branchManager->id, 'requester_name' => 'Branch', 'store_id' => $branch->id, 'product_id' => $product->id, 'quantity' => 2];
+        ProductRequest::query()->create(['type' => 'addition', ...$row]);
+        $refill = RestockRequest::query()->create(['requester_id' => $branchManager->id, 'requester_name' => 'Branch', 'store_id' => $branch->id]);
+        ProductRequest::query()->create(['type' => 'restock', 'restock_request_id' => $refill->id, ...$row]);
+
+        foreach ([[$admin, 'admin', 2], [$onlineManager, 'online-manager', 1]] as [$actor, $area, $count]) {
+            $tasks = collect($this->home($actor, "/api/$area/dashboard")['tasks'])->where('key', 'product_requests_awaiting_review');
+            $listed = collect($this->signInPortal($actor)->getJson("/api/$area/product-requests")->assertOk()->json('data.requests'));
+            $this->assertCount($count, $tasks, $area);
+            foreach ($tasks as $task) {
+                $request = $listed->firstWhere('id', $task['options']['requestId']);
+                $this->assertNotNull($request, "$area: the link names a request that its page lists.");
+                $this->assertSame($request['number'], $task['ref'], $area);
+            }
+        }
+    }
+
     public function test_todays_sales_are_compared_with_the_same_weekday_last_week_at_the_same_clock_time(): void
     {
         $admin = $this->createAdmin();

@@ -146,7 +146,7 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
       <div ref={contentRef} tabIndex={-1} className={`${styles.modalForm} ${stepperStyles.preview}`} data-edited={edited} data-approved-theme="" data-approved-type-scale="">
         {preview ? (
           <>
-            {note?.removed ? <p className={stepperStyles.note} role="status">{english ? <>{quoted([note.removed], english)} was removed from this batch. Its grant is unchanged.</> : <>أُزيل {quoted([note.removed], english)} من هذه الدفعة. بقيت منحته كما هي.</>}</p> : null}
+            {note?.removed ? <p className={stepperStyles.note} role="status">{english ? <>{quoted([note.removed], english)} was removed from the list. Its grant is unchanged.</> : <>أُزيل {quoted([note.removed], english)} من القائمة. بقيت منحته كما هي.</>}</p> : null}
             {note?.saved?.length ? <p className={stepperStyles.noteSaved} role="status">{english ? `Saved ${note.saved.length}: ` : `حُفظت ${toLatinNum(note.saved.length)}: `}{quoted(note.saved, english)}.</p> : null}
             {note?.open ? <p className={stepperStyles.note} role="status">{english ? `${note.open} still needs fixing. Correct the quantity and confirm again, or remove the product.` : `يحتاج ${toLatinNum(note.open)} إلى تصحيح. صحّح الكمية ثم أكّد من جديد، أو احذف المنتج.`}</p> : null}
             {note?.gone?.length ? <p className={stepperStyles.note} role="alert">{english ? 'No longer available, not saved: ' : 'لم يعد موجوداً ولم يُحفظ: '}{quoted(note.gone, english)}.</p> : null}

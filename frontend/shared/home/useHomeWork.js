@@ -38,7 +38,7 @@ const TASK_ACTIONS = {
     ...(p.outcome === 'received_later'
       ? ['تم تأكيد استلام الفرق لاحقاً وإضافته لخزينة الفرع.', 'Confirmed late receipt of shortfall into branch treasury.']
       : ['تم تثبيت نتيجة التحقق وإعادة إتاحة المبلغ للتسديد.', 'Recorded shortfall verification and reopened amount for settlement.'])],
-  handoff_warehouse_allocation: (actions, p) => [() => actions.handoffWarehouseAllocation?.(p.allocation_id), 'تم تأكيد تسليم حصة المستودع للأونلاين.', 'Confirmed warehouse share handoff to Online Store.'],
+  handoff_warehouse_allocation: (actions, p) => [() => actions.handoffWarehouseAllocation?.(p.allocation_id), 'تم تأكيد تسليم قطع المستودع المركزي للأونلاين.', 'Confirmed warehouse share handoff to Online Store.'],
 };
 
 /**
