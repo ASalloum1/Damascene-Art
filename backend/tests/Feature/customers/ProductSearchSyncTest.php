@@ -248,9 +248,9 @@ class ProductSearchSyncTest extends TestCase
         $this->assertSame(0, DB::table('jobs')->count());
     }
 
-    /** Runs the jobs that are due, as the worker of `npm run dev` does. */
+    /** Runs the jobs that are due, as the worker of `npm run dev` does, however much memory the whole suite holds. */
     private function work(): void
     {
-        $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--tries' => 1]);
+        $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--tries' => 1, '--memory' => 8192]);
     }
 }
