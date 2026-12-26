@@ -174,6 +174,7 @@ class FinancialReportService
                     'net_amount' => $includePosSales ? $this->money($posSalesCents - $posRefundCents) : null,
                 ],
             ],
+            'overview' => (new SalesOverviewService)->between($from, $to, $settlementBalancesAsOf, $onlineStore, $selectedStore, $includeOnlineSales, $includePosSales, bySite: $actor->type === 'admin' && $selectedStore === null),
             'sales' => $sales->sortBy('sold_at')->values()->all(),
             ...($actor->type === 'admin' ? ['top_products' => $this->topProducts($onlineOrders, $posSales)] : []),
             'returns' => $refunds,
