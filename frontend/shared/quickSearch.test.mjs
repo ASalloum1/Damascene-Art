@@ -29,7 +29,7 @@ test('words are found in any order and in either spelling, and a phone with or w
   assert.deepEqual(ids(find('مثمن صندوق')), { order: [9] });
   assert.deepEqual(ids(find('0944310110')), { customer: [1], order: [8] });
   assert.deepEqual(find('0944310110').map((group) => group.id), ['customer', 'order'], 'the person whose phone it is stands first');
-  assert.deepEqual(ids(find('0009')).order, [9]);
+  assert.deepEqual([ids(find('0009')).order, ids(find('#0009')).order], [[9], [9]]);
   assert.deepEqual(find('لا شيء كهذا'), []);
 });
 
@@ -39,6 +39,11 @@ test('a kind whose own names hold the words comes before one that only holds the
   assert.deepEqual(ids(groups).order, [8, 9], 'the customer of that name before the order with that product');
   assert.equal(groups[0].items[1].why, 'صندوق مثمّن');
   assert.deepEqual(find('مثمن')[0].items[0].why, 'صندوق مثمّن');
+});
+
+test('an order with one product of both words comes before one where two products share them', () => {
+  const shared = { ...ORDERS[1], id: 10, customer: 'هدى', items: [{ product_name: 'صندوق خشب' }, { product_name: 'مرآة مثمنة' }] };
+  assert.deepEqual(ids(find('صندوق مثمن', { ...admin, lists: { orders: [shared, ORDERS[0]] } })).order, [9, 10]);
 });
 
 test('a kind shows five rows and then the way to all of them, with their true number', () => {

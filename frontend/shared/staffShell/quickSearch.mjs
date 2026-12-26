@@ -63,6 +63,8 @@ const order = (page, options) => ({
   name: ['الطلبات', 'Orders'],
   matches: matchesSearch,
   near: (row, typed) => holdsWords([row.order_number, contact(row).name], typed),
+  // «صندوق مثمن» is first of all one octagonal box, then an order with some box and something octagonal.
+  whole: (row, typed) => row.items?.some((item) => holdsWords([item.product_name], typed)),
   open: (row) => [page, { ...options, open: row.id }],
   all: (typed) => [page, { ...options, q: typed }],
   show: (row, { t, typed }) => ({
@@ -169,7 +171,9 @@ export function foundGroups({ role, items, lists, typed, t, lang }) {
   const groups = (KINDS[role] ?? []).map((kind) => {
     const rows = (lists[kind.from] ?? []).filter((row) => (!kind.only || kind.only(row)) && kind.matches(row, typed));
     const near = rows.filter((row) => kind.near(row, typed));
-    const sorted = near.length === rows.length ? rows : [...near, ...rows.filter((row) => !near.includes(row))];
+    const rest = near.length === rows.length ? [] : rows.filter((row) => !near.includes(row));
+    const whole = kind.whole ? rest.filter((row) => kind.whole(row, typed)) : [];
+    const sorted = [...near, ...whole, ...rest.filter((row) => !whole.includes(row))];
     // One row over is shown in the place of the line that would lead to it.
     const all = rows.length <= SHOWN + 1;
     const shown = sorted.slice(0, all ? undefined : SHOWN).map((row) => entry(kind, row, words));
