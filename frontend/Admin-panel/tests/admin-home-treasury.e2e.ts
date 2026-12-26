@@ -291,7 +291,8 @@ test('the funding dialog opened during the reload after a deposit takes the new 
     dialog = screen.getByRole('dialog');
     await expect(dialog.getByRole('heading', 'تغذية خزينة متجر')).toBeVisible();
     releaseReload();
-    await expect(card.getByTestId('mgmt-treasury-balance')).not.toHaveText('$0', { timeout: 10_000 });
+    // The page under an open dialog has no roles for a reader, so its card is found by its own mark.
+    await expect(screen.getByTestId('mgmt-treasury-balance')).not.toHaveText('$0', { timeout: 10_000 });
     await expect(dialog, 'the open dialog takes the reloaded balance').toContainText('$2,000', { timeout: 10_000 });
 
     const site = await browser.evaluate(async () => {

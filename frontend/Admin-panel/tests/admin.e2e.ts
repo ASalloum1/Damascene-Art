@@ -3,7 +3,9 @@ import { credentials, expect } from 'e2e';
 
 // Seeded by backend/database/seeders plus the Admin E2E settlement fixtures.
 const SEED = {
-  todayOnlineSales: '$934.80',
+  // $934.80 sold online today, less the $320 that branches paid back on online orders: what the sales report says too (#404).
+  todayOnlineNetSales: '$614.80',
+  todayReturns: '$320',
   bestSeller: 'Mosaic Mirror',
   category: 'ديكور يدوي',
 };
@@ -43,9 +45,9 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
 
   // Dashboard: the role-scoped metric comes from GET /api/admin/dashboard.
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  const onlineSales = main.getByTestId('admin-sites-table').getByRole('row').filter({ hasText: 'المتجر الإلكتروني' }).getByRole('button', SEED.todayOnlineSales, { exact: true });
-  await expect(onlineSales).toBeVisible({ timeout: 10_000 });
-  await expect(onlineSales).toContainText(SEED.todayOnlineSales);
+  const sites = main.getByTestId('admin-sites-table');
+  await expect(sites.getByRole('row').filter({ hasText: 'المتجر الإلكتروني' }).getByRole('cell').first()).toHaveText(SEED.todayOnlineNetSales, { timeout: 10_000 });
+  await expect(sites.getByRole('row').filter({ hasText: 'المجموع' }).getByRole('cell').nth(1)).toHaveText(SEED.todayReturns);
 
   // Products list: GET /api/admin/products.
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
