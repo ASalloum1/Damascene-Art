@@ -142,7 +142,7 @@ class CustomerPortalService
         $charges = $this->presentedCharges($cart, $customer);
         $productCarts = $cart?->productCarts ?? collect();
         $itemsCount = (int) $productCarts->sum('count');
-        // Before the cart: they load the pictures of its products, and the cart shows them only when loaded.
+        // Before the cart: they load the pictures of its products, once for both.
         $lines = $productCarts
             ->map(fn (ProductCart $productCart): array => CustomerOrderLineResource::make($productCart)->resolve())
             ->values()
