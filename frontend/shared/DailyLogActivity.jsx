@@ -1,5 +1,5 @@
 // Daily log A, ordered by time within the selected section.
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { use, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChevronDown, FileChartColumn, Image as ImageIcon } from 'lucide-react';
 import StaffDialogClose from './StaffDialogClose.jsx';
 import CourierPayment from './CourierPayment.jsx';
@@ -16,7 +16,7 @@ import { storeDisplayName } from './storeDisplayName.mjs';
 import look from './tabLook.module.css';
 import w from './DailyWorkbench.module.css';
 import s from './DailyLogActivity.module.css';
-import PageHead from './staffShell/PageHead.jsx';
+import PageHead, { HeadSlot } from './staffShell/PageHead.jsx';
 import SearchInput from './ui/SearchInput.jsx';
 
 const sections = {
@@ -345,6 +345,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
   const [query, setQuery] = useState('');
   const [dialog, setDialog] = useState(null);
   const locations = useMemo(() => new Map(stores?.map(store => [String(store.id), locationName(store, en)])), [stores, en]);
+  const { branch } = use(HeadSlot);
   const site = stores ? locations.get(storeId) || (en ? 'All locations' : 'كل المواقع') : locationName(data?.store, en);
   const groups = useMemo(() => groupActivities(data, locations, en), [data, locations, en]);
   const available = availableSections(stores, storeId);
@@ -374,7 +375,8 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
   return (
     <section className={`daily-log-page ${w.workbench} ${s.page}`} lang={en ? 'en' : 'ar'} dir={en ? 'ltr' : 'rtl'}
       data-theme={resolveEffectiveTheme(preferences.theme, prefersDark)} aria-label={en ? 'Daily log' : 'السجل اليومي'}>
-      <PageHead help={en ? 'Everything that happened on one day, entry by entry. Totals for a period are in Reports & Statistics.' : 'كل ما جرى في يوم واحد، حركة حركة. مجاميع الفترات في «التقارير والإحصائيات».'}>
+      {/* The log belongs to one place. The head names a branch by itself, and the filter names what an admin chose. */}
+      <PageHead scope={stores || branch ? undefined : site} help={en ? 'Everything that happened on one day, entry by entry. Totals for a period are in Reports & Statistics.' : 'كل ما جرى في يوم واحد، حركة حركة. مجاميع الفترات في «التقارير والإحصائيات».'}>
           {stores && (
             <label><span className="visually-hidden">{en ? 'Location' : 'الموقع'}</span>
               <span className={w.selectWrap}>

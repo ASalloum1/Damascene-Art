@@ -404,7 +404,8 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   const arabicQrPrice = `$${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')}`;
   // The row menu is keyboard operable: open, rove, and Escape back to its trigger.
   const focusedText = () => browser.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.getAttribute('aria-label'));
-  await arabicRow.getByRole('button', 'خيارات').tap();
+  // A key opens it on its first action; a press of the mouse chooses none until a key asks for one.
+  await arabicRow.getByRole('button', 'خيارات').press('Enter');
   await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('menuitem');
   const firstItem = await focusedText();
   await browser.keyboard.press('End');

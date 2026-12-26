@@ -252,7 +252,7 @@ test('online manager sidebar (10 items), history sync, and 403 on POS', { sessio
   await expect(browser).toHaveURL(/\/store\/coupons$/);
 
   await openFromRail(screen, 'السجل اليومي');
-  await expect(screen.getByRole('heading', 'السجل اليومي', { level: 1 })).toBeVisible();
+  await expect(screen.getByRole('main').getByText('المتجر الإلكتروني')).toBeVisible();
   await expect(screen.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
 
   // Direct URL 403 check on /store/pos -> zero calls to /api/store-manager/pos/**, session preserved.
