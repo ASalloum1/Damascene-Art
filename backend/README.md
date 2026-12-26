@@ -110,7 +110,7 @@ A customer's photo of a broken mosaic box waits in one line for the restoration 
 
 - the service, with the same `MOSAIC_SERVICE_API_KEY` on both sides ([its README](../ai-services/mosaic-restore/README.md)). While it is down, new pictures end as `failed` and their owners can repeat them;
 - the queue worker, the same one that sends emails. Without it every picture stays `queued`;
-- on a server, Laravel's scheduler. It runs `php artisan restorations:tidy`, which starts the line again if it stopped and deletes pictures that a crash left without a restoration. `npm run dev` runs no scheduler; there the line starts again when an owner opens a waiting picture.
+- on a server, Laravel's scheduler. It runs `php artisan restorations:tidy`, which starts the line again if it stopped and deletes picture folders older than an hour that belong to no restoration and no request, as a crash leaves them. `npm run dev` runs no scheduler: it runs the command once at each start, and later the line starts again when an owner opens a waiting picture. To run it by hand: `cd backend && php artisan restorations:tidy`.
 
 The pictures are under `storage/app/private/restorations/`. They are customers' private photos: never copy them out or commit them.
 

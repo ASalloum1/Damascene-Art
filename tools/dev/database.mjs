@@ -50,6 +50,21 @@ export function prepareDatabase(layout, { env = process.env, out = console.log }
   return { created, seeded: created };
 }
 
+// Customers' private pictures that a crash left without an owner, and a line of restorations that stopped.
+// On a server the scheduler does this every five minutes (backend/routes/console.php). Here nothing runs a
+// scheduler, so `npm run dev` does it once at each start.
+export function tidyRestorations(layout, { env = process.env } = {}) {
+  let problem;
+  try {
+    const result = artisan('tidyRestorations', layout, env, ['restorations:tidy']);
+    if (result.status === 0) return [ok('restorations', 'restorations are tidy')];
+    problem = lastLines(result, 2);
+  } catch (error) {
+    problem = error.message;
+  }
+  return [warn('restorations', `customers' leftover restoration pictures could not be deleted: ${problem}`, `cd ${displayPath(layout, layout.backend.dir)} && php artisan restorations:tidy`)];
+}
+
 // Read-only: what `npm run dev` would do to the database.
 export function databaseStatus(layout, { env = process.env } = {}) {
   const { connection, path: file } = databaseConfig(layout, env);
