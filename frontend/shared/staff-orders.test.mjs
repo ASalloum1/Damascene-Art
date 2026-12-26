@@ -150,9 +150,30 @@ test('the journey stands by its dates, keeps an undated step after the one befor
   assert.equal(steps[0].by, 'Lina');
   assert.equal(steps[3].by, undefined);
 
+  const back = { step: 'refunded', at: '2026-12-09T10:00:00Z', by: null, place: 'A', amount: 132 };
+  const given = (shipping) => journeySteps(en, { ...order, status: 'returned', journey: [{ ...back, shipping }] }, money, true)[0].more.replace(/[\u2066\u2069]/g, '');
+  assert.equal(given(35), '$132 given back, $35 of it for shipping');
+  assert.equal(given(0), '$132 given back');
+
   const finished = journeySteps(en, { ...order, status: 'completed', journey: [{ step: 'delivered', at: null, by: null }] }, money, true);
   assert.equal(finished.length, 1);
   assert.match(finished[0].more, /Cash/);
+});
+
+test('the journey joins two products that one person moved together, and names the products only in an order of several', () => {
+  const en = (_, english) => english;
+  const moved = (piece, at, place = 'A', by = { id: 7, name: 'Sami' }) => ({ step: 'handed_off', at, by, place, quantity: 1, piece });
+  const order = {
+    status: 'shipped', customer: 'Lina', items: [
+      { product_name: 'Vase', pieces: [{ id: 1 }] }, { product_name: 'Tray', pieces: [{ id: 2 }] }, { product_name: 'Box', pieces: [{ id: 3 }] },
+    ],
+    journey: [moved(1, '2026-12-01T08:00:05Z'), moved(2, '2026-12-01T08:00:40Z'), moved(3, '2026-12-01T09:30:00Z')],
+  };
+  const said = (row) => journeySteps(en, row, String, true).filter(({ state }) => state === 'done').map(({ title, more }) => [title, more]);
+  assert.deepEqual(said(order), [['2 pieces handed over by A', 'Vase, Tray'], ['1 piece handed over by A', 'Box']]);
+  // Another branch or another person in the same minute is another step.
+  assert.equal(said({ ...order, journey: [moved(1, '2026-12-01T08:00:05Z'), moved(2, '2026-12-01T08:00:05Z', 'B'), moved(3, '2026-12-01T08:00:05Z', 'A', { id: 8, name: 'Rana' })] }).length, 3);
+  assert.deepEqual(said({ ...order, items: order.items.slice(0, 1), journey: order.journey.slice(0, 1) }), [['1 piece handed over by A', undefined]]);
 });
 
 test('allocation links select the owning online order or the source task, even with string IDs', () => {

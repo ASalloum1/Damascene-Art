@@ -10,6 +10,7 @@ use App\Models\TreasuryMovement;
 use App\Models\User;
 use App\Services\returns\CustomerReturnService;
 use App\Support\ApiPresenter;
+use App\Support\OrderJourney;
 use Database\Seeders\E2EBranchSettlementSeeder;
 use Database\Seeders\E2EOnlineManagerSeeder;
 use Illuminate\Database\Events\QueryExecuted;
@@ -375,6 +376,8 @@ class ReturnWorkflowSystemTest extends TestCase
         $this->assertDatabaseHas('treasury_movements', [
             'movement_type' => 'customer_return_refund', 'source_id' => $draft['id'], 'signed_amount' => '-142.60',
         ]);
+        $refund = array_last(OrderJourney::of($order->refresh()));
+        $this->assertSame(['refunded', 'Refund', 142.6, 30.25], [$refund['step'], $refund['place'], $refund['amount'], $refund['shipping']]);
     }
 
     public function test_confirmation_receives_sellable_units_pays_actual_cash_once_and_creates_the_branch_receivable(): void

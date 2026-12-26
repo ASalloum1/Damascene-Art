@@ -254,7 +254,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
 
         $this->assertSame(['placed', 'own_stock'], array_column($steps($onlineManager, $path), 'step'));
         $this->signInPortal($admin)->getJson('/api/admin/orders')->assertOk()
-            ->assertJsonPath('data.orders.0.items.0.pieces', [['source' => ['name' => 'Bab Touma', 'kind' => 'physical'], 'quantity' => 1, 'status' => 'reserved']])
+            ->assertJsonPath('data.orders.0.items.0.pieces', [['id' => $piece->id, 'source' => ['name' => 'Bab Touma', 'kind' => 'physical'], 'quantity' => 1, 'status' => 'reserved']])
             ->assertJsonMissingPath('data.orders.0.journey');
 
         $this->travelTo('2026-12-20 09:00:00');

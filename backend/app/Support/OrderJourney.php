@@ -62,6 +62,8 @@ class OrderJourney
             $steps[] = self::step('refunded', $visit->confirmed_at, $visit->confirmedBy, [
                 ...self::place($visit->store),
                 'amount' => $visit->actual_paid === null ? null : (float) $visit->actual_paid,
+                // The staff's total of an order leaves the shipping out, so the part of it that went back is said.
+                'shipping' => (float) $visit->shipping_due_amount,
             ]);
         }
         if ($cart->cancelled_at || $status === 'cancelled') {

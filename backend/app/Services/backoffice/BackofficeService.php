@@ -1607,6 +1607,7 @@ class BackofficeService
                     'pieces' => $store ? [] : $productCart->allocations
                         ->sortBy('id')
                         ->map(fn ($allocation): array => [
+                            'id' => $allocation->id,
                             'source' => ['name' => $allocation->store?->name, 'kind' => $allocation->store?->kind],
                             'quantity' => (int) $allocation->quantity,
                             'status' => $allocation->fulfillment_status,

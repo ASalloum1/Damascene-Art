@@ -13,6 +13,20 @@ function inOrder(steps) {
     .map(({ step }) => step);
 }
 
+// Two products that the same person moved for the same place in the same minute are one thing that happened.
+function together(steps) {
+  const groups = new Map();
+  for (const step of steps) {
+    const key = step.piece == null || !step.at ? Symbol('alone') : [step.step, step.place, step.to, step.by?.id ?? step.by?.name, step.at.slice(0, 16)].join('|');
+    const group = groups.get(key);
+    if (group) {
+      group.quantity += step.quantity ?? 1;
+      group.all.push(step.piece);
+    } else groups.set(key, { ...step, quantity: step.quantity ?? 1, all: [step.piece] });
+  }
+  return [...groups.values()];
+}
+
 /**
  * The way of an order in words, from the steps the server keeps (`OrderJourney`) and then what is still to come (#404).
  * A step without a date or a person says only what is known.
@@ -25,6 +39,9 @@ export function journeySteps(t, order, money, english) {
   // An amount keeps its own order inside an Arabic sentence: $12.50, never 12.50$.
   const sum = (value) => `\u2066${money(value)}\u2069`;
   const place = (name) => locationLabel(t, name) ?? '—';
+  // Which product it was, only where the order has more than one.
+  const items = order.items?.length > 1 ? order.items : [];
+  const products = (pieces) => items.filter((item) => (item.allocations ?? item.pieces ?? []).some(({ id }) => pieces.includes(id))).map((item) => item.product_name);
   const say = {
     placed: () => ({ title: t('وصل الطلب', 'Order placed'), by: contact(order).name }),
     own_stock: ({ pieces }) => ({ title: t(`${pieces} من رصيد المتجر الإلكتروني`, `${pieces} from the online store's own stock`) }),
@@ -41,16 +58,19 @@ export function journeySteps(t, order, money, english) {
     parcel_received: ({ from }) => ({ title: t(`وصل الطرد المرفوض إلى ${from}`, `Refused parcel received at ${from}`) }),
     refunded: ({ from, step }) => ({
       title: t(`إرجاع في ${from}`, `Return at ${from}`),
-      more: step.amount == null ? undefined : t(`أُعيد للعميل ${sum(step.amount)}`, `${sum(step.amount)} given back`),
+      more: step.amount == null ? undefined
+        : t(`أُعيد للعميل ${sum(step.amount)}`, `${sum(step.amount)} given back`)
+          + (step.shipping ? t(`، منها ${sum(step.shipping)} أجرة الشحن`, `, ${sum(step.shipping)} of it for shipping`) : ''),
     }),
     cancelled: () => ({ title: t('أُلغي الطلب', 'Order cancelled'), state: 'stopped' }),
   };
-  const done = inOrder(order.journey ?? []).filter(({ step }) => say[step]).map((step, index) => ({
+  const done = together(inOrder(order.journey ?? [])).filter(({ step }) => say[step]).map((step, index) => ({
     key: `${step.step}-${step.piece ?? index}`,
     at: step.at,
     by: step.by?.name,
+    more: products(step.all).join(t('، ', ', ')) || undefined,
     state: 'done',
-    ...say[step.step]({ step, from: place(step.place), pieces: countWords('piece', step.quantity ?? 1, lang) }),
+    ...say[step.step]({ step, from: place(step.place), pieces: countWords('piece', step.quantity, lang) }),
   }));
 
   const ahead = [];
