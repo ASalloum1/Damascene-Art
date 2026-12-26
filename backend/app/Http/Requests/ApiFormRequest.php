@@ -3,9 +3,12 @@
 namespace App\Http\Requests;
 
 use App\Http\RequestFailure;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
 abstract class ApiFormRequest extends FormRequest
@@ -20,8 +23,10 @@ abstract class ApiFormRequest extends FormRequest
     {
         try {
             parent::validateResolved();
-        } catch (HttpResponseException $refusal) {
+        } catch (AuthorizationException|HttpResponseException|ValidationException $refusal) {
             throw $refusal;
+        } catch (HttpException $refusal) {
+            throw new HttpResponseException(response()->json(['message' => $refusal->getMessage()], $refusal->getStatusCode()));
         } catch (Throwable $exception) {
             throw new HttpResponseException(RequestFailure::answer($exception, 'Unable to check the request right now.', static::class));
         }
