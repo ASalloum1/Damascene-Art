@@ -64,6 +64,11 @@ class VendorInvoice extends Model
         return $this->hasMany(VendorInvoiceStatusChange::class);
     }
 
+    public function paidCents(): int
+    {
+        return $this->payments->sum(fn (VendorInvoicePayment $payment): int => Money::nearestCents($payment->amount));
+    }
+
     /**
      * What the store still owes on the invoice, never below zero. To check a new entry against it, read
      * the invoice under its lock first, in the transaction that saves the entry (ADR 0058).
@@ -72,7 +77,7 @@ class VendorInvoice extends Model
      */
     public function remainingCents(?VendorInvoiceDiscount $except = null): int
     {
-        $paidCents = $this->payments->sum(fn (VendorInvoicePayment $payment): int => Money::nearestCents($payment->amount));
+        $paidCents = $this->paidCents();
         $discountCents = $this->discounts->except($except?->id)->sum(fn ($discount): int => Money::nearestCents($discount->amount));
 
         return max(0, Money::nearestCents($this->total_amount) - $paidCents - $discountCents);

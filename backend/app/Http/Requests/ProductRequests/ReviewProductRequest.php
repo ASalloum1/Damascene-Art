@@ -4,6 +4,7 @@ namespace App\Http\Requests\ProductRequests;
 
 use App\Http\Requests\ApiFormRequest;
 use App\Services\backoffice\BackofficeService;
+use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\ProductNameTranslator;
 
 class ReviewProductRequest extends ApiFormRequest
@@ -20,7 +21,7 @@ class ReviewProductRequest extends ApiFormRequest
             'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'price' => ['sometimes', 'numeric', 'min:0'],
             'gallery' => ['nullable', 'string'],
-            'images' => ['sometimes', 'array', 'max:5'],
+            'images' => ['sometimes', 'array', 'max:'.ProductImageGalleryService::MAX_IMAGES],
             'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
             'image' => ['prohibited'],
             'approve_scene' => ['sometimes', 'boolean'],

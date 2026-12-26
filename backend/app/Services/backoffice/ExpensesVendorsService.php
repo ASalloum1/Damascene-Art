@@ -52,7 +52,7 @@ class ExpensesVendorsService
             ->get();
         $movements = $this->ledgerMovements($expenses, $store->id);
         $outstandingCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->remainingCents());
-        $paidCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => Money::nearestCents($payment->amount)));
+        $paidCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->paidCents());
         $expensesCents = $expenses->sum(fn (StoreExpense $expense): int => Money::nearestCents($expense->amount));
 
         return [
@@ -89,7 +89,7 @@ class ExpensesVendorsService
             ->get();
         $movements = $this->ledgerMovements($expenses, $storeId);
         $outstandingCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->remainingCents());
-        $paidCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => Money::nearestCents($payment->amount)));
+        $paidCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->paidCents());
         $expensesCents = $expenses->sum(fn (StoreExpense $expense): int => Money::nearestCents($expense->amount));
 
         return [

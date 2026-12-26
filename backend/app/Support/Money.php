@@ -35,6 +35,12 @@ final class Money
         return $sign.intdiv($absolute, 100).'.'.str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
     }
 
+    /** A saved amount as «12.50», whatever the database gives: 12.5, "12.50" or nothing. */
+    public static function textOf(int|float|string|null $amount): string
+    {
+        return self::text(self::cents($amount));
+    }
+
     public static function dollars(int $cents): float
     {
         return round($cents / 100, 2);

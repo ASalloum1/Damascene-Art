@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\StoreManagers;
 
+use App\Services\shared\ProductImageGalleryService;
+
 class SubmitProductRequest extends BranchRequest
 {
     public function rules(): array
@@ -24,7 +26,7 @@ class SubmitProductRequest extends BranchRequest
                     'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
                     'gallery' => ['nullable', 'string'],
                     'scene_draft_id' => ['nullable', 'uuid'],
-                    'images' => ['sometimes', 'array', 'max:5'],
+                    'images' => ['sometimes', 'array', 'max:'.ProductImageGalleryService::MAX_IMAGES],
                     'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                     'image' => ['prohibited'],
                     'qr_enabled' => ['sometimes', 'boolean'],

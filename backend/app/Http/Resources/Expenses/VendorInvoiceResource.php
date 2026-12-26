@@ -16,18 +16,15 @@ class VendorInvoiceResource extends ApiResource
 {
     public function toArray(Request $request): array
     {
-        $paidCents = $this->payments->sum(fn (VendorInvoicePayment $payment): int => Money::nearestCents($payment->amount));
-        $discountCents = $this->discounts->sum(fn ($discount): int => Money::nearestCents($discount->amount));
-
         return [
             'id' => $this->id,
             'invoice_number' => 'F-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT),
             'store' => ApiPresenter::storeRef($this->store),
             'vendor' => ['id' => $this->vendor->id, 'name' => $this->vendor->name],
             'total_amount' => (float) $this->total_amount,
-            'paid_amount' => Money::dollars($paidCents),
-            'discount_amount' => Money::dollars($discountCents),
-            'remaining_amount' => Money::dollars(max(0, Money::nearestCents($this->total_amount) - $paidCents - $discountCents)),
+            'paid_amount' => Money::dollars($this->paidCents()),
+            'discount_amount' => Money::dollars($this->discounts->sum(fn (VendorInvoiceDiscount $discount): int => Money::nearestCents($discount->amount))),
+            'remaining_amount' => Money::dollars($this->remainingCents()),
             'status' => $this->status,
             'hold_reason' => $this->hold_reason,
             'status_changes' => $this->statusChanges->map(fn ($change): array => [

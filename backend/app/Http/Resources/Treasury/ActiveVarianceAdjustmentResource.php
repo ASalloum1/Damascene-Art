@@ -27,7 +27,7 @@ class ActiveVarianceAdjustmentResource extends ApiResource
             'id' => $this->id,
             'reference' => $this->reference,
             'movement_id' => $this->movementId,
-            'variance_amount' => Money::text(Money::cents($this->variance_amount)),
+            'variance_amount' => Money::textOf($this->variance_amount),
             'reason' => $this->reason,
             'posted_at' => $this->posted_at?->toIso8601String(),
         ];

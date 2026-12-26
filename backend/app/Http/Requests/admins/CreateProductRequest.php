@@ -4,6 +4,7 @@ namespace App\Http\Requests\admins;
 
 use App\Http\Requests\ApiFormRequest;
 use App\Services\backoffice\BackofficeService;
+use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\ProductNameTranslator;
 
 class CreateProductRequest extends ApiFormRequest
@@ -26,7 +27,7 @@ class CreateProductRequest extends ApiFormRequest
             'amount' => ['nullable', 'integer', 'min:0'],
             // The gallery is the source; products.image only mirrors its primary.
             'image' => ['prohibited'],
-            'images' => ['sometimes', 'array', 'min:1', 'max:5'],
+            'images' => ['sometimes', 'array', 'min:1', 'max:'.ProductImageGalleryService::MAX_IMAGES],
             'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
             'status' => ['nullable', 'string', 'max:255'],
             'average_rate' => ['nullable', 'numeric', 'min:0'],

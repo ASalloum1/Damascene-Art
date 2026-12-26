@@ -32,7 +32,7 @@ class ReportedSettlementResource extends ApiResource
             'reference' => $this->reference(),
             'branch' => ApiPresenter::storeRef($this->branchStore),
             'online_store' => ApiPresenter::storeRef($this->onlineStore),
-            'sent_amount' => Money::text(Money::cents($this->sent_amount)),
+            'sent_amount' => Money::textOf($this->sent_amount),
             'received_amount' => Money::text($received),
             'released_amount' => Money::text($released),
             'outstanding_amount' => Money::text($outstanding),
@@ -41,7 +41,7 @@ class ReportedSettlementResource extends ApiResource
             'events' => $events->map(fn (BranchSettlementEvent $event): array => [
                 'id' => $event->id,
                 'type' => $event->event_type,
-                'amount' => Money::text(Money::cents($event->amount)),
+                'amount' => Money::textOf($event->amount),
                 'recorded_by' => ApiPresenter::fullName($event->recordedBy?->first_name, $event->recordedBy?->last_name),
                 'actual_recipient' => ApiPresenter::fullName($event->actualRecipient?->first_name, $event->actualRecipient?->last_name),
                 'received_at_store' => ApiPresenter::storeRef($event->receivedAtStore),
