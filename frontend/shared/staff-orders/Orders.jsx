@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
-import { contact, label, locationLabel, matchesDateFilter, matchesSearch, merchandiseOrder, selectedRecord, stateLabel } from './labels.js';
+import { contact, isInState, label, locationLabel, matchesDateFilter, matchesSearch, merchandiseOrder, selectedRecord, stateLabel, WAITS } from './labels.js';
 import OrderDetails from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
@@ -386,7 +386,8 @@ export default function Orders({ records, role, request, refresh, notify, listEr
     });
   const sortBy = (key, direction) =>
     change({ sort: key, direction: direction || (sort.key === key && sort.direction === 'asc' ? 'desc' : 'asc') });
-  const statuses = [...new Set(rows.map((row) => row.status))];
+  const waits = online ? WAITS.filter((state) => state === query.status || rows.some((row) => isInState(row, state))) : [];
+  const statuses = [...new Set([...rows.map((row) => row.status), ...waits])];
   const stores = [...new Set(rows.flatMap((row) => row.stores?.map((store) => store.name) ?? []))];
   const methods = new Map(rows.filter((row) => row.payment_method).map((row) => [
     row.payment_method, t(row.payment_method_label, row.payment_method_label_en),
@@ -396,7 +397,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
   const defaultMode = everyDay ? 'all' : 'today';
   const results = rows.filter(
     (row) =>
-      (!query.status || row.status === query.status) &&
+      (!query.status || isInState(row, query.status)) &&
       (!query.store || row.stores?.some((store) => store.name === query.store)) &&
       (!query.payment || row.payment_method === query.payment) &&
       (!admin || matchesDateFilter(row.date ?? row.placed_at, query, defaultMode)) &&

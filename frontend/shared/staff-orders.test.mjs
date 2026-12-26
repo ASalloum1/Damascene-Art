@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { label, locationLabel, contact, merchandiseOrder, matchesDateFilter, matchesSearch, toIsoDay, selectedRecord } from './staff-orders/labels.js';
+import { isInState, label, locationLabel, contact, merchandiseOrder, matchesDateFilter, matchesSearch, toIsoDay, selectedRecord } from './staff-orders/labels.js';
 
 test('staff labels translate custody and named locations without replacing branch names', () => {
   const en = (_, english) => english;
@@ -60,6 +60,20 @@ test('an order is found by its phone, typed with or without spaces and the count
   }
   for (const typed of ['0999000005', '123', 'لينا']) assert.equal(matchesSearch(order, typed), false, typed);
   assert.equal(matchesSearch({ items: [] }, '0999'), false);
+});
+
+test('the state filter finds an order by its own state and by what its pieces wait for', () => {
+  const order = (over, ...pieces) => ({ status: 'processing', items: [{ allocations: pieces.map((status) => ({ status })) }], ...over });
+  const ready = order({ can_ship: true, can_cancel: true }, 'received');
+  const coming = order({}, 'received', 'in_transit');
+  const short = order({}, 'shortage');
+  const task = { status: 'reserved' };
+  const found = (state) => [ready, coming, short, task].map((row) => isInState(row, state));
+  assert.deepEqual(found('ready'), [true, false, false, false]);
+  assert.deepEqual(found('in_transit'), [false, true, false, false]);
+  assert.deepEqual(found('shortage'), [false, false, true, false]);
+  assert.deepEqual(found('processing'), [true, true, true, false]);
+  assert.deepEqual(found('reserved'), [false, false, false, true]);
 });
 
 test('allocation links select the owning online order or the source task, even with string IDs', () => {

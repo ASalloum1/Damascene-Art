@@ -19,6 +19,7 @@ const labels = {
   cancelled_received: ['أُعيد إلى رصيد الأونلاين', 'Restocked online'],
 };
 export function label(t, key) {
+  if (key === 'ready') return t('جاهز للشحن', 'Ready to ship');
   return labels[key] ? t(...labels[key]) : '—';
 }
 
@@ -30,7 +31,17 @@ export function contact(order) {
 
 /** What an order's or a task's list says of its state. An order whose pieces all came waits only for its parcel. */
 export function stateLabel(t, row) {
-  return row.can_ship && row.can_cancel ? t('جاهز للشحن', 'Ready to ship') : label(t, row.status);
+  return label(t, isInState(row, 'ready') ? 'ready' : row.status);
+}
+
+/** What an online order can wait for while it is being prepared, beside its own states: the filter offers both (#404). */
+export const WAITS = ['ready', 'in_transit', 'shortage'];
+
+/** Whether a row is in the state that the filter asks for: its own, or for an order one that its pieces are in. */
+export function isInState(row, state) {
+  if (row.status === state) return true;
+  if (state === 'ready') return Boolean(row.can_ship && row.can_cancel);
+  return Boolean(row.items?.some((item) => item.allocations?.some((piece) => piece.status === state)));
 }
 
 /** Whether an order or a task has the typed words in its number, names, email or products, or the typed digits in a phone. */
