@@ -58,7 +58,7 @@ export function ageOf(since, now, lang) {
   if (Number.isNaN(waited)) return null;
   const [unit, size] = AGE_STEPS.find(([, step]) => waited >= step) ?? [];
   const late = waited >= AGE_STEPS[0][1];
-  if (!unit) return { text: lang === 'en' ? 'Just now' : 'الآن', late };
+  if (!unit) return { text: lang === 'en' ? 'Just now' : 'الآن', late, fresh: true };
   const words = countWords(unit, Math.floor(waited / size), lang, { afterPreposition: true });
   return { text: lang === 'en' ? `${words} ago` : `منذ ${words.replace(/ واحدة?$/, '')}`, late };
 }

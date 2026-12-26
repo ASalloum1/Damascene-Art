@@ -35,7 +35,7 @@
 .row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; align-items: center; gap: 0 12px; min-block-size: 58px; padding: 7px 20px; border-block-end: 1px solid var(--wb-border); }
 .row:has(+ .row:hover), .row:hover { background: var(--wb-surface-subtle); }
 .row:has(+ .row:hover) { background: none; }
-.photo { display: grid; flex: none; place-items: center; block-size: 40px; inline-size: 40px; border-radius: 8px; background: var(--wb-surface-hover); color: var(--wb-ink-muted); object-fit: cover; }
+.photo { composes: thumb from '../ui/Thumb.module.css'; block-size: 40px; inline-size: 40px; }
 .what { display: grid; gap: 2px; min-inline-size: 0; }
 .title { overflow: hidden; max-inline-size: 100%; justify-self: start; padding: 0; border: 0; background: none; color: var(--wb-ink); font: inherit; font-weight: var(--font-weight-medium); line-height: var(--line-tight); text-align: start; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .title:hover { text-decoration: underline; text-underline-offset: 4px; }

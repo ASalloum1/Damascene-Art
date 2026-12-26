@@ -5,9 +5,9 @@ import { formatNum } from '../dailyWorkbenchHelpers.mjs';
 import { isTaskEdited } from '../taskDrafts.mjs';
 import look from '../tabLook.module.css';
 import Button from '../ui/Button.jsx';
+import Thumb from '../ui/Thumb.jsx';
 import { useHome } from './homeContext.js';
 import { ageOf, oldestSince, totalOf } from './homeModel.mjs';
-import Photo from './Photo.jsx';
 import TaskForm from './TaskForm.jsx';
 import { taskText } from './taskText.jsx';
 import s from './Home.module.css';
@@ -33,7 +33,7 @@ export function Verdict({ role, groups }) {
           ? t(`${countWords('matter', total, 'ar')} بحاجة لمتابعتك`, `${countWords('matter', total, 'en')} for you to follow up`)
           : t(`${countWords('task', total, 'ar')} بانتظارك`, `${countWords('task', total, 'en')} waiting for you`)}
       </h2>
-      {age ? <p data-late={age.late || undefined}>{t(`أقدمها ${age.text}`, `Oldest: ${age.text.toLowerCase()}`)}</p> : null}
+      {age && !age.fresh ? <p data-late={age.late || undefined}>{t(`أقدمها ${age.text}`, `Oldest: ${age.text.toLowerCase()}`)}</p> : null}
     </div>
   );
 }
@@ -80,7 +80,7 @@ export function WorkGroup({ group, first, work }) {
 }
 
 function WorkRow({ row: { task, done }, lead, work }) {
-  const { lang, now, open, t } = useHome();
+  const { imageUrl, lang, now, open, t } = useHome();
   const formId = useId();
   const text = taskText(task, lang);
   const age = ageOf(task.since, now, lang);
@@ -97,7 +97,7 @@ function WorkRow({ row: { task, done }, lead, work }) {
 
   return (
     <li className={s.row} data-done={done || undefined} data-row={task.id} data-testid={`dashboard-task-${task.key}`}>
-      <Photo src={task.image} glyph={text.glyph} />
+      <Thumb className={s.photo} src={task.image && imageUrl(task.image)} glyph={text.glyph} />
       <div className={s.what}>
         <button type="button" className={s.title} data-testid={`open-task-detail-${task.item_id}`} onClick={openRecord}><bdi>{text.title}</bdi></button>
         <p className={s.meta}>
