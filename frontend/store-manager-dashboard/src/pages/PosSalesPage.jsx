@@ -338,6 +338,8 @@ export default function PosSalesPage({ onNavigate }) {
     searchField.current?.focus({ preventScroll: true });
     searchField.current?.select();
   }, []);
+  /** Where the keyboard goes when a window over the till closes: to the search, or on a touch screen to the pressed button. */
+  const backToSearch = () => (withKeyboard() && searchField.current) || true;
   const editing = !sale && !reviewOpen;
   useEffect(() => { if (editing) focusSearch(); }, [editing, focusSearch]);
   // The button that was pressed can go with its line, or turn off with the last piece.
@@ -612,7 +614,7 @@ export default function PosSalesPage({ onNavigate }) {
     // The invoice lines are kept on the server; the agreed prices are only here until the sale is confirmed.
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme} data-edited={agreedPricesTyped} onKeyDownCapture={oneEnter}>
       <PageHead>
-        <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
+        <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} finalFocus={backToSearch} />
         <Button variant="outline" icon={Undo2} onClick={() => onNavigate('returns')}>
           {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
         </Button>
@@ -754,7 +756,7 @@ export default function PosSalesPage({ onNavigate }) {
         confirming={isConfirming}
         keyboard={withKeyboard()}
         phone={phone}
-        finalFocus={() => (withKeyboard() && searchField.current) || true}
+        finalFocus={backToSearch}
         english={english}
         theme={preferences.theme}
       />

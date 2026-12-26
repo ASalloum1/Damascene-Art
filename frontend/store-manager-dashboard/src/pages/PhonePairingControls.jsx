@@ -2,7 +2,7 @@ import { countWords } from '../../../shared/countWords.mjs';
 import { timeText } from '../../../shared/staffDateTime.mjs';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import { toLatinNum } from '../utils/formatters.js';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, CheckCircle2, Clock, Pencil, Plus, QrCode, RefreshCw, Smartphone, Unlink, X } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
@@ -33,12 +33,17 @@ function lastScan(value, now, english) {
   return timeText(at, english);
 }
 
-export default function PhonePairingControls({ request, english, storeName, theme }) {
+/** @param {() => (Element|true)} finalFocus — where the keyboard goes when the last of these windows closes */
+export default function PhonePairingControls({ request, english, storeName, theme, finalFocus }) {
   usePairingTheme(theme);
   const { showToast } = useToast();
   const [devices, setDevices] = useState([]);
   const [posReady, setPosReady] = useState(false);
   const [modal, setModal] = useState(null);
+  // One window can lead to the other. Only the last one gives the keyboard back.
+  const next = useRef(null);
+  const show = useCallback((name) => { next.current = name; setModal(name); }, []);
+  const giveBack = () => next.current === null ? finalFocus() : false;
   const [pairing, setPairing] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const [editing, setEditing] = useState(null);
@@ -50,7 +55,7 @@ export default function PhonePairingControls({ request, english, storeName, them
   const { requestClose } = useUnsavedChanges(renamed, () => {
     setConfirm(false);
     setEditing(null);
-    setModal(null);
+    show(null);
   });
   const refresh = useCallback(() => request('posPhones').then((data) => { setDevices(data.devices); setPosReady(data.pos_ready); setNow(Date.now()); return data.devices; }).catch((failure) => {
     setPosReady(false);
@@ -74,7 +79,7 @@ export default function PhonePairingControls({ request, english, storeName, them
   }, [modal, pairing?.id, pairing?.status, refresh, request]);
 
   const pair = useCallback(async () => {
-    setModal('pair');
+    show('pair');
     setPairing(null);
     setError('');
     try {
@@ -88,7 +93,7 @@ export default function PhonePairingControls({ request, english, storeName, them
       console.error('PhonePairingControls.pair: failed', { status: failure?.status });
       setError(english ? 'Could not create a pairing code.' : 'تعذّر إنشاء رمز الربط.');
     }
-  }, [request, english]);
+  }, [request, english, show]);
 
   useEffect(() => {
     let active = true;
@@ -98,12 +103,12 @@ export default function PhonePairingControls({ request, english, storeName, them
       // An external URL must not silently invalidate a manager's current pairing code.
       const source = document.referrer && new URL(document.referrer);
       if (!source || source.origin !== window.location.origin || source.pathname !== import.meta.env.BASE_URL + 'phone-scanner') return;
-      if (phones.length >= MAX_PHONES) setModal('manage');
+      if (phones.length >= MAX_PHONES) show('manage');
       else void pair();
     }).catch(() => {});
     const timer = window.setInterval(() => refresh().catch(() => {}), 5000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [pair, refresh]);
+  }, [pair, refresh, show]);
 
   async function mutate(action, report = setError) {
     try {
@@ -132,14 +137,14 @@ export default function PhonePairingControls({ request, english, storeName, them
 
   return (
     <>
-      <Button variant="outline" icon={connected ? ConnectedDot : Smartphone} onClick={() => devices.length ? setModal('manage') : pair()}>
+      <Button variant="outline" icon={connected ? ConnectedDot : Smartphone} onClick={() => devices.length ? show('manage') : pair()}>
         {devices.length ? countWords('connectedPhone', connected, english ? 'en' : 'ar') : (english ? 'Pair phone scanner' : 'ربط الهاتف كقارئ')}
       </Button>
 
-      <Modal isOpen={modal === 'pair'} onClose={() => setModal(null)} title={english ? 'Pair a phone as a scanner' : 'ربط هاتف كقارئ'} size="md" theme={theme} dir={dir} closeLabel={close}
+      <Modal isOpen={modal === 'pair'} onClose={() => show(null)} finalFocus={giveBack} title={english ? 'Pair a phone as a scanner' : 'ربط هاتف كقارئ'} size="md" theme={theme} dir={dir} closeLabel={close}
         footer={<div className={styles.foot}>
-          {devices.length && !full ? <Button variant="outline" icon={Smartphone} onClick={() => setModal('manage')}><span>{english ? <>Paired phones ({places})</> : <>الهواتف المربوطة ({places})</>}</span></Button> : null}
-          <Button variant="ghost" onClick={() => setModal(null)}>{close}</Button>
+          {devices.length && !full ? <Button variant="outline" icon={Smartphone} onClick={() => show('manage')}><span>{english ? <>Paired phones ({places})</> : <>الهواتف المربوطة ({places})</>}</span></Button> : null}
+          <Button variant="ghost" onClick={() => show(null)}>{close}</Button>
         </div>}>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         {pairing?.status === 'consumed' ? (
@@ -153,7 +158,7 @@ export default function PhonePairingControls({ request, english, storeName, them
           <div className={styles.message} role="alert">
             <strong>{english ? `${MAX_PHONES} phones are paired, the most a branch can have` : `الفرع مربوط بـ${MAX_PHONES} هواتف، وهذا أقصى عدد`}</strong>
             <p>{english ? 'Disconnect one of them to pair another.' : 'افصل واحداً منها لتربط غيره.'}</p>
-            <Button icon={Smartphone} onClick={() => setModal('manage')}>{english ? 'Open the paired phones' : 'فتح الهواتف المربوطة'}</Button>
+            <Button icon={Smartphone} onClick={() => show('manage')}>{english ? 'Open the paired phones' : 'فتح الهواتف المربوطة'}</Button>
           </div>
         ) : (
           <div className={styles.pair}>
@@ -172,16 +177,16 @@ export default function PhonePairingControls({ request, english, storeName, them
                 : <p className={styles.time} data-soon={seconds > 0 && seconds <= 20}><span>{english ? 'Works for' : 'يعمل لمدة'} <strong>{clock}</strong></span><button type="button" className={styles.again} onClick={pair}>{english ? 'New code' : 'رمز جديد'}</button></p>}
             </div>
             <p className={styles.about}>{english
-              ? 'The phone stays paired for 7 days without signing in. It scans products and enters a coupon, and does nothing else.'
-              : 'يبقى الهاتف مربوطاً 7 أيام دون تسجيل دخول. يمسح المنتجات ويُدخل الكوبون، ولا يفعل غير ذلك.'}</p>
+              ? 'The phone stays paired for 7 days without signing in. It scans products and enters a coupon, and does nothing else. If it is lost, disconnect it from the phone button at the top of the page.'
+              : 'يبقى الهاتف مربوطاً 7 أيام دون تسجيل دخول. يمسح المنتجات ويُدخل الكوبون، ولا يفعل غير ذلك. إن ضاع، فافصله من زر الهاتف أعلى الصفحة.'}</p>
           </div>
         )}
       </Modal>
 
-      <Modal isOpen={modal === 'manage'} suspended={confirm} onClose={requestClose} title={english ? 'Paired phones' : 'الهواتف المربوطة'} subtitle={english ? <>{devices.length} of {MAX_PHONES} · <bdi>{storeName}</bdi></> : <>{devices.length} من {MAX_PHONES} · <bdi>{storeName}</bdi></>} size="lg" theme={theme} dir={dir} closeLabel={close}
+      <Modal isOpen={modal === 'manage'} suspended={confirm} onClose={requestClose} finalFocus={giveBack} title={english ? 'Paired phones' : 'الهواتف المربوطة'} subtitle={english ? <>{devices.length} of {MAX_PHONES} · <bdi>{storeName}</bdi></> : <>{devices.length} من {MAX_PHONES} · <bdi>{storeName}</bdi></>} size="lg" theme={theme} dir={dir} closeLabel={close}
         footer={<div className={styles.foot}>
           {devices.length ? <Button variant="ghost" className={styles.unlink} icon={Unlink} onClick={() => { setError(''); setConfirm(true); }}>{english ? 'Disconnect all' : 'فصل الكل'}</Button> : null}
-          <Button variant="ghost" onClick={() => setModal(null)}>{close}</Button>
+          <Button variant="ghost" onClick={() => show(null)}>{close}</Button>
           {devices.length ? <Button icon={Plus} onClick={pair} disabled={atLimit}>{atLimit ? <span>{english ? <>No room for more ({places})</> : <>اكتمل العدد ({places})</>}</span> : (english ? 'Pair another phone' : 'ربط هاتف آخر')}</Button> : null}
         </div>}>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
