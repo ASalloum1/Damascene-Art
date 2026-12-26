@@ -591,7 +591,7 @@ export default function PosSalesPage({ onNavigate }) {
 
   return (
     // The invoice lines are kept on the server; the agreed prices are only here until the sale is confirmed.
-    <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-edited={agreedPricesTyped} onKeyDownCapture={oneEnter}>
+    <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme} data-edited={agreedPricesTyped} onKeyDownCapture={oneEnter}>
       <PageHead>
         <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
         <Button variant="outline" icon={Undo2} onClick={() => onNavigate('returns')}>
