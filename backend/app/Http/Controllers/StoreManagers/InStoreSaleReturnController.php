@@ -23,7 +23,10 @@ class InStoreSaleReturnController extends Controller
             return ['data' => $this->returns->recent($this->store($request))];
         }
 
-        $data = $request->validate(['invoice' => ['required', 'string', 'regex:/^POS-[0-9]{1,19}$/i']]);
+        $data = $request->validate([
+            /** The number on the receipt, such as `POS-12`. Without it the answer is the latest sales. */
+            'invoice' => ['required', 'string', 'regex:/^POS-[0-9]{1,19}$/i'],
+        ]);
 
         return ['data' => $this->returns->lookup($this->store($request), (int) substr($data['invoice'], 4))];
     }
@@ -37,6 +40,7 @@ class InStoreSaleReturnController extends Controller
     {
         $data = $request->validate([
             'sale_id' => ['required', 'integer', 'min:1'],
+            /** Required when a saved return is changed, and refused for a new one. */
             'revision' => [$id ? 'required' : 'prohibited', 'integer', 'min:1'],
             'items' => ['required', 'array', 'min:1'],
             'items.*' => ['array:sale_item_id,unit_ordinal,outcome,amount,rejected_condition'],

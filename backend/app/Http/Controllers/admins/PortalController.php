@@ -256,7 +256,7 @@ class PortalController extends Controller
     private function visitRules(Request $request, array $hours): array
     {
         // Checked with the other fields, so one rejection lists every error (#368). Each time's format is its own rule.
-        $order = function (string $attribute, mixed $visit, \Closure $fail) use ($request, $hours): void {
+        $order = /** `closes` is later than `opens`. */ function (string $attribute, mixed $visit, \Closure $fail) use ($request, $hours): void {
             $time = fn (mixed $value): bool => is_string($value) && preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $value) === 1;
             $opens = is_array($visit) && array_key_exists('opens', $visit) ? $visit['opens'] : $hours['opens'];
             $closes = is_array($visit) && array_key_exists('closes', $visit) ? $visit['closes'] : $hours['closes'];
@@ -271,7 +271,7 @@ class PortalController extends Controller
             'visit.lng' => ['bail', 'present_with:visit.lat', 'required_with:visit.lat', 'nullable', 'numeric', 'between:-180,180'],
             'visit.opens' => ['date_format:H:i'],
             'visit.closes' => ['date_format:H:i'],
-            'visit.off' => ['bail', 'list', 'max:6', function ($attribute, $days, $fail) use ($request) {
+            'visit.off' => ['bail', 'list', 'max:6', /** Different days, from 0 (Sunday) to 6. */ function ($attribute, $days, $fail) use ($request) {
                 $remaining = range(0, 6);
                 foreach ($days as $day) {
                     if (! is_int($day) || ! isset($remaining[$day])) {

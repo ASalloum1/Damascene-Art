@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Cart;
 use App\Models\Shipping;
 use App\Models\Store;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class ApiPresenter
@@ -279,7 +280,15 @@ class ApiPresenter
     }
 
     /**
+     * The customer's order adds `pay_courier_separately`.
+     *
      * @return array<string, mixed>|null
+     *
+     * @scramble-return array{
+     *     id: int, recipient_name: string|null, recipient_phone: string|null, country: string|null, street: string|null, city: string|null,
+     *     zip_code: string|null, shipping_type: string, shipping_type_label: string, wrapping_type: string|null, wrapping_type_label: string|null,
+     *     shipping_fee: float|null, agreed_shipping_price: float|null, created_at: string, updated_at: string, pay_courier_separately?: bool,
+     * }|null
      */
     public static function mapShipping(?Shipping $shipping): ?array
     {
@@ -367,6 +376,7 @@ class ApiPresenter
                     'state' => $state,
                     // The date the order reached this stage, only for a stage it has reached and
                     // only when it was recorded (#253): never the order's last update.
+                    /** @var Carbon|null */
                     'date' => $state === 'upcoming'
                         ? null
                         : ($step['key'] === 'new' ? $placedAt : $cart->getAttribute(Cart::STAGE_DATE_COLUMNS[$step['key']])),

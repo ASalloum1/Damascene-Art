@@ -470,7 +470,7 @@ class BackofficeService
     {
         $limit = config('cart.max_quantity_per_order');
 
-        return ['bail', 'nullable', 'numeric', 'integer', 'min:1', static function ($attribute, $value, $fail) use ($productId, $limit) {
+        return ['bail', 'nullable', 'numeric', 'integer', 'min:1', /** At most the order limit of the whole store, unless the product already has this value. */ static function ($attribute, $value, $fail) use ($productId, $limit) {
             if ($value <= $limit) {
                 return;
             }
@@ -1893,7 +1893,7 @@ class BackofficeService
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
     private function topProducts(): Collection
     {

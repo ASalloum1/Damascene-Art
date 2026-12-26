@@ -208,6 +208,7 @@ class CustomerPortalService
             'wrapping_cost' => 0,
             'total' => $total,
             'price_review_required' => (bool) $cart?->price_review_required,
+            /** @var string|null */
             'price_review_token' => $cart?->price_review_token,
         ];
     }
@@ -655,7 +656,26 @@ class CustomerPortalService
     }
 
     /**
+     * `product` is as it was sold (an older order saved fewer fields) or, without a saved copy, as it is now.
+     *
      * @return array<string, mixed>
+     *
+     * @scramble-return array{
+     *     id: int, cart_id: int, product_id: int|null, count: int, sum_price: float|null,
+     *     product: array{
+     *         id?: int, product_id?: int, code?: string|null, name?: string|null, english_name?: string|null, image?: string|null, price?: float|string,
+     *         refundable_unit_prices?: list<string>, old_price?: float|null, new_price?: float|null, status?: string, status_label?: string,
+     *         average_rate?: float|null, category?: array{id: int, name: string}|string|null, category_id?: int|null, specifications?: string|null,
+     *     }|array{
+     *         id: int, name: string, english_name: string|null, details: string|null, image: string|null, images: list<string>,
+     *         price: float, old_price: float|null, new_price: float|null, in_stock: bool|null, status: string, status_label: string,
+     *         average_rate: float|null, category: array{id: int, name: string, english_name: string|null}|null,
+     *         created_at: string, updated_at: string,
+     *     }|null,
+     *     allocations: list<array{store_id: int, source_name: string|null, quantity: int, stock_type: string}>,
+     *     in_stock?: bool, quantity_available?: bool, max_quantity?: int, customer_visible?: bool,
+     *     current_unit_price?: float, current_sum_price?: float, price_changed?: bool,
+     * }
      */
     private function mapProductCart(ProductCart $productCart): array
     {
