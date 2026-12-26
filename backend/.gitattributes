@@ -11,4 +11,4 @@ CHANGELOG.md export-ignore
 .styleci.yml export-ignore
 
 # A file of another project, kept byte for byte (see resources/api-docs/README.md)
-/resources/api-docs/redoc.* -text -diff linguist-vendored
+/resources/api-docs/vendor/redoc.* -text -diff linguist-vendored

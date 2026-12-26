@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 final class ReferencePage
 {
-    private const VIEWER = 'resources/api-docs/redoc.standalone.js';
+    private const VIEWER = 'resources/api-docs/vendor/redoc.standalone.js';
 
     public function page(): Response
     {
