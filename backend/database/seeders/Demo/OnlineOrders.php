@@ -4,6 +4,7 @@ namespace Database\Seeders\Demo;
 
 use App\Models\Cart;
 use App\Models\Customer;
+use App\Models\OrderFulfillmentMessage;
 use App\Models\OrderItemAllocation;
 use App\Models\OrderRefusal;
 use App\Services\backoffice\ExpensesVendorsService;
@@ -134,10 +135,11 @@ final readonly class OnlineOrders
         if ($part->store->kind !== 'physical' || $asked <= $this->now() || ! $this->floor->isOpen(ShopFloor::ONLINE, $leaves->startOfDay())) {
             return;
         }
-        [$question, $answer] = $dice->pick($this->words['before_it_leaves']);
-        $this->floor->timeline->at($asked, function () use ($order, $part, $asked, $question, $answer, $dice): void {
+        $this->floor->timeline->at($asked, function () use ($order, $part, $asked, $dice): void {
             // The customer may have given the order up in between.
             if ($part->refresh()->fulfillment_status === 'reserved') {
+                $said = OrderFulfillmentMessage::query()->where('actor_user_id', $this->floor->onlineManager()->id)->count();
+                [$question, $answer] = $this->words['before_it_leaves'][$said % count($this->words['before_it_leaves'])];
                 $this->write($order, $part, $question);
                 $this->floor->timeline->at($asked->addMinutes($dice->between(8, 35)), fn () => $this->answer($part, $answer));
             }

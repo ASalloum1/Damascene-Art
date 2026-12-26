@@ -184,7 +184,7 @@ class DemoShopStoryTest extends TestCase
         DB::table('carts')->where('status', 'refused')->update(['status' => 'completed']);
         DB::table('store_stock_balances')->where('quantity', '>', 0)->limit(1)->update(['quantity' => 999]);
         DB::table('vendor_invoices')->update(['status' => 'closed']);
-        DB::table('branch_settlements')->update(['sent_amount' => DB::raw('(SELECT SUM(amount) FROM branch_settlement_events WHERE branch_settlement_id = branch_settlements.id)')]);
+        DB::table('branch_settlements')->whereIn('id', DB::table('branch_settlement_events')->select('branch_settlement_id'))->update(['sent_amount' => DB::raw('(SELECT SUM(amount) FROM branch_settlement_events WHERE branch_settlement_id = branch_settlements.id)')]);
         $this->artisan('demo:check', ['--database' => self::$folder.'/used.sqlite'])
             ->expectsOutputToContain('999 found.')->expectsOutputToContain('The shop has no order that is refused.')
             ->expectsOutputToContain('The shop has no payment that arrived short and waits for the admin.')
