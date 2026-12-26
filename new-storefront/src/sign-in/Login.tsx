@@ -63,7 +63,7 @@ export function Login() {
       <form ref={form} onSubmit={send} noValidate>
         <Field label={words.email} name="email" type="email" autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setMissing((was) => ({ ...was, email: false })); }} error={missing.email && words.fieldRequired} required />
         <Field label={words.password} name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value); setMissing((was) => ({ ...was, password: false })); }} error={missing.password && words.fieldRequired} required />
-        <label className="tick"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /> <span>{words.remember} <small>{words.rememberHint}</small></span></label>
+        <label className="tick"><input type="checkbox" role="switch" checked={remember} onChange={(event) => setRemember(event.target.checked)} /> <span>{words.remember} <small>{words.rememberHint}</small></span></label>
         <Trouble>{refusal && <>{words.errors[refusal.why]} {refusal.why === 'wrong_portal' && <a href="/staff/login">{words.staff}</a>}</>}</Trouble>
         <button className="solid" disabled={busy}>{busy ? words.submitting : words.submit}</button>
       </form>
