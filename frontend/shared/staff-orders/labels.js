@@ -9,7 +9,7 @@ const labels = {
   cancelled: ['ملغي', 'Cancelled'],
   returned: ['مرتجع', 'Returned'],
   refused: ['مرفوض عند الاستلام', 'Refused at delivery'],
-  reserved: ['محجوز في المصدر', 'Reserved at source'],
+  reserved: ['للتجهيز', 'To prepare'],
   in_transit: ['بالطريق إلى الأونلاين', 'In transit'],
   received: ['مستلم لدى الأونلاين', 'Received online'],
   shortage: ['نقص قيد التحقق', 'Shortage under review'],
@@ -29,19 +29,44 @@ export function contact(order) {
     : { name: order.customer || order.shipping?.recipient_name, email: order.email };
 }
 
-/** What an order's or a task's list says of its state. An order whose pieces all came waits only for its parcel. */
-export function stateLabel(t, row) {
-  return label(t, isInState(row, 'ready') ? 'ready' : row.status);
-}
-
-/** What an online order can wait for while it is being prepared, beside its own states: the filter offers both (#404). */
+/** What an order can wait for while it is being prepared, beside its own states: the filter offers all three (#404). */
 export const WAITS = ['ready', 'in_transit', 'shortage'];
 
-/** Whether a row is in the state that the filter asks for: its own, or for an order one that its pieces are in. */
+/** The pieces of an order and where each stands. A piece that another source replaced is out of it. */
+export function piecesOf(row) {
+  return (row.items ?? []).flatMap((item) => item.allocations ?? item.pieces ?? []).filter((piece) => piece.status !== 'replaced');
+}
+
+const inPreparation = (row) => ['new', 'processing'].includes(row.status);
+
+// The server says it to the online manager. The admin only reads, so there it follows from the pieces.
+function isReady(row) {
+  if (row.can_ship != null) return Boolean(row.can_ship && row.can_cancel);
+  const pieces = piecesOf(row);
+  return inPreparation(row) && pieces.length > 0 && pieces.every((piece) => piece.status === 'received');
+}
+
+/** The state that a list says: a task's own, and for an order that is being prepared the one its pieces are in. */
+export function stateOf(row) {
+  if (isReady(row)) return 'ready';
+  if (!inPreparation(row)) return row.status;
+  const pieces = new Set(piecesOf(row).map((piece) => piece.status));
+  return ['shortage', 'in_transit'].find((state) => pieces.has(state)) ?? (pieces.has('received') ? 'processing' : row.status);
+}
+
+/** Whether a row belongs under the state that the filter asks for. An order can wait for two things at once. */
 export function isInState(row, state) {
-  if (row.status === state) return true;
-  if (state === 'ready') return Boolean(row.can_ship && row.can_cancel);
-  return Boolean(row.items?.some((item) => item.allocations?.some((piece) => piece.status === state)));
+  return stateOf(row) === state || (WAITS.includes(state) && piecesOf(row).some((piece) => piece.status === state));
+}
+
+/** The word of a row under a filter: what was asked for, where the order is in it, and its own state otherwise. */
+export function shownState(row, wanted) {
+  return WAITS.includes(wanted) && inPreparation(row) && isInState(row, wanted) ? wanted : stateOf(row);
+}
+
+/** Where the pieces in one state are, each place once. */
+export function placesOf(row, state) {
+  return [...new Set(piecesOf(row).filter((piece) => piece.status === state).map((piece) => piece.source?.name).filter(Boolean))];
 }
 
 /** Whether an order or a task has the typed words in its number, names, email or products, or the typed digits in a phone. */

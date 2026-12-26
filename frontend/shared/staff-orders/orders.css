@@ -243,6 +243,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-inline-size: 100%;
   font-size: var(--od-fs-meta);
   white-space: nowrap;
 }
@@ -278,13 +279,27 @@
   --state: var(--color-red);
 }
 
+/* The state's own word, then the place that holds the order while it is being prepared. */
+.od-status > small {
+  overflow: hidden;
+  color: var(--muted);
+  font-weight: var(--font-weight-normal);
+  text-overflow: ellipsis;
+}
+.od-goods {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
 /* Where there is room, one order is one line under the names of its columns, and those stay in sight. */
 .od-register-head {
   display: none;
 }
 @container (min-width: 900px) {
   .od-register {
-    --columns: minmax(178px, 0.9fr) 104px minmax(150px, 1.1fr) minmax(200px, 2.2fr) minmax(172px, 0.9fr) 104px;
+    --columns: 178px 96px minmax(130px, 0.8fr) minmax(200px, 1.5fr) minmax(200px, 1.4fr) 88px;
   }
   .od-register-head,
   .od-register .od-record {
@@ -308,15 +323,19 @@
   }
   .od-register .od-record {
     min-block-size: 46px;
-    padding-block: 9px;
+    padding-block: 6px;
   }
   .od-register .od-record > span:not(.od-status) {
     display: contents;
   }
-  .od-register .od-record small {
+  .od-register .od-record :is(time, .od-goods small) {
     color: var(--ink);
     font-size: var(--od-fs-body);
     font-weight: var(--font-weight-normal);
+  }
+  .od-register .od-record .od-status {
+    min-inline-size: 0;
+    overflow: hidden;
   }
   .od-register .od-record :is(strong, small) {
     min-inline-size: 0;
@@ -364,12 +383,13 @@
     grid-column: 1/-1;
   }
   .od-register .od-status {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 3;
   }
   .od-register .od-record > strong {
     grid-row: 1;
     grid-column: 2;
+    white-space: nowrap;
   }
 }
 

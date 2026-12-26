@@ -121,9 +121,6 @@
   gap: 12px;
   min-width: 0;
 }
-.vg-primary-cell .slip-photo {
-  --thumb: 46px;
-}
 .vg-primary-cell > div {
   display: grid;
   gap: 2px;
@@ -144,6 +141,11 @@
 }
 .vg-table[data-row-open] :is(.vg-th-sort, .vg-primary-cell small) {
   white-space: nowrap;
+}
+/* The room goes to the products and to the state with its place, not to an empty middle. */
+@container (min-width: 900px) {
+  .vg-table th:nth-child(3) { inline-size: 27%; }
+  .vg-table th:nth-child(4) { inline-size: 27%; }
 }
 .vg-order-btn:focus-visible {
   outline: 2px solid var(--accent);

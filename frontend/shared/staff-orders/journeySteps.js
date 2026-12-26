@@ -1,0 +1,68 @@
+import { countWords } from '../countWords.mjs';
+import { contact, locationLabel, piecesOf, placesOf } from './labels.js';
+
+// A step that left no date stands after the step before it, as the server ordered them; the others stand by their dates.
+function inOrder(steps) {
+  let last = 0;
+  return steps
+    .map((step, index) => {
+      last = step.at ? Date.parse(step.at) : last;
+      return { step, index, time: last };
+    })
+    .sort((a, b) => a.time - b.time || a.index - b.index)
+    .map(({ step }) => step);
+}
+
+/**
+ * The way of an order in words, from the steps the server keeps (`OrderJourney`) and then what is still to come (#404).
+ * A step without a date or a person says only what is known.
+ *
+ * @param money — the desk's formatter
+ * @returns {Array<{ key: string, title: string, at?: string | null, by?: string | null, more?: string, state: 'done' | 'next' | 'later' | 'stopped' }>}
+ */
+export function journeySteps(t, order, money, english) {
+  const lang = english ? 'en' : 'ar';
+  // An amount keeps its own order inside an Arabic sentence: $12.50, never 12.50$.
+  const sum = (value) => `\u2066${money(value)}\u2069`;
+  const place = (name) => locationLabel(t, name) ?? '—';
+  const say = {
+    placed: () => ({ title: t('وصل الطلب', 'Order placed'), by: contact(order).name }),
+    own_stock: ({ pieces }) => ({ title: t(`${pieces} من رصيد المتجر الإلكتروني`, `${pieces} from the online store's own stock`) }),
+    shortage: ({ from }) => ({ title: t(`بلاغ نقص من ${from}`, `${from} reported a shortage`), state: 'stopped' }),
+    replaced: ({ from, step }) => ({ title: t(`مصدر بديل: ${place(step.to)} بدلاً من ${from}`, `Other source: ${place(step.to)} instead of ${from}`) }),
+    handed_off: ({ from, pieces }) => ({ title: t(`خرجت ${pieces} من ${from}`, `${pieces} handed over by ${from}`) }),
+    received: ({ from, pieces }) => ({ title: t(`وصلت ${pieces} من ${from}`, `${pieces} received from ${from}`) }),
+    shipped: ({ step }) => ({
+      title: t('استلمت شركة الشحن الطرد', 'Handed to the carrier'),
+      more: step.amount == null ? undefined : t(`أجرة الشحن المتفق عليها ${sum(step.amount)}`, `Agreed shipping price ${sum(step.amount)}`),
+    }),
+    delivered: () => ({ title: t('وصل الطرد إلى العميل', 'Delivered to the customer'), more: `${t(order.payment_method_label, order.payment_method_label_en)} · ${sum(order.total)}` }),
+    refused: ({ from }) => ({ title: t('رفض العميل الطرد', 'Refused by the customer'), more: t(`يعود إلى ${from}`, `Goes back to ${from}`), state: 'stopped' }),
+    parcel_received: ({ from }) => ({ title: t(`وصل الطرد المرفوض إلى ${from}`, `Refused parcel received at ${from}`) }),
+    refunded: ({ from, step }) => ({
+      title: t(`إرجاع في ${from}`, `Return at ${from}`),
+      more: step.amount == null ? undefined : t(`أُعيد للعميل ${sum(step.amount)}`, `${sum(step.amount)} given back`),
+    }),
+    cancelled: () => ({ title: t('أُلغي الطلب', 'Order cancelled'), state: 'stopped' }),
+  };
+  const done = inOrder(order.journey ?? []).filter(({ step }) => say[step]).map((step, index) => ({
+    key: `${step.step}-${step.piece ?? index}`,
+    at: step.at,
+    by: step.by?.name,
+    state: 'done',
+    ...say[step.step]({ step, from: place(step.place), pieces: countWords('piece', step.quantity ?? 1, lang) }),
+  }));
+
+  const ahead = [];
+  if (['new', 'processing'].includes(order.status) && piecesOf(order).length) {
+    if (placesOf(order, 'shortage').length) ahead.push(t('مصدر بديل، أو إلغاء الطلب', 'Another source, or cancelling the order'));
+    for (const name of placesOf(order, 'reserved')) ahead.push(t(`التجهيز في ${place(name)}`, `Preparing at ${place(name)}`));
+    if (piecesOf(order).some((piece) => ['reserved', 'in_transit', 'shortage'].includes(piece.status))) {
+      ahead.push(t('وصول القطع إلى المتجر الإلكتروني', 'Pieces reach the online store'));
+    }
+    ahead.push(t('تسليم الطرد لشركة الشحن', 'Parcel to the carrier'), t('وصول الطرد إلى العميل', 'Delivery to the customer'));
+  } else if (order.status === 'shipped') {
+    ahead.push(t('وصول الطرد إلى العميل', 'Delivery to the customer'));
+  }
+  return [...done, ...ahead.map((title, index) => ({ key: `ahead-${index}`, title, state: index ? 'later' : 'next' }))];
+}

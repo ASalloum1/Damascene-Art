@@ -126,7 +126,7 @@
 .op-stop-label strong {
   font-size: var(--od-fs-sub);
 }
-.op-stop-label > span {
+.op-stop-label > :is(span, time) {
   font-size: var(--od-fs-meta);
 }
 .op-polished .op-journey article[data-custody='in_transit'],

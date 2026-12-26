@@ -1,18 +1,8 @@
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useDesk } from './deskContext.js';
-import { contact, label } from './labels.js';
-import { ProductPhoto } from './ProductLine.jsx';
+import { contact } from './labels.js';
+import { FirstPhoto, OrderState, OrderWhen, productNames } from './OrderCells.jsx';
 import table from '../ui/table.module.css';
-
-function StatusLabel({ row }) {
-  const { t } = useDesk();
-  const ready = row.can_ship && row.can_cancel;
-  return (
-    <span className="od-status vg-status" data-status={ready ? 'ready' : row.status}>
-      {ready ? t('جاهز للشحن', 'Ready to ship') : label(t, row.status)}
-    </span>
-  );
-}
 
 function LedgerSummaryStrip({ rows }) {
   const { t, money } = useDesk();
@@ -20,7 +10,7 @@ function LedgerSummaryStrip({ rows }) {
   let urgentCount = 0;
   for (const row of rows) {
     totalAmount += Number(row.amount ?? row.total ?? 0);
-    if (row.status === 'new' || row.status === 'processing' || (row.can_ship && row.can_cancel)) urgentCount += 1;
+    if (row.status === 'new' || row.status === 'processing') urgentCount += 1;
   }
 
   return (
@@ -41,7 +31,7 @@ function LedgerSummaryStrip({ rows }) {
   );
 }
 
-function FocusedWorkbench({ rows, selected, select, close, details }) {
+export function FocusedWorkbench({ rows, selected, select, close, details }) {
   const { t } = useDesk();
   const index = rows.findIndex((r) => r.id === selected.id);
   const prev = index > 0 ? rows[index - 1] : null;
@@ -91,13 +81,9 @@ function FocusedWorkbench({ rows, selected, select, close, details }) {
   );
 }
 
-// The online manager's customer orders (#272, variant G): a ledger whose rows open a workbench.
-export default function VariantG({ rows, selected, select, close, details, sort, sortBy }) {
-  const { t, date, money } = useDesk();
-
-  if (selected) {
-    return <FocusedWorkbench rows={rows} selected={selected} select={select} close={close} details={details} />;
-  }
+// The online manager's customer orders (#272, variant G): a ledger whose rows open their order beside it.
+export default function VariantG({ rows, selected, select, sort, sortBy }) {
+  const { t, money, query } = useDesk();
 
   const sortIcon = (key) =>
     sort.key !== key ? (
@@ -144,14 +130,13 @@ export default function VariantG({ rows, selected, select, close, details, sort,
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
-              const firstItem = row.items?.[0];
-              return (
+            {rows.map((row) => (
                 <tr key={row.id} data-selected={selected?.id === row.id} onClick={(event) => openFromRow(event, row)}>
                   <td>
                     <button
                       type="button"
                       className="vg-order-btn"
+                      data-order={row.order_number}
                       aria-label={t('فتح ', 'Open ') + row.order_number}
                       onClick={() => select(row)}
                     >
@@ -160,7 +145,6 @@ export default function VariantG({ rows, selected, select, close, details, sort,
                   </td>
                   <td>
                     <div className="vg-primary-cell">
-                      {firstItem ? <ProductPhoto item={firstItem} /> : null}
                       <div>
                         <strong>
                           <bdi>{contact(row).name}</bdi>
@@ -174,20 +158,18 @@ export default function VariantG({ rows, selected, select, close, details, sort,
                     </div>
                   </td>
                   <td>
-                    <span className="vg-items-text">
-                      <bdi>
-                        {(row.items ?? [])
-                          .map((i) => i.product_name)
-                          .filter(Boolean)
-                          .join(t('، ', ', ')) || '—'}
-                      </bdi>
+                    <span className="od-goods">
+                      <FirstPhoto row={row} />
+                      <span className="vg-items-text">
+                        <bdi>{productNames(t, row) || '—'}</bdi>
+                      </span>
                     </span>
                   </td>
                   <td>
-                    <StatusLabel row={row} />
+                    <OrderState row={row} wanted={query.status} />
                   </td>
                   <td>
-                    <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
+                    <OrderWhen row={row} />
                   </td>
                   <td className={`${table.end} vg-col-end`}>
                     <strong>
@@ -195,8 +177,7 @@ export default function VariantG({ rows, selected, select, close, details, sort,
                     </strong>
                   </td>
                 </tr>
-              );
-            })}
+            ))}
           </tbody>
         </table>
       </div>

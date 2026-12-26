@@ -35,6 +35,8 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
   );
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
+  // An opened order stands beside its list. `?variant=window` shows it as before #404, for the owner to compare.
+  const windowed = query.variant === 'window';
   const active = tabs?.some(([id]) => id === query.tab) ? query.tab : tabs?.[0]?.[0];
   const openTab = (id) =>
     change({
@@ -74,6 +76,7 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
         query,
         change,
         variant,
+        windowed,
         activeTab: active,
         setTabCount,
         lightbox,
@@ -109,7 +112,7 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
             title={<bdi>{lightbox.name}</bdi>}
             label={lightbox.name}
             className="od-dialog-photo"
-            backLabel={query.open ? t('رجوع', 'Back') : null}
+            backLabel={query.open && (windowed || variant === 'D') ? t('رجوع', 'Back') : null}
             close={() => setLightbox(null)}
           >
             <img className="slip-full" width="720" height="720" src={lightbox.src} alt={lightbox.name} />
@@ -120,6 +123,16 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
   );
 }
 
+function holds(node, { clientX: x, clientY: y }) {
+  const box = node.getBoundingClientRect();
+  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+}
+
+/**
+ * @param sheet — stands at the end side over its list, full screen on a phone, and a press on the list closes it
+ * @param returnFocus — a ref to the control that gets the focus back, when a link or a draft decision opened the
+ *   dialog. A sheet moves on to other rows while it is open, so it is asked again on closing.
+ */
 export function Dialog({
   title,
   label = title,
@@ -128,6 +141,7 @@ export function Dialog({
   headerEnd = null,
   backLabel = null,
   returnFocus = null,
+  sheet = false,
   children,
 }) {
   const ref = useRef(null);
@@ -135,19 +149,26 @@ export function Dialog({
   useEffect(() => {
     const node = ref.current;
     // Unmounting removes the dialog, so focus would fall to <body>; hand it back to the opener.
-    // `returnFocus` names the opener when a link or a draft decision opened the dialog instead.
     const opener = returnFocus?.current ?? document.activeElement;
     node.showModal();
+    // The first thing read is which record this is, not one of its buttons.
+    if (sheet) node.focus();
     return () => {
       node.close();
-      if (opener?.isConnected) opener.focus();
+      const back = (sheet && returnFocus?.current) || opener;
+      if (back?.isConnected) back.focus();
     };
-  }, [returnFocus]);
+  }, [returnFocus, sheet]);
   return (
     <dialog
       ref={ref}
-      className={['od-dialog', className].filter(Boolean).join(' ')}
+      className={['od-dialog', sheet && 'od-sheet', className].filter(Boolean).join(' ')}
       aria-label={label}
+      tabIndex={sheet ? -1 : undefined}
+      onClick={sheet ? (event) => {
+        // The veil belongs to the dialog itself; its content covers all of its box.
+        if (event.target === ref.current && !holds(ref.current, event)) close();
+      } : undefined}
       onCancel={(event) => {
         event.preventDefault();
         // React bubbles this non-bubbling event to an enclosing Dialog; Escape closes only the top one.
@@ -163,7 +184,7 @@ export function Dialog({
               <span>{backLabel}</span>
             </button>
           ) : null}
-          <strong>{title}</strong>
+          {sheet ? title : <strong>{title}</strong>}
         </div>
         <div className="od-actions">
           {headerEnd}

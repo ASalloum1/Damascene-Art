@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isInState, label, locationLabel, contact, merchandiseOrder, matchesDateFilter, matchesSearch, toIsoDay, selectedRecord } from './staff-orders/labels.js';
+import { isInState, label, locationLabel, contact, merchandiseOrder, matchesDateFilter, matchesSearch, shownState, stateOf, toIsoDay, selectedRecord } from './staff-orders/labels.js';
+import { turnOf } from './staff-orders/turn.js';
+import { journeySteps } from './staff-orders/journeySteps.js';
 
 test('staff labels translate custody and named locations without replacing branch names', () => {
   const en = (_, english) => english;
@@ -72,8 +74,85 @@ test('the state filter finds an order by its own state and by what its pieces wa
   assert.deepEqual(found('ready'), [true, false, false, false]);
   assert.deepEqual(found('in_transit'), [false, true, false, false]);
   assert.deepEqual(found('shortage'), [false, false, true, false]);
-  assert.deepEqual(found('processing'), [true, true, true, false]);
+  // The list under a filter reads what was asked for, never another word.
+  assert.deepEqual(found('processing'), [false, false, false, false]);
   assert.deepEqual(found('reserved'), [false, false, false, true]);
+});
+
+test('an order in preparation reads by its pieces, for the admin too, who gets them without actions', () => {
+  const admin = (status, ...pieces) => ({ status, items: [{ pieces: pieces.map((state) => ({ status: state })) }] });
+  assert.equal(stateOf(admin('new', 'reserved')), 'new');
+  assert.equal(stateOf(admin('new', 'in_transit')), 'in_transit');
+  assert.equal(stateOf(admin('processing', 'received', 'reserved')), 'processing');
+  assert.equal(stateOf(admin('processing', 'received', 'replaced')), 'ready');
+  assert.equal(stateOf(admin('processing', 'received', 'in_transit', 'shortage')), 'shortage');
+  assert.equal(stateOf(admin('new')), 'new');
+  assert.equal(stateOf(admin('cancelled', 'in_transit')), 'cancelled');
+  const both = admin('processing', 'in_transit', 'shortage');
+  assert.equal(shownState(both, 'in_transit'), 'in_transit');
+  assert.equal(shownState(both, undefined), 'shortage');
+});
+
+test('the turn names one actor, by the role that reads it', () => {
+  const ar = (arabic) => arabic;
+  const piece = (status, name = 'فرع حلب', kind = 'physical', more = {}) => ({ status, source: { name, kind }, ...more });
+  const order = (status, pieces, more = {}) => ({ status, items: [{ allocations: pieces }], ...more });
+  const mine = (row, role) => turnOf(ar, row, role)?.mine;
+
+  const waiting = order('new', [piece('reserved')]);
+  assert.equal(mine(waiting, 'online'), false);
+  assert.equal(turnOf(ar, waiting, 'admin').who, 'فرع حلب');
+  const warehouse = order('new', [piece('reserved', 'المستودع المركزي', 'warehouse')]);
+  assert.equal(mine(warehouse, 'admin'), true);
+  assert.equal(mine(warehouse, 'online'), false);
+
+  const coming = order('processing', [piece('in_transit'), piece('reserved', 'فرع حمص')]);
+  assert.equal(mine(coming, 'online'), true);
+  assert.equal(mine(coming, 'admin'), false);
+  assert.deepEqual(turnOf(ar, coming, 'online').also, ['فرع حمص']);
+
+  const short = (alternatives) => order('processing', [piece('shortage', 'فرع حلب', 'physical', { alternatives })]);
+  assert.match(turnOf(ar, short([]), 'online').act, /لا مصدر آخر/);
+  assert.match(turnOf(ar, short([{ store_id: 1 }]), 'online').act, /مصدر بديل/);
+
+  assert.equal(mine(order('processing', [piece('received')], { can_ship: true, can_cancel: true }), 'online'), true);
+  assert.equal(turnOf(ar, order('shipped', [], { can_deliver: true }), 'admin').who, 'شركة الشحن');
+  assert.equal(turnOf(ar, order('completed', [piece('received')]), 'online'), null);
+  assert.equal(turnOf(ar, order('cancelled', [piece('cancelled_at_source')]), 'online'), null);
+  // A cancelled order whose pieces are still on the road waits for them to come back into stock.
+  assert.equal(mine(order('cancelled', [piece('in_transit')]), 'online'), true);
+  const refused = (kind, received_at) => order('refused', [], { refusal: { received_at, destination: { name: 'فرع حلب', kind } } });
+  assert.equal(turnOf(ar, refused('physical'), 'online').who, 'فرع حلب');
+  assert.equal(mine(refused('online'), 'online'), true);
+  assert.equal(turnOf(ar, refused('physical', '2026-12-26'), 'online'), null);
+});
+
+test('the journey stands by its dates, keeps an undated step after the one before it, and ends with what is to come', () => {
+  const en = (_, english) => english;
+  const money = (value) => `$${value}`;
+  const order = {
+    status: 'processing', customer: 'Lina', total: 90, payment_method_label: 'نقداً', payment_method_label_en: 'Cash',
+    items: [{ allocations: [{ status: 'received', source: { name: 'A' } }, { status: 'in_transit', source: { name: 'B' } }] }],
+    journey: [
+      { step: 'placed', at: '2026-12-01T08:00:00Z', by: null },
+      { step: 'handed_off', at: '2026-12-01T12:00:00Z', by: { name: 'Sami' }, place: 'A', quantity: 2, piece: 1 },
+      { step: 'received', at: null, by: null, place: 'A', quantity: 2, piece: 1 },
+      { step: 'handed_off', at: '2026-12-01T10:00:00Z', by: { name: 'Rana' }, place: 'B', quantity: 1, piece: 2 },
+      { step: 'a_step_from_a_newer_server', at: null, by: null },
+    ],
+  };
+  const steps = journeySteps(en, order, money, true);
+  assert.deepEqual(steps.map(({ title }) => title), [
+    'Order placed', '1 piece handed over by B', '2 pieces handed over by A', '2 pieces received from A',
+    'Pieces reach the online store', 'Parcel to the carrier', 'Delivery to the customer',
+  ]);
+  assert.deepEqual(steps.map(({ state }) => state), ['done', 'done', 'done', 'done', 'next', 'later', 'later']);
+  assert.equal(steps[0].by, 'Lina');
+  assert.equal(steps[3].by, undefined);
+
+  const finished = journeySteps(en, { ...order, status: 'completed', journey: [{ step: 'delivered', at: null, by: null }] }, money, true);
+  assert.equal(finished.length, 1);
+  assert.match(finished[0].more, /Cash/);
 });
 
 test('allocation links select the owning online order or the source task, even with string IDs', () => {

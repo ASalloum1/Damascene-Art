@@ -1,5 +1,5 @@
 // Port of #63 online-order-B, with each route marker driven by current API custody.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { Flip } from 'gsap/Flip';
 import { useGSAP } from '@gsap/react';
@@ -21,10 +21,14 @@ import { countryName } from '../countries.mjs';
 import { Dialog } from './Desk.jsx';
 import ShippingPriceField from '../ShippingPriceField.jsx';
 import { useUnsavedChanges } from '../unsavedChanges.js';
-import { contact, label, locationLabel } from './labels.js';
+import { contact, label, locationLabel, stateOf } from './labels.js';
 import { Delivery, RefusalCount, RefusalInspection } from './Refusals.jsx';
 import './journey.css';
 import ProductLine from './ProductLine.jsx';
+import Journey from './Journey.jsx';
+import Turn from './Turn.jsx';
+import { shortDayTimeText } from '../staffDateTime.mjs';
+import look from '../ui/controls.module.css';
 
 gsap.registerPlugin(useGSAP, Flip);
 
@@ -38,7 +42,7 @@ function captureRouteFlip() {
 }
 
 export function PieceRoute({ piece }) {
-  const { t } = useDesk();
+  const { t, english } = useDesk();
   const rootRef = useRef(null);
   const trackable = ['reserved', 'in_transit', 'received', 'shortage'].includes(piece.status);
 
@@ -76,6 +80,8 @@ export function PieceRoute({ piece }) {
   const stops = ['reserved', 'in_transit', 'received'];
   const current = piece.status === 'shortage' ? 'reserved' : piece.status;
   const currentIndex = stops.indexOf(current);
+  // A task knows when its pieces reached each stop. An order says it in its journey instead.
+  const reachedAt = [piece.shortage_reported_at ?? piece.reserved_at, piece.handed_off_at, piece.received_at];
   const progress = piece.status === 'received' ? 1 : piece.status === 'in_transit' ? 0.5 : 0;
 
   return (
@@ -126,7 +132,10 @@ export function PieceRoute({ piece }) {
                             : t('الأونلاين', 'Online Store')}
                       </bdi>
                     </strong>
-                    <span>{label(t, s)}</span>
+                    <span>{label(t, n === 0 && piece.status === 'shortage' ? 'shortage' : s)}</span>
+                    {currentIndex >= n && reachedAt[n] ? (
+                      <time dateTime={reachedAt[n]}><bdi>{shortDayTimeText(reachedAt[n], english)}</bdi></time>
+                    ) : null}
                   </div>
                 </div>
               );
@@ -138,7 +147,8 @@ export function PieceRoute({ piece }) {
   );
 }
 
-export function PieceActions({ piece, order, run, pending }) {
+/** @param next — for a task: the oldest one that still waits, and how to open it */
+export function PieceActions({ piece, order, run, pending, next }) {
   const { t, Button, shortageFirst = false } = useDesk();
   const [shortage, setShortage] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
@@ -148,10 +158,24 @@ export function PieceActions({ piece, order, run, pending }) {
 
   const { id, status, messages = [] } = piece;
   const online = Boolean(order);
+  // Once the parcel is on its way, «هنا الآن: الأونلاين» is no longer true. The journey says where it went.
+  const gone = online && status === 'received' && !['new', 'processing'].includes(order.status);
+  // After a hand-over or a shortage the pressed button is gone. The way to the next task takes its place and the focus;
+  // the next task does not open by itself, or a double press would hand over a second one unseen.
+  const nextButton = useRef(null);
+  const acted = useRef(false);
+  useEffect(() => {
+    if (!acted.current || status === 'reserved') return;
+    acted.current = false;
+    nextButton.current?.focus();
+  }, [status]);
 
   async function runWithFlip(endpoint, ...args) {
     captureRouteFlip();
-    return run(endpoint, ...args);
+    acted.current = !online;
+    const done = await run(endpoint, ...args);
+    if (done !== true) acted.current = false;
+    return done;
   }
   const handoffButton = (
     <Button disabled={pending} onClick={() => runWithFlip('handoffFulfillmentTask', id)}>
@@ -179,12 +203,14 @@ export function PieceActions({ piece, order, run, pending }) {
           <span>
             <bdi>{locationLabel(t, piece.source?.name)}</bdi> · {piece.quantity}
           </span>
-          <span className="od-status" role="status" data-status={status}>
-            {label(t, status)}
-          </span>
+          {gone ? null : (
+            <span className="od-status" role="status" data-status={status}>
+              {label(t, status)}
+            </span>
+          )}
         </div>
       )}
-      <PieceRoute piece={piece} />
+      {gone ? null : <PieceRoute piece={piece} />}
       {piece.shortage_note && (
         <p className="piece-note-text" dir="auto">
           {piece.shortage_note}
@@ -230,6 +256,14 @@ export function PieceActions({ piece, order, run, pending }) {
               : t('بانتظار تأكيد استلام الأونلاين', 'Awaiting receipt at the online store')}
           </p>
         )}
+
+        {!online && next && status !== 'reserved' ? (
+          <div className="od-actions piece-cta">
+            <Button ref={nextButton} onClick={next.open} icon={ChevronLeft} iconPosition="end">
+              {t('التالي:', 'Next:')} <bdi>{next.name}</bdi>
+            </Button>
+          </div>
+        ) : null}
 
         {status === 'in_transit' && online && (
           <div className="od-actions piece-cta">
@@ -502,15 +536,17 @@ function ShippingActions({ row, active, run, pending }) {
           : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
       </h3>
       <div className="od-actions op-shipping-actions">
-        <Button
+        {/* Red and full only where it is confirmed: here a red word is enough (#404). */}
+        <button
+          type="button"
           ref={cancelButton}
-          variant="danger"
+          className={look.dangerQuiet}
           disabled={pending}
           aria-haspopup="dialog"
           onClick={() => setMode('cancel')}
         >
           {cancel}
-        </Button>
+        </button>
         <Button
           ref={shipButton}
           icon={Truck}
@@ -544,8 +580,8 @@ function ShippingActions({ row, active, run, pending }) {
   );
 }
 
-export default function OrderDetails({ row, role, run, pending, openCustomer }) {
-  const { t, money, date, variant } = useDesk();
+export default function OrderDetails({ row, role, run, pending, openCustomer, next }) {
+  const { t, money, date, variant, windowed } = useDesk();
   const task = role === 'task',
     online = role === 'online';
   const items = task ? [row] : row.items;
@@ -562,7 +598,8 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
       );
   const active = pieces.filter((piece) => piece.status !== 'replaced');
   const received = active.filter((piece) => piece.status === 'received').length;
-  const splitLayout = !task && variant === 'G';
+  const sheet = !task && !windowed;
+  const splitLayout = !task && variant === 'G' && windowed;
 
   const paymentBlock = !task ? (
     <div className="slip-payment">
@@ -598,30 +635,35 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
   return (
     <article
       className="op-main"
+      data-sheet={sheet}
       data-split={splitLayout}
       id={online ? `dashboard-order-${row.id}` : undefined}
       tabIndex={online ? -1 : undefined}
       aria-label={online ? `${t('تفاصيل الطلب', 'Order details')} ${row.order_number}` : undefined}
     >
-      <header className="slip-heading od-line">
-        <div>
-          <h2>
-            <bdi dir="ltr">{row.order_number}</bdi>
-          </h2>
-          {!task && (
-            <small>
-              <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
-            </small>
-          )}
-        </div>
-        <span className="od-status" data-status={row.status}>
-          {label(t, row.status)}
-        </span>
-      </header>
+      {/* The panel's own head says the number, the state and the hour. */}
+      {sheet ? null : (
+        <header className="slip-heading od-line">
+          <div>
+            <h2>
+              <bdi dir="ltr">{row.order_number}</bdi>
+            </h2>
+            {!task && (
+              <small>
+                <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
+              </small>
+            )}
+          </div>
+          <span className="od-status" data-status={stateOf(row)}>
+            {label(t, stateOf(row))}
+          </span>
+        </header>
+      )}
+      {task ? null : <Turn order={row} role={role} />}
       <div className="slip-body">
         <div className="slip-lines">
           <div className="od-line slip-section-head">
-            <h3>{task ? t('المنتجات المطلوبة', 'Products to prepare') : t('ملخّص الطلب', 'Order summary')}</h3>
+            <h3>{task ? t('المنتجات المطلوبة', 'Products to prepare') : sheet ? t('المنتجات', 'Products') : t('ملخّص الطلب', 'Order summary')}</h3>
             {online && row.can_cancel && active.length > 0 && (
               <small role="status" className="slip-assembly-tally">
                 {t('المستلم بعد العدّ', 'Counted')}{' '}
@@ -674,11 +716,13 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
                       order={online ? row : null}
                       run={run}
                       pending={pending}
+                      next={next}
                     />
                   ))}
               </section>
             ))}
           </div>
+          {task ? null : <Journey order={row} />}
           {!splitLayout && paymentBlock}
         </div>
         {splitLayout ? (
@@ -692,11 +736,11 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
           !task && <Customer order={row} open={openCustomer} />
         )}
       </div>
+      {/* Who received a refused parcel, when, and each piece's result (#302). */}
+      {!task && <RefusalInspection order={row} />}
       {/* The Admin records «تم التسليم» in its order window too (#297, owner 2026-12-18). */}
       {!splitLayout && !task && <Delivery order={row} run={run} pending={pending} />}
       {!splitLayout && shippingBlock}
-      {/* Who received a refused parcel, when, and each piece's result (#302). */}
-      {!task && <RefusalInspection order={row} />}
     </article>
   );
 }

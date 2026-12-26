@@ -11,62 +11,47 @@ import {
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
-import { contact, isInState, label, locationLabel, matchesDateFilter, matchesSearch, merchandiseOrder, selectedRecord, stateLabel, WAITS } from './labels.js';
+import { contact, isInState, label, locationLabel, matchesDateFilter, matchesSearch, merchandiseOrder, selectedRecord, WAITS } from './labels.js';
 import OrderDetails from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
-import { countWords } from '../countWords.mjs';
 import look from '../tabLook.module.css';
 import './orders.css';
 import './variants.css';
 
 import DateFilter from './DateFilter.jsx';
 import { Queue } from './Dispatch.jsx';
-import VariantG from './VariantG.jsx';
+import OrderSheet from './OrderSheet.jsx';
+import { FirstPhoto, OrderState, OrderWhen, productNames } from './OrderCells.jsx';
+import VariantG, { FocusedWorkbench } from './VariantG.jsx';
 import table from '../ui/table.module.css';
 
-function RecordButton({ row, select, task, expanded }) {
-  const { t, english, money, date } = useDesk();
+function RecordButton({ row, select, expanded }) {
+  const { t, money, query } = useDesk();
   return (
-    <button className="od-record" aria-expanded={expanded} onClick={() => select(row)}>
+    <button className="od-record" data-order={row.order_number} aria-expanded={expanded} onClick={() => select(row)}>
       <span>
         <strong>
           <bdi dir="ltr">{row.order_number}</bdi>
         </strong>
         <small>
-          {task ? (
-            <bdi>{locationLabel(t, row.source_name)}</bdi>
-          ) : (
-            <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
-          )}
+          <OrderWhen row={row} />
         </small>
       </span>
       <span>
         <strong>
-          <bdi>{task ? row.product_name : contact(row).name}</bdi>
+          <bdi>{contact(row).name}</bdi>
         </strong>
-        <small>
-          {task ? (
-            <bdi>{locationLabel(t, row.destination.name)}</bdi>
-          ) : (
-            <bdi>
-              {row.items
-                .map((i) => i.product_name)
-                .filter(Boolean)
-                .join(t('، ', ', '))}
-            </bdi>
-          )}
-        </small>
+        <span className="od-goods">
+          <FirstPhoto row={row} />
+          <small>
+            <bdi>{productNames(t, row)}</bdi>
+          </small>
+        </span>
       </span>
-      <span className="od-status" data-status={row.status}>
-        {stateLabel(t, row)}
-      </span>
+      <OrderState row={row} wanted={query.status} />
       <strong>
-        {task ? (
-          countWords('piece', row.quantity, english ? 'en' : 'ar')
-        ) : (
-          <bdi dir="ltr">{money(row.total ?? row.amount)}</bdi>
-        )}
+        <bdi dir="ltr">{money(row.total ?? row.amount)}</bdi>
       </strong>
     </button>
   );
@@ -75,7 +60,7 @@ function RecordButton({ row, select, task, expanded }) {
 // A partial return changes only the accepted units, leaving the delivery status and timestamp intact.
 // Refresh the window's snapshot when the list picks up any of these changes (ADR 0034).
 function AdminDetails({ row, children }) {
-  const { getOrder, t } = useDesk();
+  const { getOrder, t, windowed } = useDesk();
   const [record, setRecord] = useState(null);
   const [error, setError] = useState(false);
   const [version, setVersion] = useState(0);
@@ -97,7 +82,7 @@ function AdminDetails({ row, children }) {
       });
     return () => controller.abort();
   }, [getOrder, row.id, row.status, row.updated_at, receivedAt, returnedOrdinals, version]);
-  if (!record || error)
+  if (error || (!record && windowed))
     return (
       <State
         loading={!error}
@@ -110,6 +95,8 @@ function AdminDetails({ row, children }) {
         }}
       />
     );
+  // The list already holds the order itself; only its journey comes with this answer.
+  if (!record) return children(row);
   // Another order can change this customer's count without changing this order's snapshot.
   return children({
     ...merchandiseOrder(record),
@@ -365,9 +352,13 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, defaultMode,
   );
 }
 
+// The order of the states in the filter: the way of a task, then of an order.
+const STATES = ['reserved', 'new', 'processing', 'shortage', 'in_transit', 'received', 'ready', 'shipped', 'completed', 'refused', 'returned',
+  'cancelled', 'replaced', 'cancelled_shortage', 'cancelled_at_source', 'cancelled_received'];
+
 // titleInHeader: the app header already names this list (store app), so the list drops its h1.
-export default function Orders({ records, role, request, refresh, notify, listError, titleInHeader = false }) {
-  const { query, change, t, variant, english, lightbox, activeTab, setTabCount } = useDesk();
+export default function Orders({ records, role, request, refresh, notify, listError, orderError, titleInHeader = false }) {
+  const { query, change, t, variant, windowed, english, lightbox, activeTab, setTabCount } = useDesk();
   const [pending, setPending] = useState(false);
   const task = role === 'task';
   const admin = role === 'admin';
@@ -386,8 +377,8 @@ export default function Orders({ records, role, request, refresh, notify, listEr
     });
   const sortBy = (key, direction) =>
     change({ sort: key, direction: direction || (sort.key === key && sort.direction === 'asc' ? 'desc' : 'asc') });
-  const waits = online ? WAITS.filter((state) => state === query.status || rows.some((row) => isInState(row, state))) : [];
-  const statuses = [...new Set([...rows.map((row) => row.status), ...waits])];
+  const statuses = [...new Set([...(task ? [] : WAITS), ...rows.map((row) => row.status)])]
+    .sort((a, b) => STATES.indexOf(a) - STATES.indexOf(b));
   const stores = [...new Set(rows.flatMap((row) => row.stores?.map((store) => store.name) ?? []))];
   const methods = new Map(rows.filter((row) => row.payment_method).map((row) => [
     row.payment_method, t(row.payment_method_label, row.payment_method_label_en),
@@ -395,6 +386,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
   // The list opens on today's orders. Typed text looks in every day, unless a period was chosen.
   const everyDay = admin && !query.dateMode && Boolean(query.q?.trim());
   const defaultMode = everyDay ? 'all' : 'today';
+  const onlyToday = admin && (query.dateMode || defaultMode) === 'today';
   const results = rows.filter(
     (row) =>
       (!query.status || isInState(row, query.status)) &&
@@ -407,11 +399,12 @@ export default function Orders({ records, role, request, refresh, notify, listEr
     sort.key === 'date' ? Date.parse(row.date ?? row.placed_at) : Number(row.amount ?? row.total);
   if (sort.key) results.sort((a, b) => (value(a) - value(b)) * (sort.direction === 'asc' ? 1 : -1));
   const selected = selectedRecord(rows, query, role);
-  const orderDialog = admin && selected && !query.customer && !lightbox;
+  const orderDialog = admin && windowed && selected && !query.customer && !lightbox;
+  const sheet = !task && !windowed && selected;
   const selectedId = selected?.id;
   useEffect(() => {
     if (!selectedId || admin) return;
-    const target = document.querySelector('.dispatch-single, .dispatch-desk[data-open=true] .dispatch-sheet');
+    const target = document.querySelector('.dispatch-desk[data-open=true] .dispatch-sheet');
     if (variant === 'D' && document.querySelector('.dispatch-queue')?.getClientRects().length) return;
     target?.scrollIntoView({ block: 'start' });
   }, [selectedId, admin, variant]);
@@ -466,18 +459,19 @@ export default function Orders({ records, role, request, refresh, notify, listEr
     }
   }
 
-  const details = (row) => (
+  const details = (row, next) => (
     <OrderDetails
       key={row.id}
       row={row}
       role={role}
+      next={next}
       pending={pending}
       run={run}
       openCustomer={() => change({ customer: 'profile', open: String(row.id) })}
     />
   );
   const record = (row) => (
-    <RecordButton key={row.id} task={task} row={row} select={select} expanded={selected === row} />
+    <RecordButton key={row.id} row={row} select={select} expanded={selected === row} />
   );
   const sortControl = (key, text) => {
     const Icon = sort.key !== key ? ArrowUpDown : sort.direction === 'asc' ? ArrowUp : ArrowDown;
@@ -501,7 +495,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
   return (
     <div className="od-stack od-orders">
       {repeatsHeader ? <h2 className="visually-hidden">{title}</h2> : null}
-      {listError && !orderDialog && <State compact error={listError} retry={refresh} />}
+      {listError && !orderDialog && !(sheet && admin) && <State compact error={listError} retry={refresh} />}
       {!repeatsHeader || (showSort && !admin) ? (
         <header className="od-line">
           {repeatsHeader ? null : (
@@ -576,7 +570,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
           {t('البحث يشمل كل الأيام. امسح الكلمة لتعود إلى طلبات اليوم.', "Searching every day. Clear the text to return to today's orders.")}
         </p>
       ) : null}
-      {!results.length && !(variant === 'G' && online && selected) ? (
+      {!results.length && !(variant === 'G' && windowed && selected) ? (
         <State
           empty={t(
             'لا توجد طلبات مطابقة. جرّب رقماً آخر أو غيّر الفلاتر.',
@@ -587,7 +581,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
         <section className="od-register">
           <div className="od-register-head" aria-hidden="true">
             <span>{t('رقم الطلب', 'Order')}</span>
-            <span>{t('التاريخ', 'Date')}</span>
+            <span>{onlyToday ? t('الوقت', 'Time') : t('التاريخ', 'Date')}</span>
             <span>{t('العميل', 'Customer')}</span>
             <span>{t('المنتجات', 'Products')}</span>
             <span>{t('الحالة', 'Status')}</span>
@@ -599,19 +593,22 @@ export default function Orders({ records, role, request, refresh, notify, listEr
             </div>
           ))}
         </section>
+      ) : variant === 'G' && online && windowed && selected ? (
+        <FocusedWorkbench rows={results} selected={selected} select={select} close={close} details={details} />
       ) : variant === 'G' && online ? (
-        <VariantG
-          rows={results}
-          selected={selected}
-          select={select}
-          close={close}
-          details={details}
-          sort={sort}
-          sortBy={sortBy}
-        />
+        <VariantG rows={results} selected={selected} select={select} sort={sort} sortBy={sortBy} />
       ) : (
-        <Queue rows={results} role={role} selected={selected} select={select} close={close} details={details} />
+        <Queue rows={results} all={rows} selected={selected} select={select} close={close} details={details} />
       )}
+      {sheet ? (
+        <OrderSheet row={sheet} rows={results} select={select} close={close}>
+          {listError || orderError ? (
+            <State compact error={listError || orderError} retry={refresh} />
+          ) : admin ? (
+            <AdminDetails key={sheet.id} row={sheet}>{details}</AdminDetails>
+          ) : details(sheet)}
+        </OrderSheet>
+      ) : null}
       {orderDialog && (
         <Dialog
           title={title}
@@ -631,7 +628,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
         <CustomerRecord
           row={selected}
           rows={rows}
-          backToOrder={admin}
+          backToOrder={admin && windowed}
           close={() => change({ customer: null })}
         />
       )}

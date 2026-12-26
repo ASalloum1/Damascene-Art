@@ -1,47 +1,10 @@
-import { ClipboardList, ArrowLeft, UserRound } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useDesk } from './deskContext.js';
-import { contact, stateLabel } from './labels.js';
-import ProductLine, { ProductPhoto } from './ProductLine.jsx';
-
-function Status({ row }) {
-  const { t } = useDesk();
-  return (
-    <span className="od-status" data-status={row.status}>
-      {stateLabel(t, row)}
-    </span>
-  );
-}
-
-function Summary({ row, select }) {
-  const { t, money } = useDesk();
-  return (
-    <section className="dispatch-preview">
-      <header className="od-line">
-        <h2>
-          <bdi dir="ltr">{row.order_number}</bdi>
-        </h2>
-        <Status row={row} />
-      </header>
-      <div className="od-actions">
-        <UserRound size={18} aria-hidden="true" />
-        <bdi>{contact(row).name}</bdi>
-      </div>
-      {row.items.map((item, i) => (
-        <ProductLine item={item} key={i} />
-      ))}
-      <div className="od-line">
-        <strong>{t('الإجمالي', 'Total')}</strong>
-        <strong>
-          <bdi dir="ltr">{money(row.amount)}</bdi>
-        </strong>
-      </div>
-      <button className="dispatch-open" onClick={() => select(row)}>
-        <ClipboardList size={18} aria-hidden="true" />
-        {t('تفاصيل الطلب', 'Order details')}
-      </button>
-    </section>
-  );
-}
+import { label } from './labels.js';
+import { ProductPhoto } from './ProductLine.jsx';
+import { countWords } from '../countWords.mjs';
+import { ageOf } from '../home/homeModel.mjs';
 
 function Back({ close }) {
   const { t } = useDesk();
@@ -53,45 +16,64 @@ function Back({ close }) {
   );
 }
 
-// D keeps a work queue beside the active order. On a phone the two panes are sequential.
-export function Queue({ rows, role, selected, select, close, details }) {
-  const { t, date, money } = useDesk();
-  const task = role === 'task',
-    admin = role === 'admin';
-  const active = selected ?? rows[0];
+const waits = (task) => task.status === 'reserved' && !task.order_cancelled;
+
+/** The tasks as they are worked: those that wait for the shop first, the oldest of them on top, as on the home (#404). */
+export function inTurn(tasks) {
+  const since = (task) => Date.parse(task.reserved_at) || 0;
+  const waiting = tasks.filter(waits).sort((a, b) => since(a) - since(b) || a.id - b.id);
+  return [...waiting, ...tasks.filter((task) => !waits(task)).sort((a, b) => b.id - a.id)];
+}
+
+/**
+ * D keeps the queue of tasks beside the open one. On a phone the two panes are sequential.
+ *
+ * @param rows — the tasks under the filter; `all` holds every task, for the open one that has just left the filter
+ */
+export function Queue({ rows, all, selected, select, close, details }) {
+  const { t, english, query } = useDesk();
+  const lang = english ? 'en' : 'ar';
+  const filter = `${query.status ?? ''}|${query.q ?? ''}`;
+  const [open, setOpen] = useState({ filter, id: null });
+  const tasks = inTurn(rows);
+  // The open task stays open after it is handed over, though it leaves its place in the queue. Another filter starts again.
+  const active = selected ?? (open.filter === filter ? all.find((task) => task.id === open.id) : null) ?? tasks[0];
+  if (active && (open.id !== active.id || open.filter !== filter)) setOpen({ filter, id: active.id });
+  const following = tasks.find((task) => waits(task) && task.id !== active.id);
+  const activeId = active?.id;
+
+  useEffect(() => {
+    document.getElementById(`queue-${activeId}`)?.scrollIntoView({ block: 'nearest' });
+  }, [activeId]);
+
   return (
-    <div className="dispatch-desk" data-open={Boolean(selected && !admin)}>
+    <div className="dispatch-desk" data-open={Boolean(selected)}>
       <nav className="dispatch-queue" aria-label={t('قائمة الطلبات', 'Order queue')}>
-        {rows.map((row) => (
-          <div key={row.id} className="queue-entry" data-current={row === active}>
-            {task && <ProductPhoto item={row} />}
-            <button className="queue-select" aria-current={row === active} onClick={() => select(row)}>
-              <span className="queue-top">
-                <bdi dir="ltr">{row.order_number}</bdi>
-                {!task ? (
-                  <time>
-                    <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
-                  </time>
-                ) : null}
-              </span>
-              <strong>
-                <span><bdi>{task ? row.product_name : contact(row).name}</bdi></span>
-                {task && row.unit_price != null ? (
-                  <bdi dir="ltr">{money(row.quantity * row.unit_price)}</bdi>
-                ) : !task ? (
-                  <bdi dir="ltr">{money(row.amount)}</bdi>
-                ) : null}
-              </strong>
-              <span className="queue-foot">
-                <Status row={row} />
-              </span>
-            </button>
-          </div>
-        ))}
+        {tasks.map((task) => {
+          const age = waits(task) ? ageOf(task.reserved_at, new Date(), lang) : null;
+          return (
+            <div key={task.id} id={`queue-${task.id}`} className="queue-entry" data-current={task === active}>
+              <ProductPhoto item={task} />
+              <button className="queue-select" aria-current={task === active} onClick={() => select(task)}>
+                <span className="queue-top">
+                  <bdi dir="ltr">{task.order_number}</bdi>
+                  {age ? <span className="queue-age" data-late={age.late}>{age.text}</span> : null}
+                </span>
+                <strong>
+                  <bdi>{task.product_name}</bdi>
+                </strong>
+                <span className="queue-foot">
+                  <span>{countWords('piece', task.quantity, lang)}</span>
+                  <span className="od-status" data-status={task.status}>{label(t, task.status)}</span>
+                </span>
+              </button>
+            </div>
+          );
+        })}
       </nav>
       <div className="dispatch-sheet">
-        {!admin && <Back close={close} />}
-        {admin ? <Summary row={active} select={select} /> : details(active)}
+        <Back close={close} />
+        {details(active, following ? { name: following.product_name, open: () => select(following) } : null)}
       </div>
     </div>
   );

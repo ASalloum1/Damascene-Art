@@ -38,6 +38,8 @@ export default function OnlineOrdersPage({ user }) {
   }, [request, selected]);
 
   const current = selected && detail?.selected === selected ? detail : null;
+  // Until the new answer comes, the journey of the same order stays as it was, so the page does not jump.
+  const journey = selected && detail?.order?.id === selected.id ? detail.order.journey : undefined;
   const targetId = query.allocationId
     ? `dashboard-allocation-${query.allocationId}`
     : query.orderId ? `dashboard-order-${query.orderId}` : null;
@@ -54,9 +56,10 @@ export default function OnlineOrdersPage({ user }) {
       {ready && key && (
         <FulfillmentStatusSubscriber broadcastChannelKey={key} useEcho={useEcho} onChange={refresh} />
       )}
-      <Resource loading={isLoading} error={error || current?.error} retry={refresh}>
+      <Resource loading={isLoading} error={error} retry={refresh}>
         <Orders
-          records={current?.order ? records.map((row) => row === selected ? current.order : row) : records}
+          records={selected ? records.map((row) => row === selected ? current?.order ?? { ...row, journey } : row) : records}
+          orderError={current?.error}
           role="online"
           notify={showToast}
           titleInHeader

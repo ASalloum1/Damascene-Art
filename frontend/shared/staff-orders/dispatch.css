@@ -180,10 +180,15 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+/* Since when a task waits; orange once it is a day or more. */
+.queue-age[data-late='true'] {
+  color: var(--color-orange);
+  font-weight: var(--font-weight-medium);
+}
 .dispatch-queue .queue-foot {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
   margin-block-start: 3px;
@@ -229,17 +234,7 @@
 .dispatch-single {
   padding: var(--od-pad-card);
 }
-.dispatch-preview {
-  display: grid;
-  gap: 12px;
-}
-.dispatch-preview .slip-product {
-  border-block: 1px solid var(--rule);
-  padding-block: 10px;
-  --thumb: 52px;
-}
-.dispatch-back,
-.dispatch-open {
+.dispatch-back {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -253,15 +248,6 @@
   border-radius: 10px;
   transition: background-color 150ms ease, color 150ms ease;
 }
-.dispatch-open {
-  color: var(--color-cream);
-  background: var(--deep);
-}
-.dispatch-open:hover,
-.dispatch-open:focus-visible {
-  background: var(--color-gold-light);
-  color: var(--color-navy);
-}
 .dispatch-back {
   color: var(--ink);
   background: var(--wash);
@@ -271,7 +257,6 @@
   background: var(--tint);
 }
 .dispatch-queue .queue-select svg:dir(ltr),
-.dispatch-open svg:dir(ltr),
 .dispatch-back svg:dir(rtl) {
   transform: scaleX(-1);
 }
@@ -326,6 +311,6 @@
 .od .od-dialog .slip-full {
   min-width: 0;
 }
-.od :where(.od-link, .dispatch-open, .dispatch-back, .queue-select):active {
+.od :where(.od-link, .dispatch-back, .queue-select):active {
   opacity: 0.85;
 }

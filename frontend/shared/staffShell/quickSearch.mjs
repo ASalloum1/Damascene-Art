@@ -6,7 +6,7 @@ import { matchesProduct } from '../productFilters.mjs';
 import { productCode } from '../productCode.mjs';
 import { holdsPhone, holdsWords } from '../searchText.mjs';
 import { formatCurrency } from '../staffCurrency.mjs';
-import { contact, matchesSearch, merchandiseOrder, stateLabel } from '../staff-orders/labels.js';
+import { contact, label, matchesSearch, merchandiseOrder, stateOf } from '../staff-orders/labels.js';
 
 /** Rows of one kind before «عرض الكل». */
 export const SHOWN = 5;
@@ -75,7 +75,7 @@ const order = (page, options) => ({
     why: typed && !holdsWords([row.order_number, contact(row).name], typed)
       ? row.items?.find((item) => holdsWords([item.product_name], typed))?.product_name : undefined,
     figure: formatCurrency(merchandiseOrder(row).total),
-    end: stateLabel(t, row),
+    end: label(t, stateOf(row)),
   }),
 });
 
@@ -127,7 +127,7 @@ const KINDS = {
       open: (row) => ['order-fulfillment-tasks', { open: row.id }],
       all: (typed) => ['order-fulfillment-tasks', { q: typed }],
       show: (row, { t, lang }) => ({
-        title: row.product_name, reference: row.order_number, figure: countWords('piece', row.quantity, lang), end: stateLabel(t, row),
+        title: row.product_name, reference: row.order_number, figure: countWords('piece', row.quantity, lang), end: label(t, stateOf(row)),
       }),
     },
     { from: 'products', ...product('inventory') },
