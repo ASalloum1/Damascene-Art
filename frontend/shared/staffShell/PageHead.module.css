@@ -1,0 +1,49 @@
+.name {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--wb-ink);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scope {
+  color: var(--wb-ink-muted);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-normal);
+}
+
+.branch {
+  overflow: hidden;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--wb-border-strong);
+  color: var(--wb-ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dot { margin-inline: 2px; }
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+/* On a phone the actions take a line of their own under the name, and share its width. */
+@media (max-width: 760px) {
+  .name { font-size: 1.125rem; }
+  .branch { display: none; } /* the account menu names the shop */
+  .actions {
+    grid-column: 1 / -1;
+    overflow-x: auto;
+    margin: 0;
+    padding: 0 12px 10px;
+    scrollbar-width: none;
+  }
+  .actions > :global(*) { flex: 1 0 auto; }
+}

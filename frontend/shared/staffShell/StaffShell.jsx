@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Bell, Check, ChevronDown, ChevronLeft, Languages, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { profileInitials } from '../staffProfile.mjs';
@@ -7,6 +7,8 @@ import { StoreName } from '../StoreBrand.jsx';
 import PageLink from './PageLink.jsx';
 import StaffLogo from './StaffLogo.jsx';
 import { NotificationPage, NotificationPreview } from './Notifications.jsx';
+import { HeadSlot } from './PageHead.jsx';
+import { groupMenu, PAGE_ICONS } from './menuGroups.js';
 import s from './StaffShell.module.css';
 
 function Brand() {
@@ -14,7 +16,7 @@ function Brand() {
 }
 
 function Destinations({ ui }) {
-  const { active, navigate, t, items, badges, formatNumber, MenuIcon } = ui;
+  const { active, navigate, t, items, badges, formatNumber } = ui;
   const prefix = useId();
   function followDestination(id) {
     // The section link omits the open task and its query. Keep both while editing.
@@ -22,21 +24,27 @@ function Destinations({ ui }) {
     navigate(id);
   }
 
-  return items.map(({ id, slug, label, labelEn, icon: Glyph, badge, badgeHint, badgeHintEn }) => {
-    const name = t(label, labelEn);
-    const count = badges[badge || id];
-    const hint = count > 0 ? [t(badgeHint, badgeHintEn), formatNumber(count)].filter(Boolean).join(': ') : '';
-    const hintId = hint ? `${prefix}-${id}-badge` : undefined;
-    return (
-      <PageLink key={id} page={id} slug={slug} navigate={followDestination} className={s.destination}
-        aria-current={active === id ? 'page' : undefined} aria-label={name} aria-describedby={hintId}>
-        {MenuIcon ? <MenuIcon name={Glyph} size={25} className={s.railIcon} /> : <Glyph size={22} aria-hidden="true" />}
-        <span>{name}</span>
-        {count > 0 ? <b className="centred-digits" title={hint}><bdi dir="ltr">{formatNumber(count)}</bdi></b> : null}
-        {hint ? <span id={hintId} className="visually-hidden">{hint}</span> : null}
-      </PageLink>
-    );
-  });
+  return groupMenu(items).map((group) => (
+    <div key={group.id} className={s.group} role={group.ar ? 'group' : undefined} aria-label={group.ar ? t(group.ar, group.en) : undefined}>
+      {group.ar ? <p className={s.groupName} aria-hidden="true"><span>{t(group.ar, group.en)}</span></p> : null}
+      {group.items.map(({ id, slug, label, labelEn, badge, badgeHint, badgeHintEn }) => {
+        const Glyph = PAGE_ICONS[id];
+        const name = t(label, labelEn);
+        const count = badges[badge || id];
+        const hint = count > 0 ? [t(badgeHint, badgeHintEn), formatNumber(count)].filter(Boolean).join(': ') : '';
+        const hintId = hint ? `${prefix}-${id}-badge` : undefined;
+        return (
+          <PageLink key={id} page={id} slug={slug} navigate={followDestination} className={s.destination}
+            aria-current={active === id ? 'page' : undefined} aria-label={name} aria-describedby={hintId}>
+            <Glyph size={20} strokeWidth={1.75} aria-hidden="true" />
+            <span>{name}</span>
+            {count > 0 ? <b className="centred-digits" title={hint}><bdi dir="ltr">{formatNumber(count)}</bdi></b> : null}
+            {hint ? <span id={hintId} className="visually-hidden">{hint}</span> : null}
+          </PageLink>
+        );
+      })}
+    </div>
+  ));
 }
 
 function revealCurrent(container) {
@@ -203,13 +211,10 @@ function Alerts({ ui }) {
   );
 }
 
-function TimelineHeader({ ui }) {
+function ShellHeader({ ui }) {
   return (
     <header className={s.header}>
       <Navigation ui={ui} />
-      <div className={s.title}>
-        <strong>{ui.title}</strong>
-      </div>
       <div className={s.controls}>
         <Alerts ui={ui} /><Account ui={ui} />
       </div>
@@ -217,7 +222,7 @@ function TimelineHeader({ ui }) {
   );
 }
 
-export default function StaffShell({ children, contentClass = '', identity = {}, navigationKey, showToast, ...props }) {
+export default function StaffShell({ children, identity = {}, navigationKey, showToast, ...props }) {
   const { preferences } = useAuthPreferences();
   const t = (ar, en) => preferences.language === 'en' ? en : ar;
   const role = {
@@ -227,6 +232,9 @@ export default function StaffShell({ children, contentClass = '', identity = {},
   }[identity.role];
   const ui = { ...props, identity, t, role, fail: message => showToast({ message, type: 'error' }) };
   const main = useRef(null);
+  const [headSlot, setHeadSlot] = useState(null);
+  const branch = identity.role === 'store-manager' ? identity.store : null;
+  const head = useMemo(() => ({ slot: headSlot, branch, title: props.title }), [headSlot, branch, props.title]);
   const shownKey = useRef(navigationKey);
   useEffect(() => {
     if (shownKey.current === navigationKey) return;
@@ -239,9 +247,16 @@ export default function StaffShell({ children, contentClass = '', identity = {},
   return (
     <div className={s.shell} data-role={ui.identity.role}>
       <a className={s.skip} href="#main-content">{t('تخطّ إلى المحتوى', 'Skip to content')}</a>
-      <TimelineHeader key={navigationKey} ui={ui} />
-      <main id="main-content" ref={main} tabIndex={-1} aria-label={ui.title} className={contentClass + ' ' + s.content}>
-        {ui.active === 'notifications' ? <NotificationPage ui={ui} /> : children}
+      <ShellHeader key={navigationKey} ui={ui} />
+      <main id="main-content" ref={main} tabIndex={-1} aria-label={ui.title} className={s.main}>
+        <div className={s.head} ref={setHeadSlot}>
+          {/* The open page writes its name and its actions here (PageHead). The branch stands beside every name. */}
+        </div>
+        <div className={s.content} data-page-body="">
+          <HeadSlot value={head}>
+            {ui.active === 'notifications' ? <NotificationPage ui={ui} /> : children}
+          </HeadSlot>
+        </div>
       </main>
     </div>
   );

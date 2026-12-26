@@ -8,6 +8,7 @@ import { useAdmin } from './context/adminContext.js';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import Direction from '../../shared/ui/Direction.jsx';
 import StaffSessionHold from '../../shared/StaffSessionHold.jsx';
 import UnsavedChangesProvider from '../../shared/UnsavedChangesProvider.jsx';
 import StaffRouteStatus, { StaffForbiddenPage } from '../../shared/StaffRouteStatus.jsx';
@@ -315,5 +316,5 @@ function AppContent() {
 }
 
 export default function App() {
-  return <AuthPreferencesProvider scope="staff"><AppContent /></AuthPreferencesProvider>;
+  return <AuthPreferencesProvider scope="staff"><Direction><AppContent /></Direction></AuthPreferencesProvider>;
 }

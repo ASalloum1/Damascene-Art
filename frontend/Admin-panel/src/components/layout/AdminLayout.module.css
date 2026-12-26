@@ -4,37 +4,3 @@
   block-size: 100dvh;
   overflow: hidden;
 }
-
-.content {
-  flex: 1;
-  min-width: 0;
-  overflow-y: auto;
-  padding: var(--space-6);
-  background: var(--color-cream);
-}
-
-.content:has([data-daily-home]) {
-  padding-inline: 26px;
-}
-
-.layout[data-staff-theme="dark"] .content {
-  background: var(--dark-page);
-  color: var(--color-cream);
-}
-
-@media (prefers-color-scheme: dark) {
-  .layout[data-staff-theme="system"] .content {
-    background: var(--dark-page);
-    color: var(--color-cream);
-  }
-}
-
-@media (max-width: 720px) {
-  .content {
-    padding: var(--space-4);
-  }
-
-  .content:has([data-daily-home]) {
-    padding-inline: 12px;
-  }
-}

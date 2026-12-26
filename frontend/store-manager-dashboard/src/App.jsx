@@ -15,13 +15,13 @@ import {
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import Direction from '../../shared/ui/Direction.jsx';
 import { fetchInternalConversations, fetchSupportConversations } from '../../shared/internalMessagingApi.mjs';
 import { ensureStaffEcho } from './utils/staffEcho.js';
 import { useStaffNotifications } from '../../shared/useStaffNotifications.js';
 import UnsavedChangesProvider from '../../shared/UnsavedChangesProvider.jsx';
 import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
 import StaffShell from '../../shared/staffShell/StaffShell.jsx';
-import { Icon } from './components/SvgIcons.jsx';
 import StandaloneMain from './components/StandaloneMain.jsx';
 import { formatNumber } from './utils/formatters.js';
 import {
@@ -352,7 +352,6 @@ function Dashboard() {
           navigate={navigateToPage}
           navigationKey={navigationKey}
           items={navigationItems}
-          MenuIcon={Icon}
           badges={{ messages: messagesUnreadCount }}
           identity={{
             role,
@@ -363,7 +362,6 @@ function Dashboard() {
           formatNumber={formatNumber}
           showToast={showToast}
           feed={feed}
-          contentClass={styles.content}
         >
           {page}
         </StaffShell>
@@ -393,7 +391,7 @@ export default function App() {
         <AuthProvider>
           <StoreManagerProvider>
             <ToastProvider>
-              <Dashboard />
+              <Direction><Dashboard /></Direction>
             </ToastProvider>
           </StoreManagerProvider>
         </AuthProvider>

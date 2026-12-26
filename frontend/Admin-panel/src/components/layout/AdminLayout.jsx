@@ -182,7 +182,6 @@ export default function AdminLayout({
         formatNumber={formatNumber}
         showToast={showToast}
         feed={feed}
-        contentClass={styles.content}
       >
         {children}
       </StaffShell>

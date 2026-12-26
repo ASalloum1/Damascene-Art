@@ -7,6 +7,7 @@ import { SITE_TIME_ZONE, timeText } from '../staffDateTime.mjs';
 import { englishNotificationText } from '../staffNotificationText.mjs';
 import s from './StaffShell.module.css';
 import PageLink from './PageLink.jsx';
+import PageHead from './PageHead.jsx';
 
 function categories(t) {
   return {
@@ -156,7 +157,7 @@ export function NotificationPage({ ui }) {
   const days = groupBy(rows, item => date.format(new Date(item.timestamp)));
   return (
     <section className={s.timeline}>
-      <div className={s.headline}><h1>{title}</h1><ReadAll list={list} /></div>
+      <PageHead title={title}><ReadAll list={list} /></PageHead>
       <Filters list={list} />
       <Results list={list}>
         {days.map(([day, items]) => (
