@@ -66,6 +66,24 @@
 .vs-go ul { display: grid; gap: 4px; }
 .vs-alone { display: grid; justify-items: start; gap: 16px; padding: 24px var(--gutter) 56px; font-size: 1.1875rem; }
 .vs-alone > p:first-child { font-size: 1.5rem; font-weight: 700; }
+/* The branches stand side by side, three or two in a row, and what is alike in them lies on one line. The light of those that are open runs together. */
+@media (min-width: 701px) {
+  .vs-all:has(> :nth-child(2)) { --row: 2; display: grid; grid-template-columns: repeat(var(--row), minmax(0, 1fr)); }
+  .vs-all > .vs-one:not(:only-child) { grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; grid-row: span 4; gap: 0; padding-inline: clamp(24px, 2.9vw, 56px); }
+  .vs-all > .vs-one:not(:only-child) + .vs-one { border-inline-start: 1px solid var(--line); }
+  .vs-one:not(:only-child) > .vs-go { margin-block-start: 22px; }
+  .vs-all > .vs-one:nth-child(n + 4), .vs-all:has(> :nth-child(4):last-child) > .vs-one:nth-child(3) { border-block-start: 1px solid var(--line); }
+}
+@media (min-width: 701px) and (max-width: 1099px) {
+  .vs-all > .vs-one:nth-child(odd) { padding-inline-start: var(--gutter); }
+  .vs-all > .vs-one:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (min-width: 1100px) {
+  .vs-all:has(> :nth-child(3)):not(:has(> :nth-child(4):last-child)) { --row: 3; }
+  .vs-all:has(> :nth-child(3)):not(:has(> :nth-child(4):last-child)) > :nth-child(3n + 1), .vs-all:not(:has(> :nth-child(3))) > :nth-child(odd), .vs-all:has(> :nth-child(4):last-child) > :nth-child(odd) { padding-inline-start: var(--gutter); }
+}
+/* The one that was chosen on the map is marked as its sign is. */
+.vs-one[data-chosen]:not(:only-child) { box-shadow: inset 0 0 0 3px var(--ink); }
 @media (max-width: 480px) { .vs-still img { inline-size: calc(2.2 * var(--s)); } }
 @media (max-width: 760px) {
   .vs-head { grid-template-columns: minmax(0, 1fr); padding-block: 10px 4px; }

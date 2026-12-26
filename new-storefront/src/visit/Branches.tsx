@@ -16,7 +16,7 @@ const NONE: Branch[] = [];
 const at = ({ number, half }: Hour) => `${number}\u00a0${half}`;
 
 /** One branch, said the way a person says it: its name, whether it is open, and its day in one sentence. While it is open its light is on. */
-function OneBranch({ branch, first, chosen, place }: { branch: Branch; first: boolean; chosen: boolean; place?: RefObject<HTMLElement | null> }) {
+function OneBranch({ branch, chosen, place }: { branch: Branch; chosen: boolean; place?: RefObject<HTMLElement | null> }) {
   const { t, lang } = useLang(), words = BRANCHES[lang];
   const { id, name, address, description, open, days, opens, closes, mobile, landline, directions } = branch;
   return (
@@ -32,7 +32,7 @@ function OneBranch({ branch, first, chosen, place }: { branch: Branch; first: bo
         {description && <p className="vs-door" dir="auto">{description}</p>}
       </div>
       <div className="vs-go">
-        <a className={first ? 'solid' : 'outline'} href={directions} target="_blank" rel="noreferrer">{t('دلّني على الطريق', 'Get directions')}<span className="sr"> {name}</span></a>
+        <a className="solid" href={directions} target="_blank" rel="noreferrer">{t('دلّني على الطريق', 'Get directions')}<span className="sr"> {name}</span></a>
         <ul>{[[words.mobile, mobile], [words.landline, landline]].map(([kind, line]) => line && typeof line === 'object' && (
           <li key={String(kind)}>{String(kind)} <a className="link" href={line.href}><bdi dir="ltr">{line.text}</bdi></a></li>
         ))}</ul>
@@ -41,7 +41,7 @@ function OneBranch({ branch, first, chosen, place }: { branch: Branch; first: bo
   );
 }
 
-/** Where is the shop, and is it open? The city in the evening is the wall of the page, with the branches on it; below, each one tells its day. */
+/** Where is the shop, and is it open? The city in the evening is the wall of the page, with the branches on it; below, each one tells its day, side by side. */
 export function Branches() {
   const { t, lang } = useLang(), words = BRANCHES[lang];
   const { state, retry, all, chosen, choose, place } = useBranches();
@@ -49,7 +49,7 @@ export function Branches() {
   usePageSurface(EVENING);
   // On a weak connection the picture comes first: the live map, which weighs far more, is asked for only when the picture is here or cannot come.
   const [picture, setPicture] = useState<'coming' | 'here' | 'broken'>('coming'), still = useMemo(() => stillOf(all), [all]);
-  const open = all.filter((one) => one.open), lead = chosen ?? open[0] ?? all[0];
+  const open = all.filter((one) => one.open);
   return (
     <div className="easy vs">
       <header className="vs-head">
@@ -69,7 +69,7 @@ export function Branches() {
           <p className="vs-fingers">{words.mapFingers}</p>
         </section>
       )}
-      {all.map((one) => <OneBranch key={one.id} branch={one} first={one === lead} chosen={one === chosen} place={one === chosen ? place : undefined} />)}
+      {all.length > 0 && <div className="vs-all">{all.map((one) => <OneBranch key={one.id} branch={one} chosen={one === chosen} place={one === chosen ? place : undefined} />)}</div>}
       <Help>{t('اسألنا عن الطريق إلى أي فرع.', 'Ask us about the way to any branch.')}</Help>
     </div>
   );
