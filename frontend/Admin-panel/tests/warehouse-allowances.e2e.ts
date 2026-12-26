@@ -122,7 +122,7 @@ test('an admin updates the online warehouse grant within physical stock', { sess
     const [count, action] = [row.cells[1], row.querySelector('button[aria-label^="تعديل المنحة"]')].map((node) => node.getBoundingClientRect());
     return action.top >= count.top && [count, action].every((box) => box.width > 0 && box.left >= 0 && box.right <= innerWidth);
   })).toBe(true);
-  // The four tabs stay on one row, and the one that starts past the edge comes into sight with the keyboard.
+  // The four tabs stay on one row, and the one that starts past the edge stands whole in sight once it is open.
   const tabs = main.getByRole('tablist', 'أقسام إدارة المنتجات').getByRole('tab');
   const tabTops = await browser.evaluate(() => [...document.querySelectorAll('[role="tablist"] [role="tab"]')].map((tab) => tab.offsetTop));
   expect(tabTops).toEqual(Array(4).fill(tabTops[0]));
@@ -131,6 +131,9 @@ test('an admin updates the online warehouse grant within physical stock', { sess
     const box = [...document.querySelectorAll('[role="tablist"] [role="tab"]')].at(-1).getBoundingClientRect();
     return box.left >= 0 && box.right <= innerWidth;
   })).toBe(true);
+  // The arrows open the tab they reach, so the stock is one press away again.
+  await tabs.nth(1).tap();
+  await expect(edit).toBeVisible();
   await app.screenshot('grant-row-action-ar-light-mobile');
 
   await edit.tap();
