@@ -40,7 +40,7 @@
 .row:hover .add:not(:disabled) { border-color: var(--color-main); background: var(--color-main); color: var(--color-on-main); }
 
 .add:disabled { cursor: default; opacity: .45; }
-.row[data-off='true'] .words, .row[data-off='true'] .price { opacity: .72; }
+.row[data-off='true'] .words strong, .row[data-off='true'] .price { color: var(--wb-ink-muted); }
 
 @media (max-width: 760px) {
   .row { gap: 10px; padding-inline: 0; }
