@@ -15,9 +15,11 @@ use Illuminate\Validation\Rule;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use stdClass;
 use Tests\Concerns\CreatesPortalFixtures;
+use Tests\Fixtures\ChecksItsOwnRequest;
 
 /**
  * The API reference (#419) says what the server really does.
@@ -68,6 +70,25 @@ class ApiReferenceTest extends ApiReferenceTestCase
         }
     }
 
+    public function test_every_part_of_every_answer_is_described(): void
+    {
+        $open = [];
+        foreach ($this->operations() as $route => $operation) {
+            if (preg_match('/\*\*Not described yet:\*\* (.+)/', $operation['description'], $parts)) {
+                $open[$route] = $parts[1];
+            }
+        }
+
+        $this->assertSame([], $open, 'Give these answers a class in app/Http/Resources, or say what they hold with @scramble-return.');
+    }
+
+    public function test_no_answer_is_a_whole_record_of_the_database(): void
+    {
+        $records = array_filter(array_keys($this->reference()['components']['schemas']), fn (string $shape): bool => class_exists("App\\Models\\$shape"));
+
+        $this->assertSame([], array_values($records), 'A new column of their tables would reach the caller by itself. Give each a class in app/Http/Resources that lists its fields.');
+    }
+
     public function test_sign_in_is_described_as_it_is(): void
     {
         $schemes = $this->reference()['components']['securitySchemes'];
@@ -114,9 +135,8 @@ class ApiReferenceTest extends ApiReferenceTestCase
         $quote = $this->bodyFields('POST /api/admin/special-requests/{specialOrder}/quote');
         $this->assertSame('number', $quote['price']['type']);
         $this->assertSame(5000, $quote['message']['maxLength']);
-        // From a service that checks the request itself.
+        // From a method of the form request, and from its own list.
         $this->assertSame(100, $this->bodyFields('POST /api/admin/categories')['name']['maxLength']);
-        // From a form request.
         $this->assertArrayHasKey('product_cart_id', $this->bodyFields('POST /api/customers/product-carts/plus-one'));
         $this->assertArrayHasKey('address_id', $this->bodyFields('POST /api/customers/checkout'));
         // From a helper that gets the field's name.
@@ -134,7 +154,7 @@ class ApiReferenceTest extends ApiReferenceTestCase
             'POST /api/customers/checkout' => ['country' => 'Required without `address_id`'],
             // One of the two branches requires it.
             'POST /api/customers/special-orders' => ['budget' => 'Required when `type` is `custom`.', 'organization' => 'Only when `type` is `wholesale`. Required then.'],
-            // A check of its own, inside an `if`.
+            // The rules of one kind of request.
             'POST /api/store-manager/product-requests' => ['items' => 'Only when `type` is `restock`. Required then.'],
         ] as $route => $fields) {
             $body = $this->resolved(array_values($this->operation($route)['requestBody']['content'])[0]['schema']);
@@ -143,7 +163,7 @@ class ApiReferenceTest extends ApiReferenceTestCase
                 $this->assertStringContainsString($sentence, $body['properties'][$field]['description'] ?? '', "$route $field");
             }
         }
-        // A check after an early answer.
+        // A search that has another way to look.
         $invoice = $this->operation('GET /api/store-manager/pos/return-sales')['parameters'][0];
         $this->assertSame(['invoice', false], [$invoice['name'], $invoice['required'] ?? false]);
         // What is required in every case stays so, and a field that is always refused is not offered.
@@ -194,6 +214,17 @@ class ApiReferenceTest extends ApiReferenceTestCase
         ];
     }
 
+    #[TestWith(['onTheRequest'])]
+    #[TestWith(['withAValidator'])]
+    #[TestWith(['inAnotherMethod'])]
+    public function test_a_check_outside_a_form_request_stops_the_page(string $action): void
+    {
+        $this->app->useAppPath(base_path('tests/Fixtures')); // the page reads the code of the app's folder only
+        $this->expectExceptionMessage('checks the request itself');
+
+        app(RequestFields::class)->of(ChecksItsOwnRequest::class, $action);
+    }
+
     public function test_reading_the_rules_sends_no_query_to_the_database(): void
     {
         DB::enableQueryLog();
@@ -210,7 +241,6 @@ class ApiReferenceTest extends ApiReferenceTestCase
         ]]]];
 
         $this->assertSame('**Not described yet:** `withdrawal`.', Schemas::openPartsOf([200 => $answer], []));
-        $this->assertStringNotContainsString('Not described', $this->operation('GET /api/customers/me')['description']);
     }
 
     public function test_a_part_inside_a_named_shape_is_marked_as_well(): void

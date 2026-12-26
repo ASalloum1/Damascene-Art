@@ -23,7 +23,12 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CustomerReturnRequestService
 {
-    /** @param array<string, mixed> $data @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     *
+     * @scramble-return CustomerReturnRequestResource
+     */
     public function submit(Customer $customer, int $cartId, array $data): array
     {
         return DB::transaction(function () use ($customer, $cartId, $data): array {

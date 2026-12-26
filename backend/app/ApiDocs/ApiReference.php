@@ -4,12 +4,9 @@ namespace App\ApiDocs;
 
 use Dedoc\Scramble\Configuration\ParametersExtractors;
 use Dedoc\Scramble\Generator;
-use Dedoc\Scramble\Infer\Scope\Index;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\OperationExtensions\ParameterExtractor\PathParametersExtractor;
 use Illuminate\Contracts\Routing\UrlRoutable;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -38,7 +35,6 @@ final class ApiReference
         private Router $router,
         private RouteAccess $access,
         private Refusals $refusals,
-        private RequestFields $fields,
     ) {}
 
     /** @return array<string, array<string, array<string, string>>> role, topic, «METHOD uri», name */
@@ -75,7 +71,7 @@ final class ApiReference
             $routes[self::nameOf($route)] = $route;
         }
         $made = $this->fieldsAndAnswers(array_filter($routes, fn (Route $route): bool => self::reasonToLeaveOut($route) === null));
-        $schemas = $this->schemas($made['components']['schemas'] ?? []);
+        $schemas = array_map(Schemas::withValuesAsExamples(...), $made['components']['schemas']);
 
         $tags = $groups = $paths = [];
         foreach (self::contents() as $role => $topics) {
@@ -130,16 +126,13 @@ final class ApiReference
      */
     private function fieldsAndAnswers(array $routes): array
     {
-        config(['scramble.extensions' => [WrappedAnswerType::class, ResolvedResource::class, NamedShape::class, KnownCalls::class, JoinedLists::class, ConditionalValues::class, OptionalKeys::class, TransactionResult::class, NumericColumns::class, UnknownAnswerPart::class]]);
+        config(['scramble.extensions' => [WrappedAnswerType::class, ResolvedResource::class, NamedShape::class, KnownCalls::class, JoinedLists::class, ConditionalValues::class, OptionalKeys::class, NumericColumns::class, UnknownAnswerPart::class]]);
         Scramble::throwOnError(); // else its RequestBodyExtension leaves the fields of a route out in silence
         $config = Scramble::registerApi('reference', ['api_path' => ''])
             ->routes(fn (Route $route): bool => isset($routes[self::nameOf($route)]))
             ->withParametersExtractors(fn (ParametersExtractors $extractors) => $extractors->use([
                 PathParametersExtractor::class, DocumentFields::class,
             ]));
-        // A class takes over what Scramble already knows of its parent (its ShallowClassReflectionDefinitionBuilder).
-        // Read after the plain collection, a collection of models would lose the type of its items, so it goes first.
-        app(Index::class)->getClass(Collection::class);
 
         return Schemas::tidied(Schemas::decoded(json_encode(app(Generator::class)($config), JSON_THROW_ON_ERROR)));
     }
@@ -224,7 +217,6 @@ final class ApiReference
     {
         $refusals = $access->refusals;
         $formRequests = $route->signatureParameters(['subClass' => FormRequest::class]);
-        $checksFields = $formRequests !== [];
         foreach ($formRequests as $parameter) {
             foreach (['prepareForValidation', 'failedAuthorization', 'rules', 'failedValidation'] as $check) {
                 $refusals = [...$refusals, ...$this->refusals->of($parameter->getType()->getName(), $check)];
@@ -232,41 +224,15 @@ final class ApiReference
         }
         if ($class = $route->getControllerClass()) {
             $refusals = [...$refusals, ...$this->refusals->of($class, $route->getActionMethod())];
-            $checksFields = $checksFields || $this->fields->areChecked($class, $route->getActionMethod());
         }
         if ($route->signatureParameters(['subClass' => UrlRoutable::class])) {
             $refusals[] = new Refusal(404);
         }
-        if ($checksFields) {
+        if ($formRequests !== []) {
             $refusals[] = new Refusal(422, [], ['errors' => null]);
         }
 
         return RefusalAnswers::from($refusals);
-    }
-
-    /**
-     * A record can be loaded with some of its columns, so none of a model's fields is promised. The
-     * other shapes are our resources.
-     *
-     * @param  array<string, array<string, mixed>>  $schemas
-     * @return array<string, array<string, mixed>>
-     */
-    private function schemas(array $schemas): array
-    {
-        foreach ($schemas as $name => $schema) {
-            if (is_a("App\\Models\\$name", Model::class, true)) {
-                unset($schemas[$name]['required']);
-            } else {
-                $schemas[$name] = Schemas::withValuesAsExamples($schema);
-            }
-        }
-        foreach (require __DIR__.'/model-additions.php' as $name => $fields) {
-            $schemas[$name] ??= ['type' => 'object', 'title' => $name];
-            $hidden = array_flip(array_keys($fields, null, true));
-            $schemas[$name]['properties'] = array_diff_key(($schemas[$name]['properties'] ?? []) + $fields, $hidden);
-        }
-
-        return $schemas;
     }
 
     /**
