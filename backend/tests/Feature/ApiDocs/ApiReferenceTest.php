@@ -232,6 +232,15 @@ class ApiReferenceTest extends ApiReferenceTestCase
         $this->assertContains('events', $transfer['required']);
     }
 
+    public function test_a_resource_named_in_a_comment_has_the_types_that_its_constructor_declares(): void
+    {
+        $line = $this->reference()['components']['schemas']['RestockLineResource']['properties'];
+
+        $this->assertSame(['type' => 'integer'], $line['current_balance']); // given to the constructor
+        $this->assertSame(['type' => ['integer', 'null']], $line['preview_quantity']); // the parent's
+        $this->assertSame(['type' => 'integer'], $line['received_quantity']); // a sum of whole numbers
+    }
+
     public function test_known_refusals_come_from_the_code(): void
     {
         $checkout = $this->operation('POST /api/customers/checkout')['responses'];

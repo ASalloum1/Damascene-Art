@@ -2,6 +2,8 @@
 
 namespace App\Services\backoffice;
 
+use App\Http\Resources\ProductRequests\RestockAllocationReceiptResource;
+use App\Http\Resources\ProductRequests\RestockLineStateResource;
 use App\Models\InStoreSaleItem;
 use App\Models\OrderItemAllocation;
 use App\Models\ProductRequest;
@@ -71,6 +73,7 @@ class RestockReviewService
                 'quantity' => (int) ($balance?->quantity ?? 0),
                 'reserved_quantity' => (int) ($balance?->reserved_quantity ?? 0),
                 'awaiting_sender_quantity' => $awaitingSender,
+                /** @var int */
                 'available_quantity' => $available,
                 'sales_quantity' => (int) ($sales->get($store->id) ?? 0),
                 'is_requester' => (int) $store->id === (int) $line->store_id,
@@ -115,7 +118,7 @@ class RestockReviewService
                     throw new HttpException(409, 'This restock allocation key was already used with different values.');
                 }
 
-                return $this->mapAllocation($existing, replayed: true);
+                return RestockAllocationReceiptResource::make($existing, replayed: true)->resolve();
             }
 
             if (! in_array($line->status, ['pending', 'partially_fulfilled', 'awaiting_purchase'], true)) {
@@ -147,7 +150,7 @@ class RestockReviewService
                 'reviewer_name' => $this->userName($reviewer),
             ])->save();
 
-            return $this->mapAllocation($allocation->load(['source', 'transfer']), replayed: false);
+            return RestockAllocationReceiptResource::make($allocation->load(['source', 'transfer']), replayed: false)->resolve();
         }, attempts: 5);
     }
 
@@ -172,7 +175,7 @@ class RestockReviewService
                     throw new HttpException(409, 'This restock decision key was already used with different values.');
                 }
 
-                return $this->mapLineState($line, replayed: true);
+                return RestockLineStateResource::make($line, replayed: true)->resolve();
             }
 
             $open = in_array($line->status, ['pending', 'partially_fulfilled', 'awaiting_purchase'], true);
@@ -223,7 +226,7 @@ class RestockReviewService
             ])->save();
             $this->recordEvent($line, $reviewer, $action, $idempotencyKey, reason: $reason);
 
-            return $this->mapLineState($line, replayed: false);
+            return RestockLineStateResource::make($line, replayed: false)->resolve();
         }, attempts: 5);
     }
 
@@ -272,27 +275,6 @@ class RestockReviewService
             ->first()['id'] ?? null;
     }
 
-    /** @return array<string, mixed> */
-    private function mapAllocation(RestockRequestAllocation $allocation, bool $replayed): array
-    {
-        $allocation->loadMissing(['source', 'transfer']);
-
-        return [
-            'id' => (int) $allocation->id,
-            'quantity' => (int) $allocation->quantity,
-            'source' => ['id' => (int) $allocation->source_store_id, 'name' => $allocation->source->name],
-            'transfer' => [
-                'id' => (int) $allocation->transfer->id,
-                'reference' => $allocation->transfer->reference(),
-                'status' => $allocation->transfer->status,
-                'quantity' => (int) $allocation->transfer->quantity,
-                'received_quantity' => (int) $allocation->transfer->received_quantity,
-                'outstanding_quantity' => $allocation->transfer->outstandingQuantity(),
-            ],
-            'replayed' => $replayed,
-        ];
-    }
-
     /** @return array{0:int,1:int} */
     private function progress(ProductRequest $line): array
     {
@@ -301,18 +283,6 @@ class RestockReviewService
         $progress = RestockProgress::fromAllocations($allocations);
 
         return [$progress['received'], $progress['outstanding']];
-    }
-
-    /** @return array<string, mixed> */
-    private function mapLineState(ProductRequest $line, bool $replayed): array
-    {
-        return [
-            'id' => (int) $line->id,
-            'status' => $line->status,
-            'close_reason' => $line->restock_close_reason,
-            'closed_quantity' => $line->restock_closed_quantity === null ? null : (int) $line->restock_closed_quantity,
-            'replayed' => $replayed,
-        ];
     }
 
     private function recordEvent(
