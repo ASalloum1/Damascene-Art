@@ -75,7 +75,7 @@ export function Queue({ rows, role, selected, select, close, details }) {
                 ) : null}
               </span>
               <strong>
-                <bdi>{task ? row.product_name : contact(row).name}</bdi>
+                <span><bdi>{task ? row.product_name : contact(row).name}</bdi></span>
                 {task && row.unit_price != null ? (
                   <bdi dir="ltr">{money(row.quantity * row.unit_price)}</bdi>
                 ) : !task ? (

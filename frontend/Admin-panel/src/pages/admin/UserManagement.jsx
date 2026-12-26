@@ -60,13 +60,6 @@ function activity(value, en) {
   );
 }
 
-const ROLE_VARIANT = {
-  admin: 'danger',
-  'store-manager': 'gold',
-  'online-manager': 'purple',
-  customers: 'success',
-};
-
 const STATUS_VARIANT = {
   active: 'success',
   disabled: 'danger',
@@ -501,7 +494,7 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
     {
       key: 'role',
       label: en ? 'Role' : 'الدور',
-      render: (_, row) => <Badge text={roleOf(row)} variant={ROLE_VARIANT[row.roleKey] || 'default'} />,
+      render: (_, row) => roleOf(row),
     },
     {
       key: 'store',
@@ -827,7 +820,7 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
             <div className={styles.viewUserGrid}>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>{en ? 'Role' : 'الدور'}</span>
-                <Badge text={roleOf(viewUser)} variant={ROLE_VARIANT[viewUser.roleKey] || 'default'} />
+                {roleOf(viewUser)}
               </div>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>{en ? 'Status' : 'الحالة'}</span>
