@@ -53,11 +53,11 @@ class ProductRequestResource extends ApiResource
             ] : null,
             'quantity' => $this->quantity === null ? null : (int) $this->quantity,
             /**
-             * Only the fields that the store wants to change, as it sent them. An empty list when it proposes nothing.
+             * Only the fields that the store wants to change.
              *
              * @var array{
              *     name?: string, name_en?: string, details?: string|null, price?: float|null, image?: string|null, category_id?: int|null,
-             *     store_id?: int, quantity?: int, qr_enabled?: bool|string, max_quantity_per_order?: int|string|null,
+             *     store_id?: int, quantity?: int, qr_enabled?: bool|null, max_quantity_per_order?: int|null,
              *     gallery?: array{
              *         revision: int, base_fingerprint: string, changed?: bool,
              *         entries: list<array{
@@ -68,9 +68,9 @@ class ProductRequestResource extends ApiResource
              *     gallery_publication?: array{status: string, approved_by_user_id: int|null},
              *     marketing_scene?: array{theme_id: string|null, status: string, image_url: string|null, preview_url: string|null},
              *     scene_draft_id?: string, scene_index?: int,
-             * }|array{}
+             * }
              */
-            'proposal' => $this->proposal,
+            'proposal' => $this->typedProposal(),
             // The suggested (or, once approved, final) category; null is «غير مصنف» or one deleted since.
             'proposed_category' => $this->proposedCategory ? CategoryRefResource::make($this->proposedCategory)->resolve() : null,
             'decision' => $this->decision,
@@ -89,5 +89,18 @@ class ProductRequestResource extends ApiResource
             'updated_at' => $this->updated_at,
             ...($this->scenePublicationPending ? ['scene_publication_pending' => true] : []),
         ];
+    }
+
+    /** A form with pictures sends its values as texts, and the request keeps them so. */
+    private function typedProposal(): object
+    {
+        $proposal = $this->proposal;
+        foreach (['qr_enabled' => 'boolval', 'max_quantity_per_order' => 'intval'] as $field => $typed) {
+            if (isset($proposal[$field])) {
+                $proposal[$field] = $typed($proposal[$field]);
+            }
+        }
+
+        return (object) $proposal; // an empty list would be `[]`
     }
 }

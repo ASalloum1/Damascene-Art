@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\Cart;
 use App\Models\Product;
 use App\Models\ProductCart;
+use App\Models\ProductRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -78,5 +79,24 @@ class AnswerShapesTest extends TestCase
         $lines = $this->signInPortal($user)->getJson('/api/customers/orders/'.$order->id)->assertOk()->json('data.order.product_carts');
         $this->assertSame('Mosaic Mirror', $lines[0]['product']['name']);
         $this->assertNull($lines[1]['product']);
+    }
+
+    public function test_a_proposal_has_the_types_of_its_fields(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $request = [
+            'type' => 'addition', 'status' => 'approved', 'requester_id' => 1, 'requester_name' => 'Store Manager',
+            'store_id' => $this->product->stockBalances()->value('store_id'), 'product_id' => $this->product->id, 'quantity' => 1,
+        ];
+        ProductRequest::query()->create([...$request, 'proposal' => []]);
+        // A form with pictures sends its values as texts, and older requests keep them so.
+        ProductRequest::query()->create([...$request, 'proposal' => ['name' => 'Box', 'qr_enabled' => '0', 'max_quantity_per_order' => '3']]);
+        ProductRequest::query()->create([...$request, 'proposal' => ['name' => 'Tray', 'qr_enabled' => null, 'max_quantity_per_order' => null]]);
+
+        $answer = $this->getJson('/api/admin/product-requests')->assertOk();
+        $proposals = collect($answer->json('data.requests'))->sortBy('id')->pluck('proposal');
+        $this->assertStringContainsString('"proposal":{}', $answer->getContent());
+        $this->assertSame(['name' => 'Box', 'qr_enabled' => false, 'max_quantity_per_order' => 3], $proposals[1]);
+        $this->assertSame(['name' => 'Tray', 'qr_enabled' => null, 'max_quantity_per_order' => null], $proposals[2]);
     }
 }
