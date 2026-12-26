@@ -8,16 +8,17 @@ import { Field, Select, Words } from '../parts/Field';
 import { whatsappFor } from '../parts/Help';
 import { LocalPhoto } from '../requests/PhotoField';
 
-/** The first letter of a conversation. The customer writes on their side; on the other one waits the carved place of the answer. */
-export function Writing({ writing, heading, leave, first }: { writing: Support['writing']; heading: Ref<HTMLHeadingElement>; leave?: ReactNode; first?: boolean }) {
+/** The message that opens a conversation: beside the other ones, on a page of its own on a phone (`alone`), or under the numbers for somebody who has none yet (`first`). */
+export function Writing({ writing, heading, leave, first, alone }: { writing: Support['writing']; heading: Ref<HTMLHeadingElement>; leave?: ReactNode; first?: boolean; alone?: boolean }) {
   const { t, lang } = useLang(), words = CONTACT_COPY[lang];
   const { form, send, sending, sendLabel, field, kinds, record, recordsProblem, retryRecords, photo, problem, keptNote, startOver } = useNewMessage(writing);
   const { placeholder: about, ...subject } = field('subject'), { placeholder: tell, ...message } = field('message');
-  const chooser = useRef<HTMLInputElement>(null), id = useId(), Title = first ? 'h2' : 'h1';
+  const chooser = useRef<HTMLInputElement>(null), id = useId(), Title = alone ? 'h1' : 'h2';
   return (
-    <div className="tk-new" data-first={first || undefined}>
+    <>
+    {leave}
+    <div className={first ? 'tk-new' : 'tk-new tk-card'} data-first={first || undefined}>
       <header>
-        {leave}
         <Title ref={heading} tabIndex={-1}>{first ? t('أو اكتب لنا هنا', 'Or write to us here') : words.newMessage}</Title>
         <p>{first ? words.noConversationsBody : words.teamNote}</p>
       </header>
@@ -48,7 +49,7 @@ export function Writing({ writing, heading, leave, first }: { writing: Support['
         {problem && <div className="tk-say" role="alert"><p className="field-error"><CircleAlert aria-hidden /> {problem}</p>{problem !== words.fillBoth && <p>{t('ما كتبته ما زال هنا. أرسله من جديد، أو', 'What you wrote is still here. Send it again, or')} <a className="link" href={whatsappFor()} target="_blank" rel="noreferrer">{t('راسلنا على واتساب', 'message us on WhatsApp')}</a>.</p>}</div>}
         <p className="tk-both"><button type="submit" className="solid" aria-disabled={sending || photo.loading || undefined}>{sendLabel}</button></p>
       </form>
-      {!first && <p className="tk-place" aria-hidden="true"><span>{words.noConversationsBody}</span></p>}
     </div>
+    </>
   );
 }

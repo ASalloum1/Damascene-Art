@@ -8,7 +8,7 @@ import { useLang } from '../lib/lang';
 import { connectRealtime } from '../lib/realtime';
 import { useSession, type User } from '../lib/session';
 import { useTitle } from '../lib/title';
-import { aboutText, readable, stampOf, type Conversation } from './support';
+import { aboutText, readable, stampOf, type Conversation, type LinkedRecord } from './support';
 import { useConversations } from './useConversations';
 import { LAST_ORIGIN } from './useNewMessage';
 import { CONTACT_COPY } from './words/contact';
@@ -40,6 +40,8 @@ export type ConversationFacts = {
   id: number; name: string; closed: boolean; status: string;
   /** What it is about: «طلب #18». Null for a general question. */
   about: string | null;
+  /** Which kind of record that is. Null for a general question. */
+  kind: LinkedRecord['type'] | null;
   /** Its newest message, with who wrote it: «فريق الدعم». A message without words says that it is a photo. */
   last: { by: 'customer' | 'support_team'; who: string; text: string } | null;
   lastActive: { iso: string; text: string } | null;
@@ -49,7 +51,7 @@ export type ConversationFacts = {
 function factsOf({ id, subject, status, linked_record: record, last_message: last, last_message_at: at, unread_count: unread }: Conversation, lang: 'ar' | 'en'): ConversationFacts {
   const words = CONTACT_COPY[lang];
   return {
-    id, name: readable(subject), closed: status === 'closed', status: status === 'closed' ? words.closed : words.open, about: record && aboutText(record, lang),
+    id, name: readable(subject), closed: status === 'closed', status: status === 'closed' ? words.closed : words.open, about: record && aboutText(record, lang), kind: record?.type ?? null,
     last: last && { by: last.sender_role, who: last.sender_role === 'customer' ? words.you : words.supportTeam, text: last.body ? readable(last.body) : words.imageMessage },
     lastActive: at ? { iso: at, text: stampOf(at, lang) } : null, unread, unreadText: unread > 0 ? countWords('unreadMessage', unread, lang) : '',
   };

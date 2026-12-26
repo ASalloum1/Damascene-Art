@@ -1,17 +1,19 @@
-import { Clock, MailCheck, MailOpen, MessageCircle, MessagesSquare, PenLine, Phone } from 'lucide-react';
-import { Fragment, type ReactNode } from 'react';
+import { MessageCircle, MessagesSquare, PenLine, Phone } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useNoQuestions } from '../account/storeRating';
 import { openAssistant } from '../assistant/open';
 import { ListenToAll } from '../contact/Listen';
-import { useContact, useSupport, type Support } from '../contact/useContact';
+import { useContact, useSupport } from '../contact/useContact';
 import { waysToReach } from '../contact/ways';
 import { CONTACT_COPY } from '../contact/words/contact';
 import { useLang } from '../lib/lang';
+import { useMedia } from '../lib/media';
 import type { User } from '../lib/session';
 import { Help, whatsappFor } from '../parts/Help';
 import '../styles/relief.css';
 import '../styles/talk.css';
+import { Conversations } from './Conversations';
 import { OneConversation } from './OneConversation';
 import { Writing } from './Writing';
 
@@ -56,67 +58,39 @@ function Hall({ product, children }: { product: number | null; children?: ReactN
   );
 }
 
-/**
- * Every conversation is an envelope with its subject written on it, and its state is seen before it is read: an answer that
- * was not read yet stands out of the open envelope, what waits is sealed, and what is over is marked as closed.
- */
-function Mail({ support }: { support: Support }) {
-  const { t } = useLang();
-  return (
-    <ul className="tk-mail">
-      {support.conversations?.map(({ id, name, about, last, lastActive, closed, status, unread, unreadText }) => {
-        const fresh = unread > 0, answered = last?.by === 'support_team', State = fresh ? MailOpen : closed ? null : answered ? MailCheck : Clock;
-        const said = last && <>{last.who}{t(': ', ': ')}<bdi>{last.text}</bdi></>;
-        return (
-          <li key={id} data-state={fresh ? 'fresh' : closed ? 'closed' : answered ? 'answered' : 'waiting'}>
-            <button type="button" ref={support.place(`open:${id}`)} onClick={() => support.openConversation(id)}>
-              {fresh && <><i className="tk-flap" aria-hidden /><span className="tk-out"><span className="tk-cut">{said}</span></span></>}
-              <span className="tk-cover">
-                <i className="tk-stamp" aria-hidden style={{ backgroundPositionX: `${(id % 5) * 25}%` }} />
-                <strong data-long={name.length > 32 || undefined}><bdi>{name}</bdi></strong>
-                {!fresh && said && <span className="tk-cut">{said}</span>}
-                <span className="tk-foot">
-                  <span className="tk-facts">{[about && about !== name && <bdi>{about}</bdi>, lastActive && <time dateTime={lastActive.iso}>{lastActive.text}</time>].filter(Boolean).map((one, i) => <Fragment key={i}>{i > 0 && t('، ', ', ')}{one}</Fragment>)}</span>
-                  <span className="tk-turn">{State && <State aria-hidden />} {fresh ? unreadText : closed ? status : answered ? t('وصلك ردّ', 'Answered') : t('بانتظار الردّ', 'Waiting for the answer')}</span>
-                </span>
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 function Mine({ user }: { user: User }) {
   const { t, lang } = useLang(), words = CONTACT_COPY[lang];
-  const support = useSupport(user), { showing, conversations, close, problem, why, writing } = support;
-  const alone = showing === 'new' && !close; // the first message of a customer stands under the numbers
-  const leave = close && <button type="button" className="link tk-back" onClick={close}>{words.back}</button>;
+  const support = useSupport(user), { showing, conversations, close, problem, why, writing, open } = support;
+  // With room for both, the conversations stay beside what is open, and nothing moves when another one is opened. On a phone they take turns.
+  const beside = useMedia('(min-width: 901px)'), inside = Boolean(open) || showing === 'new';
+  if (showing === 'new' && !close) return ( // the first message of a customer stands under the numbers
+    <><ListenToAll {...support.listening} /><Hall product={writing.product}><Writing key={writing.origin} writing={writing} heading={support.place('new')} first /></Hall><OtherWays /></>
+  );
+  const leave = close && !beside && <button type="button" className="link tk-back" onClick={close}>{words.back}</button>;
+  const desk = (
+    <div className="tk-desk">
+      {(beside || !inside) && (
+        <section className="tk-list" aria-labelledby="tk-list">
+          <header>
+            <h2 id="tk-list" ref={support.place('conversations')} tabIndex={-1}>{words.conversations}</h2>
+            <button type="button" className="outline" onClick={support.startNew}><PenLine aria-hidden /> {words.newMessage}</button>
+          </header>
+          {showing === 'unknown' && <div className="tk-say" role="alert"><p><strong>{words.unknown}</strong></p>{close && <button type="button" className="outline" onClick={close}>{words.allConversations}</button>}</div>}
+          {problem && <div className="tk-say" role="alert"><p><strong>{problem}</strong></p><p>{why}</p><button type="button" className="outline" onClick={support.retry}>{words.retry}</button></div>}
+          {showing === 'loading' && <div className="tk-coming" role="status"><span className="sr">{words.loadingList}</span><i /><i /><i /></div>}
+          {conversations && conversations.length > 0 && <Conversations support={support} all={conversations} />}
+        </section>
+      )}
+      {open ? <OneConversation key={open.conversation.id} open={open} heading={support.place('conversation')} alone={!beside} leave={leave} startNew={support.startNew} />
+        : showing === 'loading' ? beside && <div className="tk-card" aria-hidden />
+          : (beside || showing === 'new') && <Writing key={writing.origin} writing={writing} heading={support.place('new')} alone={!beside} leave={leave} />}
+    </div>
+  );
   return (
     <>
       <ListenToAll {...support.listening} />
-      {support.open ? <OneConversation key={support.open.conversation.id} open={support.open} heading={support.place('conversation')} leave={leave} startNew={support.startNew} />
-        : showing === 'new' && !alone ? <Writing key={writing.origin} writing={writing} heading={support.place('new')} leave={leave} /> : (
-          <Hall product={writing.product}>
-            {alone ? <Writing key={writing.origin} writing={writing} heading={support.place('new')} first /> : (
-              <section className="tk-here" aria-labelledby="tk-here">
-                <header>
-                  <h2 id="tk-here" ref={support.place('conversations')} tabIndex={-1}>{conversations?.length ? words.conversations : t('أو اكتب لنا هنا', 'Or write to us here')}</h2>
-                  <p>{t('اكتب لنا ما حدث، وأرفق صورة إن أردت.', 'Tell us what happened, and add a photo if you like.')} {words.teamNote}</p>
-                  <button type="button" className="outline" onClick={support.startNew}><PenLine aria-hidden /> {words.newMessage}</button>
-                </header>
-                <div>
-                  {showing === 'unknown' && <div className="tk-say" role="alert"><p><strong>{words.unknown}</strong></p>{close && <button type="button" className="outline" onClick={close}>{words.allConversations}</button>}</div>}
-                  {problem && <div className="tk-say" role="alert"><p><strong>{problem}</strong></p><p>{why}</p><button type="button" className="outline" onClick={support.retry}>{words.retry}</button></div>}
-                  {showing === 'loading' && <div className="tk-coming" role="status"><span className="sr">{words.loadingList}</span><i /><i /><i /></div>}
-                  <Mail support={support} />
-                </div>
-              </section>
-            )}
-          </Hall>
-        )}
-      {showing === 'conversation' || (showing === 'new' && !alone) ? <Help>{t('إن كان الأمر عاجلاً فاتصل بنا.', 'If it is urgent, call us.')}</Help> : <OtherWays />}
+      {beside || !inside ? <Hall product={writing.product}>{desk}</Hall> : desk}
+      {beside || !inside ? <OtherWays /> : <Help>{t('إن كان الأمر عاجلاً فاتصل بنا.', 'If it is urgent, call us.')}</Help>}
     </>
   );
 }

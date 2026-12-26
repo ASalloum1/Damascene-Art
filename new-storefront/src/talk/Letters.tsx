@@ -1,4 +1,4 @@
-import { ArrowDown, CircleAlert, ImagePlus } from 'lucide-react';
+import { ArrowDown, CircleAlert, ImagePlus, LoaderCircle, Send } from 'lucide-react';
 import { useId, type ReactNode, type RefObject } from 'react';
 import type { useConversation } from '../contact/useConversation';
 import type { useReply } from '../contact/useReply';
@@ -47,25 +47,25 @@ export function Letters({ talk, place, below, children }: { talk: Talk; place: R
   );
 }
 
-/** What the customer answers, always in the same place under the messages. */
-export function Answer({ reply, form, turn, startNew }: { reply: ReturnType<typeof useReply>; form: RefObject<HTMLFormElement | null>; turn: boolean; startNew: ReactNode }) {
+/** What the customer answers, always in the same place under the messages: one field that holds the photo's button where a line begins and the one that sends where it ends. */
+export function Answer({ reply, form, startNew }: { reply: ReturnType<typeof useReply>; form: RefObject<HTMLFormElement | null>; startNew: ReactNode }) {
   const { t } = useLang(), id = useId();
   const { text, photo, problems, ready, sending, closedNote, keysHint, label } = reply;
+  const send = problems.whole && !sending ? t('أعد الإرسال', 'Send again') : reply.sendLabel, choose = photo.file ? t('اختر صورة أخرى', 'Choose another photo') : photo.chooseLabel;
   return (
     <form ref={form} className="tk-answer" onSubmit={reply.send} noValidate>
       {closedNote && <div className="tk-note"><p role="status">{closedNote}</p>{startNew}</div>}
-      {photo.file && <div className="tk-mine"><LocalPhoto file={photo.file} /><p><bdi>{photo.name}</bdi></p><button type="button" className="link" onClick={photo.remove}>{photo.removeLabel}</button></div>}
       <input type="file" hidden {...photo.input} />
       {problems.photo && <div className="tk-say" role="alert"><p className="field-error"><CircleAlert aria-hidden /> {problems.photo}</p>{!photo.file && <button type="button" className="link" onClick={photo.remove}>{photo.removeLabel}</button>}</div>}
       {problems.whole && <div className="tk-say" role="alert"><p className="field-error"><CircleAlert aria-hidden /> {problems.whole}</p><p>{t('ما كتبته ما زال هنا. أرسله من جديد، أو', 'What you wrote is still here. Send it again, or')} <a className="link" href={whatsappFor()} target="_blank" rel="noreferrer">{t('راسلنا على واتساب', 'message us on WhatsApp')}</a>.</p></div>}
-      <div className="field">
-        <label htmlFor={id}>{label}{turn && <small> {t('(الدور لك)', '(it is your turn)')}</small>}</label>
-        {keysHint && <p className="field-hint" id={`${id}-k`}>{keysHint}</p>}
-        <textarea {...text} id={id} rows={1} placeholder={undefined} aria-invalid={problems.body ? true : undefined} aria-describedby={[problems.body && `${id}-e`, keysHint && `${id}-k`].filter(Boolean).join(' ') || undefined} />
-        {problems.body && <p className="field-error" id={`${id}-e`} role="alert"><CircleAlert aria-hidden /> {problems.body}</p>}
+      <div className="tk-box" data-wrong={problems.body ? true : undefined}>
+        {photo.file && <div className="tk-mine"><LocalPhoto file={photo.file} /><p><bdi>{photo.name}</bdi></p><button type="button" className="link" onClick={photo.remove}>{photo.removeLabel}</button></div>}
+        <button type="button" className="tk-icon" onClick={photo.choose} aria-label={choose} title={choose}><ImagePlus aria-hidden /></button>
+        <textarea {...text} rows={1} aria-label={label} aria-invalid={problems.body ? true : undefined} aria-describedby={[problems.body && `${id}-e`, keysHint && `${id}-k`].filter(Boolean).join(' ') || undefined} />
+        <button type="submit" className="tk-icon" aria-label={send} title={send} aria-disabled={!ready || undefined}>{sending ? <LoaderCircle aria-hidden /> : <Send aria-hidden />}</button>
       </div>
-      <button type="button" className="outline" onClick={photo.choose}><ImagePlus aria-hidden /> {photo.file ? t('اختر صورة أخرى', 'Choose another photo') : photo.chooseLabel}</button>
-      <button type="submit" className="solid" aria-disabled={!ready || undefined}>{problems.whole && !sending ? t('أعد الإرسال', 'Send again') : reply.sendLabel}</button>
+      {problems.body && <p className="field-error" id={`${id}-e`} role="alert"><CircleAlert aria-hidden /> {problems.body}</p>}
+      {keysHint && <p className="tk-keys" id={`${id}-k`}>{keysHint}</p>}
     </form>
   );
 }
