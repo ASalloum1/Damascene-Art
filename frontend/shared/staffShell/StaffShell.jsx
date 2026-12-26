@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { Bell, Check, ChevronDown, ChevronLeft, Languages, LogOut, Menu, Monitor, Moon, Search, Sun, UserRound, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { profileInitials } from '../staffProfile.mjs';
+import useSteadyNumbers from '../useSteadyNumbers.js';
 import { hasDraft } from '../staff-orders/useDraftNavigation.js';
 import { StoreName } from '../StoreBrand.jsx';
 import PageLink from './PageLink.jsx';
@@ -293,6 +294,7 @@ export default function StaffShell({ children, identity = {}, navigationKey, sho
   }[identity.role];
   const [resting, restMenu] = useRestingMenu();
   const finder = useQuickSearch();
+  useSteadyNumbers();
   const ui = { ...props, identity, t, role, restMenu, openSearch: finder.show, fail: message => showToast({ message, type: 'error' }) };
   const main = useRef(null);
   const body = useRef(null);

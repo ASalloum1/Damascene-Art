@@ -57,6 +57,22 @@ test('a treasury amount with three decimals is refused under its field', { sessi
   await expect(dialog.getByRole('button', 'تأكيد الصرف')).toBeDisabled();
 });
 
+// #404: the wheel stepped a focused number field, so scrolling the window turned $50 into $49.99.
+test('scrolling over a typed amount never changes it', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const dialog = screen.getByRole('dialog');
+  await openTreasury(app, screen);
+  await screen.getByRole('main').getByRole('button', 'عمليات أخرى').tap();
+  await screen.getByRole('menuitem', 'صرف').tap();
+  const amount = dialog.getByLabel('المبلغ', { exact: true });
+  await amount.fill('50');
+  await amount.hover();
+  const scrolled = browser.evaluate(() => new Promise((done) => { document.addEventListener('wheel', () => setTimeout(done, 300), { once: true, passive: true }); }));
+  await browser.mouse.wheel(0, 120);
+  await scrolled;
+
+  expect(await amount.inputValue()).toBe('50');
+});
+
 test('the treasury tabs follow the arrow keys and stay in the address', { session: 'admin' }, async ({ app, browser, screen }) => {
   const chosen = screen.getByRole('main').getByRole('tab', { selected: true });
   await openTreasury(app, screen, '/treasury-management?tab=nonsense');
