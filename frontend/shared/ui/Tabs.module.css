@@ -1,0 +1,31 @@
+.root { min-inline-size: 0; }
+/* The page's own strip lies on the page, on one line across it. */
+.strip, .small { display: flex; gap: 4px; overflow-x: auto; border-block-end: 1px solid var(--wb-border-strong); scrollbar-width: none; }
+.small { border-color: var(--wb-border); }
+.tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--wb-ink-muted);
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+.small .tab { min-block-size: 40px; padding-inline: 12px; }
+.tab:hover { background: color-mix(in srgb, var(--wb-ink) 5%, transparent); color: var(--wb-ink); }
+.tab:focus-visible { outline-offset: -2px; }
+.tab[aria-selected='true'] { color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.tab[aria-selected='true']::after { content: ''; position: absolute; inset-inline: 10px; inset-block-end: 0; border-block-end: 3px solid var(--color-main); border-radius: 3px 3px 0 0; }
+.count { color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-normal); font-variant-numeric: tabular-nums; }
+.alert { min-inline-size: 20px; block-size: 20px; padding-inline: 6px; border-radius: 10px; background: var(--color-gold-light); color: var(--color-text-on-gold); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+@media (max-width: 760px) { .tab { padding-inline: 12px; } }

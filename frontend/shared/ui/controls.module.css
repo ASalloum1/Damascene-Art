@@ -1,0 +1,96 @@
+/* The buttons and fields of every staff page (#404). A component takes these classes; a page's own CSS module takes
+   them with `composes: outline from '…/shared/ui/controls.module.css'` and keeps only its place on the page.
+   One full button in a part of a screen, everything else is quieter. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: var(--control);
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--wb-ink);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-tight);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.btn > svg { flex: none; }
+.btn:is(:disabled, [aria-disabled='true']) { opacity: .5; cursor: default; }
+
+.primary { composes: btn; border-color: var(--color-main); background: var(--color-main); color: var(--color-on-main); }
+.primary:hover:not(:disabled, [aria-disabled='true']) { border-color: var(--color-main-hover); background: var(--color-main-hover); }
+
+.outline { composes: btn; border-color: var(--wb-border-strong); background: var(--wb-surface); }
+.outline:hover:not(:disabled, [aria-disabled='true']) { border-color: var(--color-field-border); background: var(--wb-surface-subtle); }
+
+.ghost { composes: btn; color: var(--wb-ink); }
+.ghost:hover:not(:disabled, [aria-disabled='true']) { background: var(--wb-surface-hover); }
+
+/* Red and full only where it is confirmed. On the way there a red word is enough. */
+.danger { composes: btn; border-color: var(--color-danger-fill); background: var(--color-danger-fill); color: var(--color-on-danger); }
+.danger:hover:not(:disabled, [aria-disabled='true']) { filter: brightness(.92); }
+.dangerQuiet { composes: btn; color: var(--color-red); }
+.dangerQuiet:hover:not(:disabled, [aria-disabled='true']) { background: var(--color-red-bg); }
+
+.sm { min-block-size: var(--control-sm); padding-inline: 12px; font-size: var(--font-size-sm); }
+.lg { min-block-size: 48px; padding-inline: 24px; font-size: var(--font-size-md); }
+
+/* A button that is only a picture. It always has a name for the reader, and a Tip where the picture is not plain. */
+.icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  block-size: var(--control-sm);
+  inline-size: var(--control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-ink-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.icon:hover:not(:disabled) { background: var(--wb-surface-hover); color: var(--wb-ink); }
+.icon:disabled { opacity: .4; cursor: default; }
+
+.field {
+  inline-size: 100%;
+  min-block-size: var(--control);
+  padding: 8px 12px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background-color: var(--wb-surface);
+  color: var(--wb-ink-body);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  line-height: var(--line-tight);
+  text-align: start;
+  transition: border-color 120ms ease;
+}
+.field:focus { border-color: var(--color-focus); }
+.field:disabled { background-color: var(--wb-surface-subtle); color: var(--wb-ink-muted); cursor: default; }
+.field:is([aria-invalid='true'], .wrong) { border-color: var(--color-red); }
+
+.label { color: var(--wb-ink); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.required { color: var(--color-red); }
+.hint { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.error { color: var(--color-red); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.warning { color: var(--color-orange); font-size: var(--font-size-sm); }
+
+.group { display: flex; flex-direction: column; gap: 6px; inline-size: 100%; min-inline-size: 0; }
+.wrong { border-color: var(--color-red); }
+
+@media (pointer: coarse) {
+  .btn, .sm, .field { min-block-size: 44px; }
+  .icon { block-size: 44px; inline-size: 44px; }
+}

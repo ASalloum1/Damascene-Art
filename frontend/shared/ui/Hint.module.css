@@ -1,0 +1,30 @@
+.trigger {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  block-size: 32px;
+  inline-size: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--wb-ink-muted);
+  cursor: pointer;
+}
+.trigger:is(:hover, [data-popup-open]) { background: var(--wb-surface-hover); color: var(--wb-ink); }
+.positioner { z-index: 90; }
+.popup {
+  max-inline-size: min(360px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--wb-surface);
+  box-shadow: var(--shadow-elevated);
+  color: var(--wb-ink-body);
+  font-size: var(--font-size-base);
+  line-height: var(--line-text);
+  outline: none;
+  transition: opacity 120ms ease;
+}
+.popup:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+@media (pointer: coarse) {
+  .trigger { block-size: 44px; inline-size: 44px; }
+}

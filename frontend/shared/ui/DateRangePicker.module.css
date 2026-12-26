@@ -1,0 +1,2 @@
+.positioner { z-index: 1100; }
+.popup { display: grid; gap: 12px; inline-size: 260px; padding: 16px; border: 1px solid var(--wb-border); border-radius: 12px; background: var(--wb-surface); box-shadow: var(--shadow-elevated); outline: none; }
