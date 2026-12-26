@@ -2,7 +2,8 @@
 //   npm run dev [-- --no-ai] [-- --ports]   check, prepare the database, start every part, report health
 //   npm run stop                             stop what npm run dev started, from another terminal
 //   npm run doctor [-- --no-ai] [-- --ports] the same checks and, while npm run dev runs, its health
-//   npm run secrets:sync                     copy the shared keys, the Jev key, the Gmail credentials and the Google keys into each .env
+//   npm run secrets:sync                     copy the shared keys, the search engine's key, the Jev key, the Gmail credentials and the Google keys into each .env
+//   npm run search:install                   install the product search engine, which npm run dev then starts
 // Secret values are read only to hide them in the output (redact.mjs); they are never passed to a part.
 import path from 'node:path';
 import { checkAppUrl, checkUploads } from './checks/backend.mjs';
@@ -13,6 +14,7 @@ import { checkInstalled } from './checks/install.mjs';
 import { checkKeys } from './checks/keys.mjs';
 import { checkMail } from './checks/mail.mjs';
 import { checkPorts } from './checks/ports.mjs';
+import { checkSearchEngine } from './checks/search-engine.mjs';
 import { checkPythonEnvironments, checkSettingsDrift } from './checks/python.mjs';
 import { databaseStatus, prepareDatabase, readGallery } from './database.mjs';
 import { runDoctor } from './doctor.mjs';
@@ -22,6 +24,7 @@ import { createLayout, displayPath } from './layout.mjs';
 import { buildParts, healthOf, jobsOf, portsOf } from './parts.mjs';
 import { isTreeRunning } from './process-tree.mjs';
 import { redactStreams, secretValues } from './redact.mjs';
+import { installSearchEngine } from './search-engine.mjs';
 import { syncSecrets } from './secrets.mjs';
 import { partRunning, readState, runningLauncher, stopRecorded } from './state.mjs';
 import { runSupervised } from './supervisor.mjs';
@@ -32,7 +35,8 @@ Commands:
   dev            check, prepare the database, then start every part in this terminal
   stop           stop what npm run dev started
   doctor         run the checks, and the health checks while npm run dev runs; starts nothing
-  secrets:sync   copy the shared keys, the Jev key, the Gmail credentials and the Google keys from the secrets files into each .env
+  secrets:sync   copy the shared keys, the search engine's key, the Jev key, the Gmail credentials and the Google keys from the secrets files into each .env
+  search:install install the product search engine outside the repository, and make its key
 
 Options (dev, doctor):
   --no-ai        leave the AI services out
@@ -62,6 +66,7 @@ function preflight(layout, { ai }) {
     ...checkAppUrl(layout),
     ...checkMail(layout),
     ...checkGoogle(layout),
+    ...checkSearchEngine(layout),
     ...checkPythonEnvironments(layout, services),
     ...checkSettingsDrift(layout, services),
   ];
@@ -176,6 +181,7 @@ const COMMANDS = {
   stop: (layout) => stop(layout),
   doctor: (layout, args) => doctor(layout, parseOptions(args)),
   'secrets:sync': (layout) => syncSecrets(layout),
+  'search:install': (layout) => installSearchEngine(layout),
 };
 
 const [command, ...args] = process.argv.slice(2);

@@ -1,13 +1,15 @@
 // The parts `npm run dev` starts, on fixed ports. The backend, queue worker, Reverb and the
-// frontends are essential: when one stops, everything stops. The AI services are not: when
-// one stops, the rest keeps running and its health shows it down.
+// frontends are essential: when one stops, everything stops. The AI services and the search
+// engine are not: when one stops, the rest keeps running and its health shows it down.
 import path from 'node:path';
 import { displayPath, PORTS } from './layout.mjs';
+import { searchEngineProblem } from './search-engine.mjs';
 
 const COLORS = {
   backend: '\x1b[36m',
   queue: '\x1b[90m',
   reverb: '\x1b[96m',
+  'search-engine': '\x1b[92m',
   gateway: '\x1b[33m',
   customer: '\x1b[34m',
   admin: '\x1b[32m',
@@ -107,6 +109,21 @@ export function buildParts(layout, { ai = true, mode = 'unified' } = {}) {
     // Fixed ports: the shell's CUSTOMER_PORT, BACKEND_ORIGIN and the like do not move them.
     ...frontendJobs(mode, {}).map((job) => ({ ...job, cwd: layout.frontendDir, frontend: true, env: { ...pinnedFrontendEnv, ...job.env } })),
   ].map((part) => ({ ...part, color: part.color ?? COLORS[part.name], essential: true, fix: lookAt(part.name) }));
+
+  // Not an AI service, so --no-ai keeps it. Without it the shop's search reads the database.
+  parts.push(searchEngineProblem(layout)
+    ? { name: 'search-engine', skipped: 'not set up; npm run doctor names what is missing', port: PORTS.search }
+    : {
+      name: 'search-engine',
+      color: COLORS['search-engine'],
+      cmd: process.execPath,
+      args: [path.join(layout.root, 'tools/dev/serve-search.mjs'), '--port', String(PORTS.search)],
+      cwd: layout.root,
+      port: PORTS.search,
+      url: `http://127.0.0.1:${PORTS.search}/health`,
+      essential: false,
+      fix: lookAt('search-engine'),
+    });
 
   for (const service of Object.values(layout.services)) {
     const health = `http://127.0.0.1:${service.port}/health`;

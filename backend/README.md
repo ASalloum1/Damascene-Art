@@ -59,6 +59,19 @@ php artisan reverb:start --host=127.0.0.1 --port=8080
 
 The frontend E2E stacks use a per-database file-cache directory shared by PHP and Reverb. `CACHE_FILE_PATH` overrides both the file store's data and lock paths; without it, their existing storage paths remain unchanged. This keeps Reverb's periodic restart-cache reads independent of locked business SQLite transactions while preserving cross-process cache and login-throttle state. Queue configuration is unchanged.
 
+### Product search
+
+`GET /api/customers/search` asks the search engine for the products that the typed words name, and reads the database when there is no engine or it does not answer ([ADR 0062](../decisions/0062-product-search-with-meilisearch.md)). Install it with `npm run search:install` at the repository root. `MEILISEARCH_URL` and `MEILISEARCH_KEY` are in `backend/.env`; an empty key turns it off.
+
+The index follows every save by itself, through the queue worker. Two commands are for the rest:
+
+```bash
+php artisan products:sync-search                  # send what differs, for example after db:seed
+php artisan products:sync-search --from-scratch   # delete the index and build it again
+```
+
+On a server the scheduler runs the first one every hour. Words that customers use for the same product («شنطة», «شنتة») are in `config/product_search.php`; run the first command after changing them.
+
 ### Emails
 
 Every email extends `App\Mail\StoreMail` and leaves through the queue ([ADR 0054](../decisions/0054-store-emails-through-gmail.md)). `MAIL_MAILER` in `backend/.env` decides where it goes:
@@ -185,6 +198,8 @@ php artisan test
 ```
 
 Tests run against an in-memory SQLite database (see `phpunit.xml`), so they need no developer database or migration. Laravel still boots application configuration, so provide `backend/.env` and a non-empty `APP_KEY` before running tests; the setup commands above create the file only when missing and generate a key only when empty. [TESTING.md](TESTING.md) describes the unit, API, and whole-system test layers.
+
+The product search is tested against a stand-in for its engine. `npm run test:search` at the repository root runs the same shop through the real one; run it after changing `app/Services/search/`, `config/product_search.php` or the engine's version.
 
 ## Layout
 
