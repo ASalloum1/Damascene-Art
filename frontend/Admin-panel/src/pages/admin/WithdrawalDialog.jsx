@@ -27,7 +27,7 @@ import styles from './WithdrawalDialog.module.css';
 
 // The largest amount the treasury requests accept.
 const LARGEST_AMOUNT = 999999999999.99;
-const BADGE = { success: 'success', warning: 'warning', danger: 'danger' };
+const BADGE = { calm: 'calm', success: 'success', warning: 'warning', danger: 'danger' };
 
 function newWithdrawalKeys() {
   return { count: newIdempotencyKey(), adjustment: newIdempotencyKey(), withdrawal: newIdempotencyKey() };

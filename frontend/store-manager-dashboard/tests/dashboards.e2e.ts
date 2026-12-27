@@ -291,8 +291,8 @@ test('open online workbench automatically updates balance and stale count status
   });
   expect(expenseRes.status).toBe(201);
 
-  // The open workbench refreshes on its own every 30 s and says what left the till since the count ("تغيّر الرصيد (−$15)").
-  await expect(screen.getByTestId('till-panel')).toContainText('تغيّر الرصيد (−$15)', { timeout: 40_000 });
+  // The open workbench refreshes on its own every 30 s and says what left the till since the count, which was right.
+  await expect(screen.getByTestId('till-panel')).toContainText('مطابق وقت العدّ · بعده −$15', { timeout: 40_000 });
   await expect(draftCount).toHaveValue('123.45');
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('type'))).toBe('number');
 });

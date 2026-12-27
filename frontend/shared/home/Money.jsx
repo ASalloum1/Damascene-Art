@@ -16,7 +16,7 @@ export function FigureLink({ children, ...props }) {
   return <button type="button" className={s.figureLink} {...props}><span>{children}</span><ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" /></button>;
 }
 
-const BADGE = { neutral: 'default', success: 'success', warning: 'warning', danger: 'danger' };
+const BADGE = { neutral: 'default', calm: 'calm', success: 'success', warning: 'warning', danger: 'danger' };
 
 export function CountState({ site, testId }) {
   const { lang } = useHome();

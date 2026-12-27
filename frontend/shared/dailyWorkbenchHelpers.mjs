@@ -46,6 +46,9 @@ export function sortMovementsChronologically(movements = []) {
   });
 }
 
+/** A count that found the till right, and money that moved after it: one name for it on every screen. */
+export const MATCHED_THEN = { ar: 'مطابق وقت العدّ', en: 'Matched when counted' };
+
 export function describeCashCountStatus(site, lang = 'ar') {
   const status = site?.cash_count_status;
   const latest = site?.latest_count;
@@ -75,10 +78,10 @@ export function describeCashCountStatus(site, lang = 'ar') {
     const found = variance === 0 ? '' : (lang === 'en' ? `, ${formatSignedMoney(variance)} from the balance` : ` بفرق ${formatSignedMoney(variance)}`);
     return {
       state: 'stale',
-      tone: variance === 0 ? 'warning' : 'danger',
+      tone: variance === 0 ? 'calm' : 'danger',
       hasAlert: variance !== 0,
       pill: variance === 0
-        ? (lang === 'en' ? `Changed (${change})` : `تغيّر الرصيد (${change})`)
+        ? (lang === 'en' ? `${MATCHED_THEN.en} · ${change} since` : `${MATCHED_THEN.ar} · بعده ${change}`)
         : (lang === 'en' ? `Diff ${formatSignedMoney(variance)}` : `فرق ${formatSignedMoney(variance)}`),
       detail: lang === 'en'
         ? `Counted ${formatMoney(latest.actual_amount)} at ${time}${found} · The balance is now ${formatMoney(calculated)} (${change})`

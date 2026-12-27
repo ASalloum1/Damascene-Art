@@ -20,7 +20,7 @@ import TillBreakdown from './TillBreakdown.jsx';
 import { balanceText } from './tillBalance.js';
 import s from './TillPanel.module.css';
 
-const BADGE = { neutral: 'default', success: 'success', warning: 'warning', danger: 'danger' };
+const BADGE = { neutral: 'default', calm: 'calm', success: 'success', warning: 'warning', danger: 'danger' };
 
 /**
  * @param {object} site — a site of the dashboard's workbench

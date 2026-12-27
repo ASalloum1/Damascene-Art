@@ -53,6 +53,8 @@
 .confirm { min-inline-size: 0; padding-block: 6px; white-space: normal; text-wrap: balance; }
 
 @media (max-width: 680px) {
+  .effect :is(th, td) { padding-inline: 8px; }
+  .effect tbody th > span { min-inline-size: 0; margin: 0; }
   .choices { grid-template-columns: 1fr; }
   .confirm { flex: 1; }
 }

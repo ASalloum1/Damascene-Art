@@ -220,10 +220,14 @@ test('open admin workbench automatically reflects external financial movement wi
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
   const sitesTable = main.getByTestId('admin-sites-table');
   await expect(sitesTable).toContainText('مطابق');
+  // The figure over the table counts the tills whose count was right.
+  const matching = main.getByText(/^العدّ مطابق في \d+ من \d+$/);
+  const figure = (await matching.textContent())!;
 
   // External movement arrives while workbench stays open; do NOT click Refresh. It refreshes on its own every 30 s.
   externalMovementPosted = true;
-  await expect(sitesTable).toContainText('تغيّر الرصيد (+$25)', { timeout: 40_000 });
+  await expect(sitesTable).toContainText('مطابق وقت العدّ · بعده +$25', { timeout: 40_000 });
+  await expect(matching).toHaveText(figure);
 });
 
 // Owner 2026-12-18: «له عند الأونلاين» is what the online store still owes a branch, the receivable less the money

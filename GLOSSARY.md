@@ -393,7 +393,7 @@ _Avoid_: Store treasury funding, float transfer, تحويل عهدة, تمويل
 
 **Treasury cash count**
 
-An actor's timestamped observation of the cash physically counted at a site, saved beside the calculated treasury balance for comparison. A count is an audit record and does not change the treasury balance; only a **Treasury variance adjustment** closes its difference. The count starts empty: the calculated balance is shown beside it, never filled in as the count.
+An actor's timestamped observation of the cash physically counted at a site, saved beside the calculated treasury balance for comparison. A count is an audit record and does not change the treasury balance; only a **Treasury variance adjustment** closes its difference. The count starts empty: the calculated balance is shown beside it, never filled in as the count. A count that found the till right stays right when money moves after it: it is «مطابق وقت العدّ» (Matched when counted), and what moved since stands beside it. A count that was short or over keeps its difference, «فرق».
 
 **Latest cash count**
 

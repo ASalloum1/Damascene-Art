@@ -1,7 +1,7 @@
 // Copy and pure helpers for the #116 treasury correction dialogs (kept apart from components for fast refresh).
 import { isolateText } from '../../../../shared/textDirection.js';
 import { countWords } from '../../../../shared/countWords.mjs';
-import { describeCashCountStatus } from '../../../../shared/dailyWorkbenchHelpers.mjs';
+import { describeCashCountStatus, MATCHED_THEN } from '../../../../shared/dailyWorkbenchHelpers.mjs';
 import { serverMessageOf } from '../../../../shared/apiErrorMessages.mjs';
 import { ApiError } from '../../api/adminApi.js';
 import { cents } from './treasuryMoney.js';
@@ -15,7 +15,6 @@ export const CORRECTION_COPY = {
     closedLabel: 'مسوّى',
     adjustVariance: 'تسوية الفرق',
     expectedThen: 'المحسوب وقتها',
-    matchedThen: 'مطابق وقت العدّ',
     varianceReason: 'سبب الفرق (إلزامي)',
     varianceReasonPlaceholder: 'سبب مختصر لتوثيق التسوية…',
     varianceReasonRequired: 'اكتب سبب الفرق قبل التأكيد.',
@@ -69,7 +68,6 @@ export const CORRECTION_COPY = {
     closedLabel: 'Adjusted',
     adjustVariance: 'Adjust variance',
     expectedThen: 'Calculated then:',
-    matchedThen: 'Matched when counted',
     varianceReason: 'Reason for difference (Required)',
     varianceReasonPlaceholder: 'Brief explanation…',
     varianceReasonRequired: 'Enter the reason for the difference before confirming.',
@@ -142,7 +140,7 @@ export function siteCount(site, lang) {
   return {
     state,
     // Money that came or went after the count is no difference in the till, so this column does not show it as one.
-    label: movedOn && !hasAlert ? CORRECTION_COPY[lang].matchedThen : pill,
+    label: movedOn && !hasAlert ? MATCHED_THEN[lang] : pill,
     closedBy: hasAlert ? null : count.adjustment_reference,
     badge: movedOn && !hasAlert ? 'success' : BADGE[tone],
     wrong: hasAlert,

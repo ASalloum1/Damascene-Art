@@ -39,14 +39,16 @@ test('describes dynamic cash count states cleanly (none, matched, mismatch, stal
   assert.equal(none.state, 'none');
   assert.equal(none.hasAlert, false);
 
-  const stale = describeCashCountStatus({
+  const moved = {
     treasury: { calculated_balance: '285.00' },
     latest_count: { actual_amount: '300.00', counted_at: '2026-11-26T13:10:00+03:00' },
     cash_count_status: { state: 'stale', current_diff: '15.00', variance_at_count: '0.00', change_since_count: '-15.00', has_alert: false },
-  }, 'ar');
+  };
+  const stale = describeCashCountStatus(moved, 'ar');
   assert.equal(stale.state, 'stale');
-  assert.equal(stale.tone, 'warning');
-  assert.equal(stale.pill, 'تغيّر الرصيد (−$15)', 'money that went out is a minus');
+  assert.equal(stale.tone, 'calm', 'nothing is wrong, so it is not a warning');
+  assert.equal(stale.pill, 'مطابق وقت العدّ · بعده −$15', 'money that went out is a minus');
+  assert.equal(describeCashCountStatus(moved, 'en').pill, 'Matched when counted · −$15 since');
 
   const short = describeCashCountStatus({
     treasury: { calculated_balance: '330.00' },
