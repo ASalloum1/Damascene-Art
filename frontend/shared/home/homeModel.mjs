@@ -13,7 +13,7 @@ import { siteParts, weekdayText } from '../staffDateTime.mjs';
 export const WORK_KINDS = {
   branch: [
     { key: 'order_allocations_awaiting_handoff', orders: 'orders_awaiting_handoff', page: ['order-fulfillment-tasks', { status: 'reserved' }], ar: 'للتجهيز والتسليم للأونلاين', en: 'To prepare for Online', chip: ['للتجهيز', 'To prepare'] },
-    { key: 'branch_settlements_awaiting_receipt', page: ['settlements'], ar: 'دفعات للعدّ والاستلام', en: 'Payments to count', chip: ['دفعات', 'Payments'] },
+    { key: 'branch_settlements_awaiting_receipt', page: ['settlements'], ar: 'دفعات مالية للعدّ والاستلام', en: 'Payments to count', chip: ['دفعات', 'Payments'] },
     { key: 'incoming_transfers_awaiting_receipt', page: ['stock-transfers'], ar: 'تحويلات قادمة للاستلام', en: 'Transfers to receive', chip: ['تحويلات قادمة', 'Incoming'] },
     { key: 'outgoing_transfers_awaiting_dispatch', page: ['stock-transfers'], ar: 'تحويلات للإرسال', en: 'Transfers to send', chip: ['تحويلات للإرسال', 'To send'] },
   ],
