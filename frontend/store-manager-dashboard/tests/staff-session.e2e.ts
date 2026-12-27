@@ -1,5 +1,11 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { afterEach, credentials, expect } from 'e2e';
+import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
+
+// backend/app/Services/customers/ProfilePhotoService.php: MAX_KILOBYTES.
+const MAX_PHOTO_BYTES = laravelMaxBytes(5120);
+
+afterEach(removeRealSizePhotos);
 
 test('gateway login opens the requested page in the signed-in manager’s dashboard', async ({ app, browser, screen }) => {
   const manager = credentials.user('manager');
@@ -132,7 +138,7 @@ test('#404 a branch manager gives their account a photo in English and takes it 
   });
   await expect(main.getByRole('button', 'Add a photo')).toBeVisible({ timeout: 10_000 });
   expect(await accountPhoto()).toBe(false);
-  await main.getByLabel('Add a photo').setInputFiles('tests/fixtures/gallery-landscape.png');
+  await main.getByLabel('Add a photo').setInputFiles(realSizePhoto('tests/fixtures/gallery-landscape.png', 'profile-largest.png', MAX_PHOTO_BYTES));
   await expect(main.getByRole('button', 'Change photo')).toBeVisible({ timeout: 10_000 });
   await expect.poll(accountPhoto).toBe(true);
   await main.getByRole('button', 'Remove photo').tap();
