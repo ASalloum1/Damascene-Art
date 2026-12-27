@@ -78,11 +78,10 @@ test('on a phone the next name is typed over the one that was added', { session:
   const search = main.getByLabel('البحث عن منتج بالاسم');
   await search.fill('Mosaic');
   await main.getByRole('region', 'إضافة سريعة من الكتالوج').getByRole('button', 'إضافة Mosaic Mirror').tap();
-  await expect(main.getByText('Mosaic Mirror × 1')).toBeVisible();
+  await expect(main.getByRole('group', 'كمية Mosaic Mirror')).toHaveText('1');
   await search.tap();
   await browser.keyboard.type('Tray');
   await expect(search).toHaveValue('Tray');
-  await main.getByText('تعديل الكميات أو حذف منتج').tap();
   await main.getByRole('button', 'حذف Mosaic Mirror من الفاتورة').tap();
   await expect(main.getByText('الفاتورة فارغة')).toBeVisible();
 });

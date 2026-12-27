@@ -226,13 +226,11 @@ test('branch and online managers move split stock through one customer order', a
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
-  // Cancelling is a quiet word (#404), so the two still fit beside each other at 360. They stack where they do not.
-  for (const width of [390, 360]) {
+  // On a phone only «شحن الطلب» stays in sight; cancelling waits under it at the end of the order (#404).
+  for (const width of [390, 320]) {
     await browser.setViewport({ width, height: 844 });
-    await expect.poll(() => leftOf('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
+    await expect.poll(() => above('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
   }
-  await browser.setViewport({ width: 320, height: 844 });
-  await expect.poll(() => above('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
   await browser.setViewport({ width: 390, height: 844 });
   await ship.tap();
   const shipDialog = screen.getByRole('dialog', 'شحن الطلب DA-E2E-70-001');

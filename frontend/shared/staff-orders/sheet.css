@@ -298,4 +298,26 @@
 }
 @media (max-width: 640px) {
   .od .od-dialog.od-sheet { --dialog-inline-inset: 16px; inline-size: 100vw; }
+  .od .od-sheet h2 { font-size: var(--font-size-lg); white-space: nowrap; }
+  /* Owner (#298): on a narrow screen the two stand over each other, «شحن الطلب» on top. Only that one stays in sight;
+     cancelling waits under it at the end of the order, so the order's way is not covered. */
+  .od .od-sheet > .op-main > .op-shipping[data-ready],
+  .od-sheet .op-shipping[data-ready] > .op-shipping-actions { display: contents; }
+  .od .od-sheet > .op-main > .op-shipping[data-ready] > h3 { display: none; }
+  .od-sheet .op-shipping[data-ready] .op-ship {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 2;
+    order: 1;
+    margin-block-start: auto;
+    padding: 8px var(--dialog-inline-inset);
+    border-block-start: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .od-sheet .op-shipping[data-ready] > .op-shipping-actions > button { order: 2; align-self: center; margin-block: 4px 12px; }
+  .od .od-sheet > .op-main > .od-stack:has(> .delivery-actions) { padding-block: 8px; }
+  .od-sheet .delivery-actions > h3 { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .od-sheet .delivery-actions > button { flex: 1; }
+  /* Nothing to press yet, so nothing to keep in sight. */
+  .od .od-sheet > .op-main > .op-shipping:not([data-ready]) { position: static; }
 }

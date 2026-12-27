@@ -544,7 +544,7 @@ function ShippingActions({ row, active, run, pending }) {
   const { requestClose } = useUnsavedChanges(Boolean(price.text), close);
 
   return (
-    <section className="od-stack op-shipping">
+    <section className="od-stack op-shipping" data-ready={row.can_ship || undefined}>
       <h3>
         {row.can_ship
           ? t('الطلب جاهز للشحن', 'Ready for shipment')
@@ -562,15 +562,18 @@ function ShippingActions({ row, active, run, pending }) {
         >
           {cancel}
         </button>
-        <Button
-          ref={shipButton}
-          icon={Truck}
-          disabled={!row.can_ship || pending}
-          aria-haspopup="dialog"
-          onClick={() => setMode('ship')}
-        >
-          {ship}
-        </Button>
+        <div className="op-ship">
+          <Button
+            ref={shipButton}
+            fullWidth
+            icon={Truck}
+            disabled={!row.can_ship || pending}
+            aria-haspopup="dialog"
+            onClick={() => setMode('ship')}
+          >
+            {ship}
+          </Button>
+        </div>
       </div>
       {mode ? (
         <Dialog

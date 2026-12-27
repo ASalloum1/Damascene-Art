@@ -38,6 +38,8 @@ export default function RecordNav({ place: { index, before, after }, total, onSe
       <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
     </button>
   );
+  // A record alone in its list has nowhere to go.
+  if (!before && !after) return null;
   return (
     <div className={styles.nav} ref={nav}>
       {index >= 0 ? <bdi dir="ltr">{index + 1} / {total}</bdi> : null}

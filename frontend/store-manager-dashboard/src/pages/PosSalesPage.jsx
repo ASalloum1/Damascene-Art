@@ -15,7 +15,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { formatCurrency } from '../utils/formatters.js';
 import { matchingProducts, meantProduct, typedWords } from '../utils/posSearch.mjs';
-import { typedAmount, lineSubtotal, saleTotals } from '../utils/posTotals.mjs';
+import { typedAmount, saleTotals } from '../utils/posTotals.mjs';
 import { createScannerKeys } from '../utils/scannerKeys.mjs';
 import EnterKey from './pos/EnterKey.jsx';
 import InvoiceLines from './pos/InvoiceLines.jsx';
@@ -601,7 +601,6 @@ export default function PosSalesPage({ onNavigate }) {
     }
   }
 
-  const invoiceLines = <InvoiceLines lines={cart} highlighted={highlightedId} onQuantity={changeQuantity} onRemove={removeProduct} english={english} />;
   const searchName = english ? 'Search products by name' : 'البحث عن منتج بالاسم';
   const searchBox = (
     <label className={styles.search}>
@@ -703,12 +702,11 @@ export default function PosSalesPage({ onNavigate }) {
                     <span>{english ? 'Scan a product, or press it in the list.' : 'امسح المنتج بالقارئ، أو اضغط عليه في القائمة.'}</span>
                   </> : <span role="status">{english ? 'Opening the invoice…' : 'جارٍ فتح الفاتورة…'}</span>}
                 </div>
-              ) : phone ? (
-                <div className={styles.phoneLines}>
-                  {cart.map((line) => <div key={line.product.id}><span><bdi>{line.product.name}</bdi> × {line.quantity}</span><strong><bdi dir="ltr">{formatCurrency(lineSubtotal(line))}</bdi></strong></div>)}
-                  <details aria-label={english ? 'Edit invoice items' : 'تعديل بنود الفاتورة'}><summary>{english ? 'Edit quantities or remove products' : 'تعديل الكميات أو حذف منتج'}</summary>{invoiceLines}</details>
+              ) : (
+                <div ref={invoiceBox} className={styles.scroll} data-invoice-lines="">
+                  <InvoiceLines lines={cart} highlighted={highlightedId} onQuantity={changeQuantity} onRemove={removeProduct} english={english} />
                 </div>
-              ) : <div ref={invoiceBox} className={styles.scroll} data-invoice-lines="">{invoiceLines}</div>}
+              )}
 
               <PosCouponPanel
                 ref={couponPanel}

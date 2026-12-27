@@ -82,7 +82,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
           <EntriesTable section={section} rows={found} english={english} withPlace={Boolean(stores && !storeId)} openId={openId} onOpen={setOpenId} label={label} />
         ) : <EmptyList icon={CalendarDays} english={english} filtered noMatch={say('لا توجد حركات مطابقة', 'No entries match')} onClear={() => setQuery('')} />}
         <div className={s.foot}>
-          <span>{searching ? say(`نتائج البحث: ${found.length} من ${rows.length}`, `Found: ${found.length} of ${rows.length}`) : countWords('movement', rows.length, english ? 'en' : 'ar')}</span>
+          <span data-count={searching ? undefined : ''}>{searching ? say(`نتائج البحث: ${found.length} من ${rows.length}`, `Found: ${found.length} of ${rows.length}`) : countWords('movement', rows.length, english ? 'en' : 'ar')}</span>
           <div className={s.sums}>
             <Sides section={section} english={english} values={searching ? totalsOf(section, found) : sectionTotals(section, rows, data.totals)} />
             <Button variant="outline" size="sm" icon={FileChartColumn} disabled={!rows.some((row) => row.counted)} aria-haspopup="dialog" onClick={() => setDialog('summary')}>

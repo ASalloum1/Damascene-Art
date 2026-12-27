@@ -73,10 +73,6 @@
   .quick > button { display: flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 4px 0; border: 0; border-block-end: 1px solid var(--wb-border); background: transparent; color: var(--wb-ink); font: inherit; text-align: start; cursor: pointer; }
   .quick > button span { flex: 1; min-inline-size: 0; }
   .quick > button:disabled { opacity: .5; }
-  .phoneLines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .phoneLines > div { display: flex; justify-content: space-between; gap: 8px; color: var(--wb-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .phoneLines strong { white-space: nowrap; }
-  .phoneLines summary { padding-block: 10px; color: var(--wb-ink); font-weight: var(--font-weight-medium); cursor: pointer; }
   :global(body):has(.till) { --toast-block-end: 11rem; }
   /* The total and the button stay under the thumb while the invoice grows. */
   .foot { position: sticky; inset-block-end: -1rem; z-index: 1; margin: 0 -16px; padding: 12px 16px 16px; border-radius: 0 0 var(--radius-card) var(--radius-card); background: var(--wb-surface); }

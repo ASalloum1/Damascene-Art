@@ -65,7 +65,7 @@
   .tools .store { max-inline-size: none; }
   .entries, .entries tbody { display: block; }
   .entries thead { position: absolute; clip-path: inset(50%); }
-  .entries tbody tr { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 10px 12px; border-block-end: 1px solid var(--wb-border); }
+  .entries tbody tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; padding: 10px 12px; border-block-end: 1px solid var(--wb-border); }
   .entries tbody tr:last-child { border-block-end: 0; }
   .entries.entries tbody td { block-size: auto; padding: 0; border: 0; }
   .entries .what { grid-area: 1 / 1 / 2 / 4; inline-size: auto; }
@@ -73,9 +73,14 @@
   .entries .time { grid-area: 2 / 1; inline-size: auto; }
   .entries .kindCell { grid-area: 2 / 2; }
   .entries .reference { grid-area: 2 / 4; inline-size: auto; justify-self: end; }
-  .entries .place { grid-area: 3 / 1 / 4 / -1; color: var(--wb-ink-muted); }
+  .entries .place { grid-area: 2 / 3; overflow: hidden; color: var(--wb-ink-muted); text-overflow: ellipsis; }
+  /* The pieces follow the name, so a row stays at two lines. */
+  .entries .what small { display: inline; white-space: nowrap; }
+  .entries .what small::before { content: '\00b7'; margin-inline: 5px; }
   .entries :is(.time, .kindCell, .reference, .place) { font-size: var(--font-size-sm); }
   .foot { padding-inline: 12px; }
+  /* The section above says how many there are; a search says it here. */
+  .foot > [data-count] { display: none; }
   .foot .sums { flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; gap: 12px; }
   .foot .sides { gap: 0 16px; }
   .foot .sides strong { font-size: var(--font-size-md); }

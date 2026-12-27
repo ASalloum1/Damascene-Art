@@ -65,7 +65,9 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
 
   await scanSharedCode();
   await scanSharedCode();
-  await expect(main.getByText('Mosaic Mirror × 2')).toBeVisible();
+  // On the phone too a line holds its own quantity, with nothing to open first (#404).
+  const cartEditor = main.getByRole('group', 'كمية Mosaic Mirror');
+  await expect(cartEditor).toHaveText('2');
 
   const zxingModuleUrl = await browser.evaluate(async () => {
     const moduleUrl = new URL('tests/browser-modules.js', document.baseURI).href;
@@ -255,7 +257,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   expect(cameraTheme).toBe('rgb(60, 36, 36)');
 
   await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1000)));
-  await expect(main.getByText('Mosaic Mirror × 3')).toBeVisible();
+  await expect(camera.getByText('Invoice: 3 pieces', { exact: true })).toBeVisible();
   const heldCodeSuccesses = await browser.evaluate(() => Number(document.documentElement.dataset.e2eDecodeSuccesses));
   expect(heldCodeSuccesses).toBeGreaterThan(firstDecodeSuccesses);
   const firstVideoFrameHash = await browser.evaluate(() => {
@@ -354,9 +356,8 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   expect(finalCameraErrors).toEqual({ fatal: 0, callback: 0 });
   await camera.getByRole('button', 'Done Scanning, Return to Invoice').tap();
   await expect(camera).toBeHidden();
-  await expect(main.getByText('Mosaic Mirror × 3')).toBeVisible();
-  await expect(main.getByText('Stock Transfer Test Tray × 2')).toBeVisible();
-  await main.getByText('Edit quantities or remove products').tap();
+  await expect(main.getByRole('group', 'Quantity of Mosaic Mirror')).toHaveText('3');
+  await expect(main.getByRole('group', 'Quantity of Stock Transfer Test Tray')).toHaveText('2');
   await main.getByRole('button', 'Remove Mosaic Mirror from invoice').tap();
   await main.getByRole('button', 'Remove Stock Transfer Test Tray from invoice').tap();
   await expect(main.getByText('Invoice is empty')).toBeVisible();
@@ -399,7 +400,7 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
       document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     }
   }, product.qr_code);
-  await expect(main.getByText('Mosaic Mirror × 1')).toBeVisible();
+  await expect(cartEditor).toHaveText('1');
   await browser.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 640;
@@ -421,7 +422,6 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   await browser.setViewport({ width: 390, height: 844 });
   await camera.getByRole('button', 'إنهاء المسح والعودة للفاتورة').tap();
   await expect(camera).toBeHidden();
-  await main.getByText('تعديل الكميات أو حذف منتج').tap();
   await main.getByRole('button', 'حذف Mosaic Mirror من الفاتورة').tap();
   await expect(main.getByText('الفاتورة فارغة')).toBeVisible();
   await browser.setViewport({ width: 1280, height: 800 });
@@ -457,12 +457,12 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await addMirror.tap();
   await addMirror.tap();
   await expect(main.getByText('قطعتان')).toBeVisible();
-  await expect(main.getByText('Mosaic Mirror × 2')).toBeVisible();
+  // On the phone too a line holds its own quantity, with nothing to open first (#404).
+  const cartEditor = main.getByRole('group', 'كمية Mosaic Mirror');
+  await expect(cartEditor).toHaveText('2');
   await app.screenshot('pos-mobile-cart');
-  await main.getByText('تعديل الكميات أو حذف منتج').tap();
-  const cartEditor = main.getByRole('group', 'تعديل بنود الفاتورة');
   await cartEditor.getByRole('button', 'إنقاص كمية Mosaic Mirror').tap();
-  await expect(main.getByText('Mosaic Mirror × 1')).toBeVisible();
+  await expect(cartEditor).toHaveText('1');
   await cartEditor.getByRole('button', 'زيادة كمية Mosaic Mirror').tap();
   await main.getByRole('button', 'مراجعة الفاتورة').tap();
 
