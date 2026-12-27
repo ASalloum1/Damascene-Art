@@ -1,36 +1,19 @@
 import { useCallback, useMemo, useState } from 'react';
-import Badge from '../components/ui/Badge.jsx';
-import Button from '../components/ui/Button.jsx';
-import Modal from '../components/ui/Modal.jsx';
-import ConfirmModal from '../components/ui/ConfirmModal.jsx';
-import InputField from '../components/ui/InputField.jsx';
-import TextArea from '../components/ui/TextArea.jsx';
-import EmptyState from '../components/ui/EmptyState.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { STORE_NAME } from '../../../shared/storeBrand.mjs';
-import { reviewKey, reviewSubject, reviewSummary } from '../../../shared/reviewModeration/reviewModerationModel.js';
+import { reviewKey } from '../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../shared/reviewModeration/reviewModerationApi.js';
-import ReviewEmailReplyModal from '../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
-import { ReviewSummaryStrip } from '../../../shared/reviewModeration/ReviewModerationParts.jsx';
-import PageHead from '../../../shared/staffShell/PageHead.jsx';
 import InlineAnalysis from '../../../shared/reviewAnalysis/InlineAnalysis.jsx';
-import '../../../shared/reviewModeration/reviewModerationTheme.css';
-import styles from './ReviewsPage.module.css';
-
-const MODERATION_UI = { Button, Badge, ConfirmModal, Modal, TextArea, EmptyState, InputField };
 
 export function ReviewsPage({ navigationOptions = {}, onNavigate, onFilterChange }) {
   const { showToast } = useToast();
   const { request } = useStoreManager();
   const reviewsResource = useStoreResource('reviews');
-  const { preferences } = useAuthPreferences();
-  const english = preferences.language === 'en';
+  const english = useAuthPreferences().preferences.language === 'en';
+
   const serverReviews = reviewsResource.data?.reviews;
   const rules = reviewsResource.data?.rules;
-  // Only the online manager reaches this page (STORE_ROUTES), and only staff lists carry the analysis (#94).
-  const analysisCatalog = reviewsResource.data?.analysis ?? null;
 
   // Saved changes replace their review until the next server load brings the list back.
   const [local, setLocal] = useState({ base: null, updates: {} });
@@ -53,67 +36,29 @@ export function ReviewsPage({ navigationOptions = {}, onNavigate, onFilterChange
     events: (source, id, signal) => request('reviewEvents', source, id, signal),
   }), [request]);
 
-  const onOpenConversation = useCallback((review) => {
-    onNavigate?.('messages', { tab: 'support', conversationId: review.support_conversation.id });
-  }, [onNavigate]);
-
-  // Reviews awaiting a decision: overdue, or still inside the 72-hour window (owner, 2026-12-10).
   // A list without its rules (the reply limits, the auto-publish days) cannot be moderated.
-  const listStatus = (reviewsResource.error && !serverReviews) || (serverReviews && !rules)
+  const status = (reviewsResource.error && !serverReviews) || (serverReviews && !rules)
     ? 'error'
     : !serverReviews ? 'loading' : reviews.length === 0 ? 'empty' : 'ready';
 
-  const [replyTarget, setReplyTarget] = useState(null);
-  const sendEmailReply = useCallback(
-    (review, body) => request('replyToReview', review.source, review.id, body),
-    [request],
-  );
-  // Each kind of review gets its own figures (design A); the star distribution is the Admin's only.
-  const renderSummary = useCallback(
-    (list) => <ReviewSummaryStrip summary={reviewSummary(list)} english={english} showDistribution={false} />,
-    [english],
-  );
-
-  const replySubjectFor = (review) => (english
-    ? `${STORE_NAME}'s reply to your review: ${reviewSubject(review, true)}`
-    : review.source === 'product'
-      ? `رد من ${STORE_NAME} على تقييمك للمنتج: ${reviewSubject(review, false)}`
-      : `رد من ${STORE_NAME} على تقييمك لتجربة المتجر`);
-
   return (
-    <div className={`${styles.page} page-enter`} dir={english ? 'ltr' : 'rtl'} data-review-moderation="">
-      <PageHead />
-
-      <InlineAnalysis
-        status={listStatus}
-        loadError={reviewsResource.error}
-        onRetry={reviewsResource.refresh}
-        chosen={navigationOptions}
-        onChoose={onFilterChange}
-        reviews={reviews}
-        catalog={analysisCatalog}
-        rules={rules}
-        api={api}
-        ui={MODERATION_UI}
-        english={english}
-        notify={showToast}
-        onUpdated={onUpdated}
-        onEmailReply={setReplyTarget}
-        onOpenConversation={onOpenConversation}
-        renderSummary={renderSummary}
-      />
-
-      <ReviewEmailReplyModal
-        review={replyTarget}
-        rules={rules}
-        ui={MODERATION_UI}
-        english={english}
-        subjectFor={replySubjectFor}
-        send={sendEmailReply}
-        notify={showToast}
-        onClose={() => setReplyTarget(null)}
-      />
-    </div>
+    <InlineAnalysis
+      status={status}
+      loadError={reviewsResource.error}
+      onRetry={reviewsResource.refresh}
+      reviews={reviews}
+      // Only the online manager reaches this page (STORE_ROUTES), and only staff lists carry the analysis (#94).
+      catalog={reviewsResource.data?.analysis ?? null}
+      rules={rules}
+      english={english}
+      api={api}
+      notify={showToast}
+      chosen={navigationOptions}
+      onChoose={onFilterChange}
+      onUpdated={onUpdated}
+      sendEmail={(review, body) => request('replyToReview', review.source, review.id, body)}
+      onOpenConversation={(review) => onNavigate('messages', { tab: 'support', conversationId: review.support_conversation.id })}
+    />
   );
 }
 

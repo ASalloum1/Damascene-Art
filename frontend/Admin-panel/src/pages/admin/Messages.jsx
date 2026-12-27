@@ -32,6 +32,8 @@ const START_KEYS_CLEARED = { startOrder: null, startCustomer: null, startOrderTy
 function recordPage({ type, id }) {
   if (type === 'order') return ['orders', { order: id }];
   if (type === 'special_order') return ['special-requests', { request: id }];
+  if (type === 'product_review') return ['reviews', { review: `product-${id}` }];
+  if (type === 'store_rating') return ['reviews', { source: 'customer', review: `customer-${id}` }];
   return null;
 }
 

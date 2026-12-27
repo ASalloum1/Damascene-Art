@@ -270,6 +270,7 @@ test('an address that only opens or closes a record leaves the page under it', (
   assert.equal(samePageUnder('/admin/stores?branch=3', '/admin/stores'), true);
   assert.equal(samePageUnder('/admin/messages?tab=support&conversationId=7', '/admin/messages?tab=support&conversationId=9'), true);
   assert.equal(samePageUnder('/store/messages?section=fulfillment&task=12', '/store/messages?section=fulfillment'), true);
+  assert.equal(samePageUnder('/admin/reviews?queue=all&review=product-7', '/admin/reviews?queue=all'), true);
   assert.equal(samePageUnder(`${list}&product=5`, '/store/products?tab=catalog&status=low'), false);
   assert.equal(samePageUnder('/store/orders', '/store/products'), false);
 });

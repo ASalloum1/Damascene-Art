@@ -1,13 +1,16 @@
 // The private email reply to a review's author, shared by the Admin and online
-// manager review pages. Each host passes its kit components (`ui`), how it sends
-// the email, the subject the draft starts with, and the review list's `rules`
-// (the email body's minimum length).
+// manager review pages. The page passes how it sends the email, the subject the draft
+// starts with, and the review list's `rules` (the email body's minimum length).
 
 import { useRef, useState } from 'react';
 import SendIcon from '../SendIcon.jsx';
 import { customerName, localDigits, reviewKey, reviewSubject } from './reviewModerationModel.js';
 import { focusFirstInvalid } from '../focusFirstInvalid.mjs';
 import { useUnsavedChanges } from '../unsavedChanges.js';
+import Button from '../ui/Button.jsx';
+import InputField from '../ui/InputField.jsx';
+import Modal from '../ui/Modal.jsx';
+import TextArea from '../ui/TextArea.jsx';
 import styles from './ReviewEmailReplyModal.module.css';
 
 const draftFor = (review, subjectFor) => ({
@@ -17,8 +20,7 @@ const draftFor = (review, subjectFor) => ({
   errors: {},
 });
 
-export default function ReviewEmailReplyModal({ review, rules, ui, english, subjectFor, send, notify, onClose }) {
-  const { Modal, Button, InputField, TextArea } = ui;
+export default function ReviewEmailReplyModal({ review, rules, english, subjectFor, send, notify, onClose }) {
   const t = (ar, en) => (english ? en : ar);
   const [draft, setDraft] = useState(() => draftFor(review, subjectFor));
   const [sending, setSending] = useState(false);
@@ -87,7 +89,6 @@ export default function ReviewEmailReplyModal({ review, rules, ui, english, subj
       dir={english ? 'ltr' : 'rtl'}
       lang={english ? 'en' : 'ar'}
       size="md"
-      variant="review-moderation"
       closeOnBackdrop={!sending}
       footer={(
         <>

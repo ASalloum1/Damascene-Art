@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { openReview, showKind } from '../../tests/support/reviewsPage.mjs';
 
 test('admin session screen keeps auth preferences available through an outage and retry', async ({ app, browser, screen }) => {
   await browser.emulateMedia({ colorScheme: 'dark' });
@@ -150,12 +151,10 @@ test('an admin replies to a review using the staff session', { session: 'admin' 
   await expect(screen.getByRole('navigation')).toBeVisible();
   await screen.getByRole('navigation').getByRole('link', 'التقييمات والمراجعات').tap();
   // The list opens on product reviews; this review is a store rating.
-  await screen.getByRole('main').getByRole('group', 'نوع التقييم').getByRole('button', /^تقييمات خدمة المتجر/).tap();
-  const reviewRow = screen.getByRole('region', 'قائمة المراجعة').getByRole('button').filter({ hasText: 'Very nice customer support.' });
-  await expect(reviewRow).toBeVisible({ timeout: 10_000 });
-  await reviewRow.tap();
-  await screen.getByRole('article').getByRole('region', 'تواصل خاص').getByRole('button', 'بريد').tap();
-  const dialog = screen.getByRole('dialog');
+  await showKind(screen.getByRole('main'), 'store');
+  const panel = await openReview(screen, screen.getByRole('region', 'قائمة المراجعة'), 'Very nice customer support.');
+  await panel.getByRole('button', 'بريد').tap();
+  const dialog = screen.getByRole('dialog', 'الرد على التقييم بالبريد الإلكتروني');
   await dialog.getByLabel('نص الرد').fill('شكراً جزيلاً على تقييمك الكريم');
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/admin/reviews/*/*/reply'),

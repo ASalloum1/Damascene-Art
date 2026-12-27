@@ -2,6 +2,7 @@ import { openFromRail } from './support/navigation.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
+import { hide, openReview, publish, reviewRow } from '../../tests/support/reviewsPage.mjs';
 
 // The theme the scene steps choose, by the names the scene service gives it.
 const THEME = sceneTheme('old_damascus_wall');
@@ -84,19 +85,16 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   // Reviews list: GET /api/admin/reviews.
   await openFromRail(screen, 'التقييمات والمراجعات');
   await expect(main.getByRole('heading', 'التقييمات والمراجعات', { level: 1 })).toBeVisible();
-  const reviewRow = main.getByRole('region', 'قائمة المراجعة').getByRole('button').filter({ hasText: SEED.reviewText });
-  await expect(reviewRow).toBeVisible({ timeout: 10_000 });
-  await reviewRow.tap();
-  const reviewPanel = main.getByRole('article');
+  const reviews = main.getByRole('region', 'قائمة المراجعة');
+  await expect(reviewRow(reviews, SEED.reviewText)).toBeVisible({ timeout: 10_000 });
+  const reviewPanel = await openReview(screen, reviews, SEED.reviewText);
   await expect(reviewPanel).toContainText(SEED.reviewText);
-  await expect(reviewPanel.getByText('بانتظار القرار', { exact: true })).toBeVisible();
+  await expect(reviewPanel.getByText(/^القرار خلال/)).toBeVisible();
 
   // Publish, then hide for a reason: POST /api/admin/reviews/{source}/{review}/status.
-  await reviewPanel.getByRole('button', 'نشر').tap();
+  await publish(reviewPanel);
   await expect(reviewPanel.getByText('منشور', { exact: true })).toBeVisible({ timeout: 10_000 });
-  await reviewPanel.getByRole('button', 'إخفاء').tap();
-  await reviewPanel.getByRole('radio', 'تقييم مزيف').tap();
-  await reviewPanel.getByRole('button', 'إخفاء التقييم').tap();
+  await hide(screen, reviewPanel, 'تقييم مزيف');
   await expect(reviewPanel.getByText('مخفي: تقييم مزيف', { exact: true })).toBeVisible({ timeout: 10_000 });
 
   // The generation waits until the test lets it through to the scene-generation stand-in.

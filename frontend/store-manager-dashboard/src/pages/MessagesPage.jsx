@@ -8,6 +8,8 @@ import { ensureStaffEcho } from '../utils/staffEcho.js';
 function recordPage({ type, id, reference }) {
   if (type === 'order') return ['online-orders', { tab: 'orders', order: id }];
   if (type === 'return_request') return ['online-orders', { tab: 'returns', find: reference }];
+  if (type === 'product_review') return ['reviews', { review: `product-${id}` }];
+  if (type === 'store_rating') return ['reviews', { source: 'customer', review: `customer-${id}` }];
   return null;
 }
 

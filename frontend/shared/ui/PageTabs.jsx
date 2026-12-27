@@ -15,7 +15,7 @@ export function TabActions({ children }) {
 /**
  * A page of several parts: the row of its tabs, then the open part.
  *
- * @param {Array<{id, ar, en}>} tabs
+ * @param {Array<{id, ar, en, count?, countLabel?, alert?}>} tabs — the last three as in ui/Tabs.jsx
  * @param {string} name — begins the ids of the tabs and of the part: `products-tab-catalog`, `products-panel-catalog`
  */
 export default function PageTabs({ name, tabs, active, onSelect, english, label, children }) {
@@ -25,7 +25,7 @@ export default function PageTabs({ name, tabs, active, onSelect, english, label,
   return (
     <div className={s.page} dir={english ? 'ltr' : 'rtl'}>
       <Tabs
-        tabs={tabs.map((tab) => ({ id: tab.id, label: english ? tab.en : tab.ar }))}
+        tabs={tabs.map(({ ar, en, ...tab }) => ({ ...tab, label: english ? en : ar }))}
         activeTab={active}
         onChange={onSelect}
         panelId={panelId}
