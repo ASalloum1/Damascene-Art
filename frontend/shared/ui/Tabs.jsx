@@ -18,8 +18,9 @@ function hiddenSides(strip) {
  * Tabs — the parts of one page. They stand in one quiet box and the open one is raised in it. Arrows go by the reading
  * direction and open the part they reach.
  *
- * @param {Array<{id, label, count?, countLabel?, icon?, alert?}>} tabs — `count` is the number of rows behind the tab, as
- *   searched and filtered, or «—» while it loads; a zero is not written. `alert` marks it as work that waits
+ * @param {Array<{id, label, count?, countText?, countLabel?, icon?, alert?}>} tabs — `count` is the number of rows behind the
+ *   tab, as searched and filtered, or «—» while it loads; a zero is not written. `alert` marks it as work that waits, and
+ *   `countText` writes it with the words for what waits, where the number alone would read as all the rows
  * @param {string} activeTab
  * @param {function} onChange — (id) => void
  * @param {boolean} [small] — in a panel, a window or a card, or for the parts of an open part
@@ -50,12 +51,12 @@ export default function Tabs({ tabs = [], activeTab, onChange, small = false, la
   const list = (
     <div className={small ? `${styles.box} ${styles.small}` : styles.box}>
       <Strip.List ref={strip} className={styles.strip} aria-label={label} activateOnFocus>
-        {tabs.map(({ id, label: name, count, countLabel, icon: Icon, alert }) => (
+        {tabs.map(({ id, label: name, count, countText, countLabel, icon: Icon, alert }) => (
           <Strip.Tab key={id} value={id} id={tabId?.(id)} className={styles.tab} aria-controls={id === activeTab ? panelId?.(id) : undefined}>
             {Icon ? <Icon size={16} strokeWidth={1.75} aria-hidden="true" /> : null}
             <span>{name}</span>
             {count !== undefined && count !== null && Number(count) !== 0
-              ? <span className={alert ? `${styles.count} ${styles.alert} centred-digits` : styles.count} aria-label={countLabel}>{toLatinNum(count)}</span>
+              ? <span className={alert ? `${styles.count} ${styles.alert}${countText ? '' : ' centred-digits'}` : styles.count} aria-label={countLabel}>{countText ?? toLatinNum(count)}</span>
               : null}
           </Strip.Tab>
         ))}

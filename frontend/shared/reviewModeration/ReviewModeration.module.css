@@ -5,6 +5,8 @@
 
 .state { display: inline-grid; gap: 2px; }
 .state small { padding-inline-start: 16px; color: var(--wb-ink-muted); font-size: var(--font-size-xs); }
+.state .late { display: inline-flex; align-items: center; justify-self: start; gap: 6px; padding: 4px 10px; border-radius: 8px; background: var(--color-danger-fill); color: var(--color-on-danger); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: var(--line-tight); white-space: nowrap; }
+.state .late + small { padding-inline-start: 10px; }
 .edited { display: inline-flex; align-items: center; gap: 4px; color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
 
 .figures { display: inline-flex; align-items: center; gap: 6px; color: var(--wb-ink-body); font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -4,7 +4,7 @@
 import { inlineValue } from '../inlineValue.jsx';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Eye, EyeOff, History, MessageCircle, MessageSquareOff, MessageSquareText, PencilLine, RotateCcw, Sparkles, Star, Trash2, Zap,
+  ClockAlert, Eye, EyeOff, History, MessageCircle, MessageSquareOff, MessageSquareText, PencilLine, RotateCcw, Sparkles, Star, Trash2, Zap,
 } from 'lucide-react';
 import SendIcon from '../SendIcon.jsx';
 import {
@@ -69,8 +69,9 @@ export function ReviewState({ review, english, now }) {
     const autoIn = state.autoIn === null ? null : copy.autoIn(spanText(state.autoIn, english));
     return (
       <span className={styles.state} title={`${copy.dueHint}: ${formatDateTime(review.decision_due_at, english)}`}>
-        <Badge text={deadlineLabel(state, english)} variant={state.kind === 'overdue' ? 'danger' : 'warning'} />
-        {state.kind === 'overdue' && autoIn ? <small>{autoIn}</small> : null}
+        {state.kind === 'overdue'
+          ? <><strong className={styles.late}><ClockAlert size={14} strokeWidth={2} aria-hidden="true" />{deadlineLabel(state, english)}</strong>{autoIn ? <small>{autoIn}</small> : null}</>
+          : <Badge text={deadlineLabel(state, english)} variant="warning" />}
       </span>
     );
   }

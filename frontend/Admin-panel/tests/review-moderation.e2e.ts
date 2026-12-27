@@ -33,6 +33,8 @@ test('an admin hides a review only for a listed reason, and a hidden review take
   const { main, queue, panel } = await openReviews(app, screen, 'store');
   const row = reviewRow(queue, SEED.hideReview);
   await expect(row).toContainText('القرار خلال');
+  // The number on a tab says what it counts (#404).
+  await expect(main.getByRole('tab', /^تقييمات خدمة المتجر/)).toContainText(/\d+ بانتظار القرار$/);
 
   // The button only asks for the reason: leaving the question changes nothing.
   await row.getByRole('button', /^إخفاء تقييم/).tap();
@@ -48,7 +50,8 @@ test('an admin hides a review only for a listed reason, and a hidden review take
   await expect(row.getByRole('button', /^نشر تقييم/)).toBeVisible();
 
   // The panel says why the review takes no reply, and the log keeps the decision.
-  await openReview(screen, queue, SEED.hideReview);
+  // Any part of the row opens it, not its words alone.
+  await row.getByRole('cell').first().tap();
   await expect(panel.getByText('التقييم مخفي عن الزوار، فلا يُضاف له رد علني.')).toBeVisible();
   await expect(panel.getByRole('button', 'رد علني')).toHaveCount(0);
   await expect(panel.getByRole('list', 'سجل الإدارة')).toContainText('أُخفي: خارج الموضوع');

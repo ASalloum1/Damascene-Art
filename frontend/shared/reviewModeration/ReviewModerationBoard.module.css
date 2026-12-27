@@ -6,9 +6,6 @@
 .list td:nth-child(2) { inline-size: 20%; color: var(--wb-ink); }
 .list td:nth-child(3) { inline-size: 16%; }
 .list td:nth-child(4) { inline-size: 1%; white-space: nowrap; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.opensIt { flex: none; color: var(--wb-gold-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
-.list tbody tr:hover .opensIt { text-decoration: underline; text-underline-offset: 4px; }
 .list .text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-block-start: 4px; line-height: var(--line-text); overflow-wrap: anywhere; }
 .list .text[data-none] { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); }
 .done { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-block-start: 4px; color: var(--wb-ink-muted); font-size: var(--font-size-xs); }
