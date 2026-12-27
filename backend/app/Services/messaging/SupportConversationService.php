@@ -1435,7 +1435,7 @@ class SupportConversationService
         }
 
         $reference = match ($conversation->linked_type) {
-            'order' => '#'.$conversation->linked_id,
+            'order' => ($order = Cart::query()->find($conversation->linked_id)) ? ApiPresenter::orderNumber($order) : '#'.$conversation->linked_id,
             'return_request' => CustomerReturnRequest::query()->whereKey($conversation->linked_id)->value('reference_code') ?: 'RET-'.$conversation->linked_id,
             'special_order' => '#'.$conversation->linked_id,
             'product_review' => RateFeedbackProduct::query()->with('product')->find($conversation->linked_id)?->product?->name ?: '#'.$conversation->linked_id,

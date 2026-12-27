@@ -16,6 +16,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\SystemNotification;
 use App\Models\User;
+use App\Support\ApiPresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Broadcast;
@@ -173,7 +174,9 @@ class CustomerSupportConversationTest extends TestCase
             ->assertJsonPath('data.conversation.kind', 'customer_support')
             ->assertJsonPath('data.conversation.status', 'open')
             ->assertJsonPath('data.conversation.linked_record.type', 'order')
-            ->assertJsonPath('data.conversation.linked_record.id', $ownedOrder->id);
+            ->assertJsonPath('data.conversation.linked_record.id', $ownedOrder->id)
+            // The order's own number, as everywhere else: a customer and a colleague do not know the row's id.
+            ->assertJsonPath('data.conversation.linked_record.reference', ApiPresenter::orderNumber($ownedOrder->fresh()));
 
         $conversationId = (int) $createRes->json('data.conversation.id');
         $this->assertGreaterThan(0, $conversationId);
