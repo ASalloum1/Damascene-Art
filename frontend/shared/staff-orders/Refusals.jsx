@@ -254,7 +254,7 @@ export function Delivery({ order, run, pending }) {
         </div>
       </div>
       {/* Both forms open in a popup (owner review, 2026-12-19). The desk's native dialog stacks over
-          the Admin order window, which is itself a modal <dialog>. */}
+          the opened order, which is itself a modal <dialog>. */}
       {mode ? (
         <Dialog
           title={

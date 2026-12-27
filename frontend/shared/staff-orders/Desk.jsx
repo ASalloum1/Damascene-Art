@@ -35,8 +35,6 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
   );
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
-  // An opened order stands beside its list. `?variant=window` shows it as before #404, for the owner to compare.
-  const windowed = query.variant === 'window';
   const active = tabs?.some(([id]) => id === query.tab) ? query.tab : tabs?.[0]?.[0];
   const openTab = (id, extra = {}) =>
     change({
@@ -77,7 +75,6 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
         query,
         change,
         variant,
-        windowed,
         activeTab: active,
         openTab,
         setTabCount,
@@ -114,7 +111,7 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
             title={<bdi>{lightbox.name}</bdi>}
             label={lightbox.name}
             className="od-dialog-photo"
-            backLabel={query.open && (windowed || variant === 'D') ? t('رجوع', 'Back') : null}
+            backLabel={query.open && variant === 'D' ? t('رجوع', 'Back') : null}
             close={() => setLightbox(null)}
           >
             <img className="slip-full" width="720" height="720" src={lightbox.src} alt={lightbox.name} />

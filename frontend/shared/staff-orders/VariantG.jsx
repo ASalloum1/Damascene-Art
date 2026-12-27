@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { contact } from './labels.js';
 import { FirstPhoto, OrderState, OrderWhen, productNames } from './OrderCells.jsx';
@@ -29,56 +29,6 @@ function LedgerSummaryStrip({ rows }) {
         {t('قيد العمل', 'Active')}: <strong>{urgentCount}</strong>
       </span>
     </div>
-  );
-}
-
-export function FocusedWorkbench({ rows, selected, select, close, details }) {
-  const { t } = useDesk();
-  const index = rows.findIndex((r) => r.id === selected.id);
-  const prev = index > 0 ? rows[index - 1] : null;
-  const next = index >= 0 && index < rows.length - 1 ? rows[index + 1] : null;
-
-  return (
-    <section className="vg-workbench" aria-label={t('معالجة السجل', 'Record workbench')}>
-      <header className="vg-stepper">
-        <button type="button" className="vg-back-btn" onClick={close}>
-          <ArrowLeft size={15} aria-hidden="true" />
-          <span>{t('العودة إلى الجدول', 'Back to ledger')}</span>
-        </button>
-        <div className="vg-stepper-nav">
-          {index >= 0 ? (
-            <span className="vg-stepper-pos">
-              <bdi dir="ltr">
-                {index + 1} / {rows.length}
-              </bdi>
-            </span>
-          ) : null}
-          <button
-            type="button"
-            className="od-control vg-step-btn"
-            disabled={!prev}
-            aria-label={t('السجل السابق', 'Previous record')}
-            onClick={() => prev && select(prev)}
-          >
-            <ChevronRight size={15} aria-hidden="true" />
-            <span>{t('السابق', 'Prev')}</span>
-          </button>
-          <button
-            type="button"
-            className="od-control vg-step-btn"
-            disabled={!next}
-            aria-label={t('السجل التالي', 'Next record')}
-            onClick={() => next && select(next)}
-          >
-            <span>{t('التالي', 'Next')}</span>
-            <ChevronLeft size={15} aria-hidden="true" />
-          </button>
-        </div>
-      </header>
-      <div className="vg-workbench-body">
-        {details(selected)}
-      </div>
-    </section>
   );
 }
 

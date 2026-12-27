@@ -23,7 +23,7 @@ The customer site got a new look (walnut, wine ink and pearl), and the three sta
 - **HeroUI and Tamagui:** their own styling systems; Tamagui is also made for phone apps first.
 - **TanStack Table:** our tables sort and page on the server or show one short list.
 - **Only new colours on the old pages:** tried first. The owner found it too little: the pages kept their order, their repeated sentences and their few rows on a screen.
-- **An opened order in a window in the middle:** it covers the list. It stays reachable with `&variant=window` until he has used both.
+- **An opened order in a window in the middle:** it covers the list. He compared both on a full year of orders and chose the panel on 2026-12-27. The approved commit named above still has the window (`&variant=window` in the address of an order).
 - **Dark pages inside a dark frame:** the frame and the page ran into each other. He chose the pearl frame on a live preview.
 
 ## Consequences

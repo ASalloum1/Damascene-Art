@@ -24,7 +24,7 @@ import { FEWER_ARRIVED, receiveWords } from '../receiveWords.mjs';
 import { Dialog } from './Desk.jsx';
 import ShippingPriceField from '../ShippingPriceField.jsx';
 import { useUnsavedChanges } from '../unsavedChanges.js';
-import { contact, label, locationLabel, stateOf, waits } from './labels.js';
+import { contact, label, locationLabel, waits } from './labels.js';
 import { RefusalInspection } from './Parcels.jsx';
 import { Delivery, RefusalCount } from './Refusals.jsx';
 import './journey.css';
@@ -816,7 +816,7 @@ export function TaskOrder({ tasks, run, pending, next }) {
 }
 
 export default function OrderDetails({ row, role, run, pending, openCustomer }) {
-  const { t, money, date, variant, windowed } = useDesk();
+  const { t, money } = useDesk();
   const online = role === 'online';
   const items = row.items;
   const pieces = items.flatMap((item) =>
@@ -830,70 +830,19 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
   );
   const active = pieces.filter((piece) => piece.status !== 'replaced');
   const count = (some) => some.reduce((sum, piece) => sum + Number(piece.quantity ?? 1), 0);
-  const sheet = !windowed;
-  const splitLayout = variant === 'G' && windowed;
-
-  const paymentBlock = (
-    <div className="slip-payment">
-      {row.discount > 0 && (
-        <div className="od-line">
-          <span>{t('الخصم', 'Discount')}</span>
-          <bdi dir="ltr">−{money(row.discount)}</bdi>
-        </div>
-      )}
-      {row.wrapping_fee > 0 && (
-        <div className="od-line">
-          <span>{t('التغليف', 'Wrapping')}</span>
-          <bdi dir="ltr">{money(row.wrapping_fee)}</bdi>
-        </div>
-      )}
-      <div className="od-line">
-        <span className="od-actions">
-          <Wallet size={15} aria-hidden="true" />
-          <bdi>{t(row.payment_method_label, row.payment_method_label_en)}</bdi>
-        </span>
-        <strong>
-          {t('الإجمالي', 'Total')} <bdi dir="ltr">{money(row.total)}</bdi>
-        </strong>
-      </div>
-    </div>
-  );
-
-  const shippingBlock =
-    online && row.can_cancel ? (
-      <ShippingActions row={row} active={active} run={run} pending={pending} />
-    ) : null;
 
   return (
     <article
       className="op-main"
-      data-sheet={sheet}
-      data-split={splitLayout}
       id={online ? `dashboard-order-${row.id}` : undefined}
       tabIndex={online ? -1 : undefined}
       aria-label={online ? `${t('تفاصيل الطلب', 'Order details')} ${row.order_number}` : undefined}
     >
-      {/* The panel's own head says the number, the state and the hour. */}
-      {sheet ? null : (
-        <header className="slip-heading od-line">
-          <div>
-            <h2>
-              <bdi dir="ltr">{row.order_number}</bdi>
-            </h2>
-            <small>
-              <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
-            </small>
-          </div>
-          <span className="od-status" data-status={stateOf(row)}>
-            {label(t, stateOf(row))}
-          </span>
-        </header>
-      )}
       <Turn order={row} role={role} />
       <div className="slip-body">
         <div className="slip-lines">
           <div className="od-line slip-section-head">
-            <h3>{sheet ? t('المنتجات', 'Products') : t('ملخّص الطلب', 'Order summary')}</h3>
+            <h3>{t('المنتجات', 'Products')}</h3>
             {online && row.can_cancel && active.length > 0 && (
               <small role="status" className="slip-assembly-tally">
                 {t('القطع المستلمة بعد العدّ', 'Pieces counted')}{' '}
@@ -952,24 +901,37 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
             ))}
           </div>
           <Journey order={row} />
-          {!splitLayout && paymentBlock}
+          <div className="slip-payment">
+            {row.discount > 0 && (
+              <div className="od-line">
+                <span>{t('الخصم', 'Discount')}</span>
+                <bdi dir="ltr">−{money(row.discount)}</bdi>
+              </div>
+            )}
+            {row.wrapping_fee > 0 && (
+              <div className="od-line">
+                <span>{t('التغليف', 'Wrapping')}</span>
+                <bdi dir="ltr">{money(row.wrapping_fee)}</bdi>
+              </div>
+            )}
+            <div className="od-line">
+              <span className="od-actions">
+                <Wallet size={15} aria-hidden="true" />
+                <bdi>{t(row.payment_method_label, row.payment_method_label_en)}</bdi>
+              </span>
+              <strong>
+                {t('الإجمالي', 'Total')} <bdi dir="ltr">{money(row.total)}</bdi>
+              </strong>
+            </div>
+          </div>
         </div>
-        {splitLayout ? (
-          <aside className="slip-aside">
-            {paymentBlock}
-            <Customer order={row} open={openCustomer} />
-            {online && row.shipped_at && <Delivery order={row} run={run} pending={pending} />}
-            {shippingBlock}
-          </aside>
-        ) : (
-          <Customer order={row} open={openCustomer} />
-        )}
+        <Customer order={row} open={openCustomer} />
       </div>
       {/* Who received a refused parcel, when, and each piece's result (#302). */}
       <RefusalInspection order={row} />
-      {/* The Admin records «تم التسليم» in its order window too (#297, owner 2026-12-18). */}
-      {!splitLayout && <Delivery order={row} run={run} pending={pending} />}
-      {!splitLayout && shippingBlock}
+      {/* The Admin records «تم التسليم» too (#297, owner 2026-12-18). */}
+      <Delivery order={row} run={run} pending={pending} />
+      {online && row.can_cancel ? <ShippingActions row={row} active={active} run={run} pending={pending} /> : null}
     </article>
   );
 }

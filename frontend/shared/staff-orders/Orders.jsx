@@ -25,7 +25,7 @@ import DateFilter from './DateFilter.jsx';
 import { byOrder, Queue } from './Dispatch.jsx';
 import OrderSheet from './OrderSheet.jsx';
 import { FirstPhoto, OrderState, OrderWhen, productNames } from './OrderCells.jsx';
-import VariantG, { FocusedWorkbench } from './VariantG.jsx';
+import VariantG from './VariantG.jsx';
 import table from '../ui/table.module.css';
 
 function RecordButton({ row, select, expanded }) {
@@ -110,13 +110,7 @@ function AdminSheet({ row, details, ...sheet }) {
   );
 }
 
-function AdminDetails({ row, children }) {
-  const { order, error, retry } = useFreshOrder(row);
-  const { t } = useDesk();
-  return order ? children(order) : <State loading={!error} error={error} empty={t('لا يوجد طلب', 'Order unavailable')} retry={retry} />;
-}
-
-function CustomerRecord({ row, rows, close, backToOrder = false }) {
+function CustomerRecord({ row, rows, close }) {
   const { t, money, date } = useDesk();
   const customer = contact(row);
   const phoneValue = customer.phone ?? row.shipping?.recipient_phone;
@@ -126,7 +120,6 @@ function CustomerRecord({ row, rows, close, backToOrder = false }) {
   return (
     <Dialog
       title={t('بيانات العميل', 'Customer profile')}
-      backLabel={backToOrder ? t('رجوع للطلب', 'Back to order') : null}
       close={close}
     >
       <div className="od-surface od-stack od-customer-profile">
@@ -371,7 +364,7 @@ const STATES = ['reserved', 'new', 'processing', 'shortage', 'in_transit', 'rece
 const MINE = 'mine';
 
 export default function Orders({ records, role, request, refresh, notify, listError, orderError, orderLoading }) {
-  const { Button, query, change, t, variant, windowed, english, lightbox, activeTab, setTabCount } = useDesk();
+  const { Button, query, change, t, variant, english, lightbox, activeTab, setTabCount } = useDesk();
   const [pending, setPending] = useState(false);
   const task = role === 'task';
   const admin = role === 'admin';
@@ -424,8 +417,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
     sort.key === 'date' ? Date.parse(row.date ?? row.placed_at) : Number(row.amount ?? row.total);
   if (sort.key) results.sort((a, b) => (value(a) - value(b)) * (sort.direction === 'asc' ? 1 : -1));
   const selected = selectedRecord(rows, query, role);
-  const orderDialog = admin && windowed && selected && !query.customer && !lightbox;
-  const sheet = !task && !windowed && selected;
+  const sheet = !task && selected;
   const selectedId = selected?.id;
   useEffect(() => {
     if (!selectedId || admin) return;
@@ -524,7 +516,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
   return (
     <div className="od-stack od-orders">
       <h2 className="visually-hidden">{title}</h2>
-      {listError && !orderDialog && !(sheet && admin) && <State compact error={listError} retry={refresh} />}
+      {listError && !(sheet && admin) && <State compact error={listError} retry={refresh} />}
       {admin ? (
           <AdminFilterBar
             query={query}
@@ -593,7 +585,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
           {t('البحث يشمل كل الأيام. امسح الكلمة لتعود إلى طلبات اليوم.', "Searching every day. Clear the text to return to today's orders.")}
         </p>
       ) : null}
-      {!results.length && !(variant === 'G' && windowed && selected) ? (
+      {!results.length ? (
         <State empty={nothing}>
           {/* The admin's tasks are the warehouse's own; a customer's order is in the other tab. */}
           {task && activeTab && query.q?.trim() ? (
@@ -627,8 +619,6 @@ export default function Orders({ records, role, request, refresh, notify, listEr
             </div>
           ))}
         </section>
-      ) : variant === 'G' && online && windowed && selected ? (
-        <FocusedWorkbench rows={results} selected={selected} select={select} close={close} details={openedDetails} />
       ) : variant === 'G' && online ? (
         <VariantG rows={results} selected={selected} select={select} sort={sort} sortBy={sortBy} />
       ) : (
@@ -641,26 +631,10 @@ export default function Orders({ records, role, request, refresh, notify, listEr
           {openedDetails(sheet)}
         </OrderSheet>
       ) : null}
-      {orderDialog && (
-        <Dialog
-          title={title}
-          label={`${t('الطلب', 'Order')} ${selected.order_number}`}
-          close={close}
-        >
-          {listError ? (
-            <State compact error={listError} retry={refresh} />
-          ) : (
-            <AdminDetails key={selected.id} row={selected}>
-              {details}
-            </AdminDetails>
-          )}
-        </Dialog>
-      )}
       {!task && selected && query.customer && !lightbox && (
         <CustomerRecord
           row={selected}
           rows={rows}
-          backToOrder={admin && windowed}
           close={() => change({ customer: null })}
         />
       )}
