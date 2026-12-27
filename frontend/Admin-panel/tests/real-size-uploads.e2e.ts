@@ -181,7 +181,7 @@ test('an admin sends an internal message with a photo at the size limit', { sess
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير متجر \(/).first().tap();
-  await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByLabel('نص الرسالة')).toBeVisible({ timeout: 10_000 });
 
   const text = `E2E Real Size Internal ${Date.now()}`;
   await screen.getByLabel('ملف الصورة المرفقة').setInputFiles(realSizePhoto(SOURCE, 'admin-internal-message.png', MESSAGE_PHOTO_BYTES));

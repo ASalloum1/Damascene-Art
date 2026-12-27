@@ -33,6 +33,7 @@ const WORDS = {
   address: { one: 'عنوان واحد', two: 'عنوانان', few: 'عناوين', many: 'عنواناً', other: 'عنوان', en: ['address', 'addresses'] },
   result: { one: 'نتيجة واحدة', two: 'نتيجتان', few: 'نتائج', many: 'نتيجة', other: 'نتيجة', en: ['result', 'results'] },
   account: { one: 'حساب واحد', two: 'حسابان', few: 'حسابات', many: 'حساباً', other: 'حساب', en: ['account', 'accounts'] },
+  conversation: { one: 'محادثة واحدة', two: 'محادثتان', few: 'محادثات', many: 'محادثة', other: 'محادثة', en: ['conversation', 'conversations'] },
   unreadMessage: { one: 'رسالة واحدة لم تُقرأ', two: 'رسالتان لم تُقرآ', few: 'رسائل لم تُقرأ', many: 'رسالة لم تُقرأ', other: 'رسالة لم تُقرأ', en: ['unread message', 'unread messages'] },
   review: { one: 'تقييم واحد', two: 'تقييمان', few: 'تقييمات', many: 'تقييماً', other: 'تقييم', en: ['review', 'reviews'] },
   reviewToDecide: { one: 'تقييم واحد ينتظر قراراً', two: 'تقييمان ينتظران قراراً', few: 'تقييمات تنتظر قراراً', many: 'تقييماً ينتظر قراراً', other: 'تقييم ينتظر قراراً', en: ['review needs a decision', 'reviews need a decision'] },

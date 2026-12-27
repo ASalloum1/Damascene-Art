@@ -39,7 +39,7 @@ test('an admin hands off only the warehouse allocation for an online order', { s
 
   // Open Messages -> Fulfillment tasks -> Open task card must navigate directly to and focus this exact allocation card!
   await openFromRail(screen, /الرسائل/);
-  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await screen.getByRole('tab', 'رسائل مهام التجهيز').tap();
   await screen.getByRole('button', /DA-E2E-70-001/).first().tap();
   // Hold the list so we see the loading state before the linked sheet takes focus.
   const releaseList = deferred();

@@ -83,7 +83,9 @@ export default function SupportInboxPanel({
   currentUserRole,
   broadcastChannelKey = null,
   english,
-  initialConversationId = null,
+  openId = null,
+  onOpen,
+  recordOpener,
   navNonce = 0,
   startFor = null,
   onStartForDone,
@@ -98,7 +100,8 @@ export default function SupportInboxPanel({
   const reportFailure = (message) => notify({ message, type: 'error' });
 
   const [conversations, setConversations] = useState([]);
-  const [selectedId, setSelectedId] = useState(() => (initialConversationId ? Number(initialConversationId) : null));
+  // The opened conversation stands in the address, so Back closes it and a reload finds it again.
+  const selectedId = openId;
   const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState('');
   const [loadingList, setLoadingList] = useState(true);
@@ -127,7 +130,6 @@ export default function SupportInboxPanel({
   const startPhotoInputRef = useRef(null);
   const startPhoto = useStartPhoto(startPhotoInputRef);
 
-  const messagesEndRef = useRef(null);
   const selectedIdRef = useRef(selectedId);
   useEffect(() => {
     selectedIdRef.current = selectedId;
@@ -199,12 +201,6 @@ export default function SupportInboxPanel({
     return () => controller.abort();
   }, [loadConversations]);
 
-  useEffect(() => {
-    if (initialConversationId) {
-      setSelectedId(Number(initialConversationId));
-    }
-  }, [initialConversationId, navNonce]);
-
   // Opening Messages to start a conversation about a record opens the start form for it.
   const startForCustomer = startFor?.customerUserId ?? null;
   const startForType = startFor?.linkedType ?? null;
@@ -242,10 +238,6 @@ export default function SupportInboxPanel({
     window.addEventListener('support-messages-refresh', handleRefresh);
     return () => window.removeEventListener('support-messages-refresh', handleRefresh);
   }, [loadConversations, loadThread]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length, selectedId]);
 
   const handleThreadMessage = useCallback((payload) => {
     if (payload?.conversation_id && Number(payload.conversation_id) === Number(selectedIdRef.current)) {
@@ -332,7 +324,8 @@ export default function SupportInboxPanel({
       });
       if (data.conversation) {
         setConversations((prev) => [data.conversation, ...prev.filter((c) => c.id !== data.conversation.id)]);
-        setSelectedId(data.conversation.id);
+        // A conversation about a record opens as its start form leaves the address, in one step.
+        if (!link) onOpen(data.conversation.id);
       }
       startedIdRef.current = data.conversation?.id ?? null;
       closeProactiveSaved();
@@ -452,7 +445,10 @@ export default function SupportInboxPanel({
     english, isAdmin, currentUserId,
     filteredConversations, loadingList, listError, search, setSearch,
     retryList: () => { setLoadingList(true); void loadConversations(); },
-    selectedId, setSelectedId, activeConversation, messages, loadingThread, threadError, onOpenLightbox,
+    selectedId, onOpen, recordOpener, activeConversation,
+    // While the next conversation loads, the one before it never stands under its name.
+    messages: messages.filter((message) => Number(message.conversation_id) === selectedId),
+    loadingThread, threadError, onOpenLightbox,
     retryThread: () => void loadThread(selectedId),
     isClaimedByMe, isClaimedByOther, isClosed, busyAction,
     handleClaim, handleRelease, handleToggleStatus,
@@ -478,7 +474,6 @@ export default function SupportInboxPanel({
 
       <SupportInboxLayout
         inbox={inbox}
-        endRef={messagesEndRef}
         photoInputRef={startPhotoInputRef}
         startFormRef={startFormRef}
       />
@@ -536,7 +531,8 @@ function buildInbox(p) {
       setSearch: p.setSearch,
     },
     selectedId: p.selectedId,
-    select: p.setSelectedId,
+    select: p.onOpen,
+    recordOpener: p.recordOpener,
     active,
     thread: {
       messages: p.messages,

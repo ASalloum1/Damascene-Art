@@ -5,16 +5,16 @@ import test from 'node:test';
 import { formatDateTime, moderationCopy } from './reviewModeration/reviewModerationModel.js';
 import { formatDate } from './specialRequests/requestsModel.js';
 import { toIsoDay } from './staff-orders/labels.js';
-import { formatSupportTime } from './supportInbox/supportInboxText.js';
+import { exactTimeText } from './messages/messageText.mjs';
 
 // A browser far from the store: 21:30 UTC is still the 22nd here and already the 23rd in Damascus.
 process.env.TZ = 'America/New_York';
 const LATE_EVENING = '2026-12-22T21:30:00Z';
 
 test('a support conversation shows its time in the store', () => {
-  assert.equal(formatSupportTime(LATE_EVENING, true), '23/12/2026 · 12:30 AM');
-  assert.equal(formatSupportTime(LATE_EVENING, false), '23/12/2026 · 12:30 ص');
-  assert.equal(formatSupportTime(null, true), '');
+  assert.equal(exactTimeText(LATE_EVENING, true), '23/12/2026 · 12:30 AM');
+  assert.equal(exactTimeText(LATE_EVENING, false), '23/12/2026 · 12:30 ص');
+  assert.equal(exactTimeText(null, true), undefined);
 });
 
 test('a review shows its time in the store', () => {

@@ -19,7 +19,7 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
 
   // Switch to Fulfillment tasks sub-section inside Internal conversations.
-  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await screen.getByRole('tab', 'رسائل مهام التجهيز').tap();
   await expect(screen.getByLabel('بحث في مهام التجهيز')).toBeVisible({ timeout: 10_000 });
 
   // Verify Spec #62 tab URL/replaceState persistence across reload (Support -> reload -> Internal -> reload -> Support).

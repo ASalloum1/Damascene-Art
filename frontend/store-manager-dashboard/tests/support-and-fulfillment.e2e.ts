@@ -143,7 +143,7 @@ test('online manager claims shared support thread reflected to admin, while bran
     await branchPage.getByRole('tab', { name: /المحادثات الداخلية/ }).waitFor({ state: 'visible', timeout: 15_000 });
     expect(branchPage.url()).toMatch(/\/store\/messages\?.*tab=internal/);
     expect(await branchPage.getByRole('tab', { name: /دعم العملاء/ }).count()).toBe(0);
-    await branchPage.getByRole('button', { name: 'رسائل مهام التجهيز' }).click();
+    await branchPage.getByRole('tab', { name: 'رسائل مهام التجهيز' }).click();
     await branchPage.getByLabel('بحث في مهام التجهيز').waitFor({ state: 'visible', timeout: 10_000 });
 
     const branchDenials = await branchPage.evaluate(async (convId) => {
@@ -367,7 +367,7 @@ test('an Admin note on a fulfillment task reaches the open branch thread without
   if (!app.baseUrl) throw new Error('Store app base URL is unavailable.');
   await app.open('/store/messages');
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
-  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await screen.getByRole('tab', 'رسائل مهام التجهيز').tap();
   await screen.getByRole('button', /DA-E2E-70-001/).tap();
   await expect(screen.getByLabel('نص رسالة التجهيز')).toBeVisible({ timeout: 10_000 });
   const allocationId = await browser.evaluate(async () => {
