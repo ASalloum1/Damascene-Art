@@ -71,6 +71,54 @@ test('the main button uses the typed coupon, and the sale is paid in the payment
   await expect(main.getByText('الفاتورة فارغة')).toBeVisible();
 });
 
+test('a sale at an agreed total ends without a warning about it', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/pos');
+  const main = screen.getByRole('main');
+  const payment = screen.getByRole('dialog', 'مراجعة أسعار الفاتورة');
+  await main.getByRole('button', 'إضافة Mosaic Mirror').tap();
+  await expect(main.getByRole('button', 'زيادة كمية Mosaic Mirror')).toBeVisible();
+  await main.getByRole('button', 'مراجعة الفاتورة').tap();
+  await payment.getByLabel('الإجمالي المتفق عليه').fill('80');
+  await payment.getByRole('button', 'تثبيت البيع').tap();
+  await expect(main.getByRole('article', 'فاتورة البيع المؤكد')).toContainText('$80');
+  // Every toast that shows up from here on, also one that is gone again.
+  await browser.evaluate(() => {
+    const said = ((window as any).said = [] as string[]);
+    new MutationObserver((changes) => changes.forEach(({ addedNodes }) => addedNodes.forEach((node) => said.push(node.textContent ?? ''))))
+      .observe(document.querySelector('[aria-label="الإشعارات"]')!, { childList: true, subtree: true });
+  });
+  await main.getByRole('button', 'بيع جديد').tap();
+  await expect(main.getByText('الفاتورة فارغة')).toBeVisible();
+
+  expect((await browser.evaluate(() => (window as any).said as string[])).filter((text) => text.includes('الإجمالي المتفق عليه'))).toEqual([]);
+});
+
+test('the payment waits for a coupon that is on its way', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/pos');
+  const main = screen.getByRole('main');
+  const coupon = main.getByRole('region', 'كوبون خصم');
+  const payment = screen.getByRole('dialog', 'مراجعة أسعار الفاتورة');
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  const address = /\/pos\/draft\/coupon$/;
+  await browser.route(address, async (route) => { await held; await route.continue(); });
+  await main.getByRole('button', 'إضافة Mosaic Mirror').tap();
+  await expect(main.getByRole('button', 'زيادة كمية Mosaic Mirror')).toBeVisible();
+  await coupon.getByLabel('رمز الكوبون').fill('COAST5');
+  await coupon.getByRole('button', 'تطبيق الكوبون').tap();
+  await main.getByRole('button', 'مراجعة الفاتورة').tap();
+  answer();
+
+  await expect(payment.getByRole('region', 'إجمالي الفاتورة')).toContainText('كوبون COAST5');
+  await browser.unroute(address);
+  await payment.getByRole('button', 'العودة للتعديل').tap();
+  await coupon.getByRole('button', 'إزالة الكوبون').tap();
+  await main.getByRole('button', 'حذف Mosaic Mirror من الفاتورة').tap();
+  await expect(main.getByText('الفاتورة فارغة')).toBeVisible();
+});
+
 test('on a phone the next name is typed over the one that was added', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/store/pos');

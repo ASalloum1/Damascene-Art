@@ -140,6 +140,7 @@ export default function PosSalesPage({ onNavigate }) {
     if (snapshot.coupon) setManualTotal('');
     setReviewOpen(snapshot.state === 'review');
     setSale(snapshot.sale || null);
+    if (snapshot.sale) setManualTotal(''); // it belonged to this sale, not to the next one
     const productsById = new Map(snapshot.products.map((product) => [product.id, product]));
     const nextCart = snapshot.lines.map((line) => {
       const product = productsById.get(line.product_id) ?? {
@@ -413,20 +414,21 @@ export default function PosSalesPage({ onNavigate }) {
       : <>أضفت كل المتاح من «<bdi>{product.name}</bdi>» ({product.available_quantity}).</>;
   }
 
-  /** Adds one piece, or says why it cannot. A name typed for it with the keyboard is done with, so the next Enter pays. */
-  async function addOrSay(product, { typed = false } = {}) {
+  /** Adds one piece, or says why it cannot. `typed`: the words typed for it are done with, so the next Enter pays. */
+  async function addOrSay(product, { typed } = {}) {
     const reason = draftReady ? whyNot(product) : (english ? 'Not added. The invoice is not ready yet, try again in a moment.' : 'لم يُضف المنتج. الفاتورة غير جاهزة بعد، أعد المحاولة بعد لحظة.');
     if (reason) {
       showToast({ type: 'warning', message: reason });
       return;
     }
-    if (typed) setSearch('');
+    // On a slow answer the next name may stand there by now.
+    if (typed !== undefined) setSearch((now) => (typedWords(now) === typed ? '' : now));
     await setDraftQuantity(product.id, (quantity) => quantity + 1);
     showLine(product.id);
   }
 
   function pressProduct(product, event) {
-    addOrSay(product, { typed: event.detail === 0 });
+    addOrSay(product, { typed: event.detail === 0 ? typedTerm : undefined });
     // The next name is typed over this one. On a touch screen the words are taken at the next press on the field.
     wordsDone.current = true;
     focusSearch();
@@ -472,8 +474,8 @@ export default function PosSalesPage({ onNavigate }) {
       meant = meantProduct(matchingProducts(catalog.products, answer, typedTerm), typedTerm);
     }
     if (meant) {
-      searchField.current?.select();
-      await addOrSay(meant, { typed: true });
+      if (typedWords(searchField.current?.value ?? '') === typedTerm) searchField.current?.select();
+      await addOrSay(meant, { typed: typedTerm });
     } else {
       setIntoResults(true);
     }
@@ -610,6 +612,7 @@ export default function PosSalesPage({ onNavigate }) {
   }
 
   async function startNewSale() {
+    setManualTotal(''); // agreed for the sale that is done, so nobody hears that it was dropped
     try {
       await enqueueDraft(() => request('posEdit', { tab_id: tabIdRef.current, revision: revisionRef.current }));
       await enqueueDraft(syncDraft);

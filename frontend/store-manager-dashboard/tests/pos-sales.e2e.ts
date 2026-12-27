@@ -4,6 +4,7 @@ import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { unsavedForms } from '../../tests/support/unsavedText.mjs';
 import { browserApi } from './support/staffSignIn';
+import { pressEnter } from './support/till';
 
 // Leaving the page releases its invoice lease with DELETE, but the page also
 // renews that lease with POST to the same URL every 5 s, so a wait on the URL
@@ -623,6 +624,36 @@ test('«عرض … أيضاً» asks for the next page also when a product moved
   await expect(main.getByText('Tray 120', { exact: true })).toBeVisible();
   await expect(more).toHaveCount(0);
   expect(Math.max(...pages)).toBe(3);
+});
+
+test('a late answer to Enter leaves the next typed name in the field', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const product = (id: number, name: string) => ({ id, name, sku: `T-${id}`, price: '10.00', available_quantity: 3, images: [], image: null });
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  const address = '**/api/store-manager/pos/products**';
+  await browser.route(address, async (route) => {
+    const words = new URL(route.request.url).searchParams.get('search') ?? '';
+    if (words === 'Mosaic') await held;
+    // The page holds 1 of 120 products. The product of the first name comes with its answer; the second name fits nothing.
+    const products = words ? (words === 'Mosaic' ? [product(1, 'Mosaic Mirror')] : []) : [product(900, 'Tray')];
+    await route.fulfill({ json: { message: 'Products', data: { products, total: words ? products.length : 120 } } });
+  });
+  const lines: string[] = [];
+  const line = /\/pos\/draft\/line$/;
+  await browser.route(line, async (route) => { lines.push(route.request.method); await route.fulfill({ status: 409, json: {} }); });
+  await app.open('/store/pos');
+  const search = screen.getByRole('main').getByLabel('البحث عن منتج بالاسم');
+  await expect(screen.getByRole('main').getByRole('button', /Tray/)).toBeEnabled({ timeout: 30_000 });
+  await search.fill('Mosaic');
+  await pressEnter(browser);
+  await search.fill('Next name');
+  answer();
+
+  await expect.poll(() => lines.length).toBe(1);
+  await expect(search).toHaveValue('Next name');
+  expect(await search.evaluate((field: HTMLInputElement) => field.selectionStart)).toBe('Next name'.length);
+  await browser.unroute(address);
+  await browser.unroute(line);
 });
 
 test('the till asks the server once for a typed word, and Enter asks without waiting', { session: 'store-manager' }, async ({ app, browser, screen }) => {
