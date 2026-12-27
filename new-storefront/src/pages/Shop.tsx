@@ -1,4 +1,4 @@
-import { Search, SlidersHorizontal, Star, X } from 'lucide-react';
+import { RotateCcw, Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { countWords } from '@shared/countWords.mjs';
@@ -64,7 +64,8 @@ export function Shop() {
   const [tools, setTools] = useState(Boolean(from || to || rating) || sort !== 'newest');
   const asked = useDeferredValue(words.trim());
   const found = useLoad(asked && !away ? `find:${asked}` : null, () => shop.find(asked));
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLInputElement>(null), toggle = useRef<HTMLButtonElement>(null);
+  const [cleared, setCleared] = useState(0);
 
   // The address itself is the truth: a search that arrives a moment later must not undo a filter chosen meanwhile.
   const changed = (changes: Record<string, string | null>) => {
@@ -79,6 +80,8 @@ export function Shop() {
   useEffect(() => { if (old) setQuery((now) => { for (const key of RETIRED) now.delete(key); return now; }, { replace: true, preventScrollReset: true }); }, [old, setQuery]);
 
   const [typed, setTyped] = useAddressField(words, (value) => set({ q: value || null }), 280);
+  // The order and the products that are not available stay (#336, ADR 0056). What was typed a moment ago, and is not in the address yet, leaves too.
+  const clear = () => { setTyped(''); setCleared((times) => times + 1); set({ category: null, min_rating: null, min_price: null, max_price: null, q: null }); };
   const wantsField = query.get('find') === '1';
   useEffect(() => { if (wantsField) field.current?.focus(); }, [wantsField]);
 
@@ -115,18 +118,20 @@ export function Shop() {
             </label>
           )}
           <KindMenu categories={categories ?? []} total={everything.data?.length} chosen={category} name={kind} to={(id) => ({ pathname: '/shop', search: changed({ category: id ? String(id) : null }).toString() })} />
-          <button className="quiet" aria-expanded={tools} aria-controls="narrow" onClick={() => setTools((open) => !open)}><SlidersHorizontal aria-hidden /> {t('تصفية وترتيب', 'Filter and order')}</button>
+          <button ref={toggle} className="quiet" aria-expanded={tools} aria-controls="narrow" onClick={() => setTools((open) => !open)}><SlidersHorizontal aria-hidden /> {t('تصفية وترتيب', 'Filter and order')}</button>
           <Link className="quiet" to={{ pathname: '/shop', search: changed({ sold_out: away ? null : '1', min_price: null, max_price: null, q: null }).toString() }}>{away ? t('المنتجات المتوفرة', 'Available products') : t('منتجات غير متوفرة حالياً', 'Products currently unavailable')}</Link>
         </div>
         {tools && (
           <div className="narrow" id="narrow">
-            {!away && <PriceRange from={from} to={to} pieces={inKind} onChange={set} />}
+            {!away && <PriceRange key={cleared} from={from} to={to} pieces={inKind} onChange={set} />}
             <fieldset><legend>{t('التقييم', 'Rating')}</legend>
               {RATINGS.map((one) => <button key={one} aria-pressed={rating === one} onClick={() => set({ min_rating: one ? String(one) : null })}>{one ? <><Star aria-hidden /> {t(`${one} فأكثر`, `${one} & up`)}</> : t('كل التقييمات', 'All ratings')}</button>)}
             </fieldset>
             <fieldset><legend>{t('الترتيب', 'Order')}</legend>
               {sortsOf(away).map((one) => <button key={one.id} aria-pressed={sort === one.id} onClick={() => set({ sort: one.id === 'newest' ? null : one.id })}>{t(one.ar, one.en)}</button>)}
             </fieldset>
+            {/* It leaves with the last filter, so the focus goes to the button of the panel. After a press with a finger or the mouse the page does not move for that. */}
+            {narrowed && <button type="button" className="link narrow-clear" onClick={(event) => { clear(); toggle.current?.focus({ preventScroll: event.detail > 0 }); }}><RotateCcw aria-hidden /> {t('مسح التصفية', 'Clear filters')}</button>}
           </div>
         )}
       </div>
@@ -135,7 +140,7 @@ export function Shop() {
         : base.data && !shown.length ? (
           <div className="notice">
             <p>{away && !narrowed ? t('كل منتجات المتجر متوفرة الآن.', 'Every product in the shop is available now.') : words && !away ? t(`لا يوجد منتج باسم «${words}» هنا.`, `No product called “${words}” here.`) : t('لا توجد منتجات بهذا الاختيار.', 'No products match this choice.')}</p>
-            {narrowed && <button className="solid" onClick={() => set({ category: null, min_rating: null, min_price: null, max_price: null, q: null })}>{t('اعرض كل المنتجات', 'Show all products')}</button>}
+            {narrowed && <button className="solid" onClick={clear}>{t('اعرض كل المنتجات', 'Show all products')}</button>}
           </div>
         ) : <ul className="grid">{shown.map((piece, i) => <PieceItem key={piece.id} piece={piece} eager={i < 4} />)}{!base.data && Array.from({ length: 8 }, (_, i) => <li key={i} className="card-wait" aria-hidden="true" />)}</ul>}
     </div>
