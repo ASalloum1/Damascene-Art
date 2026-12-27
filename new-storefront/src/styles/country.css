@@ -25,6 +25,7 @@
 .country-list [role='option'] > span:not(.flag) { overflow-wrap: anywhere; }
 .country-list [role='option'][data-highlighted] { background: color-mix(in oklab, var(--ink) 12%, transparent); }
 .country-list [role='option'][aria-selected='true'] { font-weight: 750; }
+.country-list [role='option'] svg { display: block; } /* on one line with the name */
 .country-list > header { display: none; }
 
 /* On a phone it is a page of its own, with the search on top of what the keyboard leaves free. */
