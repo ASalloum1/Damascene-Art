@@ -5,6 +5,7 @@ namespace App\Http\Resources\Treasury;
 use App\Models\BranchSettlement;
 use App\Models\InStoreSale;
 use App\Models\TreasuryMovement;
+use App\Models\TreasuryMovementReversal;
 use App\Support\BusinessDay;
 use Illuminate\Http\Request;
 
@@ -16,17 +17,19 @@ use Illuminate\Http\Request;
 class WorkbenchMovementResource extends TreasuryMovementResource
 {
     /**
+     * @param  array{reversal: TreasuryMovementReversal|null, reversed_by: string|null, void_reason: string|null}  $papers
      * @param  BranchSettlement|null  $settlement  of a settlement that this site sent
      * @param  string|null  $managementReference  of a movement with the management treasury
      * @param  array{string|null, string|null}  $paidFor  the number and the words of an expense or a vendor's invoice
      */
     public function __construct(
         TreasuryMovement $movement,
+        array $papers,
         private readonly ?BranchSettlement $settlement,
         private readonly ?string $managementReference,
         private readonly array $paidFor,
     ) {
-        parent::__construct($movement);
+        parent::__construct($movement, $papers);
     }
 
     public function toArray(Request $request): array

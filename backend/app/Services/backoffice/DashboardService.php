@@ -297,13 +297,14 @@ class DashboardService
 
         $todayRefundsCents = $this->cents($siteTreasury['treasury']['online_returns_paid'])
             + $this->cents($siteTreasury['treasury']['pos_returns']);
+        [$transfersToSend, $piecesToHandOver] = [$transferQuery->count(), $allocationQuery->count()];
 
         return [
             'scope' => 'branch',
             'as_of' => $asOf->toIso8601String(),
             'business_date' => $day->date(),
             'tasks' => [
-                $this->task('outgoing_transfers_awaiting_dispatch', $transferQuery->count(), 'stock-transfers', $transferItems->map(fn (StockTransfer $transfer): array => [
+                $this->task('outgoing_transfers_awaiting_dispatch', $transfersToSend, 'stock-transfers', $transferItems->map(fn (StockTransfer $transfer): array => [
                     'id' => $transfer->id,
                     'reference' => $transfer->reference(),
                     'label' => $transfer->product_name,
@@ -311,7 +312,7 @@ class DashboardService
                     'options' => ['transferId' => $transfer->id],
                 ])),
                 $this->task('branch_settlements_awaiting_receipt', $openSettlements->count(), 'settlements', $settlementItems),
-                $this->task('order_allocations_awaiting_handoff', $allocationQuery->count(), 'order-fulfillment-tasks', $allocationItems),
+                $this->task('order_allocations_awaiting_handoff', $piecesToHandOver, 'order-fulfillment-tasks', $allocationItems),
             ],
             'metrics' => [
                 $this->metric('today_pos_sales', $this->money($todayPosSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
@@ -340,9 +341,9 @@ class DashboardService
                 'tasks' => $workbenchTasks,
                 'counts' => [
                     'branch_settlements_awaiting_receipt' => $openSettlements->count(),
-                    'outgoing_transfers_awaiting_dispatch' => $transferQuery->count(),
+                    'outgoing_transfers_awaiting_dispatch' => $transfersToSend,
                     'incoming_transfers_awaiting_receipt' => $incomingTransferQuery->count(),
-                    'order_allocations_awaiting_handoff' => $allocationQuery->count(),
+                    'order_allocations_awaiting_handoff' => $piecesToHandOver,
                     // One order is one thing to do, however many of its products wait (#404).
                     'orders_awaiting_handoff' => $ordersToPrepare,
                 ],
@@ -708,13 +709,15 @@ class DashboardService
             ];
         }
 
+        [$piecesToReceive, $ordersToShip] = [$incomingQuery->count(), $readyOrderQuery->count()];
+
         return [
             'scope' => 'online',
             'as_of' => $asOf->toIso8601String(),
             'business_date' => $day->date(),
             'tasks' => [
-                $this->task('incoming_allocations_awaiting_receipt', $incomingQuery->count(), 'online-orders', $incomingItems),
-                $this->task('orders_ready_to_ship', $readyOrderQuery->count(), 'online-orders', $readyOrderItems),
+                $this->task('incoming_allocations_awaiting_receipt', $piecesToReceive, 'online-orders', $incomingItems),
+                $this->task('orders_ready_to_ship', $ordersToShip, 'online-orders', $readyOrderItems),
             ],
             'metrics' => [
                 $this->metric('today_online_sales', $this->money($todayOnlineSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
@@ -743,9 +746,9 @@ class DashboardService
                 'tasks' => $workbenchTasks,
                 'counts' => [
                     'order_shortages_awaiting_decision' => $shortageQuery->count(),
-                    'incoming_allocations_awaiting_receipt' => $incomingQuery->count(),
+                    'incoming_allocations_awaiting_receipt' => $piecesToReceive,
                     'orders_awaiting_receipt' => $ordersArriving,
-                    'orders_ready_to_ship' => $readyOrderQuery->count(),
+                    'orders_ready_to_ship' => $ordersToShip,
                     'product_requests_awaiting_review' => $requestQuery->count(),
                     'branch_settlements_available' => collect($workbenchTasks)->where('key', 'branch_settlements_available')->count(),
                 ],
@@ -1171,13 +1174,14 @@ class DashboardService
         }
 
         $onlineDirectNetCents = $onlineSalesCents - $onlineDirectRefundsCents;
+        $transfersToReview = $transferQuery->count();
 
         return [
             'scope' => 'admin',
             'as_of' => $asOf->toIso8601String(),
             'business_date' => $day->date(),
             'tasks' => [
-                $this->task('transfer_differences_awaiting_review', $transferQuery->count(), 'stock-transfers', $transferItems->map(fn (StockTransfer $transfer): array => [
+                $this->task('transfer_differences_awaiting_review', $transfersToReview, 'stock-transfers', $transferItems->map(fn (StockTransfer $transfer): array => [
                     'id' => $transfer->id,
                     'reference' => $transfer->reference(),
                     'label' => $transfer->product_name,
@@ -1222,7 +1226,7 @@ class DashboardService
                  * }> */
                 'tasks' => $workbenchTasks,
                 'counts' => [
-                    'transfer_differences_awaiting_review' => $transferQuery->count(),
+                    'transfer_differences_awaiting_review' => $transfersToReview,
                     'settlements_with_shortfalls' => $shortSettlements->count(),
                     'cash_count_discrepancies' => count($cashCountDiscrepancyTasks),
                     'product_requests_awaiting_review' => $requestsToReview,
