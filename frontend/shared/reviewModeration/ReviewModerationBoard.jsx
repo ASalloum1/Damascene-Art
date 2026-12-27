@@ -98,7 +98,11 @@ export default function ReviewModerationBoard({
                   return (
                     <tr key={id} data-selected={openKey === id || undefined} onClick={(event) => { if (pressedRow(event)) onOpen(id); }}>
                       <th scope="row">
-                        <ReviewStars rating={review.rating} english={english} />
+                        <span className={styles.top}>
+                          <ReviewStars rating={review.rating} english={english} />
+                          {/* The row says it opens; for a keyboard and a screen reader the text below is the button. */}
+                          <span className={styles.opensIt} aria-hidden="true">{copy.openReview}</span>
+                        </span>
                         <button type="button" className={`${table.open} ${styles.text}`} data-review={id} data-none={!review.text || undefined} aria-haspopup="dialog" onClick={() => onOpen(id)}>
                           {review.text ? <bdi>{review.text}</bdi> : copy.noText}
                         </button>
