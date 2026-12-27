@@ -136,7 +136,7 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await summary.press('Escape');
   await expect(search).toHaveValue(zeroRef);
   await main.getByRole('tab', /^توريد المخزون/).tap();
-  await expect(main.getByRole('status')).toContainText('لا توجد سجلات');
+  await expect(main.getByRole('status')).toContainText('لا حركات في هذا القسم');
 
   await switchStaff({ app, browser, screen }, credentials.user('online'));
   await app.open('/store/daily-log?store_id=' + log.store.id);
