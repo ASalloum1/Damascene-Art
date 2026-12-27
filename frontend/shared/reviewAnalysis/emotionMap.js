@@ -4,7 +4,7 @@
 // an emotion this map does not know yet shows with the fallback below.
 //
 // Tones are families, not one colour per emotion: they reuse the review screens'
-// status colours (reviewModerationTheme.css), which dark mode already covers.
+// status colours (palette.css), which dark mode already covers.
 
 import {
   Angry, Annoyed, CircleDashed, Frown, Meh, ShieldAlert, Smile, Sparkles,
