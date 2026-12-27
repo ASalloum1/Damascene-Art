@@ -1,14 +1,13 @@
 import { Minus, Plus, Trash2, Undo2 } from 'lucide-react';
-import { useId, type CSSProperties } from 'react';
+import { useId } from 'react';
 import { useLang } from '../lib/lang';
-import { Relief } from '../parts/Relief';
+import { photoProps } from '../lib/picture';
 import { enterStays, TEXT_MAX } from '../requests/lines';
 import type { CustomOrdering } from '../requests/useCustomOrder';
 import type { RequestProduct } from '../requests/useRequestProducts';
 import { REQUEST_COPY } from '../requests/words/request';
-import { isLong, sizeOf } from './size';
 
-/** The products of the request: each one is a slab in the wall to write on, with the product it starts from beside it. */
+/** The products of the request: for each one a slab in the wall to write on, the product it starts from, and how many. */
 export function Wall({ products, wholesale, busy, missing }: { products: CustomOrdering['products']; wholesale: boolean; busy: boolean; missing: CustomOrdering['missing'] }) {
   const { lang } = useLang();
   const words = REQUEST_COPY[lang], { all, removed } = products;
@@ -38,7 +37,7 @@ function Slab({ one: { control, wishField, ...one }, alone, wholesale, busy, awa
     <div className="wr-write" key="write">
       <label htmlFor={`${id}-wish`}>{wish}{!one.wishRequired && (own || wholesale) && <small> {t('(اختياري)', '(optional)')}</small>}</label>
       <p className="field-hint" id={`${id}-wish-hint`}>{own && wholesale ? words.lineNoteWholesalePlaceholder : t('مثلاً: النوع، المقاس، الألوان، النقشة، وأين ستستخدمه.', 'For example: the type, size, colors, pattern, and where you will use it.')}</p>
-      <textarea ref={(field) => { wishField(field); if (wordsFirst) control(field); }} id={`${id}-wish`} className="wr-slab" value={one.wish} maxLength={TEXT_MAX} placeholder={t('اكتب هنا', 'Write here')} rows={1} dir={one.wish ? 'auto' : undefined} data-long={isLong(one.wish) || undefined} style={{ '--root': sizeOf(one.wish || words.lineDescribeOtherPlaceholder) } as CSSProperties}
+      <textarea ref={(field) => { wishField(field); if (wordsFirst) control(field); }} id={`${id}-wish`} className="wr-slab" value={one.wish} maxLength={TEXT_MAX} placeholder={t('اكتب هنا', 'Write here')} rows={3} dir={one.wish ? 'auto' : undefined}
         onChange={(event) => one.typeWish(event.target.value)} aria-invalid={wishProblem ? true : undefined} aria-describedby={`${id}-wish-hint${wishProblem ? ` ${id}-wish-error` : ''}`} />
       {one.wishNearlyFull && <small className="field-count"><bdi dir="ltr">{one.wish.length} / {TEXT_MAX}</bdi></small>}
       {wishProblem && <p className="field-error" id={`${id}-wish-error`}>{wishProblem}</p>}
@@ -47,22 +46,22 @@ function Slab({ one: { control, wishField, ...one }, alone, wholesale, busy, awa
   const from = (
     <div className="wr-from" key="from">
       <button ref={wordsFirst ? undefined : control} type="button" className="wr-niche" onClick={one.choose} aria-invalid={productProblem ? true : undefined} aria-describedby={productProblem && `${id}-from-error`} data-own={own ? true : undefined}>
-        {own ? <><Relief src={own.images[0]} words={one.name} eager /><span className="wr-niche-name"><bdi>{one.name}</bdi> <u>{t('غيّر المنتج', 'Change the product')}</u></span></>
-          : <span className="wr-niche-ask">{one.arriving ? words.lineProductLoading : <>{wholesale ? t('اختر منتجاً من المتجر', 'Choose a product from the shop') : t('أو اختر من المتجر منتجاً يشبهه', 'Or choose a product like it from the shop')}<Plus aria-hidden /></>}</span>}
+        {own ? <>{own.images[0] && <img {...photoProps(own.images[0], '64px')} alt="" width={112} height={140} />}<bdi>{one.name}</bdi><u>{t('غيّر المنتج', 'Change the product')}</u></>
+          : one.arriving ? words.lineProductLoading : <>{wholesale ? t('اختر منتجاً من المتجر', 'Choose a product from the shop') : t('أو اختر من المتجر منتجاً يشبهه', 'Or choose a product like it from the shop')}<Plus aria-hidden /></>}
       </button>
       {own && <button type="button" className="link" onClick={one.describe}>{t('لا أريد هذا المنتج، أصف ما أريد', 'Not this product, I describe what I want')}</button>}
       {productProblem && <p className="field-error" id={`${id}-from-error`}>{productProblem}</p>}
       <div className="wr-count">
         <label htmlFor={`${id}-count`}>{words.lineQuantity}</label>
-        <span dir="ltr"><button type="button" className="round" onClick={one.less} disabled={!one.canLess || busy} aria-label={words.decrease}><Minus aria-hidden /></button>
-          <input id={`${id}-count`} inputMode="numeric" autoComplete="off" value={one.quantity} onChange={(event) => one.typeQuantity(event.target.value)} onKeyDown={enterStays} aria-invalid={one.problems.quantity ? true : undefined} aria-describedby={one.problems.quantity && `${id}-count-error`} size={Math.max(2, one.quantity.length)} />
-          <button type="button" className="round" onClick={one.more} aria-label={words.increase}><Plus aria-hidden /></button></span>
+        <span className="stepper"><button type="button" onClick={one.less} aria-disabled={!one.canLess || undefined} aria-label={words.decrease}><Minus aria-hidden /></button>
+          <input id={`${id}-count`} dir="ltr" inputMode="numeric" autoComplete="off" value={one.quantity} onChange={(event) => one.typeQuantity(event.target.value)} onKeyDown={enterStays} aria-invalid={one.problems.quantity ? true : undefined} aria-describedby={one.problems.quantity && `${id}-count-error`} size={Math.max(2, one.quantity.length)} />
+          <button type="button" onClick={one.more} aria-label={words.increase}><Plus aria-hidden /></button></span>
       </div>
       {one.problems.quantity && <p className="field-error" id={`${id}-count-error`}>{one.problems.quantity}</p>}
     </div>
   );
   return (
-    <fieldset className="wr-line" disabled={busy} data-alone={alone || undefined} data-kind={wholesale ? 'wholesale' : 'custom'}>
+    <fieldset className="wr-line" disabled={busy}>
       <legend className="sr">{words.lineLabel(one.number)}</legend>
       {!alone && <div className="wr-line-head"><p aria-hidden="true">{words.lineLabel(one.number)}</p>{one.canRemove && <button type="button" className="outline" onClick={one.remove}><Trash2 aria-hidden /> {words.removeLineLabel(one.number)}</button>}</div>}
       {wholesale ? [from, write] : [write, from]}

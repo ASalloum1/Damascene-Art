@@ -1,13 +1,12 @@
 import type { ReactNode, RefObject } from 'react';
 import { Link } from 'react-router';
-import { shop } from '../lib/api';
 import { useLang } from '../lib/lang';
-import { useLoad } from '../lib/load';
 import { surfaceStyle, useSurface } from '../lib/surface';
 import { Relief } from '../parts/Relief';
 import type { RequestKind } from '../requests/lines';
 import type { CustomOrdering } from '../requests/useCustomOrder';
 import { REQUEST_COPY } from '../requests/words/request';
+import { useKindPictures } from './kindPictures';
 
 type Props = {
   title: RefObject<HTMLHeadingElement | null>;
@@ -20,8 +19,7 @@ type Props = {
 /** One, or many: what is not made yet is only carved. What is asked, in how many steps, and that nothing is paid is said before the first one. */
 export function Kinds({ title, choose, back }: Props) {
   const { t, lang } = useLang();
-  const words = REQUEST_COPY[lang], { data } = useLoad('pieces', shop.all);
-  const shown = data?.filter((one) => one.images[0]) ?? [], one = shown[0]?.images[0], many = shown.find((piece) => piece.category?.id !== shown[0]?.category?.id)?.images[0] ?? one;
+  const words = REQUEST_COPY[lang], { one, many } = useKindPictures();
   const first = useSurface(one), second = useSurface(many);
   const wall = (kind: RequestKind, inside: ReactNode) => {
     const look = { className: 'wr-kind ground', style: surfaceStyle(kind === 'custom' ? first : second) };

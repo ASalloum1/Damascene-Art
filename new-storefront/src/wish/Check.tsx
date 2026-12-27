@@ -1,43 +1,33 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import { useLang } from '../lib/lang';
-import { money } from '../lib/money';
-import { Relief } from '../parts/Relief';
+import { Money } from '../lib/money';
+import { photoProps } from '../lib/picture';
 import { saidIn } from '../requests/names';
 import type { Ordering } from '../requests/useCustomOrder';
 import { REQUEST_COPY } from '../requests/words/request';
 import { useAddress } from './Photo';
-import { isLong, sizeOf } from './size';
 
-/** Everything that was said, still on the wall. Each part leads back to where it was written. */
-export function Check({ order: { form, kind, products, stepNames, last, goTo, busy } }: { order: Ordering }) {
-  const { lang } = useLang();
-  const words = REQUEST_COPY[lang], photo = useAddress(form.photo);
+const BUDGET_STEP = new Set(['budget', 'customizations', 'notes', 'photo']);
+/** Everything that was said, one row for each thing. Each row leads back to where it was written. */
+export function Check({ order: { form, kind, products, last, goTo, busy } }: { order: Ordering }) {
+  const { t, lang } = useLang();
+  const words = REQUEST_COPY[lang], photo = useAddress(form.photo), alone = products.all.length === 1;
   if (!kind) return null;
-  const said = saidIn(form, kind, lang), budget = said.find((one) => one.field === 'budget'), notes = said.filter((one) => one.field === 'customizations' || one.field === 'notes'), who = said.filter((one) => !['budget', 'photo', 'customizations', 'notes'].includes(one.field));
-  const edit = (step: number) => <button type="button" className="link" onClick={() => goTo(step)} disabled={busy}>{words.editStep(stepNames[step])}</button>;
-  const list = (of: typeof said) => <dl>{of.map((one) => <div key={one.field}><dt>{one.label}</dt><dd>{one.field === 'notes' ? <span dir="auto">{one.text}</span> : <bdi dir={one.field === 'phone' ? 'ltr' : undefined}>{one.text || words.notProvided}</bdi>}</dd></div>)}</dl>;
+  const row = (key: string, name: string, step: number, said: ReactNode) => (
+    <div key={key}><dt>{name}</dt><dd>{said}</dd><dd className="wr-edit"><button type="button" className="link" onClick={() => goTo(step)} disabled={busy} aria-label={words.editStep(name)}>{t('تعديل', 'Edit')}</button></dd></div>
+  );
   return (
-    <div className="wr-check">
-      <section className="wr-said">
-        <ul>{products.all.map((one) => (
-          <li key={one.id} data-own={one.product ? true : undefined}>
-            {one.product && <Relief src={one.product.images[0]} words={one.name} eager />}
-            <div>
-              {one.product && <h2><bdi>{one.name}</bdi></h2>}
-              {one.wish && <p className={isLong(one.wish) ? 'wr-plain' : 'carved'} dir="auto" style={{ '--root': sizeOf(one.wish) } as CSSProperties}>{one.wish}</p>}
-              <p>{words.lineQuantity}: <bdi dir="ltr">{one.quantity}</bdi></p>
-            </div>
-          </li>
-        ))}</ul>
-        {edit(1)}
-      </section>
-      {who.length > 0 && <section className="wr-who">{list(who)}{edit(2)}</section>}
-      <section className="wr-rest">
-        <div className="wr-sum"><h2>{words.budget}</h2>{budget?.amount ? <p><strong style={{ '--digits': money(budget.amount).length } as CSSProperties}><bdi dir="ltr">{money(budget.amount)}</bdi></strong>{budget.text && <span>{budget.text}</span>}</p> : <p>{words.notProvided}</p>}</div>
-        {notes.length > 0 && list(notes)}
-        <div className="wr-sent-photo"><h2>{words.photoLabel}</h2>{photo ? <><Relief src={photo} shown={0.5} words={form.photo?.name} /><p><bdi>{form.photo?.name}</bdi></p></> : <p>{words.notProvided}</p>}</div>
-        {edit(last - 1)}
-      </section>
-    </div>
+    <dl className="wr-check">
+      {products.all.map((one) => row(one.id, alone ? words.lineProduct : words.lineLabel(one.number), 1, <>
+        {one.product && <span className="wr-check-own">{one.product.images[0] && <img {...photoProps(one.product.images[0], '56px')} alt="" width={112} height={140} />}<bdi>{one.name}</bdi></span>}
+        {one.wish && <span className="wr-check-wish" dir="auto">{one.wish}</span>}
+        {!alone && <span className="wr-check-count">{words.lineQuantity}: <bdi dir="ltr">{one.quantity}</bdi></span>}
+      </>))}
+      {alone && row('quantity', words.lineQuantity, 1, <bdi dir="ltr">{products.all[0].quantity}</bdi>)}
+      {saidIn(form, kind, lang).map(({ field, label, amount, text }) => row(field, label, BUDGET_STEP.has(field) ? last - 1 : 2,
+        field === 'photo' ? photo ? <span className="wr-check-own"><img src={photo} alt="" width={112} height={140} /><bdi>{text}</bdi></span> : t('لم تُضف', 'None')
+          : amount ? <><Money amount={amount} />{text && <> {text}</>}</>
+            : field === 'notes' ? <span className="wr-check-wish" dir="auto">{text}</span> : <bdi dir={field === 'phone' ? 'ltr' : undefined}>{text || words.notProvided}</bdi>))}
+    </dl>
   );
 }

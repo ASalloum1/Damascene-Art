@@ -22,15 +22,15 @@ export const troubleText = (trouble: RequestTrouble | undefined, kind: RequestKi
 export type Said = { field: 'budget' | 'photo' | 'orgName' | 'orgType' | 'phone' | 'city' | 'date' | 'customizations' | 'notes'; label: string; amount?: number; text?: string };
 /** Everything the customer said besides the products. */
 export function saidIn(form: RequestForm, kind: RequestKind, lang: Lang): Said[] {
-  const words = REQUEST_COPY[lang], photo: Said = { field: 'photo', label: words.photoLabel, text: form.photo?.name };
-  if (kind === 'custom') return [{ field: 'budget', label: words.budget, amount: Number(form.budget) }, photo];
+  const words = REQUEST_COPY[lang], budget = words.budget.replace(' ($)', ''), photo: Said = { field: 'photo', label: words.photoLabel, text: form.photo?.name };
+  if (kind === 'custom') return [{ field: 'budget', label: budget, amount: Number(form.budget) }, photo];
   return [
     { field: 'orgName', label: words.orgName, text: form.orgName },
     { field: 'orgType', label: words.orgType, text: organizationName(form.orgType, lang) },
     { field: 'phone', label: words.phone, text: form.phone },
     { field: 'city', label: words.deliveryCity, text: form.city },
     { field: 'date', label: words.deliveryDate, text: form.date ? calendarDay(form.date, lang) : undefined },
-    { field: 'budget', label: words.budget, ...(form.budget && { amount: Number(form.budget), text: form.basis === 'unit' ? words.afterUnit : words.afterTotal }) },
+    { field: 'budget', label: budget, ...(form.budget && { amount: Number(form.budget), text: form.basis === 'unit' ? words.afterUnit : words.afterTotal }) },
     { field: 'customizations', label: words.customizations, text: form.customizations.map((one) => customizationName(one, lang)).join(lang === 'ar' ? '، ' : ', ') || words.none },
     ...(form.customizations.includes('other') ? [{ field: 'notes', label: words.customizationOtherNote, text: form.notes } as const] : []),
     photo,

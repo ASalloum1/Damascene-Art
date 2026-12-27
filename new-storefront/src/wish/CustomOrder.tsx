@@ -7,6 +7,7 @@ import { Trouble } from '../parts/Trouble';
 import { useCustomOrder, useRequestAddress } from '../requests/useCustomOrder';
 import { REQUEST_COPY } from '../requests/words/request';
 import '../styles/wish.css';
+import { Beside } from './Beside';
 import { Budget } from './Budget';
 import { Check } from './Check';
 import { Choose } from './Choose';
@@ -20,7 +21,7 @@ export function CustomOrder() {
   return customer !== null && <div className="easy"><Request key={search} customer={customer} search={search} /><Help /></div>;
 }
 
-/** The customer writes the wish on the wall itself. What was written stays there, carved, until it is sent and takes its first ink. */
+/** A few short questions on the wall, with a carving beside them on a laptop. The page after sending shows what was asked for, with its first ink. */
 function Request({ customer, search }: { customer: number; search: string }) {
   const { t, lang } = useLang();
   const { title, formProps, ...order } = useCustomOrder(customer, search);
@@ -34,23 +35,26 @@ function Request({ customer, search }: { customer: number; search: string }) {
     ? [t('ماذا تحتاج؟', 'What do you need?'), t('لمن الطلب، وأين نسلّمه؟', 'Who is it for, and where do we deliver?'), t('ما ميزانيتك تقريباً؟', 'About how much would you spend?')]
     : [t('ماذا نصنع لك؟', 'What shall we make for you?'), t('ما ميزانيتك تقريباً؟', 'About how much would you spend?')];
   return (
-    <form {...formProps} className="wr" data-step={step}
+    <form {...formProps} className="wr wr-two"
       onSubmit={(event) => { if (step === last) keep(products.all.map((one) => ({ key: one.id, name: one.name ?? '', picture: one.product?.images[0] ?? null, wish: one.wish }))); formProps.onSubmit(event); }}>
-      <header className="wr-head">
-        <p>{wholesale ? words.wholesaleName : words.customName}{t('، ', ', ')}{words.stepOf(step + 1, last + 1)}</p>
-        <h1 ref={title} tabIndex={-1}>{questions[step - 1] ?? t('راجع طلبك ثم أرسله', 'Check your request, then send it')}</h1>
-        {wholesale && step === 1 && <p>{words.wholesaleMinNote(2)}</p>}
-      </header>
-      {step === 1 && <Wall products={products} wholesale={wholesale} busy={busy} missing={order.missing} />}
-      {wholesale && step === 2 && <Organization order={order} />}
-      {step === last - 1 && step > 1 && <Budget order={order} />}
-      {step === last && <Check order={order} />}
-      {step === last && <p className="wr-after">{words.sendAsAccount} {t('لا تدفع شيئاً الآن.', 'You pay nothing now.')}</p>}
-      <Trouble>{trouble}</Trouble>
-      <div className="wr-do">
-        <button className="solid" aria-disabled={busy || undefined}>{step < last ? `${words.next}: ${order.stepNames[step + 1]}` : busy ? words.sending : wholesale ? words.sendWholesale : words.sendCustom}</button>
-        <button type="button" className="outline" onClick={() => order.goTo(step - 1)} disabled={busy}>{words.back}</button>
+      <div className="wr-form">
+        <header className="wr-head">
+          <p>{wholesale ? words.wholesaleName : words.customName}{t('، ', ', ')}{words.stepOf(step + 1, last + 1)}</p>
+          <h1 ref={title} tabIndex={-1}>{questions[step - 1] ?? t('راجع طلبك ثم أرسله', 'Check your request, then send it')}</h1>
+          {wholesale && step === 1 && <p>{words.wholesaleMinNote(2)}</p>}
+        </header>
+        {step === 1 && <Wall products={products} wholesale={wholesale} busy={busy} missing={order.missing} />}
+        {wholesale && step === 2 && <Organization order={order} />}
+        {step === last - 1 && step > 1 && <Budget order={order} />}
+        {step === last && <Check order={order} />}
+        {step === last && <p className="wr-after">{words.sendAsAccount} {t('لا تدفع شيئاً الآن.', 'You pay nothing now.')}</p>}
+        <Trouble>{trouble}</Trouble>
+        <div className="wr-do">
+          <button className="solid" aria-disabled={busy || undefined}>{step < last ? `${words.next}: ${order.stepNames[step + 1]}` : busy ? words.sending : wholesale ? words.sendWholesale : words.sendCustom}</button>
+          <button type="button" className="outline" onClick={() => order.goTo(step - 1)} disabled={busy}>{words.back}</button>
+        </div>
       </div>
+      <Beside order={order} />
       {products.choosing && <Choose {...products.choosing} />}
     </form>
   );

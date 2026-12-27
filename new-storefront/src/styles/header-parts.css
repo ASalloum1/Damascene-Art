@@ -23,5 +23,4 @@ html:has(.hd-sheet[open]) { overflow: hidden; }
   :root .piece-buy { inset-block-start: var(--stuck); }
   :root :is(.bill, .rq-steps, .mo-past h2) { inset-block-start: calc(var(--stuck) + 24px); }
   :root .rd-answer > div { inset-block-start: calc(var(--stuck) + 48px); }
-  :root .wr-organization .mo-pieces { inset-block-start: calc(var(--stuck) + 28px); }
 }
