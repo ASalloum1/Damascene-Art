@@ -322,13 +322,13 @@ export default function SupportInboxPanel({
         linkedType: link?.linkedType ?? null,
         linkedId: link?.linkedId ?? null,
       });
-      if (data.conversation) {
-        setConversations((prev) => [data.conversation, ...prev.filter((c) => c.id !== data.conversation.id)]);
-        // A conversation about a record opens as its start form leaves the address, in one step.
-        if (!link) onOpen(data.conversation.id);
-      }
-      startedIdRef.current = data.conversation?.id ?? null;
+      const started = data.conversation;
+      if (started) setConversations((prev) => [started, ...prev.filter((c) => c.id !== started.id)]);
+      startedIdRef.current = started?.id ?? null;
+      // The form goes first: it still holds what was sent, and opening a conversation asks before it drops typed text.
       closeProactiveSaved();
+      // A conversation about a record opens as its start form leaves the address, in one step.
+      if (started && !link) onOpen(started.id);
     } catch (err) {
       // The server's message is not shown for a linked conversation: it is English and
       // written for developers.
