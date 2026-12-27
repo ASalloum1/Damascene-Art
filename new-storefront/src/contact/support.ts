@@ -11,7 +11,7 @@ import { CONTACT_COPY } from './words/contact';
 
 /** The records a customer can write about. The staff can also start a conversation about a review. */
 export type LinkedType = 'order' | 'return_request' | 'special_order';
-export type LinkedRecord = { type: LinkedType | 'product_review' | 'store_rating'; id: number; reference: string; order_type?: 'custom' | 'wholesale' };
+export type LinkedRecord = { type: LinkedType | 'product_review' | 'store_rating'; id: number; reference: string; order_type?: 'custom' | 'wholesale' | 'restoration' };
 export type Records = { orders: LinkedRecord[]; return_requests: LinkedRecord[]; special_orders: LinkedRecord[] };
 export type Message = {
   id: number; conversation_id: number; sender_role: 'customer' | 'support_team'; body: string | null; created_at: string;
@@ -85,7 +85,8 @@ const RECORD: Record<LinkedRecord['type'], Said> = {
   order: ['طلب', 'Order'], return_request: ['طلب إرجاع', 'Return'], special_order: ['طلب مخصص', 'Custom order'],
   product_review: ['تقييمك للمنتج', 'Your review of'], store_rating: ['تقييمك لخدمة المتجر', 'Your rating of our service'],
 };
-export const recordName = ({ type, order_type }: LinkedRecord): Said => (type === 'special_order' && order_type === 'wholesale' ? ['طلب جملة', 'Wholesale request'] : RECORD[type] ?? RECORD.special_order);
+const REQUEST: Record<NonNullable<LinkedRecord['order_type']>, Said> = { custom: RECORD.special_order, wholesale: ['طلب جملة', 'Wholesale request'], restoration: ['طلب ترميم', 'Repair request'] };
+export const recordName = ({ type, order_type }: LinkedRecord): Said => (type === 'special_order' && order_type && REQUEST[order_type]) || (RECORD[type] ?? RECORD.special_order);
 
 /** «طلب #18». A rating of the shop has no number that a customer would know. */
 export const aboutText = (record: LinkedRecord, lang: Lang) => {

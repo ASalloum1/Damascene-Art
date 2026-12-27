@@ -6,7 +6,7 @@ import type { Heard } from './support';
 // Everything here needs the connection of lib/realtime.ts, so it is loaded after it and only for a signed-in customer (Listen.tsx).
 
 /** `again` runs when the channel answers a second time: the connection was lost, and something may have been sent meanwhile. */
-function useChannel<T>(name: string, event: string, hear: (payload: T) => void, again: () => void) {
+export function useChannel<T>(name: string, event: string, hear: (payload: T) => void, again: () => void) {
   const heard = useRef(hear);
   useEffect(() => { heard.current = hear; });
   const missed = useEffectEvent(again);

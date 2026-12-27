@@ -126,13 +126,6 @@
 .rp-past strong { margin-block-start: 10px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em; }
 .rp-past .link { margin-block: 0; min-inline-size: 48px; justify-content: start; }
 
-/* The panel of the trial. Not a part of the page. */
-.rp-trial { margin-block: 0 48px; padding: 16px 20px; border: 2px dashed var(--ink); border-radius: 8px; }
-.rp-trial summary { font-weight: 650; min-block-size: 48px; display: flex; align-items: center; cursor: pointer; }
-.rp-trial p { max-inline-size: 70ch; margin-block: 0 14px; }
-.rp-trial .quiet { margin: 0 0 10px; margin-inline-end: 10px; min-block-size: 48px; }
-.rp-trial [aria-pressed='true'] { background: var(--ink); color: var(--ground); }
-
 @media (max-width: 900px) {
   .rp-start, .rp-screen, .rp-screen[data-wide] { grid-template: none; grid-template-columns: minmax(0, 1fr); min-block-size: 0; gap: 16px; align-content: start; padding-block-start: 4px; }
   .rp-start { gap: 26px; }

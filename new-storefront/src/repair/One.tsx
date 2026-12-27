@@ -2,17 +2,19 @@ import { ZoomIn, ZoomOut } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useLang } from '../lib/lang';
-import { put, mine as own, reload } from '../lib/load';
+import { reload } from '../lib/load';
 import { useTitle } from '../lib/title';
 import { Help } from '../parts/Help';
 import { Failed, Waiting } from '../parts/States';
+import { keepRequest } from '../requests/sentRequests';
 import { useStepHistory } from '../requests/useStepHistory';
-import { repairs, trial, type Repair } from './api';
+import { problemOf, repairs, type Repair } from './api';
 import { Broken } from './Broken';
 import { Corners } from './Corners';
 import { Remove, Screen, Sent, SendForm } from './parts';
 import { useTable } from './table';
-import { useRepairs } from './useRepairs';
+import { keepRepair, useRepairs } from './useRepairs';
+import { STILL_BUSY } from './words';
 
 /** One photo of the customer, as far as it has come. */
 export function One() {
@@ -21,38 +23,46 @@ export function One() {
   useTable();
   return (
     <div className="easy rp">
-      {one ? <Come key={one.id} one={one} /> : mine.state === 'loading' ? <div className="rp-pad"><Waiting /></div> : mine.state === 'failed' ? <div className="rp-pad"><Failed onRetry={mine.retry}>{t('لم نستطع تحميل صورتك.', 'We could not load your photo.')}</Failed></div> : (
+      {one ? <Come key={one.id} one={one} large={mine.limits !== undefined && one.broken !== null && one.broken >= mine.limits.large} /> : mine.state === 'loading' ? <div className="rp-pad"><Waiting /></div> : mine.state === 'failed' ? <div className="rp-pad"><Failed onRetry={mine.retry}>{t('لم نستطع تحميل صورتك.', 'We could not load your photo.')}</Failed></div> : (
         <section className="rp-screen"><header className="rp-head"><h1>{t('لم نجد هذه الصورة', 'We could not find this photo')}</h1><p>{t('ربما حذفتها من قبل.', 'You may have deleted it.')}</p></header><div className="rp-foot"><Link className="solid" to="/repair">{t('إلى صفحة الترميم', 'To the repair page')}</Link></div></section>
       )}
-      <Help about={t('مرحباً، عندي سؤال عن ترميم صندوق موزاييك', 'Hello, I have a question about repairing a mosaic box')} /><div className="rp-pad" ref={trial} />
+      <Help about={t('مرحباً، عندي سؤال عن ترميم صندوق موزاييك', 'Hello, I have a question about repairing a mosaic box')} />
     </div>
   );
 }
 
-function Come({ one }: { one: Repair }) {
-  const { t } = useLang(), go = useNavigate(), head = useRef<HTMLHeadingElement>(null);
-  const [step, setStep] = useState(0), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false), [close, setClose] = useState(false), [middle, setMiddle] = useState<{ by: number; x: number; y: number } | null>(null);
+/** `large`: so much of the lid is broken that the picture is less certain. */
+function Come({ one, large }: { one: Repair; large: boolean }) {
+  const { t, lang } = useLang(), go = useNavigate(), head = useRef<HTMLHeadingElement>(null);
+  const [step, setStep] = useState(0), [busy, setBusy] = useState(false), [failed, setFailed] = useState<'busy' | 'corners' | 'failed' | null>(null), [close, setClose] = useState(false), [middle, setMiddle] = useState<{ by: number; x: number; y: number } | null>(null);
   const ratio = one.width / one.height, name = t('صورة صندوقك', 'The photo of your box');
   const arrive = (to: number) => { setStep(to); requestAnimationFrame(() => { scrollTo(0, 0); head.current?.focus({ preventScroll: true }); }); return to; };
   const way = useStepHistory(0, (to) => arrive(one.request_id ? 0 : to));
   // The title of the next state takes the focus only when the customer was here to see it change.
   const was = useRef(one.status);
   useEffect(() => { if (was.current === one.status) return; was.current = one.status; head.current?.focus({ preventScroll: true }); }, [one.status]);
-  useEffect(() => { if (one.place_url) middleOf(one.place_url).then(setMiddle, () => {}); }, [one.place_url]);
+  useEffect(() => { middleOf(one.place_url).then(setMiddle, () => {}); }, [one.place_url]);
 
-  /** The answer of a write goes into the list at once. */
-  const take = (next: Repair) => { const key = own('repairs'); if (key) put<{ repairs: Repair[]; left_today: number }>(key, (all) => ({ ...all, repairs: all.repairs.map((it) => (it.id === next.id ? next : it)) })); };
-  const run = (work: Promise<Repair>) => { if (busy) return; setBusy(true); setFailed(false); work.then(take, (error: unknown) => { console.error('Come: not done', error); setFailed(true); }).finally(() => setBusy(false)); };
+  const run = (work: Promise<Repair>) => {
+    if (busy) return;
+    setBusy(true); setFailed(null);
+    work.then(keepRepair, (error: unknown) => {
+      const problem = problemOf(error);
+      if (problem === 'moved') return reload('my');
+      if (!problem) console.error('Come: not done', error);
+      setFailed(problem === 'busy' || problem === 'corners' ? problem : 'failed');
+    }).finally(() => setBusy(false));
+  };
   const photo = <Broken src={one.photo_url} place={one.place_url} ratio={ratio} alt={name} eager />;
   const remove = <Remove of={one} onGone={() => void go('/repair')}>{t('احذف الصورة', 'Delete the photo')}</Remove>;
   const toStore = (kind: 'solid' | 'outline' | 'link', text = t('أرسل الصورة إلى المتجر كما هي', 'Send the photo to the store as it is')) => <button type="button" className={kind} onClick={() => { way.push(1); arrive(1); }}>{text}</button>;
   const another = (kind: 'outline' | 'solid') => <Link className={kind} to="/repair?go=photo">{t('جرّب صورة أخرى', 'Try another photo')}</Link>;
-  const trouble = failed && <p className="field-error" role="alert">{t('لم يصل ما أرسلته. تحقّق من الإنترنت ثم أعد المحاولة.', 'It did not arrive. Check your connection and try again.')}</p>;
+  const trouble = failed && <p className="field-error" role="alert">{failed === 'busy' ? STILL_BUSY[lang] : failed === 'corners' ? t('لا نرى غطاءً بين هذه النقاط. حرّك كل نقطة إلى زاوية من زوايا الغطاء، ثم أعد المحاولة.', 'We see no lid between these points. Move each point to a corner of the lid, then try again.') : t('لم يصل ما أرسلته. تحقّق من الإنترنت ثم أعد المحاولة.', 'It did not arrive. Check your connection and try again.')}</p>;
 
-  if (step === 2 || one.status === 'plain') return <Sent of={one} head={head} />;
+  if (step === 2 && one.request_id) return <Sent request={one.request_id} src={one.photo_url} place={one.place_url} ratio={ratio} head={head} />;
   if (step === 1) {
     return (
-      <Screen at={3} head={head} title={t('أرسلها إلى المتجر', 'Send it to the store')} stage={<Both of={one} ratio={ratio} />} foot={<SendForm needed={!one.place_url} onSend={(note) => repairs.send(one.id, note).then((next) => { take(next); void reload('my'); way.restart(0); arrive(2); })} />}>
+      <Screen at={3} head={head} title={t('أرسلها إلى المتجر', 'Send it to the store')} stage={<Both of={one} ratio={ratio} />} foot={<SendForm needed={false} onSend={(note) => repairs.send(one.id, note).then((request) => { keepRepair({ ...one, request_id: request.id }); keepRequest(request); void reload('my'); way.restart(0); arrive(2); })} />}>
         <p>{one.result_url ? t('يصل إلى المتجر صورتك، ومكان الكسر، والتصوّر المقترح.', 'The store gets your photo, the broken place and the suggested picture.') : t('يصل إلى المتجر صورتك ومكان الكسر.', 'The store gets your photo and the broken place.')}</p>
       </Screen>
     );
@@ -74,6 +84,7 @@ function Come({ one }: { one: Repair }) {
       <Screen wide head={head} title={t('هكذا قد يبدو صندوقك', 'This is how your box may look')} stage={<><Both of={one} ratio={ratio} close={close ? middle : null} />{middle && <button type="button" className="outline rp-closer" onClick={() => setClose(!close)}>{close ? <ZoomOut aria-hidden /> : <ZoomIn aria-hidden />} {close ? t('أظهر الصندوق كاملاً', 'Show the whole box') : t('قرّب مكان الكسر', 'Closer to the broken place')}</button>}</>}
         foot={<><p className="rp-do">{one.request_id ? <Link className="solid" to={`/orders?request=${one.request_id}`}>{t('تابع طلبك', 'Follow your request')}</Link> : toStore('solid', t('أرسلها إلى المتجر', 'Send it to the store'))}{another('outline')}</p>{remove}</>}>
         <p><strong>{t('تصوّر مقترح.', 'A suggested picture.')}</strong> {t('قد تختلف نتيجة الترميم الحقيقي عنه قليلاً.', 'The real repair can look a little different.')} {one.request_id ? t('أرسلته إلى المتجر، وسيرد عليك بالسعر.', 'You sent it to the store, and it answers with the price.') : t('إن أعجبك فأرسله إلى المتجر ليخبرك بالسعر.', 'If you like it, send it to the store to hear the price.')}</p>
+        {large && <p>{t('المكان المكسور كبير، لذلك قد يختلف الترميم الحقيقي أكثر من المعتاد.', 'The broken place is large, so the real repair can differ more than usual.')}</p>}
       </Screen>
     );
     default: {

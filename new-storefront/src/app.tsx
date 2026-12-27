@@ -59,7 +59,7 @@ const router = createBrowserRouter([
         children: [undefined, ':id'].map((path) => ({ ...(path ? { path } : { index: true as const }), lazy: async () => ({ Component: (await import('./my-orders/MyOrders')).MyOrders }) })),
       },
       { path: '/custom-order', lazy: async () => ({ Component: (await import('./wish/Gate')).Gate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./wish/CustomOrder')).CustomOrder }) }] },
-      { path: '/repair', lazy: async () => ({ Component: (await import('./repair/Gate')).Gate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./repair/Repair')).Repair }) }, { path: ':id', lazy: async () => ({ Component: (await import('./repair/One')).One }) }] },
+      { path: '/repair', lazy: async () => ({ Component: (await import('./repair/Gate')).Gate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./repair/Repair')).Repair }) }, { path: ':id', lazy: async () => ({ Component: (await import('./repair/One')).One }) }, { path: 'sent/:request', lazy: async () => ({ Component: (await import('./repair/SentPage')).SentPage }) }] },
       { path: '/scene-editor', lazy: async () => ({ Component: (await import('./in-room/Gate')).Gate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./in-room/InRoom')).InRoom }) }] },
       // Addresses of pages that were here before.
       { path: '/tracking', element: <Navigate to="/orders" replace /> },

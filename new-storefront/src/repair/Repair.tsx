@@ -8,21 +8,20 @@ import { useSession } from '../lib/session';
 import { useTitle } from '../lib/title';
 import { Help } from '../parts/Help';
 import { Failed } from '../parts/States';
+import { keepRequest, type CustomerRequest } from '../requests/sentRequests';
 import { useStepHistory } from '../requests/useStepHistory';
 import { useAddress } from '../wish/Photo';
-import { codeOf, repairs, trial } from './api';
+import { problemOf, repairs, type Limits, type Problem, type Repair as Photo } from './api';
 import { Broken } from './Broken';
-import { dropDraft, keepDraft, keptDraft, type Draft } from './draft';
+import { dropDraft, keepDraft, keptDraft, newKey, type Draft } from './draft';
 import { FromAbove } from './FromAbove';
 import { Paint } from './Paint';
 import { Screen, SendForm } from './parts';
 import { placeOf, prepare, share } from './photo';
 import { How, Past, Start } from './Start';
-import { useRepairs } from './useRepairs';
+import { keepRepair, useRepairs } from './useRepairs';
 import { useTable } from './table';
-
-/** More than this and too little of the lid is left to work from. */
-const TOO_MUCH = 0.4;
+import { dayIsOver, STILL_BUSY } from './words';
 
 /** Somebody who is not signed in sees everything that the page does, and why it asks for an account. */
 export function Guest() {
@@ -39,10 +38,10 @@ export function Guest() {
 
 type Step = 0 | 1 | 2 | 3;
 export function Repair() {
-  const { t } = useLang(), { user } = useSession(), go = useNavigate(), [query] = useSearchParams();
+  const { t, lang } = useLang(), { user } = useSession(), go = useNavigate(), [query] = useSearchParams();
   const mine = useRepairs(), [draft, setDraft] = useState<Draft | null>(null), [read, setRead] = useState(false);
   const first: Step = query.get('go') === 'photo' ? 1 : 0, [step, setStep] = useState<Step>(first), url = useAddress(draft?.photo ?? null), head = useRef<HTMLHeadingElement>(null);
-  const customer = user!.id, limit = mine.leftToday === 0;
+  const customer = user!.id, limit = mine.limits?.left_today === 0;
   useTitle(t('رمّم صندوقك', 'Repair your box'));
   useTable();
 
@@ -55,12 +54,12 @@ export function Repair() {
   const arrive = (to: Step) => { arriving.current = true; setStep(to); return to; };
   const way = useStepHistory(first, (to) => arrive(to > 1 && !draft ? 1 : (to as Step)));
   const on = (to: Step) => { way.push(to); arrive(to); };
-  const leave = (id: number) => { void dropDraft(customer); void reload('my'); way.restart(0, () => void go(`/repair/${id}`)); };
+  const leave = (to: string) => { void dropDraft(customer); void reload('my'); way.restart(0, () => void go(to)); };
 
   let screen;
-  if (step === 1) screen = <Photograph head={head} had={Boolean(draft)} onHad={() => on(limit ? 3 : 2)} onPhoto={(photo) => { keep({ ...photo, strokes: [], note: draft?.note ?? '' }); on(limit ? 3 : 2); }} />;
-  else if (step === 2 && draft && url) screen = <Mark head={head} draft={draft} url={url} keep={keep} onDirect={() => on(3)} onDone={leave} />;
-  else if (step === 3 && draft && url) screen = <Direct head={head} draft={draft} url={url} keep={keep} onDone={leave} />;
+  if (step === 1) screen = <Photograph head={head} had={Boolean(draft)} onHad={() => on(limit ? 3 : 2)} onPhoto={(photo) => { keep({ ...photo, strokes: [], note: draft?.note ?? '', key: newKey() }); on(limit ? 3 : 2); }} />;
+  else if (step === 2 && draft && url) screen = <Mark head={head} draft={draft} url={url} keep={keep} limits={mine.limits} onDirect={() => on(3)} onDone={(one) => { keepRepair(one); leave(`/repair/${one.id}`); }} />;
+  else if (step === 3 && draft && url) screen = <Direct head={head} draft={draft} url={url} keep={keep} onDone={(request) => { keepRequest(request); leave(`/repair/sent/${request.id}`); }} />;
   else if (step > 1 && draft) screen = null;
   else {
     const begun = read && draft && !mine.waiting;
@@ -70,14 +69,14 @@ export function Repair() {
           ? <Link className="solid" to={`/repair/${mine.waiting.id}`}>{t('شاهد أين وصلت صورتك', 'See where your photo is')}</Link>
           : <div className="rp-do"><button type="button" className="solid" onClick={() => on(begun ? limit ? 3 : 2 : 1)}>{begun ? t('أكمل ما بدأته', 'Go on with your photo') : limit ? t('أرسل صورة إلى المتجر', 'Send a photo to the store') : t('صوّر صندوقك', 'Photograph your box')}</button>{begun && <button type="button" className="outline" onClick={() => on(1)}>{t('ابدأ بصورة أخرى', 'Start with another photo')}</button>}</div>}>
           {mine.waiting && <p>{t('نحضّر صورتك السابقة الآن. حين تنتهي، تستطيع أن ترسل غيرها.', 'We are preparing your last photo. When it is done, you can send another.')}</p>}
-          {!mine.waiting && limit && <p><strong>{t('حضّرنا لك 10 صور اليوم، وهذا حد اليوم.', 'We prepared 10 photos for you today, and that is the limit of a day.')}</strong> {t('عد غداً، أو أرسل صورة صندوقك إلى المتجر الآن من دون تحضير.', 'Come back tomorrow, or send the photo to the store now as it is.')}</p>}
+          {!mine.waiting && limit && <p><strong>{dayIsOver(mine.limits, lang)}</strong> {t('عد غداً، أو أرسل صورة صندوقك إلى المتجر الآن من دون تحضير.', 'Come back tomorrow, or send the photo to the store now as it is.')}</p>}
         </Start>
         {mine.state === 'failed' && <div className="rp-pad"><Failed onRetry={mine.retry}>{t('لم نستطع تحميل صورك السابقة.', 'We could not load your earlier photos.')}</Failed></div>}
         <Past of={mine.all} /><How />
       </>
     );
   }
-  return <div className="easy rp">{screen}<Help about={t('مرحباً، عندي صندوق موزاييك مكسور', 'Hello, I have a broken mosaic box')} /><div className="rp-pad" ref={trial} /></div>;
+  return <div className="easy rp">{screen}<Help about={t('مرحباً، عندي صندوق موزاييك مكسور', 'Hello, I have a broken mosaic box')} /></div>;
 }
 
 /** Step 1. One piece of advice, as a drawing. */
@@ -110,35 +109,36 @@ function Photograph({ head, had, onHad, onPhoto }: { head: React.RefObject<HTMLH
   );
 }
 
-type Working = { head: React.RefObject<HTMLHeadingElement | null>; draft: Draft; url: string; keep: (draft: Draft) => void; onDone: (id: number) => void };
+type Working = { head: React.RefObject<HTMLHeadingElement | null>; draft: Draft; url: string; keep: (draft: Draft) => void };
 
 /** Step 2. The broken place, under the customer's own finger. */
-function Mark({ head, draft, url, keep, onDone, onDirect }: Working & { onDirect: () => void }) {
-  const { t } = useLang(), field = useRef<HTMLDivElement>(null), id = useId();
-  const [state, setState] = useState<'idle' | 'busy' | 'empty' | 'much' | 'limit' | 'other' | 'failed'>('idle'), { strokes, width, height, photo } = draft;
+function Mark({ head, draft, url, keep, limits, onDone, onDirect }: Working & { limits?: Limits; onDone: (one: Photo) => void; onDirect: () => void }) {
+  const { t, lang } = useLang(), field = useRef<HTMLDivElement>(null), id = useId();
+  const [state, setState] = useState<'idle' | 'sending' | 'failed' | Exclude<Problem, 'corners' | 'moved'>>('idle'), { strokes, width, height, photo } = draft;
   const show = () => {
-    if (state === 'busy') return;
+    if (state === 'sending') return;
     const part = share(strokes, width / height);
-    if (part === 0 || part > TOO_MUCH) { setState(part ? 'much' : 'empty'); field.current?.scrollIntoView({ block: 'nearest' }); return; }
-    setState('busy');
-    placeOf(strokes, width, height).then((place) => repairs.add({ photo, place, width, height, prepare: true })).then((one) => onDone(one.id), (error: unknown) => {
-      const code = codeOf(error);
-      if (!code) console.error('Mark: not sent', error);
-      setState(code === 'limit' ? 'limit' : code === 'busy' ? 'other' : 'failed');
+    // More than `most`, and too little of the lid is left to work from.
+    if (part === 0 || part > (limits?.most ?? 1)) { setState(part ? 'much' : 'empty'); field.current?.scrollIntoView({ block: 'nearest' }); return; }
+    setState('sending');
+    placeOf(strokes, width, height).then((place) => repairs.add(photo, place)).then(onDone, (error: unknown) => {
+      const problem = problemOf(error);
+      if (!problem) console.error('Mark: not sent', error);
+      setState(!problem || problem === 'corners' || problem === 'moved' ? 'failed' : problem);
     });
   };
   const problem = {
     empty: t('لم تلوّن شيئاً بعد. مرّر إصبعك فوق المكان المكسور في الصورة.', 'Nothing is painted yet. Move your finger over the broken place in the photo.'),
     much: t('لوّنت معظم الصورة، ونحتاج جزءاً سليماً من الغطاء. اضغط «تراجع» ولوّن الكسر وحده، أو أرسل الصورة إلى المتجر كما هي.', 'Most of the photo is painted, and we need a part of the lid that is whole. Press “Undo” and paint only the broken place, or send the photo to the store as it is.'),
-    limit: t('حضّرنا لك 10 صور اليوم، وهذا حد اليوم. عد غداً، أو أرسل الصورة إلى المتجر كما هي.', 'We prepared 10 photos for you today, and that is the limit of a day. Come back tomorrow, or send the photo to the store as it is.'),
-    other: t('ما زلنا نحضّر صورتك السابقة. انتظر حتى تنتهي ثم أعد المحاولة.', 'We are still preparing your last photo. Wait until it is done and try again.'),
+    limit: `${dayIsOver(limits, lang)} ${t('عد غداً، أو أرسل الصورة إلى المتجر كما هي.', 'Come back tomorrow, or send the photo to the store as it is.')}`,
+    busy: STILL_BUSY[lang],
     failed: t('لم تصل الصورة. تحقّق من الإنترنت ثم أعد المحاولة، فما لوّنته ما زال هنا.', 'The photo did not arrive. Check your connection and try again: what you painted is still here.'),
   }[state as 'empty'];
   return (
     <Screen at={2} head={head} title={t('لوّن مكان الكسر', 'Paint the broken place')}
-      stage={<Paint url={url} ratio={width / height} strokes={strokes} field={field} onChange={(next) => { keep({ ...draft, strokes: next }); if (state !== 'busy') setState('idle'); }} />}
+      stage={<Paint url={url} ratio={width / height} strokes={strokes} field={field} onChange={(next) => { keep({ ...draft, strokes: next }); if (state !== 'sending') setState('idle'); }} />}
       foot={<>
-        <button type="button" className="solid" onClick={show} aria-disabled={state === 'busy' || undefined} aria-describedby={problem ? id : undefined}>{state === 'busy' ? t('جارٍ الإرسال…', 'Sending…') : t('أظهر صندوقي مرمّماً', 'Show my box repaired')}</button>
+        <button type="button" className="solid" onClick={show} aria-disabled={state === 'sending' || undefined} aria-describedby={problem ? id : undefined}>{state === 'sending' ? t('جارٍ الإرسال…', 'Sending…') : t('أظهر صندوقي مرمّماً', 'Show my box repaired')}</button>
         {problem && <p id={id} className="field-error" role="alert">{problem}</p>}
         <button type="button" className={state === 'much' || state === 'limit' ? 'outline' : 'link'} onClick={onDirect}>{state === 'much' || state === 'limit' ? t('أرسل الصورة إلى المتجر كما هي', 'Send the photo to the store as it is') : t('لا أستطيع التلوين، أشرح الكسر بالكلام', 'I cannot paint. I describe it in words')}</button>
       </>}>
@@ -148,11 +148,10 @@ function Mark({ head, draft, url, keep, onDone, onDirect }: Working & { onDirect
 }
 
 /** Straight to the store, without a picture of the result: for whoever cannot paint, and when the day's limit is reached. */
-function Direct({ head, draft, url, keep, onDone }: Working) {
-  const { t } = useLang(), { strokes, width, height, photo } = draft;
+function Direct({ head, draft, url, keep, onDone }: Working & { onDone: (request: CustomerRequest) => void }) {
+  const { t } = useLang(), { strokes, width, height, photo, key } = draft;
   const send = async (note: string) => {
-    const one = await repairs.add({ photo, place: strokes.length ? await placeOf(strokes, width, height) : null, width, height, prepare: false, note });
-    onDone(one.id);
+    onDone(await repairs.ask({ photo, place: strokes.length ? await placeOf(strokes, width, height) : null, note, key }));
   };
   return (
     <Screen at={3} head={head} title={t('أرسل الصورة إلى المتجر', 'Send the photo to the store')} stage={<Broken src={url} ratio={width / height} alt={t('صورة صندوقك', 'The photo of your box')} eager />} foot={<SendForm needed={!strokes.length} start={draft.note} onType={(note) => keep({ ...draft, note })} onSend={send} />}>

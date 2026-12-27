@@ -1,18 +1,20 @@
-import { useEffect } from 'react';
-import { freshen, mine, useLoad } from '../lib/load';
-import { repairs, type Repair } from './api';
+import { mine, put, useLoad } from '../lib/load';
+import { useSession } from '../lib/session';
+import { repairs, type Repair, type Repairs } from './api';
 
 const WAITS = new Set<Repair['status']>(['queued', 'preparing']);
 export const isWaiting = (one: Repair) => WAITS.has(one.status);
+const NONE: Repair[] = [];
 
-/** The photos of this customer, the newest first. While one of them is being prepared the answer is asked for again. */
+/** The photos of this customer, the newest first. While one of them is being prepared, News.tsx asks again on every page. */
 export function useRepairs() {
-  const key = mine('repairs'), { data, failed, retry } = useLoad(key, repairs.list, 0), waits = data?.repairs.some(isWaiting) ?? false;
-  useEffect(() => {
-    if (!waits || !key) return;
-    const timer = setInterval(() => { if (!document.hidden) freshen(key); }, 2500);
-    return () => clearInterval(timer);
-  }, [waits, key]);
+  const { data, failed, retry } = useLoad(useSession().user ? mine('repairs') : null, repairs.list, 0), all = data?.repairs ?? NONE;
   // `retry` only when nothing is there: a missed question while waiting is asked again by itself.
-  return { state: data ? 'ready' as const : failed ? 'failed' as const : 'loading' as const, all: data?.repairs ?? [], leftToday: data?.left_today ?? 10, waiting: data?.repairs.find(isWaiting), retry };
+  return { state: data ? 'ready' as const : failed ? 'failed' as const : 'loading' as const, all, limits: data?.limits, waiting: all.find(isWaiting), retry };
+}
+
+/** The answer of a write goes into the list at once: a new photo first, a known one in its place. */
+export function keepRepair(next: Repair) {
+  const key = mine('repairs');
+  if (key) put<Repairs>(key, (was) => ({ ...was, repairs: was.repairs.some(({ id }) => id === next.id) ? was.repairs.map((one) => (one.id === next.id ? next : one)) : [next, ...was.repairs] }));
 }
