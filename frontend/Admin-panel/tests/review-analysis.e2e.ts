@@ -71,7 +71,7 @@ test('with no Jev key, stored results stay visible beside each review and the st
   expect(colours[0].word).not.toBe(colours[1].word);
   // Who analysed it is told when somebody asks.
   await card.getByRole('button', 'مصدر التحليل').tap();
-  await expect(screen.getByText(/e2e-fixture-model/)).toBeVisible();
+  await expect(screen.getByText(/e2e-fixture-model.*،\s*(الآن|منذ|قبل)/)).toBeVisible();
   await browser.keyboard.press('Escape');
   await expect(card).toContainText('تحتاج متابعة');
   // The analysis never decides: the review still awaits staff.

@@ -88,6 +88,7 @@ export function analysisView(review, catalog, followUp = followUpKeys(catalog)) 
     neutral: emotions.length === 0,
     followUp: emotions.some((emotion) => followUp.has(emotion.key)),
     model: analysis.model,
+    analysedAt: analysis.analysed_at,
   };
 }
 
