@@ -1,5 +1,5 @@
 // Port of #63 online-order-B, with each route marker driven by current API custody.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { Flip } from 'gsap/Flip';
 import { useGSAP } from '@gsap/react';
@@ -18,10 +18,11 @@ import {
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { countryName } from '../countries.mjs';
+import { formatNum } from '../dailyWorkbenchHelpers.mjs';
 import { Dialog } from './Desk.jsx';
 import ShippingPriceField from '../ShippingPriceField.jsx';
 import { useUnsavedChanges } from '../unsavedChanges.js';
-import { contact, label, locationLabel, stateOf } from './labels.js';
+import { contact, label, locationLabel, stateOf, waits } from './labels.js';
 import { RefusalInspection } from './Parcels.jsx';
 import { Delivery, RefusalCount } from './Refusals.jsx';
 import './journey.css';
@@ -153,8 +154,12 @@ export function PieceRoute({ piece }) {
   );
 }
 
-/** @param next — for a task: the oldest one that still waits, and how to open it */
-export function PieceActions({ piece, order, run, pending, next }) {
+/**
+ * @param next — for a task: the order that waits longest after this one, and how to open it
+ * @param quiet — for a task: another product of its order comes first, so its button is not the filled one
+ * @param onDone — for a task: it was handed over or reported, and nothing here takes the focus
+ */
+export function PieceActions({ piece, order, run, pending, next, quiet = false, onDone }) {
   const { t, Button, shortageFirst = false, query } = useDesk();
   const [shortage, setShortage] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
@@ -166,15 +171,16 @@ export function PieceActions({ piece, order, run, pending, next }) {
   const online = Boolean(order);
   // Once the parcel is on its way, «هنا الآن: الأونلاين» is no longer true. The journey says where it went.
   const gone = online && status === 'received' && !['new', 'processing'].includes(order.status);
-  // After a hand-over or a shortage the pressed button is gone. The way to the next task takes its place and the focus;
-  // the next task does not open by itself, or a double press would hand over a second one unseen.
+  // After a hand-over or a shortage the pressed button is gone. The way to the next order takes its place and the focus;
+  // the next order does not open by itself, or a double press would hand over a second one unseen.
   const nextButton = useRef(null);
   const acted = useRef(false);
   useEffect(() => {
     if (!acted.current || status === 'reserved') return;
     acted.current = false;
-    nextButton.current?.focus();
-  }, [status]);
+    if (nextButton.current) nextButton.current.focus();
+    else onDone?.();
+  }, [status, onDone]);
 
   async function runWithFlip(endpoint, ...args) {
     captureRouteFlip();
@@ -184,7 +190,7 @@ export function PieceActions({ piece, order, run, pending, next }) {
     return done;
   }
   const handoffButton = (
-    <Button disabled={pending} onClick={(event) => once(event, () => runWithFlip('handoffFulfillmentTask', id))}>
+    <Button variant={quiet ? 'outline' : 'primary'} disabled={pending} onClick={(event) => once(event, () => runWithFlip('handoffFulfillmentTask', id))}>
       {t('تأكيد التسليم للنقل', 'Confirm handoff')}
     </Button>
   );
@@ -267,7 +273,7 @@ export function PieceActions({ piece, order, run, pending, next }) {
         {!online && next && status !== 'reserved' ? (
           <div className="od-actions piece-cta">
             <Button ref={nextButton} onClick={next.open} icon={ChevronLeft} iconPosition="end">
-              {t('التالي:', 'Next:')} <bdi>{next.name}</bdi>
+              {t('التالي:', 'Next:')} <bdi dir="ltr">{next.name}</bdi>
             </Button>
           </div>
         ) : null}
@@ -589,28 +595,86 @@ function ShippingActions({ row, active, run, pending }) {
   );
 }
 
-export default function OrderDetails({ row, role, run, pending, openCustomer, next }) {
+/** The products of an order that one place prepares: one head, and for each its own way, messages and confirmation (#404). */
+export function TaskOrder({ tasks, run, pending, next }) {
+  const { t } = useDesk();
+  const [first] = tasks;
+  const several = tasks.length > 1;
+  const oneState = tasks.every((task) => task.status === first.status);
+  const lead = tasks.find(waits);
+  const left = tasks.filter(waits).length;
+  const sheet = useRef(null);
+  const toNextProduct = useCallback(() => sheet.current?.querySelector('[data-waits]')?.focus(), []);
+  return (
+    <article
+      ref={sheet}
+      className="op-main"
+      data-several={several || undefined}
+      data-task={several ? undefined : first.id}
+      tabIndex={-1}
+      aria-label={`${t('تفاصيل الطلب', 'Order details')} ${first.order_number}`}
+    >
+      <header className="slip-heading od-line">
+        <h2>
+          <bdi dir="ltr">{first.order_number}</bdi>
+        </h2>
+        {oneState ? <span className="od-status" data-status={first.status}>{label(t, first.status)}</span> : null}
+      </header>
+      <div className="slip-lines">
+        <div className="od-line slip-section-head">
+          <h3>{t('المنتجات المطلوبة', 'Products to prepare')}</h3>
+          {several && lead && !oneState ? (
+            <small role="status" className="slip-assembly-tally">
+              {t(`بقي ${formatNum(left)} من ${formatNum(tasks.length)}`, `${formatNum(left)} of ${formatNum(tasks.length)} left`)}
+            </small>
+          ) : null}
+        </div>
+        <div className="slip-items-list">
+          {tasks.map((task) => (
+            <section
+              key={task.id}
+              className="slip-item"
+              aria-label={several ? task.product_name : undefined}
+              data-task={several ? task.id : undefined}
+              data-waits={waits(task) || undefined}
+              tabIndex={several ? -1 : undefined}
+            >
+              <ProductLine item={task} />
+              <PieceActions
+                piece={task}
+                run={run}
+                pending={pending}
+                next={lead ? null : next}
+                quiet={Boolean(lead) && task !== lead}
+                onDone={toNextProduct}
+              />
+            </section>
+          ))}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default function OrderDetails({ row, role, run, pending, openCustomer }) {
   const { t, money, date, variant, windowed } = useDesk();
-  const task = role === 'task',
-    online = role === 'online';
-  const items = task ? [row] : row.items;
-  const pieces = task
-    ? [row]
-    : items.flatMap((item) =>
-        (item.allocations ?? []).map((allocation) => ({
-          ...allocation,
-          product_id: item.product_id,
-          unit_price: item.unit_price,
-          product_name: item.product_name,
-          lineId: item.id,
-        })),
-      );
+  const online = role === 'online';
+  const items = row.items;
+  const pieces = items.flatMap((item) =>
+    (item.allocations ?? []).map((allocation) => ({
+      ...allocation,
+      product_id: item.product_id,
+      unit_price: item.unit_price,
+      product_name: item.product_name,
+      lineId: item.id,
+    })),
+  );
   const active = pieces.filter((piece) => piece.status !== 'replaced');
   const count = (some) => some.reduce((sum, piece) => sum + Number(piece.quantity ?? 1), 0);
-  const sheet = !task && !windowed;
-  const splitLayout = !task && variant === 'G' && windowed;
+  const sheet = !windowed;
+  const splitLayout = variant === 'G' && windowed;
 
-  const paymentBlock = !task ? (
+  const paymentBlock = (
     <div className="slip-payment">
       {row.discount > 0 && (
         <div className="od-line">
@@ -634,7 +698,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer, ne
         </strong>
       </div>
     </div>
-  ) : null;
+  );
 
   const shippingBlock =
     online && row.can_cancel ? (
@@ -647,8 +711,8 @@ export default function OrderDetails({ row, role, run, pending, openCustomer, ne
       data-sheet={sheet}
       data-split={splitLayout}
       id={online ? `dashboard-order-${row.id}` : undefined}
-      tabIndex={online || task ? -1 : undefined}
-      aria-label={online || task ? `${t('تفاصيل الطلب', 'Order details')} ${row.order_number}` : undefined}
+      tabIndex={online ? -1 : undefined}
+      aria-label={online ? `${t('تفاصيل الطلب', 'Order details')} ${row.order_number}` : undefined}
     >
       {/* The panel's own head says the number, the state and the hour. */}
       {sheet ? null : (
@@ -657,22 +721,20 @@ export default function OrderDetails({ row, role, run, pending, openCustomer, ne
             <h2>
               <bdi dir="ltr">{row.order_number}</bdi>
             </h2>
-            {!task && (
-              <small>
-                <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
-              </small>
-            )}
+            <small>
+              <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
+            </small>
           </div>
           <span className="od-status" data-status={stateOf(row)}>
             {label(t, stateOf(row))}
           </span>
         </header>
       )}
-      {task ? null : <Turn order={row} role={role} />}
+      <Turn order={row} role={role} />
       <div className="slip-body">
         <div className="slip-lines">
           <div className="od-line slip-section-head">
-            <h3>{task ? t('المنتجات المطلوبة', 'Products to prepare') : sheet ? t('المنتجات', 'Products') : t('ملخّص الطلب', 'Order summary')}</h3>
+            <h3>{sheet ? t('المنتجات', 'Products') : t('ملخّص الطلب', 'Order summary')}</h3>
             {online && row.can_cancel && active.length > 0 && (
               <small role="status" className="slip-assembly-tally">
                 {t('القطع المستلمة بعد العدّ', 'Pieces counted')}{' '}
@@ -717,7 +779,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer, ne
                   </span>
                 ) : null}
                 {pieces
-                  .filter((piece) => task || piece.lineId === item.id)
+                  .filter((piece) => piece.lineId === item.id)
                   .map((piece) => (
                     <PieceActions
                       key={piece.id}
@@ -725,13 +787,12 @@ export default function OrderDetails({ row, role, run, pending, openCustomer, ne
                       order={online ? row : null}
                       run={run}
                       pending={pending}
-                      next={next}
                     />
                   ))}
               </section>
             ))}
           </div>
-          {task ? null : <Journey order={row} />}
+          <Journey order={row} />
           {!splitLayout && paymentBlock}
         </div>
         {splitLayout ? (
@@ -742,13 +803,13 @@ export default function OrderDetails({ row, role, run, pending, openCustomer, ne
             {shippingBlock}
           </aside>
         ) : (
-          !task && <Customer order={row} open={openCustomer} />
+          <Customer order={row} open={openCustomer} />
         )}
       </div>
       {/* Who received a refused parcel, when, and each piece's result (#302). */}
-      {!task && <RefusalInspection order={row} />}
+      <RefusalInspection order={row} />
       {/* The Admin records «تم التسليم» in its order window too (#297, owner 2026-12-18). */}
-      {!splitLayout && !task && <Delivery order={row} run={run} pending={pending} />}
+      {!splitLayout && <Delivery order={row} run={run} pending={pending} />}
       {!splitLayout && shippingBlock}
     </article>
   );

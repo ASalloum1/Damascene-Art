@@ -1,5 +1,6 @@
 import { useDesk } from './deskContext.js';
 import { foundFor, label, locationLabel, piecesOf, placesOf, stateOf, toIsoDay } from './labels.js';
+import { photoOf } from './ProductLine.jsx';
 import Thumb from '../ui/Thumb.jsx';
 import { fullDateText, timeText } from '../staffDateTime.mjs';
 
@@ -13,8 +14,7 @@ export function FirstPhoto({ row }) {
   const { catalog } = useDesk();
   const item = row.items?.[0];
   if (!item) return null;
-  const product = catalog.get(item.product_id ?? item.product_name);
-  return <Thumb size={32} src={item.image ?? item.product_image ?? product?.image ?? product?.images?.[0]} />;
+  return <Thumb size={32} src={photoOf(catalog, item)} />;
 }
 
 /** The hour of an order from today, the day of an older one. The whole moment stands in the opened order. */

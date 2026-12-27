@@ -7,7 +7,7 @@ import look from '../tabLook.module.css';
 import Button from '../ui/Button.jsx';
 import Thumb from '../ui/Thumb.jsx';
 import { useHome } from './homeContext.js';
-import { ageOf, oldestSince, totalOf } from './homeModel.mjs';
+import { ageOf, blocksOf, oldestSince, orderOf, thingsIn, totalOf } from './homeModel.mjs';
 import TaskForm from './TaskForm.jsx';
 import { taskText } from './taskText.jsx';
 import s from './Home.module.css';
@@ -59,7 +59,6 @@ export function KindFilter({ groups, value, onChange }) {
 export function WorkGroup({ group, first, work }) {
   const { lang, t, open } = useHome();
   const id = useId();
-  const more = group.total - group.rows.length;
   return (
     <section className={s.group} aria-labelledby={id} data-urgent={group.urgent}>
       <h3 id={id} className={s.groupHead}>
@@ -67,11 +66,14 @@ export function WorkGroup({ group, first, work }) {
         <span className={`${s.count} centred-digits`}>{formatNum(group.total)}</span>
       </h3>
       <ul className={s.rows}>
-        {group.rows.map((row, index) => <WorkRow key={row.task.id} row={row} lead={first && index === 0} work={work} />)}
+        {blocksOf(group).map(({ id: thing, rows }, index) => {
+          const Block = group.orders ? OrderRows : WorkRow;
+          return <Block key={thing} rows={rows} lead={first && index === 0} work={work} />;
+        })}
       </ul>
-      {more > 0 ? (
+      {group.more > 0 ? (
         <button type="button" className={s.more} data-testid={`home-more-${group.key}`} onClick={() => open(...group.page)}>
-          <span>{t(`عرض الكل، بقي ${formatNum(more)}`, `See all, ${formatNum(more)} more`)}</span>
+          <span>{t(`عرض الكل، بقي ${formatNum(group.more)}`, `See all, ${formatNum(group.more)} more`)}</span>
           <ArrowLeft size={14} aria-hidden="true" />
         </button>
       ) : null}
@@ -79,7 +81,37 @@ export function WorkGroup({ group, first, work }) {
   );
 }
 
-function WorkRow({ row: { task, done }, lead, work }) {
+/**
+ * One order: its products under its number, or its only product as a row that says the number itself. Each product is
+ * handed over by itself, so each keeps its own button.
+ */
+function OrderRows({ rows, lead, work }) {
+  const { lang, now } = useHome();
+  const id = useId();
+  const tasks = rows.map((row) => row.task);
+  const age = ageOf(oldestSince([{ tasks }]), now, lang);
+  const several = rows.length > 1;
+  const next = rows.findIndex((row) => !row.done);
+  return (
+    <li className={s.order} data-several={several || undefined} data-testid="home-order">
+      {several ? (
+        <h4 id={id} className={s.orderHead}>
+          <span className={s.meta}>
+            <span className={s.orderNumber}><bdi dir="ltr" translate="no">{orderOf(tasks[0])}</bdi></span>
+            <span>{countWords('product', rows.length, lang)}</span>
+          </span>
+          {age ? <span className={s.age} data-late={age.late || undefined}>{age.text}</span> : null}
+        </h4>
+      ) : null}
+      <ul className={s.rows} aria-labelledby={several ? id : undefined}>
+        {rows.map((row, index) => <WorkRow key={row.task.id} rows={[row]} lead={lead && index === next} work={work} inOrder={several} />)}
+      </ul>
+    </li>
+  );
+}
+
+/** @param inOrder — the row stands under its order's number, which says the number and the age for all of its rows */
+function WorkRow({ rows: [{ task, done }], lead, work, inOrder = false }) {
   const { imageUrl, lang, now, open, t } = useHome();
   const formId = useId();
   const text = taskText(task, lang);
@@ -112,10 +144,10 @@ function WorkRow({ row: { task, done }, lead, work }) {
         <p className={s.meta}>
           {text.amount ? <span className={text.strong ? s.strong : undefined}>{text.amount}</span> : null}
           {text.about ? <span><bdi>{text.about}</bdi></span> : null}
-          {text.reference ? <span><bdi dir="ltr" translate="no">{text.reference}</bdi></span> : null}
+          {text.reference && !inOrder ? <span><bdi dir="ltr" translate="no">{text.reference}</bdi></span> : null}
         </p>
       </div>
-      {age ? <span className={s.age} data-late={age.late || undefined}>{age.text}</span> : null}
+      {age && !inOrder ? <span className={s.age} data-late={age.late || undefined}>{age.text}</span> : null}
       <Button
         size="sm"
         variant={lead && !done && !work.openId ? 'primary' : 'outline'}
@@ -168,14 +200,14 @@ export function useWorkRows(groups, workbench, finished, release) {
 
   const shown = groups.map((group) => {
     const rows = group.tasks.map((task) => ({ task }));
-    let { total } = group;
     for (const item of finished.filter(({ task }) => task.key === group.key)) {
       const at = rows.findIndex(({ task }) => task.id === item.task.id);
       if (at >= 0 && item.seen !== workbench) continue; // the server still lists it: something is left to do
-      if (at >= 0) { rows.splice(at, 1); total -= 1; }
+      if (at >= 0) rows.splice(at, 1);
       if (!item.released) rows.splice(Math.min(item.index, rows.length), 0, { task: item.task, done: true });
     }
-    return { ...group, rows, total };
+    // An order is done once none of its products waits.
+    return { ...group, rows, total: group.more + thingsIn(group, rows.filter((row) => !row.done).map((row) => row.task)) };
   });
   return {
     groups: shown.filter((group) => group.total > 0 || group.rows.length > 0),

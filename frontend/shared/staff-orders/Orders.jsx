@@ -12,8 +12,8 @@ import {
 import { turnOf } from './turn.js';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
-import { contact, isInState, label, locationLabel, matchesDateFilter, matchesSearch, merchandiseOrder, selectedRecord, WAITS } from './labels.js';
-import OrderDetails from './OrderDetails.jsx';
+import { contact, isInState, label, locationLabel, matchesDateFilter, matchesSearch, merchandiseOrder, selectedRecord, waits, WAITS } from './labels.js';
+import OrderDetails, { TaskOrder } from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import look from '../tabLook.module.css';
@@ -21,7 +21,7 @@ import './orders.css';
 import './variants.css';
 
 import DateFilter from './DateFilter.jsx';
-import { Queue, waits } from './Dispatch.jsx';
+import { byOrder, Queue } from './Dispatch.jsx';
 import OrderSheet from './OrderSheet.jsx';
 import { FirstPhoto, OrderState, OrderWhen, productNames } from './OrderCells.jsx';
 import VariantG, { FocusedWorkbench } from './VariantG.jsx';
@@ -440,7 +440,8 @@ export default function Orders({ records, role, request, refresh, notify, listEr
       : t('طلبات العملاء', 'Customer orders');
   const repeatsHeader = titleInHeader;
   const countTab = online && repeatsHeader ? activeTab : null;
-  const resultCount = results.length;
+  const ordersIn = (some) => (task ? byOrder(some) : some).length;
+  const resultCount = ordersIn(results);
   useEffect(() => {
     if (!countTab || !setTabCount) return undefined;
     setTabCount(countTab, resultCount);
@@ -478,12 +479,14 @@ export default function Orders({ records, role, request, refresh, notify, listEr
     }
   }
 
-  const details = (row, next) => (
+  const taskDetails = (tasks, next) => (
+    <TaskOrder key={tasks[0].order_number} tasks={tasks} next={next} pending={pending} run={run} />
+  );
+  const details = (row) => (
     <OrderDetails
       key={row.id}
       row={row}
       role={role}
-      next={next}
       pending={pending}
       run={run}
       openCustomer={() => change({ customer: 'profile', open: String(row.id) })}
@@ -521,9 +524,9 @@ export default function Orders({ records, role, request, refresh, notify, listEr
             <h2>
               {title}{' '}
               <small>
-                {admin && results.length < rows.length
-                  ? t(`(${results.length} من ${rows.length})`, `(${results.length} of ${rows.length})`)
-                  : `(${results.length})`}
+                {admin && resultCount < rows.length
+                  ? t(`(${resultCount} من ${rows.length})`, `(${resultCount} of ${rows.length})`)
+                  : `(${resultCount})`}
               </small>
             </h2>
           )}
@@ -586,11 +589,11 @@ export default function Orders({ records, role, request, refresh, notify, listEr
                 {query.status || query.q ? title : (
                   <>
                     {label(t, 'reserved')}
-                    <span className={look.count}>{rows.filter(waits).length}</span>
+                    <span className={look.count}>{ordersIn(rows.filter(waits))}</span>
                     {t('من', 'of')}
                   </>
                 )}
-                <span className={look.count}>{results.length}</span>
+                <span className={look.count}>{resultCount}</span>
               </span>
             ) : null}
           </div>
@@ -635,7 +638,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
       ) : variant === 'G' && online ? (
         <VariantG rows={results} selected={selected} select={select} sort={sort} sortBy={sortBy} />
       ) : (
-        <Queue rows={results} all={rows} selected={selected} select={select} close={close} details={details} />
+        <Queue rows={results} all={rows} selected={selected} select={select} close={close} details={taskDetails} />
       )}
       {sheet && admin && !listError && !orderError ? (
         <AdminSheet row={sheet} rows={results} select={select} close={close} details={details} />

@@ -7,11 +7,12 @@ import { siteParts, weekdayText } from '../staffDateTime.mjs';
 
 /**
  * The kinds of work of each home, in the order in which they are done. `page` is where the whole list stands.
+ * A kind with `orders` waits by the order: its products stand under one number, and the count of that name says how many orders.
  * What the online store owes the branches is not a group: its card on the same page has the amounts and the button.
  */
 export const WORK_KINDS = {
   branch: [
-    { key: 'order_allocations_awaiting_handoff', page: ['order-fulfillment-tasks', { status: 'reserved' }], ar: 'للتجهيز والتسليم للأونلاين', en: 'To prepare for Online', chip: ['للتجهيز', 'To prepare'] },
+    { key: 'order_allocations_awaiting_handoff', orders: 'orders_awaiting_handoff', page: ['order-fulfillment-tasks', { status: 'reserved' }], ar: 'للتجهيز والتسليم للأونلاين', en: 'To prepare for Online', chip: ['للتجهيز', 'To prepare'] },
     { key: 'branch_settlements_awaiting_receipt', page: ['settlements'], ar: 'دفعات للعدّ والاستلام', en: 'Payments to count', chip: ['دفعات', 'Payments'] },
     { key: 'incoming_transfers_awaiting_receipt', page: ['stock-transfers'], ar: 'تحويلات قادمة للاستلام', en: 'Transfers to receive', chip: ['تحويلات قادمة', 'Incoming'] },
     { key: 'outgoing_transfers_awaiting_dispatch', page: ['stock-transfers'], ar: 'تحويلات للإرسال', en: 'Transfers to send', chip: ['تحويلات للإرسال', 'To send'] },
@@ -19,26 +20,48 @@ export const WORK_KINDS = {
   online: [
     { key: 'order_shortages_awaiting_decision', page: ['online-orders', { status: 'shortage' }], urgent: true, ar: 'نقص يوقف طلبات', en: 'Shortages holding orders', chip: ['نقص', 'Shortages'] },
     { key: 'orders_ready_to_ship', page: ['online-orders', { status: 'ready' }], ar: 'جاهز للشحن', en: 'Ready to ship', chip: ['جاهز للشحن', 'Ready to ship'] },
-    { key: 'incoming_allocations_awaiting_receipt', page: ['online-orders', { status: 'in_transit' }], ar: 'منتجات واردة للاستلام', en: 'Arriving, to receive', chip: ['وارد', 'Arriving'] },
+    { key: 'incoming_allocations_awaiting_receipt', orders: 'orders_awaiting_receipt', page: ['online-orders', { status: 'in_transit' }], ar: 'وارد للاستلام', en: 'Arriving, to receive', chip: ['وارد', 'Arriving'] },
     { key: 'product_requests_awaiting_review', page: ['product-requests'], ar: 'طلبات منتجات للمراجعة', en: 'Product requests to review', chip: ['مراجعة', 'To review'] },
   ],
   admin: [
     { key: 'transfer_differences_awaiting_review', page: ['stock-transfers'], urgent: true, ar: 'فروقات في التحويلات', en: 'Transfer differences', chip: ['فروقات تحويلات', 'Transfer differences'] },
     { key: 'settlements_with_shortfalls', page: ['branch-settlements'], urgent: true, ar: 'نقص في دفعات التسديد', en: 'Short payments', chip: ['نقص دفعات', 'Short payments'] },
     { key: 'cash_count_discrepancies', page: ['treasury-management'], urgent: true, ar: 'فروقات في عدّ الخزائن', en: 'Cash count differences', chip: ['فروقات عدّ', 'Count differences'] },
-    { key: 'warehouse_allocations_awaiting_handoff', page: ['warehouse-fulfillment', { status: 'reserved' }], ar: 'منتجات المستودع للتسليم للأونلاين', en: 'Warehouse products to hand over', chip: ['تجهيز المستودع', 'Warehouse'] },
+    { key: 'warehouse_allocations_awaiting_handoff', orders: 'warehouse_orders_awaiting_handoff', page: ['warehouse-fulfillment', { status: 'reserved' }], ar: 'للتسليم من المستودع للأونلاين', en: 'To hand over from the warehouse', chip: ['تجهيز المستودع', 'Warehouse'] },
     { key: 'product_requests_awaiting_review', page: ['product-requests'], ar: 'طلبات منتجات للمراجعة', en: 'Product requests to review', chip: ['طلبات منتجات', 'Product requests'] },
   ],
 };
 
-/** Every kind of work of a home. `total` is what waits in all; `tasks` are the few that the server sent. */
+// A warehouse row's own number means nothing to its reader; the order's does.
+export const orderOf = (task) => task.action_payload?.order_ref ?? task.ref;
+
+/** One thing to do of a kind: an order, whatever the number of its products, or a task of its own. */
+const thingOf = (kind) => (kind.orders ? orderOf : (task) => task.id);
+
+/** How many things to do these tasks are. */
+export const thingsIn = (kind, tasks) => new Set(tasks.map(thingOf(kind))).size;
+
+/** Every kind of work of a home. `total` is what waits in all; `tasks` are the few that the server sent, and `more` the rest. */
 export function workGroups(role, workbench) {
   const tasks = workbench?.tasks ?? [];
   const counts = workbench?.counts ?? {};
   return WORK_KINDS[role].map((kind) => {
     const listed = tasks.filter((task) => task.key === kind.key);
-    return { ...kind, tasks: listed, total: Math.max(Number(counts[kind.key]) || 0, listed.length) };
+    const shown = thingsIn(kind, listed);
+    const total = Math.max(Number(counts[kind.orders ?? kind.key]) || 0, shown);
+    return { ...kind, tasks: listed, total, more: total - shown };
   });
+}
+
+/** The rows of a group as they are drawn: the products of one order together, every other row alone. */
+export function blocksOf(group) {
+  const thing = thingOf(group);
+  const blocks = new Map();
+  for (const row of group.rows) {
+    const id = thing(row.task);
+    blocks.set(id, [...(blocks.get(id) ?? []), row]);
+  }
+  return [...blocks].map(([id, rows]) => ({ id, rows }));
 }
 
 export const totalOf = (groups) => groups.reduce((sum, group) => sum + group.total, 0);

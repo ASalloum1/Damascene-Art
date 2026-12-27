@@ -22,16 +22,14 @@ export default function WarehouseFulfillment({ records, refresh }) {
   // steal focus from the message or shortage field on that same sheet.
   useEffect(() => {
     if (!target) return;
-    const sheet = document.querySelector('.dispatch-sheet > .op-main');
+    const sheet = document.querySelector(`.dispatch-sheet [data-task="${target}"]`);
     if (!sheet) return;
     sheet.id = `dashboard-allocation-${target}`;
-    sheet.tabIndex = -1;
     sheet.dataset.focused = 'true';
     sheet.focus({ preventScroll: true });
     sheet.scrollIntoView({ block: 'nearest' });
     return () => {
       sheet.removeAttribute('id');
-      sheet.removeAttribute('tabindex');
       delete sheet.dataset.focused;
     };
   }, [target, query.navNonce]);

@@ -2,12 +2,17 @@ import { useState } from 'react';
 import { ImageOff, ZoomIn } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 
+/** The photo of an order's product: its own, or the one that the product has now. */
+export function photoOf(catalog, item) {
+  const product = catalog.get(item.product_id ?? item.product_name ?? item.name);
+  return item.image ?? item.product_image ?? product?.image ?? product?.images?.[0];
+}
+
 export function ProductPhoto({ item }) {
   const { catalog, t, openPhoto } = useDesk();
   const [failed, setFailed] = useState(null);
   const name = item.product_name ?? item.name;
-  const product = catalog.get(item.product_id ?? name);
-  const src = item.image ?? item.product_image ?? product?.image ?? product?.images?.[0];
+  const src = photoOf(catalog, item);
   if (!src || failed === src)
     return (
       <span className="slip-photo" role="img" aria-label={t('الصورة غير متوفرة', 'Image unavailable')}>

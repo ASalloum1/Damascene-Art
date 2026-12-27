@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ageOf, changeWords, countedRight, hourText, oldestSince, paceLine, paceOf, storeRows, sumOf, tillSum, totalOf, workGroups } from './home/homeModel.mjs';
+import { ageOf, blocksOf, changeWords, countedRight, hourText, oldestSince, paceLine, paceOf, storeRows, sumOf, thingsIn, tillSum, totalOf, workGroups } from './home/homeModel.mjs';
 
 const sum = (lines) => lines.reduce((total, line) => total + line.cents, 0);
 
@@ -60,13 +60,26 @@ test('a till that was counted right stays right after later sales, and a short o
 test('a group says how many wait in all, not how many rows came', () => {
   const task = (key, id, since) => ({ key, id, since });
   const groups = workGroups('branch', {
-    counts: { order_allocations_awaiting_handoff: 26, branch_settlements_awaiting_receipt: 1 },
+    counts: { orders_awaiting_handoff: 26, order_allocations_awaiting_handoff: 40, branch_settlements_awaiting_receipt: 1 },
     tasks: [task('order_allocations_awaiting_handoff', 'a', '2026-12-26T08:00:00Z'), task('branch_settlements_awaiting_receipt', 'b', '2026-12-25T08:00:00Z'), task('unknown', 'c', '2020-01-01T00:00:00Z')],
   });
   assert.deepEqual(groups.map((group) => [group.total, group.tasks.length]), [[26, 1], [1, 1], [0, 0], [0, 0]]);
   assert.equal(totalOf(groups), 27);
   assert.equal(oldestSince(groups), '2026-12-25T08:00:00Z');
   assert.equal(oldestSince(workGroups('online', null)), null);
+});
+
+test('one order is one thing to do, however many of its products wait', () => {
+  const task = (id, ref, order_ref) => ({ key: 'warehouse_allocations_awaiting_handoff', id, ref, action_payload: { order_ref } });
+  const group = workGroups('admin', {
+    counts: { warehouse_allocations_awaiting_handoff: 9, warehouse_orders_awaiting_handoff: 6 },
+    tasks: [task('a', 'WH-1', 'ORD-1'), task('b', 'WH-2', 'ORD-2'), task('c', 'WH-3', 'ORD-1')],
+  }).find(({ key }) => key === 'warehouse_allocations_awaiting_handoff');
+  assert.deepEqual([group.total, group.more, thingsIn(group, group.tasks)], [6, 4, 2]);
+  const rows = group.tasks.map((item) => ({ task: item }));
+  assert.deepEqual(blocksOf({ ...group, rows }).map((block) => [block.id, block.rows.map((row) => row.task.id)]), [['ORD-1', ['a', 'c']], ['ORD-2', ['b']]]);
+  const requests = { ...workGroups('admin', null).find(({ key }) => key === 'product_requests_awaiting_review'), rows };
+  assert.equal(blocksOf(requests).length, 3, 'other work stands by itself');
 });
 
 test('how long something waits, in words', () => {

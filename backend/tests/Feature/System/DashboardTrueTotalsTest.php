@@ -52,6 +52,7 @@ class DashboardTrueTotalsTest extends TestCase
             'outgoing_transfers_awaiting_dispatch' => 8,
             'incoming_transfers_awaiting_receipt' => 6,
             'order_allocations_awaiting_handoff' => 10,
+            'orders_awaiting_handoff' => 10,
         ], $home['counts']);
         $this->assertSame(array_slice($pieces, 0, 8), $this->ids($home, 'order_allocations_awaiting_handoff'));
         $this->assertSame($incoming, $this->ids($home, 'incoming_transfers_awaiting_receipt'));
@@ -84,6 +85,7 @@ class DashboardTrueTotalsTest extends TestCase
         $this->assertSame([
             'order_shortages_awaiting_decision' => 2,
             'incoming_allocations_awaiting_receipt' => 6,
+            'orders_awaiting_receipt' => 6,
             'orders_ready_to_ship' => 7,
             'product_requests_awaiting_review' => 1,
             'branch_settlements_available' => 0,
@@ -92,6 +94,29 @@ class DashboardTrueTotalsTest extends TestCase
         $this->assertSame($arriving, $this->ids($home, 'incoming_allocations_awaiting_receipt'));
         $page = collect($this->signInPortal($manager)->getJson('/api/online-manager/product-requests')->assertOk()->json('data.requests'));
         $this->assertCount($page->where('status', 'pending')->count(), $this->ids($home, 'product_requests_awaiting_review'));
+    }
+
+    public function test_the_products_of_one_order_stand_together_on_the_homes_and_count_as_one_order(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $online = $this->systemStore('online-store');
+        $warehouse = $this->systemStore('central-warehouse');
+        $homes = [
+            [$manager, '/api/store-manager/dashboard', $branch, 'reserved', 'order_allocations_awaiting_handoff', 'orders_awaiting_handoff', 8],
+            [$this->createOnlineManager($online), '/api/online-manager/dashboard', $branch, 'in_transit', 'incoming_allocations_awaiting_receipt', 'orders_awaiting_receipt', 8],
+            [$this->createAdmin(), '/api/admin/dashboard', $warehouse, 'reserved', 'warehouse_allocations_awaiting_handoff', 'warehouse_orders_awaiting_handoff', 5],
+        ];
+        foreach ($homes as [$actor, $url, $store, $status, $key, $orders, $listed]) {
+            $ids = $this->allocations($listed + 1, $store, $status);
+            // The newest two products belong to the order that waited longest and to the last order of the list.
+            $first = $this->productOf($ids[0], $store, $status);
+            $last = $this->productOf($ids[$listed - 2], $store, $status);
+
+            $home = $this->home($actor, $url);
+
+            $this->assertSame([$ids[0], $first, ...array_slice($ids, 1, $listed - 2), $last], $this->ids($home, $key), $key);
+            $this->assertSame([$listed + 3, $listed + 1], [$home['counts'][$key], $home['counts'][$orders]], $key);
+        }
     }
 
     public function test_the_admin_home_counts_every_open_difference_request_and_warehouse_piece(): void
@@ -117,6 +142,7 @@ class DashboardTrueTotalsTest extends TestCase
             'cash_count_discrepancies' => 0,
             'product_requests_awaiting_review' => 6,
             'warehouse_allocations_awaiting_handoff' => 9,
+            'warehouse_orders_awaiting_handoff' => 9,
         ], $home['counts']);
         $this->assertSame(array_slice($differences, 0, 5), $this->ids($home, 'transfer_differences_awaiting_review'));
         $this->assertSame(array_slice($pieces, 0, 5), $this->ids($home, 'warehouse_allocations_awaiting_handoff'));
@@ -266,6 +292,18 @@ class DashboardTrueTotalsTest extends TestCase
         }
 
         return $ids;
+    }
+
+    /** @return int one more product of the same order, reserved just now */
+    private function productOf(int $allocationId, Store $from, string $status): int
+    {
+        $line = ProductCart::query()->create([
+            'cart_id' => OrderItemAllocation::query()->findOrFail($allocationId)->productCart->cart_id, 'count' => 1, 'sum_price' => '10.00', 'product_snapshot' => ['name' => 'Carved Tray'],
+        ]);
+
+        return OrderItemAllocation::query()->create([
+            'product_cart_id' => $line->id, 'store_id' => $from->id, 'quantity' => 1, 'stock_type' => 'location', 'fulfillment_status' => $status,
+        ])->id;
     }
 
     private function order(string $total, ?string $siteTime, string $status = 'processing'): Cart

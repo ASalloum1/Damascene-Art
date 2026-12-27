@@ -23,6 +23,9 @@ export function label(t, key) {
   return labels[key] ? t(...labels[key]) : '—';
 }
 
+/** Whether a task still waits for the shop to prepare it. */
+export const waits = (task) => task.status === 'reserved' && !task.order_cancelled;
+
 export function contact(order) {
   return typeof order.customer === 'object' && order.customer
     ? order.customer

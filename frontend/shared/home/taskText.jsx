@@ -2,6 +2,7 @@ import { ArrowLeftRight, Calculator, ClipboardCheck, PackageCheck, PackageX, Rec
 import { countWords } from '../countWords.mjs';
 import { formatMoney } from '../dailyWorkbenchHelpers.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
+import { orderOf } from './homeModel.mjs';
 
 const pieces = (task, lang) => (task.quantity ? countWords('piece', task.quantity, lang) : null);
 
@@ -70,8 +71,7 @@ export function taskText(task, lang) {
     amount: kind.sentence ? null : isolateMoney(kind.amount ? kind.amount(task, t, lang) : pieces(task, lang)),
     strong: task.quantity > 1 || Boolean(kind.amount),
     about: isolateMoney(about),
-    // A warehouse row's own number means nothing to its reader; the order's does.
-    reference: kind.noRef ? null : task.action_payload?.order_ref ?? task.ref,
+    reference: kind.noRef ? null : orderOf(task),
     how,
     action: (typeof kind[how] === 'function' ? kind[how](task) : kind[how])[lang === 'en' ? 1 : 0],
     done: kind.done?.[lang === 'en' ? 1 : 0],

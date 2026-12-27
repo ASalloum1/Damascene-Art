@@ -229,6 +229,45 @@
   }
 }
 
+/* Several products of one order stand under each other: the way of each is a bar of three steps, so that the next product
+   and its button stay in sight (#404). */
+.op-main[data-several] .op-journey article {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.op-main[data-several] .op-track {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.op-main[data-several] .op-track::before,
+.op-main[data-several] .op-track::after,
+.op-main[data-several] .op-marker-slot {
+  display: none;
+}
+.op-main[data-several] .op-track > div {
+  align-items: start;
+  padding: 8px 0 0;
+  border-block-start: 3px solid var(--rule);
+  text-align: start;
+}
+.op-main[data-several] .op-track > .op-complete {
+  border-color: var(--color-gold-dark);
+}
+.op-main[data-several] .op-stop-label {
+  flex-flow: row wrap;
+  gap: 0 8px;
+}
+.op-main[data-several] .op-stop-label strong {
+  flex-basis: 100%;
+  font-size: var(--od-fs-body);
+}
+.op-main[data-several] .op-track > div[aria-current='step'] .op-stop-label strong::after {
+  content: none;
+}
+
 /* ── Compact POS-density order sheet ─────────────────────────────────────── */
 .op-main {
   container-type: inline-size;

@@ -22,14 +22,12 @@ function ManagerOrders({ user }) {
   const target = !query.open && !isLoading && !error && selectedRecord(tasks, query, 'task')?.id;
   useEffect(() => {
     if (!target) return;
-    const sheet = document.querySelector('.dispatch-sheet > .op-main');
+    const sheet = document.querySelector(`.dispatch-sheet [data-task="${target}"]`);
     if (!sheet) return;
     sheet.id = `dashboard-allocation-${target}`;
-    sheet.tabIndex = -1;
     focusDashboardRecord(sheet.id);
     return () => {
       sheet.removeAttribute('id');
-      sheet.removeAttribute('tabindex');
     };
   }, [target, query.navNonce]);
   const key = user.broadcastChannelKey;

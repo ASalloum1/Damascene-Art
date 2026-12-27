@@ -5,6 +5,7 @@ namespace App\Services\backoffice;
 use App\Models\Cart;
 use App\Models\InStoreSale;
 use App\Models\OrderItemAllocation;
+use App\Models\ProductCart;
 use App\Models\ProductRequest;
 use App\Models\Shipping;
 use App\Models\StockTransfer;
@@ -17,6 +18,7 @@ use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
 use App\Support\StaffText;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class DashboardService
@@ -88,7 +90,7 @@ class DashboardService
             ->with(['productCart.cart:id,order_number', 'productCart:id,cart_id,product_id,product_snapshot', 'productCart.product:id,image'])
             ->oldest()
             ->oldest('id');
-        $allocationModels = $allocationQuery->limit(self::LISTED)->get();
+        ['orders' => $ordersToPrepare, 'allocations' => $allocationModels] = $this->wholeOrders($allocationQuery, self::LISTED);
         $allocationItems = $allocationModels->map(fn (OrderItemAllocation $allocation): array => [
             'id' => $allocation->id,
             'reference' => $allocation->productCart?->cart?->order_number ?? (string) $allocation->id,
@@ -341,6 +343,8 @@ class DashboardService
                     'outgoing_transfers_awaiting_dispatch' => $transferQuery->count(),
                     'incoming_transfers_awaiting_receipt' => $incomingTransferQuery->count(),
                     'order_allocations_awaiting_handoff' => $allocationQuery->count(),
+                    // One order is one thing to do, however many of its products wait (#404).
+                    'orders_awaiting_handoff' => $ordersToPrepare,
                 ],
                 'sales_pace' => $this->salesPaceService->compare(null, [$branch->id], $asOf),
                 'site' => [
@@ -389,7 +393,7 @@ class DashboardService
             ->with(['store:id,name,kind', 'productCart.cart:id,order_number', 'productCart:id,cart_id,product_id,product_snapshot', 'productCart.product:id,image'])
             ->orderByRaw('COALESCE(handed_off_at, updated_at)')
             ->oldest('id');
-        $incomingModels = $incomingQuery->limit(self::LISTED)->get();
+        ['orders' => $ordersArriving, 'allocations' => $incomingModels] = $this->wholeOrders($incomingQuery, self::LISTED);
         $incomingItems = $incomingModels->map(fn (OrderItemAllocation $allocation): array => [
             'id' => $allocation->id,
             'reference' => $allocation->productCart?->cart?->order_number ?? (string) $allocation->id,
@@ -733,6 +737,7 @@ class DashboardService
                 'counts' => [
                     'order_shortages_awaiting_decision' => $shortageQuery->count(),
                     'incoming_allocations_awaiting_receipt' => $incomingQuery->count(),
+                    'orders_awaiting_receipt' => $ordersArriving,
                     'orders_ready_to_ship' => $readyOrderQuery->count(),
                     'product_requests_awaiting_review' => $requestQuery->count(),
                     'branch_settlements_available' => collect($workbenchTasks)->where('key', 'branch_settlements_available')->count(),
@@ -968,7 +973,9 @@ class DashboardService
                 ->oldest()
                 ->oldest('id')
             : null;
-        $warehouseAllocations = $warehouseQuery?->limit(self::LISTED_FOR_ADMIN)->get() ?? collect();
+        ['orders' => $warehouseOrders, 'allocations' => $warehouseAllocations] = $warehouseQuery
+            ? $this->wholeOrders($warehouseQuery, self::LISTED_FOR_ADMIN)
+            : ['orders' => 0, 'allocations' => collect()];
 
         $workbenchTasks = [];
         foreach ($transferItems as $transfer) {
@@ -1211,6 +1218,7 @@ class DashboardService
                     'cash_count_discrepancies' => count($cashCountDiscrepancyTasks),
                     'product_requests_awaiting_review' => $requestQuery->count(),
                     'warehouse_allocations_awaiting_handoff' => $warehouseQuery?->count() ?? 0,
+                    'warehouse_orders_awaiting_handoff' => $warehouseOrders,
                 ],
                 'sales_pace' => $this->salesPaceService->compare($onlineStore?->id, $physicalStores->pluck('id')->all(), $asOf),
                 'sites' => $workbenchSites,
@@ -1354,6 +1362,38 @@ class DashboardService
     }
 
     /** The full moment behind a task's clock time, for its age: a clock alone hides that it is days old. */
+    /**
+     * The products at the head of a list, with their orders whole: an order never stands half on a home (#404).
+     * The order that waited longest comes first, so the list can go past `$listed` to finish its last order.
+     *
+     * @param  Builder<OrderItemAllocation>  $query  in the order in which its products wait
+     * @return array{orders: int, allocations: Collection<int, OrderItemAllocation>}
+     */
+    private function wholeOrders(Builder $query, int $listed): array
+    {
+        $orders = (clone $query)->withoutEagerLoads()
+            ->select('order_item_allocations.id')
+            ->addSelect(['cart_id' => ProductCart::query()->select('cart_id')->whereColumn('product_carts.id', 'order_item_allocations.product_cart_id')])
+            ->get()
+            ->groupBy('cart_id');
+        $places = [];
+        foreach ($orders as $products) {
+            if (count($places) >= $listed) {
+                break;
+            }
+            foreach ($products as $product) {
+                $places[$product->id] = count($places);
+            }
+        }
+
+        return [
+            'orders' => $orders->count(),
+            'allocations' => (clone $query)->whereKey(array_keys($places))->get()
+                ->sortBy(fn (OrderItemAllocation $allocation): int => $places[$allocation->id])
+                ->values(),
+        ];
+    }
+
     private function since(mixed $moment): ?string
     {
         return $moment ? CarbonImmutable::parse($moment)->toIso8601String() : null;
