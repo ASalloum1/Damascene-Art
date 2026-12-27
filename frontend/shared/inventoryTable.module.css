@@ -19,6 +19,9 @@
 .mobileStatus { display: none; }
 .plain { composes: plain from './productCatalog.module.css'; }
 .figure { composes: figure from './productCatalog.module.css'; }
+/* Beside each other an empty place is quiet, and red where a request or an order waits for the product there. */
+.figure.figure[data-level='empty'] { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); }
+.figure[data-level='waited'] { color: var(--color-red); font-weight: var(--font-weight-semibold); }
 
 .nothing { composes: plain; }
 .state, .stockTable { min-inline-size: 0; }

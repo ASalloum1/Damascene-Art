@@ -11,6 +11,9 @@ use Illuminate\Support\Str;
 
 class ApiPresenter
 {
+    /** What a source has nothing left to do for: orders that left, ended, or were never placed. */
+    public const CLOSED_ORDER_STATUSES = ['cart', 'cancelled', 'shipped', 'completed', 'returned', 'refused'];
+
     public static function fullName(?string $firstName, ?string $lastName): string
     {
         return trim(implode(' ', array_filter([$firstName, $lastName])));

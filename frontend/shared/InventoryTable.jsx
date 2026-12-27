@@ -8,7 +8,7 @@ import StockLoadState from './StockLoadState.jsx';
 import StockRequested from './StockRequested.jsx';
 import { countWords } from './countWords.mjs';
 import { productCode } from './productCode.mjs';
-import { LOW_STOCK, stockLevel } from './stockLevel.mjs';
+import { LOW_STOCK, stockLevel, stockMark } from './stockLevel.mjs';
 import look from './tabLook.module.css';
 import table from './ui/table.module.css';
 import styles from './inventoryTable.module.css';
@@ -21,7 +21,8 @@ export function ProductImage({ product, imageFor }) {
     : <span className={table.photo} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
 }
 
-const VARIANTS = { empty: 'danger', low: 'warning' };
+// Red asks somebody to act: an empty place that nobody waits for is a quiet word.
+const VARIANTS = { waited: 'danger', low: 'warning' };
 
 /**
  * @param {{ listed: Array, counts: object }} list — from `inventoryList` or `placeList`; the opened product steps through the same rows
@@ -31,11 +32,12 @@ const VARIANTS = { empty: 'danger', low: 'warning' };
  * @param {React.ReactNode} [tools] — a filter of the page's own, beside the search
  * @param {Array} actionColumns — what the page can do with a row
  * @param openId the product that is open beside the list
+ * @param {(product) => boolean} [waited] — whether somebody waits for the product here, from `waitedFor`
  * @param requested what was asked for and has not come yet, from `openRestocks`
  * @param {(product) => Array} [comingTo] — the transfers that bring more of it to this site, from `comingTransfers`
  */
 export default function InventoryTable({
-  list: { listed, counts }, openId = null, requested, comingTo, site, english, loaded, error, onRetry, onDetails, stockColumns, levelOf = (product) => stockLevel(product.stock), levelText, tools, actionColumns, children, filters, onFilterChange,
+  list: { listed, counts }, openId = null, waited, requested, comingTo, site, english, loaded, error, onRetry, onDetails, stockColumns, levelOf = (product) => stockLevel(product.stock), levelText, tools, actionColumns, children, filters, onFilterChange,
   imageFor, toLatinNum, components: { DataTable, Badge, Button },
 }) {
   // Read from the address by `inventoryFilters`.
@@ -67,7 +69,9 @@ export default function InventoryTable({
   const words = { empty: label.out, low: label.lowBadge, ok: label.inStock };
   const stockBadge = (product) => {
     const level = levelOf(product);
-    return VARIANTS[level] ? <Badge text={levelText?.(level, product) ?? words[level]} variant={VARIANTS[level]} /> : <span className={styles.plain}>{words[level]}</span>;
+    const word = levelText?.(level, product) ?? words[level];
+    const variant = VARIANTS[level === 'empty' && waited?.(product) ? 'waited' : level];
+    return variant ? <Badge text={word} variant={variant} /> : <span className={styles.plain}>{word}</span>;
   };
 
   // Beside the places of the admin's table a request stands in the place that asked.
@@ -77,7 +81,7 @@ export default function InventoryTable({
       {comingTo?.(product).map((transfer) => <small key={transfer.id} className={styles.coming}>{english ? 'Coming: ' : 'قادم: '}{countWords('piece', transfer.quantity, lang)}</small>)}
     </>
   );
-  const balance = { key: 'stock', label: label.balance, end: true, render: (stock) => <strong className={`${styles.balance} ${styles.figure}`} data-level={stockLevel(stock)}>{toLatinNum(stock)}</strong> };
+  const balance = { key: 'stock', label: label.balance, end: true, render: (stock, product) => <strong className={`${styles.balance} ${styles.figure}`} data-level={stockMark(stock, waited?.(product))}>{toLatinNum(stock)}</strong> };
 
   return (
     <>

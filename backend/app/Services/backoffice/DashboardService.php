@@ -381,7 +381,7 @@ class DashboardService
         $day = BusinessDay::containing($asOf);
         $start = $day->startUtc();
         $end = $day->endUtc();
-        $terminalStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'shipped', 'completed', 'returned', 'refused']);
+        $terminalStatuses = ApiPresenter::orderStatusAliases(ApiPresenter::CLOSED_ORDER_STATUSES);
         // A refused parcel is not a sale, like a cancelled order (#194).
         $nonSalesStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'refused']);
 

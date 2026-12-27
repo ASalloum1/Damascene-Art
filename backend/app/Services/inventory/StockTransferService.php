@@ -6,6 +6,7 @@ use App\Http\Resources\Inventory\StockBalanceResource;
 use App\Http\Resources\Inventory\StockLocationResource;
 use App\Http\Resources\Inventory\StockTransferResource;
 use App\Http\Resources\Inventory\TransferProductResource;
+use App\Models\OrderItemAllocation;
 use App\Models\Product;
 use App\Models\ProductRequest;
 use App\Models\RestockRequestAllocation;
@@ -699,6 +700,8 @@ class StockTransferService
     /** @return array<int, array<string, mixed>> */
     private function balancesAt(?int $locationId = null): array
     {
+        $awaited = $this->awaitedPieces($locationId);
+
         return StoreStockBalance::query()
             ->with(['product', 'store'])
             ->when($locationId, fn ($query) => $query->where('store_id', $locationId))
@@ -706,8 +709,30 @@ class StockTransferService
             ->orderBy('product_id')
             ->get()
             ->filter(fn (StoreStockBalance $balance): bool => $balance->product !== null && $balance->store !== null)
-            ->map(fn (StoreStockBalance $balance): array => StockBalanceResource::make($balance)->resolve())
+            ->map(fn (StoreStockBalance $balance): array => (new StockBalanceResource($balance, $awaited["{$balance->store_id}:{$balance->product_id}"] ?? 0))->resolve())
             ->values()
+            ->all();
+    }
+
+    /**
+     * The pieces that open orders miss at each place: a stock list marks an empty place only where somebody waits (#404).
+     *
+     * @return array<string, int> by `store:product`
+     */
+    private function awaitedPieces(?int $locationId): array
+    {
+        return OrderItemAllocation::query()
+            ->join('product_carts', 'product_carts.id', '=', 'order_item_allocations.product_cart_id')
+            ->join('carts', 'carts.id', '=', 'product_carts.cart_id')
+            ->where('order_item_allocations.fulfillment_status', 'shortage')
+            ->whereNotNull('carts.status')
+            ->whereNotIn('carts.status', ApiPresenter::orderStatusAliases(ApiPresenter::CLOSED_ORDER_STATUSES))
+            ->when($locationId, fn ($query) => $query->where('order_item_allocations.store_id', $locationId))
+            ->groupBy('order_item_allocations.store_id', 'product_carts.product_id')
+            ->selectRaw('order_item_allocations.store_id, product_carts.product_id, SUM(order_item_allocations.quantity) as pieces')
+            ->toBase()
+            ->get()
+            ->mapWithKeys(fn (object $row): array => ["{$row->store_id}:{$row->product_id}" => (int) $row->pieces])
             ->all();
     }
 

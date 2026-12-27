@@ -491,6 +491,11 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->signInPortal($sourceManager)->postJson('/api/store-manager/order-fulfillment-tasks/'.$allocation->id.'/shortage', ['note' => 'Only one unit is physically available.'])
             ->assertOk()
             ->assertJsonPath('data.task.status', 'shortage');
+        // #404: the stock lists mark the empty place that an open order waits at, and only that one.
+        $this->signInPortal($sourceManager)->getJson('/api/store-manager/transfers')->assertOk()->assertJsonPath('data.balances.0.awaited_quantity', 2);
+        $admin = $this->createAdmin();
+        $awaited = fn (): array => array_filter(array_column($this->signInPortal($admin)->getJson('/api/admin/transfers')->assertOk()->json('data.balances'), 'awaited_quantity', 'store_id'));
+        $this->assertSame([$source->id => 2], $awaited());
         $this->signInPortal($alternativeManager)->getJson('/api/store-manager/order-fulfillment-tasks')
             ->assertOk()
             ->assertJsonCount(0, 'data.tasks');
@@ -508,6 +513,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->json('data.allocation.id');
 
         $this->assertSame('replaced', $allocation->fresh()->fulfillment_status);
+        $this->assertSame([], $awaited(), 'another shop sends the pieces, so nobody waits here');
         // 16.19: the shortage report and the replacement each update the open pages live.
         Event::assertDispatchedTimes(FulfillmentStatusChanged::class, 2);
         Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $order->id);

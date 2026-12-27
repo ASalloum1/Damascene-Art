@@ -7,7 +7,7 @@ import InventoryTable from '../../../../shared/InventoryTable.jsx';
 import { comingTransfers, restockStateText } from '../../../../shared/openRestock.mjs';
 import { canBeSent, neediest, placeLevel, placeList, placeRows } from '../../../../shared/placeStock.mjs';
 import { inventoryFilters } from '../../../../shared/productFilters.mjs';
-import { stockLevel } from '../../../../shared/stockLevel.mjs';
+import { stockLevel, stockMark, waitedFor } from '../../../../shared/stockLevel.mjs';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import Peek from '../../../../shared/ui/Peek.jsx';
 import SelectField from '../../../../shared/ui/SelectField.jsx';
@@ -106,6 +106,8 @@ export default function WarehouseInventory({ navigationOptions = {}, onFilterCha
   const list = placeList(products ?? [], filters);
   const requested = useOpenRestocks(reloadKey);
   const coming = useMemo(() => comingTransfers(stockData?.transfers), [stockData]);
+  const waits = useMemo(() => waitedFor(stockData?.balances, requested), [stockData, requested]);
+  const waited = (product) => product.places.some((place) => !place.quantity && (!filters.location || String(place.id) === filters.location) && waits(product.id, place.id));
   const label = english
     ? { grant: 'Online grant', editGrant: 'Edit grant', nothing: 'None in the warehouse', batch: 'Grant to online store', transfer: 'Transfer', noStock: 'None to send', total: 'Total', allPlaces: 'All places', place: 'Place' }
     : { grant: 'منحة المتجر الإلكتروني', editGrant: 'تعديل المنحة', nothing: 'لا رصيد في المستودع', batch: 'منح المتجر الإلكتروني', transfer: 'نقل', noStock: 'لا رصيد للنقل', total: 'المجموع', allPlaces: 'كل المواقع', place: 'الموقع' };
@@ -131,7 +133,7 @@ export default function WarehouseInventory({ navigationOptions = {}, onFilterCha
       <>
         <span className={styles.phoneName}><bdi>{placeName(place)}</bdi></span>
         {place.stocked
-          ? <strong className={`${styles.balance} ${styles.figure}`} data-level={stockLevel(place.quantity)}>{toLatinNum(place.quantity)}</strong>
+          ? <strong className={`${styles.balance} ${styles.figure}`} data-level={stockMark(place.quantity, waits(product.id, place.id))}>{toLatinNum(place.quantity)}</strong>
           : <span className={styles.plain} title={english ? 'Not kept here' : 'لا يُحفظ هنا'}>—</span>}
         {here.map((item) => <small key={item.key} className={styles.coming} title={item.full}>{item.text}<span className="visually-hidden">{`، ${item.full}`}</span></small>)}
       </>
@@ -168,7 +170,7 @@ export default function WarehouseInventory({ navigationOptions = {}, onFilterCha
         <Button variant="outline" disabled={!allowances.size} onClick={() => setBatchOpen(true)}>{label.batch}</Button>
       </TabActions>
       <InventoryTable
-        list={list} openId={openId} requested={requested} english={english} loaded={Boolean(products)} error={loadError} onRetry={reload}
+        list={list} openId={openId} waited={waited} requested={requested} english={english} loaded={Boolean(products)} error={loadError} onRetry={reload}
         components={{ DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={openProduct}
         filters={filters} onFilterChange={onFilterChange}

@@ -27,10 +27,10 @@ import { productCode } from '../../../shared/productCode.mjs';
 import { inventoryFilters, inventoryList } from '../../../shared/productFilters.mjs';
 import StockRequested from '../../../shared/StockRequested.jsx';
 import { comingTransfers, openRestocks } from '../../../shared/openRestock.mjs';
-import { stockLevel } from '../../../shared/stockLevel.mjs';
+import { stockLevel, stockMark, waitedFor } from '../../../shared/stockLevel.mjs';
 
 const balanceFor = (product) => Number(product.own_stock ?? product.stock ?? 0);
-const BALANCE_VARIANTS = { empty: 'danger', low: 'warning', ok: 'default' };
+const BALANCE_VARIANTS = { waited: 'danger', low: 'warning' };
 const isInvalidQuantity = (value) => {
   const raw = String(value ?? '').trim();
   return raw !== '' && (!Number.isInteger(Number(raw)) || Number(raw) < 1);
@@ -224,13 +224,15 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   const here = transfersResource.data?.current_location?.id;
   const coming = useMemo(() => comingTransfers(transfersResource.data?.transfers), [transfersResource.data]);
   const comingTo = (product) => (coming.get(product.id) ?? []).filter((transfer) => transfer.toId === here);
+  const waits = useMemo(() => waitedFor(transfersResource.data?.balances, requested), [transfersResource.data, requested]);
+  const waited = (product) => waits(product.id, here);
   // The button leads where pieces run out and nobody has asked yet.
   const wanted = (product) => stockLevel(product.stock) !== 'ok' && !requested.has(product.id);
 
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="" data-edited={typed}>
       <InventoryTable
-        list={list} openId={openId} requested={requested} comingTo={comingTo} site={storeDisplayName({ name: site, kind: onlineManager ? 'online' : 'branch' }, english)} english={english} loaded={Boolean(productsResource.data)}
+        list={list} openId={openId} waited={waited} requested={requested} comingTo={comingTo} site={storeDisplayName({ name: site, kind: onlineManager ? 'online' : 'branch' }, english)} english={english} loaded={Boolean(productsResource.data)}
         error={productsResource.error} onRetry={productsResource.refresh}
         components={{ DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={openProduct}
@@ -315,7 +317,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
                       <strong><bdi>{product.name}</bdi></strong>
                       <div className={styles.modalProductMeta}>
                         <small><bdi dir="ltr">{productCode(product.id)}</bdi></small>
-                        <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={BALANCE_VARIANTS[stockLevel(balance)]} />
+                        <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={BALANCE_VARIANTS[stockMark(balance, waited(product))]} />
                         <StockRequested requests={requested.get(product.id)} english={english} />
                       </div>
                     </div>
