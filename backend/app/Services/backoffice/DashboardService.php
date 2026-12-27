@@ -1361,7 +1361,6 @@ class DashboardService
         };
     }
 
-    /** The full moment behind a task's clock time, for its age: a clock alone hides that it is days old. */
     /**
      * The products at the head of a list, with their orders whole: an order never stands half on a home (#404).
      * The order that waited longest comes first, so the list can go past `$listed` to finish its last order.
@@ -1394,6 +1393,7 @@ class DashboardService
         ];
     }
 
+    /** The full moment behind a task's clock time, for its age: a clock alone hides that it is days old. */
     private function since(mixed $moment): ?string
     {
         return $moment ? CarbonImmutable::parse($moment)->toIso8601String() : null;
