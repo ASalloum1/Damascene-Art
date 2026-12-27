@@ -170,14 +170,6 @@ export function paceOf(pace, lang) {
   return { today, then, wholeDay, lastDay, percent, comparable: wholeDay > 0, text };
 }
 
-export function changeWords(percent, lang) {
-  if (percent === null) return '';
-  if (percent === 0) return lang === 'en' ? 'the same' : 'مثله تماماً';
-  const size = `${Math.abs(percent).toLocaleString('en-US')}%`;
-  if (lang === 'en') return `${size} ${percent > 0 ? 'higher' : 'lower'}`;
-  return `${percent > 0 ? 'أعلى' : 'أقل'} بنسبة ${size}`;
-}
-
 /** The hours the line shows and its points: x and y from 0 to 1, y upwards, time from the left. Null when there is nothing to draw. */
 export function paceLine(pace, asOf, timeZone) {
   const today = (pace?.today_hours ?? []).map((value) => toCents(value) ?? 0);

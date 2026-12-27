@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { changeWords } from '../changeWords.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
+import Change from '../reports/Change.jsx';
 import { timeText } from '../staffDateTime.mjs';
-import { centsText, changeWords, hourText, paceLine, paceOf } from './homeModel.mjs';
+import { centsText, hourText, paceLine, paceOf } from './homeModel.mjs';
 import { useHome } from './homeContext.js';
 import { FigureLink } from './Money.jsx';
 import s from './Home.module.css';
@@ -19,25 +20,19 @@ export default function SalesPace({ label, pace, asOf, timeZone, onOpen, testId,
   const text = paceOf(pace, lang);
   const line = paceLine(pace, asOf, timeZone);
   if (!text) return null;
-  const words = changeWords(text.percent, lang);
-  const Arrow = text.percent < 0 ? ArrowDown : ArrowUp;
+  const words = changeWords(text.percent, lang === 'en');
   return (
     <div className={s.pace}>
       <div className={s.paceHead}>
         <h2 className={s.figureName}><FigureLink data-testid={testId} onClick={onOpen}>{label}</FigureLink></h2>
         <p className={s.key}>
           <bdi dir="ltr">{centsText(text.today)}</bdi>
-          {text.percent !== null ? (
-            <span className={s.change} data-up={text.percent > 0 || undefined}>
-              {text.percent !== 0 ? <Arrow size={14} strokeWidth={2.25} aria-hidden="true" /> : null}
-              <span>{words}</span>
-            </span>
-          ) : null}
+          <Change change={text} english={lang === 'en'} empty={null} />
         </p>
         <p className={s.note}>{isolateMoney(text.text)}</p>
         {children}
       </div>
-      {line ? <PaceChart line={line} text={text} label={`${label} ${centsText(text.today)}. ${words} ${text.text}`} asOf={asOf} timeZone={timeZone} t={t} /> : null}
+      {line ? <PaceChart line={line} text={text} label={`${label} ${centsText(text.today)}. ${words ? `${words.text}. ` : ''}${text.text}`} asOf={asOf} timeZone={timeZone} t={t} /> : null}
     </div>
   );
 }

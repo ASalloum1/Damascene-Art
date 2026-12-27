@@ -115,17 +115,6 @@ export function resultOf(overview, english) {
   return { kind, percent: change.percent, text: text + late };
 }
 
-/** «أعلى 12%» for a narrow place. Null where a percentage would say nothing. */
-export function shortChange(change, english) {
-  const percent = change?.percent;
-  if (percent === null || percent === undefined) return null;
-  const size = `${Math.abs(percent).toLocaleString('en-US')}%`;
-  if (percent === 0) return { way: 'same', text: tr(english)('مثله', 'Same') };
-  // Beside almost nothing the percentage runs into the thousands and says no more than this.
-  if (Math.abs(percent) > 999) return percent > 0 ? { way: 'more', text: tr(english)('أعلى بكثير', 'Far above') } : { way: 'less', text: tr(english)('أقل بكثير', 'Far below') };
-  return percent > 0 ? { way: 'more', text: `${tr(english)('أعلى', 'Up')} ${size}` } : { way: 'less', text: `${tr(english)('أقل', 'Down')} ${size}` };
-}
-
 /** The points as the chart reads them: numbers of dollars, what was refunded under the line. */
 export function chartRows(points) {
   return points.map((point, index) => ({

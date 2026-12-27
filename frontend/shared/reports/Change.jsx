@@ -1,10 +1,10 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { shortChange } from './overviewModel.mjs';
+import { changeWords } from '../changeWords.mjs';
 import s from './Change.module.css';
 
 /** «↑ أعلى 12%»: an arrow and a word, so the colour is never alone. A dash where a percentage would say nothing. */
 export default function Change({ change, english, empty = '—' }) {
-  const words = shortChange(change, english);
+  const words = changeWords(change?.percent, english);
   if (!words) return empty === null ? null : <span className={s.none}>{empty}</span>;
   const Arrow = words.way === 'less' ? ArrowDown : ArrowUp;
   return (

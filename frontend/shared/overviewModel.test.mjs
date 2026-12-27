@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { axisAmounts, beforePointName, chartRows, earlierLabel, periodLabel, pointName, rangeText, reportRows, resultOf, shortChange, tickName } from './reports/overviewModel.mjs';
+import { axisAmounts, beforePointName, chartRows, earlierLabel, periodLabel, pointName, rangeText, reportRows, resultOf, tickName } from './reports/overviewModel.mjs';
 
 const plain = (text) => text.replace(/[\u2066-\u2069]/g, '');
 const year = new Date().getFullYear();
@@ -33,8 +33,6 @@ test('it says honestly when there is nothing to compare with', () => {
   assert.match(late.text, /أول مبيعة مسجّلة في 10 تشرين الثاني، فالفترة السابقة ناقصة/);
   const quiet = resultOf(overview({ rule: 'weekday', from: '2026-12-20', to: '2026-12-20', until: 'now', net_amount: '0.00', sales_count: 0 }, { amount: '9.00', percent: null }), false);
   assert.deepEqual(quiet, { kind: 'more', percent: null, text: 'لا مبيعات في الأحد الماضي حتى هذه الساعة.' });
-  assert.equal(shortChange({ amount: '50.00', percent: null }, false), null);
-  assert.deepEqual(shortChange({ amount: '-4.00', percent: -1200 }, false), { way: 'less', text: 'أقل بكثير' });
 });
 
 test('a point is an hour, a day or a week', () => {

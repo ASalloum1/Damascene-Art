@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ageOf, blocksOf, changeWords, countedRight, hourText, oldestSince, paceLine, paceOf, storeRows, sumOf, thingsIn, tillSum, totalOf, workGroups } from './home/homeModel.mjs';
+import { ageOf, blocksOf, countedRight, hourText, oldestSince, paceLine, paceOf, storeRows, sumOf, thingsIn, tillSum, totalOf, workGroups } from './home/homeModel.mjs';
 
 const sum = (lines) => lines.reduce((total, line) => total + line.cents, 0);
 
@@ -103,7 +103,6 @@ test('today stands against the same hour last week, and says so when it cannot',
   const none = paceOf({ ...pace, last_week_same_time: '0.00', last_week_amount: '0.00' }, 'ar');
   assert.deepEqual([none.percent, none.comparable, none.text], [null, false, 'لا مبيعات السبت الماضي للمقارنة']);
   assert.equal(paceOf(undefined, 'ar'), null);
-  assert.deepEqual([changeWords(107, 'ar'), changeWords(-3, 'ar'), changeWords(0, 'ar'), changeWords(null, 'ar'), changeWords(-3, 'en')], ['أعلى بنسبة 107%', 'أقل بنسبة 3%', 'مثله تماماً', '', '3% lower']);
 });
 
 test('the line of today ends now, and that of last week goes on to the end of its day', () => {

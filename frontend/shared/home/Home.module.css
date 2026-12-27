@@ -102,8 +102,6 @@ section > .cardHead:dir(rtl):has(+ div table), section > .cardHead:dir(rtl):has(
 .figureLink:dir(ltr) svg { transform: scaleX(-1); }
 .key { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; color: var(--wb-ink); font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; line-height: 1.25; }
 .keySmall { color: var(--wb-ink); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; line-height: var(--line-tight); }
-.change { display: inline-flex; align-items: center; gap: 4px; color: var(--wb-ink-body); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
-.change[data-up] { color: var(--wb-success); }
 .note { color: var(--wb-ink-muted); font-size: var(--font-size-sm); line-height: 1.5; }
 
 .chart { display: grid; gap: 4px; margin: 0; min-inline-size: 0; }
