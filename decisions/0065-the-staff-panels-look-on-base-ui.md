@@ -15,7 +15,7 @@ The customer site got a new look (walnut, wine ink and pearl), and the three sta
 - **Colours:** still only in `frontend/shared/palette.css`, with the contrast rules of ADR 0053. The names kept their old words: "navy" is the walnut, "gold" a quiet copper.
 - **Frame:** the side menu, the top bar and the logo's side of the sign-in are walnut round the light pages, and pearl with wine ink round the dark ones. What stands on the frame reads the `--color-frame-*` names only. The menu opens over the page. The top bar holds the page's name, the search, the bell and the account; a page's own buttons stand in its first row.
 - **Letters:** IBM Plex Sans Arabic in 400, 500 and 600. Body 14 px, reading 16, second line 13, smallest 12. Printed receipts, reports and PDF labels use it too; the labels load TTF copies from the `public/fonts/` of their app.
-- **One way for each thing:** a record opens in a side panel beside its list, with its number in the address. What is done to a row now and then (edit, stop, delete) stands behind its ⋮; what is turned on and off all day is a switch; the next step of a piece of work is a button with words. What reaches customers and cannot simply be taken back asks first.
+- **One way for each thing:** a record opens in a side panel beside its list, with its number in the address. Two do not have it there yet: an opened vendor invoice and an opened till. What is done to a row now and then (edit, stop, delete) stands behind its ⋮; what is turned on and off all day is a switch; the next step of a piece of work is a button with words. What reaches customers and cannot simply be taken back asks first.
 
 ## Alternatives rejected
 
