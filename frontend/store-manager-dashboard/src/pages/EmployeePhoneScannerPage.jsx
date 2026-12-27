@@ -23,6 +23,7 @@ const FEEDBACK_ICON = { success: CheckCircle2, warning: AlertTriangle, error: XC
 
 /** R-PH (#90) phone banner: a kind-coloured title with one line of detail. */
 const note = (kind, title, detail = '') => ({ kind, title, detail });
+const storeBusy = (english) => (english ? 'The store is busy right now.' : 'المتجر مشغول الآن.');
 
 function readinessReasonMessage(readiness, lang = 'ar') {
   const isEn = lang === 'en';
@@ -198,7 +199,9 @@ export default function EmployeePhoneScannerPage() {
     automaticDeviceName()
       .then((deviceName) => phoneRequest('phone-pairings', null, { method: 'POST', body: { code, label, device_name: deviceName } }))
       .then((data) => { localStorage.setItem(TOKEN_KEY, data.token); setToken(data.token); })
-      .catch(() => setFeedback(note('error', english ? 'This code does not work or has expired.' : 'هذا الرمز لا يعمل أو انتهت مدته.', english ? 'Open a new code on the laptop and scan it.' : 'افتح رمزاً جديداً على اللابتوب ثم امسحه.')));
+      .catch((error) => setFeedback(error.status === 503
+        ? note('warning', storeBusy(english), english ? 'The code still works. Scan it again.' : 'الرمز ما زال صالحاً. امسحه مرة أخرى.')
+        : note('error', english ? 'This code does not work or has expired.' : 'هذا الرمز لا يعمل أو انتهت مدته.', english ? 'Open a new code on the laptop and scan it.' : 'افتح رمزاً جديداً على اللابتوب ثم امسحه.')));
   }, [english]);
 
   useEffect(() => {
@@ -287,7 +290,9 @@ export default function EmployeePhoneScannerPage() {
       if (error.readiness) return notReady(error.readiness);
       if (sequence !== feedbackSequenceRef.current) return;
       if (error.status === 401) { localStorage.removeItem(TOKEN_KEY); setToken(null); setDevice(null); setScanHistory([]); }
-      setFeedback(note('error', english ? 'Scan could not be accepted' : 'تعذّر قبول المسح', english ? 'Check the laptop POS.' : 'تحقق من شاشة البيع على اللابتوب.'));
+      setFeedback(error.status === 503
+        ? note('warning', storeBusy(english), english ? 'The product was not added. Scan it again.' : 'لم يُضف المنتج. امسحه مرة أخرى.')
+        : note('error', english ? 'Scan could not be accepted' : 'تعذّر قبول المسح', english ? 'Check the laptop POS.' : 'تحقق من شاشة البيع على اللابتوب.'));
     }
   }, [english, token, unlockAudio]);
 

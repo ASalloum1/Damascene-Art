@@ -23,6 +23,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -109,6 +110,38 @@ class StaffWritesOnSqliteTest extends TestCase
 
         $this->assertSame(0, $writer->wait(), $writer->getErrorOutput());
         $this->assertNotSame([], $saved, 'It saved nothing, so this proves nothing.');
+    }
+
+    /**
+     * The paired phone has no session, whose middleware says this for everybody else. It waits once and no longer: who the
+     * phone belongs to is not written down on the way out, which would wait for the same writer again.
+     *
+     * @param  Closure(self): array{0?: array<string, mixed>, 1?: int|string}  $prepare
+     */
+    #[DataProvider('phoneWrites')]
+    public function test_the_phone_is_told_to_try_again_when_the_wait_was_too_long(string $request, int $status, Closure $prepare): void
+    {
+        [$body] = $prepare($this) + [[]];
+        [$method, $path] = explode(' ', $request);
+        $reported = Log::spy();
+        DB::statement('PRAGMA busy_timeout = 1000');
+        $writer = $this->holdWriteLockFor(5000);
+
+        $started = microtime(true);
+        $answer = $this->json($method, '/api/'.$path, $body);
+        $waited = microtime(true) - $started;
+        $writer->stop(0);
+
+        $answer->assertStatus(503)->assertHeader('Retry-After', '1')->assertExactJson(['message' => 'The store is busy. Try again shortly.']);
+        $this->assertLessThan(2, $waited, 'It waited for the other writer twice.');
+        $reported->shouldNotHaveReceived('error');
+        $this->json($method, '/api/'.$path, $body)->assertStatus($status);
+    }
+
+    /** @return array<string, array{string, int, Closure}> */
+    public static function phoneWrites(): array
+    {
+        return array_filter(self::tillWrites(), fn (string $request): bool => str_contains($request, ' pos/phone'), ARRAY_FILTER_USE_KEY);
     }
 
     /** These commit more than once, and somebody else can begin to write between two of their steps. */
