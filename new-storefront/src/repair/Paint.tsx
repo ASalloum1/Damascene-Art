@@ -10,7 +10,7 @@ import { around, middle, points, shape, type Grip, type Point, type Shape, type 
 
 /** The brush and the eraser are as wide as a finger on the screen. Closer up they cover less of the box. */
 const FINGER = 22;
-/** Konva moves the shapes, and comes only when there is one. Without it everything can still be painted. */
+/** Konva moves the shapes, and is no part of the site: `Repair` fetches it with the photo. Without it everything can still be painted. */
 const Scene = lazy(() => import('./Scene').catch((error: unknown) => { console.warn('Paint: the points of the shapes did not arrive', error); return { default: () => null }; }));
 
 type Doing = { finger: number; from: Point; now: Stroke | null };
@@ -35,7 +35,7 @@ export function Paint({ url, ratio, strokes, open, onChange, tool, onTool, field
     if (to.width !== width || to.height !== height) { to.width = width; to.height = height; }
     const ink = to.getContext('2d')!, now = doing.current?.now;
     ink.clearRect(0, 0, width, height); ink.strokeStyle = getComputedStyle(to).color;
-    paint(ink, [...(pulled ? strokes.with(-1, pulled) : strokes), ...(now ? [now] : [])], width);
+    paint(ink, [...(pulled ? [...strokes.slice(0, -1), pulled] : strokes), ...(now ? [now] : [])], width);
   };
   useEffect(draw);
   useEffect(() => { const watch = new ResizeObserver(([{ contentRect: { width, height } }]) => setBox({ width, height })); watch.observe(field.current!); return () => watch.disconnect(); }, [field]);
@@ -68,7 +68,7 @@ export function Paint({ url, ratio, strokes, open, onChange, tool, onTool, field
     const done = tool === 'around' ? around(one.now!.at, sheet) : tool === 'eraser' && !strokes.length ? null : one.now;
     if (done) change([...strokes, neat(done)], !('r' in done)); else draw();
   };
-  const drop = (moved: Shape, again = false) => { const next = neat(moved); setPulled(null); setHeld(null); if (String(next.at) !== String(last?.at)) change(strokes.with(-1, next), true, again); };
+  const drop = (moved: Shape, again = false) => { const next = neat(moved); setPulled(null); setHeld(null); if (String(next.at) !== String(last?.at)) change([...strokes.slice(0, -1), next], true, again); };
   const undo = () => {
     if (doing.current || held) return;
     const was = before.current.pop() ?? strokes.slice(0, -1), end = was.at(-1);

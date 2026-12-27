@@ -63,7 +63,8 @@ export default function Scene({ shape, held, box, photo, zoom, ratio, small, onH
         </Group>
         {all.map((at, i) => {
           const [left, top] = inBox(at);
-          if (left < -1 || top < -1 || left > width + 1 || top > height + 1) return null;
+          // Out of sight from close by. The held one stays: Konva forgets the hand when its node goes.
+          if (held !== i && (left < -1 || top < -1 || left > width + 1 || top > height + 1)) return null;
           const [a, c] = reach(left, cx, width), [b, d] = reach(top, cy, height), hold = held === i;
           return (
             <Group key={i}>
