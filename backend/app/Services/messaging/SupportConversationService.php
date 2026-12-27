@@ -148,6 +148,7 @@ class SupportConversationService
             ->all();
 
         $returnRequests = CustomerReturnRequest::query()
+            ->with('order:id,order_number')
             ->where('customer_id', $customer->id)
             ->latest('id')
             ->limit(50)
@@ -156,6 +157,7 @@ class SupportConversationService
                 'type' => 'return_request',
                 'id' => $req->id,
                 'reference' => $req->reference_code ?: 'RET-'.$req->id,
+                'order_number' => $req->order?->order_number,
                 'status' => (string) $req->status,
                 'created_at' => $req->created_at?->toISOString(),
             ])

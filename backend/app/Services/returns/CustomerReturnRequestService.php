@@ -113,7 +113,7 @@ class CustomerReturnRequestService
     public function customerSummary(Customer $customer, int $cartId): ?array
     {
         $request = CustomerReturnRequest::query()
-            ->with('items.productCart')
+            ->with(['items.productCart', 'order'])
             ->where('customer_id', $customer->id)
             ->where('cart_id', $cartId)
             ->latest('id')
