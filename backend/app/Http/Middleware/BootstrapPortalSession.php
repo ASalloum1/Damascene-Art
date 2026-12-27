@@ -20,11 +20,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 class BootstrapPortalSession
 {
-    /** Customer requests that change nothing, although their method could. */
+    /** Requests that change nothing, although their method could. */
     private const ONLY_READ = [
         'api/customers/checkout/quote',
         'api/customers/password-reset/check',
         'api/customers/broadcasting/auth',
+        'api/staff/broadcasting/auth',
     ];
 
     /** Customer requests that can take minutes before they write (ADR 0054, "Not covered"). */

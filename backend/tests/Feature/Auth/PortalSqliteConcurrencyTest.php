@@ -165,6 +165,27 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->assertDatabaseHas('sessions', ['last_activity' => now()->timestamp, 'expires_at' => now()->addDays(30)]);
     }
 
+    /** #404: pusher-js asks for a live channel once, so a refused one left the staff page without live notices. */
+    public function test_a_live_channel_of_staff_waits_for_another_writer(): void
+    {
+        config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.key' => 'key',
+            'broadcasting.connections.reverb.secret' => 'secret', 'broadcasting.connections.reverb.app_id' => 'app']);
+        require base_path('routes/channels.php');
+        $manager = $this->createStoreManagerWithStore()[0];
+        $this->signInPortal($manager);
+        $key = $this->getJson('/api/staff/me')->assertOk()->json('data.user.broadcast_channel_key');
+        $this->assertNotEmpty($key);
+        [$process, $pipes] = $this->holdWriter(null);
+        $rollbacks = $this->commitAtTheFirstRollback($pipes);
+        try {
+            $response = $this->postJson('/api/staff/broadcasting/auth', ['socket_id' => '12.34', 'channel_name' => "private-App.Models.User.{$manager->id}.{$key}"]);
+        } finally {
+            $this->finishWriter($process, $pipes);
+        }
+        $this->assertSame(1, $rollbacks(), 'SQLite did not refuse the renewal.');
+        $response->assertOk()->assertJsonStructure(['auth']);
+    }
+
     public function test_a_page_is_refused_when_the_other_writer_does_not_finish(): void
     {
         $this->signedInCustomer();
