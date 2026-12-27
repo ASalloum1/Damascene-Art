@@ -43,7 +43,7 @@
   .table .who { grid-area: 1 / 2; }
   .table .does { grid-area: 1 / 3; }
   .table .count { grid-area: 2 / 2; }
-  .table .seen { grid-area: 3 / 2; }
+  .table .seen { grid-area: 3 / 2 / 4 / -1; }
   .table .shown { grid-area: 2 / 3; }
   /* Under the name, after the picture and the gap beside it. */
   .board .table tbody tr:has(> .place) > td:is(.count, .seen) { padding-inline-start: 52px; }
