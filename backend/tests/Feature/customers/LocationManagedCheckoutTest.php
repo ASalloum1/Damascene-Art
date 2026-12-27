@@ -70,12 +70,9 @@ class LocationManagedCheckoutTest extends TestCase
             'total_price_before_coupon' => 120,
         ]);
         $this->assertDatabaseHas('shippings', ['cart_id' => $cartId, 'shipping_type' => 'standard']);
-        $this->assertSame('Changed', $customerUser->fresh()->first_name);
-        $this->assertSame('Damascus', $customerUser->fresh()->address);
         $this->assertSame(6, (int) $product->fresh()->amount);
         $this->assertSame(2, (int) $balance->fresh()->quantity);
-        $this->assertSame($branch->id, $order['product_carts'][0]['allocations'][0]['store_id']);
-        $this->assertSame(1, $order['product_carts'][0]['allocations'][0]['quantity']);
+        $this->assertDatabaseHas('order_item_allocations', ['product_cart_id' => $order['product_carts'][0]['id'], 'store_id' => $branch->id, 'quantity' => 1]);
         // 16.19: the new fulfillment task shows on the branch's open task page without a refresh.
         Event::assertDispatchedTimes(FulfillmentStatusChanged::class, 1);
         Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $cartId);

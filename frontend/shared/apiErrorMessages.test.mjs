@@ -20,6 +20,12 @@ test('international refusals and returns direct both languages to the team', () 
   assert.match(apiErrorMessage(failure, { lang: 'en' }), /outside Syria.*contact the team/);
 });
 
+test('an admin hears why the users page refuses their own account', () => {
+  const failure = { status: 409, body: { code: 'own_account', message: 'You cannot disable your own account.' } };
+  assert.match(apiErrorMessage(failure, { lang: 'ar' }), /حسابك.*الملف الشخصي/);
+  assert.match(apiErrorMessage(failure, { lang: 'en' }), /your own account.*Profile/);
+});
+
 test('English copy when asked for English', () => {
   assert.equal(apiErrorMessage({ status: 404 }, { lang: 'en' }), 'The requested item was not found. It may have just been deleted.');
   assert.doesNotMatch(apiErrorMessage({ status: 500 }, { lang: 'en' }), ARABIC);

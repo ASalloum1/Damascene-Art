@@ -5,6 +5,7 @@ namespace App\Http\Requests\admins;
 use App\Http\Requests\ApiFormRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Models\StoreExpense;
+use App\Support\Money;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
 class CorrectExpenseRequest extends ApiFormRequest
@@ -27,7 +28,7 @@ class CorrectExpenseRequest extends ApiFormRequest
             'category' => ['required', 'in:supplies,staff,transport,misc'],
             'amount' => $expense->cart_id !== null
                 ? ReceiveRefusedParcelRequest::courierPaidRules()
-                : ['required', 'numeric', 'min:0.01', 'max:999999999999.99', 'decimal:0,2'],
+                : ['required', 'numeric', 'min:0.01', 'max:'.Money::MAX, 'decimal:0,2'],
             'reason' => ['required', 'string', 'max:10000'],
         ];
     }

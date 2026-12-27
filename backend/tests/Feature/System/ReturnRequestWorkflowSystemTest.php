@@ -57,6 +57,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
         ]);
         $order = $this->deliveredOrder($customer->id, 'ORD-REQUEST-001', $product->id, 'Requested Return Vase', 2, 200);
         $line = $order->productCarts()->firstOrFail();
+        $line->update(['product_snapshot' => [...$line->product_snapshot, 'english_name' => 'Return Vase']]);
 
         $order->update(['status' => 'shipped']);
         $this->signInPortal($customerUser)->postJson('/api/customers/orders/'.$order->id.'/return-requests', [
@@ -72,6 +73,8 @@ class ReturnRequestWorkflowSystemTest extends TestCase
                 'note' => 'The second unit arrived chipped.',
             ]],
         ])->assertCreated()
+            ->assertJsonPath('data.request.order', ['id' => $order->id, 'order_number' => 'ORD-REQUEST-001'])
+            ->assertJsonPath('data.request.items.0.product.english_name', 'Return Vase')
             ->assertJsonPath('data.request.status', 'open')
             ->assertJsonPath('data.request.items.0.unit_ordinal', 2)
             ->assertJsonPath('data.request.items.0.reason', 'arrival_damage')

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { countryForZone, countryName, countryOptions, editCountry } from './countries.mjs';
+import { countryForZone, countryName, countryOptions, editCountry, usesPostalCode } from './countries.mjs';
 
 test('country suggestions respect zone.tab territories, legacy zone IDs and the Syria fallback', () => {
   for (const [zone, code] of [
@@ -30,4 +30,9 @@ test('the owner override drops IL, names Palestine and suggests Palestine for it
   for (const zone of ['Asia/Jerusalem', 'Asia/Tel_Aviv', 'Israel', 'Asia/Gaza', 'Asia/Hebron']) {
     assert.equal(countryForZone(zone), 'PS');
   }
+});
+
+test('a form asks for a postal code only where the country has them (ADR 0050)', () => {
+  for (const value of ['SY', 'سوريا', ' syria ', 'AE', 'QA', 'YE', 'HK']) assert.equal(usesPostalCode(value), false, value);
+  for (const value of ['DE', 'LB', 'SA', 'US', 'PS', 'فلسطين', 'GH', 'Germany', '', null, 'سورييا']) assert.equal(usesPostalCode(value), true, String(value));
 });

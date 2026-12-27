@@ -31,10 +31,6 @@ class ManagerReturnRequestResource extends ApiResource
 
         return [
             ...CustomerReturnRequestResource::make($this->resource)->resolve(),
-            'order' => [
-                'id' => (int) $this->cart_id,
-                'order_number' => $this->order?->order_number,
-            ],
             'customer' => $customerUser ? [
                 'name' => trim($customerUser->first_name.' '.$customerUser->last_name),
                 'phone' => $customerUser->phone,

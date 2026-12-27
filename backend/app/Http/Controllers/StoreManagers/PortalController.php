@@ -365,8 +365,7 @@ class PortalController extends Controller
         ?string $operation = null,
         array $context = [],
     ): JsonResponse {
-        // An action that names its $operation logs under it with the safe ids in $context, and a
-        // missing record it looks up answers 404 instead of a logged 500.
+        // An action that names its $operation logs under it with the safe ids in $context.
         return $this->handleRequestFailure(function () use ($request, $callback, $message, $status, $needsStore): JsonResponse {
             $store = $needsStore ? $this->resolveStore($request) : null;
 
@@ -374,7 +373,7 @@ class PortalController extends Controller
                 'message' => $message,
                 'data' => $needsStore ? $callback($store) : $callback(),
             ], $status);
-        }, $errorMessage, $operation ?? $errorMessage, translateHttpExceptions: true, translateModelNotFound: $operation !== null, context: $context);
+        }, $errorMessage, $operation ?? $errorMessage, translateHttpExceptions: true, translateModelNotFound: true, context: $context);
     }
 
     private function resolveStore(Request $request): Store

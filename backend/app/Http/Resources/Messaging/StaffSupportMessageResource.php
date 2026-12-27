@@ -6,7 +6,6 @@ use App\Http\Resources\ApiResource;
 use App\Models\Conversation;
 use App\Models\ConversationMessage;
 use App\Models\ConversationMessageAttachment;
-use App\Support\ApiPresenter;
 use Illuminate\Http\Request;
 
 /**
@@ -35,7 +34,7 @@ class StaffSupportMessageResource extends ApiResource
             'sender_role' => $isCustomerSender ? 'customer' : 'support_team',
             'sender' => $sender ? [
                 'id' => $sender->id,
-                'full_name' => ApiPresenter::fullName($sender->first_name, $sender->last_name) ?: $sender->email,
+                'full_name' => $sender->nameOrEmail(),
                 'email' => $sender->email,
                 'role' => $sender->type,
             ] : null,

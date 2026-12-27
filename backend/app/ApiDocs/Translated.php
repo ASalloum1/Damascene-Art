@@ -15,16 +15,11 @@ final class Translated
         public readonly bool $missingRecords = true,
     ) {}
 
-    /** @param  list<string>  $given  the parameters that the caller of the wrapper filled in */
-    public static function by(Expr\MethodCall $handler, array $given = []): self
+    public static function by(Expr\MethodCall $handler): self
     {
         $translates = [];
         foreach ($handler->getArgs() as $argument) {
-            $value = $argument->value;
-            $translates[$argument->name->name ?? ''] = $value instanceof Expr\ConstFetch
-                ? $value->name->toLowerString() === 'true'
-                // `$operation !== null`: true when the caller names the operation.
-                : $value instanceof Expr\BinaryOp\NotIdentical && $value->left instanceof Expr\Variable && in_array($value->left->name, $given, true);
+            $translates[$argument->name->name ?? ''] = $argument->value instanceof Expr\ConstFetch && $argument->value->name->toLowerString() === 'true';
         }
 
         return new self($translates['translateHttpExceptions'] ?? false, $translates['translateModelNotFound'] ?? false);

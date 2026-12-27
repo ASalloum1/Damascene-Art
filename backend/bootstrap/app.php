@@ -5,12 +5,14 @@ use App\Http\Middleware\BootstrapPortalSession;
 use App\Http\Middleware\EnsureUserHasActor;
 use App\Http\Middleware\PortalCsrf;
 use App\Http\Middleware\PortalProtectedRequests;
+use App\Http\Middleware\RefuseUnreadableRequest;
 use App\Http\Middleware\RejectScanToken;
 use App\Services\restorations\UprightPhoto;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,6 +20,7 @@ use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -43,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return '/login';
         });
+        $middleware->api(append: RefuseUnreadableRequest::class);
         $middleware->alias([
             'actor' => EnsureUserHasActor::class,
             'reject-personal-access-token' => RejectScanToken::class,
@@ -58,6 +62,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 $request->is('api/customers/restorations', 'api/customers/restoration-requests') => UprightPhoto::tooLarge()->getResponse(),
                 default => null,
             };
+        });
+        // A record that is not there, in the words that every other route has. Laravel's own name the model's class.
+        $exceptions->render(function (NotFoundHttpException $exception, Request $request) {
+            return $request->is('api/*') && $exception->getPrevious() instanceof ModelNotFoundException
+                ? response()->json(['message' => 'Resource not found.'], 404)
+                : null;
         });
         $exceptions->render(function (AuthenticationException $exception, Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {

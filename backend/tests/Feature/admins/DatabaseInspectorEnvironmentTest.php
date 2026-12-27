@@ -36,6 +36,12 @@ class DatabaseInspectorEnvironmentTest extends TestCase
         return $this->providedData()[0] ?? 'production';
     }
 
+    /** In production, artisan asks before it makes the tables, and nobody answers when this file runs alone. */
+    protected function migrateFreshUsing(): array
+    {
+        return ['--force' => true];
+    }
+
     #[DataProvider('nonLocalEnvironments')]
     public function test_inspector_routes_do_not_exist_for_an_admin_outside_local(string $environment): void
     {

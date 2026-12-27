@@ -26,5 +26,7 @@ code can give, so a few belong to a neighbour that shares the same code.
 
 The main routes have an example with made-up data.
 
-A request can always fail with a **500** and a general `message` when something unexpected goes wrong.
+Every route answers **404** when the address has a word where it wants a number, and **422** when it has a
+list or a null byte. A request can always fail with a **500** and a general `message` when something
+unexpected goes wrong.
 Times are ISO 8601. Amounts are US dollars, as a number in some answers and as text in others.

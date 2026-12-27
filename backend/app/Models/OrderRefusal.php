@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /** A shipped order the customer refused at the door (#297): one per order. */
 class OrderRefusal extends Model
 {
-    public const COURIER_PAID_MAX = '999999999999.99';
+    public const COURIER_PAID_MAX = Money::MAX;
 
     public const REASONS = ['defect', 'no_defect'];
 

@@ -36,6 +36,32 @@ class AdminUserAccessTest extends TestCase
         $this->getJson("/api/admin/users/{$customer->id}")->assertJsonPath('data.user.status', 'active');
     }
 
+    public function test_an_admin_cannot_lock_themselves_out_from_the_users_page(): void
+    {
+        $admin = $this->createAdmin();
+        $this->signInPortal($admin);
+        $own = "/api/admin/users/{$admin->id}";
+        $before = $admin->fresh()->getAttributes();
+
+        foreach ([
+            [$own.'/status', 'postJson', ['status' => 'disabled']],
+            [$own.'/reset-password', 'postJson', ['password' => 'new-password-1', 'password_confirmation' => 'new-password-1']],
+            [$own, 'putJson', ['status' => 'disabled']],
+            [$own, 'putJson', ['role' => 'customers']],
+        ] as [$address, $method, $fields]) {
+            $this->{$method}($address, $fields)->assertConflict()->assertExactJson([
+                'code' => 'own_account',
+                'message' => 'You cannot disable your own account, or change its role or password here.',
+            ]);
+            $now = $admin->fresh()->getAttributes();
+            $this->assertSame(array_diff_key($before, ['last_active_at' => 1, 'updated_at' => 1]), array_diff_key($now, ['last_active_at' => 1, 'updated_at' => 1]));
+        }
+
+        // The form sends every field again, and the rest of it is theirs to change.
+        $this->putJson($own, ['first_name' => 'Nour', 'role' => 'admin', 'status' => 'active'])->assertOk()->assertJsonPath('data.user.first_name', 'Nour');
+        $this->postJson($own.'/status', ['status' => 'active'])->assertOk();
+    }
+
     public function test_a_refused_password_reset_changes_nothing_and_no_response_holds_the_password(): void
     {
         $admin = $this->createAdmin();

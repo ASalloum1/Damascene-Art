@@ -32,14 +32,14 @@ class UpdateAddressTest extends TestCase
             ->assertJsonPath('data.address.id', $address->id)
             ->assertJsonPath('data.address.city', 'Aleppo')
             ->assertJsonPath('data.address.street', 'Baron Street')
-            ->assertJsonPath('data.address.zip_code', '20022');
+            ->assertJsonPath('data.address.zip_code', null);
 
         $this->assertDatabaseHas('addresses', [
             'id' => $address->id,
             'customer_id' => $customer->id,
             'city' => 'Aleppo',
             'street' => 'Baron Street',
-            'zip_code' => '20022',
+            'zip_code' => null,
         ]);
     }
 
@@ -82,7 +82,7 @@ class UpdateAddressTest extends TestCase
         ])
             ->assertStatus(422)
             ->assertJsonPath('message', 'Validation failed.')
-            ->assertJsonValidationErrors(['city', 'street', 'zip_code']);
+            ->assertJsonValidationErrors(['city', 'street']);
 
         $this->assertDatabaseHas('addresses', [
             'id' => $address->id,

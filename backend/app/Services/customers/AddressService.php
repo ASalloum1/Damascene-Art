@@ -4,6 +4,7 @@ namespace App\Services\customers;
 
 use App\Models\Address;
 use App\Models\Customer;
+use App\Support\Countries;
 use Illuminate\Database\Eloquent\Collection;
 
 class AddressService
@@ -20,7 +21,7 @@ class AddressService
     }
 
     /**
-     * @param  array{country: string, street: string, city: string, zip_code: string}  $data
+     * @param  array{country: string, street: string, city: string, zip_code?: string|null}  $data
      */
     public function store(Customer $customer, array $data): Address
     {
@@ -29,7 +30,7 @@ class AddressService
             'country' => $data['country'],
             'street' => $data['street'],
             'city' => $data['city'],
-            'zip_code' => $data['zip_code'],
+            'zip_code' => Countries::postalCode($data['country'], $data['zip_code'] ?? null),
         ]);
     }
 
@@ -37,7 +38,7 @@ class AddressService
      * Changes one of the customer's own addresses. Orders keep their own copy of
      * the delivery address (shippings), so an edit never rewrites a past order.
      *
-     * @param  array{country: string, street: string, city: string, zip_code: string}  $data
+     * @param  array{country: string, street: string, city: string, zip_code?: string|null}  $data
      */
     public function update(Customer $customer, int $addressId, array $data): ?Address
     {
@@ -54,7 +55,7 @@ class AddressService
             'country' => $data['country'],
             'street' => $data['street'],
             'city' => $data['city'],
-            'zip_code' => $data['zip_code'],
+            'zip_code' => Countries::postalCode($data['country'], $data['zip_code'] ?? null),
         ]);
 
         return $address;

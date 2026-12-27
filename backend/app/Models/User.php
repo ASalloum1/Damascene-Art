@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\messaging\BroadcastChannelGrantService;
+use App\Support\ApiPresenter;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -56,6 +57,11 @@ class User extends Authenticatable
     public static function normalizeEmail(string $email): string
     {
         return mb_strtolower(trim($email));
+    }
+
+    public function nameOrEmail(): string
+    {
+        return ApiPresenter::fullName($this->first_name, $this->last_name) ?: $this->email;
     }
 
     public function isActiveCustomer(): bool

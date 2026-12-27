@@ -14,7 +14,7 @@ class NotUncategorizedName implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (in_array(mb_strtolower(trim((string) $value)), self::NAMES, true)) {
+        if (is_string($value) && in_array(mb_strtolower(trim($value)), self::NAMES, true)) {
             $fail('The :attribute is reserved for products without a category.');
         }
     }

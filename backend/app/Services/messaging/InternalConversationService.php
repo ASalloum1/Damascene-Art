@@ -13,7 +13,6 @@ use App\Models\ConversationParticipant;
 use App\Models\SystemNotification;
 use App\Models\User;
 use App\Notifications\InternalMessageReceivedNotification;
-use App\Support\ApiPresenter;
 use App\Support\StaffNotificationKind;
 use App\Support\StaffText;
 use Illuminate\Database\QueryException;
@@ -254,7 +253,7 @@ class InternalConversationService
                 $notification = null;
                 if ($recipientParticipant?->user) {
                     $recipient = $recipientParticipant->user;
-                    $senderName = ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: $actor->email;
+                    $senderName = $actor->nameOrEmail();
                     $preview = $body !== null ? Str::limit($body, 140) : null;
 
                     $notification = SystemNotification::record(StaffNotificationKind::InternalMessage, [
@@ -320,7 +319,7 @@ class InternalConversationService
                     'conversation_id' => $savedConversation->id,
                     'message_id' => $savedMessage->id,
                     'sender_id' => $actor->id,
-                    'sender_name' => ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: $actor->email,
+                    'sender_name' => $actor->nameOrEmail(),
                     'title' => $notification->title,
                     'description' => $notification->description,
                     'link' => $notification->link,

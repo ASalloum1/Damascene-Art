@@ -4,6 +4,9 @@ namespace Tests\Feature\customers;
 
 use App\Models\OnlineProductSourcePreference;
 use App\Models\OnlineSourcePreference;
+use App\Models\OrderItemAllocation;
+use App\Models\Product;
+use App\Models\ProductCart;
 use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -43,9 +46,7 @@ class ReservedStockCheckoutTest extends TestCase
         [, , $branch] = $this->createStoreManagerWithStore();
         $product = $this->createLegacyProduct($branch, 'Tray', amount: 8);
         $this->signInPortal($customer);
-        foreach ([2, 1] as $count) {
-            $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => $count])->assertCreated();
-        }
+        $this->addOnTwoLines($product, 2, 1);
         $payload = $this->checkoutPayload($this->getJson('/api/customers/cart-summary')->json('data.price_review_token'));
         $product->update(['max_quantity_per_order' => 2]);
         $this->postJson('/api/customers/checkout', $payload)->assertUnprocessable()->assertJsonPath('max_quantity', 2);
@@ -62,9 +63,7 @@ class ReservedStockCheckoutTest extends TestCase
         $product = $this->createLegacyProduct($branch, 'Large cart', amount: 12);
         $this->signInPortal($customer);
         config(['cart.max_quantity_per_order' => 8]);
-        foreach ([4, 2] as $count) {
-            $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => $count])->assertCreated();
-        }
+        $this->addOnTwoLines($product, 4, 2);
         $summary = fn () => $this->getJson('/api/customers/cart-summary')->assertOk();
         $before = $summary();
         config(['cart.max_quantity_per_order' => 5]);
@@ -79,6 +78,14 @@ class ReservedStockCheckoutTest extends TestCase
         $this->postJson('/api/customers/checkout', $this->checkoutPayload($summary()->json('data.price_review_token')))
             ->assertCreated()->assertJsonPath('data.order.items_count', 5);
         $this->assertSame(7, (int) $product->fresh()->amount);
+    }
+
+    /** A cart from before one product had one line. */
+    private function addOnTwoLines(Product $product, int $first, int $second): void
+    {
+        $line = $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => $first])->assertCreated()->json('data.product_cart');
+        ProductCart::query()->findOrFail($line['id'])->replicate()
+            ->forceFill(['count' => $second, 'sum_price' => $line['current_unit_price'] * $second])->save();
     }
 
     public function test_checkout_uses_only_unreserved_source_stock_and_preserves_the_hold(): void
@@ -112,8 +119,8 @@ class ReservedStockCheckoutTest extends TestCase
 
         $this->assertArrayNotHasKey('amount', $order['product_carts'][0]['product']);
         $this->assertSame([
-            ['store_id' => $branch->id, 'source_name' => $branch->name, 'quantity' => 3, 'stock_type' => 'location'],
-        ], $order['product_carts'][0]['allocations']);
+            ['store_id' => $branch->id, 'quantity' => 3, 'stock_type' => 'location'],
+        ], $this->sources($order['product_carts'][0]['id']));
         $this->assertSame(2, (int) $balance->fresh()->quantity);
         $this->assertSame(2, (int) $balance->fresh()->reserved_quantity);
         $this->assertSame(0, $balance->fresh()->availableQuantity());
@@ -171,5 +178,12 @@ class ReservedStockCheckoutTest extends TestCase
             'payment_method' => 'cash_on_delivery',
             'price_review_token' => $priceReviewToken,
         ];
+    }
+
+    /** @return list<array<string, mixed>> where the pieces of a line come from: the customer's answer does not say it */
+    private function sources(int $line): array
+    {
+        return OrderItemAllocation::query()->where('product_cart_id', $line)->orderBy('id')->get()
+            ->map(fn (OrderItemAllocation $source): array => $source->only(['store_id', 'quantity', 'stock_type']))->all();
     }
 }
