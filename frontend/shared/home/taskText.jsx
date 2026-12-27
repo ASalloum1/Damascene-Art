@@ -51,7 +51,6 @@ const TEXTS = {
     open: ['مراجعة', 'Review'],
     amount: (task, t, lang) => requestWords(task, t, lang),
     from: true,
-    noRef: true,
   },
   transfer_differences_awaiting_review: { glyph: ArrowLeftRight, open: ['مراجعة الفرق', 'Review'], sentence: true },
   settlements_with_shortfalls: { glyph: ReceiptText, form: ['حسم النقص', 'Settle it'], sentence: true, done: ['سُجّلت النتيجة', 'Recorded'] },
