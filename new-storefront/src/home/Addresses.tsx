@@ -7,6 +7,7 @@ import { useLang } from '../lib/lang';
 import { Dialog } from '../parts/Dialog';
 import { Help } from '../parts/Help';
 import { Failed } from '../parts/States';
+import { Trouble } from '../parts/Trouble';
 import { LabelFields, Paper, Written } from './Paper';
 
 type Book = ReturnType<typeof useAddressBook>;
@@ -59,6 +60,7 @@ function Editor({ of }: { of: NonNullable<Book['editor']> }) {
         <h2>{editor.isNew ? words.newAddress : t('تعديل العنوان', 'Edit the address')}</h2>
         {editor.kept && <p>{KEPT_WORDS[lang]}</p>}
       </LabelFields>
+      <Trouble>{editor.failure}</Trouble>
       <div className="ad-do"><button className="solid" aria-disabled={editor.busy || undefined}>{editor.busy ? words.saving : editor.isNew ? words.save : words.saveEdit}</button><button type="button" className="outline" onClick={editor.cancel} aria-disabled={editor.busy || undefined}>{t('إلغاء', 'Cancel')}</button></div>
     </form>
   );
@@ -70,7 +72,7 @@ function Question({ of }: { of: NonNullable<Book['question']> }) {
   return (
     <Dialog title={words.delete} onClose={keep} busy={busy}>
       <p>{question}</p>
-      {problem && <p className="trouble" role="alert">{problem}</p>}
+      <Trouble>{problem}</Trouble>
       <div className="dialog-do"><button type="button" className="solid" ref={keepControl} onClick={keep} aria-disabled={busy || undefined}>{words.keep}</button><button type="button" className="outline" onClick={() => void confirm()} aria-disabled={busy || undefined}>{words.confirmDelete}</button></div>
     </Dialog>
   );

@@ -81,7 +81,7 @@ type Book = ReturnType<typeof useAddressBook>;
 export function useAddressEditor({ id, kept, start, name, busy, setBusy, close, saved }: NonNullable<Book['editor']>) {
   const { lang } = useLang();
   const words = ADDRESSES_COPY[lang];
-  const say = useToast();
+  const [failure, setFailure] = useState<string | null>(null);
   const [before] = useState(() => keptDraft<AddressForm>(draftOf(id)));
   const address = useAddressForm(before ?? start);
   const form = useRef<HTMLFormElement>(null);
@@ -92,6 +92,7 @@ export function useAddressEditor({ id, kept, start, name, busy, setBusy, close, 
   const save = async (event: SyntheticEvent) => {
     event.preventDefault();
     if (busy) return;
+    setFailure(null);
     if (!address.check()) { focusFirstInvalid(form); return; }
     setBusy(true);
     try {
@@ -101,7 +102,7 @@ export function useAddressEditor({ id, kept, start, name, busy, setBusy, close, 
       setBusy(false);
       if (address.refuse(error)) { focusFirstInvalid(form); return; }
       console.error('useAddressEditor.save: the address was not saved', { address: id, error });
-      say({ kind: 'error', text: errorText(error, lang, ADDRESS_WORDS) });
+      setFailure(errorText(error, lang, ADDRESS_WORDS));
     }
   };
   return {
@@ -112,6 +113,8 @@ export function useAddressEditor({ id, kept, start, name, busy, setBusy, close, 
     /** For `<CountryField>`. It has the focus when the form opens by a press. */
     country: { ...countryField(address, lang, busy), autoFocus: !kept },
     field: (field: 'city' | 'street' | 'zip_code') => addressField(field, address, lang, busy),
+    /** Why it was not saved, beside the button until the next try. */
+    failure,
     /** It opened with what was typed earlier. */
     kept: before !== null,
     /** Throws away what was typed. */

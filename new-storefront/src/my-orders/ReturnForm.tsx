@@ -6,6 +6,7 @@ import { useLang } from '../lib/lang';
 import { Money } from '../lib/money';
 import { Select, Words } from '../parts/Field';
 import { Relief } from '../parts/Relief';
+import { Trouble } from '../parts/Trouble';
 
 /** What goes back is chosen on the pictures themselves: a product that leaves gives its colour back and leaves its carving. */
 export function ReturnForm({ of, form, first }: { of: Omit<ReturnRequesting, 'form' | 'first' | 'place'>; form: ReturnRequesting['form']; first: ReturnRequesting['first'] }) {
@@ -38,6 +39,7 @@ export function ReturnForm({ of, form, first }: { of: Omit<ReturnRequesting, 'fo
           </li>
         ))}</ul>
       </fieldset>
+      <Trouble>{of.failure}</Trouble>
       <div className="mo-do"><button className="solid" aria-disabled={busy || undefined}>{busy ? t('جارٍ الإرسال…', 'Sending…') : t('أرسل طلب الإرجاع', 'Send the return request')}</button><button type="button" className="outline" onClick={of.close} disabled={busy}>{t('ليس الآن', 'Not now')}</button></div>
     </form>
   );

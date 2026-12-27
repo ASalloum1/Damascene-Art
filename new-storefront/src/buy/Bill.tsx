@@ -4,11 +4,11 @@ import { Link } from 'react-router';
 import { countWords } from '@shared/countWords.mjs';
 import { waysToReach } from '../contact/ways';
 import { useLang } from '../lib/lang';
+import { Trouble } from '../parts/Trouble';
 import { Money } from '../lib/money';
 import type { ToOrder } from '../orders/checkoutFacts';
 import { Linked } from '../orders/limits';
 import type { useCheckout } from '../orders/useCheckout';
-import { Trouble } from './Where';
 
 type All = ReturnType<typeof useCheckout>;
 /** The bill of the cart. On a phone the sum is one line before the steps, and a press opens the rest. With `last` the order is confirmed in it, where the cart had its button. */

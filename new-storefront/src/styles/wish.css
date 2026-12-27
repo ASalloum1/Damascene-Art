@@ -60,7 +60,8 @@ textarea.wr-slab { display: block; inline-size: 100%; min-block-size: var(--slab
 .wr-count input[aria-invalid] { color: var(--bad); }
 .wr-count .round:disabled { opacity: 0.4; cursor: default; }
 .wr-more { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding-inline: var(--gutter); font-size: 1.125rem; }
-.wr-trouble { margin-inline: var(--gutter); flex-wrap: wrap; align-items: center; }
+.wr-trouble, .wr > .trouble { margin-inline: var(--gutter); }
+.wr-trouble { flex-wrap: wrap; align-items: center; }
 .wr-do { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-inline: var(--gutter); }
 .wr-do :is(.solid, .outline) { min-block-size: 3.625rem; border-radius: 1.8rem; font-size: 1.1875rem; }
 .wr-do .solid { padding-inline: 38px; }

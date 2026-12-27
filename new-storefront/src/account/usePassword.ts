@@ -38,6 +38,7 @@ export function usePasswordForm() {
   const [typed, setTyped] = useState(EMPTY);
   const [troubles, setTroubles] = useState<Troubles<PasswordField>>({});
   const [refused, setRefused] = useState(false); // by the server, so the password has not changed
+  const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const show = (found: typeof troubles, byServer: boolean) => { setTroubles(found); setRefused(byServer); focusFirstInvalid(form); };
@@ -45,6 +46,7 @@ export function usePasswordForm() {
   const save = async (event: SyntheticEvent) => {
     event.preventDefault();
     if (busy) return;
+    setFailure(null);
     const found = checkPassword(typed);
     if (Object.keys(found).length) { show(found, false); return; }
     setBusy(true);
@@ -59,7 +61,7 @@ export function usePasswordForm() {
       const wrong = troublesFrom<PasswordField>(error);
       if (wrong) { show(wrong, true); return; }
       console.error('usePasswordForm.save: the password did not change', { status: error instanceof ApiError ? error.status : 0 });
-      say({ kind: 'error', text: errorText(error, lang) });
+      setFailure(errorText(error, lang));
     }
   };
   return {
@@ -69,8 +71,8 @@ export function usePasswordForm() {
       name: field, type: 'password', autoComplete: field === 'current_password' ? 'current-password' : 'new-password', label: words.fields[field], hint: field === 'password' ? words.passwordHint : undefined,
       error: troubles[field] && words.fieldErrors[troubles[field]], value: typed[field], onChange: (event) => change(field, event.target.value), required: true, readOnly: busy, autoFocus: field === 'current_password',
     }),
-    /** One sentence about the whole form: what to check, or that the password is still the old one. */
-    trouble: Object.values(troubles).some(Boolean) ? (refused ? words.status.notChanged : words.status.checkFields) : null,
+    /** One sentence about the whole form: what to check, that the password is still the old one, or why it was not saved. */
+    trouble: Object.values(troubles).some(Boolean) ? (refused ? words.status.notChanged : words.status.checkFields) : failure,
   };
 }
 
@@ -81,24 +83,27 @@ export function useFirstPassword() {
   const { user } = useSession();
   const say = useToast();
   const [sent, setSent] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const email = user?.email ?? null, sentTo = sent === email ? sent : null; // the link stops working when the account gets another email
   const send = async () => {
     if (busy) return;
-    setBusy(true);
+    setBusy(true); setFailure(null);
     try {
       await sendPasswordLink();
       if (sentTo) say({ kind: 'done', text: words.sentAgain }); // what the page says would look the same as before
       setSent(email);
     } catch (error) {
       console.error('useFirstPassword.send: the link was not sent', { status: error instanceof ApiError ? error.status : 0 });
-      say({ kind: 'error', text: errorText(error, lang, { byStatus: { 429: [PASSWORD_COPY.ar.first.tooMany, PASSWORD_COPY.en.first.tooMany] } }) });
+      setFailure(errorText(error, lang, { byStatus: { 429: [PASSWORD_COPY.ar.first.tooMany, PASSWORD_COPY.en.first.tooMany] } }));
     }
     setBusy(false);
   };
   return {
     /** The email that the link went to, or null: not asked for yet. Say it in a polite status that is always on the page. */
     sentTo,
+    /** Why no link was sent, beside the button until the next try. */
+    failure,
     /** While `busy` it does nothing: mark the control `aria-disabled`, not `disabled`. */
     send: () => void send(), busy, words,
   };

@@ -6,7 +6,6 @@ import { refusedField } from '../lib/answer';
 import { useLang } from '../lib/lang';
 import { useSession } from '../lib/session';
 import { useTitle } from '../lib/title';
-import { useToast } from '../lib/toast';
 import { askedLines, checkStep, emptyForm, fieldTyped, lastStep, newLine, sendRequest, troubleOf, type RequestForm, type RequestKind, type RequestLine, type SentRequest, type Troubles } from './lines';
 import { troubleText } from './names';
 import { forgetScene, pictureFile, sceneHandedOver, type Scene } from './scene';
@@ -93,7 +92,7 @@ export type CustomOrdering = {
   setCustomization: (value: string, on: boolean) => void;
   /** What is wrong with a field, once the customer has tried to go on. */
   problem: (field: keyof RequestForm) => string | undefined;
-  /** One sentence for the whole step, or for the server's refusal. */
+  /** One sentence for the whole step, or why the request was not sent, beside the button until the next try. */
   trouble: string | null;
   /** The photo came from the scene editor. */
   photoFromScene: boolean;
@@ -110,16 +109,18 @@ export type CustomOrdering = {
 /** What the steps need, without the two that hold refs. */
 export type Ordering = Omit<CustomOrdering, 'formProps' | 'title'>;
 
+/** What is said beside the button when the request was not sent. */
+const NOT_SENT = { refused: 'reviewFields', photo: 'photoError', failed: 'sendError' } as const;
+
 /** Writing a custom order or a wholesale request: `?type=wholesale`, or `?product=42,7&quantity=3,1` for products that are sold out. */
 export function useCustomOrder(customer: number, search: string): CustomOrdering {
   const { lang } = useLang();
   const words = REQUEST_COPY[lang];
-  const say = useToast();
   const [start] = useState(() => begin(customer, search));
   const [draft, setDraft] = useState(start.draft);
   const [step, setStep] = useState(start.step);
   const [troubles, setTroubles] = useState<Troubles>({});
-  const [sending, setSending] = useState<'no' | 'busy' | 'refused'>('no');
+  const [sending, setSending] = useState<'no' | 'busy' | keyof typeof NOT_SENT>('no');
   const [sent, setSent] = useState<SentRequest | null>(null);
   const form = useRef<HTMLFormElement>(null), title = useRef<HTMLHeadingElement>(null), clicks = useRef(0);
   const places = useRef(new Map<string, HTMLElement>()), kinds = useRef<Partial<Record<RequestKind, HTMLButtonElement>>>({});
@@ -205,8 +206,7 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
     } catch (error) {
       const status = error instanceof ApiError ? error.status : 0, photo = refusedField(error, ['photo']) !== null;
       console.error('CustomOrder.send: the request was not sent', { kind: of, status });
-      setSending(status === 422 && !photo ? 'refused' : 'no');
-      if (status !== 422 || photo) say({ text: photo ? words.photoError : words.sendError, kind: 'error' });
+      setSending(photo ? 'photo' : status === 422 ? 'refused' : 'failed');
     }
   };
   const submit = (event: SyntheticEvent) => {
@@ -233,7 +233,7 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
     settle([field, ...(field === 'customizations' ? ['notes'] : [])]); setChecked(false);
   };
   const stepNames = wholesale ? [words.stepKind, words.stepWholesaleItems, words.stepWholesaleDetails, words.stepWholesaleBudget, words.stepReview] : [words.stepKind, words.stepCustomProduct, words.stepCustomBudget, words.stepReview];
-  const found = checked ? troubleOf(troubles) : sending === 'refused' ? 'reviewFields' : null;
+  const found = checked ? troubleOf(troubles) : sending === 'no' || sending === 'busy' ? null : NOT_SENT[sending];
   return {
     sent, startAgain, step, last, stepNames, begun: (one) => draft[one].lines.some((line) => line.choice || line.description.trim()), stepTitle: step === 0 ? words.kindQuestion : stepNames[step], goTo, kind, wholesale, form: values, products,
     kindButton: (one) => ({

@@ -16,6 +16,7 @@ import { LimitExceeded, LimitHint, StockRefusal } from '../orders/limits';
 import { CART_ERRORS, SOLD_OUT } from '../orders/words';
 import { Field } from '../parts/Field';
 import { Help } from '../parts/Help';
+import { Trouble } from '../parts/Trouble';
 import '../styles/orders.css';
 
 /** `place`: which line it was, so that the way to bring it back stands there and not above the screen. */
@@ -25,21 +26,22 @@ export function CartPage() {
   const { t, lang } = useLang();
   const { add } = useSession();
   const { data: cart, failed, error, retry } = useCart();
-  const say = useToast();
   useTitle(t('السلة', 'Cart'));
   const [gone, setGone] = useState<Gone | null>(null);
   const [returning, setReturning] = useState(false);
+  const [notBack, setNotBack] = useState<unknown>(null);
+  const leftCart = (one: Gone | null) => { setGone(one); setNotBack(null); };
   const putBack = async () => {
     if (!gone?.product || returning) return;
-    setReturning(true);
-    try { await add(gone.product, gone.count); setGone(null); } catch (refused) { say({ kind: 'error', text: errorText(refused, lang, CART_ERRORS.quantity) }); }
+    setReturning(true); setNotBack(null);
+    try { await add(gone.product, gone.count); setGone(null); } catch (error) { setNotBack(error); }
     setReturning(false);
   };
   const refused = (useLocation().state as { refused?: string } | null)?.refused; // what the guest chose before signing in did not fit
   const lines = cart?.product_carts ?? [];
   const groups = byProduct(lines), blocked = tooMany(lines).length > 0;
 
-  const back = gone && <Removed key={gone.product} name={gone.name} busy={returning} onBack={gone.product ? putBack : null} />;
+  const back = gone && <Removed key={gone.product} name={gone.name} busy={returning} onBack={gone.product ? putBack : null} trouble={notBack !== null && errorText(notBack, lang, CART_ERRORS.quantity)} />;
   return (
     <>
     <div className="cart">
@@ -53,7 +55,7 @@ export function CartPage() {
           <>{back}<div className="notice"><p>{t('سلتك فارغة.', 'Your cart is empty.')}</p><Link className="solid" to="/shop">{t('تسوّق المنتجات', 'Shop the products')}</Link></div></>
         ) : (
           <div className="cart-in">
-            <ul className="lines">{groups.map(({ key, rows }, i) => <Fragment key={key}>{gone?.place === i && <li>{back}</li>}<CartLine rows={rows} place={i} onGone={setGone} /></Fragment>)}{gone && gone.place >= groups.length && <li>{back}</li>}</ul>
+            <ul className="lines">{groups.map(({ key, rows }, i) => <Fragment key={key}>{gone?.place === i && <li>{back}</li>}<CartLine rows={rows} place={i} onGone={leftCart} /></Fragment>)}{gone && gone.place >= groups.length && <li>{back}</li>}</ul>
             <aside className="bill" aria-label={t('الحساب', 'The bill')}>
               <dl>
                 <div><dt>{countWords('product', cart.items_count, lang)}</dt><dd><Money amount={cart.subtotal} /></dd></div>
@@ -73,13 +75,13 @@ export function CartPage() {
 }
 
 /** Where a product was: its button is gone with it, so the focus goes to the way to bring it back. A product that is no longer sold has none. */
-function Removed({ name, busy, onBack }: { name: string; busy: boolean; onBack: (() => void) | null }) {
+function Removed({ name, busy, onBack, trouble }: { name: string; busy: boolean; onBack: (() => void) | null; trouble: ReactNode }) {
   const { t } = useLang(), place = useRef<HTMLDivElement>(null);
   useEffect(() => (place.current?.querySelector('button') ?? place.current?.querySelector('p'))?.focus({ preventScroll: true }), []);
-  return <div className="line-gone" ref={place}><p tabIndex={-1}>{t('أُزيل من سلتك:', 'Removed from your cart:')} <bdi>{name}</bdi></p>{onBack && <button className="outline" onClick={onBack} aria-disabled={busy || undefined}><Undo2 aria-hidden /> {t('أعده إلى السلة', 'Put it back')}</button>}</div>;
+  return <div className="line-gone" ref={place}><p tabIndex={-1}>{t('أُزيل من سلتك:', 'Removed from your cart:')} <bdi>{name}</bdi></p><Trouble>{trouble}</Trouble>{onBack && <button className="outline" onClick={onBack} aria-disabled={busy || undefined}><Undo2 aria-hidden /> {t('أعده إلى السلة', 'Put it back')}</button>}</div>;
 }
 
-/** One coupon for a cart. An unknown or refused code is about the field, so it is said under it; any other failure is a toast. */
+/** One coupon for a cart. An unknown or refused code is about the field, so it is said under it; any other failure under the button. */
 function Coupon({ applied }: { applied: string | null }) {
   const { t, lang } = useLang();
   const { refresh } = useSession();
@@ -87,11 +89,13 @@ function Coupon({ applied }: { applied: string | null }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<unknown>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const place = useRef<HTMLDivElement>(null);
   const next = () => requestAnimationFrame(() => place.current?.querySelector<HTMLElement>('input, button')?.focus());
   const apply = async (event: SyntheticEvent) => {
     event.preventDefault();
     if (busy) return;
+    setFailure(null);
     if (!code.trim()) { setTrouble('required'); next(); return; }
     setBusy(true); setTrouble(null);
     try {
@@ -101,14 +105,14 @@ function Coupon({ applied }: { applied: string | null }) {
       say({ kind: 'done', text: t('تم تطبيق الكوبون', 'Coupon applied.') });
       next();
     } catch (error) {
-      if (error instanceof ApiError && (error.status === 404 || refusedField(error, ['code']))) { setTrouble(error); next(); } else say({ kind: 'error', text: errorText(error, lang, CART_ERRORS.applyCoupon) });
+      if (error instanceof ApiError && (error.status === 404 || refusedField(error, ['code']))) { setTrouble(error); next(); } else setFailure(errorText(error, lang, CART_ERRORS.applyCoupon));
     }
     setBusy(false);
   };
   const remove = async () => {
     if (busy) return;
-    setBusy(true);
-    try { await api('/customers/carts/remove-coupon', { method: 'POST' }); await refresh(); next(); } catch (error) { say({ kind: 'error', text: errorText(error, lang, CART_ERRORS.removeCoupon) }); }
+    setBusy(true); setFailure(null);
+    try { await api('/customers/carts/remove-coupon', { method: 'POST' }); await refresh(); next(); } catch (error) { setFailure(errorText(error, lang, CART_ERRORS.removeCoupon)); }
     setBusy(false);
   };
   return (
@@ -122,6 +126,7 @@ function Coupon({ applied }: { applied: string | null }) {
           <button className="outline" aria-disabled={busy || undefined}>{busy ? t('جارٍ التطبيق…', 'Applying…') : t('تطبيق', 'Apply')}</button>
         </form>
       )}
+      <Trouble>{failure}</Trouble>
     </div>
   );
 }

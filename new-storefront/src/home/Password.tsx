@@ -2,6 +2,7 @@ import { PASSWORD_FIELDS, useFirstPassword, useHasPassword, usePasswordChange, u
 import { ACCOUNT_COPY } from '../account/words/account';
 import { useLang } from '../lib/lang';
 import { Field } from '../parts/Field';
+import { Trouble } from '../parts/Trouble';
 
 export const Password = () => (useHasPassword() ? <Own /> : <First />);
 
@@ -22,7 +23,7 @@ function Form({ close }: { close: () => void }) {
   return (
     <form ref={form} className="hm-change" onSubmit={save} noValidate>
       {PASSWORD_FIELDS.map((name) => <Field key={name} {...field(name)} />)}
-      {trouble && <p className="trouble" role="alert">{trouble}</p>}
+      <Trouble>{trouble}</Trouble>
       <div className="hm-do"><button className="solid" aria-disabled={busy || undefined}>{busy ? words.saving : t('حفظ كلمة المرور الجديدة', 'Save the new password')}</button><button type="button" className="outline" onClick={() => { if (!busy) close(); }} aria-disabled={busy || undefined}>{t('إلغاء', 'Cancel')}</button></div>
     </form>
   );
@@ -30,11 +31,12 @@ function Form({ close }: { close: () => void }) {
 
 /** A customer who came with Google chooses the first password behind an emailed link. */
 function First() {
-  const { sentTo, send, busy, words } = useFirstPassword();
+  const { sentTo, failure, send, busy, words } = useFirstPassword();
   return (
     <div className="hm-says">
       <p>{words.line}</p>
       <div role="status">{sentTo && <><p>{words.lineTo[0]}<strong><bdi dir="ltr">{sentTo}</bdi></strong>{words.lineTo[1]}</p><p>{words.help}</p></>}</div>
+      <Trouble>{failure}</Trouble>
       <div className="hm-do"><button type="button" className="outline" onClick={send} aria-disabled={busy || undefined}>{sentTo ? words.again : words.create}</button></div>
     </div>
   );

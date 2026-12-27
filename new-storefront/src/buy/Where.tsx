@@ -1,9 +1,9 @@
-import { CircleAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { LabelFields, Paper, Written } from '../home/Paper';
 import { ADDRESSES_COPY } from '../account/words/addresses';
 import { useLang } from '../lib/lang';
 import type { useCheckout } from '../orders/useCheckout';
+import { Trouble } from '../parts/Trouble';
 
 const FIRST = 3;
 /** The saved addresses, each on its sheet of paper: the chosen one is picked up from the table. A new one is written on such a sheet. */
@@ -30,5 +30,3 @@ export function Where({ address: { saved, another, problem, writing } }: { addre
     </>
   );
 }
-
-export const Trouble = ({ children }: { children: React.ReactNode }) => <div className="trouble" role="alert"><CircleAlert aria-hidden /><div>{children}</div></div>;

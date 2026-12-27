@@ -3,6 +3,7 @@ import { useLang } from '../lib/lang';
 import { usePageSurface, useSurface } from '../lib/surface';
 import type { Shown } from '../my-orders/Pieces';
 import { Help } from '../parts/Help';
+import { Trouble } from '../parts/Trouble';
 import { useCustomOrder, useRequestAddress } from '../requests/useCustomOrder';
 import { REQUEST_COPY } from '../requests/words/request';
 import '../styles/wish.css';
@@ -44,8 +45,8 @@ function Request({ customer, search }: { customer: number; search: string }) {
       {wholesale && step === 2 && <Organization order={order} />}
       {step === last - 1 && step > 1 && <Budget order={order} />}
       {step === last && <Check order={order} />}
-      {trouble && <p className="trouble wr-trouble" role="alert">{trouble}</p>}
       {step === last && <p className="wr-after">{words.sendAsAccount} {t('لا تدفع شيئاً الآن.', 'You pay nothing now.')}</p>}
+      <Trouble>{trouble}</Trouble>
       <div className="wr-do">
         <button className="solid" aria-disabled={busy || undefined}>{step < last ? `${words.next}: ${order.stepNames[step + 1]}` : busy ? words.sending : wholesale ? words.sendWholesale : words.sendCustom}</button>
         <button type="button" className="outline" onClick={() => order.goTo(step - 1)} disabled={busy}>{words.back}</button>

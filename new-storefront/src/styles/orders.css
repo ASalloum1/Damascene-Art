@@ -7,6 +7,7 @@
 .coupon form:has(.field-error) { align-items: center; }
 .coupon input { background: var(--ground); }
 .coupon .outline { min-block-size: 54px; }
+.coupon > .trouble { margin-block-start: 12px; }
 .coupon p:not(.field-error) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
 
 @media (max-width: 900px) { .bill { position: static; padding: 22px 20px; } }

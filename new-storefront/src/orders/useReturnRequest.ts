@@ -29,6 +29,8 @@ export type ReturnRequesting = {
   units: ReturnUnit[]; change: (id: string, part: Partial<Said>) => void;
   /** After a first try to send: nothing is chosen. */
   noneChosen: boolean;
+  /** Why it was not sent, beside the button until the next try. */
+  failure: string | null;
   /** While it is sent, nothing in the form may be changed and it may not be closed. */
   busy: boolean; send: (event: SyntheticEvent) => Promise<void>;
   /** On the <form>. A missing reason is found there by `aria-invalid`. */
@@ -45,6 +47,7 @@ export function useReturnRequest(order: Order): ReturnRequesting {
   const words = RETURN[lang], say = useToast();
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [over, setOver] = useState(0);
   const [checked, setChecked] = useState(false); // after the first try, what is missing is marked
+  const [failure, setFailure] = useState<string | null>(null);
   const [said, setSaid] = useState<Record<string, Said>>({});
   const form = useRef<HTMLFormElement>(null), first = useRef<HTMLInputElement>(null), place = useRef<HTMLElement>(null);
   const request = order.return_request, until = order.status === 'completed' ? order.return_window : null;
@@ -55,8 +58,7 @@ export function useReturnRequest(order: Order): ReturnRequesting {
     return { ...own, id, line: line.id, name: productName(line, lang), picture: productPicture(line), price: line.sum_price / line.count, number, of: line.count, reasonMissing: checked && own.chosen && !own.reason };
   }));
   const chosen = units.filter((unit) => unit.chosen);
-  const start = () => { setChecked(false); setOpen(true); }, leave = () => { setOpen(false); setOver((times) => times + 1); }, close = () => { if (!busy) leave(); };
-  const done = (text: string, kind: 'done' | 'error') => { leave(); setBusy(false); say({ kind, text, lasts: 8000 }); };
+  const start = () => { setChecked(false); setFailure(null); setOpen(true); }, leave = () => { setOpen(false); setOver((times) => times + 1); }, close = () => { if (!busy) leave(); };
   // After the form has gone: while it stands over the page, nothing under it can take the focus.
   useEffect(() => { if (over) place.current?.focus(); }, [over]);
   useEffect(() => { if (open) first.current?.focus(); }, [open]);
@@ -64,21 +66,21 @@ export function useReturnRequest(order: Order): ReturnRequesting {
   const send = async (event: SyntheticEvent) => {
     event.preventDefault();
     if (busy) return;
-    setChecked(true);
+    setChecked(true); setFailure(null);
     if (!chosen.length) { first.current?.focus(); return; }
     if (chosen.some((unit) => !unit.reason)) { focusFirstInvalid(form); return; }
     setBusy(true);
     try {
       const { reference_code: code } = await askForReturn(order.id, chosen.map(({ line, number, reason, note }) => ({ product_cart_id: line, unit_ordinal: number, reason, note: note.trim() || null })));
       setSaid({});
-      done(words.sent(code), 'done');
+      leave();
+      say({ kind: 'done', text: words.sent(code), lasts: 8000 });
     } catch (error) {
       console.error('ReturnRequest.send: the return request was not sent', { order: order.id });
-      const ended = windowEnded(error);
-      if (ended) { done(words.ended(calendarDay(ended, lang)), 'error'); return; }
-      say({ kind: 'error', text: errorText(error, lang, RETURN_ERRORS) });
-      setBusy(false);
+      if (windowEnded(error)) leave(); // the page says `ended` in its place, and the focus goes there
+      else setFailure(errorText(error, lang, RETURN_ERRORS));
     }
+    setBusy(false);
   };
 
   return {
@@ -90,6 +92,6 @@ export function useReturnRequest(order: Order): ReturnRequesting {
     ended: until?.open === false && until.ends_on ? words.ended(calendarDay(until.ends_on, lang)) : null,
     lastDay: until?.open && until.ends_on ? calendarDay(until.ends_on, lang) : null,
     open, start, close, units, change: (id, part) => setSaid((now) => ({ ...now, [id]: { ...(now[id] ?? EMPTY), ...part } })),
-    noneChosen: checked && !chosen.length, busy, send, form, first, place,
+    noneChosen: checked && !chosen.length, failure, busy, send, form, first, place,
   };
 }

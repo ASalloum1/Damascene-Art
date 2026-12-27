@@ -22,6 +22,8 @@ export type NewLinkAsking = {
   /** Otherwise a <form> with one field. */
   form: RefObject<HTMLFormElement | null>; submit: (event: SyntheticEvent) => void;
   typed: string; type: (event: ChangeEvent<HTMLInputElement>) => void; problem: string | null;
+  /** Why no link was sent, beside the button until the next try. */
+  failure: string | null;
   busy: boolean;
 };
 
@@ -30,13 +32,14 @@ export function useNewLink({ email, path = '/customers/activation-link', words: 
   const { lang } = useLang(), words = given ?? ACTIVATION_COPY[lang].newLink, say = useToast();
   const [typed, setTyped] = useState(start);
   const [trouble, setTrouble] = useState<'required' | 'invalid' | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
 
   const refuse = (why: 'required' | 'invalid') => { setTrouble(why); form.current?.querySelector('input')?.focus(); };
   const send = async (to: string) => {
     if (busy) return;
-    setBusy(true);
+    setBusy(true); setFailure(null);
     try {
       await api(path, { method: 'POST', body: { email: to }, guest: true });
       if (onSent) onSent(to); else say({ text: words.sent, lasts: 8000 });
@@ -44,7 +47,7 @@ export function useNewLink({ email, path = '/customers/activation-link', words: 
       if (error instanceof ApiError && error.status === 422) refuse('invalid');
       else {
         console.error(`useNewLink.send: ${path} did not work`, { status: error instanceof ApiError ? error.status : 0 });
-        say({ kind: 'error', text: errorText(error, lang, { byStatus: { 429: [words.errors.rate_limited, words.errors.rate_limited] }, fallback: [words.errors.failed, words.errors.failed] }) });
+        setFailure(errorText(error, lang, { byStatus: { 429: [words.errors.rate_limited, words.errors.rate_limited] }, fallback: [words.errors.failed, words.errors.failed] }));
       }
     }
     setBusy(false);
@@ -56,5 +59,5 @@ export function useNewLink({ email, path = '/customers/activation-link', words: 
     else if (form.current?.querySelector('input')?.validity.typeMismatch) refuse('invalid');
     else void send(to);
   };
-  return { words, known: Boolean(email), send: () => { if (email) void send(email); }, form, submit, typed, type: (event) => { setTyped(event.target.value); setTrouble(null); }, problem: trouble && words.errors[trouble], busy };
+  return { words, known: Boolean(email), send: () => { if (email) void send(email); }, form, submit, typed, type: (event) => { setTyped(event.target.value); setTrouble(null); }, problem: trouble && words.errors[trouble], failure, busy };
 }

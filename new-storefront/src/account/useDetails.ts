@@ -58,11 +58,11 @@ const KIND: Record<ProfileField, Pick<FieldProps, 'autoComplete' | 'type' | 'req
 export function useDetailsForm(person: Profile, part: DetailPart, way: DetailsWay) {
   const { lang } = useLang();
   const words = ACCOUNT_COPY[lang];
-  const say = useToast();
   // Only what was typed. A field nobody touched follows the account, so an email confirmed in another tab shows here too.
   const fields: readonly ProfileField[] = DETAIL_PARTS[part], draft = draftOf(part);
   const [typed, setTyped] = useState<Partial<ProfileForm>>(() => keptDraft(draft) ?? {});
   const [troubles, setTroubles] = useState<Troubles<ProfileField>>({});
+  const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [kept, setKept] = useState(() => Object.keys(typed).length > 0);
   const form = useRef<HTMLFormElement>(null);
@@ -84,7 +84,7 @@ export function useDetailsForm(person: Profile, part: DetailPart, way: DetailsWa
     if (busy) return;
     const whole = Object.fromEntries(PROFILE_FIELDS.map((field) => [field, value(field)])) as ProfileForm;
     const checked = checkProfile(whole), found = Object.fromEntries(fields.flatMap((field) => (checked[field] ? [[field, checked[field]]] : []))) as typeof checked;
-    setTroubles(found);
+    setTroubles(found); setFailure(null);
     if (Object.keys(found).length) { focusFirstInvalid(form); return; }
     const next: Partial<ProfileForm> = Object.fromEntries(fields.map((field) => [field, whole[field].trim()])), newEmail = next.email !== undefined && next.email !== person.email;
     if (next.email !== undefined && !newEmail) { forgetDraft(draft); way.close(); return; } // sent again, it would ask for a new link
@@ -98,7 +98,7 @@ export function useDetailsForm(person: Profile, part: DetailPart, way: DetailsWa
       const refused = troublesFrom<ProfileField>(error);
       if (refused && fields.some((field) => refused[field])) { setTroubles(refused); focusFirstInvalid(form); return; }
       if (!(error instanceof ApiError && error.status === 401)) console.error('useDetailsForm.save: the profile was not saved', error);
-      say({ kind: 'error', text: errorText(error, lang, newEmail ? EMAIL_ERRORS : {}) });
+      setFailure(errorText(error, lang, newEmail ? EMAIL_ERRORS : {}));
     }
   };
   return {
@@ -110,6 +110,8 @@ export function useDetailsForm(person: Profile, part: DetailPart, way: DetailsWa
     }),
     /** One sentence about the whole form, beside what each field says. */
     trouble: Object.values(troubles).some(Boolean) ? words.status.checkFields : null,
+    /** Why it was not saved, beside the button until the next try. */
+    failure,
     /** The form opened with what was typed on an earlier visit. */
     kept,
     /** Throws away what was typed. */
@@ -122,10 +124,11 @@ export function useWaitingEmail(email: string, way: DetailsWay) {
   const { lang } = useLang();
   const words = ACCOUNT_COPY[lang].emailChange;
   const say = useToast();
+  const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const run = async (work: () => Promise<Profile>, cancels: boolean) => {
     if (busy) return;
-    setBusy(true); way.quiet();
+    setBusy(true); setFailure(null); way.quiet();
     try {
       const { pending_email } = await work();
       // Confirmed meanwhile: the page shows that, and no new link is on its way.
@@ -133,10 +136,10 @@ export function useWaitingEmail(email: string, way: DetailsWay) {
       if (!pending_email) way.waitOver();
     } catch (error) {
       console.error('useWaitingEmail.run: the request failed', error);
-      say({ kind: 'error', text: errorText(error, lang, EMAIL_ERRORS) });
+      setFailure(errorText(error, lang, EMAIL_ERRORS));
     }
     setBusy(false);
   };
-  /** Both answer with a toast. While `busy` they do nothing: mark them `aria-disabled`, not `disabled`, so that the focus stays. */
-  return { busy, sendAgain: () => void run(() => sendEmailLink(email), false), cancelChange: () => void run(cancelEmailChange, true) };
+  /** Both answer with a toast, or with `failure` beside them until the next try. While `busy` they do nothing: mark them `aria-disabled`, not `disabled`, so that the focus stays. */
+  return { busy, failure, sendAgain: () => void run(() => sendEmailLink(email), false), cancelChange: () => void run(cancelEmailChange, true) };
 }

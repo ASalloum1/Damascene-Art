@@ -33,6 +33,7 @@ body:has(.ad) { --l: 0.752; --h: 61; --c: 0.07; --ink-h: 39; --tile: url('/surfa
 .ad-far b { margin-inline-start: 0.2em; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: lining-nums tabular-nums; }
 .ad-do { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px; margin-block-start: 18px; }
 .ad-form .ad-do { justify-content: start; }
+.ad-form > .trouble { margin-block-start: 18px; }
 
 /* A new address is written on a sheet too. The fields bring their own lines. */
 .ad-form .ad-paper { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-block: 30px 26px; background: var(--paper); }

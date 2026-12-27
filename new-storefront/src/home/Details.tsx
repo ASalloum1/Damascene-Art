@@ -8,6 +8,7 @@ import { KEPT_WORDS } from '../account/words/guest';
 import { useLang } from '../lib/lang';
 import { Field } from '../parts/Field';
 import { Failed } from '../parts/States';
+import { Trouble } from '../parts/Trouble';
 
 type Book = Omit<ReturnType<typeof useDetails>, 'editControl'>;
 
@@ -48,6 +49,7 @@ function Change({ part, of }: { part: DetailPart; of: Book }) {
     <form ref={form} className="hm-change" onSubmit={change.save} noValidate>
       {change.kept && <p>{KEPT_WORDS[lang]}</p>}
       {fields.map((name) => <Field key={name} {...field(name)} />)}
+      <Trouble>{change.failure}</Trouble>
       <div className="hm-do"><button className="solid" aria-disabled={change.busy || undefined}>{change.busy ? words.saving : words.save}</button><button type="button" className="outline" onClick={change.cancel} aria-disabled={change.busy || undefined}>{t('إلغاء', 'Cancel')}</button></div>
     </form>
   );
@@ -56,10 +58,11 @@ function Change({ part, of }: { part: DetailPart; of: Book }) {
 /** A new email counts only once its link is opened. */
 function Waiting({ email, way }: { email: string; way: Book['way'] }) {
   const { lang } = useLang();
-  const { busy, sendAgain, cancelChange } = useWaitingEmail(email, way), words = ACCOUNT_COPY[lang].emailChange;
+  const { busy, failure, sendAgain, cancelChange } = useWaitingEmail(email, way), words = ACCOUNT_COPY[lang].emailChange;
   return (
     <div className="hm-waits">
       <p>{words.label} <strong><bdi dir="ltr">{email}</bdi></strong> {words.waiting}.</p><p>{words.help}</p>
+      <Trouble>{failure}</Trouble>
       <div className="hm-do"><button type="button" className="outline" onClick={sendAgain} aria-disabled={busy || undefined}>{words.resend}</button><button type="button" className="outline" onClick={cancelChange} aria-disabled={busy || undefined}>{words.cancel}</button></div>
     </div>
   );
