@@ -22,6 +22,8 @@ See [Apple’s guidance on text alignment](https://developer.apple.com/design/hu
 
 In the staff daily log’s section activity tables only, center every header and cell, including the reference button. Phone cards and dialogs keep their existing alignment. Text direction and `<bdi>` isolation stay unchanged.
 
+Ended on 2026-12-27 by [ADR 0065](0065-the-staff-panels-look-on-base-ui.md): these tables are the shared staff table now, words at the start of their column and numbers at its end.
+
 ### Typed email, password and phone fields (owner amendment, 2026-12-23)
 
 On every form, what somebody types in an email, password or phone field, and its placeholder, starts on the left in Arabic too: no email or password is Arabic. The eye that shows a password stands at the right end in both languages. Labels, hints and error messages stay on the interface side, and so do the emails and phone numbers that a page shows (tables, account details, order details). This ends the right-aligned email and phone of the [#250](https://github.com/ASalloum1/Damascene-Art/issues/250) sign-in and sign-up design.
