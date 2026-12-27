@@ -33,7 +33,7 @@ return new class extends Migration
                 ->constrained('management_treasuries')->restrictOnDelete();
         });
 
-        if (DB::getDriverName() === 'sqlite') {
+        if (DB::getDriverName() === 'sqlite') { // SQLite only
             DB::unprepared("CREATE TRIGGER treasury_movements_owner_insert BEFORE INSERT ON treasury_movements
                 WHEN (NEW.store_id IS NULL) = (NEW.management_treasury_id IS NULL)
                 BEGIN SELECT RAISE(ABORT, 'A treasury movement must have exactly one account owner'); END");
@@ -77,7 +77,7 @@ return new class extends Migration
         }
 
         Schema::dropIfExists('treasury_withdrawals');
-        if (DB::getDriverName() === 'sqlite') {
+        if (DB::getDriverName() === 'sqlite') { // SQLite only
             DB::unprepared('DROP TRIGGER IF EXISTS treasury_movements_owner_insert');
             DB::unprepared('DROP TRIGGER IF EXISTS treasury_movements_owner_update');
         } else {

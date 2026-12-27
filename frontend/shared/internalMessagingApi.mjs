@@ -252,8 +252,9 @@ export async function sendFulfillmentMessage(allocationId, body) {
 const CHANNEL_TRIES = 3;
 
 /**
- * The server's permission for one live channel. It refuses for a moment while somebody else saves (ADR 0054), and
- * pusher-js never asks twice, so without another try the page would stay without live news until it is loaded again.
+ * The server's permission for one live channel. SQLite only: it refuses for a moment while somebody else saves
+ * (ADR 0054), and pusher-js never asks twice, so without another try the page would stay without live news until it
+ * is loaded again.
  */
 async function channelPermission(socketId, channelName) {
   for (let attempt = 1; ; attempt += 1) {
