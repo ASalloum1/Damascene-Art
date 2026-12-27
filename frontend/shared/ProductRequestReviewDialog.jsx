@@ -396,7 +396,7 @@ export default function ProductRequestReviewDialog({
   </div> : null;
 
   const categoryField = <RequestCategoryField item={item} categories={categories} value={categoryId} error={fieldErrors.category_id}
-    onChange={(value) => { setCategoryId(value); clearRefusal('category_id'); }} english={english} theme={theme} />;
+    onChange={(value) => { setCategoryId(value); clearRefusal('category_id'); }} english={english} />;
 
   const footer = !reviewing ? null : rejecting ? (
     <div className={`${styles.footer} ${styles.rejectFooter}`} dir={footerDir}>

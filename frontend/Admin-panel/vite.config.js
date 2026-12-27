@@ -27,6 +27,6 @@ export default defineConfig({
     exclude: ['maplibre-gl'],
     // Base UI by its parts: found late on a lazy page, a new part makes Vite bundle React a second time under the open tab.
     include: ['lucide-react', 'react-day-picker', 'recharts',
-      '@base-ui/react/autocomplete', '@base-ui/react/dialog', '@base-ui/react/direction-provider', '@base-ui/react/menu', '@base-ui/react/popover', '@base-ui/react/tabs', '@base-ui/react/tooltip'],
+      '@base-ui/react/autocomplete', '@base-ui/react/combobox', '@base-ui/react/dialog', '@base-ui/react/direction-provider', '@base-ui/react/menu', '@base-ui/react/popover', '@base-ui/react/tabs', '@base-ui/react/tooltip'],
   },
 });

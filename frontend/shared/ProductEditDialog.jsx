@@ -42,7 +42,7 @@ export default function ProductEditDialog({
         english={english} Tabs={Tabs} branch={branch} gallery={children}
         edited={edited} check={check} onSubmit={onSubmit}>
         <ProductFields draft={draft} change={change} errors={errors} english={english} detailsRequired={!metadata} withEnglishName={withEnglishName}
-          categories={categories} theme={theme} busy={busy} withOrderLimit={!branch}
+          categories={categories} busy={busy} withOrderLimit={!branch}
           priceLabel={branch ? (english ? 'Proposed Price' : 'السعر المقترح') : (english ? 'Price' : 'السعر')} />
         {metadata && <div className={styles.fields}>{metadata}</div>}
       </ProductForm>

@@ -20,6 +20,7 @@ import { isMoneyAmount, moneyAmountMessage } from '../../../shared/moneyAmount.m
 import { tr } from '../../../shared/reports/reportFormat.js';
 import PageHead from '../../../shared/staffShell/PageHead.jsx';
 import PageActions from '../../../shared/ui/PageActions.jsx';
+import { SuggestField } from '../../../shared/ui/PickField.jsx';
 import SearchInput from '../../../shared/ui/SearchInput.jsx';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import { discountAboveDueMessage, isAboveDue, paymentReasonMessage, stillDueHint } from '../../../shared/vendorInvoiceDue.mjs';
@@ -102,6 +103,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
     ...expense, displayDescription: expenseDescription(expense, english),
   })), [data?.expenses, english]);
   const vendors = data?.vendors ?? EMPTY_LIST;
+  const vendorNames = useMemo(() => vendors.map((vendor) => vendor.name).toSorted((a, b) => a.localeCompare(b, 'ar')), [vendors]);
   const needle = search.trim().toLocaleLowerCase();
   const found = (...words) => !needle || words.join(' ').toLocaleLowerCase().includes(needle);
   const shownInvoices = owedFirst(invoices.filter((invoice) => (statusFilter === 'all' || invoice.status === statusFilter)
@@ -338,6 +340,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
       <LedgerDialog
         dialog={dialog}
         invoice={target}
+        vendors={vendorNames}
         form={form}
         due={due}
         needsReason={needsReason}
@@ -397,7 +400,11 @@ function Corrections({ entry, english }) {
   );
 }
 
-function LedgerDialog({ dialog, invoice, form, due, needsReason, formRef, edited, formError, wrongFields, isSaving, finalFocus, onClose, onSave, onChange, english }) {
+/** The server reads two names as one vendor when they differ only in spaces and capitals. */
+const vendorKey = (name) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+const isNewVendor = (name, vendors) => Boolean(name?.trim()) && !vendors.some((known) => vendorKey(known) === vendorKey(name));
+
+function LedgerDialog({ dialog, invoice, vendors, form, due, needsReason, formRef, edited, formError, wrongFields, isSaving, finalFocus, onClose, onSave, onChange, english }) {
   const t = tr(english);
   const title = {
     invoice: t('فاتورة تاجر جديدة', 'New vendor invoice'),
@@ -447,7 +454,8 @@ function LedgerDialog({ dialog, invoice, form, due, needsReason, formRef, edited
       {dialog ? (
         <form id="expenses-vendors-form" ref={formRef} data-edited={edited} className={s.form} onSubmit={onSave} noValidate>
           {dialog === 'invoice' ? <>
-            <InputField label={t('اسم التاجر', 'Vendor name')} value={form.vendor_name || ''} onChange={set('vendor_name')} error={errorOf('vendor_name')} required maxLength={255} />
+            <SuggestField label={t('اسم التاجر', 'Vendor name')} suggestions={vendors} value={form.vendor_name || ''} onChange={(name) => onChange('vendor_name', name)} error={errorOf('vendor_name')} required maxLength={255}
+              hint={isNewVendor(form.vendor_name, vendors) ? t('تاجر جديد، يُضاف إلى سجل التجار مع الفاتورة.', 'A new vendor, added to your vendors with the invoice.') : undefined} />
             <InputField label={t('إجمالي الفاتورة', 'Invoice total')} type="number" min="0.01" step="0.01" value={form.total_amount || ''} onChange={set('total_amount')} error={errorOf('total_amount')} required />
             <TextArea label={t('ملاحظة الاستلام', 'Receipt note')} autoGrow maxLength={10000} value={form.received_note || ''} onChange={set('received_note')} />
             <p className={s.hint}>{t('سجّل الفاتورة عند استلام البضاعة، حتى لو لم تُدفع أي دفعة بعد.', 'Record the invoice when the goods arrive, even before any payment.')}</p>

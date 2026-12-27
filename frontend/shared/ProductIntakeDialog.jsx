@@ -204,7 +204,7 @@ export function PriceField({ label, value, onChange, error, className }) {
 }
 
 export function ProductFields({ draft, english, change, priceLabel, errors, detailsRequired = true, withEnglishName = false,
-  withOrderLimit = false, categories, theme, busy, quantity, location }) {
+  withOrderLimit = false, categories, busy, quantity, location }) {
   const price = <PriceField label={priceLabel} value={draft.price} onChange={(value) => change('price', value)} error={errors.price} />;
   const detailsLabel = english ? 'Material & Specifications' : 'المادة والمواصفات';
   return (
@@ -216,7 +216,6 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
           value={draft.category_id ?? ''}
           onChange={(nextValue) => change('category_id', nextValue)}
           english={english}
-          theme={theme}
           disabled={busy}
           error={errors.category_id}
         />
@@ -317,7 +316,7 @@ export default function ProductIntakeDialog({
           <ProductSummary selected={selected} english={english} imageSrc={imageSrc} QrCodePreview={QrCodePreview} />
         ) : (
           <ProductFields draft={draft} english={english} change={change} errors={errors} withEnglishName={withEnglishName}
-            categories={categories} theme={theme} busy={busy} withOrderLimit={!branch}
+            categories={categories} busy={busy} withOrderLimit={!branch}
             quantity={quantity} location={stockLocation}
             priceLabel={admin ? (english ? 'Approved price' : 'السعر المعتمد') : (english ? 'Suggested price' : 'السعر المقترح')} />
         )}

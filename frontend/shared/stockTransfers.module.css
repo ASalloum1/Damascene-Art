@@ -67,7 +67,7 @@
 
 /* The window for a new transfer. */
 .createForm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; color: var(--wb-ink); }
-.createForm label { display: grid; gap: 6px; color: var(--wb-ink); font-size: var(--font-size-base); }
+.createForm > label { display: grid; gap: 6px; color: var(--wb-ink); font-size: var(--font-size-base); }
 .selectedProduct {
   display: flex;
   align-items: center;

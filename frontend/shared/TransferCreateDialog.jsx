@@ -10,6 +10,7 @@ import { useUnsavedChanges } from './unsavedChanges.js';
 import StaffCatalogPicker, { PickerFooter } from './StaffCatalogPicker.jsx';
 import useProductPicker from './useProductPicker.js';
 import c from './ui/controls.module.css';
+import PickField from './ui/PickField.jsx';
 import t from './stockTransfers.module.css';
 
 function ProductSummary({ product, imageFor }) {
@@ -40,7 +41,11 @@ export default function TransferCreateDialog({
   const quantityErrorId = useId();
   const tx = (ar, en) => (english ? en : ar);
   const senderOptions = sources ?? (source ? [source] : []);
-  const siteOption = (site) => <option key={site.id} value={site.id}>{storeDisplayName(site, english)}</option>;
+  const siteOptions = (sites) => sites.map((site) => ({ value: String(site.id), label: storeDisplayName(site, english) }));
+  const findSite = {
+    searchLabel: tx('ابحث في المواقع', 'Search locations'),
+    empty: (typed) => (english ? <>No location matches “{typed}”.</> : <>لا يوجد موقع مطابق لـ «{typed}».</>),
+  };
   const wrongQuantity = quantityProblem(draft.quantity, available, english);
   const disabled = !source || !selectedProduct || !destinations.some((site) => String(site.id) === draft.destinationId)
     || Boolean(wrongQuantity);
@@ -89,18 +94,8 @@ export default function TransferCreateDialog({
               </span>
             </button>
             <div className={t.transferFields}>
-              <label>
-                {tx('من موقع', 'From location')}
-                <select className={c.field} value={source?.id ?? ''} disabled={!sources} onChange={(event) => onChange('sourceId', event.target.value)}>
-                  {senderOptions.map(siteOption)}
-                </select>
-              </label>
-              <label>
-                {tx('إلى موقع', 'To location')}
-                <select className={c.field} value={draft.destinationId} onChange={(event) => onChange('destinationId', event.target.value)}>
-                  {destinations.map(siteOption)}
-                </select>
-              </label>
+              <PickField {...findSite} label={tx('من موقع', 'From location')} options={siteOptions(senderOptions)} value={String(source?.id ?? '')} disabled={!sources} onChange={(id) => onChange('sourceId', id)} />
+              <PickField {...findSite} label={tx('إلى موقع', 'To location')} options={siteOptions(destinations)} value={draft.destinationId} onChange={(id) => onChange('destinationId', id)} />
             </div>
             <label>
               {tx('الكمية', 'Quantity')}
