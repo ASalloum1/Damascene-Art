@@ -203,6 +203,10 @@ This repository merges two earlier repositories with their full git history:
 
 The reasoning is recorded in [decisions/0001-monorepo.md](decisions/0001-monorepo.md).
 
+## Rights
+
+The Damascene Art name and logo are the store's own, all rights reserved: see [the logo's files](frontend/shared/brand/README.md).
+
 ## Team
 
 - **Project Lead:** Ahmed Salloum
