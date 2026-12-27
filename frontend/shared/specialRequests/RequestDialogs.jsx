@@ -2,6 +2,7 @@
 // - «أرسل السعر للعميل»: the price, and the message that carries it to the customer's conversation about this request,
 //   prefilled with the price and editable;
 // - «العميل وافق»: the agreed price, starting from the price sent, editable;
+// - «تم الشحن»: only the question, since the customer reads the new stage and it cannot be taken back (owner, 2026-12-27);
 // - «تم التسليم»: the amount received, starting from the agreed price (#263);
 // - «رفض الطلب», «إغلاق الطلب», «إلغاء الطلب»: an optional reason or note.
 // A window stays open with the error when the save fails.
@@ -39,6 +40,14 @@ const COPY = {
     // The button repeats what the title says happened (round-4 test, 13 Dec 2026).
     submit: ['تأكيد: العميل وافق', 'Confirm: customer approved'],
     amount: true,
+  },
+  ship: {
+    title: ['شحن الطلب', 'Ship the request'],
+    lead: [
+      'يرى العميل «تم الشحن» في «طلباتي»، ولا تصله رسالة بذلك. لا يعود الطلب بعدها إلى «قيد التجهيز»، ويبقى إلغاؤه ممكناً حتى التسليم.',
+      'The customer sees Shipped in My orders, and gets no message about it. The request cannot go back to Preparing after that; it can still be cancelled until it is delivered.',
+    ],
+    submit: ['تأكيد الشحن', 'Confirm shipping'],
   },
   deliver: {
     title: ['تسليم الطلب', 'Deliver the request'],
@@ -109,7 +118,7 @@ function amountHint(kind, request, english) {
 }
 
 /**
- * @param kind 'quote' | 'accept' | 'deliver' | 'reject' | 'close' | 'cancel', or null when shut
+ * @param kind 'quote' | 'accept' | 'ship' | 'deliver' | 'reject' | 'close' | 'cancel', or null when shut
  * @param actions from useRequestActions
  * @param onSaved `(request, kind)` after a save, so the board can point at where the card went
  */
@@ -132,8 +141,10 @@ function OpenDialog({ kind, request, english, actions, onClose, onSaved }) {
   const [named, setNamed] = useState(null);
   const [error, setError] = useState(null);
   const [messageError, setMessageError] = useState(null);
-  const busy = actions.busy(`${kind === 'deliver' ? 'status' : 'decision'}:${request.key}`);
-  const saveError = busy ? null : actions.errorFor(request, 'dialog');
+  const busy = actions.busy(`${kind === 'ship' || kind === 'deliver' ? 'status' : 'decision'}:${request.key}`);
+  // Only what this window tried: the request may still carry the refusal of its last one.
+  const [tried, setTried] = useState(false);
+  const saveError = tried && !busy ? actions.errorFor(request) : null;
   const edited = messageEdited || value !== startingAmount(kind, request);
   const { requestClose, closeSaved } = useUnsavedChanges(edited, onClose);
 
@@ -178,8 +189,10 @@ function OpenDialog({ kind, request, english, actions, onClose, onSaved }) {
     const save = {
       quote: () => actions.quote(request, amount, message.trim() || null),
       accept: () => actions.accept(request, amount),
+      ship: () => actions.advance(request, 'shipped'),
       deliver: () => actions.advance(request, 'completed', amount),
     }[kind] ?? (() => actions[kind](request, value.trim()));
+    setTried(true);
     if (!await save()) return;
     onSaved(request, kind);
     closeSaved();
@@ -205,9 +218,9 @@ function OpenDialog({ kind, request, english, actions, onClose, onSaved }) {
             ref={field} label={t(copy.field)} inputMode="decimal" autoComplete="off" dir="ltr" placeholder="0"
             value={value} onChange={(event) => changeAmount(event.target.value)} error={error} hint={isolateMoney(amountHint(kind, request, english))}
           />
-        ) : (
+        ) : copy.field ? (
           <TextArea ref={field} label={t(copy.field)} autoGrow value={value} onChange={(event) => setValue(event.target.value)} maxLength={300} hint={t(copy.hint)} />
-        )}
+        ) : null}
         {kind === 'quote' ? (
           <TextArea
             label={english ? 'Message to the customer' : 'الرسالة إلى العميل'} rows={4} value={message} maxLength={5000}

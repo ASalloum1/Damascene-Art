@@ -41,7 +41,6 @@
 .state { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-inline-size: 0; }
 .money { color: var(--wb-ink); font-variant-numeric: tabular-nums; }
 .cardFoot > button { flex: none; }
-.error { color: var(--color-red); }
 
 .skeleton { display: block; block-size: 104px; border-radius: var(--radius-card); background: var(--wb-surface-hover); }
 .lane > .skeleton:first-child { margin-block-start: 40px; }

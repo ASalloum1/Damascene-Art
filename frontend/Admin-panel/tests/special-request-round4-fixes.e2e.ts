@@ -110,6 +110,8 @@ test('once shipped, «شحن» is ticked and «تسليم» is current; a second
   // At «قيد التجهيز» a hint says when to press it: preparing has no button of its own.
   await expect(panel.getByText('التالي: جهّز الطلب واشحنه، ثم اضغط «تم الشحن».')).toBeVisible();
   await panel.getByRole('button', 'تم الشحن').tap();
+  await dialog.getByRole('button', 'تأكيد الشحن').tap();
+  await expect(dialog).toHaveCount(0, { timeout: 15_000 });
   // The button that replaces it ignores a press for a moment: a double click stops here.
   await expect(panel.getByRole('button', 'تم التسليم')).toBeVisible({ timeout: 15_000 });
   await panel.getByRole('button', 'تم التسليم').tap();
@@ -136,6 +138,8 @@ test('once shipped, «شحن» is ticked and «تسليم» is current; a second
   await app.open('/special-requests');
   const card = requestCard(browser, main.getByRole('region', 'قيد التنفيذ'), cardId);
   await card.getByRole('button', 'تم الشحن').tap({ timeout: 15_000 });
+  await dialog.getByRole('button', 'تأكيد الشحن').tap();
+  await expect(dialog).toHaveCount(0, { timeout: 15_000 });
   await expect(card.getByRole('button', 'تم التسليم')).toBeVisible({ timeout: 15_000 });
   await card.getByRole('button', 'تم التسليم').tap();
   await pause(300);

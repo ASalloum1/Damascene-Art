@@ -123,7 +123,34 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   // «تم الشحن», then «تم التسليم», which asks for the amount received.
   await expect(card('قيد التنفيذ').getByRole('button', 'تم التسليم')).toHaveCount(0);
   await card('قيد التنفيذ').getByRole('button', 'تم الشحن').tap();
+  await expect(dialog.getByRole('heading', 'شحن الطلب')).toBeVisible();
+  // The question says what the customer sees and that it cannot be taken back.
+  await expect(dialog).toContainText('يرى العميل «تم الشحن» في «طلباتي»، ولا تصله رسالة بذلك.');
+  await expect(dialog).toContainText('لا يعود الطلب بعدها إلى «قيد التجهيز»');
+  // Cancelling leaves the request as it was.
+  await dialog.getByRole('button', 'إلغاء').tap();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+  await expect(card('قيد التنفيذ')).toContainText('قيد التجهيز');
+  expect((await onServer(browser, id)).status).toBe('processing');
+  // Pressing twice saves once.
+  const moves = await browser.evaluate(() => {
+    const original = window.fetch;
+    const sent: string[] = [];
+    Object.assign(window, { sentMoves: sent });
+    window.fetch = (...args: Parameters<typeof fetch>) => {
+      const url = String(args[0] instanceof Request ? args[0].url : args[0]);
+      if (url.includes('/advance')) sent.push(url);
+      return original(...args);
+    };
+    return sent.length;
+  });
+  expect(moves).toBe(0);
+  await card('قيد التنفيذ').getByRole('button', 'تم الشحن').tap();
+  await dialog.getByRole('button', 'تأكيد الشحن').doubleTap();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
   await expect(card('قيد التنفيذ')).toContainText('تم الشحن', { timeout: 15_000 });
+  expect(await browser.evaluate(() => (window as unknown as { sentMoves: string[] }).sentMoves.length)).toBe(1);
+  expect((await onServer(browser, id)).status).toBe('shipped');
   await browser.reload();
   await card('قيد التنفيذ').getByRole('button', 'تم التسليم').tap({ timeout: 15_000 });
   await expect(dialog.getByRole('heading', 'تسليم الطلب')).toBeVisible();
@@ -223,13 +250,22 @@ test('a step another tab already made is refused with the board’s own text, in
   await browser.reload();
   await expect(panel.getByRole('button', 'تم الشحن')).toBeVisible({ timeout: 15_000 });
   await moveOnServer(browser, shippedId, 'advance', { status: 'shipped' });
+  const dialog = requestDialog(screen);
+  const refusal = () => dialog.getByRole('alert').filter({ hasNot: screen.getByRole('button', /^(Dismiss notification|إغلاق الإشعار)$/) });
   await panel.getByRole('button', 'تم الشحن').tap();
-  await expect(panel.getByRole('alert')).toHaveText(
+  await dialog.getByRole('button', 'تأكيد الشحن').tap();
+  await expect(refusal()).toHaveText(
     'تغيّرت مرحلة هذا الطلب في مكان آخر، ولا يمكن تخطّي مرحلة. تعرض الصفحة الآن مرحلته الحالية.',
     { timeout: 15_000 },
   );
-  // The page reloads the request: the next step is now «تم التسليم».
+  await dialog.getByRole('button', 'إلغاء').tap();
+  // The page reloads the request: the next step is now «تم التسليم», and its window does not repeat the refusal.
   await expect(panel.getByRole('button', 'تم التسليم')).toBeVisible({ timeout: 15_000 });
+  await new Promise((resolve) => { setTimeout(resolve, 1000); }); // the new button ignores presses for a moment (useSettledPress)
+  await panel.getByRole('button', 'تم التسليم').tap({ timeout: 15_000 });
+  await expect(dialog.getByRole('heading', 'تسليم الطلب')).toBeVisible();
+  await expect(refusal()).toHaveCount(0);
+  await dialog.getByRole('button', 'إلغاء').tap();
 
   // English: the request was decided elsewhere while this tab offered «Send the price».
   const decidedId = await sendCustomOrder(app.baseUrl, uniqueText('A painted wooden tray'));
@@ -237,11 +273,10 @@ test('a step another tab already made is refused with the board’s own text, in
   await expect(panel.getByRole('button', 'Send the price to the customer')).toBeEnabled({ timeout: 15_000 });
   await moveOnServer(browser, decidedId, 'close');
   await panel.getByRole('button', 'Send the price to the customer').tap();
-  const dialog = requestDialog(screen);
   await dialog.getByLabel(/^Price \(\$\)/).fill('90');
   await dialog.getByRole('button', 'Send the price').tap();
   // The same text also shows as a toast, which sits inside the open dialog (toastTopLayer.mjs).
-  await expect(dialog.getByRole('alert').filter({ hasNot: screen.getByRole('button', 'Dismiss notification') })).toHaveText(
+  await expect(refusal()).toHaveText(
     'This request was already decided elsewhere. The page now shows its current state.',
     { timeout: 15_000 },
   );

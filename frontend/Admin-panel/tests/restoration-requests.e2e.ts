@@ -90,6 +90,7 @@ test('a restoration goes from the board to the log like a custom order, under it
   await card('بانتظار العميل').getByRole('button', 'العميل وافق').tap({ timeout: 15_000 });
   await dialog.getByRole('button', 'تأكيد: العميل وافق').tap();
   await card('قيد التنفيذ').getByRole('button', 'تم الشحن').tap({ timeout: 15_000 });
+  await dialog.getByRole('button', 'تأكيد الشحن').tap();
   // A button that just took another's place ignores presses for a moment (useSettledPress).
   await expect(card('قيد التنفيذ')).toContainText('تم الشحن', { timeout: 15_000 });
   await browser.reload();

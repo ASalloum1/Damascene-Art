@@ -300,8 +300,7 @@ export function ReplyNote({ request, english }) {
 
 /**
  * Every action on a request, with its busy and error state: `busy('<kind>:<request key>')` while that is saving, and
- * `errorFor(request, place)` the board's own text for that request's last failed save (`saveErrorText`, never the
- * server's), where `place` is 'dialog' for what a dialog saves and 'page' for the button that saves at once.
+ * `errorFor(request)` the board's own text for that request's last failed save (`saveErrorText`, never the server's).
  * The save actions resolve to true on success, so a dialog knows when to close; each success
  * notice says where the request went (no card leaves the screen unannounced).
  * `handlers` holds the saves the server supports; an action without one is left out, and its
@@ -315,7 +314,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
   const [saving, setSaving] = useState(() => new Set());
   const [failure, setFailure] = useState(null);
 
-  const run = useCallback(async (kind, request, save, success, place = 'dialog') => {
+  const run = useCallback(async (kind, request, save, success) => {
     const key = `${kind}:${request.key}`;
     setSaving((keys) => new Set(keys).add(key));
     setFailure(null);
@@ -326,7 +325,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
     } catch (error) {
       console.error('useRequestActions.run: save failed', { kind, requestId: request.id, status: error?.status, code: error?.body?.code });
       const text = saveErrorText(error, english);
-      setFailure({ key: request.key, place, text });
+      setFailure({ key: request.key, text });
       notify?.({ type: 'error', message: text });
       return false;
     } finally {
@@ -337,7 +336,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
   const { quote, accept, reject, close, advance, cancel, openConversation, startConversation } = handlers;
   const actions = {
     busy: (key) => saving.has(key),
-    errorFor: (request, place) => (failure?.key === request.key && failure.place === place ? failure.text : null),
+    errorFor: (request) => (failure?.key === request.key ? failure.text : null),
   };
   const ref = (request, inEnglish) => requestReference(request, inEnglish);
 
@@ -397,7 +396,6 @@ export function useRequestActions({ handlers = {}, notify, english }) {
           `أصبح ${ref(request, false)} «${statusLabel(next, false)}»، ويبقى في «قيد التنفيذ».`,
           `${ref(request, true)} is now ${statusLabel(next, true)} and stays in “Being made”.`,
         ),
-      next === 'completed' ? 'dialog' : 'page',
     );
   }
   if (cancel) {

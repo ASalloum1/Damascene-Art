@@ -223,7 +223,7 @@ export default function SpecialRequestsPage({ api, view = 'board', periodKey = n
           <RequestsBoard
             status={status} loadError={loadError} onRetry={retry} lanes={lanes} left={left} counts={counts} filters={filters} onFilters={onChange} selectedId={selectedId}
             departed={departed} onDismiss={(gone) => setDeparted((list) => list.filter(({ id }) => id !== gone))} movedId={movedId} now={now}
-            actions={actions} onDialog={openDialog} onShip={async (request) => { if (await actions.advance(request, 'shipped')) saved(request, 'ship'); }} onOpen={open} onShowLog={showLog} english={english}
+            actions={actions} onDialog={openDialog} onOpen={open} onShowLog={showLog} english={english}
           />
         )}
       </PageTabs>

@@ -59,10 +59,10 @@ const SINCE = {
  * @param selectedId the request open beside the board
  * @param departed `{ id, kind }` of the requests that left the board from here, each with a notice; `onDismiss(id)`
  * @param movedId the card that just changed its column, outlined for a moment so the eye finds it
- * @param onDialog `(kind, request)`, `onShip(request)`, `onOpen(id)`, `onShowLog()`
+ * @param onDialog `(kind, request)`, `onOpen(id)`, `onShowLog()`
  */
 export default function RequestsBoard({
-  status, loadError, onRetry, lanes, left, counts, filters, onFilters, selectedId, departed, onDismiss, movedId, now, actions, onDialog, onShip, onOpen, onShowLog, english,
+  status, loadError, onRetry, lanes, left, counts, filters, onFilters, selectedId, departed, onDismiss, movedId, now, actions, onDialog, onOpen, onShowLog, english,
 }) {
   const { search, type, turn: phoneLane } = filters;
   const laneId = useId();
@@ -131,7 +131,7 @@ export default function RequestsBoard({
                 </h2>
                 {items.length ? items.map((request) => (
                   <RequestCard key={request.key} request={request} english={english} now={now} actions={actions} open={selectedId === request.id} moved={movedId === request.id}
-                    onDialog={onDialog} onShip={onShip} onOpen={onOpen} />
+                    onDialog={onDialog} onOpen={onOpen} />
                 )) : <p className={s.none}>{empty ? t('لا طلبات هنا الآن.', 'Nothing here right now.') : t('لا شيء هنا يطابق البحث.', 'Nothing here matches.')}</p>}
               </section>
             ))}
@@ -193,7 +193,7 @@ function moneyLine(request, english) {
   return budget ? line('الميزانية', 'Budget', budget) : null;
 }
 
-function RequestCard({ request, english, now, actions, open, moved, onDialog, onShip, onOpen }) {
+function RequestCard({ request, english, now, actions, open, moved, onDialog, onOpen }) {
   const t = (ar, en) => pick(english, ar, en);
   const nameId = useId();
   const lane = laneOf(request);
@@ -201,7 +201,6 @@ function RequestCard({ request, english, now, actions, open, moved, onDialog, on
   const step = STEPS[action];
   const age = ageOf(laneSince(request), now, english ? 'en' : 'ar');
   const unreadMessages = request.support_conversation?.unread ?? 0;
-  const error = actions.errorFor(request, 'page');
   const can = { quote: actions.quote, accept: actions.accept, ship: actions.advance, deliver: actions.advance }[action];
   // The button changes in place when the stage does: a double click must not run the next one.
   const settled = useSettledPress(action);
@@ -228,18 +227,15 @@ function RequestCard({ request, english, now, actions, open, moved, onDialog, on
           <DeliveryFlag request={request} english={english} />
         </div>
         <Button
-          variant="outline" size="sm" icon={step.icon} loading={actions.busy(`status:${request.key}`)} disabled={!can}
+          variant="outline" size="sm" icon={step.icon} disabled={!can}
           aria-label={step.name ? t(...step.name) : undefined} title={step.title ? t(...step.title) : undefined}
           onClick={() => {
-            if (!settled()) return;
-            if (action === 'ship') onShip(request);
-            else onDialog(action, request);
+            if (settled()) onDialog(action, request);
           }}
         >
           {t(...step.label)}
         </Button>
       </div>
-      {error ? <p className={s.error} role="alert">{error}</p> : null}
     </article>
   );
 }

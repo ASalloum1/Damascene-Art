@@ -67,7 +67,7 @@ function endingOf(request) {
 /**
  * @param {Array<object>} rows — the requests ‹ and › step through, `{ id }` each
  * @param {boolean} suspended — a dialog of the page stands over it
- * @param onDialog `(kind, request)` opens the quote, accept, deliver, reject, close or cancel dialog
+ * @param onDialog `(kind, request)` opens the quote, accept, ship, deliver, reject, close or cancel dialog
  * @param [onMarkUnread] marks it unread and closes it
  * @param [onShowLog] opens the log, from the board
  */
@@ -235,11 +235,8 @@ function Steps({ request, english, actions, onDialog }) {
   const press = (run) => () => {
     if (settled()) run();
   };
-  const saving = actions.busy(`status:${request.key}`);
-  const error = actions.errorFor(request, 'page');
   return (
     <div className={s.steps}>
-      {error ? <p className={c.error} role="alert">{error}</p> : null}
       {next === 'quote' ? (
         <Button icon={SendIcon} disabled={!actions.quote} onClick={press(() => onDialog('quote', request))}>{t('أرسل السعر للعميل', 'Send the price to the customer')}</Button>
       ) : null}
@@ -250,7 +247,7 @@ function Steps({ request, english, actions, onDialog }) {
         </>
       ) : null}
       {next === 'ship' ? (
-        <Button icon={Truck} loading={saving} disabled={!actions.advance} onClick={press(() => actions.advance(request, 'shipped'))}>{t('تم الشحن', 'Mark as shipped')}</Button>
+        <Button icon={Truck} disabled={!actions.advance} onClick={press(() => onDialog('ship', request))}>{t('تم الشحن', 'Mark as shipped')}</Button>
       ) : null}
       {next === 'deliver' ? (
         <Button icon={PackageCheck} disabled={!actions.advance} onClick={press(() => onDialog('deliver', request))}>{t('تم التسليم', 'Mark as delivered')}</Button>
@@ -264,7 +261,7 @@ function Steps({ request, english, actions, onDialog }) {
             <Button variant="ghost" icon={Archive} disabled={!actions.close} onClick={() => onDialog('close', request)}>{t('إغلاق الطلب', 'Close the request')}</Button>
           </>
         ) : (
-          <button type="button" className={c.dangerQuiet} disabled={saving || !actions.cancel} onClick={() => onDialog('cancel', request)}>
+          <button type="button" className={c.dangerQuiet} disabled={!actions.cancel} onClick={() => onDialog('cancel', request)}>
             <Undo2 size={16} strokeWidth={1.75} aria-hidden="true" />{t('إلغاء الطلب', 'Cancel the request')}
           </button>
         )}
