@@ -56,6 +56,8 @@
 .count > input { inline-size: 96px; flex: none; }
 .why { grid-area: 3 / 1 / auto / -1; }
 .stepError { grid-column: 1 / -1; color: var(--color-danger-text); font-size: var(--font-size-sm); }
+/* An order's number is long, and a break at its hyphens reads as two numbers. */
+.wholeNumber { white-space: nowrap; }
 .panelFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .history { display: grid; gap: 4px; }
