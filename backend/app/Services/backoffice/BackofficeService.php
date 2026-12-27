@@ -65,6 +65,7 @@ class BackofficeService
         private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
         private readonly CategoryCreator $categoryCreator,
         private readonly OnlineOrderFulfillmentService $onlineFulfillment,
+        private readonly CouponUse $couponUse,
     ) {}
 
     private function orderDay(Cart $cart): ?BusinessDay
@@ -800,17 +801,20 @@ class BackofficeService
      */
     public function coupons(): array
     {
+        $publicUse = $this->couponUse->of('public');
+        $vipUse = $this->couponUse->of('vip');
+
         $publicCoupons = Coupon::query()
             ->with('admin.user')
             ->latest('id')
             ->get()
-            ->map(fn (Coupon $coupon): array => CouponResource::make($coupon, 'public')->resolve());
+            ->map(fn (Coupon $coupon): array => CouponResource::make($coupon, 'public', $publicUse->get($coupon->id))->resolve());
 
         $vipCoupons = SpecialCoupon::query()
             ->with(['admin.user', 'customer.user'])
             ->latest('id')
             ->get()
-            ->map(fn (SpecialCoupon $coupon): array => CouponResource::make($coupon, 'vip')->resolve());
+            ->map(fn (SpecialCoupon $coupon): array => CouponResource::make($coupon, 'vip', $vipUse->get($coupon->id))->resolve());
 
         return $publicCoupons->concat($vipCoupons)->values()->all();
     }
@@ -870,7 +874,7 @@ class BackofficeService
                 'is_active' => $data['is_active'] ?? $coupon->is_active,
             ])->save();
 
-            return CouponResource::make($coupon->fresh(['admin.user', 'customer.user']), 'vip')->resolve();
+            return CouponResource::make($coupon->fresh(['admin.user', 'customer.user']), 'vip', $this->couponUse->of('vip')->get($coupon->id))->resolve();
         }
 
         $coupon->forceFill([
@@ -882,7 +886,7 @@ class BackofficeService
             'is_active' => $data['is_active'] ?? $coupon->is_active,
         ])->save();
 
-        return CouponResource::make($coupon->fresh('admin.user'), 'public')->resolve();
+        return CouponResource::make($coupon->fresh('admin.user'), 'public', $this->couponUse->of('public')->get($coupon->id))->resolve();
     }
 
     public function deleteCoupon(string $audience, int $couponId): void

@@ -3873,6 +3873,8 @@ Notes:
 - `code` is 3 to 20 Latin letters, digits, `_` or `-`, and unique across public and VIP coupons, ignoring case. A code outside that pattern or already taken returns `422` with `errors.code`.
 - `value` must be greater than 0, and at most 100 for a `percentage` coupon. `PUT` accepts any subset of the fields; switching to `percentage` checks the stored value too.
 
+- `uses` counts the orders and branch sales the coupon was used in, without the cancelled and the refused, and `discount_given` is what it took off them in dollars. An order keeps only the code, so after a change of the code its older orders are no longer counted.
+
 Create body for `POST /admin/coupons`:
 
 ```json
@@ -3904,7 +3906,9 @@ Success shape:
         "audience": "public",
         "customer_ids": [],
         "customers": [],
-        "is_active": true
+        "is_active": true,
+        "uses": 12,
+        "discount_given": 84.5
       }
     ]
   }

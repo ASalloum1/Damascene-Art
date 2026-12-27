@@ -16,15 +16,20 @@ class Cart extends Model
 {
     use HasFactory;
 
-    public function scopeOnlineSalesBetween(Builder $query, DateTimeInterface $start, DateTimeInterface $endExclusive): Builder
+    /** Online orders that count as sales: neither cancelled nor refused. */
+    public function scopeOnlineSales(Builder $query): Builder
     {
         // Match ApiPresenter's case and separator normalization before loading any order lines.
         $excluded = array_map(fn ($status) => str_replace(['-', ' '], '_', $status),
             ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'refused']));
 
-        return $query->whereRaw('COALESCE(placed_at, created_at) >= ?', [$start])
-            ->whereRaw('COALESCE(placed_at, created_at) < ?', [$endExclusive])
-            ->whereNotIn(DB::raw("REPLACE(REPLACE(LOWER(TRIM(COALESCE(status, ''))), '-', '_'), ' ', '_')"), $excluded);
+        return $query->whereNotIn(DB::raw("REPLACE(REPLACE(LOWER(TRIM(COALESCE(status, ''))), '-', '_'), ' ', '_')"), $excluded);
+    }
+
+    public function scopeOnlineSalesBetween(Builder $query, DateTimeInterface $start, DateTimeInterface $endExclusive): Builder
+    {
+        return $query->onlineSales()->whereRaw('COALESCE(placed_at, created_at) >= ?', [$start])
+            ->whereRaw('COALESCE(placed_at, created_at) < ?', [$endExclusive]);
     }
 
     protected $fillable = [

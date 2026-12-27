@@ -5,8 +5,8 @@ import {
   EMPTY_COUPON_FORM,
   couponCopy,
   couponFormFromCoupon,
-  couponKey,
   couponPayload,
+  couponRows,
   couponSaveErrors,
   validateCouponForm,
 } from './coupons.mjs';
@@ -41,7 +41,7 @@ export default function useCouponsWorkspace({ api, english, notify }) {
     try {
       const data = await api.list(signal);
       if (signal?.aborted) return;
-      setCoupons((data?.coupons ?? []).map((coupon) => ({ ...coupon, resourceId: coupon.id, id: couponKey(coupon) })));
+      setCoupons((before) => couponRows(data?.coupons ?? [], before));
       setLoadError(null);
     } catch (error) {
       if (error?.name === 'AbortError' || signal?.aborted) return;
@@ -133,26 +133,34 @@ export default function useCouponsWorkspace({ api, english, notify }) {
     }
   }
 
-  /** Deletes the coupon awaiting confirmation; resolves true when it is gone. */
+  async function copyCode({ code }) {
+    try {
+      await navigator.clipboard.writeText(code);
+      notify({ message: copy.copied(code), type: 'success' });
+    } catch {
+      // A browser without the permission, or a page that is not served over HTTPS.
+      notify({ message: copy.copyFailed(code), type: 'error' });
+    }
+  }
+
+  /** Deletes the coupon awaiting confirmation. */
   async function confirmDelete() {
     const coupon = pendingDelete;
-    if (!coupon) return false;
+    if (!coupon) return;
     setDeleting(true);
     try {
       await api.remove(coupon.audience, coupon.resourceId);
-      // Drop the card in the same render that closes its confirmation, so focus
-      // never lands on a trash button that the reload is about to remove.
+      // Drop the row in the same render that closes its confirmation, so focus
+      // never lands on a button that the reload is about to remove.
       setPendingDelete(null);
       setCoupons((current) => current.filter((item) => item.id !== coupon.id));
       if (editing?.id === coupon.id) setFormOpen(false);
       notify({ message: copy.deleted(coupon.code), type: 'success' });
       await loadCoupons();
-      return true;
     } catch (error) {
       console.error('useCouponsWorkspace.confirmDelete: failed', { couponId: coupon.id, status: error?.status });
       setPendingDelete(null);
       notify({ message: copy.deleteFailed, type: 'error' });
-      return false;
     } finally {
       setDeleting(false);
     }
@@ -183,6 +191,7 @@ export default function useCouponsWorkspace({ api, english, notify }) {
     updateField,
     save,
     toggleStatus,
+    copyCode,
     pendingDelete,
     setPendingDelete,
     cancelDelete,

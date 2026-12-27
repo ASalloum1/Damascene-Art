@@ -22,8 +22,9 @@ const reads = (option, query, contains) => contains(option.label, query) || Bool
  * @param {string} searchLabel — the name of the search
  * @param {function} empty — takes what was typed, gives the sentence for «nothing found»
  * @param {string} [clearLabel] — the name of the button that empties the choice; without it there is none
+ * @param {string} [placeholder] — while nothing is chosen
  */
-export function PickList({ id, options, value, onChange, searchLabel, empty, clearLabel, disabled, describedBy, invalid, testId }) {
+export function PickList({ id, options, value, onChange, searchLabel, empty, clearLabel, placeholder, disabled, describedBy, invalid, testId }) {
   const english = useAuthPreferences().preferences.language === 'en';
   const { contains } = Combobox.useFilter({ locale: english ? 'en' : 'ar' });
   const [query, setQuery] = useState('');
@@ -35,7 +36,7 @@ export function PickList({ id, options, value, onChange, searchLabel, empty, cle
       onInputValueChange={setQuery} onValueChange={(option) => { if (option) onChange(option.value); }}>
       <div className={s.box}>
         <Combobox.Trigger id={id} className={`${c.field} ${s.trigger}`} data-testid={testId} aria-describedby={describedBy} aria-invalid={invalid || undefined}>
-          <span className={s.value} data-empty={!value || undefined}><bdi>{chosen?.label}</bdi></span>
+          <span className={s.value} data-empty={!value || undefined}>{chosen ? <bdi>{chosen.label}</bdi> : placeholder}</span>
           {chosen?.note ? <span className={s.note}>{chosen.note}</span> : null}
           <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
         </Combobox.Trigger>

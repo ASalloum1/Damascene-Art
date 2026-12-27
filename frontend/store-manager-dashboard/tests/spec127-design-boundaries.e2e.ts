@@ -1,6 +1,7 @@
 import { choosePreference, expectMobileDrawerClosed } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { couponAction, couponRow } from '../../tests/support/couponsPage.mjs';
 
 test('branch grouping has one navigation bar and opens My Requests directly', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
@@ -62,7 +63,7 @@ test('daily log separates transfers from intake and sale deductions and totals b
   await app.screenshot('spec127-daily-log-mobile');
 });
 
-test('online coupons use ticket cards and the add-edit popup pattern', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+test('online coupons use one table and the add-edit popup pattern', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/coupons');
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'الكوبونات', { exact: true })).toBeVisible();
@@ -80,16 +81,16 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await app.screenshot('spec127-coupon-popup-desktop');
   await dialog.getByRole('button', 'إضافة الكوبون').tap();
   await expect(dialog).toHaveCount(0);
-  const ticket = main.getByRole('listitem').filter({ hasText: code });
-  await expect(ticket).toContainText('10%');
-  await ticket.getByRole('button', `تعديل ${code}`).tap();
+  const row = couponRow(main, code);
+  await expect(row).toContainText('10%');
+  await row.getByRole('button', `تعديل ${code}`).tap();
   await dialog.getByLabel('قيمة الخصم').fill('15');
   await dialog.getByRole('button', 'حفظ التعديلات').tap();
-  await expect(ticket).toContainText('15%');
-  await ticket.getByRole('switch', `الكوبون ${code} نشط`).tap();
-  await expect(ticket).toContainText('معطّل');
+  await expect(row).toContainText('15%');
+  await row.getByRole('switch', `الكوبون ${code} نشط`).tap();
+  await expect(row.getByRole('switch', `الكوبون ${code} نشط`)).toHaveAttribute('aria-checked', 'false');
   await browser.setViewport({ width: 390, height: 844 });
-  await ticket.getByRole('button', `تعديل ${code}`).tap();
+  await row.getByRole('button', `تعديل ${code}`).tap();
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expectBackdrop('light');
   await app.screenshot('spec127-coupon-popup-mobile');
@@ -97,17 +98,17 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await browser.setViewport({ width: 1280, height: 720 });
   await choosePreference(screen, 'اللغة', 'English');
   await choosePreference(screen, 'Appearance', 'Dark');
-  await ticket.getByRole('button', `Edit ${code}`).tap();
+  await row.getByRole('button', `Edit ${code}`).tap();
   await expect(dialog.getByRole('heading', 'Edit coupon')).toBeVisible();
   await expect(dialog).toHaveAttribute('dir', 'ltr');
   await expect.poll(() => browser.evaluate(() => document.documentElement.dir)).toBe('ltr');
   await expectBackdrop('dark');
   await app.screenshot('spec127-coupon-popup-english-dark');
   await dialog.getByRole('button', 'Cancel', { exact: true }).tap();
-  await ticket.getByRole('button', `Delete ${code}`).tap();
-  await expect(ticket).toContainText(`Delete coupon ${code} for good?`);
-  await ticket.getByRole('button', 'Delete', { exact: true }).tap();
-  await expect(ticket).toHaveCount(0);
+  await couponAction(screen, row, 'Delete');
+  await expect(dialog).toContainText(`Coupon ${code} is deleted for good`);
+  await dialog.getByRole('button', 'Delete', { exact: true }).tap();
+  await expect(row).toHaveCount(0);
   await browser.route('**/api/online-manager/coupons', async (route) => {
     await route.fulfill({ status: 200, json: { data: { coupons: [] } } });
   });

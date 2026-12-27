@@ -1,23 +1,31 @@
-import { formatCurrency } from './staffCurrency.mjs';
 // Coupon form rules and copy shared by the admin and online-manager coupon
 // screens (#59: both roles hold the same coupon rights).
+import { holdsWords } from './searchText.mjs';
+import { formatCurrency } from './staffCurrency.mjs';
 
 const CODE_PATTERN = /^[A-Z0-9_-]{3,20}$/;
 
 const COPY = {
   ar: {
     title: 'الكوبونات',
-    subtitle: 'أنشئ وأدر كوبونات الخصم الثابتة أو النسبية، عامة لجميع العملاء أو خاصة بعميل VIP واحد.',
+    columns: { code: 'الرمز', name: 'الاسم', value: 'الخصم', audience: 'لمن', uses: 'مرات الاستعمال', discount: 'مجموع ما خصمه', state: 'الحالة', actions: 'الإجراءات' },
+    search: 'ابحث بالرمز أو الاسم أو العميل',
+    noMatch: 'لا يوجد كوبون يطابق البحث.',
     add: 'إضافة كوبون جديد',
     loadFailed: 'تعذّر تحميل الكوبونات',
     emptyTitle: 'لا توجد كوبونات حالياً.',
     emptyHint: 'أضف كوبوناً للبدء.',
     typeOptions: { percentage: 'نسبة مئوية (%)', fixed: 'قيمة ثابتة ($)' },
     allCustomers: 'كل العملاء',
-    vipCustomer: (name) => `VIP: ${name}`,
     active: 'نشط',
     inactive: 'معطّل',
+    edit: 'تعديل',
     delete: 'حذف',
+    copyCode: 'نسخ الرمز',
+    copyCodeOf: (code) => `نسخ الرمز ${code}`,
+    copied: (code) => `نُسخ الرمز ${code}`,
+    copyFailed: (code) => `تعذّر النسخ. الرمز: ${code}`,
+    actionsOf: (code) => `إجراءات ${code}`,
     addTitle: 'إضافة كوبون جديد',
     editTitle: 'تعديل الكوبون',
     cancel: 'إلغاء',
@@ -27,7 +35,7 @@ const COPY = {
     nameLabel: 'اسم الكوبون',
     namePlaceholder: 'مثال: خصم العيد',
     codeLabel: 'رمز الكوبون',
-    codeHint: 'أحرف إنجليزية كبيرة وأرقام والشرطة السفلية (_) والشرطة (-)، من 3 إلى 20 حرفاً',
+    codeHint: 'أحرف إنجليزية وأرقام و(_) و(-)، من 3 إلى 20',
     typeLabel: 'نوع الخصم',
     valueLabel: 'قيمة الخصم',
     valueHint: { percentage: 'نسبة من 1 إلى 100', fixed: 'مبلغ بالدولار' },
@@ -54,37 +62,39 @@ const COPY = {
     toggleFailed: 'تعذّر تحديث حالة الكوبون.',
     deleteFailed: 'تعذّر حذف الكوبون.',
     deleteTitle: 'حذف الكوبون',
-    // Approved variant B of #96.
     filterLabel: 'عرض الكوبونات',
     filters: { all: 'الكل', public: 'عامة', vip: 'VIP' },
-    typeShort: { percentage: 'نسبة', fixed: 'مبلغ ثابت' },
     editCoupon: (code) => `تعديل ${code}`,
-    deleteCoupon: (code) => `حذف ${code}`,
     statusSwitch: (code) => `الكوبون ${code} نشط`,
-    audienceHelp: { public: 'يستعمله أي عميل يعرف الرمز.', vip: 'خاص بعميل واحد تختاره.' },
+    audienceHelp: { public: 'لكل من يعرف الرمز، على الموقع وفي الفروع.', vip: 'لعميل واحد تختاره، على الموقع فقط.' },
+    customerChoose: 'اختر العميل',
     customerSearch: 'ابحث بالاسم أو البريد',
     customerNoMatch: 'لا يوجد عميل بهذا الاسم أو البريد.',
     customerNone: 'لا يوجد عملاء نشطون بعد.',
     keepCoupon: 'إبقاء الكوبون',
-    deleteInline: (code) => `حذف الكوبون ${code} نهائياً؟`,
-    deleteInlineHint: 'لن يستطيع العملاء استعماله بعد الحذف.',
+    deleteQuestion: (code) => `سيُحذف الكوبون ${code} نهائياً، ولن يستطيع العملاء استعماله بعدها.`,
     filterEmpty: { public: 'لا توجد كوبونات عامة بعد.', vip: 'لا توجد كوبونات VIP بعد.' },
-    filterEmptyHint: 'اعرض كل الكوبونات، أو أضف كوبوناً جديداً.',
-    filterShowAll: 'عرض كل الكوبونات',
   },
   en: {
     title: 'Coupons',
-    subtitle: 'Create and manage fixed or percentage discount coupons, public for every customer or private to one VIP customer.',
+    columns: { code: 'Code', name: 'Name', value: 'Discount', audience: 'For', uses: 'Times used', discount: 'Total taken off', state: 'State', actions: 'Actions' },
+    search: 'Search by code, name or customer',
+    noMatch: 'No coupon matches the search.',
     add: 'Add coupon',
     loadFailed: 'Could not load the coupons',
     emptyTitle: 'No coupons available.',
     emptyHint: 'Add a coupon to get started.',
     typeOptions: { percentage: 'Percentage (%)', fixed: 'Fixed ($)' },
     allCustomers: 'All customers',
-    vipCustomer: (name) => `VIP: ${name}`,
     active: 'Active',
     inactive: 'Disabled',
+    edit: 'Edit',
     delete: 'Delete',
+    copyCode: 'Copy the code',
+    copyCodeOf: (code) => `Copy the code ${code}`,
+    copied: (code) => `Code ${code} copied`,
+    copyFailed: (code) => `Could not copy. The code: ${code}`,
+    actionsOf: (code) => `Actions for ${code}`,
     addTitle: 'Add coupon',
     editTitle: 'Edit coupon',
     cancel: 'Cancel',
@@ -94,7 +104,7 @@ const COPY = {
     nameLabel: 'Coupon name',
     namePlaceholder: 'Example: Eid discount',
     codeLabel: 'Code',
-    codeHint: 'Capital English letters and digits; _ and - are allowed (3 to 20 characters)',
+    codeHint: '3 to 20 English letters, digits, _ or -',
     typeLabel: 'Discount type',
     valueLabel: 'Value',
     valueHint: { percentage: 'A percentage from 1 to 100', fixed: 'An amount in dollars' },
@@ -121,23 +131,18 @@ const COPY = {
     toggleFailed: 'Could not update the coupon status.',
     deleteFailed: 'Could not delete the coupon.',
     deleteTitle: 'Delete coupon',
-    // Approved variant B of #96.
     filterLabel: 'Show coupons',
     filters: { all: 'All', public: 'Public', vip: 'VIP' },
-    typeShort: { percentage: 'Percent', fixed: 'Fixed amount' },
     editCoupon: (code) => `Edit ${code}`,
-    deleteCoupon: (code) => `Delete ${code}`,
     statusSwitch: (code) => `Coupon ${code} active`,
-    audienceHelp: { public: 'Any customer who knows the code can use it.', vip: 'Only the one customer you choose.' },
+    audienceHelp: { public: 'For everyone who knows the code, online and in the branches.', vip: 'For the one customer you choose, online only.' },
+    customerChoose: 'Choose the customer',
     customerSearch: 'Search by name or email',
     customerNoMatch: 'No customer matches that name or email.',
     customerNone: 'There are no active customers yet.',
     keepCoupon: 'Keep coupon',
-    deleteInline: (code) => `Delete coupon ${code} for good?`,
-    deleteInlineHint: 'Customers can no longer use it once it is deleted.',
+    deleteQuestion: (code) => `Coupon ${code} is deleted for good, and customers can no longer use it.`,
     filterEmpty: { public: 'No public coupons yet.', vip: 'No VIP coupons yet.' },
-    filterEmptyHint: 'Show every coupon, or add a new one.',
-    filterShowAll: 'Show all coupons',
   },
 };
 
@@ -225,6 +230,27 @@ export function couponSaveErrors(error, copy) {
     else fields.name = copy.errors.nameRequired;
   }
   return Object.keys(fields).length > 0 ? { form: '', fields } : { form: copy.errors.form, fields: {} };
+}
+
+/**
+ * Those in force first, then the newest. A coupon switched on or off keeps its place until the page is opened again.
+ *
+ * @param {Array<object>} coupons — from the server
+ * @param {Array<object>|null} before — the rows as they stand now
+ */
+export function couponRows(coupons, before) {
+  const places = new Map(before?.map((coupon) => [coupon.id, coupon.leads]));
+  return coupons
+    .map((coupon) => {
+      const id = couponKey(coupon);
+      return { ...coupon, resourceId: coupon.id, id, leads: places.get(id) ?? Boolean(coupon.is_active) };
+    })
+    .sort((a, b) => Number(b.leads) - Number(a.leads) || String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')) || b.resourceId - a.resourceId);
+}
+
+/** Whether the typed words are in the coupon's code, name or customer. */
+export function matchesCoupon(coupon, typed) {
+  return !typed.trim() || holdsWords([coupon.code, coupon.name, ...(coupon.customers ?? []).map((customer) => customer.name)], typed);
 }
 
 /** Discount as shown in the table: 10%, or a staff amount such as $5 or $1,250.50. */

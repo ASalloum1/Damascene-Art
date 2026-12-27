@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { choosePreference } from './support/account.ts';
+import { couponAction, couponRow } from '../../tests/support/couponsPage.mjs';
 
 // #179: the controls every staff page shares (src/components/ui, a copy in each staff app).
 const wait = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -79,9 +80,9 @@ test('a busy button keeps the keyboard and sends one request', { session: 'admin
     await answered;
     await route.fulfill({ status: 503, json: { message: 'Unavailable' } });
   });
-  const ticket = screen.getByRole('main').getByRole('listitem').filter({ hasText: 'BASKET12' });
-  await ticket.getByRole('button', /^حذف /).tap();
-  const remove = ticket.getByRole('button', 'حذف', { exact: true });
+  const row = couponRow(screen.getByRole('main'), 'BASKET12');
+  await couponAction(screen, row, 'حذف');
+  const remove = screen.getByRole('dialog', 'حذف الكوبون').getByRole('button', 'حذف', { exact: true });
   await remove.focus();
   await browser.keyboard.press('Enter');
   await expect(remove).toHaveAttribute('aria-busy', 'true');
@@ -93,7 +94,7 @@ test('a busy button keeps the keyboard and sends one request', { session: 'admin
   await expect(remove).toBeFocused();
   answer();
   await expect(remove).toHaveCount(0);
-  await expect(ticket.getByRole('button', 'حذف BASKET12')).toBeFocused();
+  await expect(row.getByRole('button', 'إجراءات BASKET12')).toBeFocused();
 });
 
 test('a choice’s error text is read with its field', { session: 'admin' }, async ({ app, browser, screen }) => {
