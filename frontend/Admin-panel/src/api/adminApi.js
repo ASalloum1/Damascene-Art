@@ -728,7 +728,7 @@ export function reorderAdminCategories(categoryIds) {
   return request(ENDPOINTS.adminCategoriesReorder, { method: 'PUT', body: { category_ids: categoryIds } });
 }
 
-/** DELETE /api/admin/categories/{id} { target_category_id? } → { deleted_id, moved_products_count, target_category_id } */
+/** DELETE /api/admin/categories/{id} { target_category_id? } → { deleted_id, moved_products_count, target_category_id, products_stay_hidden } */
 export function deleteAdminCategory(categoryId, body = {}) {
   return request(ENDPOINTS.adminCategory(categoryId), { method: 'DELETE', body });
 }

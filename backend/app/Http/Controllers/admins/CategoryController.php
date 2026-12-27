@@ -112,16 +112,20 @@ class CategoryController extends Controller
                 ]);
             }
 
-            $movedCount = DB::transaction(function () use ($category, $targetCategoryId): int {
+            [$movedCount, $stayHidden] = DB::transaction(function () use ($category, $targetCategoryId): array {
+                // «غير مصنف» hides nothing, so what a hidden category hid is hidden product by product: deleting the
+                // category must not put it back in the shop (owner, 2026-12-27).
+                $stayHidden = $targetCategoryId === null && ! Category::query()->whereKey($category->id)->lockForUpdate()->value('is_active');
                 $moved = Product::query()
                     ->where('category_id', $category->id)
-                    ->update(['category_id' => $targetCategoryId]);
+                    ->update(['category_id' => $targetCategoryId, ...($stayHidden ? ['online_hidden' => true] : [])]);
 
+                // The product search hears of the moved products from this.
                 $category->delete();
 
                 $this->savePositions(Category::query()->orderBy('position')->orderBy('id')->pluck('id')->all());
 
-                return $moved;
+                return [$moved, $stayHidden];
             });
 
             return response()->json([
@@ -130,6 +134,7 @@ class CategoryController extends Controller
                     'deleted_id' => $category->id,
                     'moved_products_count' => $movedCount,
                     'target_category_id' => $targetCategoryId,
+                    'products_stay_hidden' => $stayHidden,
                 ],
             ]);
         }, 'Unable to delete category right now.', 'CategoryController.destroy', context: ['category_id' => $category->id]);

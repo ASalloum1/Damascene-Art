@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\admins;
 
+use App\Jobs\SyncProductSearch;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
@@ -14,9 +15,11 @@ use App\Services\online\OnlineInventoryService;
 use Database\Seeders\E2ECategoriesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -393,14 +396,49 @@ class AdminCategoryTest extends TestCase
         $this->putJson("/api/admin/categories/{$copper->id}", ['name' => 'نحاسيات', 'is_active' => true])
             ->assertOk()->assertJsonPath('data.category.shop_products_count', 1);
 
-        // Without a category nothing hides them: the products of a deleted hidden category come back to the shop,
-        // and those moved into a hidden one leave it. The delete window says both.
-        $this->deleteJson("/api/admin/categories/{$glass->id}")->assertOk();
-        $this->getJson('/api/admin/categories')->assertOk()->assertJsonPath('data.uncategorized_shop_count', 2);
-        $this->getJson('/api/customers/search')->assertOk()->assertJsonCount(3, 'data.products');
+        // Products moved into a hidden category leave the shop. The delete window says it.
         $hidden = Category::create(['name' => 'فضيات', 'position' => 2, 'is_active' => false]);
-        $this->deleteJson("/api/admin/categories/{$copper->id}", ['target_category_id' => $hidden->id])->assertOk();
-        $this->getJson('/api/customers/search')->assertOk()->assertJsonCount(2, 'data.products');
+        $this->deleteJson("/api/admin/categories/{$copper->id}", ['target_category_id' => $hidden->id])->assertOk()->assertJsonPath('data.products_stay_hidden', false);
+        $this->getJson('/api/customers/search')->assertOk()->assertJsonCount(1, 'data.products');
+    }
+
+    /** Deleting a hidden category must not put its products back in the shop (owner, 2026-12-27). «غير مصنف» hides nothing itself. */
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function test_the_products_of_a_deleted_category_stay_as_customers_saw_them(bool $shown): void
+    {
+        [$seller, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createLegacyProduct($store, amount: 5);
+        foreach ([$store->id, Store::where('system_key', 'online-store')->value('id')] as $place) {
+            StoreStockBalance::create(['product_id' => $product->id, 'store_id' => $place, 'quantity' => 2]);
+        }
+        $other = Product::create(['name' => 'فانوس', 'old_price' => 50, 'new_price' => 40, 'amount' => 3, 'status' => 'active', 'online_hidden' => true]);
+        $product->category->update(['is_active' => $shown]);
+        $this->signInPortal($this->createAdmin());
+        config(['product_search.url' => 'http://search.internal', 'product_search.key' => str_repeat('k', 32)]);
+        Queue::fake([SyncProductSearch::class]);
+
+        $this->deleteJson("/api/admin/categories/{$product->category_id}")->assertOk()
+            ->assertJsonPath('data.moved_products_count', 1)->assertJsonPath('data.products_stay_hidden', ! $shown);
+
+        $this->assertSame([null, ! $shown], [$product->fresh()->category_id, $product->fresh()->online_hidden]);
+        $this->assertTrue($other->fresh()->online_hidden);
+        Queue::assertPushed(SyncProductSearch::class);
+        config(['product_search.url' => '']);
+        $this->getJson('/api/customers/search')->assertOk()->assertJsonCount($shown ? 1 : 0, 'data.products');
+
+        // The till sells it either way, and one press on the products page shows it again.
+        $this->signInPortal($seller);
+        $till = ['tab_id' => (string) Str::uuid()];
+        $this->postJson('/api/store-manager/pos/draft/lease', $till)->assertOk();
+        $till['revision'] = $this->putJson('/api/store-manager/pos/draft/line', $till + ['revision' => 0, 'product_id' => $product->id, 'quantity' => 1])->assertOk()->json('revision');
+        $this->postJson('/api/store-manager/pos/draft/review', $till)->assertOk();
+        $this->postJson('/api/store-manager/pos/draft/sale', $till + [
+            'confirmation_key' => (string) Str::uuid(), 'prices' => [['product_id' => $product->id, 'unit_price' => number_format($product->new_price, 2, '.', '')]],
+        ])->assertCreated();
+        $this->signInPortal($this->createAdmin('second@example.com'));
+        $this->putJson("/api/admin/products/{$product->id}/online-visibility", ['visible' => true])->assertOk();
+        $this->getJson('/api/customers/search')->assertOk()->assertJsonCount(1, 'data.products');
     }
 
     public static function onlineVisibilityChanges(): array
