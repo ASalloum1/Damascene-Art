@@ -107,8 +107,8 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await expect(row.getByRole('cell').first()).toHaveText(time);
   await expect(row).toContainText('مرتجع أونلاين');
   await expect(row).toContainText('Mosaic Mirror قطعتان');
-  await expect(row).toContainText('$12.50');
-  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+  await expect(row).toContainText('−$12.50');
+  await expect(main.getByText('المرتجعات −$12.50')).toBeVisible();
   await expect(main.getByText('المبيعات $0')).toBeVisible();
   await row.getByRole('button', paidRef).tap();
   const details = screen.getByTestId('entry-panel');
@@ -116,7 +116,7 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await expect(details.getByRole('definition').filter({ hasText: orderNumber })).toBeVisible();
   await expect(details.getByRole('definition').filter({ hasText: 'Store Manager One' })).toBeVisible();
   await expect(details).toContainText('المبلغ المُعاد للعميل');
-  await expect(details.getByText('$12.50', { exact: true })).toBeVisible();
+  await expect(details.getByText('−$12.50', { exact: true })).toBeVisible();
   // A branch has no page of online orders to open.
   await expect(details.getByRole('button', 'فتح الطلب')).toHaveCount(0);
   await details.press('Escape');
@@ -131,8 +131,8 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await details.press('Escape');
   await main.getByRole('button', 'ملخّص القسم').tap();
   const summary = screen.getByRole('dialog', 'البيع والمرتجعات');
-  await expect(summary).toContainText('المرتجعات $12.50');
-  await expect(summary).toContainText('مرتجع أونلاين $12.50');
+  await expect(summary).toContainText('المرتجعات −$12.50');
+  await expect(summary).toContainText('مرتجع أونلاين −$12.50');
   await summary.press('Escape');
   await expect(search).toHaveValue(zeroRef);
   await main.getByRole('tab', /^توريد المخزون/).tap();
@@ -147,12 +147,12 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await app.open('/admin/daily-log');
   await search.fill(paidRef);
   await expect(row).toContainText('Damascene Art Downtown');
-  await expect(row).toContainText('$12.50');
+  await expect(row).toContainText('−$12.50');
   await main.getByRole('combobox', 'الموقع').selectOption({ value: String(log.store.id) });
   await expect(search).toHaveValue('');
   await search.fill(orderNumber);
   await expect(table.getByRole('row')).toHaveCount(3);
-  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+  await expect(main.getByText('المرتجعات −$12.50')).toBeVisible();
 });
 
 test('a refused parcel shows each inspection result without a sale or refund', { session: 'online-manager' }, async ({ app, browser, screen }) => {

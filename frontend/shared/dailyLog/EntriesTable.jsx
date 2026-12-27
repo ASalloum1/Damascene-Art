@@ -7,7 +7,7 @@ import { tr } from '../reports/reportFormat.js';
 import { statusLabel } from '../specialRequests/requestsModel.js';
 import { formatCurrency } from '../staffCurrency.mjs';
 import t from '../ui/table.module.css';
-import { measureOf } from './logModel.mjs';
+import { isReturn, measureOf } from './logModel.mjs';
 import s from './dailyLog.module.css';
 
 /** Some words with an arrow for what came in and what went out. */
@@ -26,7 +26,7 @@ function Amount({ row, measure, english }) {
   if (measure === 'pieces') return <bdi dir="ltr">{formatNum(row.quantity)}</bdi>;
   // What the courier got is no part of the sales, so it does not look like one of their amounts (#348).
   if (!row.counted) return row.courier_paid == null ? '—' : <span className={s.courier}><CourierPayment amount={row.courier_paid} t={tr(english)} /></span>;
-  return <bdi dir="ltr">{formatCurrency(row.amount)}</bdi>;
+  return isReturn(row.type) ? <bdi dir="ltr" className={s.returned}>{formatCurrency(-Number(row.amount))}</bdi> : <bdi dir="ltr">{formatCurrency(row.amount)}</bdi>;
 }
 
 /**

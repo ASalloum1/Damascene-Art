@@ -192,21 +192,21 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await expect(payment).toHaveCount(1);
   await expect(payment).toContainText('Mosaic Mirror');
   await expect(payment).toContainText('قطعة واحدة');
-  await expect(payment.getByRole('cell').nth(3)).toHaveText('$12.50');
+  await expect(payment.getByRole('cell').nth(3)).toHaveText('−$12.50');
   await expect(table).not.toContainText('إرجاع بيع الفرع');
   await expect(table).not.toContainText('ردّ بيع الفرع');
-  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+  await expect(main.getByText('المرتجعات −$12.50')).toBeVisible();
   await payment.getByRole('button', /^POS-RET-\d+$/).tap();
   const details = screen.getByTestId('entry-panel');
   const returned = details.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('cell');
   await expect(details.getByRole('definition').filter({ hasText: invoice })).toBeVisible();
   await expect(returned).toHaveText(['1']);
-  await expect(details).toContainText('$12.50');
+  await expect(details).toContainText('−$12.50');
   await details.press('Escape');
   await main.getByRole('searchbox').fill(invoice);
   await expect(payment).toHaveCount(1);
   await expect(main.getByText('المبيعات $12.50')).toBeVisible();
-  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+  await expect(main.getByText('المرتجعات −$12.50')).toBeVisible();
 
   // A second receipt with no cash payout is still visible alongside the paid return.
   const path = '/api/store-manager/pos/returns';
@@ -222,7 +222,7 @@ test('a sellable POS return pays one refund and records one restock at the selli
   const unpaid = table.getByRole('row').filter({ hasText: 'POS-RET-' + id });
   await expect(unpaid).toContainText('مرتجع حضوري');
   await expect(unpaid.getByRole('cell').nth(3)).toHaveText('$0');
-  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+  await expect(main.getByText('المرتجعات −$12.50')).toBeVisible();
   await unpaid.getByRole('button', 'POS-RET-' + id).tap();
   await expect(details.getByRole('definition').filter({ hasText: firstSale.invoice })).toBeVisible();
   await expect(returned).toHaveText(['1']);

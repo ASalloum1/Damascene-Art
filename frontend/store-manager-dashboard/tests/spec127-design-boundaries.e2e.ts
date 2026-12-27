@@ -36,7 +36,7 @@ test('daily log separates transfers from intake and sale deductions and totals b
   await app.open('/store/daily-log');
   const main = screen.getByRole('main');
   await expect(main.getByText('المبيعات $50')).toBeVisible();
-  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+  await expect(main.getByText('المرتجعات −$12.50')).toBeVisible();
   await expect(main.getByRole('row')).toHaveCount(3);
   await main.getByRole('tab', /^توريد المخزون/).tap();
   await expect(main.getByRole('row')).toHaveCount(2);

@@ -18,7 +18,7 @@ import Modal from '../ui/Modal.jsx';
 import RecordNav from '../ui/RecordNav.jsx';
 import t from '../ui/table.module.css';
 import { Way } from './EntriesTable.jsx';
-import { receiptOf } from './logModel.mjs';
+import { isReturn, receiptOf } from './logModel.mjs';
 import s from './dailyLog.module.css';
 
 /* What the figure on top of the panel is. */
@@ -98,7 +98,7 @@ export default function EntryPanel({ row, rows, date, storeName, english, drawCo
           {row.amount != null || row.quantity > 0 ? (
             <div className={s.lead}>
               <Way way={row.way}>{say(...(LEAD[row.type] ?? ['الكمية المطلوبة', 'Asked for']))}</Way>
-              <strong>{row.amount != null ? <bdi dir="ltr">{formatCurrency(row.amount)}</bdi> : <bdi>{countWords('piece', row.quantity, english ? 'en' : 'ar')}</bdi>}</strong>
+              <strong>{isReturn(row.type) ? <bdi dir="ltr" className={s.returned}>{formatCurrency(-Number(row.amount))}</bdi> : row.amount != null ? <bdi dir="ltr">{formatCurrency(row.amount)}</bdi> : <bdi>{countWords('piece', row.quantity, english ? 'en' : 'ar')}</bdi>}</strong>
             </div>
           ) : null}
           {facts.length ? (

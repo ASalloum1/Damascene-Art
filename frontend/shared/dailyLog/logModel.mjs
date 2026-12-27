@@ -45,6 +45,9 @@ const SECTION_OF = {
 const IN = new Set(['pos_sale', 'online_sale', 'transfer_in', 'stock_intake']);
 const OUT = new Set(['pos_return', 'online_return', 'transfer_out', 'expense']);
 
+/** Money that went back to a customer. It is written with its minus, as in the reports; the sum itself stays the server's (#348). */
+export const isReturn = (kind) => kind.endsWith('_return');
+
 /** The money of a section or its pieces, or only a number of requests. */
 export const measureOf = (section) => ({ sales: 'money', expenses: 'money', requests: 'count' })[section] ?? 'pieces';
 
@@ -80,7 +83,7 @@ function rowOf(entry, data, locations, english) {
     kind,
     kindName: KINDS[kind]?.[+english] ?? kind,
     way: IN.has(type) ? 'in' : OUT.has(type) ? 'out' : null,
-    second: type.endsWith('_return') || type === 'transfer_out' || type === 'wholesale',
+    second: isReturn(type) || type === 'transfer_out' || type === 'wholesale',
     // A refused parcel has no amount and is no part of a total (#348).
     counted: type !== 'refused_parcel',
     time: timeText(entry.occurred_at, english, data.timezone),

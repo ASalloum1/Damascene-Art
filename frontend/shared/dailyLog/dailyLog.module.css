@@ -19,6 +19,7 @@
 .kind[data-way='out'] > svg { color: var(--wb-danger); }
 .noArrow { inline-size: 16px; }
 .amount { color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.returned { color: var(--wb-danger); }
 .courier { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); }
 .entries .reference { inline-size: 1%; }
 .reference button { color: var(--wb-ink-muted); }
