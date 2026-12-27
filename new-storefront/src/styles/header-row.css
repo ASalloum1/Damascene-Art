@@ -4,6 +4,8 @@
   scroll-padding-top: calc(var(--low) + 24px);
 }
 /* The header keeps its room in the page when its row gets lower, so nothing below it moves. */
+/* `--spot`: what every word, entry and sign of the header has behind it under the pointer. */
+.hr, .hr-sheet { --spot: color-mix(in oklab, var(--ink) 13%, transparent); }
 .hr { position: sticky; inset-block-start: 0; z-index: 20; block-size: var(--head); pointer-events: none; }
 .hr-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 24px; block-size: var(--head); padding-inline: var(--gutter); pointer-events: auto; transition: block-size 260ms var(--ease-out); }
 .hr-row > .hr-house { grid-column: 2; }
@@ -20,13 +22,12 @@
 .hr[data-stuck] .hr-house img { inline-size: calc(var(--seal) * 0.84); block-size: calc(var(--seal) * 0.84); }
 
 .hr-start { grid-column: 1; display: flex; align-items: center; min-inline-size: 0; }
-.hr-nav { flex: none; display: flex; align-items: center; gap: clamp(18px, 2vw, 40px); }
+.hr-nav { --gap: clamp(24px, 2vw, 40px); flex: none; display: flex; align-items: center; gap: var(--gap); }
 .hr-nav > a, .hr-nav .hr-drop > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-inline-size: 44px; min-block-size: 48px; font-size: 1.0625rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .hr-nav .hr-drop > button svg { inline-size: 18px; block-size: 18px; stroke-width: 2; transition: rotate 200ms var(--ease-out); }
 .hr-nav .hr-drop > button[aria-expanded='true'] svg { rotate: 180deg; }
 /* The page that is open, also on the word whose list holds it. */
 .hr-nav > a[aria-current], .hr-nav button[aria-current] span { font-weight: 750; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.46em; }
-@media (hover: hover) and (pointer: fine) { .hr-nav > a:not([aria-current]):hover, .hr-nav button:not([aria-current]):hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.46em; } }
 /* The tools, all in one frame that ends where the text of the page ends. */
 .hr-tools { --edge: color-mix(in oklab, var(--ink) 38%, transparent); --part: color-mix(in oklab, var(--ink) 25%, transparent); position: relative; grid-column: 3; justify-self: end; display: flex; align-items: center; block-size: 2.875rem; padding-inline: 5px; border: 1px solid var(--edge); border-radius: 1.4375rem; background: color-mix(in oklab, var(--ink) 3%, transparent); }
 .hr-tools :is(.icon, .hr-account > button) { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: auto; min-inline-size: 50px; block-size: 2.75rem; min-block-size: 44px; padding: 0; background: none; transform: none; }
@@ -35,8 +36,8 @@
 .hr-tools > * + *::before { content: ''; position: absolute; inset-block: 0; margin-block: auto; block-size: 20px; inline-size: 1px; background: var(--part); }
 .hr-tools > .hr-account::before { position: static; margin: 0; flex: none; }
 .hr-tools > .icon::before { inset-inline-start: 0; }
-/* Under the pointer, open, or reached with the keyboard: a soft round spot inside the cell. Nothing changes its size. */
-.hr-tools :is(.icon, .hr-account > button)::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 36px; block-size: 36px; border-radius: 18px; background: color-mix(in oklab, var(--ink) 13%, transparent); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+/* The spot of a cell is round and lies inside it. */
+.hr-tools :is(.icon, .hr-account > button)::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 36px; block-size: 36px; border-radius: 18px; background: var(--spot); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
 .hr-tools button[aria-expanded='true']::after { opacity: 1; }
 @media (hover: hover) and (pointer: fine) { .hr-tools :is(.icon, .hr-account > button):hover::after { opacity: 1; } .hr-tools .icon:hover { background: none; } }
 .hr-tools :is(.icon, .hr-account > button):focus-visible { outline: none; }
@@ -62,8 +63,6 @@
 .hr-list p { gap: 0.35em; font-weight: 500; color: var(--soft); }
 .hr-list bdi { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hr-list [aria-current] { font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.36em; }
-.hr-list :focus-visible { outline-offset: -2px; }
-@media (hover: hover) and (pointer: fine) { .hr-list :is(a, button):not([aria-current]):hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.36em; } }
 /* The menu of the phone */
 .hr-menu { display: none; }
 .hd-sheet.hr-sheet { transform: translateY(-100%); }
@@ -74,6 +73,34 @@
 .hr-names a { display: grid; place-items: center; min-block-size: 58px; font: 700 1.75rem/1.35 var(--display); text-decoration: none; }
 .hr-names a + a { border-block-start: 1px solid var(--line); }
 .hr-names a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+
+/* The words of the row, the entries of the lists and what the menu holds have the same spot, as a rounded field behind the word:
+   under the pointer, while its list is open, reached with the keyboard, and on a touch screen while pressed. Nothing changes its size.
+   `--field`: how far it stays inside its word, or goes out of it (less than 0). Two neighbours in the row keep 4px between them. */
+.hr-nav { --field: 6px max(-11px, (var(--gap) - 4px) / -2); --round: 18px; }
+.hr-list { --field: 5px -12px; --round: 12px; }
+.hr-names { --field: 5px -8px; --round: 12px; }
+.hr-menu, .hr-sheet .hd-camera { --field: 6px; --round: 18px; }
+.hr-sheet .hd-kinds { --field: 6px -10px; --round: 18px; }
+.hr-sheet .hd-out { --field: 4px 0px; --round: 20px; }
+.hr-sheet :is(.quiet, .outline) { --field: 0px; --round: 26px; }
+:is(.hr-nav > a, .hr-nav .hr-drop > button, .hr-list :is(a, button), .hr-start .hr-menu, .hr-names a, .hr-sheet :is(.hd-camera, .hd-kinds a, .hd-out, .quiet, .outline)) {
+  position: relative; isolation: isolate;
+  &::before { content: ''; position: absolute; z-index: -1; inset: var(--field); border-radius: var(--round); background: var(--spot); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+  &[aria-expanded='true']::before { opacity: 1; }
+  @media (hover: hover) and (pointer: fine) { &:hover::before { opacity: 1; } }
+  &:focus-visible { outline: none; }
+  &:focus-visible::before { opacity: 1; outline: 2.5px solid var(--ink); }
+  /* A tap is short: the field is there at once, and fades when the finger leaves. */
+  &:active { transform: none; }
+  &:active::before { opacity: 1; transition-duration: 40ms; }
+}
+.hr-tools :is(.icon, .hr-account > button):active::after { opacity: 1; transition-duration: 40ms; }
+.hr-sheet .find .hd-camera { position: absolute; }
+.hr-sheet .hd-kinds a { text-decoration-thickness: 1px; }
+/* Where the system sets the colours the field has none of its own: a thin line goes around it instead. */
+@media (forced-colors: active) { :is(.hr-nav > a, .hr-nav .hr-drop > button, .hr-list :is(a, button), .hr-start .hr-menu, .hr-names a, .hr-sheet :is(.hd-camera, .hd-kinds a, .hd-out)):not(:focus-visible)::before, .hr-tools :is(.icon, .hr-account > button):not(:focus-visible)::after { outline: 1px solid; } }
+@media (hover: hover) and (pointer: fine) { .hr-start .hr-menu:hover { background: none; } }
 
 /* The pages under it. The home page begins behind the header, as it does today; the first letters of its Arabic title reach more than half their size above their line. */
 :root[data-header='e'] main:not(:has(.hero)) { padding-block-start: 8px; }
@@ -87,7 +114,7 @@
 :root[data-header='e'] .eg-says { inset-block-start: var(--low); }
 
 /* A small laptop: the name a little smaller, so the three words keep their size. */
-@media (max-width: 67.99em) { :root[data-header='e'] { --seal: 3.375rem; --name: 1.75rem; } .hr-row { column-gap: 16px; } .hr-nav { gap: 16px; } .hr-house { gap: 9px; } }
+@media (max-width: 67.99em) { :root[data-header='e'] { --seal: 3.375rem; --name: 1.75rem; } .hr-row { column-gap: 16px; } .hr-nav { --gap: 22px; } .hr-house { gap: 9px; } }
 /* A phone, and a tablet held upright. */
 @media (max-width: 59.99em) {
   :root[data-header='e'] { --head: 4.5rem; --low: 4.5rem; --stuck: 0px; }
