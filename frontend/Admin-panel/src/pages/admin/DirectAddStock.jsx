@@ -16,7 +16,7 @@ import { draftChanged } from '../../../../shared/draftChanged.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { labelUi } from './AdminQrLabels.jsx';
 
-const INITIAL = { store_id: '', category_id: '', name: '', name_en: '', details: '', price: '', quantity: '', max_quantity_per_order: '' };
+const INITIAL = { store_id: '', category_id: '', name: '', name_en: '', details: '', details_en: '', price: '', quantity: '', max_quantity_per_order: '' };
 
 /** @param product the existing card for a batch, or null for a new card */
 export default function DirectAddStock({ product = null, onClose, onAdded }) {
@@ -87,6 +87,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       body.append('name', form.name.trim());
       body.append('name_en', form.name_en.trim());
       body.append('details', form.details.trim());
+      body.append('details_en', form.details_en.trim());
       body.append('price', form.price);
       body.append('max_quantity_per_order', form.max_quantity_per_order);
       body.append('quantity', form.quantity);
@@ -124,7 +125,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       footerNote={english ? 'Direct addition to selected location' : 'إضافة مباشرة إلى الموقع المحدّد'}
       submitLabel={english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة'}
       locations={locations} loadError={loadError} retry={() => { setLoadError(false); setAttempt((value) => value + 1); }}
-      qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} withEnglishName theme={preferences.theme}
+      qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} withEnglish theme={preferences.theme}
       categories={categories}
       missingPhoto={!product && draftGallerySubmission(images).files.length === 0} onMissingPhoto={() => setPhotoRefused(true)}
     >

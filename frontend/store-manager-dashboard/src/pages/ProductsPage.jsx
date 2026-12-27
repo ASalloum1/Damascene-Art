@@ -46,7 +46,7 @@ import SearchInput from '../../../shared/ui/SearchInput.jsx';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 
-const INITIAL_FORM = { name: '', name_en: '', category_id: '', details: '', price: '', quantity: '', max_quantity_per_order: '' };
+const INITIAL_FORM = { name: '', name_en: '', category_id: '', details: '', details_en: '', price: '', quantity: '', max_quantity_per_order: '' };
 
 function displayNumber(value) {
   return toLatinNum(value);
@@ -220,6 +220,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       // Branch rows carry the category object; the online list names it and carries category_id.
       category_id: String(product.category?.id ?? product.category_id ?? ''),
       details: product.details ?? '',
+      details_en: product.details_en ?? '',
       price: String(product.price ?? ''),
       max_quantity_per_order: String(product.max_quantity_per_order ?? ''),
       quantity: '',
@@ -334,6 +335,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           // The picker's empty value is «غير مصنف» (#325).
           if (form.category_id) body.append('category_id', form.category_id);
           body.append('name_en', form.name_en.trim());
+          body.append('details_en', form.details_en.trim());
           body.append('max_quantity_per_order', form.max_quantity_per_order);
           directAddGalleryFields(draftGallerySubmission(draftImages)).forEach(([key, value]) => body.append(key, value));
         }
@@ -352,6 +354,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           name: form.name.trim(),
           name_en: form.name_en.trim(),
           details: form.details.trim(),
+          details_en: form.details_en.trim(),
           price: Number(form.price),
           max_quantity_per_order: form.max_quantity_per_order || null,
           // The picker's empty value is «غير مصنف» (#325).
@@ -380,7 +383,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         status: error?.status,
       });
       const invalid = productFieldErrors(error, english);
-      if (['store_id', 'category_id', 'name', 'name_en', 'details', 'price', 'quantity', 'max_quantity_per_order'].some((field) => invalid[field])) {
+      if (['store_id', 'category_id', 'name', 'name_en', 'details', 'details_en', 'price', 'quantity', 'max_quantity_per_order'].some((field) => invalid[field])) {
         setErrors(invalid);
         return invalid;
       }
@@ -525,7 +528,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
       {modalOpen && requestType === 'addition' && (
         <ProductIntakeDialog
-          Tabs={Tabs} withEnglishName={onlineManager}
+          Tabs={Tabs} withEnglish={onlineManager}
           ui={labelUi} english={english} theme={preferences.theme}
           selected={selectedProduct} imageSrc={selectedProduct && resolveImageUrl(selectedProduct.image)}
           draft={form} errors={errors} edited={edited} change={updateField} onClose={closeModal} onSubmit={submitRequest} busy={submitting}
@@ -550,7 +553,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       )}
       {modalOpen && requestType === 'modification' && selectedProduct && (
         <ProductEditDialog
-          Tabs={Tabs} withEnglishName={onlineManager}
+          Tabs={Tabs} withEnglish={onlineManager}
           ui={labelUi} english={english} theme={preferences.theme} branch={!onlineManager}
           selected={selectedProduct}
           draft={form} errors={errors} edited={edited} change={updateField} onClose={closeModal} onSubmit={submitRequest}

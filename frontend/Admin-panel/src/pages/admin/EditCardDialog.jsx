@@ -18,6 +18,7 @@ export default function EditCardDialog({ product, categories, english, theme, on
     name: product.name ?? '',
     name_en: product.name_en ?? '',
     details: product.details ?? '',
+    details_en: product.details_en ?? '',
     price: String(product.price ?? ''),
     max_quantity_per_order: String(product.max_quantity_per_order ?? ''),
     category_id: product.category?.id ? String(product.category.id) : '',
@@ -47,6 +48,7 @@ export default function EditCardDialog({ product, categories, english, theme, on
         name: form.name.trim(),
         name_en: form.name_en.trim(),
         details: form.details.trim(),
+        details_en: form.details_en.trim(),
         price: Number(form.price),
         max_quantity_per_order: form.max_quantity_per_order || null,
         category_id: form.category_id ? Number(form.category_id) : null,
@@ -68,7 +70,7 @@ export default function EditCardDialog({ product, categories, english, theme, on
     <ProductEditDialog
       Tabs={Tabs}
       ui={labelUi} english={english} theme={theme} selected={product} draft={form}
-      change={change} errors={errors} edited={draftChanged(form, opened)} onClose={close} onSubmit={save} busy={busy} withEnglishName
+      change={change} errors={errors} edited={draftChanged(form, opened)} onClose={close} onSubmit={save} busy={busy} withEnglish
       categories={categories}
     >
       <AdminCardGallery product={product} onGalleryChanged={markGalleryChanged} />

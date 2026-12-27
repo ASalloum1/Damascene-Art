@@ -36,6 +36,7 @@ export default function ProductDetailsDialog(props) {
   const lang = english ? 'en' : 'ar';
   const { categoryName, categoryNameEn } = productCategoryNames(product);
   const category = english ? categoryNameEn : categoryName;
+  const description = (english && product.details_en) || product.details;
   const place = useNeighbours(list, product.id);
   const online = rows.some((row) => row.online);
   const pieces = (count) => countWords('piece', count, lang);
@@ -107,7 +108,7 @@ export default function ProductDetailsDialog(props) {
 
       <section className={styles.part}>
         <h3>{english ? 'Material & Specifications' : 'المادة والمواصفات'}</h3>
-        <p dir={product.details ? 'auto' : undefined} className={styles.description}>{product.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
+        <p dir={description ? 'auto' : undefined} className={styles.description}>{description || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
       </section>
 
       {rows.length ? <section className={styles.part}>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, GitMerge, ImagePlus, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
 import LoadFailure from './LoadFailure.jsx';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
-import { DescriptionField, OrderLimitField, PriceField, ProductNames } from './ProductIntakeDialog.jsx';
+import { DescriptionField, OrderLimitField, PriceField, ProductDescriptions, ProductNames } from './ProductIntakeDialog.jsx';
 import { focusFirstInvalid } from './focusFirstInvalid.mjs';
 import { draftChanged } from './draftChanged.mjs';
 import { useUnsavedChanges } from './unsavedChanges.js';
@@ -271,6 +271,7 @@ export default function ProductRequestReviewDialog({
   const [refusals, setRefusals] = useState({});
   const [opened] = useState(() => ({
     name_en: '',
+    details_en: '',
     name: item.proposal?.name || item.product?.name || '',
     details: item.proposal?.details || item.product?.details || '',
     price: String(item.proposal?.price ?? item.product?.price ?? ''),
@@ -358,6 +359,7 @@ export default function ProductRequestReviewDialog({
       payload.price = Number(draft.price);
       if (addition && !item.product) {
         payload.name_en = draft.name_en.trim() || null;
+        payload.details_en = draft.details_en.trim() || null;
         payload.max_quantity_per_order = orderLimit.trim() || null;
       }
       Object.assign(payload, requestCategoryPayload(item, categoryId));
@@ -565,7 +567,7 @@ export default function ProductRequestReviewDialog({
             <fieldset ref={fields} className={styles.fieldsGrid} disabled={rejecting}>
               <div className={addition ? styles.namePair : undefined}>
                 <ProductNames nameLabel={english ? 'Product Name' : 'اسم البطاقة'} draft={draft} english={english}
-                  withEnglishName={addition} busy={busy}
+                  withEnglish={addition} busy={busy}
                   errors={fieldErrors} change={changeField} />
               </div>
               {addition && (
@@ -577,8 +579,10 @@ export default function ProductRequestReviewDialog({
               )}
               <PriceField label={english ? 'Price' : 'السعر'} className={addition ? `${productForm.field} ${styles.fieldWide}` : undefined}
                 value={draft.price} error={fieldErrors.price} onChange={(price) => changeField('price', price)} />
-              <DescriptionField label={english ? 'Specifications' : 'المواصفات'} className={`${productForm.field} ${styles.fieldWide}`}
-                value={draft.details} error={fieldErrors.details} onChange={(details) => changeField('details', details)} />
+              <div className={styles.fieldWide}>
+                <ProductDescriptions label={english ? 'Specifications' : 'المواصفات'} draft={draft} english={english}
+                  withEnglish={addition} busy={busy} errors={fieldErrors} change={changeField} />
+              </div>
               {!addition && categoryField}
             </fieldset>
           </section>

@@ -112,11 +112,13 @@ test('an online manager controls global and per-product sales sources', { sessio
   const edit = screen.getByRole('dialog', 'تعديل المنتج وصوره: Mosaic Mirror');
   await edit.getByLabel('المادة والمواصفات').fill('مرآة فسيفساء بإطار خشبي');
   await edit.getByLabel('الاسم بالإنجليزية (اختياري)').fill('Wood Framed Mosaic Mirror');
+  await edit.getByLabel('الوصف بالإنجليزية (اختياري)').fill('A mosaic mirror in a wooden frame');
   await edit.getByRole('button', 'حفظ التعديلات').tap();
   await expect(edit).toHaveCount(0, { timeout: 10_000 });
   await productRow.getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   await expect(edit.getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveValue('Wood Framed Mosaic Mirror');
+  await expect(edit.getByLabel('الوصف بالإنجليزية (اختياري)')).toHaveValue('A mosaic mirror in a wooden frame');
   await edit.getByRole('button', 'إغلاق', { exact: true }).tap();
   await expect(productRow.getByRole('button', 'خيارات')).toBeFocused();
   await openDetails();

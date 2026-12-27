@@ -1464,7 +1464,7 @@ available online unit sets the maximum to 1. Otherwise the response gives the po
 limit even if the product is sold out. Neither the raw override nor stock counts
 are returned. At a maximum of 1, omit the stepper and add one unit ([ADR 0051](../decisions/0051-product-order-limits.md)).
 
-`details` is the Arabic description. `details_en` is the staff's English one, or `null`; the English interface then has to show `details` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). No frontend reads or sends `details_en` yet. Every customer product with `details` carries `details_en`.
+`details` is the Arabic description. `details_en` is the staff's English one, or `null`; the English interface then has to show `details` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The staff's product forms write it; the storefront does not show it yet. Every customer product with `details` carries `details_en`.
 
 Auth: none
 

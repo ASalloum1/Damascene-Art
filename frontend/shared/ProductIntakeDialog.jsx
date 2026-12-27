@@ -147,22 +147,51 @@ export function DescriptionField({ label, name = 'details', value, onChange, err
   );
 }
 
+/** The longest description the server takes, in each language. */
+const DESCRIPTION_MAX = 10000;
+
+/** The description in Arabic and, for whoever may write one, in English (ADR 0038). Nothing translates it. */
+export function ProductDescriptions({ label, draft, english, change, errors, withEnglish, required, busy }) {
+  const hintId = useId();
+  const arabic = (
+    <DescriptionField label={label} value={draft.details} required={required} maxLength={DESCRIPTION_MAX}
+      onChange={(value) => change('details', value)} error={errors.details} />
+  );
+  if (!withEnglish) return arabic;
+  return (
+    <div className={styles.paired}>
+      <div className={styles.name}>{arabic}</div>
+      <div className={styles.name}>
+        <ProductField label={english ? 'English description (optional)' : 'الوصف بالإنجليزية (اختياري)'} error={errors.details_en} hintId={hintId}>
+          {(field) => (
+            <textarea {...field} name="details_en" autoComplete="off" dir="ltr" lang="en" placeholder=" " readOnly={busy} maxLength={DESCRIPTION_MAX} rows={1}
+              className={styles.growingDetails} value={draft.details_en} onChange={(event) => change('details_en', event.target.value)} />
+          )}
+        </ProductField>
+        <p id={hintId} className={styles.hint}>
+          {english ? 'Leave it empty and the English site shows the Arabic description.' : 'إن تركته فارغاً، يظهر الوصف العربي في الموقع الإنجليزي.'}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** The English name's limit, as the server's ProductNameTranslator::MAX_LENGTH (ADR 0038). */
 const ENGLISH_NAME_MAX = 70;
 
 // Staff enter a manual name here. The queued translation is display-only (ADR 0038).
-export function ProductNames({ draft, english, change, errors, withEnglishName, nameLabel, busy }) {
+export function ProductNames({ draft, english, change, errors, withEnglish, nameLabel, busy }) {
   const nameHintId = useId();
   const englishHintId = useId();
   const name = (
-    <ProductField label={nameLabel ?? (english ? 'Product Name' : 'اسم المنتج')} error={errors.name} hintId={withEnglishName && nameHintId}>
+    <ProductField label={nameLabel ?? (english ? 'Product Name' : 'اسم المنتج')} error={errors.name} hintId={withEnglish && nameHintId}>
       {(field) => (
         <input {...field} name="name" autoComplete="off" dir="auto" placeholder=" " required readOnly={busy} maxLength={255} value={draft.name}
           onChange={(event) => change('name', event.target.value)} />
       )}
     </ProductField>
   );
-  if (!withEnglishName) return name;
+  if (!withEnglish) return name;
   return (
     <div className={styles.paired}>
       <div className={styles.name}>
@@ -203,13 +232,13 @@ export function PriceField({ label, value, onChange, error, className }) {
   );
 }
 
-export function ProductFields({ draft, english, change, priceLabel, errors, detailsRequired = true, withEnglishName = false,
+export function ProductFields({ draft, english, change, priceLabel, errors, detailsRequired = true, withEnglish = false,
   withOrderLimit = false, categories, busy, quantity, location }) {
   const price = <PriceField label={priceLabel} value={draft.price} onChange={(value) => change('price', value)} error={errors.price} />;
   const detailsLabel = english ? 'Material & Specifications' : 'المادة والمواصفات';
   return (
     <>
-      <ProductNames draft={draft} english={english} change={change} errors={errors} withEnglishName={withEnglishName} busy={busy} />
+      <ProductNames draft={draft} english={english} change={change} errors={errors} withEnglish={withEnglish} busy={busy} />
       {categories && (
         <CategoryPickerField
           categories={categories}
@@ -220,8 +249,8 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
           error={errors.category_id}
         />
       )}
-      <DescriptionField label={detailsLabel} value={draft.details} required={detailsRequired} maxLength={10000}
-        onChange={(value) => change('details', value)} error={errors.details} />
+      <ProductDescriptions label={detailsLabel} draft={draft} english={english} change={change} errors={errors}
+        withEnglish={withEnglish} required={detailsRequired} busy={busy} />
       {location || withOrderLimit ? (
         <div className={styles.paired}>
           {price}
@@ -240,7 +269,7 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
 
 export default function ProductIntakeDialog({
   ui, english, theme, selected, imageSrc, draft, change, errors: refusals, edited, onClose, onSubmit, busy,
-  footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, withEnglishName = false, branch = false, categories, children, Tabs,
+  footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, withEnglish = false, branch = false, categories, children, Tabs,
   missingPhoto = false, onMissingPhoto,
 }) {
   const { Button, Modal, QrCodePreview } = ui;
@@ -315,7 +344,7 @@ export default function ProductIntakeDialog({
         {selected ? (
           <ProductSummary selected={selected} english={english} imageSrc={imageSrc} QrCodePreview={QrCodePreview} />
         ) : (
-          <ProductFields draft={draft} english={english} change={change} errors={errors} withEnglishName={withEnglishName}
+          <ProductFields draft={draft} english={english} change={change} errors={errors} withEnglish={withEnglish}
             categories={categories} busy={busy} withOrderLimit={!branch}
             quantity={quantity} location={stockLocation}
             priceLabel={admin ? (english ? 'Approved price' : 'السعر المعتمد') : (english ? 'Suggested price' : 'السعر المقترح')} />
