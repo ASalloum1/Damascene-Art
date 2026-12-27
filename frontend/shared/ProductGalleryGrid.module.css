@@ -544,10 +544,7 @@
 }
 
 .deleteConfirmBtn {
-  flex: 1;
-}
-
-.deleteConfirmBtn {
+  composes: danger sm from './ui/controls.module.css';
   flex: 1 0 auto;
 }
 
