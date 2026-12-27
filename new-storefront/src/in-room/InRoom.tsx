@@ -5,11 +5,12 @@ import { useMedia } from '../lib/media';
 import { calm } from '../lib/near';
 import { hideBroken, photoProps } from '../lib/picture';
 import { usePageSurface, useSurface } from '../lib/surface';
-import { Words } from '../parts/Field';
+import { useAround } from '../parts/Field';
 import { Help } from '../parts/Help';
 import { useScene } from '../room/useScene';
 import { SCENE } from '../room/words';
 import { useAddress } from '../wish/Photo';
+import '../styles/wish.css';
 import '../styles/in-room.css';
 import { Answer, Last } from './Answer';
 import { Choose } from './Choose';
@@ -25,6 +26,7 @@ export function InRoom() {
   /** The shape of the photo of the place, which is the shape of the picture too. */
   const [shape, setShape] = useState(4 / 3);
   usePageSurface(useSurface(piece?.images[0]));
+  const text = useAround({ label: words.description, optional: true, error: problems.description, hint: making.used > making.most - 100 ? <bdi dir="ltr">{making.used} / {making.most}</bdi> : words.descriptionHint });
   // It stands under the button, which can be the last thing on the screen.
   const failed = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (failure) failed.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }, [failure]);
@@ -46,8 +48,10 @@ export function InRoom() {
             </>}
             hint={place ? undefined : <>{making.placeLost && <strong>{words.placeLost} </strong>}{words.placeHint}</>} />
           <section className="rm-where" aria-label={words.description}>
-            <Words ref={field} label={words.description} optional rows={2} placeholder={words.descriptionExample} value={description} readOnly={busy} maxLength={making.atMost} error={problems.description}
-              hint={making.used > making.most - 100 ? <bdi dir="ltr">{making.used} / {making.most}</bdi> : words.descriptionHint} onChange={(event) => making.describe(event.target.value)} />
+            {text.title}
+            {/* The sunk slab of the custom order (wish.css), where text is written on this site too. */}
+            <textarea ref={field} className="wr-slab" {...text.aria} placeholder={words.descriptionExample} value={description} readOnly={busy} maxLength={making.atMost} dir={description ? 'auto' : undefined} onChange={(event) => making.describe(event.target.value)} />
+            {text.notes}
             <div className="rm-go">
               <button type="button" className="solid" aria-disabled={busy || making.wait > 0 || undefined} onClick={making.make}>{busy ? words.making : words.make}</button>
               <p>{making.wait > 0 ? words.wait(making.wait) : words.howLong}</p>
