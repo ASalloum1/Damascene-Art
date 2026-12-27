@@ -1,8 +1,11 @@
-// «الإشعارات» (#289, #404): the notifications by days, one row each. A press on a row opens the thing itself.
+// «الإشعارات» (#289, #404): what nobody has read yet, then the others by days, one row each. A press on a row opens the
+// thing itself. A row that is read here keeps its place until the page is opened again: the next one must not slide
+// under a second press.
 
 import { useRef } from 'react';
 import { BellOff, Check, CheckCheck } from 'lucide-react';
 import { focusWasLost } from '../focusWasLost.js';
+import { ageOf } from '../home/homeModel.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
 import LoadFailure from '../LoadFailure.jsx';
 import { dayKey, dayText } from '../messages/messageText.mjs';
@@ -14,10 +17,11 @@ import c from '../ui/controls.module.css';
 import EmptyList from '../ui/EmptyList.jsx';
 import PageActions from '../ui/PageActions.jsx';
 import SelectField from '../ui/SelectField.jsx';
+import ShowMore from '../ui/ShowMore.jsx';
+import useRowPages from '../useRowPages.js';
 import { KINDS, kindOf } from './notificationKinds.js';
 import PageHead from './PageHead.jsx';
 import { openNotification, useReadAll } from './readNotifications.js';
-import useNotificationPages from './useNotificationPages.js';
 import s from './NotificationPage.module.css';
 
 export default function NotificationPage({ ui }) {
@@ -25,7 +29,7 @@ export default function NotificationPage({ ui }) {
   const category = Object.hasOwn(KINDS, query.category) ? query.category : 'all';
   const onlyUnread = query.unread === '1';
   const kind = category === 'all' ? {} : { category };
-  const pages = useNotificationPages(feed.load, [{ ...kind, ...(onlyUnread ? { read: 0 } : {}) }]);
+  const pages = useRowPages(feed.load, [{ ...kind, read: 0 }, ...(onlyUnread ? [] : [{ ...kind, read: 1 }])]);
   const clear = () => changeQuery({ unread: null, category: null });
 
   return (
@@ -67,22 +71,26 @@ function Filters({ ui, category, onlyUnread }) {
 }
 
 function Lists({ ui, pages, category, onlyUnread, onClear }) {
-  const { t, feed } = ui;
-  const [list] = pages.lists;
+  const { t, feed, formatNumber } = ui;
+  const [waiting, seen] = pages.lists;
   // What arrives while the page stands open is in the bell's list first.
   const news = feed.notifications.filter((row) => !row.read && (category === 'all' || kindOf(row) === category));
-  const rows = mergeRows(news, list.rows).filter((row) => !onlyUnread || !feed.isRead(row));
-  if (!rows.length) {
+  const first = mergeRows(news, waiting.rows).filter((row) => !onlyUnread || !feed.isRead(row));
+  const rest = (seen?.rows ?? []).filter((row) => !first.some(({ id }) => id === row.id));
+  if (!first.length && !rest.length) {
     return (
       <EmptyList icon={BellOff} english={t(false, true)} filtered={onlyUnread || category !== 'all'} onClear={onClear}
         noMatch={t('لا توجد إشعارات تطابق التصفية.', 'No notifications match these filters.')}
         none={t('لا توجد إشعارات بعد. ستظهر التحديثات هنا.', 'No notifications yet. Updates will appear here.')} />
     );
   }
+  const left = first.filter((row) => !feed.isRead(row)).length + waiting.page.total - waiting.rows.length;
   return (
     <div className={s.lists} aria-busy={pages.busy || undefined}>
-      <Days ui={ui} rows={rows} />
-      <More ui={ui} pages={pages} index={0} />
+      {first.length ? <Group ui={ui} title={left ? <>{t('غير مقروءة', 'Unread')} <b>{formatNumber(left)}</b></> : t('قرأتها الآن', 'Just read')} rows={first} timeOf={(row) => ageOf(row.timestamp, new Date(), t('ar', 'en'))?.text} /> : null}
+      <ShowMore pages={pages} english={t(false, true)} />
+      <Days ui={ui} rows={rest} />
+      {seen ? <ShowMore pages={pages} index={1} english={t(false, true)} /> : null}
     </div>
   );
 }
@@ -119,14 +127,14 @@ function Row({ ui, row, time }) {
   async function markRead() {
     const next = line.current.nextElementSibling ?? line.current.previousElementSibling;
     await feed.markRead(row.id);
-    // The pressed button goes, and with «غير مقروءة» its row too.
+    // The pressed button goes, and with «غير مقروءة» its row too. A row that leads nowhere has nothing left to press.
     requestAnimationFrame(() => {
-      if (focusWasLost()) (line.current ?? next)?.querySelector('button:enabled')?.focus();
+      if (focusWasLost()) [line.current, next].map((row) => row?.querySelector('button:enabled')).find(Boolean)?.focus();
     });
   }
 
   return (
-    <li ref={line} className={s.row} data-unread={unread || undefined} data-notification={row.id}>
+    <li ref={line} className={s.row} data-unread={unread || undefined} data-row={row.id}>
       <Glyph size={18} strokeWidth={1.75} role="img" aria-label={t(...names)} />
       <button type="button" className={s.open} disabled={!row.link && !unread} onClick={() => openNotification(ui, row)}>
         <strong><bdi>{isolateMoney(title || t(...names))}</bdi></strong>
@@ -140,33 +148,5 @@ function Row({ ui, row, time }) {
         </button>
       ) : null}
     </li>
-  );
-}
-
-/** The rest of a list, a page at a time. */
-function More({ ui, pages, index }) {
-  const { t, formatNumber } = ui;
-  const { rows, page } = pages.lists[index];
-  if (!page.next_cursor) return null;
-  const left = page.total - rows.length;
-
-  async function show() {
-    const last = rows.at(-1).id;
-    await pages.more(index);
-    // With the last page the button goes: on to the first row that it brought.
-    requestAnimationFrame(() => {
-      if (!focusWasLost()) return;
-      const shown = [...document.querySelectorAll('[data-notification]')];
-      shown[shown.findIndex((row) => row.dataset.notification === String(last)) + 1]?.querySelector('button:enabled')?.focus();
-    });
-  }
-
-  return (
-    <div className={s.more}>
-      {pages.stuck === index ? <p role="alert">{t('تعذّر تحميل المزيد. أعد المحاولة.', 'Could not load more. Try again.')}</p> : null}
-      <Button variant="outline" loading={pages.turning === index} onClick={show}>
-        {t(`عرض المزيد (بقي ${formatNumber(left)})`, `Show more (${formatNumber(left)} left)`)}
-      </Button>
-    </div>
   );
 }

@@ -4,16 +4,17 @@ const PER_PAGE = 25;
 const NONE = { asked: null, lists: null, failed: false };
 
 /**
- * The notifications that the page shows, in one list or more, each of them loaded further as the reader goes on (#404).
+ * Rows that come a page at a time, in one list or more, each of them loaded further as the reader goes on (#404).
  * After other filters the last lists stay until the new ones are here (`busy`).
  *
- * @param {(query: object, signal?: AbortSignal) => Promise<{ rows, page }>} load — `feed.load`
+ * @param {(query: object, signal?: AbortSignal) => Promise<{ rows, page: { total, next_cursor } }>} load — stays the same between renders
  * @param {Array<object>} queries — the filters of each list
+ * @param {string | number} [revision] — another one asks for all of them again
  */
-export default function useNotificationPages(load, queries) {
+export default function useRowPages(load, queries, revision = 0) {
   const key = JSON.stringify(queries);
   const [version, setVersion] = useState(0);
-  const asked = `${version} ${key}`;
+  const asked = `${revision} ${version} ${key}`;
   const [found, setFound] = useState(NONE);
   // Which list is loading its next page, and which could not.
   const [turning, setTurning] = useState(null);
@@ -29,7 +30,7 @@ export default function useNotificationPages(load, queries) {
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
-        console.error('useNotificationPages: notifications failed', { queries: key, status: error?.status, message: error?.message });
+        console.error('useRowPages: rows failed', { queries: key, status: error?.status, message: error?.message });
         setFound({ asked, lists: null, failed: true });
       });
     return () => controller.abort();
@@ -46,7 +47,7 @@ export default function useNotificationPages(load, queries) {
         ? { ...current, lists: current.lists.map((each, i) => (i === index ? { page: next.page, rows: [...each.rows, ...next.rows] } : each)) }
         : current));
     } catch (error) {
-      console.error('useNotificationPages.more: next page failed', { query: queries[index], status: error?.status, message: error?.message });
+      console.error('useRowPages.more: next page failed', { query: queries[index], status: error?.status, message: error?.message });
       setStuck(index);
     } finally {
       setTurning(null);

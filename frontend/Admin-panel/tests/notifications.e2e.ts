@@ -30,21 +30,20 @@ test('Admin sees an empty inbox before any notifications arrive', { session: 'ad
   await expect(main.getByRole('button', 'تحديد الكل كمقروء')).toBeDisabled();
 });
 
-/** Lists the two seeded settlement shortages alone, on either side of midnight. */
-async function listSettlements(browser) {
-  await browser.route(endpoint, async route => {
-    const { data } = await (await route.fetch({ url: `${new URL(route.request.url).origin}/api/admin/notifications` })).json();
-    const settlement = (code: string) => data.notifications.find(item => item.title.includes(code));
-    const notifications = [
-      { ...settlement('BS-0002'), timestamp: '2026-03-20T00:01:00+03:00' },
-      { ...settlement('BS-0001'), timestamp: '2026-03-19T23:59:00+03:00' },
-    ];
-    await route.fulfill({ json: notificationsAnswer(route.request.url, notifications) });
-  });
+/** Lists the two seeded settlement shortages alone, read, on either side of midnight. */
+async function listSettlements(app, browser) {
+  await app.open('/');
+  const { data } = await browser.evaluate(() => fetch('/api/admin/notifications', { headers: { Accept: 'application/json' } }).then((response) => response.json()));
+  const settlement = (code: string) => data.notifications.find(item => item.title.includes(code));
+  const notifications = [
+    { ...settlement('BS-0002'), read: true, timestamp: '2026-03-20T00:01:00+03:00' },
+    { ...settlement('BS-0001'), read: true, timestamp: '2026-03-19T23:59:00+03:00' },
+  ];
+  await browser.route(endpoint, (route) => route.fulfill({ json: notificationsAnswer(route.request.url, notifications) }));
 }
 
 test('Admin sees separate days for settlement notifications across midnight', { session: 'admin' }, async ({ app, browser, screen }) => {
-  await listSettlements(browser);
+  await listSettlements(app, browser);
   await app.open('/notifications');
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', { level: 2 })).toHaveText(['الجمعة، 20 آذار', 'الخميس، 19 آذار']);
@@ -56,7 +55,7 @@ test('Admin sees separate days for settlement notifications across midnight', { 
 });
 
 test('Admin reads a settlement shortage in either language, each amount with its dollar sign first', { session: 'admin' }, async ({ app, browser, screen }) => {
-  await listSettlements(browser);
+  await listSettlements(app, browser);
   await app.open('/notifications');
   const entry = screen.getByRole('main').getByRole('listitem').filter({ hasText: 'BS-0001' });
   await expect(entry).toContainText(/أرسل الأونلاين \$200 إلى \u2068[^\u2069]+\u2069، ووصل \$180 فقط\. الفرق البالغ \$20 قيد التحقق\./);
@@ -139,4 +138,39 @@ test('the Admin bell opens a daily timeline with persistent filters and read act
   await expect(day).toContainText('BS-0001');
   await type.selectOption({ label: 'كل الأنواع' });
   await expect(browser).toHaveURL(/\/notifications$/);
+});
+
+// #404: a year of work holds more than a thousand of them, so the page asks for what it shows.
+test('the unread ones stand first, a row that is read keeps its place, and the rest comes a page at a time', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const day = 24 * 60 * 60 * 1000;
+  const row = (id: number, read: boolean, days: number) => ({
+    id, read, type: 'order', type_label: '', title: `طلب رقم ${id}`, description: 'تم استلام طلب جديد.', link: '/admin/orders', timestamp: new Date(Date.now() - days * day).toISOString(),
+  });
+  // Two unread ones are older than everything that was read.
+  const notifications = [row(900, false, 0), ...Array.from({ length: 30 }, (_, i) => row(800 - i, true, 1)), row(20, false, 3), row(10, false, 4)];
+  const asked: string[] = [];
+  await browser.route(endpoint, async (route) => {
+    asked.push(new URL(route.request.url).search);
+    await route.fulfill({ json: notificationsAnswer(route.request.url, notifications) });
+  });
+  await browser.route('**/api/admin/notifications/*/read', (route) => route.fulfill({ json: { data: { notification: {} } } }));
+  await app.open('/notifications');
+  const main = screen.getByRole('main');
+  const lists = main.getByRole('list');
+  const titles = () => browser.evaluate(() => Array.from(document.querySelectorAll('main li strong')).slice(0, 4).map((title) => title.textContent));
+  await expect(main.getByRole('heading', { level: 2 })).toHaveText(['غير مقروءة 3', 'أمس']);
+  expect(await titles()).toEqual(['طلب رقم 900', 'طلب رقم 20', 'طلب رقم 10', 'طلب رقم 800']);
+  await expect(lists.nth(1).getByRole('listitem')).toHaveCount(25);
+
+  await lists.first().getByRole('listitem').filter({ hasText: 'طلب رقم 20' }).getByRole('button', 'تحديد كمقروء').tap();
+  await expect(main.getByRole('heading', { level: 2 })).toHaveText(['غير مقروءة 2', 'أمس']);
+  await expect(screen.getByRole('button', 'الإشعارات (2)')).toBeVisible();
+  expect(await titles()).toEqual(['طلب رقم 900', 'طلب رقم 20', 'طلب رقم 10', 'طلب رقم 800']);
+  // The pressed button goes; the keyboard stays on its row.
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.closest('li')?.textContent ?? '')).toContain('طلب رقم 20');
+
+  await main.getByRole('button', 'عرض المزيد (بقي 5)').tap();
+  await expect(lists.nth(1).getByRole('listitem')).toHaveCount(30);
+  await expect(main.getByRole('button', /^عرض المزيد/)).toHaveCount(0);
+  expect(asked.every((query) => Number(new URLSearchParams(query).get('per_page')) <= 25)).toBe(true);
 });

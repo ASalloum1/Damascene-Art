@@ -249,7 +249,7 @@ test('#243 failed reads of one or all notifications say so', { session: 'admin' 
   await expect(unreadBell).toBeVisible();
 });
 
-test('#243 every unread notification is reachable from the bell, not only the latest 12', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('#243 every unread notification is reachable from the bell, not only the newest few', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await stubNotifications(browser, Array.from({ length: 15 }, (_, index) => ({
     id: 990101 + index,
@@ -262,7 +262,10 @@ test('#243 every unread notification is reachable from the bell, not only the la
 
   await screen.getByRole('button', /^الإشعارات/).tap();
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
-  await expect(popover.getByRole('button').filter({ hasText: 'إشعار متتابع' })).toHaveCount(15);
-  await popover.getByRole('button').filter({ hasText: 'إشعار متتابع 15#' }).tap();
+  await expect(popover.getByRole('button').filter({ hasText: 'إشعار متتابع' })).toHaveCount(8);
+  await popover.getByRole('link', 'جميع الإشعارات').tap();
+  const waiting = screen.getByRole('main').getByRole('list').first();
+  await expect(waiting.getByRole('listitem').filter({ hasText: 'إشعار متتابع' })).toHaveCount(15);
+  await waiting.getByRole('button').filter({ hasText: 'إشعار متتابع 15#' }).tap();
   await expect(browser).toHaveURL(/\/coupons$/, { timeout: 10_000 });
 });
