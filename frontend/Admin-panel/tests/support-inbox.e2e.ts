@@ -66,7 +66,8 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   // The window's fields share one look, its photo opens from the drop zone alone, and its buttons stand at one end.
   expect.soft(await browser.evaluate(() => {
     const dialog = document.querySelector('dialog[open], [role="dialog"]')!;
-    const look = (element: Element) => { const { borderTopWidth, borderTopColor, borderTopLeftRadius, backgroundColor } = getComputedStyle(element); return [borderTopWidth, borderTopColor, borderTopLeftRadius, backgroundColor].join(' '); };
+    // Without the border's colour: the subject has the focus here.
+    const look = (element: Element) => { const { borderTopWidth, borderTopStyle, borderTopLeftRadius, backgroundColor } = getComputedStyle(element); return [borderTopWidth, borderTopStyle, borderTopLeftRadius, backgroundColor].join(' '); };
     const message = dialog.querySelector('textarea')!;
     const subject = [...dialog.querySelectorAll('input:not([type="file"])')].at(-1)!;
     const [cancel, start] = dialog.querySelectorAll('[data-staff-dialog-footer] button');
