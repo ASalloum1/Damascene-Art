@@ -39,7 +39,7 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await expectRtlViewport(browser, 1440);
   await app.screenshot('expenses-vendors-desktop');
 
-  await main.getByRole('button', 'فاتورة تاجر جديدة').tap();
+  await main.getByRole('button', 'فاتورة تاجر جديدة').first().tap();
   const invoiceDialog = screen.getByRole('dialog');
   await invoiceDialog.getByLabel('اسم التاجر').fill(supplier);
   await invoiceDialog.getByLabel('إجمالي الفاتورة').fill('1000000');
@@ -161,7 +161,7 @@ async function openPage(app, main) {
 }
 
 async function recordInvoice(main, screen, vendor: string, total: string) {
-  await main.getByRole('button', 'فاتورة تاجر جديدة').tap();
+  await main.getByRole('button', 'فاتورة تاجر جديدة').first().tap();
   const dialog = screen.getByRole('dialog');
   await dialog.getByLabel('اسم التاجر').fill(vendor);
   await dialog.getByLabel('إجمالي الفاتورة').fill(total);
@@ -297,7 +297,7 @@ for (const [role, width] of [['store-manager', 1440], ['online-manager', 390]] a
     await fromMenu(screen, 'تعليق الفاتورة');
     await check('سبب التعليق');
     await closePanel(screen);
-    await main.getByRole('button', 'فاتورة تاجر جديدة').tap();
+    await main.getByRole('button', 'فاتورة تاجر جديدة').first().tap();
     await check('ملاحظة الاستلام');
     await expect(dialog).toHaveCount(0);
   });

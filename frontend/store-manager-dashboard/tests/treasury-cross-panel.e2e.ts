@@ -24,8 +24,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible();
     const treasuryCard = main.getByRole('region', 'إدارة الخزائن');
 
-    await main.getByRole('button', 'عمليات أخرى').tap();
-    await screen.getByRole('menuitem', 'إيداع مباشر').tap();
+    await main.getByRole('button', 'إيداع مباشر').tap();
     let dialog = screen.getByRole('dialog');
     await dialog.getByLabel('المبلغ').fill('100');
     await dialog.getByLabel('ملاحظة الإيداع (إلزامية)').fill('Cross-panel E2E opening cash');
@@ -36,8 +35,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(treasuryCard).toContainText('$100');
     await expect(main.getByRole('row').filter({ hasText: 'Damascene Art Downtown' })).toBeVisible();
 
-    await main.getByRole('button', 'عمليات أخرى').tap();
-    await screen.getByRole('menuitem', 'تغذية متجر').tap();
+    await main.getByRole('button', 'تغذية متجر').tap();
     dialog = screen.getByRole('dialog');
     const destinationOption = dialog.getByRole('option', /Damascene Art Downtown/);
     const destinationStoreId = await destinationOption.getAttribute('value');
