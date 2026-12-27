@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Modal from '../../components/ui/Modal.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
@@ -43,8 +43,13 @@ export default function ProductRequestsManagementPage({ navigationOptions = {}, 
   // The address names the opened request, so Back closes it, and the bell and the work list of the home link to it.
   const list = useProductRequests(fetchProductRequests, { query: navigationOptions, lang: english ? 'en' : 'ar' });
   const { opened, refresh } = list;
+  // A refused decision was made on an older copy of the request, so it is read again once the window closes. While it is
+  // open the fresh copy would take the edited photos over what a colleague added.
+  const outdated = useRef(false);
   const openRequest = (item) => {
     setActionError('');
+    if (outdated.current) refresh();
+    outdated.current = false;
     onFilterChange({ requestId: item?.id, request: undefined });
   };
   const closeRequest = () => openRequest(null);
@@ -96,6 +101,7 @@ export default function ProductRequestsManagementPage({ navigationOptions = {}, 
       const invalid = productFieldErrors(error, english);
       if (Object.keys(invalid).length) return invalid;
       console.error('ProductRequestsManagementPage.decide: review failed', { requestId: item.id, decision: payload.decision, status: error?.status, message: error?.message });
+      outdated.current = error?.status === 409;
       setActionError(error?.status === 409
         ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض المنتج أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
         : error?.status === 422

@@ -121,6 +121,28 @@ test('#179 an empty price is named under its field and never approved as 0, and 
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 });
 
+test('a review refused because the request changed reads it again once its window closes', { session: 'admin' }, async ({ app, browser, screen }) => {
+  let reads = 0;
+  const list = /\/api\/admin\/product-requests(\?|$)/;
+  await browser.route(list, async (route) => { reads += 1; await route.continue(); });
+  await browser.route('**/api/admin/product-requests/*/review', (route) => route.fulfill({ status: 409, json: {} }));
+  await app.open('/products?tab=requests');
+  const main = screen.getByRole('main');
+  await main.getByRole('row').filter({ hasText: 'E2E Pending Brass Tray' }).getByRole('button', /مراجعة الطلب/).tap();
+  const review = screen.getByRole('dialog', /مراجعة الطلب/);
+  await review.getByLabel('السعر', { exact: true }).fill('75');
+  await review.getByRole('button', 'قبول', { exact: true }).tap();
+  await expect(review.getByRole('alert')).toContainText('أغلق الطلب وافتحه مجدداً');
+  const whileOpen = reads;
+  await browser.keyboard.press('Escape');
+  await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+
+  await expect.poll(() => reads).toBe(whileOpen + 1);
+  await browser.unroute(list);
+  await browser.unroute('**/api/admin/product-requests/*/review');
+});
+
 test('an admin reviews a branch request and directly adds a product into the warehouse', { session: 'admin' }, async ({ app, screen, browser }) => {
   const pendingProduct = 'E2E Pending Brass Tray';
   const product = `E2E Warehouse Card ${Date.now()}`;
