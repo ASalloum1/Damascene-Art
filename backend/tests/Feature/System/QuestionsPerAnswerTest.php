@@ -183,7 +183,8 @@ class QuestionsPerAnswerTest extends TestCase
     }
 
     /**
-     * SQLite's own plan of each question: a search inside a search that has no index to look into.
+     * SQLite only: its own plan of each question, a search inside a search that has no index to look into. PostgreSQL
+     * writes its plans in other words.
      *
      * @param  array<string, array{queries: list<QueryExecuted>}>  $answers
      * @return list<string>
