@@ -194,7 +194,9 @@ export default function UserManagementPage({ navigationOptions = {}, onNavigate,
       actions={[
         // Review S2: no edit while a status change runs, so the form opens from the re-read account.
         { label: tx('تعديل البيانات', 'Edit details'), icon: Pencil, disabled: locked, onClick: () => edit(user) },
-        ...(isOwn(user) ? [] : [
+        ...(isOwn(user) ? [
+          { label: tx('تغيير كلمة المرور', 'Change password'), icon: KeyRound, onClick: () => onNavigate?.('profile') },
+        ] : [
           { label: tx('إعادة تعيين كلمة المرور', 'Reset password'), icon: KeyRound, onClick: () => setPasswordOf(user) },
           user.statusKey === 'active'
             ? { label: tx('تعطيل الحساب', 'Disable account'), icon: XCircle, danger: true, disabled: locked, onClick: () => askStatus(user) }

@@ -45,6 +45,14 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
   await app.screenshot('admin-user-refusal-count');
   await panel.getByRole('button', 'إغلاق').tap();
 
+  // A phone shows the count in the row, with its words, and nothing for a customer who refused nothing (#404).
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect(row.getByText('مرات الرفض بلا عيب: ')).toBeVisible();
+  await search.fill(CLEAN_CUSTOMER);
+  await expect(main.getByRole('row').filter({ hasText: CLEAN_CUSTOMER })).toBeVisible();
+  await expect(main.getByText('مرات الرفض بلا عيب: ')).toHaveCount(0);
+  await browser.setViewport({ width: 1440, height: 900 });
+
   // A customer who never refused shows 0.
   await search.fill(CLEAN_CUSTOMER);
   await main.getByRole('row').filter({ hasText: CLEAN_CUSTOMER }).getByRole('button').first().tap();

@@ -17,6 +17,7 @@
 .warns, .list .warns { display: flex; align-items: center; gap: 6px; color: var(--wb-warning); }
 .warns svg { flex: none; }
 .quiet { color: var(--wb-ink-muted); }
+.word { display: none; }
 
 .panel { display: grid; grid-template-columns: minmax(0, 1fr); color: var(--wb-ink-body); font-size: var(--font-size-base); line-height: var(--line-text); font-variant-numeric: tabular-nums; }
 .panel :is(h3, p, dl, dd) { margin: 0; }
@@ -67,6 +68,8 @@
   .list tbody tr > td:nth-child(3) { grid-row: 2; }
   .list tbody tr > td:nth-child(4) { grid-row: 3; }
   .list.list.list[data-list='customers'] tbody tr > td:nth-child(4) { display: none; }
+  .list.list.list[data-list='customers'] tbody tr > td:nth-child(6):has([data-refused]) { display: table-cell; grid-area: 3 / 2; padding-inline-start: 44px; color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+  .word { display: inline; }
   .list tbody tr > td:nth-child(7):not(:last-child) { grid-area: 2 / 3; }
   .form fieldset { grid-template-columns: minmax(0, 1fr); }
   .lines > div { grid-template-columns: minmax(0, 1fr); gap: 0; }

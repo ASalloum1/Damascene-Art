@@ -524,7 +524,7 @@ test('the page leaves the reader\'s own account open and says where its password
   await app.open('/users');
   await expect(userRow(main, own)).toContainText('(أنت)', { timeout: 15_000 });
   await userRow(main, own).getByRole('button', /^خيارات /).tap();
-  await expect(screen.getByRole('menuitem')).toHaveText(['تعديل البيانات']);
+  await expect(screen.getByRole('menuitem')).toHaveText(['تعديل البيانات', 'تغيير كلمة المرور']);
   await screen.getByRole('menuitem', 'تعديل البيانات').tap();
   const form = screen.getByRole('dialog', 'تعديل بيانات المستخدم');
   await expect(form.getByLabel('الدور')).toBeDisabled();
@@ -549,6 +549,10 @@ test('the page leaves the reader\'s own account open and says where its password
   await expect(panel.getByRole('button', 'تعطيل الحساب')).toHaveCount(0);
   await expect(panel.getByRole('button', 'إعادة تعيين كلمة المرور')).toHaveCount(0);
   await panel.getByRole('button', 'الملف الشخصي').tap();
+  await expect(browser).toHaveURL(/\/profile$/);
+  // The menu of the row leads there too.
+  await app.open('/users');
+  await chooseInRow(screen, main, own, 'تغيير كلمة المرور');
   await expect(browser).toHaveURL(/\/profile$/);
 });
 

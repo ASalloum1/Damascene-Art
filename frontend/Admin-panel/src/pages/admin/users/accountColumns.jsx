@@ -68,7 +68,10 @@ export function accountColumns({ team, english, now, statuses, storeOf, isOwn, m
     {
       key: 'noDefectRefusals', sortable: true, end: true,
       label: tx('مرات الرفض بلا عيب', 'Refusals without defect'),
-      render: (count) => (count ? toLatinNum(count) : <span className={s.quiet}>0</span>),
+      // A phone has no heading over it, so the words stand beside the number there.
+      render: (count) => (count
+        ? <span data-refused><span className={s.word}>{tx('مرات الرفض بلا عيب: ', 'Refusals without defect: ')}</span>{toLatinNum(count)}</span>
+        : <span className={s.quiet}>0</span>),
     },
     status, menu,
   ];
