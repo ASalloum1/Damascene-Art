@@ -373,7 +373,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales, actual refunds, online store expenses and vendor payments, with branch settlement and receivable detail. |
 | `GET` | `/online-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the assigned Online store. |
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
-| `GET` | `/online-manager/orders`, `/online-manager/orders/{order}` | Online orders with their items, allocations and outcome fields; see [Online order outcome](#online-order-outcome-deliver-and-refuse). |
+| `GET` | `/online-manager/orders`, `/online-manager/orders/{order}` | The online orders. The list sends what a row shows and is searched, filtered, sorted and counted by; one order sends everything about it. See [Online order outcome](#online-order-outcome-deliver-and-refuse). |
 | `POST` | `/online-manager/orders/{order}/allocations/{allocation}/receive`, `…/replace`, `…/messages` | Confirm a counted receipt (with `quantity` when fewer arrived), approve a replacement source, or message a source about one allocation. See [Putting a hand-over right](#putting-a-hand-over-right). |
 | `POST` | `/online-manager/orders/{order}/cancel` | Cancel before shipment, and email the customer that the order is cancelled. |
 | `POST` | `/online-manager/orders/{order}/ship` | Dispatch one assembled order with its agreed shipping price. |
@@ -4741,7 +4741,7 @@ A domestic shipped parcel ends in one of two ways (#297). The Admin and online o
 
 A refused order is not a sale, like a cancelled one ([ADR 0044](../decisions/0044-refused-delivery.md)): the financial reports, the online and Admin dashboards' online sales, restock sales in the comparison, the Admin's `/admin/analytics` monthly revenue and product sales counts and `/admin/financials` leave it out. Cash on delivery was never paid, so `/admin/financials` lists no transaction for it and counts it in neither revenue nor refunds. It is not a received order: product reviews, the store rating and return requests answer it as for an undelivered order.
 
-Both answer `{ "message": "…", "data": { "order": { … } } }` with the online order. Online order rows carry:
+Both answer `{ "message": "…", "data": { "order": { … } } }` with the online order. An opened online order (`GET /online-manager/orders/{order}` and the answers of its actions) carries the fields below. A row of the list has `is_domestic`, `can_deliver` and `can_refuse` of them, and of a `refusal` its `id`, `destination` (`name`, `kind`) and `received_at`, which say whose turn it is.
 
 ```json
 {

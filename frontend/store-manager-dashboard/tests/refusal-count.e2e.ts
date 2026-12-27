@@ -23,7 +23,7 @@ test('the online manager sees a customer\'s refusals without defect in the order
     (await (await fetch('/api/online-manager/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
   const bowl = orders.find((order) => order.items.some((item) => item.product_name === 'Refusal Count Bowl'))!;
 
-  // The order details' customer head (GET /api/online-manager/orders).
+  // The customer head of the opened order.
   await app.open(`/store/orders?tab=orders&open=${bowl.id}`);
   const details = main.getByRole('article', `تفاصيل الطلب ${bowl.order_number}`);
   await expect(details.getByText('مرات الرفض بلا عيب')).toBeVisible({ timeout: 15_000 });

@@ -917,19 +917,13 @@
                     "id": 1,
                     "order_number": "ORD-20270105-0001",
                     "status": "shipped",
-                    "status_label": "تم الشحن",
                     "customer": {
                         "name": "Rama Ali",
                         "email": "customer@example.com",
                         "phone": "0999000003"
                     },
-                    "payment_method": "cash_on_delivery",
-                    "payment_method_label": "الدفع عند الاستلام",
-                    "payment_method_label_en": "Cash on delivery",
                     "item_total": 144,
-                    "shipping_fee": 0,
                     "wrapping_fee": 0,
-                    "total": 144,
                     "shipping": {
                         "id": 1,
                         "recipient_name": "Rama Ali",
@@ -947,29 +941,11 @@
                         "created_at": "2027-01-05T09:30:00.000000Z",
                         "updated_at": "2027-01-05T09:30:00.000000Z"
                     },
-                    "max_agreed_shipping_price": 9999999999.99,
                     "placed_at": "2027-01-05T09:30:00.000000Z",
-                    "shipped_at": "2027-01-05T09:30:00.000000Z",
-                    "cancelled_at": null,
-                    "parcel_count": 1,
-                    "delivered_at": null,
-                    "delivered_by": null,
                     "refusal": null,
                     "is_domestic": true,
                     "can_deliver": true,
                     "can_refuse": true,
-                    "refusal_destinations": [
-                        {
-                            "store_id": 2,
-                            "name": "المتجر الإلكتروني",
-                            "kind": "online"
-                        },
-                        {
-                            "store_id": 3,
-                            "name": "Bab Touma Branch",
-                            "kind": "physical"
-                        }
-                    ],
                     "customer_no_defect_refusals": 0,
                     "can_cancel": false,
                     "can_ship": false,
@@ -1006,6 +982,30 @@
                                     "messages": []
                                 }
                             ]
+                        }
+                    ],
+                    "status_label": "تم الشحن",
+                    "payment_method": "cash_on_delivery",
+                    "payment_method_label": "الدفع عند الاستلام",
+                    "payment_method_label_en": "Cash on delivery",
+                    "shipping_fee": 0,
+                    "total": 144,
+                    "max_agreed_shipping_price": 9999999999.99,
+                    "shipped_at": "2027-01-05T09:30:00.000000Z",
+                    "cancelled_at": null,
+                    "parcel_count": 1,
+                    "delivered_at": null,
+                    "delivered_by": null,
+                    "refusal_destinations": [
+                        {
+                            "store_id": 2,
+                            "name": "المتجر الإلكتروني",
+                            "kind": "online"
+                        },
+                        {
+                            "store_id": 3,
+                            "name": "Bab Touma Branch",
+                            "kind": "physical"
                         }
                     ]
                 },
@@ -1022,19 +1022,13 @@
                     "id": 1,
                     "order_number": "ORD-20270105-0001",
                     "status": "completed",
-                    "status_label": "تم التسليم",
                     "customer": {
                         "name": "Rama Ali",
                         "email": "customer@example.com",
                         "phone": "0999000003"
                     },
-                    "payment_method": "cash_on_delivery",
-                    "payment_method_label": "الدفع عند الاستلام",
-                    "payment_method_label_en": "Cash on delivery",
                     "item_total": 144,
-                    "shipping_fee": 0,
                     "wrapping_fee": 0,
-                    "total": 144,
                     "shipping": {
                         "id": 1,
                         "recipient_name": "Rama Ali",
@@ -1052,32 +1046,11 @@
                         "created_at": "2027-01-05T09:30:00.000000Z",
                         "updated_at": "2027-01-05T09:30:00.000000Z"
                     },
-                    "max_agreed_shipping_price": 9999999999.99,
                     "placed_at": "2027-01-05T09:30:00.000000Z",
-                    "shipped_at": "2027-01-05T09:30:00.000000Z",
-                    "cancelled_at": null,
-                    "parcel_count": 1,
-                    "delivered_at": "2027-01-05T09:30:00.000000Z",
-                    "delivered_by": {
-                        "id": 3,
-                        "name": "Online Manager"
-                    },
                     "refusal": null,
                     "is_domestic": true,
                     "can_deliver": false,
                     "can_refuse": false,
-                    "refusal_destinations": [
-                        {
-                            "store_id": 2,
-                            "name": "المتجر الإلكتروني",
-                            "kind": "online"
-                        },
-                        {
-                            "store_id": 3,
-                            "name": "Bab Touma Branch",
-                            "kind": "physical"
-                        }
-                    ],
                     "customer_no_defect_refusals": 0,
                     "can_cancel": false,
                     "can_ship": false,
@@ -1114,6 +1087,33 @@
                                     "messages": []
                                 }
                             ]
+                        }
+                    ],
+                    "status_label": "تم التسليم",
+                    "payment_method": "cash_on_delivery",
+                    "payment_method_label": "الدفع عند الاستلام",
+                    "payment_method_label_en": "Cash on delivery",
+                    "shipping_fee": 0,
+                    "total": 144,
+                    "max_agreed_shipping_price": 9999999999.99,
+                    "shipped_at": "2027-01-05T09:30:00.000000Z",
+                    "cancelled_at": null,
+                    "parcel_count": 1,
+                    "delivered_at": "2027-01-05T09:30:00.000000Z",
+                    "delivered_by": {
+                        "id": 3,
+                        "name": "Online Manager"
+                    },
+                    "refusal_destinations": [
+                        {
+                            "store_id": 2,
+                            "name": "المتجر الإلكتروني",
+                            "kind": "online"
+                        },
+                        {
+                            "store_id": 3,
+                            "name": "Bab Touma Branch",
+                            "kind": "physical"
                         }
                     ]
                 }
@@ -1325,7 +1325,7 @@
             "data": {
                 "request": {
                     "id": 1,
-                    "reference_code": "RET-1-SZVHBK",
+                    "reference_code": "RET-1-SYL5ZF",
                     "status": "open",
                     "submitted_at": "2027-01-05T09:30:00.000000Z",
                     "closed_at": null,
@@ -1372,7 +1372,7 @@
                     },
                     "return_request": {
                         "id": 1,
-                        "reference_code": "RET-1-SZVHBK",
+                        "reference_code": "RET-1-SYL5ZF",
                         "status": "open",
                         "items": [
                             {

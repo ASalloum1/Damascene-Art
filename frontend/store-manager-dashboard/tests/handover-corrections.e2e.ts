@@ -131,8 +131,10 @@ test('a hand-over is taken back, part of it is reported missing, and fewer piece
     await record.getByRole('spinbutton').fill('1');
     await record.getByRole('button', { name: 'تأكيد استلام الكمية' }).click();
     await peer.page.getByRole('region', { name: 'الإشعارات' }).getByText(`استلمنا قطعة واحدة للطلب ${number}.`).waitFor({ timeout: 10_000 });
-    const { orders } = await (await portalApi(origin, 'staff', credentials.user('online').username, 'password123'))('/api/online-manager/orders');
-    const pieces = orders.find((item) => item.order_number === number).items[0].allocations.map(({ status, quantity }) => `${status} ${quantity}`).sort();
+    const online = await portalApi(origin, 'staff', credentials.user('online').username, 'password123');
+    const { orders } = await online('/api/online-manager/orders');
+    const { order: whole } = await online(`/api/online-manager/orders/${orders.find((item) => item.order_number === number).id}`);
+    const pieces = whole.items[0].allocations.map(({ status, quantity }) => `${status} ${quantity}`).sort();
     expect(pieces).toEqual(['received 1', 'received 1', 'shortage 1']);
   } finally {
     await peer.close();

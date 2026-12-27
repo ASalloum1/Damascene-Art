@@ -370,7 +370,7 @@ const STATES = ['reserved', 'new', 'processing', 'shortage', 'in_transit', 'rece
 
 const MINE = 'mine';
 
-export default function Orders({ records, role, request, refresh, notify, listError, orderError }) {
+export default function Orders({ records, role, request, refresh, notify, listError, orderError, orderLoading }) {
   const { Button, query, change, t, variant, windowed, english, lightbox, activeTab, setTabCount } = useDesk();
   const [pending, setPending] = useState(false);
   const task = role === 'task';
@@ -498,6 +498,11 @@ export default function Orders({ records, role, request, refresh, notify, listEr
       openCustomer={() => change({ customer: 'profile', open: String(row.id) })}
     />
   );
+  // The online manager's row holds only what stands in the list: the rest of the order comes when it is opened.
+  const openedDetails = (row) =>
+    orderLoading || listError || orderError
+      ? <State compact loading={orderLoading} error={listError || orderError} retry={refresh} />
+      : details(row);
   const record = (row) => (
     <RecordButton key={row.id} row={row} select={select} expanded={selected === row} />
   );
@@ -623,7 +628,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
           ))}
         </section>
       ) : variant === 'G' && online && windowed && selected ? (
-        <FocusedWorkbench rows={results} selected={selected} select={select} close={close} details={details} />
+        <FocusedWorkbench rows={results} selected={selected} select={select} close={close} details={openedDetails} />
       ) : variant === 'G' && online ? (
         <VariantG rows={results} selected={selected} select={select} sort={sort} sortBy={sortBy} />
       ) : (
@@ -633,7 +638,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
         <AdminSheet row={sheet} rows={results} select={select} close={close} details={details} />
       ) : sheet ? (
         <OrderSheet row={sheet} rows={results} select={select} close={close}>
-          {listError || orderError ? <State compact error={listError || orderError} retry={refresh} /> : details(sheet)}
+          {openedDetails(sheet)}
         </OrderSheet>
       ) : null}
       {orderDialog && (

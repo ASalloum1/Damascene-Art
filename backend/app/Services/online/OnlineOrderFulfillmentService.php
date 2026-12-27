@@ -5,6 +5,7 @@ namespace App\Services\online;
 use App\Http\Resources\Orders\AllocationMessageResource;
 use App\Http\Resources\Orders\FulfillmentTaskResource;
 use App\Http\Resources\Orders\OnlineOrderResource;
+use App\Http\Resources\Orders\OnlineOrderRowResource;
 use App\Http\Resources\Orders\OrderAllocationResource;
 use App\Mail\OrderCancelledMail;
 use App\Mail\StoreRatingMail;
@@ -33,6 +34,16 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class OnlineOrderFulfillmentService
 {
+    private const ROW_RELATIONS = [
+        'customer.user', 'shipping', 'productCarts.product', 'productCarts.allocations.store', 'productCarts.allocations.missingTransfer', 'refusal.destinationStore',
+    ];
+
+    /** What an opened order shows beside its row. */
+    private const OPENED_RELATIONS = [
+        'productCarts.returnAcceptances', 'productCarts.allocations.messages', 'productCarts.allocations.replacedBy.store',
+        'productCarts.allocations.replacementFor.store', 'deliveredBy', 'refusal.refusedBy', 'refusal.receivedBy', 'refusal.units',
+    ];
+
     private const PAST_PREPARATION = ['cancelled', 'shipped', 'completed', 'returned', 'refused'];
 
     public function __construct(
@@ -44,15 +55,21 @@ class OnlineOrderFulfillmentService
         private readonly OrderRefusalService $refusals,
     ) {}
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * The rows of the list. `onlineOrder()` reads the whole of one.
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @scramble-return list<OnlineOrderRowResource>
+     */
     public function onlineOrders(): array
     {
-        $orders = $this->onlineOrderQuery()->get();
+        $orders = $this->onlineOrderQuery(self::ROW_RELATIONS)->get();
         $noDefectRefusals = NoDefectRefusalCounts::forCustomers($orders->pluck('customer_id'));
-        [$onlineStore, $destinations, $alternatives] = [$this->onlineStore(), $this->refusals->destinations(), $this->alternativesIn($orders)];
+        $alternatives = $this->alternativesIn($orders);
 
         return $orders
-            ->map(fn (Cart $cart): array => OnlineOrderResource::make($cart, $onlineStore, $destinations, $alternatives, $noDefectRefusals)->resolve())
+            ->map(fn (Cart $cart): array => OnlineOrderRowResource::make($cart, $alternatives, $noDefectRefusals)->resolve())
             ->values()
             ->all();
     }
@@ -503,35 +520,21 @@ class OnlineOrderFulfillmentService
         return AllocationMessageResource::make($message)->resolve();
     }
 
-    private function onlineOrderQuery(): Builder
+    /** @param  list<string>  $relations */
+    private function onlineOrderQuery(array $relations): Builder
     {
         return Cart::query()
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
             ->whereHas('productCarts.allocations')
-            ->with([
-                'customer.user',
-                'shipping',
-                'productCarts.product',
-                'productCarts.allocations.store',
-                'productCarts.allocations.messages',
-                'productCarts.allocations.missingTransfer',
-                'productCarts.allocations.replacedBy.store',
-                'productCarts.returnAcceptances',
-                'productCarts.allocations.replacementFor.store',
-                'deliveredBy',
-                'refusal.destinationStore',
-                'refusal.refusedBy',
-                'refusal.receivedBy',
-                'refusal.units',
-            ])
+            ->with($relations)
             ->orderByRaw('COALESCE(placed_at, created_at) DESC')
             ->latest('id');
     }
 
     private function findOnlineOrder(int $orderId, bool $lock = false): Cart
     {
-        $query = $this->onlineOrderQuery()->whereKey($orderId);
+        $query = $this->onlineOrderQuery([...self::ROW_RELATIONS, ...self::OPENED_RELATIONS])->whereKey($orderId);
         if ($lock) {
             $query->lockForUpdate();
         }

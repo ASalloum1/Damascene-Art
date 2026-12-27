@@ -13,7 +13,8 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   expect((await browserApi(browser, `${tasks}/${task.id}/handoff`, 'POST')).status).toBe(200);
   await switchStaff({ app, browser, screen }, credentials.user('online'));
   const orders = '/api/online-manager/orders';
-  const order = (await browserApi(browser, orders)).payload.data.orders.find((row) => row.order_number === number);
+  const row = (await browserApi(browser, orders)).payload.data.orders.find((item) => item.order_number === number);
+  const { order } = (await browserApi(browser, `${orders}/${row.id}`)).payload.data;
   for (const allocation of order.items[0].allocations) {
     expect((await browserApi(browser, `${orders}/${order.id}/allocations/${allocation.id}/receive`, 'POST')).status).toBe(200);
   }

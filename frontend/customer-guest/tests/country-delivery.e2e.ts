@@ -113,8 +113,9 @@ test('the chosen shipping country controls whether the courier can record a refu
 
     const orders = '/api/online-manager/orders';
     const list = await (await online.request(orders)).json();
-    const order = list.data.orders.find((row: { order_number: string }) => row.order_number === number);
-    const path = orders + '/' + order.id;
+    const row = list.data.orders.find((item: { order_number: string }) => item.order_number === number);
+    const path = orders + '/' + row.id;
+    const { order } = (await (await online.request(path)).json()).data;
     const allocation = order.items[0].allocations[0];
     await post(branch, '/api/store-manager/order-fulfillment-tasks/' + allocation.id + '/handoff');
     await post(online, path + '/allocations/' + allocation.id + '/receive');

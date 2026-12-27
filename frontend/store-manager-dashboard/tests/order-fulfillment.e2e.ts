@@ -354,6 +354,36 @@ test('a link to an allocation on a later order focuses that allocation', { sessi
   await expect.poll(() => browser.evaluate(() => document.activeElement?.id ?? ''), { timeout: 10_000 }).toBe(`dashboard-allocation-${allocationId}`);
 });
 
+// #404: a row of the list holds only what stands in it, so the opened order comes from its own request.
+test('an order that could not be read when it was opened says so and is read again', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/orders?tab=orders');
+  const main = screen.getByRole('main');
+  const row = main.getByRole('table').getByRole('row').filter({ hasText: 'DA-E2E-70-001' });
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  const opened = /\/api\/online-manager\/orders\/\d+$/;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await browser.route(opened, async (route) => {
+    await held;
+    await route.fulfill({ status: 500, json: {} });
+  });
+  await row.getByText('Fulfillment Test Bowl').tap();
+  // The order's name, state and customer stand in its head at once, from the row.
+  const sheet = screen.getByRole('dialog', 'الطلب DA-E2E-70-001', { exact: true });
+  await expect(sheet.getByText('Rama Ali')).toBeVisible();
+  await expect(sheet.getByRole('status')).toContainText('جارٍ تحميل السجل');
+  const details = main.getByRole('article', 'تفاصيل الطلب DA-E2E-70-001');
+  await expect(details).toHaveCount(0);
+  answer();
+  await expect(sheet.getByText('تعذّر تحميل السجل')).toBeVisible();
+  await expect(details).toHaveCount(0);
+  await browser.unroute(opened);
+  await sheet.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(details.getByText('customer1@example.com')).toBeVisible();
+  await expect(sheet.getByText('تعذّر تحميل السجل')).toHaveCount(0);
+});
+
 // #404: one order with several products is confirmed product by product from the keyboard.
 test('confirming a product moves to the next one, and after the last one to the order itself', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   type Task = { id: number; status: string; product_name: string; order_number: string };

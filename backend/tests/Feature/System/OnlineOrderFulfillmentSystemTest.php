@@ -597,6 +597,39 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->assertSame('shortage', $allocation->fresh()->fulfillment_status);
     }
 
+    public function test_a_row_of_the_list_says_what_its_opened_order_says_and_leaves_the_rest_to_it(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore('row-branch@example.com', 'Rukneddine');
+        [, , $other] = $this->createStoreManagerWithStore('row-other@example.com', 'Bab Touma');
+        $product = $this->createLegacyProduct($branch, 'Row box', amount: 0);
+        StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $other->id, 'quantity' => 3]);
+        OnlineSourcePreference::query()->create(['store_id' => $other->id, 'enabled' => true]);
+        OnlineProductSourcePreference::query()->create(['product_id' => $product->id, 'store_id' => $other->id, 'visible' => true]);
+        [$order] = $this->createOrder($this->createCustomer('row@example.com')[1]->id, [[$product, $branch, 2, 'location', 'shortage']]);
+
+        $this->signInPortal($onlineManager);
+        $row = $this->getJson('/api/online-manager/orders')->assertOk()->json('data.orders.0');
+        $opened = $this->getJson('/api/online-manager/orders/'.$order->id)->assertOk()->json('data.order');
+
+        // Whatever stands in both says the same, down to the other places that could send the missing pieces.
+        $this->assertSame($row, $this->onlyWhatStandsIn($row, $opened));
+        $this->assertSame([$other->id], array_column($row['items'][0]['allocations'][0]['alternatives'], 'store_id'));
+        $this->assertSame([], array_intersect(array_keys($row), ['refusal_destinations', 'payment_method', 'journey', 'shipped_at']));
+        $this->assertArrayNotHasKey('messages', $row['items'][0]['allocations'][0]);
+        $this->assertSame([], $opened['items'][0]['allocations'][0]['messages']);
+    }
+
+    /** The parts of the second answer that the first one has too. */
+    private function onlyWhatStandsIn(array $first, array $second): array
+    {
+        foreach ($first as $key => $value) {
+            $first[$key] = is_array($value) && is_array($second[$key] ?? null) ? $this->onlyWhatStandsIn($value, $second[$key]) : $second[$key] ?? null;
+        }
+
+        return $first;
+    }
+
     public function test_warehouse_shortage_releases_the_unused_grant_before_online_reassignment(): void
     {
         $admin = $this->createAdmin();

@@ -78,7 +78,7 @@ class OwnerPreviewStaffSeederTest extends TestCase
         $ready = collect(app(OnlineOrderFulfillmentService::class)->onlineOrders())
             ->where('id', '>', $before)->where('can_ship', true)->sole();
         $this->assertSame('processing', $ready['status']);
-        $this->assertNull($ready['shipping']['agreed_shipping_price']);
+        $this->assertNull(Cart::query()->findOrFail($ready['id'])->shipping->agreed_shipping_price);
         $this->assertSame(['received'], collect($ready['items'])->pluck('allocations')->flatten(1)->pluck('status')->unique()->all());
 
         $branches = collect($this->signInPortal($onlineManager)->getJson('/api/online-manager/settlements')
