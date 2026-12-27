@@ -48,7 +48,7 @@ function begin(customer: number, search: string): { draft: Draft; scene: Scene |
   // A scene left from an earlier visit has nothing to do with products that were asked for.
   const scene = asked.length ? null : sceneHandedOver();
   if (!asked.length && !scene) return { draft: { ...kept, kind: wholesale ? 'wholesale' : type === 'custom' ? 'custom' : kept.kind }, scene, step: wholesale || type === 'custom' ? 1 : 0 };
-  const lines = asked.length ? asked : [newLine('custom', { description: scene!.prompt })];
+  const lines = asked.length ? asked : [newLine('custom', scene!.prompt ? { choice: 'other', description: scene!.prompt } : {})];
   return { draft: { ...kept, kind: 'custom', custom: { ...emptyForm('custom'), lines }, fromScene: false }, scene, step: 1 };
 }
 
