@@ -41,7 +41,7 @@ test('a change request names only the fields that differ from the card', () => {
 });
 
 test('photos of a change request are counted as added and removed', () => {
-  const entries = [{ product_image_id: 1 }, { product_image_id: 2, removed: true }, { draft_image_id: 'x' }, { draft_image_id: 'y' }];
+  const entries = [{ product_image_id: 1 }, { product_image_id: 2, removed: true }, { draft_image_id: 'x' }, { draft_image_id: 'y' }, { draft_image_id: 'z', removed: true }];
   assert.deepEqual(requestChanges(change({ gallery: { entries } })), [{ field: 'photos', added: 2, removed: 1 }]);
 });
 
