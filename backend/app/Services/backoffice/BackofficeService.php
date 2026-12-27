@@ -1274,8 +1274,9 @@ class BackofficeService
             'first_name' => $data['first_name'] ?? $user->first_name,
             'last_name' => $data['last_name'] ?? $user->last_name,
             'email' => $data['email'] ?? $user->email,
-            'phone' => $data['phone'] ?? $user->phone,
-            'address' => $data['address'] ?? $user->address,
+            // Both may be emptied; only a form that leaves them out keeps them.
+            'phone' => array_key_exists('phone', $data) ? $data['phone'] : $user->phone,
+            'address' => array_key_exists('address', $data) ? $data['address'] : $user->address,
         ])->save();
 
         return UserResource::make($user->fresh(['admin', 'customer', 'storeManager.store']))->resolve();
