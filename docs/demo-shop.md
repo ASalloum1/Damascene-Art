@@ -8,7 +8,7 @@ Run them in `backend/`.
 
 | Command | What it does | Time |
 | --- | --- | --- |
-| `php artisan demo:build` | Builds the shop. Its dates end now. | about a minute and a half on the laptop |
+| `php artisan demo:build` | Builds the shop. Its dates end now. | one to two minutes on the laptop |
 | `php artisan demo:reset` | Puts the shop back after a rehearsal, also while the app is open. It copies the finished shop back until the day its dates end on is over, and then it builds the shop again. | under a second, or a build |
 | `php artisan demo:check` | Prints how much work each section has: over the year, on the last day, and still waiting for somebody. Names a missing product photo or text, a figure that does not agree, a stage that nobody can find any more, and a section without work. | two seconds |
 
@@ -24,7 +24,8 @@ The photo search needs an index of its own, because the numbers of the products 
 
 ```bash
 npm run stop
-export DB_DATABASE=$PWD/backend/database/demo.sqlite FAISS_INDEX_PATH=$HOME/.local/share/damascene-art/demo-photo-index/products.faiss
+export DB_DATABASE=$PWD/backend/database/demo.sqlite DB_BUSY_TIMEOUT=2000
+export FAISS_INDEX_PATH=$HOME/.local/share/damascene-art/demo-photo-index/products.faiss
 npm run dev
 
 # Once after a build, in a second terminal with the same export:
@@ -32,7 +33,9 @@ cd backend && php artisan product-images:sync-visual-search --limit=200
 php artisan products:sync-search   # only with the search engine
 ```
 
-To go back, stop the app and start it in a terminal without the two settings. Nothing in your own database changes.
+`DB_BUSY_TIMEOUT` matters: with a year of requests the admin's product page reads for about a second, and with the usual 250 ms the other parts of the page can answer "busy" in that time.
+
+To go back, stop the app and start it in a terminal without the three settings. Nothing in your own database changes.
 
 The addresses of the product photos are written during the build and begin with `APP_URL`, so build with the `APP_URL` of the app that shows the shop.
 

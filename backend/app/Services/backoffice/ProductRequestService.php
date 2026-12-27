@@ -21,6 +21,7 @@ use App\Services\shared\SceneGenerationService;
 use App\Support\ProductImagePath;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -33,6 +34,12 @@ class ProductRequestService
 {
     /** Direct addition to a location that is not active; staff forms show their own bilingual text for `store_id`. */
     public const UNAVAILABLE_LOCATION_MESSAGE = 'هذا الموقع غير متاح لإضافة المخزون. اختر موقعاً متاحاً.';
+
+    /** What the answer about a restock request reads beside the request itself. */
+    private const RESTOCK_PARTS = [
+        'store', 'lines.product', 'lines.store', 'lines.resolvedProduct', 'lines.reviewer',
+        'lines.restockAllocations.source', 'lines.restockAllocations.transfer.events.actor', 'lines.restockEvents.actor',
+    ];
 
     /** @var EloquentCollection<int, Category>|null Categories by id, loaded once for request lists. */
     private ?EloquentCollection $categoryLookup = null;
@@ -236,13 +243,16 @@ class ProductRequestService
             ->toBase();
 
         if ($includeRestock && (! isset($filters['type']) || $filters['type'] === 'restock')) {
+            // One question for all requests: this list holds every request there ever was.
+            $balances = DB::table('store_stock_balances')->when($store, fn ($query) => $query->where('store_id', $store->id))
+                ->get(['store_id', 'product_id', 'quantity'])->groupBy('store_id')->map->pluck('quantity', 'product_id');
             $restocks = RestockRequest::query()
-                ->with(['store', 'lines.store', 'lines.product', 'lines.resolvedProduct', 'lines.reviewer'])
+                ->with(self::RESTOCK_PARTS)
                 ->when($store, fn ($query) => $query->where('store_id', $store->id))
                 ->when($requester, fn ($query) => $query->where('requester_id', $requester->id))
                 ->latest('id')
                 ->get()
-                ->map(fn (RestockRequest $request): array => $this->restockAnswerOf($request))
+                ->map(fn (RestockRequest $request): array => $this->restockAnswerOf($request, $balances))
                 ->filter(fn (array $request): bool => ! isset($filters['status'])
                     || $filters['status'] === $request['status']
                     || collect($request['lines'])->contains(fn (array $line): bool => $line['status'] === $filters['status']));
@@ -1015,24 +1025,24 @@ class ProductRequestService
         ];
     }
 
-    /** @return array<string, mixed> */
-    private function restockAnswerOf(RestockRequest $request): array
+    /**
+     * @param  Collection<int, Collection<int, int>>|null  $balances  the pieces at each location by product, when a list has loaded them and the parts of every request at once
+     * @return array<string, mixed>
+     */
+    private function restockAnswerOf(RestockRequest $request, ?Collection $balances = null): array
     {
-        $request->loadMissing([
-            'store',
-            'lines.product',
-            'lines.store',
-            'lines.resolvedProduct',
-            'lines.reviewer',
-            'lines.restockAllocations.source',
-            'lines.restockAllocations.transfer.events.actor',
-            'lines.restockEvents.actor',
-        ]);
+        if ($balances === null) {
+            $request->loadMissing(self::RESTOCK_PARTS);
+        }
 
         return RestockRequestResource::make($request, $request->lines->map(fn (ProductRequest $line): array => RestockLineResource::make(
             $line,
             ...$this->partsOf($line),
-            currentBalance: $line->product ? $this->balanceQuantity($line->product->id, $line->store_id) : 0,
+            currentBalance: match (true) {
+                $line->product === null => 0,
+                $balances !== null => (int) ($balances->get($line->store_id)?->get($line->product->id) ?? 0),
+                default => $this->balanceQuantity($line->product->id, $line->store_id),
+            },
         )->resolve())->values()->all())->resolve();
     }
 
