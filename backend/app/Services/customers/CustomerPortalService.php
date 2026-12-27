@@ -408,16 +408,16 @@ class CustomerPortalService
             // The order keeps its own recipient, so a gift changes nobody's account. This only fills
             // what the account lacks: Google gives no phone, and sometimes no last name.
             $user->forceFill([
-                'first_name' => $user->first_name ?: $data['first_name'],
-                'last_name' => $user->last_name ?: $data['last_name'],
-                'phone' => $user->phone ?: $data['phone'],
+                'first_name' => $user->first_name ?: ($data['first_name'] ?? $user->first_name),
+                'last_name' => $user->last_name ?: ($data['last_name'] ?? $user->last_name),
+                'phone' => $user->phone ?: ($data['phone'] ?? null),
                 'address' => $user->address ?: $address?->street,
             ])->save();
 
             $cart->forceFill([
                 'status' => 'new',
                 'payment_method' => $data['payment_method'],
-                'secondary_phone' => $data['phone'],
+                'secondary_phone' => $data['phone'] ?? $user->phone,
                 'note' => $data['note'] ?? $cart->note,
                 'placed_at' => now(),
                 'language' => $data['language'] ?? null,
@@ -431,8 +431,8 @@ class CustomerPortalService
             Shipping::query()->updateOrCreate(
                 ['cart_id' => $cart->id],
                 [
-                    'recipient_name' => trim($data['first_name'].' '.$data['last_name']),
-                    'recipient_phone' => $data['phone'],
+                    'recipient_name' => trim(($data['first_name'] ?? $user->first_name).' '.($data['last_name'] ?? $user->last_name)),
+                    'recipient_phone' => $data['phone'] ?? $user->phone,
                     'country' => $country,
                     'street' => $data['street'] ?? $address?->street,
                     'city' => $data['city'] ?? $address?->city,
