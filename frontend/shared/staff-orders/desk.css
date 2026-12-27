@@ -36,7 +36,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--od-gap);
-  padding-block-end: 88px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   container-type: inline-size;

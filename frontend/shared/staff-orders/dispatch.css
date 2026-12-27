@@ -127,7 +127,10 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: calc(100dvh - var(--bar, 4rem) - 40px);
+  /* The list runs down to the window's edge, through the space the page leaves at its end. */
+  max-height: calc(100dvh - var(--bar, 4rem) - var(--page-top, 0px));
+  margin-block-end: calc(-1 * var(--page-end, 0px));
+  padding-block-end: 20px;
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--accent) var(--wash);
@@ -261,6 +264,8 @@
   }
   .dispatch-queue {
     max-height: none;
+    margin-block-end: 0;
+    padding-block-end: 0;
     position: static;
   }
   .dispatch-desk[data-open='true'] .dispatch-queue,
