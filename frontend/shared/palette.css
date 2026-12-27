@@ -1,5 +1,5 @@
 /* The colours of both staff apps, in light and dark (ADR 0053). The values are the new customer
-   site's: pearl ground, walnut and wine ink (trial of #404, not approved yet). The names are older than
+   site's: pearl ground, walnut and wine ink (ADR 0065). The names are older than
    the values: navy is the walnut of the frame and the title bars, gold is a quiet copper for accents, and
    --color-main is the one colour of a main button. States mean the same on every screen: green is done,
    blue is on its way, orange needs somebody, purple came back, red is cancelled or missing. Change a colour here only. Every text colour passes WCAG AA
