@@ -8,6 +8,7 @@ use App\Http\Middleware\CustomerRegistrationGate;
 use App\Http\Middleware\EnsureUserHasActor;
 use App\Http\Middleware\PortalCsrf;
 use App\Http\Middleware\PortalProtectedRequests;
+use App\Http\Middleware\RefuseUnreadableRequest;
 use App\Http\Middleware\RejectScanToken;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Cache\RateLimiter;
@@ -82,6 +83,7 @@ final class RouteAccess
                 case EncryptCookies::class:
                 case AddQueuedCookiesToResponse::class:
                 case SubstituteBindings::class:
+                case RefuseUnreadableRequest::class: // on every route, so the introduction says it once
                     break;
                 case Authenticate::class:
                     $refusals[] = new Refusal(401, ['Unauthenticated.']);

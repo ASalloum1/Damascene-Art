@@ -17,6 +17,7 @@ const COPY = {
     419: 'انتهت صلاحية الصفحة، حدّثها ثم أعد المحاولة.',
     422: 'بعض الحقول غير صالحة، راجعها ثم أعد المحاولة.',
     international_order: 'للطلبات المشحونة خارج سوريا، تواصل مع الفريق للاتفاق على الرفض أو الإرجاع.',
+    own_account: 'لا يمكنك تعطيل حسابك أو تغيير دوره أو كلمة مروره من هنا. غيّر كلمة مرورك من صفحة الملف الشخصي.',
     429: 'محاولات كثيرة متتالية، انتظر قليلاً ثم أعد المحاولة.',
     server: 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.',
     fallback: 'حدث خطأ غير متوقع، أعد المحاولة.',
@@ -31,6 +32,7 @@ const COPY = {
     419: 'This page has expired. Refresh it and try again.',
     422: 'Some fields are not valid. Review them and try again.',
     international_order: 'For orders shipped outside Syria, contact the team to arrange a refusal or return.',
+    own_account: 'You cannot disable your own account, or change its role or password here. Change your password on the Profile page.',
     429: 'Too many attempts. Wait a moment and try again.',
     server: 'Something went wrong on the server. Try again shortly.',
     fallback: 'Something went wrong. Try again.',
@@ -71,6 +73,7 @@ export function apiErrorMessage({ status, body } = {}, options = {}) {
 
   const code = typeof payload.code === 'string' ? payload.code : payload.error_code;
   if (typeof code === 'string' && byCode[code]) return byCode[code];
+  if (code === 'own_account') return copy.own_account;
 
   if (status === 422 && payload.errors && typeof payload.errors === 'object') {
     for (const field of Object.keys(payload.errors)) {

@@ -15,6 +15,7 @@ class UpdateProductRequest extends ApiFormRequest
             'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'price' => ['sometimes', 'numeric', 'min:0'],
             'name_en' => ['sometimes', ...ProductNameTranslator::englishNameRules()],
+            'details_en' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'max_quantity_per_order' => BackofficeService::orderLimitRules((int) $this->route('product')),
             // The same picker as the add form (#325): an inactive category is allowed, null is «غير مصنف».
             'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],

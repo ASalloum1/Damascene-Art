@@ -9,6 +9,9 @@ use InvalidArgumentException;
  */
 final class Money
 {
+    /** The most that one field of a form takes. */
+    public const MAX = '999999999999.99';
+
     /** @throws InvalidArgumentException for an amount with a part of a cent, so no sum loses it in silence */
     public static function cents(int|float|string|null $amount): int
     {

@@ -41,7 +41,11 @@ _Avoid_: الزبون
 
 **Cart**
 
-A customer's selection of products and quantities for a potential order. Items in a cart remain available to other customers.
+A customer's selection of products and quantities for a potential order. Items in a cart remain available to other customers. It has one line for each **Product**: adding a product again raises its quantity.
+
+**Recipient** (المستلم)
+
+The person an online order goes to, named on the order with their phone and address. Often the **Customer**, but not always: a gift goes to somebody else, and the customer's account stays as it was.
 
 **Max quantity per order** (أقصى كمية بالطلب)
 

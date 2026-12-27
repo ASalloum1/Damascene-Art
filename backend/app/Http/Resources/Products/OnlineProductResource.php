@@ -31,6 +31,7 @@ class OnlineProductResource extends ApiResource
             'english_name' => $this->english_name,
             'max_quantity_per_order' => $this->max_quantity_per_order,
             'details' => $this->details,
+            'details_en' => $this->details_en,
             'image' => $this->image,
             'images' => $this->images,
             'price' => (float) ($this->new_price ?? $this->old_price ?? 0),

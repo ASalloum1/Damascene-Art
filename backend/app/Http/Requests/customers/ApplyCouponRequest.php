@@ -13,7 +13,7 @@ class ApplyCouponRequest extends ApiFormRequest
             ?? $this->input('coupon_code')
             ?? $this->input('coupon_name');
 
-        if ($code !== null) {
+        if (is_scalar($code)) {
             $this->merge([
                 'code' => strtoupper(trim((string) $code)),
             ]);

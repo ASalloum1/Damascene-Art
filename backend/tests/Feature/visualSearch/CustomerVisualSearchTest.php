@@ -42,6 +42,7 @@ class CustomerVisualSearchTest extends TestCase
         $secondProduct = $this->createProduct($store, 'Cedar Box', 200, 175, 4, 'Boxes');
         // The result shows the category in the interface language, like the catalog (#327).
         $firstProduct->category->update(['name_en' => 'Mirrors']);
+        $firstProduct->update(['name_en' => 'Inlaid Mirror']);
 
         $firstPrimary = $this->createGalleryImage($firstProduct->id, 'product-images/mirror-front.jpg', true, 0);
         $firstSecondary = $this->createGalleryImage($firstProduct->id, 'product-images/mirror-side.jpg', false, 1);
@@ -76,6 +77,7 @@ class CustomerVisualSearchTest extends TestCase
             ->assertJsonPath('pagination.total_results', 2)
             ->assertJsonPath('results.0.product.id', $firstProduct->id)
             ->assertJsonPath('results.0.product.name', 'Mosaic Mirror')
+            ->assertJsonPath('results.0.product.english_name', 'Inlaid Mirror')
             ->assertJsonPath('results.0.product.price', 120)
             ->assertJsonPath('results.0.product.currency', 'USD')
             ->assertJsonPath('results.0.product.in_stock', true)

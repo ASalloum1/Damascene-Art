@@ -50,7 +50,30 @@ class StoreProductCartTest extends TestCase
             ->assertUnprocessable()->assertJsonPath('max_quantity', 3);
         config(['cart.max_quantity_per_order' => 2]);
         $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.count', 3)
-            ->assertJsonPath('data.product_carts.*.max_quantity', [2, 2]);
+            ->assertJsonPath('data.product_carts.*.max_quantity', [2]);
+    }
+
+    public function test_a_product_that_is_in_the_cart_already_raises_its_line(): void
+    {
+        [$user] = $this->createCustomer();
+        $this->signInPortal($user);
+        $product = $this->createProduct();
+        $other = $this->createProduct('Copper Tray');
+        $add = fn (int $id, int $count) => $this->postJson('/api/customers/product-carts', ['product_id' => $id, 'count' => $count])->assertCreated();
+
+        $line = $add($product->id, 1)->json('data.product_cart.id');
+        $add($other->id, 1);
+        $add($product->id, 2)->assertJsonPath('data.product_cart.id', $line)->assertJsonPath('data.product_cart.count', 3)
+            ->assertJsonPath('data.product_cart.current_sum_price', 240);
+        $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.product_carts.*.count', [3, 1])
+            ->assertJsonPath('data.price_review_required', false);
+
+        // The next one adds two lines that a cart kept from before into one.
+        ProductCart::query()->create(['cart_id' => ProductCart::query()->findOrFail($line)->cart_id, 'product_id' => $product->id, 'count' => 1, 'sum_price' => $product->new_price]);
+        $this->getJson('/api/customers/cart-summary')->assertJsonPath('data.product_carts.*.count', [3, 1, 1]);
+        $add($product->id, 1)->assertJsonPath('data.product_cart.id', $line)->assertJsonPath('data.product_cart.count', 5);
+        $this->getJson('/api/customers/cart-summary')->assertJsonPath('data.product_carts.*.count', [5, 1])->assertJsonPath('data.price_review_required', false);
     }
 
     public function test_only_a_single_available_unit_changes_the_product_limit(): void
@@ -89,7 +112,8 @@ class StoreProductCartTest extends TestCase
             ->assertJsonMissingPath('data.cart.product_carts.0.product.amount')
             ->assertJsonPath('data.product_cart.product.max_quantity', 7)->json('data.product_cart.id');
         $line = ['product_cart_id' => $add()];
-        $add();
+        // A cart from before one product had one line.
+        ProductCart::query()->findOrFail($line['product_cart_id'])->replicate()->save();
         $product->update(['amount' => 3]);
         $this->getJson('/api/customers/cart-summary')->assertOk()
             ->assertJsonMissingPath('data.cart.product_carts.0.product.amount')
@@ -122,8 +146,7 @@ class StoreProductCartTest extends TestCase
         $increment = fn () => $this->postJson('/api/customers/product-carts/plus-one', ['product_cart_id' => $row]);
 
         $this->getJson('/api/customers/cart-summary')->assertOk()
-            ->assertJsonPath('data.product_carts.0.max_quantity', 3)
-            ->assertJsonPath('data.product_carts.1.max_quantity', 3);
+            ->assertJsonPath('data.product_carts.*.max_quantity', [3]);
         $increment()->assertUnprocessable()->assertJsonPath('code', 'cart_quantity_limit');
         $product->update(['amount' => 0]);
         $increment()->assertConflict()->assertJsonPath('code', 'sold_out');

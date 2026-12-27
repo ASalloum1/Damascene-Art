@@ -4,7 +4,6 @@ namespace App\Http\Resources\Messaging;
 
 use App\Http\Resources\ApiResource;
 use App\Models\Conversation;
-use App\Support\ApiPresenter;
 use Illuminate\Http\Request;
 
 /** @mixin Conversation */
@@ -34,13 +33,13 @@ class StaffSupportConversationResource extends ApiResource
             'linked_record' => $this->linkedRecord,
             'customer' => $customerUser ? [
                 'id' => $customerUser->id,
-                'full_name' => ApiPresenter::fullName($customerUser->first_name, $customerUser->last_name) ?: $customerUser->email,
+                'full_name' => $customerUser->nameOrEmail(),
                 'email' => $customerUser->email,
                 'phone' => $customerUser->phone,
             ] : null,
             'claimed_by' => $claimedBy ? [
                 'id' => $claimedBy->id,
-                'full_name' => ApiPresenter::fullName($claimedBy->first_name, $claimedBy->last_name) ?: $claimedBy->email,
+                'full_name' => $claimedBy->nameOrEmail(),
                 'role' => $claimedBy->type,
             ] : null,
             'claimed_at' => $this->claimed_at?->toISOString(),

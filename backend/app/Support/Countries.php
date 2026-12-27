@@ -10,9 +10,30 @@ final class Countries
     /** @return array<string, array{ar: string, en: string}> */
     public static function names(): array
     {
-        static $names;
+        return self::list()['countries'];
+    }
 
-        return $names ??= json_decode(file_get_contents(resource_path('countries.json')), true, flags: JSON_THROW_ON_ERROR)['countries'];
+    /**
+     * What an address keeps as its postal code: null in a country that has none, whatever was sent (ADR 0050).
+     * An address from before the codes may name its country in words.
+     */
+    public static function postalCode(?string $country, ?string $postalCode): ?string
+    {
+        foreach (self::list()['withoutPostalCodes'] as $code) {
+            if ($country === $code || in_array($country, self::names()[$code], true)) {
+                return null;
+            }
+        }
+
+        return $postalCode;
+    }
+
+    /** @return array{countries: array<string, array{ar: string, en: string}>, withoutPostalCodes: list<string>} */
+    private static function list(): array
+    {
+        static $list;
+
+        return $list ??= json_decode(file_get_contents(resource_path('countries.json')), true, flags: JSON_THROW_ON_ERROR);
     }
 
     public static function rules(string $presence = 'required'): array

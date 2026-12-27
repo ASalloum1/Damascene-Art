@@ -24,6 +24,7 @@ use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
+use App\Support\Countries;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -135,14 +136,14 @@ class CustomerPortalService
     {
         $cart = $this->cartLifecycleService
             ->activeCartQuery($customer)
-            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping'])
+            ->with(['productCarts.product.category', 'shipping'])
             ->latest('id')
             ->first();
 
         $charges = $this->presentedCharges($cart, $customer);
         $productCarts = $cart?->productCarts ?? collect();
         $itemsCount = (int) $productCarts->sum('count');
-        // Before the cart: they load the pictures of its products, and the cart shows them only when loaded.
+        // Before the cart: they load the pictures of its products, once for both.
         $lines = $productCarts
             ->map(fn (ProductCart $productCart): array => CustomerOrderLineResource::make($productCart)->resolve())
             ->values()
@@ -404,11 +405,13 @@ class CustomerPortalService
             $user = $customer->user()->firstOrFail();
             $address = $this->resolveAddress($customer, $data);
 
+            // The order keeps its own recipient, so a gift changes nobody's account. This only fills
+            // what the account lacks: Google gives no phone, and sometimes no last name.
             $user->forceFill([
-                'first_name' => $data['first_name'] ?? $user->first_name,
-                'last_name' => $data['last_name'] ?? $user->last_name,
-                'phone' => $data['phone'] ?? $user->phone,
-                'address' => $data['address'] ?? $address?->street ?? $user->address,
+                'first_name' => $user->first_name ?: ($data['first_name'] ?? $user->first_name),
+                'last_name' => $user->last_name ?: ($data['last_name'] ?? $user->last_name),
+                'phone' => $user->phone ?: ($data['phone'] ?? null),
+                'address' => $user->address ?: $address?->street,
             ])->save();
 
             $cart->forceFill([
@@ -424,22 +427,24 @@ class CustomerPortalService
                 'order_number' => ApiPresenter::orderNumber($cart),
             ])->save();
 
+            $country = isset($data['address_id']) ? $address->country : ($data['country'] ?? $address?->country);
             Shipping::query()->updateOrCreate(
                 ['cart_id' => $cart->id],
                 [
                     'recipient_name' => trim(($data['first_name'] ?? $user->first_name).' '.($data['last_name'] ?? $user->last_name)),
                     'recipient_phone' => $data['phone'] ?? $user->phone,
-                    'country' => isset($data['address_id']) ? $address->country : ($data['country'] ?? $address?->country),
+                    'country' => $country,
                     'street' => $data['street'] ?? $address?->street,
                     'city' => $data['city'] ?? $address?->city,
-                    'zip_code' => $data['zip_code'] ?? $address?->zip_code,
+                    // An address typed for this order can leave it out: a saved one's would be wrong then.
+                    'zip_code' => Countries::postalCode($country, $data['zip_code'] ?? (isset($data['street']) ? null : $address?->zip_code)),
                     'shipping_type' => 'standard',
                     'wrapping_type' => null,
                     'shipping_fee' => null,
                 ],
             );
 
-            $placed = $cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user']);
+            $placed = $cart->fresh(['productCarts.product.category', 'productCarts.allocations', 'shipping', 'customer.user']);
             Mail::send(new OrderInvoiceMail($placed));
 
             return $placed;
@@ -526,7 +531,7 @@ class CustomerPortalService
             ->where('customer_id', $customer->id)
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'productCarts.returnAcceptances', 'shipping', 'customer.user', 'storeReview'])
+            ->with(['productCarts.product.category', 'productCarts.returnAcceptances', 'shipping', 'customer.user', 'storeReview'])
             ->latest('placed_at')
             ->latest('id');
     }

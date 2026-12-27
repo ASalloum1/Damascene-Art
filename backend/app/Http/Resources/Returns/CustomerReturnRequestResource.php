@@ -18,6 +18,10 @@ class CustomerReturnRequestResource extends ApiResource
             'status' => $this->status,
             'submitted_at' => $this->submitted_at?->toISOString(),
             'closed_at' => $this->closed_at?->toISOString(),
+            'order' => [
+                'id' => (int) $this->cart_id,
+                'order_number' => $this->order?->order_number,
+            ],
             'items' => $this->items->map(fn (CustomerReturnRequestItem $item): array => [
                 'id' => (int) $item->id,
                 'product_cart_id' => (int) $item->product_cart_id,
@@ -25,6 +29,8 @@ class CustomerReturnRequestResource extends ApiResource
                 'product' => [
                     /** @var string|null */
                     'name' => $item->productCart?->product_snapshot['name'] ?? null,
+                    /** @var string|null an order from before 2026-12-22 saved none */
+                    'english_name' => $item->productCart?->product_snapshot['english_name'] ?? null,
                     /** @var string|null */
                     'image' => $item->productCart?->product_snapshot['image'] ?? null,
                 ],

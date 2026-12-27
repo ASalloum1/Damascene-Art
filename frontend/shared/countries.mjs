@@ -1,6 +1,6 @@
 import data from '../../backend/resources/countries.json' with { type: 'json' };
 
-const { countries, zones } = data;
+const { countries, withoutPostalCodes, zones } = data;
 const options = new Map();
 
 export function countryOptions(lang) {
@@ -23,6 +23,11 @@ export function editCountry(value) {
   const lower = text.toLowerCase();
   return Object.keys(countries).find(code =>
     countries[code].ar === text || countries[code].en.toLowerCase() === lower) ?? '';
+}
+
+/** Whether a form asks for a postal code: the server keeps none for a country that has none (ADR 0050). */
+export function usesPostalCode(value) {
+  return !withoutPostalCodes.includes(editCountry(value));
 }
 
 export function countryForZone(zone) {

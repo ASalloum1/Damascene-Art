@@ -5,6 +5,7 @@ namespace Tests\Feature\customers;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class StoreAddressTest extends TestCase
@@ -53,21 +54,45 @@ class StoreAddressTest extends TestCase
                 'country' => 'SY',
                 'street' => 'Al Hamra Street',
                 'city' => 'Damascus',
-                'zip_code' => '12345',
+                'zip_code' => null,
             ]);
 
+        // Syria has no postal codes, so the one that was sent is not kept (ADR 0050).
         $this->assertDatabaseHas('addresses', [
             'customer_id' => $customer->id,
             'country' => 'SY',
             'street' => 'Al Hamra Street',
             'city' => 'Damascus',
-            'zip_code' => '12345',
+            'zip_code' => null,
         ]);
 
         $this->assertDatabaseMissing('addresses', [
             'customer_id' => $otherCustomer->id,
             'street' => 'Al Hamra Street',
         ]);
+    }
+
+    /** @return iterable<string, array{string, string|null, string|null}> */
+    public static function postalCodes(): iterable
+    {
+        yield 'a country without them' => ['SY', '12345', null];
+        yield 'another without them' => ['AE', '00000', null];
+        yield 'one single code for the whole place' => ['HK', '999077', null];
+        yield 'codes that only the postal union knows' => ['PS', 'P1234567', 'P1234567'];
+        yield 'a country with them' => ['DE', '10115', '10115'];
+        yield 'left out where there are some' => ['LB', null, null];
+    }
+
+    #[DataProvider('postalCodes')]
+    public function test_an_address_keeps_a_postal_code_only_where_there_are_some(string $country, ?string $sent, ?string $kept): void
+    {
+        [$user] = $this->createCustomer('customer@example.com');
+        $this->signInPortal($user);
+        $address = ['country' => $country, 'street' => 'Main Road', 'city' => 'City', ...($sent === null ? [] : ['zip_code' => $sent])];
+
+        $id = $this->postJson('/api/customers/addresses', $address)->assertCreated()->assertJsonPath('data.address.zip_code', $kept)->json('data.address.id');
+        $this->putJson('/api/customers/addresses/'.$id, $address)->assertOk()->assertJsonPath('data.address.zip_code', $kept);
+        $this->postJson('/api/customers/addresses', ['zip_code' => str_repeat('1', 256)] + $address)->assertUnprocessable()->assertJsonValidationErrors('zip_code');
     }
 
     public function test_customer_can_create_address_with_zip_code_alias(): void
@@ -77,9 +102,9 @@ class StoreAddressTest extends TestCase
         $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses', [
-            'country' => 'SY',
-            'street' => 'Abu Rummaneh',
-            'city' => 'Damascus',
+            'country' => 'DE',
+            'street' => 'Sonnenallee',
+            'city' => 'Berlin',
             'zipCode' => '54321',
         ]);
 
@@ -121,7 +146,8 @@ class StoreAddressTest extends TestCase
             ->assertJsonFragment([
                 'message' => 'Validation failed.',
             ])
-            ->assertJsonValidationErrors(['country', 'street', 'city', 'zip_code']);
+            ->assertJsonValidationErrors(['country', 'street', 'city'])
+            ->assertJsonMissingValidationErrors('zip_code');
     }
 
     /**

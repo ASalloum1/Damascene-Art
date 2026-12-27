@@ -280,8 +280,13 @@ test('checkout reports every product over its limit and offers help once per pro
   await emptyCart(browser);
   const db = openCartDatabase();
   try {
-    for (const name of ['Wall Hanging', 'Copper Tray', 'Wall Hanging']) await addProductToCart(browser, name);
-    const lines = (await customerRequest(browser, '/api/customers/cart-summary')).body.data.product_carts;
+    for (const name of ['Wall Hanging', 'Copper Tray']) await addProductToCart(browser, name);
+    const cart = async () => (await customerRequest(browser, '/api/customers/cart-summary')).body.data.product_carts;
+    // A cart from before one product had one line (#419) can still hold two.
+    db.prepare(`INSERT INTO product_carts (cart_id, product_id, count, sum_price, created_at, updated_at)
+      SELECT cart_id, product_id, count, sum_price, created_at, updated_at FROM product_carts WHERE id = ?`)
+      .run((await cart()).find((line: { product: { name: string } }) => line.product.name === 'Wall Hanging').id);
+    const lines = await cart();
     const products = new Map<string, typeof lines[number]>();
     for (const line of lines) products.set(line.product.name, line);
     expect(products.size).toBe(2);
