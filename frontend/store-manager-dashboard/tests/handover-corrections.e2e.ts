@@ -22,6 +22,17 @@ async function openPeer(origin: string, user: { username: string }) {
   return { page, close: () => browser.close() };
 }
 
+/** The place that prepares the order hands it over, whichever the checkout chose. */
+async function handOverAnywhere(origin: string, number: string) {
+  for (const [login, area] of [['manager', 'store-manager'], ['manager2', 'store-manager'], ['admin', 'admin']] as const) {
+    const place = await portalApi(origin, 'staff', credentials.user(login).username, 'password123');
+    const { tasks } = await place(`/api/${area}/order-fulfillment-tasks`);
+    const task = tasks.find((item) => item.order_number === number);
+    if (task) return place(`/api/${area}/order-fulfillment-tasks/${task.id}/handoff`, 'POST');
+  }
+  throw new Error(`No place prepares ${number}.`);
+}
+
 /** Coming back to a tab refreshes its home at once, not after its half minute. */
 const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
@@ -137,9 +148,7 @@ test('a hand-over is taken back, part of it is reported missing, and fewer piece
 test('the online home counts an order\'s pieces, and says who looks for those that are missing', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   const origin = new URL(app.baseUrl!).origin;
   const number = await placeOrder(origin, customer, PRODUCT, 3);
-  const coast = await portalApi(origin, 'staff', credentials.user('manager2').username, 'password123');
-  const { tasks } = await coast('/api/store-manager/order-fulfillment-tasks');
-  await coast(`/api/store-manager/order-fulfillment-tasks/${tasks.find((task) => task.order_number === number).id}/handoff`, 'POST');
+  await handOverAnywhere(origin, number);
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
@@ -155,4 +164,23 @@ test('the online home counts an order\'s pieces, and says who looks for those th
   await expect(screen.getByRole('region', 'الإشعارات')).toContainText('سُجّل استلام قطعتين، ولم تصل قطعة واحدة. أُبلغ المرسل ومدير المتاجر.', { timeout: 10_000 });
   const shortage = screen.getByRole('main').getByTestId('dashboard-task-order_shortages_awaiting_decision').filter({ hasText: number });
   await expect(shortage).toContainText('ناقص قطعة واحدة', { timeout: 10_000 });
+});
+
+test('who confirms that all arrived after a colleague counted fewer is told', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const origin = new URL(app.baseUrl!).origin;
+  const number = await placeOrder(origin, customer, PRODUCT, 2);
+  await handOverAnywhere(origin, number);
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/');
+  const row = screen.getByRole('main').getByTestId('dashboard-task-incoming_allocations_awaiting_receipt').filter({ hasText: number });
+  await row.getByRole('button', /^عدّ واستلام/).tap({ timeout: 15_000 });
+  await expect(row.getByLabel('كم وصل؟ (أُرسل 2)')).toHaveValue('2');
+
+  const colleague = await portalApi(origin, 'staff', credentials.user('online').username, 'password123');
+  const order = (await colleague('/api/online-manager/orders')).orders.find((item) => item.order_number === number);
+  await colleague(`/api/online-manager/orders/${order.id}/allocations/${order.items[0].allocations[0].id}/receive`, 'POST', { quantity: 1 });
+
+  await row.getByRole('button', 'تأكيد الاستلام').tap();
+  await expect(screen.getByRole('region', 'الإشعارات')).toContainText('أكّد شخص آخر استلام هذه القطع بعدد مختلف. راجع الطلب.', { timeout: 10_000 });
+  await expect(row).toHaveCount(0, { timeout: 10_000 });
 });

@@ -333,7 +333,7 @@ export function PieceActions({ piece, order, run, pending, next, quiet = false, 
                 {t('وصل أقل', 'Fewer arrived')}
               </Button>
             ) : null}
-            <Button disabled={pending} onClick={(event) => once(event, () => runWithFlip('receiveOrderAllocation', order.id, id))}>
+            <Button disabled={pending} onClick={(event) => once(event, () => runWithFlip('receiveOrderAllocation', order.id, id, quantity))}>
               {t('تأكيد الاستلام بعد العدّ', 'Confirm counted receipt')}
             </Button>
           </div>

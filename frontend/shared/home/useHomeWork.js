@@ -40,7 +40,8 @@ const TASK_ACTIONS = {
   receive_transfer: (actions, p) => [() => actions.receiveTransfer?.(p.transferId, p.quantity),
     `تم تأكيد استلام ${countWords('piece', p.quantity, 'ar', { afterPreposition: true })} على التحويل.`, `Confirmed receipt of ${countWords('piece', p.quantity, 'en')} on transfer.`],
   handoff_allocation: (actions, p) => [() => actions.handoffAllocation?.(p.allocation_id), 'تم تأكيد تسليم حصة الطلب للأونلاين.', 'Confirmed handoff of order share to Online Store.'],
-  receive_allocation: (actions, p) => [() => actions.receiveAllocation?.(p.order_id, p.allocation_id, p.missing ? p.quantity : undefined), ...piecesWords(p)],
+  // The number goes along even when all of them came: a colleague may have counted fewer a moment ago.
+  receive_allocation: (actions, p) => [() => actions.receiveAllocation?.(p.order_id, p.allocation_id, p.quantity), ...piecesWords(p)],
   ship_order: (actions, p) => [() => actions.shipOrder?.(p.order_id, p.agreedShippingPrice), 'تم تأكيد شحن الطلب للعميل.', 'Customer order shipment confirmed.'],
   resolve_settlement_shortfall: (actions, p) => [() => actions.resolveSettlementShortfall?.(p.settlementId, p.outcome, p.amount, p.reason),
     ...(p.outcome === 'received_later'
