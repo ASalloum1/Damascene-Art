@@ -29,7 +29,7 @@
 .name { flex: 1; min-inline-size: 0; padding: 0; border: 0; background: none; color: var(--wb-ink); font: inherit; font-size: var(--font-size-base); font-weight: var(--font-weight-medium); line-height: var(--line-tight); text-align: start; overflow-wrap: anywhere; cursor: pointer; }
 .card:hover .name { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .age { flex: none; color: var(--wb-ink-muted); font-size: var(--font-size-xs); }
-.age[data-late] { color: var(--color-orange); font-weight: var(--font-weight-medium); }
+.age[data-late] { color: var(--wb-warning); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
 
 .what { display: flex; align-items: center; gap: 8px; color: var(--wb-ink-muted); }
 .number { flex: none; font-variant-numeric: tabular-nums; }
