@@ -350,7 +350,7 @@ class ProductRequestService
         }
 
         try {
-            return DB::transaction(function () use ($actor, $requestId, $themeId, $scenePath, $store): array {
+            return app(EnsurePortalGrant::class)->save(request(), function () use ($actor, $requestId, $themeId, $scenePath, $store): array {
                 $locked = ProductRequest::query()
                     ->whereKey($requestId)
                     ->where('status', 'pending')

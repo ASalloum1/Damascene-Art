@@ -28,16 +28,21 @@ class BootstrapPortalSession
         'api/staff/broadcasting/auth',
     ];
 
-    /** Customer requests that can take minutes before they write (ADR 0054, "Not covered"). */
-    private const TOO_LONG_TO_LOCK = [
-        'api/customers/scene/customer-edit', // the scene service draws a picture
+    /** Pages that wait for another service. They only read, and a transaction around them would hold the database too. */
+    private const WAITS_FOR_A_SERVICE = [
+        'api/customers/scene/themes',
+        'api/staff/scene/themes',
     ];
 
     /**
      * Requests without a transaction around them: each commits its own changes, and does what can take
-     * seconds, such as waiting for Google (ADR 0057) or opening a large photo (ADR 0060), outside of it.
+     * seconds, such as waiting for Google (ADR 0057) or opening a large photo (ADR 0060), or minutes, such as
+     * drawing a scene (ADR 0054), outside of it.
      */
     private const COMMITS_ITSELF = [
+        'api/customers/scene/customer-edit',
+        'api/staff/scene/marketing',
+        'api/store-manager/product-requests/*/scene',
         'api/customers/restorations',
         'api/customers/restoration-requests',
         'api/customers/google/verify',
@@ -88,13 +93,13 @@ class BootstrapPortalSession
         Auth::forgetGuards();
         $store = $manager->store($scope);
         $bootstrap = $request->routeIs('customers.csrf-cookie', 'staff.csrf-cookie');
-        $commitsItself = $request->isMethod('POST') && $request->is(self::COMMITS_ITSELF);
+        $commitsItself = $request->isMethod('POST') && $request->is(self::COMMITS_ITSELF) || $request->isMethodSafe() && $request->is(self::WAITS_FOR_A_SERVICE);
         $onlyReads = $request->isMethodSafe() || $request->is(self::ONLY_READ);
         // Every other request reads its session before it writes, and SQLite refuses such a write at once while
         // anybody else, such as the queue worker, is writing (ADR 0054). So a customer's request that writes takes
         // the write lock before the first read and waits for it. A new one does too, unless it is named above.
         $locksFirst = $bootstrap || $request->isMethod('POST') && $request->is('api/staff/login', ...self::STAFF_LOCKS_FIRST)
-            || $scope === 'customer' && ! $onlyReads && ! $commitsItself && ! $request->is(self::TOO_LONG_TO_LOCK);
+            || $scope === 'customer' && ! $onlyReads && ! $commitsItself;
         $startingLevel = $connection->transactionLevel();
         $attempt = 0;
         while (true) {

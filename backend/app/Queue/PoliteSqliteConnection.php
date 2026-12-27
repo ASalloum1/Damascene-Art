@@ -28,9 +28,8 @@ class PoliteSqliteConnection extends SQLiteConnection
     private const ROOM = 20;
 
     /**
-     * Seconds after which the worker's work matters more than somebody else's write. A scene request reads, waits
-     * for its service and then saves a picture that was paid for (ADR 0054, "Not covered"). Nobody can commit
-     * while it waits, so a worker that insists earlier gains nothing.
+     * Seconds after which the worker's work matters more than somebody else's write. As long as the longest request
+     * could once hold the file, one that waited for a scene (ADR 0060). A scene holds nothing any more (ADR 0054).
      */
     public static function patience(): float
     {

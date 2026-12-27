@@ -136,14 +136,14 @@ class SceneController extends Controller
         }
 
         try {
-            $draft = MarketingSceneDraft::query()->create([
+            $draft = app(EnsurePortalGrant::class)->save($request, fn (): MarketingSceneDraft => MarketingSceneDraft::query()->create([
                 'id' => (string) Str::uuid(),
                 'user_id' => $request->user()->id,
                 'product_id' => $data['product_id'] ?? null,
                 'theme_id' => $data['theme_id'],
                 'image_path' => $path,
                 'status' => 'pending',
-            ]);
+            ]));
         } catch (Throwable $exception) {
             $this->sceneService->deleteMarketingDraftImage($path);
             throw $exception;

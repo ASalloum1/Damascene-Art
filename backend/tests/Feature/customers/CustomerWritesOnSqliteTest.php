@@ -64,7 +64,8 @@ class CustomerWritesOnSqliteTest extends TestCase
 
     /** The other customer routes whose method can write. */
     private const WITHOUT_THE_LOCK = [
-        'POST scene/customer-edit', // takes minutes: test_a_scene_being_drawn_does_not_take_the_write_lock
+        // Waits for the scene service and commits its own changes: SceneOnSqliteTest.
+        'POST scene/customer-edit',
         // These wait for Google and commit their own changes: PortalSqliteConcurrencyTest.
         'POST google/verify',
         'POST profile/photo/google',
@@ -243,29 +244,6 @@ class CustomerWritesOnSqliteTest extends TestCase
         $this->postJson("/api/{$scope}/logout")->assertNoContent();
 
         $this->assertStringStartsWith($first, $statements[0]);
-    }
-
-    /**
-     * The scene service can take minutes, so its request asks for the lock only when it has the picture. Others
-     * can begin to write meanwhile, but not commit: it still keeps its read lock (ADR 0054, "Not covered").
-     */
-    public function test_a_scene_being_drawn_does_not_take_the_write_lock(): void
-    {
-        config(['services.scene.url' => 'http://scene.internal', 'services.scene.api_key' => 'test-key']);
-        $other = $this->otherRequest();
-        Http::fake(['scene.internal/customer-edit' => function () use ($other) {
-            $other->exec('BEGIN IMMEDIATE');
-            $other->exec('ROLLBACK');
-
-            return Http::response(['image_base64' => self::PNG_BASE64, 'model' => 'test-model']);
-        }]);
-        [$user] = $this->createCustomer();
-        $this->signInPortal($user);
-
-        $this->postJson('/api/customers/scene/customer-edit', ['image' => self::photo(), 'prompt' => 'In a courtyard', 'source_type' => 'upload'])->assertOk();
-
-        Http::assertSentCount(1);
-        $this->assertDatabaseCount('customer_scene_edits', 1);
     }
 
     /** @return array<string, array{string, int, Closure(self): array{0?: array<string, mixed>, 1?: int}}> */

@@ -865,7 +865,7 @@ These routes do not use the usual `{message, data}` envelope: they return the sh
 | `403` | none (common shape) | Signed in, but not a customer (customer-edit routes) |
 | `404` | `not_found` | used-in-order: the scene does not exist or belongs to another customer |
 | `422` | `validation` | Invalid upload or fields; `message` is the first Arabic error, `errors` lists them all |
-| `429` | `rate_limited` | Per-customer limit reached; see the `Retry-After` header |
+| `429` | `rate_limited` | Per-customer limit reached; see the `Retry-After` header. Also, without that header, while the same picture (same person, wish and photo) is already being drawn, because every picture is paid for |
 | `503` | `scene.unavailable` | Service not configured, down, timed out, rate-limited upstream, or returned an error, no usable image, or (customer edits) an image over 2 MB |
 
 `503` body (the service URL, key and upstream error are never returned):

@@ -148,23 +148,20 @@ class PortalSqliteConcurrencyTest extends TestCase
     /** The page is answered before SQLite refuses its only write, the session's renewal, so only that is repeated. */
     public function test_a_page_waits_for_another_writer_and_does_its_work_once(): void
     {
-        config(['services.scene.url' => 'http://scene.internal', 'services.scene.api_key' => 'test-key']);
-        Http::fake(['scene.internal/*' => Http::response(['themes' => [['id' => 'majlis', 'name_en' => 'Majlis', 'name_ar' => 'مجلس']]])]);
         $this->signedInCustomer();
         DB::table('sessions')->update(['remembered' => true]);
         $this->travel(2)->hours();
         [$process, $pipes] = $this->holdWriter(null);
         $rollbacks = $this->commitAtTheFirstRollback($pipes);
         try {
-            $response = $this->getJson('/api/customers/scene/themes');
+            $response = $this->getJson('/api/customers/scene/customer-edits');
         } finally {
             $this->finishWriter($process, $pipes);
         }
         $this->assertSame(1, $rollbacks(), 'SQLite did not refuse the renewal.');
-        $response->assertOk()->assertJsonPath('themes.0.id', 'majlis')->assertHeader('X-RateLimit-Remaining', '29')
+        $response->assertOk()->assertExactJson(['edits' => []])->assertHeader('X-RateLimit-Remaining', '29')
             ->assertCookie('damascene_customer_session')->assertCookie('XSRF-CUSTOMER');
         $this->assertCount(2, $response->headers->getCookies());
-        Http::assertSentCount(1);
         $this->assertDatabaseHas('sessions', ['last_activity' => now()->timestamp, 'expires_at' => now()->addDays(30)]);
     }
 
