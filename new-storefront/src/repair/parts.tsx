@@ -58,7 +58,7 @@ export function Sent({ request, src, place, ratio, head }: { request: number; sr
   return (
     <Screen head={head} title={t('وصل طلبك إلى المتجر', 'The store has your request')} stage={<Broken src={src} place={place} ratio={ratio} alt={t('صورة صندوقك', 'The photo of your box')} eager />}
       foot={<>
-        <ol className="rp-next">{[t('يرى المتجر صورتك ومكان الكسر.', 'The store looks at your photo and the broken place.'), t('يرسل لك السعر، وتجده في «طلباتي».', 'It sends you the price. You find it in “My orders”.'), t('لا يبدأ العمل قبل أن توافق على السعر.', 'No work starts before you agree to the price.')].map((line, i) => <li key={line}><b className={i ? 'carved' : undefined}>{i + 1}</b><span>{line}</span></li>)}</ol>
+        <ol className="rp-next">{[t('يرى المتجر صورتك ومكان الكسر.', 'The store looks at your photo and the broken place.'), t('يرسل لك السعر عبر رسائل الموقع أو على رقم هاتفك.', 'It sends you the price in the messages of this site or on your phone number.'), t('لا يبدأ العمل قبل أن توافق على السعر.', 'No work starts before you agree to the price.')].map((line, i) => <li key={line}><b className={i ? 'carved' : undefined}>{i + 1}</b><span>{line}</span></li>)}</ol>
         <p className="rp-do"><Link className="solid" to={`/orders?request=${request}`}>{t('تابع طلبك', 'Follow your request')}</Link><Link className="outline" to="/repair">{t('صوّر صندوقاً آخر', 'Photograph another box')}</Link></p>
       </>}>
       <p>{t('رقم الطلب', 'Request number')} <bdi dir="ltr">#{request}</bdi></p>
