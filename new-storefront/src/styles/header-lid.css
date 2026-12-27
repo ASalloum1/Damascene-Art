@@ -52,14 +52,14 @@
 .hb-list a { display: grid; place-items: center; min-block-size: 58px; padding: 6px 8px; font-size: 1.125rem; font-weight: 650; text-align: center; text-decoration: none; box-shadow: 0 0 0 1px oklch(0.17 0.04 38), inset 0 1px 0 oklch(0.6 0.08 52 / 0.42); }
 .hb-list a[aria-current] { font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.36em; }
 
-:root[data-header='b'] .hero { margin-block-start: calc(var(--head) * -1); }
+:root[data-header='b'] .hero { margin-block-start: calc(var(--head) * -1); padding-block-start: calc(var(--head) + 62px); }
 :root[data-header='b'] .eg-says { inset-block-start: calc(var(--head) + var(--lip)); }
 :root[data-header='b'] .toasts { inset-block-start: calc(var(--head) + 20px); }
 
 @media (max-width: 89.99em) { .hb .icon.named bdi { display: none; } .hb .icon.named { padding: 0; } }
 @media (max-width: 79.99em) { .hb-menu { display: inline-flex; } .hb-set, .hb-nav > a:nth-last-child(-n + 3) { display: none; } }
 @media (max-width: 61.99em) { .hb-nav { display: none; } }
-@media (max-width: 900px) { :root[data-header='b'] .hero { margin-block-start: calc(var(--head) * -1 + 26px); } }
+@media (max-width: 900px) { :root[data-header='b'] .hero { margin-block-start: calc(var(--head) * -1 + 26px); padding-block-start: calc(82px + min(74vw, 380px)); } }
 @media (max-width: 37.49em) {
   :root[data-header='b'] { --head: 4.25rem; }
   :root[data-header='b'] main:not(:has(.hero, .piece-main)) { padding-block-start: 14px; }

@@ -37,7 +37,7 @@
 /* The lower half of the seal hangs into the page: every page leaves it that much air. The home page begins behind the sign, as it does today. */
 :root[data-header='a'] main:not(:has(.hero)) { padding-block-start: calc(var(--ha-seal) / 2); }
 :root[data-header='a'] .hero { margin-block-start: calc(var(--head) * -1); padding-block-start: calc(var(--head) + 56px); }
-:root[data-header='a'] .mirror-slot { inset-block-start: calc(3.2svh + 54px); }
+:root[data-header='a'] .mirror-slot { inset-block-start: calc(3.2svh + 100px); }
 :root[data-header='a'] .eg-says { inset-block-start: var(--ha-row); }
 
 @media (max-width: 84.99em) { .ha .icon.named bdi { display: none; } .ha .icon.named { padding: 0; } }

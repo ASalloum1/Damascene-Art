@@ -157,7 +157,7 @@ export function CloseMenu({ onPress }: { onPress: () => void }) {
 }
 
 /** A heading in the middle, with a line at both sides. */
-export const Part = ({ title, children }: { title: string; children: ReactNode }) => <section className="hd-part"><h2><span>{title}</span></h2>{children}</section>;
+export const Part = ({ title, children }: { title: string; children: ReactNode }) => <section className="hd-part"><div className="hd-title"><h2>{title}</h2></div>{children}</section>;
 
 export function MenuAccount({ onPress }: { onPress: () => void }) {
   const { t } = useLang();

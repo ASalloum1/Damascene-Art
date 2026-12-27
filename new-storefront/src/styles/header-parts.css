@@ -12,9 +12,9 @@ html:has(.hd-sheet[open]) { overflow: hidden; }
 .hd-sheet .find input { min-block-size: 52px; border-radius: 26px; }
 .hd-close { padding-inline: 10px; font-size: 1.0625rem; }
 .hd-part { display: grid; gap: 14px; }
-.hd-part h2 { display: flex; align-items: center; justify-content: center; gap: 16px; font: 600 1.0625rem/1.6 var(--text); letter-spacing: 0; color: var(--soft); text-align: center; }
-.hd-part h2::before, .hd-part h2::after { content: ''; position: static; flex: 1; block-size: 1px; background: var(--line); }
-.hd-part h2 span { flex: none; max-inline-size: 80%; }
+.hd-title { display: flex; align-items: center; gap: 16px; }
+.hd-title::before, .hd-title::after { content: ''; flex: 1; block-size: 1px; background: var(--line); }
+.hd-title h2 { max-inline-size: 80%; font: 600 1.0625rem/1.6 var(--text); letter-spacing: 0; color: var(--soft); text-align: center; overflow-wrap: anywhere; }
 .hd-in-out, .hd-pair, .hd-settings, .hd-mine { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); gap: 10px; }
 .hd-kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; }
 .hd-kinds a { display: inline-flex; align-items: center; min-block-size: 48px; font-size: 1.0625rem; font-weight: 600; }
