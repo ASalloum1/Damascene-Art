@@ -17,3 +17,7 @@ Added on 2026-12-20 during [the shop implementation](https://github.com/ASalloum
 A shop link such as `/shop?category=5` can name a category that is inactive, deleted or sold out. The shop stays open, keeps the filter, names it «تصنيف غير متاح» and offers the button that clears the filters. A sold-out category returns when its stock does, so "page not found" would be wrong for it, and telling customers which of the three cases applies gains them nothing.
 
 This settles how the #336 reference to [#320's link rules](https://github.com/ASalloum1/Damascene-Art/issues/320) applies to the shop. The category page `/categories/{id}` keeps #320's rule: an inactive or deleted category shows "page not found".
+
+## A customer's orders
+
+Added on 2026-12-27 during [#419](https://github.com/ASalloum1/Damascene-Art/issues/419), with the owner's approval. The answers about a customer's own cart and orders do not name the supplying branch either. Each order line listed its allocations with the branch's number and name, which no page showed. Staff answers keep them.
