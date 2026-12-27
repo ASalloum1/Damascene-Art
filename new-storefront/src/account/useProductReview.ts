@@ -26,6 +26,9 @@ export function useProductReview(product: number, onSent?: () => void) {
   const [justSent, setJustSent] = useState(false);
   const [refused, setRefused] = useState(false);
   const { place, focus } = useFocusNext<'change' | 'review' | 'first'>();
+  // Another customer signs in on this page: nothing of the one before stays on it.
+  const who = user?.id ?? null, [of, setOf] = useState(who);
+  if (of !== who) { setOf(who); setSent(null); setJustSent(false); setRefused(false); setOpen(asked || keptDraft(nameOf(product)) !== null); }
   const review = user ? sent ?? own.data?.review ?? null : null, rules = own.data?.rules;
   const eligible = own.data?.eligible === true && !refused;
   const state = session === 'asking' || (user && !own.data && !own.failed) ? 'loading' as const : !user ? 'guest' as const : !own.data ? 'failed' as const
