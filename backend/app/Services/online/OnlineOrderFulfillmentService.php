@@ -220,7 +220,7 @@ class OnlineOrderFulfillmentService
 
     /**
      * «تأكيد الاستلام»: what was counted is here. What is missing gets a row of its own, waits for a source like every
-     * shortage, and is looked for as the shortage of a transfer (#71).
+     * shortage, and is looked for as the shortage of a transfer (#71) while the product still has its card.
      *
      * @param  ?int  $quantity  how many were counted; all of them when it is left out
      * @return array<string, mixed>
@@ -274,7 +274,9 @@ class OnlineOrderFulfillmentService
                     'shortage_reported_at' => now(),
                 ])->save();
                 $this->pieces->recordEvent($missing, $actor, 'missing');
-                $this->transfers->followUpMissing($missing, $allocation->quantity, $actor);
+                if ($missing->productCart->product) {
+                    $this->transfers->followUpMissing($missing, $allocation->quantity, $actor);
+                }
             }
 
             return $this->presentPieces($allocation->fresh(['store', 'messages', 'replacedBy.store']));

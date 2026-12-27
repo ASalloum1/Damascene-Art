@@ -104,6 +104,18 @@ class ShortHandoverReceiptSystemTest extends TestCase
         $this->assertTrue($this->openedOrder()['can_ship']);
     }
 
+    /** Without the product's card no transfer can follow the piece up, but the true count is saved and the order waits for a source. */
+    public function test_fewer_pieces_are_received_after_their_product_was_deleted(): void
+    {
+        $piece = $this->orderOf(2);
+        $this->branchDoes('handoff', $piece)->assertOk();
+        $this->product->delete();
+        $this->onlineDoes('receive', $piece, ['quantity' => 1])->assertOk();
+
+        $this->assertSame([['received', 1], ['shortage', 1]], $this->rows());
+        $this->assertSame(0, StockTransfer::query()->count());
+    }
+
     /** The online store confirms on the same record, and the pieces go to the order that waits for them. */
     public function test_what_arrives_later_goes_to_the_order(): void
     {
