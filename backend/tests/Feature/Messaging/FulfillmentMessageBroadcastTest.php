@@ -73,6 +73,22 @@ class FulfillmentMessageBroadcastTest extends TestCase
         $this->assertSame(['allocation_id' => $allocation->id, 'message_id' => (int) $fromMessages], $event->broadcastWith());
     }
 
+    public function test_a_message_may_be_as_long_on_the_order_as_on_the_messages_page(): void
+    {
+        Event::fake([FulfillmentMessageSent::class]);
+        $fixture = $this->fulfillmentFixture();
+        $task = $fixture['allocation']->id;
+        foreach ([
+            '/api/staff/fulfillment-messages/'.$task.'/messages' => 'admin',
+            '/api/store-manager/order-fulfillment-tasks/'.$task.'/messages' => 'branch',
+            '/api/online-manager/orders/'.$fixture['order']->id.'/allocations/'.$task.'/messages' => 'online',
+        ] as $address => $who) {
+            $this->signInPortal($fixture[$who]);
+            $this->postJson($address, ['body' => str_repeat('م', 5000)])->assertSuccessful();
+            $this->postJson($address, ['body' => str_repeat('م', 5001)])->assertUnprocessable()->assertJsonValidationErrors('body');
+        }
+    }
+
     public function test_the_announcement_reaches_only_staff_who_can_open_the_task(): void
     {
         $fixture = $this->fulfillmentFixture();

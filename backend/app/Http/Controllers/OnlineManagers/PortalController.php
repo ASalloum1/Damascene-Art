@@ -388,6 +388,6 @@ class PortalController extends Controller
                 'message' => $message,
                 'data' => $callback(),
             ], $status);
-        }, $errorMessage, $operation ?? $errorMessage, translateHttpExceptions: true, translateModelNotFound: $operation !== null, context: $context);
+        }, $errorMessage, $operation ?? $errorMessage, translateHttpExceptions: true, translateModelNotFound: true, context: $context);
     }
 }

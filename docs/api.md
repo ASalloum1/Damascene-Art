@@ -418,7 +418,7 @@ Customer return intent is optional and separate from a physical branch visit. A 
 }
 ```
 
-A unit a branch promised inside the window ("bring it later", [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody.md)) can still be received after it: the lookup opens an order with an open promise, and a draft or confirmation passes when every unit in it has an open promise. Any other unit in the same visit is refused. The body selects one or more purchased units by `product_cart_id` and one-based `unit_ordinal`, with a reason (`customer_preference`, `store_error`, `arrival_damage`, `customer_damage`, or `other`) and an optional note. The response includes a `RET-...` reference and request-item statuses. Submitting intent does not change stock or cash, and branch staff may start a visit without it.
+A unit a branch promised inside the window ("bring it later", [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody.md)) can still be received after it: the lookup opens an order with an open promise, and a draft or confirmation passes when every unit in it has an open promise. Any other unit in the same visit is refused. The body selects one or more purchased units by `product_cart_id` and one-based `unit_ordinal`, with a reason (`customer_preference`, `store_error`, `arrival_damage`, `customer_damage`, or `other`) and an optional note. The response includes a `RET-...` reference, the `order` with its `order_number`, and each unit's status with the product's `name` and `english_name` as the order saved them. Submitting intent does not change stock or cash, and branch staff may start a visit without it.
 
 `GET /store-manager/return-orders?order_number=...` returns the order's `status` and its Arabic `status_label`, saved product snapshots, per-unit refundable amounts, which units remain available, open promises, the order's `return_window` (`{ends_at, ends_on, open}`; after it ends only promised units can still be received), any open customer request, and the assigned branch treasury balance. It omits customer name, email, and address. New checkout snapshots store each unit's share of the net merchandise total in integer cents. An older complete snapshot is allocated once from its saved gross prices and net order total while the order is locked; missing or inconsistent amounts return `422` for review rather than using current catalog prices.
 
@@ -1869,16 +1869,18 @@ Create a new address for the logged-in customer.
 
 Send `country` as an uppercase ISO 3166-1 alpha-2 code from the [country list](../backend/resources/countries.json). An invalid value returns `422` with `errors.country`. Existing addresses and order snapshots may still contain free text.
 
+`zip_code` is optional. A country in the list's `withoutPostalCodes`, such as Syria, keeps none, whatever is sent, in an order's address too ([ADR 0050](../decisions/0050-address-country-codes.md)).
+
 Auth: customer cookie session
 
 Body:
 
 ```json
 {
-  "country": "SY",
-  "street": "Baghdad Street",
-  "city": "Damascus",
-  "zip_code": "1000"
+  "country": "DE",
+  "street": "Sonnenallee 112",
+  "city": "Berlin",
+  "zip_code": "12045"
 }
 ```
 
@@ -1895,11 +1897,11 @@ Success `201`:
     "address": {
       "id": 1,
       "customer_id": 1,
-      "country": "SY",
-      "street": "Baghdad Street",
-      "city": "Damascus",
-      "zip_code": "1000",
-      "is_domestic": true
+      "country": "DE",
+      "street": "Sonnenallee 112",
+      "city": "Berlin",
+      "zip_code": "12045",
+      "is_domestic": false
     }
   }
 }
@@ -2070,8 +2072,11 @@ Success `200`:
 
 Add one product to the current cart. If no in-progress cart exists, the service creates one.
 
-`count` defaults to 1. The server prices the new row and checks its quantity plus
-all existing rows for the same product in the active cart against the current
+A product that is already in the cart raises the count of its row, and `product_cart` is that row. A cart from
+before this rule can hold two rows of one product: they become one when it is added again.
+
+`count` defaults to 1. The server checks the added quantity plus what the cart has of the
+same product against the current
 online stock and per-product order limit. Adding does not reserve stock.
 Order confirmation rechecks availability and allocates stock.
 
@@ -2531,7 +2536,8 @@ Success `200`:
     {
       "product": {
         "id": 1,
-        "name": "Mosaic Mirror",
+        "name": "مرآة موزاييك",
+        "english_name": "Mosaic Mirror",
         "price": 120,
         "currency": "USD",
         "in_stock": true,
@@ -3122,6 +3128,8 @@ Send `Accept-Language` (`ar` or `en`) with the site's current language. It is sa
 
 Send a saved `address_id` or an inline address with the same country code rule as `POST /customers/addresses`. A saved address supplies the country unchanged, including legacy text. If also supplied, an inline country must still be a valid code.
 
+`first_name`, `last_name` and `phone` name who receives the order. They change the account only where it has none of its own, so a gift leaves it as it was.
+
 Send the cart summary's `payment_method`. Omitting it or sending any value other than `cash_on_delivery` returns `422` with `errors.payment_method`.
 
 Auth: customer cookie session
@@ -3135,7 +3143,6 @@ Body:
   "country": "SY",
   "street": "Bab Touma Street",
   "city": "Damascus",
-  "zip_code": "10011",
   "phone": "0999555555",
   "shipping_type": "standard",
   "payment_method": "cash_on_delivery",
@@ -3271,7 +3278,7 @@ Body: `{ "order_id": 12, "rating": 1-5, "text": "optional, at most 500 character
 {
   "data": {
     "product_reviews": [
-      { "product": { "id": 3, "name": "Mosaic Mirror", "image": "…" }, "rating": 5, "text": "…", "status": "hidden", "hidden_reason": "spam", "submitted_at": "…", "reply": null }
+      { "product": { "id": 3, "name": "مرآة موزاييك", "english_name": "Mosaic Mirror", "image": "…" }, "rating": 5, "text": "…", "status": "hidden", "hidden_reason": "spam", "submitted_at": "…", "reply": null }
     ],
     "store_reviews": [
       { "order": { "id": 12, "order_number": "DA-20261201-0001" }, "rating": 4, "text": "…", "status": "pending", "hidden_reason": null, "submitted_at": "…", "reply": null }
@@ -3498,6 +3505,8 @@ Reset password body for `POST /admin/users/{user}/reset-password`:
 ```
 
 A new password, `disabled` and another `role` each end every session of the account, and a customer's new email that waits (`pending_email`).
+
+An admin cannot do these three to their own account here: `409` with `code: "own_account"`. They change their password on their profile page.
 
 Success shape:
 
@@ -4023,7 +4032,7 @@ Each request is the customer shape of `POST /customers/special-orders` plus `sta
 - `collection` is `null` until delivery, then `{ "amount", "at", "by" }`: the collected amount in USD, recorded at `completed`. The customer's shape never has it
 - `quote` is `null` until the admin sends a price, then `{ "price", "at", "by" }`, the last price sent; the accept dialog starts from it. The customer's shape never has it
 
-To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}`, `طلب جملة #{id}` or `طلب ترميم #{id}` by the kind of request, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom`, `wholesale` or `restoration`). In the customer's `GET /customers/support-conversations/linkables`, each `special_orders` entry carries `order_type` and `customer_status` (as in `GET /customers/special-orders`), never the internal stage.
+To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}`, `طلب جملة #{id}` or `طلب ترميم #{id}` by the kind of request, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom`, `wholesale` or `restoration`). In the customer's `GET /customers/support-conversations/linkables`, each `return_requests` entry carries the `order_number` of its order, and each `special_orders` entry carries `order_type` and `customer_status` (as in `GET /customers/special-orders`), never the internal stage.
 
 The list has no type filter: the board filters by `type` in the browser, because its type chips count both types (`frontend/shared/specialRequests/requestsModel.js`, `filterRequests` and `countRequests`).
 

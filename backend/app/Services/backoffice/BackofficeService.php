@@ -935,7 +935,7 @@ class BackofficeService
                 && PortalActorAccess::isActive($customer->user))
             ->map(fn (Customer $customer): array => [
                 'id' => $customer->id,
-                'name' => ApiPresenter::fullName($customer->user->first_name, $customer->user->last_name) ?: $customer->user->email,
+                'name' => $customer->user->nameOrEmail(),
                 'email' => $customer->user->email,
             ])
             ->sortBy(fn (array $customer): string => mb_strtolower($customer['name']))

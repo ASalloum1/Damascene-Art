@@ -149,12 +149,14 @@ class ProductCartService
                 ]);
             }
 
-            $productCart = ProductCart::query()->create([
-                'cart_id' => $cart->id,
-                'count' => $count,
-                'sum_price' => $unitPrice * $count,
-                'product_id' => $product->id,
-            ]);
+            // One line for a product. A cart from before this rule can hold two: they become the first one now.
+            $lines = ProductCart::query()->where('cart_id', $cart->id)->where('product_id', $product->id)->orderBy('id')->lockForUpdate()->get();
+            $productCart = $lines->first() ?? new ProductCart(['cart_id' => $cart->id, 'product_id' => $product->id]);
+            $productCart->forceFill([
+                'count' => $lines->sum('count') + $count,
+                'sum_price' => $lines->sum('sum_price') + $unitPrice * $count,
+            ])->save();
+            $lines->skip(1)->each->delete();
             $this->cartLifecycleService->markItemsChanged($cart);
             $this->cartPricingService->recalculateCart($cart, $customer);
             $this->cartPricingService->presentCartQuote($cart, $customer);

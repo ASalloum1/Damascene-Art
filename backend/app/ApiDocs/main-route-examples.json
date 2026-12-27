@@ -61,8 +61,6 @@
                         "created_at": "2027-01-05T09:30:00.000000Z",
                         "updated_at": "2027-01-05T09:30:00.000000Z",
                         "details": "خشب جوز مطعّم بالصدف",
-                        "qr_enabled": true,
-                        "online_hidden": false,
                         "details_en": null,
                         "in_stock": true,
                         "images": [],
@@ -73,11 +71,8 @@
                             "created_at": "2027-01-05T09:30:00.000000Z",
                             "updated_at": "2027-01-05T09:30:00.000000Z",
                             "name_en": null,
-                            "position": 0,
-                            "is_active": true,
                             "english_name": null
-                        },
-                        "product_images": []
+                        }
                     }
                 ]
             }
@@ -103,8 +98,6 @@
                     "created_at": "2027-01-05T09:30:00.000000Z",
                     "updated_at": "2027-01-05T09:30:00.000000Z",
                     "details": "خشب جوز مطعّم بالصدف",
-                    "qr_enabled": true,
-                    "online_hidden": false,
                     "details_en": null,
                     "in_stock": true,
                     "max_quantity": 5,
@@ -116,11 +109,8 @@
                         "created_at": "2027-01-05T09:30:00.000000Z",
                         "updated_at": "2027-01-05T09:30:00.000000Z",
                         "name_en": null,
-                        "position": 0,
-                        "is_active": true,
                         "english_name": null
-                    },
-                    "product_images": []
+                    }
                 }
             }
         }
@@ -143,7 +133,6 @@
                     "created_at": "2027-01-05T09:30:00.000000Z",
                     "updated_at": "2027-01-05T09:30:00.000000Z",
                     "last_items_changed_at": "2027-01-05T09:30:00.000000Z",
-                    "pricing_revision": 1,
                     "price_review_required": false,
                     "price_review_token": "a token of 64 characters",
                     "product_carts": [
@@ -174,8 +163,6 @@
                                 "created_at": "2027-01-05T09:30:00.000000Z",
                                 "updated_at": "2027-01-05T09:30:00.000000Z",
                                 "details": "خشب جوز مطعّم بالصدف",
-                                "qr_enabled": true,
-                                "online_hidden": false,
                                 "details_en": null,
                                 "in_stock": true,
                                 "max_quantity": 5,
@@ -187,8 +174,6 @@
                                     "created_at": "2027-01-05T09:30:00.000000Z",
                                     "updated_at": "2027-01-05T09:30:00.000000Z",
                                     "name_en": null,
-                                    "position": 0,
-                                    "is_active": true,
                                     "english_name": null
                                 }
                             }
@@ -222,8 +207,6 @@
                         "created_at": "2027-01-05T09:30:00.000000Z",
                         "updated_at": "2027-01-05T09:30:00.000000Z",
                         "details": "خشب جوز مطعّم بالصدف",
-                        "qr_enabled": true,
-                        "online_hidden": false,
                         "details_en": null,
                         "in_stock": true,
                         "max_quantity": 5,
@@ -235,8 +218,6 @@
                             "created_at": "2027-01-05T09:30:00.000000Z",
                             "updated_at": "2027-01-05T09:30:00.000000Z",
                             "name_en": null,
-                            "position": 0,
-                            "is_active": true,
                             "english_name": null
                         }
                     }
@@ -269,19 +250,13 @@
                     "payment_method": null,
                     "placed_at": null,
                     "last_items_changed_at": "2027-01-05T09:30:00.000000Z",
-                    "pricing_revision": 2,
-                    "shipped_by_user_id": null,
-                    "cancelled_by_user_id": null,
                     "shipped_at": null,
                     "cancelled_at": null,
                     "processing_at": null,
                     "completed_at": null,
                     "returned_at": null,
-                    "delivered_by_user_id": null,
                     "refused_at": null,
                     "language": null,
-                    "invoice_resent_on": null,
-                    "invoice_resends": 0,
                     "price_review_required": false,
                     "price_review_token": "a token of 64 characters",
                     "product_carts": [
@@ -312,8 +287,6 @@
                                 "created_at": "2027-01-05T09:30:00.000000Z",
                                 "updated_at": "2027-01-05T09:30:00.000000Z",
                                 "details": "خشب جوز مطعّم بالصدف",
-                                "qr_enabled": true,
-                                "online_hidden": false,
                                 "details_en": null,
                                 "in_stock": true,
                                 "max_quantity": 5,
@@ -325,8 +298,6 @@
                                     "created_at": "2027-01-05T09:30:00.000000Z",
                                     "updated_at": "2027-01-05T09:30:00.000000Z",
                                     "name_en": null,
-                                    "position": 0,
-                                    "is_active": true,
                                     "english_name": null
                                 }
                             }
@@ -361,8 +332,6 @@
                             "created_at": "2027-01-05T09:30:00.000000Z",
                             "updated_at": "2027-01-05T09:30:00.000000Z",
                             "details": "خشب جوز مطعّم بالصدف",
-                            "qr_enabled": true,
-                            "online_hidden": false,
                             "details_en": null,
                             "in_stock": true,
                             "max_quantity": 5,
@@ -374,8 +343,6 @@
                                 "created_at": "2027-01-05T09:30:00.000000Z",
                                 "updated_at": "2027-01-05T09:30:00.000000Z",
                                 "name_en": null,
-                                "position": 0,
-                                "is_active": true,
                                 "english_name": null
                             }
                         }
@@ -406,19 +373,13 @@
                     "payment_method": null,
                     "placed_at": null,
                     "last_items_changed_at": "2027-01-05T09:30:00.000000Z",
-                    "pricing_revision": 2,
-                    "shipped_by_user_id": null,
-                    "cancelled_by_user_id": null,
                     "shipped_at": null,
                     "cancelled_at": null,
                     "processing_at": null,
                     "completed_at": null,
                     "returned_at": null,
-                    "delivered_by_user_id": null,
                     "refused_at": null,
                     "language": null,
-                    "invoice_resent_on": null,
-                    "invoice_resends": 0,
                     "price_review_required": false,
                     "price_review_token": "a token of 64 characters",
                     "product_carts": [
@@ -449,8 +410,6 @@
                                 "created_at": "2027-01-05T09:30:00.000000Z",
                                 "updated_at": "2027-01-05T09:30:00.000000Z",
                                 "details": "خشب جوز مطعّم بالصدف",
-                                "qr_enabled": true,
-                                "online_hidden": false,
                                 "details_en": null,
                                 "in_stock": true,
                                 "max_quantity": 5,
@@ -462,8 +421,6 @@
                                     "created_at": "2027-01-05T09:30:00.000000Z",
                                     "updated_at": "2027-01-05T09:30:00.000000Z",
                                     "name_en": null,
-                                    "position": 0,
-                                    "is_active": true,
                                     "english_name": null
                                 }
                             }
@@ -498,8 +455,6 @@
                             "created_at": "2027-01-05T09:30:00.000000Z",
                             "updated_at": "2027-01-05T09:30:00.000000Z",
                             "details": "خشب جوز مطعّم بالصدف",
-                            "qr_enabled": true,
-                            "online_hidden": false,
                             "details_en": null,
                             "in_stock": true,
                             "max_quantity": 5,
@@ -511,8 +466,6 @@
                                 "created_at": "2027-01-05T09:30:00.000000Z",
                                 "updated_at": "2027-01-05T09:30:00.000000Z",
                                 "name_en": null,
-                                "position": 0,
-                                "is_active": true,
                                 "english_name": null
                             }
                         }
@@ -588,7 +541,7 @@
                         "email": "customer@example.com",
                         "pending_email": null,
                         "phone": "0999000003",
-                        "address": "Bab Touma Street",
+                        "address": "Damascus",
                         "type": "customers",
                         "status": "active",
                         "status_label": "نشط",
@@ -602,7 +555,7 @@
                         "country": "SY",
                         "street": "Bab Touma Street",
                         "city": "Damascus",
-                        "zip_code": "0000",
+                        "zip_code": null,
                         "shipping_type": "standard",
                         "shipping_type_label": "شحن عادي",
                         "wrapping_type": null,
@@ -646,14 +599,6 @@
                                 "category_id": 1,
                                 "specifications": "خشب جوز مطعّم بالصدف"
                             },
-                            "allocations": [
-                                {
-                                    "store_id": 3,
-                                    "source_name": "Bab Touma Branch",
-                                    "quantity": 2,
-                                    "stock_type": "location"
-                                }
-                            ],
                             "returned_ordinals": []
                         }
                     ],
@@ -728,7 +673,7 @@
                         "email": "customer@example.com",
                         "pending_email": null,
                         "phone": "0999000003",
-                        "address": "Bab Touma Street",
+                        "address": "Damascus",
                         "type": "customers",
                         "status": "active",
                         "status_label": "نشط",
@@ -742,7 +687,7 @@
                         "country": "SY",
                         "street": "Bab Touma Street",
                         "city": "Damascus",
-                        "zip_code": "0000",
+                        "zip_code": null,
                         "shipping_type": "standard",
                         "shipping_type_label": "شحن عادي",
                         "wrapping_type": null,
@@ -786,14 +731,6 @@
                                 "category_id": 1,
                                 "specifications": "خشب جوز مطعّم بالصدف"
                             },
-                            "allocations": [
-                                {
-                                    "store_id": 3,
-                                    "source_name": "Bab Touma Branch",
-                                    "quantity": 2,
-                                    "stock_type": "location"
-                                }
-                            ],
                             "returned_ordinals": []
                         }
                     ],
@@ -989,7 +926,7 @@
                         "country": "SY",
                         "street": "Bab Touma Street",
                         "city": "Damascus",
-                        "zip_code": "0000",
+                        "zip_code": null,
                         "shipping_type": "standard",
                         "shipping_type_label": "شحن عادي",
                         "wrapping_type": null,
@@ -1093,7 +1030,7 @@
                         "country": "SY",
                         "street": "Bab Touma Street",
                         "city": "Damascus",
-                        "zip_code": "0000",
+                        "zip_code": null,
                         "shipping_type": "standard",
                         "shipping_type_label": "شحن عادي",
                         "wrapping_type": null,
@@ -1379,6 +1316,10 @@
                     "status": "open",
                     "submitted_at": "2027-01-05T09:30:00.000000Z",
                     "closed_at": null,
+                    "order": {
+                        "id": 1,
+                        "order_number": "ORD-20270105-0001"
+                    },
                     "items": [
                         {
                             "id": 1,
@@ -1386,6 +1327,7 @@
                             "unit_ordinal": 1,
                             "product": {
                                 "name": "صندوق صدف",
+                                "english_name": "Mother-of-pearl box",
                                 "image": "mosaic-mirror.jpg"
                             },
                             "reason": "customer_preference",

@@ -261,7 +261,7 @@ final class Refusals
                 if ($call->node === $outer) {
                     foreach ($this->code->callNodesIn($call->target) as $wrapped) {
                         if ($wrapped instanceof Expr\MethodCall && AppCode::calledName($wrapped) === 'handleRequestFailure') {
-                            return Translated::by($wrapped, array_map($call->target->parameterName(...), array_keys($call->arguments())));
+                            return Translated::by($wrapped);
                         }
                     }
                 }

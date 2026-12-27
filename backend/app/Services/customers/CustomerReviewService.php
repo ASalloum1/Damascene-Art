@@ -223,6 +223,7 @@ class CustomerReviewService
                     'product' => $review->product ? [
                         'id' => $review->product->id,
                         'name' => $review->product->name,
+                        'english_name' => $review->product->english_name,
                         'image' => $this->productImage($review->product),
                     ] : null,
                     ...OwnReviewResource::make($review)->resolve(),

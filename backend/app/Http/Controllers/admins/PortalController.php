@@ -140,21 +140,30 @@ class PortalController extends Controller
 
     public function updateUser(UpdateUserRequest $request, int $user): JsonResponse
     {
-        return $this->respond(fn (): array => [
-            'user' => $this->backofficeService->updateUser($user, $request->validated()),
-        ], 'User updated successfully.', 'Unable to update user right now.');
+        return $this->respond(function () use ($request, $user): array {
+            if ($request->validated('status') === 'disabled' || $request->validated('role', 'admin') !== 'admin') {
+                $this->refuseOwnAccount($request, $user);
+            }
+
+            return ['user' => $this->backofficeService->updateUser($user, $request->validated())];
+        }, 'User updated successfully.', 'Unable to update user right now.');
     }
 
     public function updateUserStatus(ActiveStatusRequest $request, int $user): JsonResponse
     {
-        return $this->respond(fn (): array => [
-            'user' => $this->backofficeService->updateUserStatus($user, $request->validated('status')),
-        ], 'User status updated successfully.', 'Unable to update user status right now.');
+        return $this->respond(function () use ($request, $user): array {
+            if ($request->validated('status') === 'disabled') {
+                $this->refuseOwnAccount($request, $user);
+            }
+
+            return ['user' => $this->backofficeService->updateUserStatus($user, $request->validated('status'))];
+        }, 'User status updated successfully.', 'Unable to update user status right now.');
     }
 
     public function resetUserPassword(ResetUserPasswordRequest $request, int $user): JsonResponse
     {
         return $this->respond(function () use ($request, $user): array {
+            $this->refuseOwnAccount($request, $user);
             $this->backofficeService->resetUserPassword($user, $request->validated('password'));
 
             return [];
@@ -518,6 +527,17 @@ class PortalController extends Controller
         }, 'Password updated successfully.', 'Unable to update password right now.');
     }
 
+    /** These changes end every session of the account, also the one of this same request. */
+    private function refuseOwnAccount(Request $request, int $user): void
+    {
+        if ($request->user()->id === $user) {
+            abort(response()->json([
+                'code' => 'own_account',
+                'message' => 'You cannot disable your own account, or change its role or password here.',
+            ], 409));
+        }
+    }
+
     private function respond(callable $callback, string $message, string $errorMessage, int $status = 200): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($callback, $message, $status): JsonResponse {
@@ -525,7 +545,7 @@ class PortalController extends Controller
                 'message' => $message,
                 'data' => $callback(),
             ], $status);
-        }, $errorMessage, $errorMessage, translateHttpExceptions: true);
+        }, $errorMessage, $errorMessage, translateHttpExceptions: true, translateModelNotFound: true);
     }
 
     private function warehouseStore(): Store
