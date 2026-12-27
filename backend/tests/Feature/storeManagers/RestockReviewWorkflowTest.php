@@ -262,6 +262,7 @@ class RestockReviewWorkflowTest extends TestCase
         $this->assertSame('fulfilled', $line['status']);
         $this->assertSame(5, $line['received_quantity']);
         $this->assertCount(2, $line['allocations']);
+        $this->assertNotContains(null, collect($line['allocations'])->pluck('source.kind')->all(), 'the page names the warehouse and the online store by their kind');
         $this->assertSame(['received', 'received'], collect($line['allocations'])->pluck('transfer.status')->all());
         $this->assertContains('receipt', collect($line['allocations'][0]['transfer']['events'])->pluck('type')->all());
         $this->assertSame(['transfer_created', 'transfer_created'], collect($line['events'])->pluck('action')->all());

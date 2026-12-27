@@ -730,38 +730,43 @@ test('an admin opens a branch from any part of its row, cancels an edit without 
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 });
 
-// #404: how a branch does this month is the figure of the sales report, and its till that of the home.
+// #404: how a branch does this month is the figure of the sales report, and its till that of the home. The test stack sold
+// nothing in the shops this month, so the report's answer gets amounts here; the server's own sums have their PHP test.
 test('a branch shows the sales of the report and the till of the home, and the arrow goes to the next one', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const panel = screen.getByRole('dialog');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/stores');
   await expect(branchRow(main, SEED.store)).toBeVisible({ timeout: 15_000 });
-  const known = await browser.evaluate(async () => {
-    const read = async (path) => (await (await fetch(path, { credentials: 'include', headers: { Accept: 'application/json' } })).json()).data;
+  const { report, tills } = await browser.evaluate(async () => {
+    const read = async (path) => (await fetch(path, { credentials: 'include', headers: { Accept: 'application/json' } })).json();
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date());
-    const [report, home] = await Promise.all([read(`/api/admin/reports/financial?from=${today.slice(0, 8)}01&to=${today}`), read('/api/admin/dashboard')]);
-    const money = (amount) => Number(amount).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: Number(amount) % 1 ? 2 : 0 });
-    return report.overview.sites.filter(({ store }) => store.kind === 'physical').map(({ store, net_amount: net, sales_count: count }) => ({
-      name: store.name, net: money(net), count: String(count), till: money(home.workbench.sites.find((site) => site.store_id === store.id).treasury.calculated_balance),
-    }));
+    const [month, home] = await Promise.all([read(`/api/admin/reports/financial?from=${today.slice(0, 8)}01&to=${today}`), read('/api/admin/dashboard')]);
+    const money = (amount) => Math.abs(Number(amount)).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: Number(amount) % 1 ? 2 : 0 });
+    return { report: month, tills: Object.fromEntries(home.data.workbench.sites.map((site) => [site.store_name, money(site.treasury.calculated_balance)])) };
   });
-  expect(known.length).toBeGreaterThan(0);
+  const sold = { 'Damascene Art Coast': ['1234.50', 7], 'Damascene Art Downtown': ['410.00', 3] };
+  report.data.overview.sites = report.data.overview.sites
+    .map((site) => (sold[site.store.name] ? { ...site, net_amount: sold[site.store.name][0], sales_count: sold[site.store.name][1] } : site))
+    .sort((a, b) => Number(b.net_amount) - Number(a.net_amount));
+  await browser.route('**/api/admin/reports/financial?*', (route) => route.fulfill({ status: 200, json: report }));
+
+  await app.open('/stores');
+  await expect(branchRow(main, 'Damascene Art Coast')).toContainText('$1,234.50', { timeout: 15_000 });
+  await expect(branchRow(main, 'Damascene Art Downtown')).toContainText('$410');
+  for (const name of Object.keys(sold)) await expect(branchRow(main, name)).toContainText(tills[name]);
   // The best seller of the month stands first.
-  await expect(main.getByRole('row').nth(1)).toContainText(known[0].name);
-  for (const branch of known) {
-    await expect(branchRow(main, branch.name)).toContainText(branch.net);
-    await expect(branchRow(main, branch.name)).toContainText(branch.till);
-  }
-  await branchRow(main, known[0].name).getByRole('button', known[0].name).tap();
-  await expect(panel.getByRole('region', 'هذا الشهر')).toContainText(known[0].net);
-  await expect(panel.getByRole('region', 'هذا الشهر')).toContainText(known[0].count);
-  await expect(panel.getByRole('region', 'اليوم')).toContainText(known[0].till);
+  await expect(main.getByRole('row').nth(1)).toContainText('Damascene Art Coast');
+  await branchRow(main, 'Damascene Art Coast').getByRole('button', 'Damascene Art Coast').tap();
+  await expect(panel.getByRole('region', 'هذا الشهر')).toContainText('$1,234.50');
+  await expect(panel.getByRole('region', 'هذا الشهر')).toContainText('7');
+  await expect(panel.getByRole('region', 'اليوم')).toContainText(tills['Damascene Art Coast']);
   await expect(browser).toHaveURL(/[?&]branch=\d+/);
   await panel.getByRole('button', 'المتجر التالي').tap();
-  await expect(panel.getByRole('heading', known[0].name)).toHaveCount(0);
+  await expect(panel.getByRole('heading', 'Damascene Art Coast')).toHaveCount(0);
   await panel.getByRole('button', 'تقرير مبيعاته').tap();
   await expect(browser).toHaveURL(/\/reports\?(?=.*from=)(?=.*storeId=\d+)/);
+  await browser.unroute('**/api/admin/reports/financial?*');
 });
 
 test('the switch of a branch stops its products online and starts them again', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -2366,8 +2371,9 @@ test('an admin creates a branch from the header form and finds it in the list an
   await picker.selectOption({ value: String(manager.store_manager_id) });
   await expect(warning).toHaveText('هذا الحساب معطّل ولا يستطيع تسجيل الدخول حتى يُفعَّل.');
   await expect(picker).toHaveAttribute('aria-invalid', 'false');
+  // #404: a manager runs one store, so choosing one who has a store says which one they would leave.
   await picker.selectOption('Store Manager One');
-  await expect(warning).toHaveCount(0);
+  await expect(warning).toHaveText('يدير الآن \u2068Damascene Art Downtown\u2069، وسيبقى ذلك المتجر بلا مدير.');
   await picker.selectOption(`${isolatedName} (معطّل)`);
   await dialog.getByLabel('الحالة').selectOption('نشط');
   await expect(dialog.getByLabel('البريد الإلكتروني')).toHaveCount(0);
