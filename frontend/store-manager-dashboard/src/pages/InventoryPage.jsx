@@ -109,7 +109,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   // Closing the window keeps the typed quantities for its next opening. Leaving the page loses them, so it asks.
   const typed = selectedProducts.some((product) => quantities[product.id]);
   const { rows: catalogRows, sources: storeSources } = useCatalogRows(productsResource.data, { onlineManager, storeName: site });
-  const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources });
+  const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources, onError: (message) => showToast({ message, type: 'error' }) });
   const details = catalogRows.find((product) => product.id === openId) ?? null;
   // Asked here, before the products hub records an action for a tab that then does not open.
   async function runElsewhere(action, id) {
