@@ -1,2 +1,0 @@
-/* How many reviews wait for a decision: a word in the head of the page, no button. */
-.attention { display: inline-flex; align-items: center; gap: 6px; color: var(--wb-danger); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); white-space: nowrap; }

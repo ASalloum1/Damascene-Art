@@ -1,4 +1,4 @@
-// CouponCustomerPicker's search and customer rows with StaffCatalogPicker's
+// The coupon form's customer search and rows (CouponCustomerPicker.module.css) with StaffCatalogPicker's
 // listbox navigation. Keep focus in the search field while moving through results.
 import { useEffect, useId, useState } from 'react';
 import { Search } from 'lucide-react';
