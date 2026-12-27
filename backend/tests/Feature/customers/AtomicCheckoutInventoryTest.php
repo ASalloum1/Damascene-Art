@@ -4,6 +4,7 @@ namespace Tests\Feature\customers;
 
 use App\Models\OnlineProductSourcePreference;
 use App\Models\OnlineSourcePreference;
+use App\Models\OrderItemAllocation;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -174,15 +175,15 @@ class AtomicCheckoutInventoryTest extends TestCase
 
         $lines = collect($order['product_carts'])->keyBy('product_id');
         self::assertSame([
-            ['store_id' => $onlineStore->id, 'source_name' => $onlineStore->name, 'quantity' => 1, 'stock_type' => 'location'],
-            ['store_id' => $sourceC->id, 'source_name' => $sourceC->name, 'quantity' => 1, 'stock_type' => 'location'],
-        ], $lines[$productA->id]['allocations']);
+            ['store_id' => $onlineStore->id, 'quantity' => 1, 'stock_type' => 'location'],
+            ['store_id' => $sourceC->id, 'quantity' => 1, 'stock_type' => 'location'],
+        ], $this->sources($lines[$productA->id]['id']));
         self::assertSame([
-            ['store_id' => $sourceC->id, 'source_name' => $sourceC->name, 'quantity' => 1, 'stock_type' => 'location'],
-        ], $lines[$productB->id]['allocations']);
+            ['store_id' => $sourceC->id, 'quantity' => 1, 'stock_type' => 'location'],
+        ], $this->sources($lines[$productB->id]['id']));
         self::assertSame([
-            ['store_id' => $sourceD->id, 'source_name' => $sourceD->name, 'quantity' => 1, 'stock_type' => 'location'],
-        ], $lines[$productC->id]['allocations']);
+            ['store_id' => $sourceD->id, 'quantity' => 1, 'stock_type' => 'location'],
+        ], $this->sources($lines[$productC->id]['id']));
     }
 
     public function test_checkout_uses_manager_rank_to_break_equal_stock_ties_for_one_product(): void
@@ -233,7 +234,14 @@ class AtomicCheckoutInventoryTest extends TestCase
             ->json('data.order');
 
         self::assertSame([
-            ['store_id' => $sourceB->id, 'source_name' => $sourceB->name, 'quantity' => 1, 'stock_type' => 'location'],
-        ], $order['product_carts'][0]['allocations']);
+            ['store_id' => $sourceB->id, 'quantity' => 1, 'stock_type' => 'location'],
+        ], $this->sources($order['product_carts'][0]['id']));
+    }
+
+    /** @return list<array<string, mixed>> where the pieces of a line come from: the customer's answer does not say it */
+    private function sources(int $line): array
+    {
+        return OrderItemAllocation::query()->where('product_cart_id', $line)->orderBy('id')->get()
+            ->map(fn (OrderItemAllocation $source): array => $source->only(['store_id', 'quantity', 'stock_type']))->all();
     }
 }

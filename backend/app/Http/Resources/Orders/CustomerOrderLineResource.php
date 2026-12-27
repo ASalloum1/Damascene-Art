@@ -4,7 +4,6 @@ namespace App\Http\Resources\Orders;
 
 use App\Http\Resources\ApiResource;
 use App\Http\Resources\Products\CatalogProductResource;
-use App\Models\OrderItemAllocation;
 use App\Models\ProductCart;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -15,7 +14,7 @@ class CustomerOrderLineResource extends ApiResource
     public function toArray(Request $request): array
     {
         $product = $this->product;
-        // A saved line may name its supplying branch for staff; customers never see it (#322).
+        // Which branch sends a line is the shop's own business: its saved copy and its allocations are for staff (ADR 0041).
         $asSold = Arr::except($this->product_snapshot ?? [], ['store', 'store_id', 'amount']);
 
         return [
@@ -34,16 +33,6 @@ class CustomerOrderLineResource extends ApiResource
              * }|CatalogProductResource|null
              */
             'product' => $asSold ?: ($product ? CatalogProductResource::make($product)->resolve() : null),
-            'allocations' => $this->allocations
-                ->map(fn (OrderItemAllocation $allocation): array => [
-                    'store_id' => (int) $allocation->store_id,
-                    /** @var string|null */
-                    'source_name' => $allocation->store?->name,
-                    'quantity' => (int) $allocation->quantity,
-                    'stock_type' => $allocation->stock_type,
-                ])
-                ->values()
-                ->all(),
             // Only a line of the open cart has these (ProductService::presentCartLines, CartPricingService).
             ...($this->getAttribute('max_quantity') !== null ? [
                 /** @var bool */

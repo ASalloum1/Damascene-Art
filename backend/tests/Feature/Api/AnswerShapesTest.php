@@ -81,6 +81,26 @@ class AnswerShapesTest extends TestCase
         $this->assertNull($lines[1]['product']);
     }
 
+    public function test_a_customers_order_does_not_say_which_branch_sends_it(): void
+    {
+        [$user] = $this->createCustomer();
+        $this->signInPortal($user);
+        $this->postJson('/api/customers/product-carts', ['product_id' => $this->product->id])->assertCreated();
+        $placed = $this->postJson('/api/customers/checkout', [
+            'first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999000003', 'country' => 'SY', 'city' => 'Damascus', 'street' => 'Straight Street',
+            'shipping_type' => 'standard', 'payment_method' => 'cash_on_delivery',
+            'price_review_token' => $this->getJson('/api/customers/cart-summary')->json('data.price_review_token'),
+        ])->assertCreated();
+        $order = '/api/customers/orders/'.$placed->json('data.order.id');
+
+        foreach ([$placed, $this->getJson('/api/customers/orders'), $this->getJson('/api/customers/orders/latest'), $this->getJson($order), $this->getJson($order.'/tracking')] as $answer) {
+            $this->assertStringContainsString('Mosaic Mirror', $answer->assertSuccessful()->getContent());
+            foreach (['Main Store', '"store_id":', '"allocations":'] as $branch) {
+                $this->assertStringNotContainsString($branch, $answer->getContent());
+            }
+        }
+    }
+
     public function test_a_proposal_has_the_types_of_its_fields(): void
     {
         $this->signInPortal($this->createAdmin());

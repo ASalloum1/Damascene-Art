@@ -39,10 +39,6 @@ class CartLineResource extends ApiResource
             /** @var bool */
             'customer_visible' => $this->customer_visible,
             'product' => $this->product ? ProductRecordResource::make($this->product)->resolve() : null,
-            ...($this->resource->relationLoaded('allocations') ? [
-                /** @var list<null> empty before the order is placed */
-                'allocations' => $this->allocations->all(),
-            ] : []),
         ];
     }
 }

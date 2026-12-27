@@ -136,7 +136,7 @@ class CustomerPortalService
     {
         $cart = $this->cartLifecycleService
             ->activeCartQuery($customer)
-            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping'])
+            ->with(['productCarts.product.category', 'shipping'])
             ->latest('id')
             ->first();
 
@@ -444,7 +444,7 @@ class CustomerPortalService
                 ],
             );
 
-            $placed = $cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user']);
+            $placed = $cart->fresh(['productCarts.product.category', 'productCarts.allocations', 'shipping', 'customer.user']);
             Mail::send(new OrderInvoiceMail($placed));
 
             return $placed;
@@ -531,7 +531,7 @@ class CustomerPortalService
             ->where('customer_id', $customer->id)
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'productCarts.returnAcceptances', 'shipping', 'customer.user', 'storeReview'])
+            ->with(['productCarts.product.category', 'productCarts.returnAcceptances', 'shipping', 'customer.user', 'storeReview'])
             ->latest('placed_at')
             ->latest('id');
     }

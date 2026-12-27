@@ -4,6 +4,7 @@ namespace Tests\Feature\customers;
 
 use App\Models\OnlineProductSourcePreference;
 use App\Models\OnlineSourcePreference;
+use App\Models\OrderItemAllocation;
 use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\StoreStockBalance;
@@ -118,8 +119,8 @@ class ReservedStockCheckoutTest extends TestCase
 
         $this->assertArrayNotHasKey('amount', $order['product_carts'][0]['product']);
         $this->assertSame([
-            ['store_id' => $branch->id, 'source_name' => $branch->name, 'quantity' => 3, 'stock_type' => 'location'],
-        ], $order['product_carts'][0]['allocations']);
+            ['store_id' => $branch->id, 'quantity' => 3, 'stock_type' => 'location'],
+        ], $this->sources($order['product_carts'][0]['id']));
         $this->assertSame(2, (int) $balance->fresh()->quantity);
         $this->assertSame(2, (int) $balance->fresh()->reserved_quantity);
         $this->assertSame(0, $balance->fresh()->availableQuantity());
@@ -177,5 +178,12 @@ class ReservedStockCheckoutTest extends TestCase
             'payment_method' => 'cash_on_delivery',
             'price_review_token' => $priceReviewToken,
         ];
+    }
+
+    /** @return list<array<string, mixed>> where the pieces of a line come from: the customer's answer does not say it */
+    private function sources(int $line): array
+    {
+        return OrderItemAllocation::query()->where('product_cart_id', $line)->orderBy('id')->get()
+            ->map(fn (OrderItemAllocation $source): array => $source->only(['store_id', 'quantity', 'stock_type']))->all();
     }
 }

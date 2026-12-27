@@ -533,7 +533,7 @@
                         "email": "customer@example.com",
                         "pending_email": null,
                         "phone": "0999000003",
-                        "address": "Bab Touma Street",
+                        "address": "Damascus",
                         "type": "customers",
                         "status": "active",
                         "status_label": "نشط",
@@ -547,7 +547,7 @@
                         "country": "SY",
                         "street": "Bab Touma Street",
                         "city": "Damascus",
-                        "zip_code": "0000",
+                        "zip_code": null,
                         "shipping_type": "standard",
                         "shipping_type_label": "شحن عادي",
                         "wrapping_type": null,
@@ -591,14 +591,6 @@
                                 "category_id": 1,
                                 "specifications": "خشب جوز مطعّم بالصدف"
                             },
-                            "allocations": [
-                                {
-                                    "store_id": 3,
-                                    "source_name": "Bab Touma Branch",
-                                    "quantity": 2,
-                                    "stock_type": "location"
-                                }
-                            ],
                             "returned_ordinals": []
                         }
                     ],
@@ -673,7 +665,7 @@
                         "email": "customer@example.com",
                         "pending_email": null,
                         "phone": "0999000003",
-                        "address": "Bab Touma Street",
+                        "address": "Damascus",
                         "type": "customers",
                         "status": "active",
                         "status_label": "نشط",
@@ -687,7 +679,7 @@
                         "country": "SY",
                         "street": "Bab Touma Street",
                         "city": "Damascus",
-                        "zip_code": "0000",
+                        "zip_code": null,
                         "shipping_type": "standard",
                         "shipping_type_label": "شحن عادي",
                         "wrapping_type": null,
@@ -731,14 +723,6 @@
                                 "category_id": 1,
                                 "specifications": "خشب جوز مطعّم بالصدف"
                             },
-                            "allocations": [
-                                {
-                                    "store_id": 3,
-                                    "source_name": "Bab Touma Branch",
-                                    "quantity": 2,
-                                    "stock_type": "location"
-                                }
-                            ],
                             "returned_ordinals": []
                         }
                     ],
@@ -934,7 +918,7 @@
                         "country": "SY",
                         "street": "Bab Touma Street",
                         "city": "Damascus",
-                        "zip_code": "0000",
+                        "zip_code": null,
                         "shipping_type": "standard",
                         "shipping_type_label": "شحن عادي",
                         "wrapping_type": null,
@@ -1038,7 +1022,7 @@
                         "country": "SY",
                         "street": "Bab Touma Street",
                         "city": "Damascus",
-                        "zip_code": "0000",
+                        "zip_code": null,
                         "shipping_type": "standard",
                         "shipping_type_label": "شحن عادي",
                         "wrapping_type": null,
@@ -1324,6 +1308,10 @@
                     "status": "open",
                     "submitted_at": "2027-01-05T09:30:00.000000Z",
                     "closed_at": null,
+                    "order": {
+                        "id": 1,
+                        "order_number": "ORD-20270105-0001"
+                    },
                     "items": [
                         {
                             "id": 1,
@@ -1331,6 +1319,7 @@
                             "unit_ordinal": 1,
                             "product": {
                                 "name": "صندوق صدف",
+                                "english_name": "Mother-of-pearl box",
                                 "image": "mosaic-mirror.jpg"
                             },
                             "reason": "customer_preference",
