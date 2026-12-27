@@ -6,8 +6,9 @@
 .rail { position: sticky; inset-block-start: calc(var(--bar-above, 0px) - var(--page-top, 0px) + 16px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .periodSelect { display: none; }
 .periods { display: grid; gap: 2px; max-block-size: calc(100dvh - 240px); margin: 0; padding: 0; overflow-y: auto; list-style: none; }
-.period.period { justify-content: space-between; inline-size: 100%; min-block-size: var(--control); padding-inline: 12px; border-radius: var(--radius-md); font-weight: var(--font-weight-normal); text-align: start; white-space: normal; }
-.period > bdi { flex: none; color: var(--wb-ink-body); font-variant-numeric: tabular-nums; }
+.period.period { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; inline-size: 100%; min-block-size: var(--control); padding: 6px 12px; line-height: var(--line-tight); border-radius: var(--radius-md); font-weight: var(--font-weight-normal); text-align: start; white-space: normal; }
+.period > small { grid-column: 1 / -1; color: var(--wb-ink-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
+.period > bdi { color: var(--wb-ink-body); font-variant-numeric: tabular-nums; }
 .period:hover { background: var(--wb-surface-hover); }
 .period[aria-current] { background: var(--color-gold-bg); font-weight: var(--font-weight-medium); }
 /* Nothing happened in it. */

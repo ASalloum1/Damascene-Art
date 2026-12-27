@@ -12,6 +12,16 @@ import { formatMoney } from './requestsModel.js';
 import { periodLabel } from './requestsLog.js';
 import s from './log/PeriodLedger.module.css';
 
+/** What happened in a period, beside its money: how many were accepted and how many ended without being made. */
+function movesText({ rows, accepted, rejected, closed, cancelled }, english) {
+  if (!rows) return english ? 'No activity' : 'لا حركة';
+  const ended = rejected + closed + cancelled;
+  return [
+    accepted ? (english ? `${accepted} accepted` : `قُبل ${accepted}`) : null,
+    ended ? (english ? `${ended} ended unmade` : `انتهى ${ended} دون تنفيذ`) : null,
+  ].filter(Boolean).join(' · ') || (english ? 'Payments only' : 'مقبوضات فقط');
+}
+
 /**
  * @param log from fromLogApi(), or null before its first answer
  * @param onPeriod `(key)` shows another period
@@ -40,6 +50,7 @@ export default function RequestsLog({ status, error, log, selectedId, onPeriod, 
               <button type="button" className={`${c.btn} ${s.period}`} aria-current={entry.key === period.key ? 'true' : undefined} data-quiet={entry.rows === 0 || undefined} onClick={() => onPeriod(entry.key)}>
                 <span>{periodLabel(entry, english)}</span>
                 <bdi dir="ltr">{formatMoney(entry.collected)}</bdi>
+                <small>{movesText(entry, english)}</small>
               </button>
             </li>
           ))}
