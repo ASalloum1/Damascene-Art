@@ -107,9 +107,9 @@ export function useAddressEditor({ id, kept, start, name, busy, setBusy, close, 
   return {
     /** «عنوان جديد», or «تعديل عنوان حلب». */
     title: id === 'new' ? words.newAddress : words.editLabel(name ?? ''), isNew: id === 'new',
-    /** For the <form>, with `noValidate`. Escape closes it while nothing was typed. */
-    form, save, busy, onKeyDown: (event: KeyboardEvent) => { if (event.key === 'Escape' && !typed) { event.preventDefault(); cancel(); } },
-    /** For a <select> of `countries(lang)` (addressField.ts). It has the focus when the form opens by a press. */
+    /** For the <form>, with `noValidate`. Escape closes it while nothing was typed; in the open list of countries it only closes the list. */
+    form, save, busy, onKeyDown: (event: KeyboardEvent) => { if (event.key === 'Escape' && !typed && form.current?.contains(event.target as Node)) { event.preventDefault(); cancel(); } },
+    /** For `<CountryField>`. It has the focus when the form opens by a press. */
     country: { ...countryField(address, lang, busy), autoFocus: !kept },
     field: (field: 'city' | 'street' | 'zip_code') => addressField(field, address, lang, busy),
     /** It opened with what was typed earlier. */

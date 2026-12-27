@@ -40,7 +40,7 @@ body:has(.ad) { --l: 0.752; --h: 61; --c: 0.07; --ink-h: 39; --tile: url('/surfa
 .ad-form .ad-in-city input { min-block-size: 4rem; padding-block: 0; font: 700 2rem/1.5 var(--display); }
 .ad-form .ad-in-street textarea { min-block-size: 3.5rem; font-size: 1.25rem; font-weight: 600; }
 .ad-form .ad-in-code input { max-inline-size: 16rem; font-size: 1.5rem; font-weight: 700; letter-spacing: 0.06em; font-variant-numeric: lining-nums tabular-nums; }
-.ad-form .ad-in-country select { font-size: 1.1875rem; font-weight: 700; }
+.ad-form .ad-in-country .country { font-size: 1.1875rem; font-weight: 700; }
 
 /* No address yet: the place of the first label, sunk into the table */
 .ad-place { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; gap: 14px; min-block-size: clamp(300px, 46svh, 480px); padding: clamp(22px, 3.4vw, 56px); border-radius: 10px; background: var(--tile) 0 0 / 984px 563px oklch(from var(--ground) calc(l * 0.95) calc(c * 1.1) h); background-blend-mode: soft-light; box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.42), inset 0 0 0 1px oklch(0.25 0.05 30 / 0.4); }

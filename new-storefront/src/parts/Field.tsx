@@ -6,7 +6,7 @@ type Around = { label: ReactNode; hint?: ReactNode; error?: ReactNode; optional?
 const LTR = new Set(['email', 'password', 'tel', 'url']);
 
 /** What every field shares: its name above it, then a hint, then what is wrong with it. Read aloud with the field. */
-function useAround({ label, hint, error, optional }: Around, id?: string) {
+export function useAround({ label, hint, error, optional }: Around, id?: string) {
   const { t } = useLang();
   const own = useId(), name = id ?? own;
   return {

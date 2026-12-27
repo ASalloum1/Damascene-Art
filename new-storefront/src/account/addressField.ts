@@ -1,4 +1,3 @@
-import { countryOptions } from '@shared/countries.mjs';
 import type { Lang } from '../lib/lang';
 import { ADDRESS_WORDS, isRequired, type AddressField, type AddressForm, type AddressTroubles } from './addresses';
 import type { FieldProps } from './fields';
@@ -24,7 +23,5 @@ const KIND = {
 /** One typed field of a delivery address: `<Field {...addressField('city', address, lang)} />`. */
 export const addressField = (field: Exclude<AddressField, 'country'>, address: Form, lang: Lang, busy = false): FieldProps =>
   ({ ...common(field, address, lang, busy), ...KIND[field], placeholder: ADDRESS_FIELD_WORDS[lang].examples[field], readOnly: busy });
-/** The country, for a <select> of `countries(lang)`: `<Select {...countryField(address, lang)}>`. */
-export const countryField = (address: Form, lang: Lang, busy = false) => ({ ...common('country', address, lang, busy), autoComplete: 'country' });
-/** Every country the server knows, by name in the page's language. Before them: an empty, disabled <option> that says `ADDRESS_FIELD_WORDS[lang].chooseCountry`. */
-export const countries = (lang: Lang): { value: string; label: string }[] => countryOptions(lang);
+/** The country: `<CountryField {...countryField(address, lang)} />`. */
+export const countryField = (address: Form, lang: Lang, busy = false) => ({ ...common('country', address, lang, busy), autoComplete: 'country', readOnly: busy });

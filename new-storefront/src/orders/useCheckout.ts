@@ -206,7 +206,7 @@ export function useCheckout(leave?: () => Promise<void>) {
       problem: wrong.address ? troubles.address : null,
       /** The new address that is being written, or null. What was typed stays when a saved one is chosen in between. */
       writing: writing ? {
-        /** For a <select> of `countries(lang)` (account/addressField.ts). */
+        /** For `<CountryField>`. */
         country: countryField(entry, lang, saving || confirming),
         field: (field: 'city' | 'street' | 'zip_code') => addressField(field, entry, lang, saving || confirming),
         /** Saves it in the account and chooses it. Gives true when it is saved. */

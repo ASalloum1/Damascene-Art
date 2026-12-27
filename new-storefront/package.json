@@ -11,6 +11,7 @@
     "lint": "eslint . && tsc --noEmit"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
     "@fontsource-variable/alyamama": "^5.3.1",
     "@fontsource/aref-ruqaa": "^5.3.1",
     "@laravel/echo-react": "^2.6.5",

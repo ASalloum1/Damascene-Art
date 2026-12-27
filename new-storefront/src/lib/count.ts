@@ -11,4 +11,5 @@ export const PIECES = { one: 'منتج واحد', two: 'منتجان', few: 'م�
 export const STONES = { one: 'حجر واحد', two: 'حجران', few: 'أحجار', many: 'حجراً' };
 export const REVIEWS = { one: 'تقييم واحد', two: 'تقييمان', few: 'تقييمات', many: 'تقييماً' };
 export const STARS = { one: 'نجمة واحدة', two: 'نجمتان', few: 'نجوم', many: 'نجمة' };
+export const COUNTRIES = { one: 'بلد واحد', two: 'بلدان', few: 'بلدان', many: 'بلداً' };
 export const ORDERS = { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلباً' };
