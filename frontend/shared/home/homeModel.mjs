@@ -192,7 +192,7 @@ export function paceOf(pace, lang) {
   let text;
   if (then > 0) text = english ? `${lastDay} by this hour: ${centsText(then)}` : `${lastDay} حتى هذه الساعة: ${centsText(then)}`;
   else if (wholeDay > 0) text = english ? `${lastDay} had no sales by this hour` : `لم تكن هناك مبيعات ${lastDay} حتى هذه الساعة`;
-  else text = english ? `No sales ${lastDay.toLowerCase()} to compare with` : `لا مبيعات ${lastDay} للمقارنة`;
+  else text = english ? `No sales last ${weekday} to compare with` : `لا مبيعات ${lastDay} للمقارنة`;
   return { today, then, wholeDay, lastDay, percent, comparable: wholeDay > 0, text };
 }
 

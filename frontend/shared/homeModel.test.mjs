@@ -133,6 +133,7 @@ test('today stands against the same hour last week, and says so when it cannot',
   assert.deepEqual([early.percent, early.comparable, early.text], [null, true, 'لم تكن هناك مبيعات السبت الماضي حتى هذه الساعة']);
   const none = paceOf({ ...pace, last_week_same_time: '0.00', last_week_amount: '0.00' }, 'ar');
   assert.deepEqual([none.percent, none.comparable, none.text], [null, false, 'لا مبيعات السبت الماضي للمقارنة']);
+  assert.equal(paceOf({ ...pace, last_week_same_time: '0.00', last_week_amount: '0.00' }, 'en').text, 'No sales last Saturday to compare with');
   assert.equal(paceOf(undefined, 'ar'), null);
 });
 
