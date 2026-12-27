@@ -40,7 +40,7 @@ function Name({ of }: { of: string }) {
   const { lang } = useLang();
   const { wall, fit } = useFit(of, 0.33), lines = fit?.lines ?? [of], page = ACCOUNT_COPY[lang].title;
   return (
-    <h1 ref={wall} className="hm-name" data-latin={!/[\u0600-\u06ff]/.test(of) || undefined} data-ready={fit ? true : undefined} style={{ fontSize: fit?.size }}>
+    <h1 ref={wall} className="hm-name" data-latin={!/[\u0600-\u06ff]/.test(of) || undefined} data-ready={fit ? true : undefined} style={fit ? { fontSize: fit.size, paddingBlock: `${fit.above}em ${fit.below}em` } : undefined}>
       {of !== page && <span className="sr">{page}: </span>}
       {lines.map((line, i) => <Fragment key={i}>{i > 0 && ' '}<span><bdi>{line}</bdi></span></Fragment>)}
     </h1>
