@@ -10,17 +10,16 @@ export default function useSceneAllowance(fetchAllowance) {
   const [allowance, setAllowance] = useState(null);
   const latest = useRef(0);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(() => {
     const read = ++latest.current;
-    try {
-      const answer = await fetchAllowance();
+    const keep = (answer) => {
       if (latest.current === read) setAllowance(answer);
       return answer;
-    } catch (error) {
+    };
+    return fetchAllowance().then(keep, (error) => {
       console.error('useSceneAllowance.refresh: the allowance could not be read', { status: error?.status });
-      if (latest.current === read) setAllowance(null);
-      return null;
-    }
+      return keep(null);
+    });
   }, [fetchAllowance]);
 
   useEffect(() => {

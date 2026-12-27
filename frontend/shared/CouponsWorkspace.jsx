@@ -94,10 +94,10 @@ function CouponsTable({ coupons, copy, busy, children }) {
   );
 }
 
-function CouponForm({ state }) {
+function CouponForm({ state, formRef }) {
   const { copy, form, errors, editing, updateField } = state;
   return (
-    <form id="coupon-form" ref={state.formRef} data-edited={state.edited} className={styles.form} onSubmit={state.save} noValidate>
+    <form id="coupon-form" ref={formRef} data-edited={state.edited} className={styles.form} onSubmit={state.save} noValidate>
       <fieldset className={styles.set} disabled={Boolean(editing)}>
         <legend className={styles.legend}>
           {copy.audienceLabel}
@@ -236,7 +236,7 @@ export default function CouponsWorkspace({ api, english, notify, audience, searc
             <Button type="submit" form="coupon-form" loading={state.saving}>{editing ? copy.save : copy.create}</Button>
           </>
         )}>
-        <CouponForm state={state} />
+        <CouponForm state={state} formRef={state.formRef} />
       </Modal>
 
       <ConfirmModal isOpen={Boolean(pendingDelete)} onClose={state.cancelDelete} onConfirm={state.confirmDelete} loading={state.deleting} focusCancel dialogProps={{ finalFocus: giveBack }}

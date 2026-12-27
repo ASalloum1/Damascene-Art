@@ -94,24 +94,22 @@ export function Talk({ english, talk, thread, isOwn, nameOf, onOpenPhoto, failed
   const last = messages.at(-1);
   const lastId = last?.id;
   const own = Boolean(last && isOwn(last));
-  // The newest message that came while somebody read further up: it does not take their place away.
-  const [below, setBelow] = useState(null);
+  // The last message when the reader left the end to read further up. One that comes later does not take their place away.
+  const [away, setAway] = useState(null);
+  const newBelow = away?.talk === talk && away.lastId !== lastId && !own;
   useEffect(() => {
     const node = box.current;
     if (!node || lastId === undefined) return;
     const sameTalk = seen.current.talk === talk;
     seen.current.talk = talk;
-    if (sameTalk && !own && !seen.current.atEnd) {
-      setBelow(lastId);
-      return;
-    }
+    if (sameTalk && !own && !seen.current.atEnd) return;
     // Opened, it stands at its end at once; a message that comes later is followed.
     node.scrollTo({ top: node.scrollHeight, behavior: sameTalk ? 'smooth' : 'instant' });
   }, [talk, lastId, own]);
   const watchEnd = () => {
     const node = box.current;
     seen.current.atEnd = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
-    if (seen.current.atEnd) setBelow(null);
+    setAway((left) => (seen.current.atEnd ? null : left?.talk === talk ? left : { talk, lastId }));
   };
   // A photo gets its height once it is loaded, which would push the last words out of sight.
   const keepEnd = (event) => {
@@ -148,7 +146,7 @@ export function Talk({ english, talk, thread, isOwn, nameOf, onOpenPhoto, failed
           })}
         </section>
       ))}
-      {below !== null && below === lastId ? (
+      {newBelow ? (
         <button type="button" className="im-new-below" onClick={() => box.current.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' })}>
           {english ? 'New message' : 'رسالة جديدة'}<ArrowDown size={14} aria-hidden="true" />
         </button>
