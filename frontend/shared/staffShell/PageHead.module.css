@@ -11,7 +11,8 @@
 }
 
 @media (max-width: 760px) {
-  .name { font-size: var(--font-size-lg); }
+  /* A long name takes two lines instead of losing its end. */
+  .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--font-size-lg); line-height: 1.25; white-space: normal; }
   /* The name is not pressed itself, so the press area of its «i» lies over its end and leaves it the width. */
   .title { position: relative; gap: 2px; }
   .title > button { block-size: 44px; inline-size: 44px; margin-inline-start: -24px; justify-items: end; border-radius: 8px; }
