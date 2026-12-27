@@ -6,7 +6,7 @@ import { countWords } from '../../../../../shared/countWords.mjs';
 import { centsText } from '../../../../../shared/home/homeModel.mjs';
 import Change from '../../../../../shared/reports/Change.jsx';
 import { earlierName, moneyOf } from '../../../../../shared/reports/overviewModel.mjs';
-import { weekdayText } from '../../../../../shared/staffDateTime.mjs';
+import { timeText, weekdayText } from '../../../../../shared/staffDateTime.mjs';
 import useNeighbours from '../../../../../shared/useNeighbours.js';
 import Badge from '../../../../../shared/ui/Badge.jsx';
 import Button from '../../../../../shared/ui/Button.jsx';
@@ -16,13 +16,6 @@ import RecordNav from '../../../../../shared/ui/RecordNav.jsx';
 import Switch from '../../../../../shared/ui/Switch.jsx';
 import { MonthSales, onlineSwitchName } from './branchParts.jsx';
 import s from './Branches.module.css';
-
-/** «10:00» and «22:30» as the staff read the hour: «10:00 ص», «10:30 م». */
-function clockText(time, english) {
-  const [hour, minute = '00'] = String(time).split(':');
-  const half = Number(hour) >= 12 ? (english ? 'PM' : 'م') : (english ? 'AM' : 'ص');
-  return `${String(Number(hour) % 12 || 12).padStart(2, '0')}:${minute} ${half}`;
-}
 
 // 4 January 2026 was a Sunday, the first number of the week.
 const weekday = (number, english) => weekdayText(`2026-01-${String(4 + number).padStart(2, '0')}`, english);
@@ -116,7 +109,7 @@ export default function BranchPanel({ row, rows, before, manager, english, suspe
             {fact(tx('العنوان', 'Address'), store.address ? <bdi>{(english && store.visit?.address_en) || store.address}</bdi> : '—')}
             {fact(tx('الهاتف', 'Phone'), [store.phone, store.landline].filter(Boolean).length
               ? [store.phone, store.landline].filter(Boolean).map((number) => <a key={number} href={`tel:${number}`}><bdi dir="ltr">{number}</bdi></a>) : '—')}
-            {store.visit?.opens && store.visit?.closes ? fact(tx('الدوام', 'Hours'), tx(`من ${clockText(store.visit.opens, false)} إلى ${clockText(store.visit.closes, false)}`, `${clockText(store.visit.opens, true)} to ${clockText(store.visit.closes, true)}`)) : null}
+            {store.visit?.opens && store.visit?.closes ? fact(tx('الدوام', 'Hours'), tx(`من ${timeText(store.visit.opens, false)} إلى ${timeText(store.visit.closes, false)}`, `${timeText(store.visit.opens, true)} to ${timeText(store.visit.closes, true)}`)) : null}
             {off.length ? fact(tx('العطلة', 'Days off'), off.map((number) => weekday(number, english)).join(english ? ', ' : '، ')) : null}
             {store.has_location ? null : fact(tx('الموقع على الخريطة', 'Place on the map'), <span className={s.missing}>{tx('بلا موقع، فلا يظهر الفرع على خريطة الفروع', 'None, so the branch is missing from the branches map')}</span>)}
           </dl>

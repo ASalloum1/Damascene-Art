@@ -82,7 +82,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   expect(await dialog.getAttribute('lang')).toBe('ar');
   expect(await dialog.getAttribute('dir')).toBe('rtl');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('rtl');
-  await expect(dialog.getByLabel('المتجر / الفرع')).toHaveValue('41');
+  await expect(dialog.getByLabel('المتجر', { exact: true })).toHaveValue('41');
   await expect.poll(() => browser.evaluate(() => {
     const cards = [...document.querySelectorAll('[data-testid="withdraw-preset-cards"] button')];
     return cards.length >= 2 && Math.abs(cards[0].getBoundingClientRect().top - cards[1].getBoundingClientRect().top) < 1;
@@ -247,8 +247,8 @@ test('admin manages spending, direct deposits, and store funding from the three 
 
   await openOperation(screen, 'تغذية متجر');
   dialog = screen.getByRole('dialog');
-  await dialog.getByLabel('المتجر / الفرع').selectOption({ value: '41' });
-  await expect(dialog.getByLabel('المتجر / الفرع')).toHaveValue('41');
+  await dialog.getByLabel('المتجر', { exact: true }).selectOption({ value: '41' });
+  await expect(dialog.getByLabel('المتجر', { exact: true })).toHaveValue('41');
   await dialog.getByLabel('المبلغ').fill('25');
   await dialog.getByRole('button', 'تأكيد تغذية Damascus branch بمبلغ $25').tap();
   await expect(main.getByText('تمت تغذية Damascus branch بمبلغ $25 من خزينة الإدارة.', { exact: true })).toBeVisible();
@@ -267,7 +267,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   expect(await withdrawalDialog.getAttribute('lang')).toBe('ar');
   expect(await withdrawalDialog.getAttribute('dir')).toBe('rtl');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('rtl');
-  await withdrawalDialog.getByLabel('المتجر / الفرع').selectOption({ value: '41' });
+  await withdrawalDialog.getByLabel('المتجر', { exact: true }).selectOption({ value: '41' });
   await expect(withdrawalDialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$145');
   await withdrawalDialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
@@ -278,7 +278,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await browser.reload();
   await openOperation(screen, 'تغذية متجر');
   dialog = screen.getByRole('dialog');
-  await dialog.getByLabel('المتجر / الفرع').selectOption({ value: '43' });
+  await dialog.getByLabel('المتجر', { exact: true }).selectOption({ value: '43' });
   await dialog.getByLabel('المبلغ').fill('10');
   await expect(dialog).toContainText('−$30');
   expect.soft(await browser.evaluate(signedMoney, '[role="dialog"]'), 'store funding dialog').toEqual([
@@ -292,7 +292,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
 
   await main.getByRole('button', 'سحب من متجر').tap();
   withdrawalDialog = screen.getByRole('dialog');
-  await withdrawalDialog.getByLabel('المتجر / الفرع').selectOption({ value: '43' });
+  await withdrawalDialog.getByLabel('المتجر', { exact: true }).selectOption({ value: '43' });
   await withdrawalDialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
   await withdrawalDialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('10');
   await expect(withdrawalDialog.getByText('فرق زيادة $14 عن المحسوب (−$4).', { exact: true })).toBeVisible();
@@ -321,7 +321,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   withdrawalDialog = screen.getByRole('dialog');
   expect(await withdrawalDialog.getAttribute('lang')).toBe('en');
   expect(await withdrawalDialog.getAttribute('dir')).toBe('ltr');
-  await withdrawalDialog.getByLabel('Store / Branch').selectOption({ value: '42' });
+  await withdrawalDialog.getByLabel('Store', { exact: true }).selectOption({ value: '42' });
   await expect(withdrawalDialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$120');
   await expect.poll(() => browser.evaluate(() => {
     const cards = [...document.querySelectorAll('[data-testid="withdraw-preset-cards"] button')];

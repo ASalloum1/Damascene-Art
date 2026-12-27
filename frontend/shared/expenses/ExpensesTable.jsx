@@ -22,7 +22,7 @@ export default function ExpensesTable({ expenses, english, withStore, trailOf, a
             <tr>
               <th scope="col">{say('المصروف', 'Expense')}</th>
               <th scope="col">{say('التصنيف', 'Category')}</th>
-              {withStore ? <th scope="col">{say('الفرع', 'Branch')}</th> : null}
+              {withStore ? <th scope="col">{say('المتجر', 'Store')}</th> : null}
               <th scope="col">{say('تاريخ الدفع', 'Paid on')}</th>
               <th scope="col" className={t.end}>{say('المبلغ المدفوع', 'Amount paid')}</th>
               {actionOf ? <th scope="col"><span className="visually-hidden">{say('التصحيح', 'Correction')}</span></th> : null}

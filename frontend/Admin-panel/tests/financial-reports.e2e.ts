@@ -267,7 +267,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
   const main = screen.getByRole('main');
   const count = {
     id: 52,
-    store: { id: 1, name: 'Damascene Art Downtown' },
+    store: { id: 3, name: 'Damascene Art Downtown' },
     actual_amount: '138.75',
     calculated_amount: '140.00',
     variance_amount: '-1.25',
@@ -324,7 +324,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
       return;
     }
     if (url.pathname === '/api/admin/treasury/counts' && route.request.method === 'GET') {
-      if (watchingDirectCount && (url.searchParams.get('from') !== '2026-11-18' || url.searchParams.get('store_id') !== '1')) {
+      if (watchingDirectCount && (url.searchParams.get('from') !== '2026-11-18' || url.searchParams.get('store_id') !== '3')) {
         untargetedOnDirectCount.push(url.pathname + url.search);
       }
       await route.fulfill({ status: 200, json: { message: 'Counts', data: { counts: [count] } } });
@@ -332,7 +332,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
     }
     if (url.pathname === '/api/admin/treasury' && route.request.method === 'GET') {
       const date = url.searchParams.get('date') || '2026-11-19';
-      if (watchingDirectCount && (date !== '2026-11-18' || url.searchParams.get('store_id') !== '1')) {
+      if (watchingDirectCount && (date !== '2026-11-18' || url.searchParams.get('store_id') !== '3')) {
         untargetedOnDirectCount.push(url.pathname + url.search);
       }
       await route.fulfill({
@@ -373,16 +373,16 @@ test('admin report nested tabs, filters, and direct countId query persist across
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
 
   await main.getByLabel('تاريخ كشف الخزينة').fill('18/11/2026');
-  await main.getByLabel('الموقع').selectOption({ value: '1' });
+  await main.getByLabel('المتجر', { exact: true }).selectOption({ value: '3' });
   await expect(browser).toHaveURL(/date=2026-11-18/);
-  await expect(browser).toHaveURL(/storeId=1/);
+  await expect(browser).toHaveURL(/storeId=3/);
   await expect(browser).toHaveTitle(/التقارير والإحصائيات/);
 
   await browser.reload();
   await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('18/11/2026');
-  await expect(main.getByLabel('الموقع')).toHaveValue('1');
+  await expect(main.getByLabel('المتجر', { exact: true })).toHaveValue('3');
 
   // Back returns to dashboard; Forward returns to persisted treasury filters.
   await app.back();
@@ -390,7 +390,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
   await browser.forward();
   await expect(browser).toHaveURL(/\/reports\?.*tab=treasury/);
   await expect(browser).toHaveURL(/date=2026-11-18/);
-  await expect(browser).toHaveURL(/storeId=1/);
+  await expect(browser).toHaveURL(/storeId=3/);
 
   // Direct ?countId=52 query (without tab) opens Treasury, shows count detail, and makes zero untargeted requests.
   watchingDirectCount = true;

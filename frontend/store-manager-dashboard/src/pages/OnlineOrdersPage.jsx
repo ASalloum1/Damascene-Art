@@ -62,7 +62,6 @@ export default function OnlineOrdersPage({ user }) {
           orderError={current?.error}
           role="online"
           notify={showToast}
-          titleInHeader
           request={request}
           refresh={refresh}
         />

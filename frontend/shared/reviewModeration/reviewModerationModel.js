@@ -4,7 +4,7 @@
 // server with the review list (reviewRulesContext.js).
 
 import { countWords } from '../countWords.mjs';
-import { shortDayTimeText } from '../staffDateTime.mjs';
+import { dateTimeText } from '../staffDateTime.mjs';
 
 const HOUR = 3600000;
 
@@ -265,7 +265,7 @@ export function reviewSubject(review, english) {
 }
 
 export function formatDateTime(iso, english) {
-  return iso ? shortDayTimeText(iso, english) : '';
+  return iso ? dateTimeText(iso, english) : '';
 }
 
 /** «قبل 3 ساعات» / «3 hours ago». */

@@ -42,7 +42,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     const destinationOption = dialog.getByRole('option', /Damascene Art Downtown/);
     const destinationStoreId = await destinationOption.getAttribute('value');
     if (!destinationStoreId) throw new Error('The destination branch option had no store id.');
-    await dialog.getByLabel('المتجر / الفرع').selectOption({ value: destinationStoreId });
+    await dialog.getByLabel('المتجر', { exact: true }).selectOption({ value: destinationStoreId });
     await expect(dialog.getByRole('heading', /Damascene Art Downtown/)).toBeVisible();
     await dialog.getByLabel('المبلغ').fill('25');
     await dialog.getByLabel('ملاحظة التغذية (اختيارية)').fill('Cross-panel E2E funding');

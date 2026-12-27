@@ -75,7 +75,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await main.getByLabel('تاريخ كشف الخزينة').fill('18/11/2026');
   await expect(main.getByText('$130', { exact: true })).toBeVisible();
   // The site heading names the store and the day, not the raw timezone id (#243, as on the Admin report).
-  await expect(main.getByText('حركات الموقع', { exact: true })).toBeVisible();
+  await expect(main.getByText('حركات الخزينة', { exact: true })).toBeVisible();
   await expect(main.getByText('Asia/Damascus', { exact: false })).toHaveCount(0);
   const movementRegion = main.getByRole('region', 'حركات الخزينة');
   // Movement type and source read as labels, not raw keys (review item on #132).

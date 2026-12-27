@@ -8,7 +8,7 @@ import s from './expenses.module.css';
 /**
  * Every vendor once, the one who is owed most on top. A row shows that vendor's invoices.
  *
- * @param {function} [storesOf] — the names of the branches that buy from a vendor, for the admin
+ * @param {function} [storesOf] — the names of the stores that buy from a vendor, for the admin
  * @param {function} onOpen — takes the vendor
  */
 export default function VendorsTable({ vendors, english, storesOf, onOpen }) {
@@ -21,7 +21,7 @@ export default function VendorsTable({ vendors, english, storesOf, onOpen }) {
           <thead>
             <tr>
               <th scope="col">{say('التاجر', 'Vendor')}</th>
-              {storesOf ? <th scope="col" className={s.wide}>{say('الفروع المرتبطة', 'Branches')}</th> : null}
+              {storesOf ? <th scope="col" className={s.wide}>{say('المتاجر المرتبطة', 'Stores')}</th> : null}
               <th scope="col" className={t.end}>{say('الفواتير', 'Invoices')}</th>
               <th scope="col" className={t.end}>{say('مدفوع', 'Paid')}</th>
               <th scope="col" className={t.end}>{say('مستحق', 'Due')}</th>

@@ -80,14 +80,14 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
   expect(historyAfter).toBeLessThanOrEqual(historyBefore + 1);
 
   const main = screen.getByRole('main');
-  await expect(main.getByRole('tab', 'طلبات التجهيز', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(main.getByRole('tab', /^طلبات التجهيز/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   await expect(main.getByRole('article').first()).toBeVisible({ timeout: 15_000 });
   const focusedId = await browser.evaluate(() => document.activeElement?.id || '');
   expect(focusedId).toBe(`dashboard-allocation-${allocationId}`);
 
   // 3. Reload keeps the exact allocation rendered and focused.
   await browser.reload();
-  await expect(main.getByRole('tab', 'طلبات التجهيز', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(main.getByRole('tab', /^طلبات التجهيز/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   await expect(main.getByRole('article').first()).toBeVisible({ timeout: 15_000 });
   const reloadedHasCard = await browser.evaluate((id) => Boolean(document.getElementById(id)), `dashboard-allocation-${allocationId}`);
   expect(reloadedHasCard).toBe(true);
@@ -95,7 +95,7 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
   // 4. Legacy non-warehouse admin order link (?page=orders&order=...) lands on all-orders tab and opens the exact order.
   await app.open(`/?page=orders&order=${orderId}&allocation=${allocationId}`);
   await expect(browser).toHaveURL(new RegExp(`/orders\\?.*order=${orderId}.*tab=all-orders|/orders\\?.*tab=all-orders.*order=${orderId}`), { timeout: 15_000 });
-  await expect(main.getByRole('tab', 'كل الطلبات')).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true');
 
   // 5. Role-forbidden branch URL (/pos) returns 403 without losing admin session.
   await app.open('/pos');

@@ -41,8 +41,8 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
 
   // Orders list: GET /api/admin/orders.
   await openFromRail(screen, 'طلبات العملاء');
-  await main.getByRole('tab', 'كل الطلبات').tap();
-  await expect(main.getByRole('tab', 'كل الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true');
+  await main.getByRole('tab', /^كل الطلبات/).tap();
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByLabel('الفترة الزمنية')).toHaveValue('today');
   const orderRow = main.getByRole('button').filter({ hasText: SEED.orderCustomer }).filter({ hasText: SEED.orderProduct });
   await expect(orderRow).toBeVisible({ timeout: 10_000 });
@@ -194,7 +194,7 @@ test('all order filters stay on screen as the date controls wrap', { session: 'a
 test('the order details name each source of a split line with its own count', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/orders?tab=all-orders');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('tab', 'كل الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const id = await browser.evaluate(async () => {
     const orders = (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders;
     return orders.find((item: { order_number: string }) => item.order_number === 'DA-E2E-70-001').id;
@@ -211,7 +211,7 @@ test('the order details name each source of a split line with its own count', { 
 test('a linked order shows its current status and refreshes the list on close', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
   await app.open('/orders?tab=all-orders');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('tab', 'كل الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const order = await browser.evaluate(async () => {
     const orders = (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders;
     return orders.find((item: { status: string }) => item.status === 'new');
@@ -257,7 +257,7 @@ test('the orders register sorts by amount and date and shows no selection boxes'
     await route.fulfill({ status: upstream.status, json: payload });
   });
   await app.open('/orders?tab=all-orders');
-  await expect(main.getByRole('tab', 'كل الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   await expect(main.getByLabel('الفترة الزمنية')).toHaveValue('today');
   await main.getByLabel('الفترة الزمنية').selectOption({ value: 'all' });
   await expect(main.getByRole('button').filter({ hasText: 'ORD-' }).first()).toBeVisible({ timeout: 10_000 });

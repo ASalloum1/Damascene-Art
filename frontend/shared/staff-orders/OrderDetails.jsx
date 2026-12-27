@@ -29,7 +29,7 @@ import './journey.css';
 import ProductLine from './ProductLine.jsx';
 import Journey from './Journey.jsx';
 import Turn from './Turn.jsx';
-import { shortDayTimeText } from '../staffDateTime.mjs';
+import { dateTimeText } from '../staffDateTime.mjs';
 import look from '../ui/controls.module.css';
 
 gsap.registerPlugin(useGSAP, Flip);
@@ -141,7 +141,7 @@ export function PieceRoute({ piece }) {
                     </strong>
                     <span>{label(t, n === 0 && piece.status === 'shortage' ? 'shortage' : s)}</span>
                     {currentIndex >= n && reachedAt[n] ? (
-                      <time dateTime={reachedAt[n]}><bdi>{shortDayTimeText(reachedAt[n], english)}</bdi></time>
+                      <time dateTime={reachedAt[n]}><bdi>{dateTimeText(reachedAt[n], english)}</bdi></time>
                     ) : null}
                   </div>
                 </div>

@@ -26,7 +26,5 @@ test('Arabic counts, ratings and dates print 0-9', () => {
   assert.equal(localDigits(12, false), '12');
   assert.equal(localDigits('4.5', false), '4.5');
   assert.equal(moderationCopy(false).rating(4), 'تقييم 4 من 5');
-  const stamp = formatDateTime('2026-04-03T12:00:00Z', false);
-  assert.match(stamp, /نيسان/);
-  assert.doesNotMatch(stamp, EASTERN_DIGITS, stamp);
+  assert.equal(formatDateTime('2026-04-03T12:00:00Z', false), '03/04/2026 · 03:00 م');
 });

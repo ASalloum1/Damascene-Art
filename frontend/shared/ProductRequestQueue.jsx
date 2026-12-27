@@ -9,7 +9,7 @@ import { pressedRow } from './pressedRow.mjs';
 import { moneyText, qtyText, requestDateText, requestImage, requestTitle } from './productRequestLabels.js';
 import { lineNeedsDecision, lineState, needsDecision, REQUEST_TYPES, requestFilters, requestList, requestProgress } from './requestModel.mjs';
 import { changedFieldsText, lineStateBadge, requestStateBadge, TYPE_WORDS, waitingFor } from './requestWords.mjs';
-import { shortDayText } from './staffDateTime.mjs';
+import { fullDateText } from './staffDateTime.mjs';
 import StockSearch from './StockSearch.jsx';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import look from './tabLook.module.css';
@@ -134,7 +134,7 @@ export default function ProductRequestQueue({
                         {!mine && waits ? <small>{waits}</small> : null}
                         {done > 0 && done < total ? <small>{tx(`انتهى ${done} من ${total}`, `${done} of ${total} done`)}</small> : null}
                       </td>
-                      <td><time dateTime={item.created_at ?? undefined} title={requestDateText(item, english)}>{waits ? ageOf(item.created_at, now, lang)?.text ?? '—' : shortDayText(item.created_at, english)}</time></td>
+                      <td><time dateTime={item.created_at ?? undefined} title={requestDateText(item, english)}>{waits ? ageOf(item.created_at, now, lang)?.text ?? '—' : fullDateText(item.created_at)}</time></td>
                       <td className={table.edge}>
                         {mine ? <Button size="sm" variant="outline" aria-haspopup="dialog" aria-label={`${tx('مراجعة الطلب', 'Review Request')}: ${title} (${item.number})`} onClick={() => onOpen(item)}>{tx('مراجعة', 'Review')}</Button> : null}
                       </td>

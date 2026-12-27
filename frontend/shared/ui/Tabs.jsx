@@ -18,8 +18,8 @@ function hiddenSides(strip) {
  * Tabs — the parts of one page. They stand in one quiet box and the open one is raised in it. Arrows go by the reading
  * direction and open the part they reach.
  *
- * @param {Array<{id, label, count?, icon?, badge?}>} tabs — `count` is a number (or «—» while it loads); `alert` marks
- *   it as work that waits
+ * @param {Array<{id, label, count?, countLabel?, icon?, alert?}>} tabs — `count` is the number of rows behind the tab, as
+ *   searched and filtered, or «—» while it loads; a zero is not written. `alert` marks it as work that waits
  * @param {string} activeTab
  * @param {function} onChange — (id) => void
  * @param {boolean} [small] — in a panel, a window or a card, or for the parts of an open part
@@ -52,7 +52,7 @@ export default function Tabs({ tabs = [], activeTab, onChange, small = false, la
           <Strip.Tab key={id} value={id} id={tabId?.(id)} className={styles.tab} aria-controls={id === activeTab ? panelId?.(id) : undefined}>
             {Icon ? <Icon size={16} strokeWidth={1.75} aria-hidden="true" /> : null}
             <span>{name}</span>
-            {count !== undefined && count !== null
+            {count !== undefined && count !== null && Number(count) !== 0
               ? <span className={alert ? `${styles.count} ${styles.alert} centred-digits` : styles.count} aria-label={countLabel}>{toLatinNum(count)}</span>
               : null}
           </Strip.Tab>

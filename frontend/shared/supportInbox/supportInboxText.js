@@ -1,9 +1,9 @@
 // Text the «دعم العملاء» tab derives from a conversation: times, linked records,
 // list previews and the claim groups.
 
-import { shortDayTimeText } from '../staffDateTime.mjs';
+import { dateTimeText } from '../staffDateTime.mjs';
 
-export const formatSupportTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
+export const formatSupportTime = (isoString, english) => (isoString ? dateTimeText(isoString, english) : '');
 
 const LINKED_RECORD_LABELS = {
   order: ['طلب', 'Order'],

@@ -1,5 +1,5 @@
 import { formatCurrency } from '../staffCurrency.mjs';
-import { listDayText, timeText } from '../staffDateTime.mjs';
+import { fullDateText, timeText } from '../staffDateTime.mjs';
 // The admin's board of custom («طلب مخصص»), wholesale («طلب جملة») and restoration («طلب ترميم»)
 // requests (specs #245, #412).
 // The stage list mirrors backend/app/Support/SpecialOrderStatus.php; `fromApi` maps the admin
@@ -304,7 +304,7 @@ export const deliverySoon = (request) => request.type === 'wholesale'
 
 export function formatDate(iso, english, withTime = false) {
   if (!iso) return '';
-  const day = listDayText(iso, english);
+  const day = fullDateText(iso);
   return withTime ? `${day} · ${timeText(iso, english)}` : day;
 }
 

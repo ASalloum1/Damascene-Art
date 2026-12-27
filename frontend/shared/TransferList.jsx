@@ -6,7 +6,7 @@ import { ageOf } from './home/homeModel.mjs';
 import LocationBalances from './LocationBalances.jsx';
 import { pressedRow } from './pressedRow.mjs';
 import { TabActions } from './ui/PageTabs.jsx';
-import { shortDayText } from './staffDateTime.mjs';
+import { fullDateText } from './staffDateTime.mjs';
 import StockLoadState from './StockLoadState.jsx';
 import StockSearch from './StockSearch.jsx';
 import { partsText, transferTime, TransferStatus, waitingText } from './StockTransferParts.jsx';
@@ -128,7 +128,7 @@ export default function TransferList({
                             <TransferStatus transfer={transfer} english={english} />
                             {mine ? <small className={t.turn} data-mine="true">{tx('بانتظارك', 'Waiting for you')}</small> : isFinished(transfer) ? null : <small className={t.turn}>{waitingText(transfer, english)}</small>}
                           </td>
-                          <td><time dateTime={at ?? undefined} title={transferTime(at, english)}>{isFinished(transfer) ? shortDayText(at, english) : ageOf(at, now, lang)?.text ?? '—'}</time></td>
+                          <td><time dateTime={at ?? undefined} title={transferTime(at, english)}>{isFinished(transfer) ? fullDateText(at) : ageOf(at, now, lang)?.text ?? '—'}</time></td>
                           <td className={table.edge}>
                             {/* Every button of a row opens the transfer; what it changes is confirmed there. */}
                             {mine ? <Button size="sm" variant="outline" aria-haspopup="dialog" aria-label={`${step} ${reference}`} onClick={() => onOpen(transfer)}>{step}</Button> : null}

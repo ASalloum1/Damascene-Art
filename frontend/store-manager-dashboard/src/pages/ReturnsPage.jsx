@@ -801,11 +801,11 @@ function BranchReturns({ catalog, write, left }) {
   const tabs = [
     { id: 'receipt', label: t('استلام الإرجاع', 'Receive return') },
     {
-      id: 'parcels', label: t('طرود المندوب', 'Courier parcels'), count: refused.loading || refused.error ? '—' : incoming || null, alert: incoming > 0,
+      id: 'parcels', label: t('طرود المندوب', 'Courier parcels'), count: refused.loading || refused.error ? '—' : incoming, alert: incoming > 0,
       countLabel: incoming ? t(`${incoming} بانتظار الاستلام`, `${incoming} awaiting`) : undefined,
     },
-    { id: 'drafts', label: t('المسودات', 'Drafts'), count: drafts.length || null, countLabel: words('draft', drafts.length) },
-    { id: 'damage', label: t('التالف', 'Damage'), count: waiting || null, countLabel: words('piece', waiting) },
+    { id: 'drafts', label: t('المسودات', 'Drafts'), count: drafts.length, countLabel: words('draft', drafts.length) },
+    { id: 'damage', label: t('التالف', 'Damage'), count: waiting, countLabel: words('piece', waiting) },
   ];
 
   const receipt = (

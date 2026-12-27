@@ -259,7 +259,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
       <Tabs
         tabs={SECTIONS.map(({ id, label }) => {
           const count = { invoices, expenses, vendors }[id]?.length ?? null;
-          return { id, label: t(...label), count: data ? count || null : count === null ? null : '—' };
+          return { id, label: t(...label), count: data ? count : count === null ? null : '—' };
         })}
         activeTab={section}
         onChange={(id) => onFilterChange({ section: id === SECTIONS[0].id ? undefined : id })}

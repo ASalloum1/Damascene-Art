@@ -369,8 +369,7 @@ const STATES = ['reserved', 'new', 'processing', 'shortage', 'in_transit', 'rece
 
 const MINE = 'mine';
 
-// titleInHeader: the app header already names this list (store app), so the list drops its h1.
-export default function Orders({ records, role, request, refresh, notify, listError, orderError, titleInHeader = false }) {
+export default function Orders({ records, role, request, refresh, notify, listError, orderError }) {
   const { Button, query, change, t, variant, windowed, english, lightbox, activeTab, setTabCount } = useDesk();
   const [pending, setPending] = useState(false);
   const task = role === 'task';
@@ -444,8 +443,8 @@ export default function Orders({ records, role, request, refresh, notify, listEr
     : admin
       ? t('كل الطلبات', 'All orders')
       : t('طلبات العملاء', 'Customer orders');
-  const repeatsHeader = titleInHeader;
-  const countTab = online && repeatsHeader ? activeTab : null;
+  // The number of rows stands on the open tab. A branch has no tabs: its row of filters says it.
+  const countTab = activeTab;
   const ordersIn = (some) => (task ? byOrder(some) : some).length;
   const resultCount = ordersIn(results);
   useEffect(() => {
@@ -510,10 +509,6 @@ export default function Orders({ records, role, request, refresh, notify, listEr
       </button>
     );
   };
-  const hideHeaderSort = variant === 'G';
-  const showSort = !task && !hideHeaderSort;
-  // Owner, round 9: the branch tasks and online orders lists drop the h1 that repeated the header
-  // title; the count moves to the online tab, or to the branch filter row (it has no tabs).
   const sortControls = (
     <>
       {sortControl('amount', t('المبلغ', 'Amount'))}
@@ -522,25 +517,8 @@ export default function Orders({ records, role, request, refresh, notify, listEr
   );
   return (
     <div className="od-stack od-orders">
-      {repeatsHeader ? <h2 className="visually-hidden">{title}</h2> : null}
+      <h2 className="visually-hidden">{title}</h2>
       {listError && !orderDialog && !(sheet && admin) && <State compact error={listError} retry={refresh} />}
-      {!repeatsHeader || (showSort && !admin) ? (
-        <header className="od-line">
-          {repeatsHeader ? null : (
-            <h2>
-              {title}{' '}
-              <small>
-                {admin && resultCount < rows.length
-                  ? t(`(${resultCount} من ${rows.length})`, `(${resultCount} of ${rows.length})`)
-                  : `(${resultCount})`}
-              </small>
-            </h2>
-          )}
-          {showSort && !admin && (
-            <div className={repeatsHeader ? 'od-actions od-line-end' : 'od-actions'}>{sortControls}</div>
-          )}
-        </header>
-      ) : null}
       {admin ? (
           <AdminFilterBar
             query={query}
@@ -550,7 +528,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
             methods={methods}
             defaultMode={defaultMode}
           >
-            {showSort ? sortControls : null}
+            {sortControls}
           </AdminFilterBar>
         ) : (
           <div className="od-actions od-filters">
@@ -590,7 +568,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
                 {t('دورك', 'Your turn')} <span className={look.chipCount}>{mineCount}</span>
               </button>
             ) : null}
-            {task && repeatsHeader ? (
+            {task ? (
               <span className="od-list-count">
                 {query.status || query.q ? title : (
                   <>
@@ -612,7 +590,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
       {!results.length && !(variant === 'G' && windowed && selected) ? (
         <State empty={nothing}>
           {/* The admin's tasks are the warehouse's own; a customer's order is in the other tab. */}
-          {task && !repeatsHeader && query.q?.trim() ? (
+          {task && activeTab && query.q?.trim() ? (
             <Button variant="outline" onClick={() => change({ tab: 'all-orders', status: null })}>
               {t('ابحث في كل الطلبات', 'Search all orders')}
             </Button>

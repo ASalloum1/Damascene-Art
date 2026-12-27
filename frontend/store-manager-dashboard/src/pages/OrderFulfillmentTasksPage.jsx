@@ -42,7 +42,6 @@ function ManagerOrders({ user }) {
           records={tasks}
           role="task"
           notify={showToast}
-          titleInHeader
           request={request}
           refresh={refresh}
         />

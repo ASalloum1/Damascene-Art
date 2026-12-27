@@ -49,7 +49,7 @@ export default function InventoryTable({
     ? {
         indicators: 'Inventory indicators', all: site ? 'Site Products' : 'All Products', low: 'Low Stock', empty: 'Out of Stock',
         out: 'Out of stock', lowBadge: 'Low stock', inStock: 'In stock',
-        levels: 'Product stock levels', heading: site ? <><bdi>{site}</bdi> Stock</> : 'Warehouse & Branch Stock',
+        levels: 'Product stock levels', heading: site ? <><bdi>{site}</bdi> Stock</> : 'Stock at All Locations',
         hint: site ? `Low at ${LOW_STOCK} pieces or fewer. Select products, then review the refill request and send it.` : `Each place is judged by itself: low at ${LOW_STOCK} pieces or fewer.`,
         search: 'Search stock items', placeholder: 'Search by name or code…', clear: 'Clear search', showAll: 'Show all products',
         noMatch: 'No products match your search', noEmpty: 'No out-of-stock products', noLow: 'No low-stock products', noProducts: site ? 'No products at this site yet' : 'No products yet',
@@ -58,7 +58,7 @@ export default function InventoryTable({
     : {
         indicators: 'مؤشرات المخزون', all: site ? 'منتجات الموقع' : 'كل المنتجات', low: 'مخزون منخفض', empty: 'نافد المخزون',
         out: 'نافد', lowBadge: 'منخفض', inStock: 'متوفر',
-        levels: 'أرصدة المنتجات', heading: site ? <>أرصدة <bdi>{site}</bdi></> : 'أرصدة المستودع والفروع',
+        levels: 'أرصدة المنتجات', heading: site ? <>أرصدة <bdi>{site}</bdi></> : 'أرصدة المواقع',
         hint: site ? `المنخفض ${LOW_STOCK} قطع أو أقل. حدّد المنتجات المطلوبة ثم راجع طلب التعبئة وأرسله.` : `كل موقع يُحسب وحده: المنخفض ${LOW_STOCK} قطع أو أقل.`,
         search: 'بحث في أرصدة المنتجات', placeholder: 'بحث بالاسم أو الكود…', clear: 'مسح البحث', showAll: 'عرض كل المنتجات',
         noMatch: 'لا توجد منتجات مطابقة للبحث', noEmpty: 'لا توجد منتجات نافدة المخزون', noLow: 'لا توجد منتجات منخفضة المخزون', noProducts: site ? 'لا توجد منتجات في هذا الموقع بعد' : 'لا توجد منتجات بعد',

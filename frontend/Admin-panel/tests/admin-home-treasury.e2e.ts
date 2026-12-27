@@ -75,7 +75,7 @@ test('admin home shows the management treasury card and withdraws or funds from 
     return funded ? { id: funded.store_id, name: funded.store_name } : null;
   });
   expect(site).not.toBeNull();
-  const storeSelect = (dialog: any) => dialog.getByLabel('المتجر / الفرع');
+  const storeSelect = (dialog: any) => dialog.getByLabel('المتجر', { exact: true });
 
   // R-TRS opens the complete form at the first positive management ledger balance.
   const firstAvailable = await browser.evaluate(async () => {
@@ -298,7 +298,7 @@ test('the funding dialog opened during the reload after a deposit takes the new 
       const response = await fetch('/api/admin/treasury/management', { headers: { accept: 'application/json' } });
       return (await response.json()).data.sites[0].store.id;
     });
-    await dialog.getByLabel('المتجر / الفرع').selectOption({ value: String(site) });
+    await dialog.getByLabel('المتجر', { exact: true }).selectOption({ value: String(site) });
     await dialog.getByLabel('المبلغ').fill('25');
     await dialog.getByRole('button', /^تأكيد تغذية .+ بمبلغ \$25$/).tap();
     await expect(screen.getByText(/^تمت تغذية .+ بمبلغ \$25 من خزينة الإدارة\.$/)).toBeVisible();

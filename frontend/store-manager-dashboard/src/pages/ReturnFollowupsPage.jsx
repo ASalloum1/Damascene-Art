@@ -237,11 +237,11 @@ export default function ReturnFollowupsPage() {
   const words = (kind, count) => countWords(kind, count, english ? 'en' : 'ar');
   const tabs = [
     {
-      id: 'parcels', label: t('طرود المندوب', 'Courier parcels'), count: refused.loading || refused.error ? '—' : pendingParcels || null, alert: pendingParcels > 0,
+      id: 'parcels', label: t('طرود المندوب', 'Courier parcels'), count: refused.loading || refused.error ? '—' : pendingParcels, alert: pendingParcels > 0,
       countLabel: pendingParcels ? t(`${pendingParcels} بانتظار الاستلام`, `${pendingParcels} awaiting`) : undefined,
     },
     { id: 'requests', label: t('طلبات الإرجاع', 'Return requests'), count: loading ? '—' : requests.length, countLabel: loading ? undefined : words('request', requests.length) },
-    { id: 'promises', label: t('قطع موعودة', 'Promised pieces'), count: loading ? '—' : promises.length || null, countLabel: loading ? undefined : words('piece', promises.length) },
+    { id: 'promises', label: t('قطع موعودة', 'Promised pieces'), count: loading ? '—' : promises.length, countLabel: loading ? undefined : words('piece', promises.length) },
     { id: 'totals', label: t('المبالغ المدفوعة', 'Branch receivables'), count: loading || !totalOwed ? null : `${t('مستحق', 'Owed')} \u2066${money(totalOwed)}\u2069` },
   ];
 

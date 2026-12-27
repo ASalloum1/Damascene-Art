@@ -118,8 +118,8 @@ test('the search of the expenses page stays in the address', { session: 'admin' 
   await expect(search).toHaveValue('Damascene Art Coast');
   await expect(invoices).toHaveCount(1);
 
-  // The branch filter joins the search in the address.
-  await main.getByLabel('الفرع').selectOption('Damascene Art Coast');
+  // The store joins the search in the address.
+  await main.getByLabel('المتجر', { exact: true }).selectOption('Damascene Art Coast');
   await expect.poll(() => browser.evaluate(() => [...new URLSearchParams(location.search).keys()].sort().join())).toBe('q,store_id');
   await search.fill('');
   await expect.poll(() => browser.evaluate(() => [...new URLSearchParams(location.search).keys()].join())).toBe('store_id');

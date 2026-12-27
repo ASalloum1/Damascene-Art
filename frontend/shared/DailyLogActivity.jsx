@@ -100,7 +100,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
 
       <Tabs
         // A warehouse from a link shows its own sections once its name is known.
-        tabs={storeId && stores?.length === 0 ? [] : available.map((key) => ({ id: key, label: SECTIONS[key][+english], count: sections[key].length || null }))}
+        tabs={storeId && stores?.length === 0 ? [] : available.map((key) => ({ id: key, label: SECTIONS[key][+english], count: sections[key].length }))}
         activeTab={section}
         onChange={(key) => select({ section: key })}
         label={say('قسم السجل اليومي', 'Daily log section')}
@@ -115,13 +115,13 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
               </div>
             ) : null}
             <PageActions>
+              <DateField name="date" label={say('التاريخ', 'Date')} value={date} max={siteToday()} onChange={(day) => select({ date: day })} />
               {stores ? (
                 <select className={`${c.field} ${s.store}`} name="store_id" aria-label={say('الموقع', 'Location')} value={storeId} onChange={(event) => select({ store_id: event.target.value })}>
                   <option value="">{say('كل المواقع', 'All locations')}</option>
                   {stores.map((store) => <option key={store.id} value={store.id}>{locationName(store, english)}</option>)}
                 </select>
               ) : null}
-              <DateField name="date" label={say('التاريخ', 'Date')} value={date} max={siteToday()} onChange={(day) => select({ date: day })} />
             </PageActions>
           </div>
         )}

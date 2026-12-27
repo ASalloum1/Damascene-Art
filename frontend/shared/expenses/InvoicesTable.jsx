@@ -20,7 +20,7 @@ const Money = ({ children }) => <bdi dir="ltr">{formatCurrency(children)}</bdi>;
  * @param {number} [openId]
  * @param {function} onOpen — takes the invoice's id
  * @param {function} [onPay] — a manager pays from the row; the dialog opens with what is left
- * @param {boolean} [withStore] — the invoices of more than one branch
+ * @param {boolean} [withStore] — the invoices of more than one store
  */
 export default function InvoicesTable({ invoices, english, openId, onOpen, onPay, withStore }) {
   const [now] = useState(() => Date.now());
@@ -32,7 +32,7 @@ export default function InvoicesTable({ invoices, english, openId, onOpen, onPay
           <thead>
             <tr>
               <th scope="col">{say('التاجر', 'Vendor')}</th>
-              {withStore ? <th scope="col">{say('الفرع', 'Branch')}</th> : null}
+              {withStore ? <th scope="col">{say('المتجر', 'Store')}</th> : null}
               <th scope="col" className={s.wide}>{say('استلام البضاعة', 'Goods received')}</th>
               <th scope="col">{say('الحالة', 'Status')}</th>
               <th scope="col" className={`${t.end} ${s.wide}`}>{say('إجمالي الفاتورة', 'Invoice total')}</th>

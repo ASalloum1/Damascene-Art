@@ -171,7 +171,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await expect(requestDetails).toContainText('المطلوب: 3 قطع');
   await expect(requestDetails).toContainText('بلا كمية (تقدير المدير)');
   await expect(requestDetails).toContainText('بانتظار المعالجة');
-  await expect(requestDetails.getByRole('button', 'مقارنة الفروع')).toHaveCount(0);
+  await expect(requestDetails.getByRole('button', 'مقارنة المواقع')).toHaveCount(0);
   await expect(requestDetails).toContainText(trayCode);
   expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('my-request-details-ar-light-desktop');
@@ -333,7 +333,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   const mosaicReview = reviewDialog.getByRole('group', 'بند التعبئة: Mosaic Mirror');
   await expect(reviewDialog.getByRole('group', 'بند التعبئة: Stock Transfer Test Tray')).toBeVisible();
   // The next product to decide about has its comparison open from the start (#404).
-  const comparisonPanel = mosaicReview.getByRole('region', 'مقارنة الفروع');
+  const comparisonPanel = mosaicReview.getByRole('region', 'مقارنة المواقع');
   await expect(comparisonPanel.getByRole('table')).toBeVisible();
   const comparisonData = await browserApi(browser, `/api/admin/product-requests/restock/${mosaicLine.id}/comparison`);
   expect(comparisonData.status).toBe(200);
@@ -346,7 +346,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   expect(warehouseSource).toBeTruthy();
   expect(branchSource).toBeTruthy();
   for (const source of [warehouseSource, branchSource]) {
-    if (source === branchSource) await mosaicReview.getByRole('button', 'مقارنة الفروع').tap();
+    if (source === branchSource) await mosaicReview.getByRole('button', 'مقارنة المواقع').tap();
     const sourceRow = comparisonPanel.getByRole('row').filter({ hasText: source.name });
     await sourceRow.getByRole('button', /^تحويل من هنا/).tap();
     await mosaicReview.getByLabel(/الكمية/).fill('2');
@@ -476,7 +476,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   expect(overSource).toBeTruthy();
   await main.getByRole('row').filter({ hasText: overRequest.number }).getByRole('button', /مراجعة الطلب/).tap();
   const overLine = screen.getByRole('dialog', /طلب التعبئة/).getByRole('group', 'بند التعبئة: Mosaic Mirror');
-  const overPanel = overLine.getByRole('region', 'مقارنة الفروع');
+  const overPanel = overLine.getByRole('region', 'مقارنة المواقع');
   await overPanel.getByRole('row').filter({ hasText: overSource.name }).getByRole('button', /^تحويل من هنا/).tap();
   await expect(overLine.getByRole('note')).toHaveCount(0);
   await overLine.getByLabel(/الكمية/).fill('2');

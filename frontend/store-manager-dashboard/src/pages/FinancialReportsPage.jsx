@@ -267,7 +267,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               </p>
               <Button type="submit" loading={isSavingCount} disabled={!countDraft || countInvalid || variance === null}>{t('حفظ العدّ', 'Save count')}</Button>
             </form>
-            <div className={styles.sectionHeader}><div><h3>{t('حركات الموقع', 'Location movements')}</h3><p><bdi>{storeDisplayName(treasury.store ?? {}, english)}</bdi> · <bdi dir="ltr">{fullDateText(treasury.date)}</bdi></p></div></div>
+            <div className={styles.sectionHeader}><div><h3>{t('حركات الخزينة', 'Till movements')}</h3><p><bdi>{storeDisplayName(treasury.store ?? {}, english)}</bdi> · <bdi dir="ltr">{fullDateText(treasury.date)}</bdi></p></div></div>
             <MoneyTable label={english ? 'Store treasury movements' : 'حركات الخزينة'} rows={siteMovements} columns={[
               { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value) => movementTypeLabel(value, english) },
               { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
@@ -321,7 +321,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               <MoneyTable label={t('تفاصيل المبيعات', 'Sales details')} rows={reportSales} columns={[
                 { key: 'channel', label: t('القناة', 'Channel'), render: (value) => value === 'online' ? t('أونلاين', 'Online') : t('حضوري', 'In store') },
                 { key: 'reference', label: t('المرجع', 'Reference'), render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
-                { key: 'store', label: t('الموقع', 'Location'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
+                { key: 'store', label: t('المتجر', 'Store'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
                 { key: 'amount', label: t('قيمة البيع', 'Sale amount'), render: formatCurrency },
                 { key: 'sold_at', label: t('تاريخ البيع', 'Sold on'), render: (value) => dateTimeText(value, english) },
               ]} emptyText={t('لا توجد مبيعات ضمن الفترة المحددة.', 'No sales in the selected period.')} />
@@ -329,7 +329,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               <p className={styles.inlineTotals}>{t('مصاريف:', 'Expenses:')} <bdi dir="ltr">{formatCurrency(report.expenses?.expense_total)}</bdi> · {t('دفعات التجار:', 'Vendor payments:')} <bdi dir="ltr">{formatCurrency(report.expenses?.vendor_payment_total)}</bdi></p>
               <MoneyTable label={t('المصاريف ودفعات التجار', 'Expenses and vendor payments')} rows={report.expenses?.items} columns={[
                 { key: 'kind', label: t('النوع', 'Type'), render: (value) => value === 'expense' ? t('مصروف', 'Expense') : t('دفعة تاجر', 'Vendor payment') },
-                { key: 'store', label: t('الموقع', 'Location'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
+                { key: 'store', label: t('المتجر', 'Store'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
                 { key: 'description', label: t('التفاصيل', 'Details'), render: (_, item) => <bdi>{expenseDescription(item, english) ?? '—'}</bdi> },
                 { key: 'amount', label: t('المبلغ', 'Amount'), render: formatCurrency },
                 { key: 'paid_at', label: t('تاريخ الدفع', 'Paid on'), render: (value) => dateTimeText(value, english) },

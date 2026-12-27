@@ -226,7 +226,7 @@ export default function RestockReviewLine({ line, requesterName, english, starts
       {open ? (
         <div className={styles.actions}>
           <Button size="sm" variant={panel === 'compare' ? 'ghost' : 'outline'} aria-expanded={panel === 'compare'} onClick={() => afterAsking(() => togglePanel('compare'))}>
-            {panel === 'compare' ? tx('إخفاء المقارنة', 'Hide Comparison') : tx('مقارنة الفروع', 'Compare Branches')}
+            {panel === 'compare' ? tx('إخفاء المقارنة', 'Hide Comparison') : tx('مقارنة المواقع', 'Compare Locations')}
           </Button>
           {canCompleteEstimate ? (
             <Button size="sm" variant="outline" icon={CircleCheck} disabled={busy} onClick={() => afterAsking(() => runLineAction('complete'))}>{tx('تأكيد اكتمال التلبية', 'Mark Fulfilled')}</Button>
@@ -245,7 +245,7 @@ export default function RestockReviewLine({ line, requesterName, english, starts
       ) : null}
 
       {open && panel === 'compare' ? (
-        <section className={styles.compare} aria-label={tx('مقارنة الفروع', 'Branch comparison')}>
+        <section className={styles.compare} aria-label={tx('مقارنة المواقع', 'Location comparison')}>
           <div className={styles.compareTop}>
             <strong>{tx('من أين نرسلها؟', 'Send it from where?')}</strong>
             <div className={styles.periods} role="group" aria-label={tx('فترة المبيعات', 'Sales period')}>
@@ -256,7 +256,7 @@ export default function RestockReviewLine({ line, requesterName, english, starts
           </div>
           {comparisonLoading && !comparison ? <p className={styles.quiet} role="status">{tx('جارٍ تحميل المقارنة…', 'Loading comparison…')}</p> : null}
           {comparisonError ? (
-            <ProductLoadFailure inPanel compact title={tx('تعذّر تحميل مقارنة الفروع', 'Could not load the branch comparison')} error={comparisonError}
+            <ProductLoadFailure inPanel compact title={tx('تعذّر تحميل مقارنة المواقع', 'Could not load the location comparison')} error={comparisonError}
               onRetry={() => setComparisonAttempt((attempt) => attempt + 1)} english={english} />
           ) : null}
           {comparison ? (

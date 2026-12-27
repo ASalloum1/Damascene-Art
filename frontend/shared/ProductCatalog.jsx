@@ -202,7 +202,7 @@ export default function ProductCatalog({ english, products, listed, openId = nul
         filters={[
           { type: 'search', label: english ? 'Search' : 'البحث', placeholder: english ? 'Search name or QR…' : 'بحث عن منتج أو رمز QR…', value: search, onChange: filterChange('q') },
           ...(canPublish
-            ? [{ type: 'select', label: english ? 'Store' : 'المتجر', value: location, onChange: filterChange('location'), options: sites.map((site) => ({ value: String(site.key), label: english ? site.nameEn : site.name })) }]
+            ? [{ type: 'select', label: english ? 'Location' : 'الموقع', value: location, onChange: filterChange('location'), options: sites.map((site) => ({ value: String(site.key), label: english ? site.nameEn : site.name })) }]
             : []),
           {
             type: 'select',

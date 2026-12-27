@@ -260,7 +260,7 @@ test('a product with a 0 stock row at a store stays in that store\'s list', { se
   expect(productId).not.toBeNull();
   try {
     const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'zero-row');
-    await main.getByLabel('المتجر').selectOption({ label: 'Damascene Art Downtown' });
+    await main.getByLabel('الموقع').selectOption({ label: 'Damascene Art Downtown' });
     await main.getByLabel('بحث عن منتج أو رمز QR…').fill('Zero Row Vase');
     const row = main.getByRole('row').filter({ hasText: 'Zero Row Vase' });
     await expect(row).toBeVisible();

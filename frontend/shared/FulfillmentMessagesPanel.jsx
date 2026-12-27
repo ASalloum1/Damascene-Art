@@ -6,13 +6,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchFulfillmentMessages, sendFulfillmentMessage } from './internalMessagingApi.mjs';
 import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
-import { shortDayTimeText } from './staffDateTime.mjs';
+import { dateTimeText } from './staffDateTime.mjs';
 import { useReplyDrafts } from './useReplyDrafts.js';
 import ui from './ui/controls.module.css';
 
 const sourceName = (thread, english) => storeDisplayName({ name: thread.source_store_name, kind: thread.source_store_kind }, english);
 
-const messageTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
+const messageTime = (isoString, english) => (isoString ? dateTimeText(isoString, english) : '');
 
 // Reloads the threads when a fulfillment task message arrives (#243). The event carries ids only:
 // the reload goes through the API, which returns only the tasks this staff member may open. It also

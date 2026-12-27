@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  dateTimeText, dayHeadingText, fullDateText, listDayText, shortDayText, shortDayTimeText, siteParts, timeText,
+  dateTimeText, dayHeadingText, fullDateText, shortDayText, siteParts, timeText,
   weekdayText,
 } from './staffDateTime.mjs';
 
@@ -27,18 +27,8 @@ test('dates put the day before the month in both languages, in the store time zo
   assert.equal(dateTimeText(LAST_MINUTE, true), '22/12/2026 · 11:59 PM');
   assert.equal(shortDayText(FIVE_PAST_MIDNIGHT, false), '22 كانون الأول');
   assert.equal(shortDayText(FIVE_PAST_MIDNIGHT, true), '22 Dec');
-  assert.equal(shortDayTimeText(NOON, false), '22 كانون الأول · 12:00 م');
-  assert.equal(shortDayTimeText(NOON, true), '22 Dec · 12:00 PM');
   assert.equal(dayHeadingText(NOON, false), 'الثلاثاء، 22 كانون الأول');
   assert.equal(dayHeadingText(NOON, true), 'Tue 22 Dec');
-});
-
-test('a day in a long list names its year only when that is not this one', () => {
-  const thisYear = siteParts(new Date()).year;
-  assert.equal(listDayText(`${thisYear}-06-05`, true), '5 Jun');
-  assert.equal(listDayText('2020-06-05', true), '5 Jun 2020');
-  assert.equal(listDayText('2020-06-05', false), '5 حزيران 2020');
-  assert.equal(listDayText('2020-12-31T22:30:00Z', true), '1 Jan 2021');
 });
 
 test('a time zone sent by the server wins over the default', () => {
@@ -58,7 +48,7 @@ test('a calendar day stays that day in every time zone', () => {
 test('a missing or broken value shows a dash', () => {
   for (const value of [null, undefined, '', 'not a date']) {
     assert.equal(siteParts(value), null);
-    for (const shape of [timeText, fullDateText, dateTimeText, shortDayText, shortDayTimeText, listDayText, dayHeadingText]) assert.equal(shape(value, true), '—');
+    for (const shape of [timeText, fullDateText, dateTimeText, shortDayText, dayHeadingText]) assert.equal(shape(value, true), '—');
   }
 });
 

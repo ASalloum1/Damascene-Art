@@ -10,7 +10,7 @@ import { owedText } from './invoices.mjs';
  *
  * @param {object} [totals] — null until the records are known: the strip then shows dashes, not zeros
  * @param {Array<object>} invoices — all of them, not only the found ones
- * @param {boolean} [everywhere] — the figures cover every branch
+ * @param {boolean} [everywhere] — the figures cover every store
  */
 export default function ExpenseFigures({ totals, invoices, english, everywhere }) {
   const [now] = useState(() => Date.now());
@@ -22,7 +22,7 @@ export default function ExpenseFigures({ totals, invoices, english, everywhere }
     <section aria-label={say('ملخص المصاريف والتجار', 'Expense and vendor summary')}>
       <dl className={f.strip}>
         <div className={f.figure}>
-          <dt>{everywhere ? say('مستحق عبر الفروع', 'Due across branches') : say('مستحق للتجار', 'Due to vendors')} <Hint label={about}>{say('الرصيد المتبقي على كل الفواتير بعد الدفعات والحسومات.', 'The remaining balance of all invoices after payments and discounts.')}</Hint></dt>
+          <dt>{say('مستحق للتجار', 'Due to vendors')} <Hint label={about}>{say('الرصيد المتبقي على كل الفواتير بعد الدفعات والحسومات.', 'The remaining balance of all invoices after payments and discounts.')}</Hint></dt>
           {money(totals?.vendor_outstanding)}
           {owed ? <small>{owed}</small> : null}
         </div>
@@ -31,7 +31,7 @@ export default function ExpenseFigures({ totals, invoices, english, everywhere }
           {money(totals?.vendor_paid)}
         </div>
         <div className={f.figure}>
-          <dt>{everywhere ? say('مصاريف الفروع', 'Branch expenses') : say('مصاريف الفرع', 'Store expenses')} <Hint label={about}>{say('المصاريف المدفوعة نقداً من الخزينة، من دون دفعات التجار.', 'Expenses paid in cash from the till, without the vendor payments.')}</Hint></dt>
+          <dt>{everywhere ? say('مصاريف المتاجر', 'Store expenses') : say('مصاريف الفرع', 'Branch expenses')} <Hint label={about}>{say('المصاريف المدفوعة نقداً من الخزينة، من دون دفعات التجار.', 'Expenses paid in cash from the till, without the vendor payments.')}</Hint></dt>
           {money(totals?.expenses_paid)}
         </div>
       </dl>

@@ -348,23 +348,6 @@
   .od-register .od-status {
     font-size: var(--od-fs-body);
   }
-  /* The title stands beside the search, so the orders start higher. */
-  .od[data-layout='B'] .od-orders {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 20px;
-  }
-  .od[data-layout='B'] .od-orders > * {
-    flex: 1 1 100%;
-  }
-  .od[data-layout='B'] .od-orders > header {
-    flex: none;
-    min-inline-size: 11rem;
-  }
-  .od[data-layout='B'] .od-orders > .od-filters-stack {
-    flex: 1 1 700px;
-  }
 }
 .od-every-day {
   color: var(--muted);
@@ -424,7 +407,4 @@
   font-size: var(--od-fs-body);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
-}
-.od-line-end {
-  margin-inline-start: auto;
 }

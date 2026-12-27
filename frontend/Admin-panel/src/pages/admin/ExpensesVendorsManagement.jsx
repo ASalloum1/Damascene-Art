@@ -217,7 +217,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
   return (
     <div className={s.page}>
       <PageHead help={t(
-        'تظهر القيود عبر الفروع. التصحيح يسجل الفاعل والسبب والقيم قبل وبعد. إلغاء مصروف المندوب يعكس الخصم من الخزينة.',
+        'التصحيح يسجل الفاعل والسبب والقيم قبل وبعد. إلغاء مصروف المندوب يعكس الخصم من الخزينة.',
         'Corrections record who made the change, why, and the previous and new values. Voiding a courier expense reverses the treasury debit.',
       )} />
 
@@ -226,7 +226,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
       <Tabs
         tabs={SECTIONS.map(({ id, label }) => {
           const count = { invoices, expenses, vendors }[id]?.length ?? null;
-          return { id, label: t(...label), count: ledger ? count || null : count === null ? null : '—' };
+          return { id, label: t(...label), count: ledger ? count : count === null ? null : '—' };
         })}
         activeTab={section}
         onChange={(id) => onFilterChange({ section: id === SECTIONS[0].id ? undefined : id })}
@@ -234,8 +234,8 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
         label={t('أقسام سجل المصاريف والتجار', 'Expense and vendor sections')}
         end={(
           <PageActions>
-            <select className={`${look.field} ${styles.branch}`} name="store_id" aria-label={t('الفرع', 'Branch')} value={storeId} onChange={(event) => onFilterChange({ store_id: event.target.value })}>
-              <option value="">{t('كل الفروع', 'All branches')}</option>
+            <select className={`${look.field} ${styles.branch}`} name="store_id" aria-label={t('المتجر', 'Store')} value={storeId} onChange={(event) => onFilterChange({ store_id: event.target.value })}>
+              <option value="">{t('كل المتاجر', 'All stores')}</option>
               {(data?.stores || []).map((store) => <option key={store.id} value={store.id}>{storeDisplayName(store, english)}</option>)}
             </select>
           </PageActions>
@@ -246,7 +246,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
         <div className={s.tools}>
           <h2 className="visually-hidden">{partName}</h2>
           <div className={s.search}>
-            <SearchInput name="search" lang={preferences.language} label={t('بحث في السجلات', 'Search records')} value={search} onChange={(q) => onFilterChange({ q })} placeholder={t('ابحث باسم التاجر أو الفرع أو رقم القيد…', 'Search by vendor, branch or entry number…')} />
+            <SearchInput name="search" lang={preferences.language} label={t('بحث في السجلات', 'Search records')} value={search} onChange={(q) => onFilterChange({ q })} placeholder={t('ابحث باسم التاجر أو المتجر أو رقم القيد…', 'Search by vendor, store or entry number…')} />
           </div>
           {section === 'invoices' ? <StatusChips invoices={invoices} value={statusFilter} onChange={(status) => onFilterChange({ status })} english={english} /> : null}
           {section === 'treasury' ? <p className={s.hint}>{t('حركة واحدة فقط لكل قيد. التصحيح يغيّر مبلغها ويحفظ تاريخ الدفع.', 'One movement per entry. A correction changes its amount and keeps the payment date.')}</p> : null}

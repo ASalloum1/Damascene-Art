@@ -235,7 +235,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
         <form data-edited={edited} onSubmit={(event) => event.preventDefault()} aria-busy={saveState.loading} noValidate>
           <fieldset className={styles.form} disabled={saveState.loading}>
             <div className={c.group}>
-              <label className={c.label} htmlFor="withdraw-site-select">{isEn ? 'Store / Branch' : 'المتجر / الفرع'}</label>
+              <label className={c.label} htmlFor="withdraw-site-select">{isEn ? 'Store' : 'المتجر'}</label>
               <select id="withdraw-site-select" ref={storeSelect} className={c.field} name="store_id" autoComplete="off" value={site?.store.id ?? ''} onChange={(event) => chooseSite(event.target.value)}>
                 {site ? null : <option value="">{copy.chooseStore}</option>}
                 {sites.map((entry) => (

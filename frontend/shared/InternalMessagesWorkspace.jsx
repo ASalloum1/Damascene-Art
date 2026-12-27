@@ -20,7 +20,7 @@ import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { countWords } from './countWords.mjs';
 import look from './tabLook.module.css';
 import { toLatinDigits } from './toLatinDigits.mjs';
-import { shortDayTimeText } from './staffDateTime.mjs';
+import { dateTimeText } from './staffDateTime.mjs';
 import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import SupportInboxPanel from './SupportInboxPanel.jsx';
 import { useReplyDrafts } from './useReplyDrafts.js';
@@ -30,7 +30,7 @@ import PageHead from './staffShell/PageHead.jsx';
 import PageActions from './ui/PageActions.jsx';
 import ui from './ui/controls.module.css';
 
-const messageTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
+const messageTime = (isoString, english) => (isoString ? dateTimeText(isoString, english) : '');
 
 function roleLabel(role, storeName, english) {
   if (role === 'admin') return english ? 'Stores Manager' : 'مدير المتاجر';

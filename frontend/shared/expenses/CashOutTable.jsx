@@ -20,7 +20,7 @@ export function cashOutRows({ treasury_movements: movements = [], invoices = [] 
  * Cash that left the till for vendors and expenses, one line for each entry.
  *
  * @param {number} [total] — the server's sum of all the rows; leave it out while a search hides some of them
- * @param {function} [storeOf] — the name of a movement's branch, for the admin
+ * @param {function} [storeOf] — the name of a movement's store, for the admin
  */
 export default function CashOutTable({ rows, total, english, storeOf }) {
   const say = tr(english);
@@ -32,7 +32,7 @@ export default function CashOutTable({ rows, total, english, storeOf }) {
             <tr>
               <th scope="col">{say('المرجع', 'Reference')}</th>
               <th scope="col">{say('الحركة', 'Movement')}</th>
-              {storeOf ? <th scope="col">{say('الفرع', 'Branch')}</th> : null}
+              {storeOf ? <th scope="col">{say('المتجر', 'Store')}</th> : null}
               <th scope="col">{say('تاريخ الدفع', 'Paid on')}</th>
               <th scope="col" className={t.end}>{say('المبلغ الخارج', 'Cash out')}</th>
             </tr>
