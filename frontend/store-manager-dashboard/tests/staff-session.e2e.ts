@@ -38,7 +38,7 @@ test('same staff identity stays mounted but hidden until a bfcache session check
   await app.open('/store/');
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('link', 'الملف الشخصي').tap();
-  await expect(screen.getByRole('button', 'تغيير الصورة')).toBeVisible();
+  await expect(screen.getByRole('button', 'إضافة صورة')).toBeVisible();
   const draftName = screen.getByLabel('الاسم الأول');
   const draftEmail = screen.getByLabel('البريد الإلكتروني');
   await draftName.fill('مسودة غير محفوظة');
@@ -77,7 +77,7 @@ test('same staff identity stays mounted but hidden until a bfcache session check
     releaseResponse();
     const response = await responsePromise;
     expect(response.status).toBe(200);
-    await expect(screen.getByRole('button', 'تغيير الصورة')).toBeVisible();
+    await expect(screen.getByRole('button', 'إضافة صورة')).toBeVisible();
     expect(await browser.evaluate(() => document.getElementById('root')?.hidden)).toBe(false);
     await expect(draftName).toHaveValue('مسودة غير محفوظة');
     await expect(draftEmail).toHaveValue('draft@example.com');
@@ -118,7 +118,7 @@ test('online manager opens the online dashboard with a staff session', async ({ 
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 });
 
-test('unsupported avatar upload stays disabled and sends no request', async ({ app, browser, screen }) => {
+test('#404 a branch manager gives their account a photo in English and takes it away', async ({ app, browser, screen }) => {
   const manager = credentials.user('manager');
   await app.open('/staff/login');
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
@@ -127,23 +127,20 @@ test('unsupported avatar upload stays disabled and sends no request', async ({ a
   await screen.getByRole('button', 'Sign in').tap();
   await screen.getByRole('button', 'Account menu').tap();
   await screen.getByRole('link', 'Profile').tap();
-  await expect(screen.getByRole('button', 'Change photo')).toBeVisible();
-  await expect(screen.getByText('Profile photo uploads are not available yet.')).toBeVisible();
-  const result = await browser.evaluate(() => {
-    const button = Array.from(document.querySelectorAll('button')).find((item) => item.textContent?.trim() === 'Change photo');
-    if (!button) throw new Error('Avatar button is missing.');
-    const originalFetch = window.fetch;
-    let avatarRequests = 0;
-    window.fetch = (input, init) => {
-      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
-      if (new URL(url, window.location.href).pathname === '/api/store-manager/profile/avatar') avatarRequests += 1;
-      return originalFetch(input, init);
-    };
-    button.click();
-    window.fetch = originalFetch;
-    return { disabled: button.disabled, fileInputs: document.querySelectorAll('input[type="file"]').length, avatarRequests };
+  const main = screen.getByRole('main');
+  // The photo has no name of its own, because the person's name stands beside it.
+  const accountPhoto = () => browser.evaluate(() => {
+    const photo = document.querySelector<HTMLImageElement>('[popovertarget="staff-account"] img');
+    return Boolean(photo?.complete && photo.naturalWidth > 0);
   });
-  expect(result).toEqual({ disabled: true, fileInputs: 0, avatarRequests: 0 });
+  await expect(main.getByRole('button', 'Add a photo')).toBeVisible({ timeout: 10_000 });
+  expect(await accountPhoto()).toBe(false);
+  await main.getByLabel('Add a photo').setInputFiles('tests/fixtures/gallery-landscape.png');
+  await expect(main.getByRole('button', 'Change photo')).toBeVisible({ timeout: 10_000 });
+  await expect.poll(accountPhoto).toBe(true);
+  await main.getByRole('button', 'Remove photo').tap();
+  await expect(main.getByRole('button', 'Add a photo')).toBeVisible({ timeout: 10_000 });
+  await expect.poll(accountPhoto).toBe(false);
 });
 
 test('store dashboard checking state keeps auth preferences available and retries', async ({ app, browser, screen }) => {
