@@ -467,7 +467,8 @@ class BackofficeService
     public function products(array $filters = [], ?Store $store = null): array
     {
         return Product::query()
-            ->with('category')
+            ->with(['category', 'productImages'])
+            ->withCount('rateFeedbackProducts')
             ->when($store, fn ($query) => $query->with(['stockBalances' => fn ($balances) => $balances->where('store_id', $store->id)]))
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('name', 'like', '%'.$search.'%'))
             ->when(! $store && ($filters['store_id'] ?? null), fn ($query) => $query->whereHas('stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $filters['store_id'])))
@@ -1658,7 +1659,7 @@ class BackofficeService
             ]);
         });
 
-        Cart::query()->where('status', '!=', 'in-progres')->latest('id')->limit(5)->get()->each(function (Cart $cart) use ($activities): void {
+        Cart::query()->with('customer.user')->where('status', '!=', 'in-progres')->latest('id')->limit(5)->get()->each(function (Cart $cart) use ($activities): void {
             $activities->push([
                 'time' => $cart->placed_at ?? $cart->created_at,
                 'user' => ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name),
@@ -1668,7 +1669,7 @@ class BackofficeService
             ]);
         });
 
-        ContactUs::query()->latest('id')->limit(5)->get()->each(function (ContactUs $contactUs) use ($activities): void {
+        ContactUs::query()->with('customer.user')->latest('id')->limit(5)->get()->each(function (ContactUs $contactUs) use ($activities): void {
             $activities->push([
                 'time' => $contactUs->created_at,
                 'user' => ApiPresenter::fullName($contactUs->customer?->user?->first_name, $contactUs->customer?->user?->last_name),

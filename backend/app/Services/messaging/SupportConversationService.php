@@ -208,17 +208,14 @@ class SupportConversationService
             ->orderByDesc('id')
             ->get();
 
-        $totalUnread = 0;
-        $presented = $conversations->map(function (Conversation $conversation) use ($customerUser, &$totalUnread): array {
-            $item = $this->conversationForCustomer($conversation, $customerUser);
-            $totalUnread += $item['unread_count'];
-
-            return $item;
-        })->values()->all();
+        $unread = ConversationMessage::unreadCounts($customerUser->id, $conversations->modelKeys());
+        $records = $this->linkedRecords($conversations);
 
         return [
-            'conversations' => $presented,
-            'total_unread_count' => $totalUnread,
+            'conversations' => $conversations->map(fn (Conversation $conversation): array => $this->presentForCustomer(
+                $conversation, $customerUser, $records[$conversation->id] ?? null, $unread[$conversation->id] ?? 0,
+            ))->values()->all(),
+            'total_unread_count' => array_sum($unread),
         ];
     }
 
@@ -497,7 +494,7 @@ class SupportConversationService
         return [
             'conversation_id' => $conversation->id,
             'last_read_message_id' => $cursor,
-            'unread_count' => $this->unreadCountForUser($conversation->id, $customerUser->id, $cursor),
+            'unread_count' => ConversationMessage::unreadCounts($customerUser->id, [$conversation->id])[$conversation->id] ?? 0,
             'total_unread_count' => $list['total_unread_count'],
         ];
     }
@@ -1404,35 +1401,15 @@ class SupportConversationService
         return in_array($normalized, ['active', 'نشط', 'مفعل'], true);
     }
 
-    private function unreadCountForUser(int $conversationId, int $userId, ?int $lastReadMessageId): int
-    {
-        return ConversationMessage::query()
-            ->where('conversation_id', $conversationId)
-            ->where('sender_user_id', '!=', $userId)
-            ->when($lastReadMessageId !== null, fn ($query) => $query->where('id', '>', $lastReadMessageId))
-            ->count();
-    }
-
     /**
-     * The customers' messages that this staff member has not opened. A colleague's answer is no work for the others.
+     * The customers' messages that this staff member has not opened.
      *
      * @param  Collection<int, Conversation>  $conversations
      * @return array<int, int> by the conversation's id; one without unread messages is absent
      */
     private function unreadForStaff(Collection $conversations, User $staffUser): array
     {
-        return ConversationMessage::query()
-            ->join('conversations', 'conversations.id', '=', 'conversation_messages.conversation_id')
-            ->leftJoin('conversation_participants as reader', fn ($join) => $join
-                ->on('reader.conversation_id', '=', 'conversations.id')
-                ->where('reader.user_id', $staffUser->id))
-            ->whereIn('conversations.id', $conversations->pluck('id'))
-            ->whereColumn('conversation_messages.sender_user_id', 'conversations.customer_user_id')
-            ->whereRaw('conversation_messages.id > COALESCE(reader.last_read_message_id, 0)')
-            ->groupBy('conversations.id')
-            ->selectRaw('conversations.id as conversation, COUNT(*) as unread')
-            ->toBase()->pluck('unread', 'conversation')
-            ->map(fn ($count): int => (int) $count)->all();
+        return ConversationMessage::unreadCounts($staffUser->id, $conversations->pluck('id'), onlyFromCustomer: true);
     }
 
     /** «طلب مخصص #12», «طلب جملة #12» or «طلب ترميم #12»: the subject of a conversation about that request. */
@@ -1490,14 +1467,20 @@ class SupportConversationService
      */
     private function conversationForCustomer(Conversation $conversation, User $customerUser): array
     {
+        $unread = ConversationMessage::unreadCounts($customerUser->id, [$conversation->id]);
+
+        return $this->presentForCustomer($conversation, $customerUser, $this->presentLinkedRecord($conversation), $unread[$conversation->id] ?? 0);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $linkedRecord
+     * @return array<string, mixed>
+     */
+    private function presentForCustomer(Conversation $conversation, User $customerUser, ?array $linkedRecord, int $unread): array
+    {
         $lastReadId = $conversation->participants->firstWhere('user_id', $customerUser->id)?->last_read_message_id;
 
-        return CustomerSupportConversationResource::make(
-            $conversation,
-            $this->presentLinkedRecord($conversation),
-            $this->unreadCountForUser($conversation->id, $customerUser->id, $lastReadId),
-            $lastReadId,
-        )->resolve();
+        return CustomerSupportConversationResource::make($conversation, $linkedRecord, $unread, $lastReadId)->resolve();
     }
 
     /**

@@ -252,7 +252,7 @@ class ProductRequestService
         $open = ($filters['state'] ?? null) === 'open';
 
         $requests = $ids === [] ? collect() : ProductRequest::query()
-            ->with(['store', 'product', 'resolvedProduct'])
+            ->with(['store', 'product.productImages', 'resolvedProduct.productImages'])
             ->whereNull('restock_request_id')
             ->when($ids !== null, fn ($query) => $query->whereKey($ids))
             ->when($store, fn ($query) => $query->where('store_id', $store->id))

@@ -67,7 +67,8 @@ class ProductImageGalleryService
     /** @return array<int, array<string, mixed>> */
     public function gallery(Product $product): array
     {
-        return $this->serializeGallery($this->images($product->id));
+        // A list has read the images of all its products already.
+        return $this->serializeGallery($product->relationLoaded('productImages') ? $product->productImages : $this->images($product->id));
     }
 
     /** @return array{fingerprint:string,images:array<int,array<string,mixed>>} */

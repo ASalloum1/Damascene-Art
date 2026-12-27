@@ -3,7 +3,6 @@
 namespace App\Http\Resources\Accounts;
 
 use App\Http\Resources\ApiResource;
-use App\Models\OneTimeLink;
 use App\Models\User;
 use App\Support\ApiPresenter;
 use Illuminate\Http\Request;
@@ -19,7 +18,8 @@ class CustomerProfileResource extends ApiResource
             'last_name' => $this->last_name,
             'full_name' => ApiPresenter::fullName($this->first_name, $this->last_name),
             'email' => $this->email,
-            'pending_email' => OneTimeLink::pendingEmail($this->resource),
+            // Read once for a person whose answer has many orders. `OneTimeLink::pendingEmail()` asks anew.
+            'pending_email' => $this->emailChangeLink?->isUsable() ? $this->emailChangeLink->email : null,
             'phone' => $this->phone,
             'address' => $this->address,
             'type' => $this->type,
