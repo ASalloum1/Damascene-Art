@@ -2,6 +2,10 @@
 /* The page's own strip lies on the page, on one line across it. */
 .strip, .small { display: flex; gap: 4px; overflow-x: auto; border-block-end: 1px solid var(--wb-border-strong); scrollbar-width: none; }
 .small { border-color: var(--wb-border); }
+/* With the page's actions at its end, the line runs under both. It stays under the tabs when the actions take a line of their own. */
+.row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; background: linear-gradient(var(--wb-border-strong) 0 0) 0 47px / 100% 1px no-repeat; }
+.row > .strip { flex: 0 1 auto; min-inline-size: 0; border: 0; }
+.row .tab { min-block-size: 48px; }
 .tab {
   position: relative;
   display: inline-flex;

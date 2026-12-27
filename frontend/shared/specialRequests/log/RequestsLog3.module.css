@@ -78,6 +78,7 @@
 }
 
 .ledgerHead { display: grid; gap: 8px; padding-block-end: 12px; border-block-end: 1px solid var(--rq-border); }
+.ledgerTop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .ledgerTitle { margin: 0; color: var(--rq-heading); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); }
 
 .day { display: grid; gap: 6px; }

@@ -111,14 +111,11 @@ test('what stands on the frame is readable, in light and dark', () => {
     const frame = solid(tokens, '--color-frame');
     const open = wash(tokens, '--color-frame-open', frame);
     const pairs = [
-      ...['ink', 'muted', 'accent', 'danger', 'success'].map((name) => [`--color-frame-${name}`, 'the frame', frame, 4.5]),
+      ...['ink', 'muted', 'accent'].map((name) => [`--color-frame-${name}`, 'the frame', frame, 4.5]),
       ['--color-frame-ink', 'the open entry', open, 4.5],
       ['--color-frame-accent', 'the open entry', open, 3],
       ['--color-frame-gold', 'the frame', frame, 3],
       ['--color-frame-on-badge', 'its badge', solid(tokens, '--color-frame-badge'), 4.5],
-      // The main button of a page's head is the ink itself, and the frame is its label.
-      ['--color-frame', 'its main button', solid(tokens, '--color-frame-ink'), 7],
-      ['--color-frame', 'its hovered main button', solid(tokens, '--color-frame-main-hover'), 7],
       ['--color-text-on-navy', 'a tooltip', solid(tokens, '--color-plate'), 7],
     ];
     for (const [name, where, back, least] of pairs) {

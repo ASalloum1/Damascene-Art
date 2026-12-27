@@ -71,8 +71,8 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
   await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-19');
-  await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('19/11/2026');
+  await main.getByLabel('تاريخ كشف الخزينة').fill('18/11/2026');
   await expect(main.getByText('$130', { exact: true })).toBeVisible();
   // The site heading names the store and the day, not the raw timezone id (#243, as on the Admin report).
   await expect(main.getByText('حركات الموقع', { exact: true })).toBeVisible();
@@ -110,7 +110,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   expect(countRequestBodies).toHaveLength(1);
   expect(countRequestBodies[0]).toEqual({ actual_amount: '128.75', expected_balance: '130.00' });
 
-  await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-19');
+  await main.getByLabel('تاريخ كشف الخزينة').fill('19/11/2026');
   await expect(main.getByRole('region', 'حركات إدارية على الخزينة')).toHaveCount(0);
 
   await browser.evaluate(() => {
@@ -124,7 +124,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await screen.getByRole('button', 'Open menu').tap();
   await openFromRail(screen, 'Reports & Statistics');
   await main.getByRole('tab', 'Treasury', { exact: true }).tap();
-  await main.getByLabel('Treasury statement date').fill('2026-11-18');
+  await main.getByLabel('Treasury statement date').fill('18/11/2026');
   const englishManagementMovementRegion = main.getByRole('region', 'Administration treasury movements').first();
   await expect(englishManagementMovementRegion).toBeVisible();
   await expect(englishManagementMovementRegion.getByText('−$10', { exact: true })).toBeVisible();
@@ -198,7 +198,7 @@ test('store manager report nested tabs and filters persist across reload, back, 
   await expect(browser).toHaveURL(/\/store\/reports\?.*tab=treasury/);
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
 
-  await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
+  await main.getByLabel('تاريخ كشف الخزينة').fill('18/11/2026');
   await expect(browser).toHaveURL(/\/store\/reports\?.*tab=treasury/);
   await expect(browser).toHaveURL(/date=2026-11-18/);
   await expect(browser).toHaveTitle(/التقارير والإحصائيات/);
@@ -206,7 +206,7 @@ test('store manager report nested tabs and filters persist across reload, back, 
   await browser.reload();
   await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
-  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('18/11/2026');
 
   // Back returns to dashboard because tab/date updates used replaceState; Forward restores reports query.
   await app.back();
@@ -215,7 +215,7 @@ test('store manager report nested tabs and filters persist across reload, back, 
   await expect(browser).toHaveURL(/\/store\/reports\?.*tab=treasury/);
   await expect(browser).toHaveURL(/date=2026-11-18/);
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
-  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('18/11/2026');
 
   // An older link to the refunds and two dates of one's own persist across reload.
   await outerTablist.getByRole('tab', 'المبيعات', { exact: true }).tap();

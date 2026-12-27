@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
 import { resolveEffectiveTheme } from '../../../../shared/dailyWorkbenchHelpers.mjs';
-import Button from '../../components/ui/Button.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   createAdminCategory,
@@ -214,11 +212,7 @@ export default function CategoriesManagementPage({ onNavigate }) {
       dir={english ? 'ltr' : 'rtl'}
       lang={english ? 'en' : 'ar'}
     >
-      <PageHead>
-        <Button icon={Plus} data-testid="add-category-btn" onClick={() => setAdding(true)}>
-          {english ? 'Add Category' : 'إضافة تصنيف'}
-        </Button>
-      </PageHead>
+      <PageHead />
 
       {state.error && !state.data ? (
         <LoadFailure
@@ -247,6 +241,7 @@ export default function CategoriesManagementPage({ onNavigate }) {
           onToggleVisibility={handleToggleVisibility}
           onDelete={setDeleteTarget}
           onOpenProducts={openProductsForCategory}
+          onAdd={() => setAdding(true)}
         />
       )}
 

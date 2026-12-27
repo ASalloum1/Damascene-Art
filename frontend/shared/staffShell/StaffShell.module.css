@@ -1,5 +1,5 @@
-/* The frame of the three roles (#404): a bar with the page's name, its actions, the bell and the account, and a side
-   menu grouped by work. The menu opens by itself near the pointer (the owner, #275) and lies over the page,
+/* The frame of the three roles (#404): a bar with the page's name, the search, the bell and the account and nothing else
+   (the owner, 2026-12-27), and a side menu grouped by work. The menu opens by itself near the pointer (the owner, #275) and lies over the page,
    so the page never moves. Page, menu and bar take their colours from palette.css, in light and dark. */
 .shell {
   --notification-body: var(--color-text-secondary);
@@ -26,8 +26,9 @@
   --bar: 4rem;
   display: grid;
   flex: 1;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: var(--bar) auto minmax(0, 1fr);
+  /* Menu button (phones), name, search, bell with account. The search stands in the middle, and a long name takes from its width. */
+  grid-template-columns: auto minmax(max-content, 1fr) minmax(12rem, 30rem) minmax(max-content, 1fr);
+  grid-template-rows: var(--bar) minmax(0, 1fr);
   min-inline-size: 0;
   block-size: 100dvh;
   padding-inline-start: var(--rail);
@@ -48,7 +49,6 @@
   }
 }
 
-/* The bar is one line of three columns: the menu button (phones), the page's own head, and the bell with the account. */
 .header {
   display: grid;
   grid-area: 1 / 1 / 2 / -1;
@@ -57,30 +57,14 @@
   background: var(--menu-bg);
   color: var(--menu-ink);
 }
-/* What stands on the bar is written in the menu's ink: its own buttons, and the open page's name and actions. The
-   panels that open from the bar keep the page's colours. */
+/* What stands on the bar is written in the menu's ink. The panels that open from it keep the page's colours. */
 .head {
-  --wb-surface: color-mix(in srgb, var(--menu-ink) 7%, var(--menu-bg));
-  --wb-surface-subtle: color-mix(in srgb, var(--menu-ink) 13%, var(--menu-bg));
   --wb-surface-hover: color-mix(in srgb, var(--menu-ink) 16%, var(--menu-bg));
-  --wb-border: var(--menu-line);
-  --wb-border-strong: color-mix(in srgb, var(--menu-ink) 34%, var(--menu-bg));
-  --color-field-border: color-mix(in srgb, var(--menu-ink) 48%, var(--menu-bg));
   --wb-ink: var(--menu-ink);
-  --wb-ink-body: var(--menu-ink);
   --wb-ink-muted: var(--menu-muted);
-  --wb-danger: var(--color-frame-danger);
-  --wb-success: var(--color-frame-success);
-  --wb-focus-ring: var(--menu-accent);
   --color-focus: var(--menu-accent);
-  /* A main button in the frame's own colour would not be seen on it, so here it is the ink. */
-  --color-main: var(--menu-ink);
-  --color-main-hover: var(--color-frame-main-hover);
-  --color-on-main: var(--color-frame);
-  color: var(--menu-ink);
-  color-scheme: var(--color-frame-scheme);
 }
-.header > .menu, .controls > button {
+.header > :is(.menu, .find), .controls > button {
   --tint: var(--menu-hover);
   --muted: var(--menu-muted);
 }
@@ -97,13 +81,14 @@
   align-items: center;
   gap: 12px;
   min-inline-size: 0;
-  padding-inline: 24px 0;
+  padding-inline: 24px 16px;
 }
 .head > * { pointer-events: auto; }
 .main > .content {
   grid-area: 2 / 1 / -1 / -1;
   --page-top: 20px;
   --page-end: 64px;
+  contain: inline-size; /* the columns are the bar's: a wide page does not push them apart */
   min-inline-size: 0;
   min-block-size: 0;
   overflow: hidden auto;
@@ -114,7 +99,8 @@
   color: var(--wb-ink-body);
   pointer-events: auto;
 }
-.controls { grid-column: 3; }
+.header > .find { grid-column: 3; }
+.controls { grid-column: 4; justify-self: end; }
 
 .shell .timeline :is(h1, h2) { text-wrap: balance; }
 .shell :is(.header, .timeline) :is(button, a, select):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
@@ -145,15 +131,11 @@
 .header small { display: block; color: var(--muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-normal); }
 
 /* ── Search, bell and account ── */
-.controls .find { gap: .5rem; justify-content: flex-start; inline-size: 13rem; margin-inline-end: .5rem; padding-inline: .75rem .5rem; border: 1px solid color-mix(in srgb, var(--menu-ink) 34%, var(--menu-bg)); border-radius: var(--radius-full); color: var(--muted); }
-.controls .find:hover { border-color: color-mix(in srgb, var(--menu-ink) 48%, var(--menu-bg)); }
+.header > .find { gap: .5rem; justify-content: flex-start; padding-inline: .75rem .5rem; border: 1px solid color-mix(in srgb, var(--menu-ink) 34%, var(--menu-bg)); border-radius: var(--radius-full); color: var(--muted); }
+.header > .find:hover { border-color: color-mix(in srgb, var(--menu-ink) 48%, var(--menu-bg)); }
 .find span { flex: 1; text-align: start; }
 .find kbd { padding: .125rem .5rem; border-radius: 1rem; background: var(--menu-hover); font: inherit; font-size: var(--font-size-xs); }
-@media (max-width: 1280px) {
-  .controls .find { inline-size: auto; margin: 0; padding: 0; border: 0; color: inherit; justify-content: center; }
-  .find :is(span, kbd) { display: none; }
-}
-.controls { gap: .25rem; padding-inline: .75rem 1rem; }
+.controls { gap: .25rem; padding-inline: 1rem; }
 .controls .account { gap: .625rem; margin-inline-start: .25rem; padding: .25rem .5rem; font-size: var(--font-size-base); font-weight: var(--font-weight-medium); line-height: 1.35; text-align: start; }
 .account span { display: block; overflow: hidden; max-inline-size: 11rem; text-overflow: ellipsis; white-space: nowrap; }
 .account b {
@@ -320,7 +302,7 @@
 .headline .readAll { color: var(--accent); }
 .headline .readAll:disabled { color: var(--muted); opacity: .7; }
 .filters { flex-wrap: wrap; gap: .75rem; }
-.filters select { inline-size: auto; margin-inline-start: auto; }
+.filters select { inline-size: auto; }
 .day { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 1rem; margin-block-start: 1.75rem; }
 .day h2 { font-size: var(--font-size-base); padding-block-start: 1rem; color: var(--muted); }
 .day ul { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }
@@ -393,15 +375,15 @@
   .day { grid-template-columns: minmax(0, 1fr); gap: .5rem; margin-block-start: .875rem; }
   .day h2 { padding: 0; }
   .entry { gap: .25rem; padding-inline: .5rem; }
-  .filters select { margin: 0; }
 }
 
-/* On a phone the name keeps the bar, and the page's actions stand under it. */
+/* On a phone the search is its sign alone, so the name has the width. */
 @media (max-width: 760px) {
-  .head { display: contents; }
-  .head > :has(> h1) { grid-area: 1 / 2 / 2 / 3; align-self: center; padding-inline-start: 8px; }
-  .head > :has(> h1) ~ div { grid-area: 2 / 1 / 3 / -1; padding: 0 12px 10px; background: var(--menu-bg); }
-  .main > .content { --page-top: 12px; --page-end: calc(1rem + env(safe-area-inset-bottom)); grid-row: 3 / -1; padding: 12px 12px var(--page-end); scroll-padding-block-end: 1rem; scrollbar-gutter: auto; }
+  .shell { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .head { padding-inline: 8px 0; }
+  .header > .find { padding: 0; border: 0; color: inherit; justify-content: center; }
+  .find :is(span, kbd) { display: none; }
+  .main > .content { --page-top: 12px; --page-end: calc(1rem + env(safe-area-inset-bottom)); padding: 12px 12px var(--page-end); scroll-padding-block-end: 1rem; scrollbar-gutter: auto; }
   /* Every pixel here is a letter of the page's name. The four targets keep their 44px, and their icons stand apart by themselves. */
   .header .menu { margin-inline-start: .25rem; }
   .controls { gap: 0; padding-inline: 0 .5rem; }

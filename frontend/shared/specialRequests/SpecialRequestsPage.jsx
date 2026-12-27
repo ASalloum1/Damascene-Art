@@ -14,6 +14,7 @@ import { SPECIAL_REQUESTS_REFRESH, SPECIAL_REQUESTS_UPDATED } from './events.js'
 import '../approvedRestockTheme.css';
 import s from './SpecialRequestsPage.module.css';
 import PageHead from '../staffShell/PageHead.jsx';
+import PageActions from '../ui/PageActions.jsx';
 
 function announce(requests) {
   window.dispatchEvent(new CustomEvent(SPECIAL_REQUESTS_UPDATED, { detail: { attention: attentionCount(requests) } }));
@@ -139,27 +140,33 @@ export default function SpecialRequestsPage({
   if (inLog) backLabel = english ? 'Back to the log' : 'العودة إلى السجلّ';
   else if (active && !onBoard(active)) backLabel = english ? 'Back' : 'رجوع';
 
+  // The board and the log both end their first row with it.
+  const viewSwitch = (
+    <PageActions>
+      <div className={s.viewSwitch} role="group" aria-label={english ? 'View' : 'العرض'}>
+        <button type="button" className={s.view} aria-pressed={!inLog} onClick={showBoard}>
+          <LayoutGrid size={16} aria-hidden="true" />
+          {english ? 'Board' : 'اللوحة'}
+          {status === 'ready' ? <span className={s.viewCount}>{formatNumber(onBoardCount, english)}</span> : null}
+        </button>
+        <button type="button" className={s.view} aria-pressed={inLog} onClick={() => showLog()}>
+          <History size={16} aria-hidden="true" />
+          {english ? 'Log' : 'السجلّ'}
+        </button>
+      </div>
+    </PageActions>
+  );
+
   return (
     <div className={`${scopeClass} ${s.page} page-enter`} data-approved-theme="" dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
-      <PageHead>
-        <div className={s.viewSwitch} role="group" aria-label={english ? 'View' : 'العرض'}>
-          <button type="button" className={s.view} aria-pressed={!inLog} onClick={showBoard}>
-            <LayoutGrid size={16} aria-hidden="true" />
-            {english ? 'Board' : 'اللوحة'}
-            {status === 'ready' ? <span className={s.viewCount}>{formatNumber(onBoardCount, english)}</span> : null}
-          </button>
-          <button type="button" className={s.view} aria-pressed={inLog} onClick={() => showLog()}>
-            <History size={16} aria-hidden="true" />
-            {english ? 'Log' : 'السجلّ'}
-          </button>
-        </div>
-      </PageHead>
+      <PageHead />
 
       {inLog && !selectedId ? (
         <RequestsLog
           api={api}
           periodKey={periodKey}
           onPeriod={(key) => showLog(key)}
+          end={viewSwitch}
           onOpen={openRequest}
           english={english}
         />
@@ -171,6 +178,7 @@ export default function SpecialRequestsPage({
           onRetry={retry}
           filters={filters}
           onFilters={onFilters}
+          end={viewSwitch}
           selectedId={status === 'ready' ? selectedId : null}
           onOpen={(id) => (id ? openRequest(id) : onNavigate(inLog ? { view: 'log', period: periodKey } : { view: 'board' }))}
           onMarkUnread={markUnread}

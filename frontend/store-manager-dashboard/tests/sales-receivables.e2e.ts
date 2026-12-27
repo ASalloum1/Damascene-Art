@@ -51,7 +51,7 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
   await expect(main.getByRole('row').filter({ hasText: sold.payload.sale.sale_number })).toBeVisible();
   await app.screenshot('business-day-branch-sales');
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
-  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue(day);
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue(day.split('-').reverse().join('/'));
   await expect(main.getByRole('region', 'حركات الخزينة').getByText('بيع حضوري').first()).toBeVisible();
   await app.screenshot('business-day-branch-treasury');
   const dayReport = browser.waitForResponse(new RegExp(`/api/store-manager/reports/financial[?].*from=${day}`));

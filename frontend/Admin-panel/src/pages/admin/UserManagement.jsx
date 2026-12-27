@@ -1,11 +1,13 @@
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import { countWords } from '../../../../shared/countWords.mjs';
+import PageHead from '../../../../shared/staffShell/PageHead.jsx';
+import PageActions from '../../../../shared/ui/PageActions.jsx';
 import { focusFirstInvalid } from '../../../../shared/focusFirstInvalid.mjs';
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import wb from '../../../../shared/DailyWorkbench.module.css';
 import { useManagementPrototype } from './useManagementPrototype.js';
-import { DirectoryHead, ManagementHeader, RecordDetails, RecordLink } from './ManagementPrototype.jsx';
+import { DirectoryTools, RecordDetails, RecordLink } from './ManagementPrototype.jsx';
 import look from '../../../../shared/ui/controls.module.css';
 import layout from './ManagementPrototype.module.css';
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
@@ -623,24 +625,26 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
 
   return (
     <div {...pageProps}>
-          <ManagementHeader action={en ? 'Add user' : 'إضافة مستخدم جديد'} addIcon={UserPlus} onAdd={openAddModal}
-            disabled={Boolean(loadError) || isLoading} />
+          <PageHead />
+          <DirectoryTools lang={lang} search={search}
+            onSearch={q => changeFilters({ q })} placeholder={searchLabel}>
+            <div className={layout.filters}>
+                <SelectField ariaLabel={role.label} options={roleCounts.slice(1).map(item => ({ ...item, label: `${item.label} (${item.count})` }))} value={roleFilter}
+                  placeholder={en ? 'All roles' : 'كل الأدوار'} onChange={e => changeFilters({ role: e.target.value })} />
+              {statusSelect}
+              {/* Owner review 2026-12-20: icon only. */}
+              <button type="button" className={look.icon} onClick={() => changeFilters({ q: '', role: '', status: '' })}
+                aria-label={en ? 'Clear filters' : 'مسح الفلاتر'} title={en ? 'Clear filters' : 'مسح الفلاتر'}>
+                <FunnelX size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <PageActions>
+              <Button icon={UserPlus} onClick={openAddModal} disabled={Boolean(loadError) || isLoading}>{en ? 'Add user' : 'إضافة مستخدم جديد'}</Button>
+            </PageActions>
+          </DirectoryTools>
           {bulkActions}
           <div className={layout.split}>
-            <section className={wb.panel} aria-busy={isLoading}>
-              <DirectoryHead lang={lang} title={en ? 'Users' : 'المستخدمون'} search={search}
-                onSearch={q => changeFilters({ q })} placeholder={searchLabel}>
-                <div className={layout.filters}>
-                    <SelectField ariaLabel={role.label} options={roleCounts.slice(1).map(item => ({ ...item, label: `${item.label} (${item.count})` }))} value={roleFilter}
-                      placeholder={en ? 'All roles' : 'كل الأدوار'} onChange={e => changeFilters({ role: e.target.value })} />
-                  {statusSelect}
-                  {/* Owner review 2026-12-20: icon only. */}
-                  <button type="button" className={look.icon} onClick={() => changeFilters({ q: '', role: '', status: '' })}
-                    aria-label={en ? 'Clear filters' : 'مسح الفلاتر'} title={en ? 'Clear filters' : 'مسح الفلاتر'}>
-                    <FunnelX size={18} aria-hidden="true" />
-                  </button>
-                </div>
-              </DirectoryHead>
+            <section className={wb.panel} aria-label={en ? 'Users' : 'المستخدمون'} aria-busy={isLoading}>
               {table}
             </section>
             {current && !isLoading && !loadError && (

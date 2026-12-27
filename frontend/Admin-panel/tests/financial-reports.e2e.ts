@@ -164,7 +164,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   await app.screenshot('spec127-admin-reports-one-tab-bar');
   await expect(main.getByRole('heading', 'Damascene Art Downtown')).toBeVisible();
   await expect(main.getByRole('status')).toBeHidden();
-  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('18/11/2026');
   expect(new URL(countListRequests[0]).searchParams.get('from')).toBe('2026-11-18');
   const loadedTreasuryRequests = [...treasuryRequests];
   const loadedCountListRequests = [...countListRequests];
@@ -372,7 +372,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
   await expect(browser).toHaveURL(/\/reports\?.*tab=treasury/);
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
 
-  await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
+  await main.getByLabel('تاريخ كشف الخزينة').fill('18/11/2026');
   await main.getByLabel('الموقع').selectOption({ value: '1' });
   await expect(browser).toHaveURL(/date=2026-11-18/);
   await expect(browser).toHaveURL(/storeId=1/);
@@ -381,7 +381,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
   await browser.reload();
   await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
-  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('18/11/2026');
   await expect(main.getByLabel('الموقع')).toHaveValue('1');
 
   // Back returns to dashboard; Forward returns to persisted treasury filters.

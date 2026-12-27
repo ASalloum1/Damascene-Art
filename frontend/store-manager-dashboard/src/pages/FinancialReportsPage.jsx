@@ -19,6 +19,9 @@ import '../../../shared/staffSurface.css';
 import Hint from '../../../shared/ui/Hint.jsx';
 import figures from '../../../shared/ui/figures.module.css';
 import look from '../../../shared/ui/controls.module.css';
+import DateField from '../../../shared/ui/DateField.jsx';
+import { siteToday } from '../../../shared/ui/dayText.mjs';
+import { TabActions } from '../../../shared/ui/PageTabs.jsx';
 import styles from './FinancialReportsPage.module.css';
 
 const TABS = [
@@ -241,10 +244,10 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       {activeTab === 'treasury' ? (
           <section className={styles.section} aria-labelledby="treasury-title" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
           <h2 id="treasury-title" className="visually-hidden">{t('كشف الخزينة اليومي', 'Daily treasury statement')}</h2>
-          <div className={styles.filters}>
-            <label>{t('التاريخ', 'Date')}<input className={look.field} aria-label={t('تاريخ كشف الخزينة', 'Treasury statement date')} lang="en" dir="ltr" type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label>
+          <TabActions>
             <Hint>{t('الرصيد الجاري حتى وقت العرض، أو رصيد اليوم السابق عند نهاية يومه.', 'Today’s balance up to now, or an earlier day’s closing balance.')}</Hint>
-          </div>
+            <DateField name="date" label={t('تاريخ كشف الخزينة', 'Treasury statement date')} value={treasuryDate || treasury?.date || ''} max={siteToday()} onChange={handleTreasuryDateChange} />
+          </TabActions>
           {isLoading ? <p className={styles.loading} role="status">{t('جارٍ تحميل كشف الخزينة…', 'Loading treasury statement…')}</p> : null}
           {failureCard}
           {treasury && !error ? <>

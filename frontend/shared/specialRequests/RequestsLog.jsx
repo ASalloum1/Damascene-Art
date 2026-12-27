@@ -14,8 +14,9 @@ import s from './log/LogParts.module.css';
  * @param periodKey the period in the URL, or null for the current month
  * @param onPeriod `(key)` shows another period
  * @param onOpen `(id)` opens a request's page
+ * @param end the page's actions, beside the period's name
  */
-export default function RequestsLog({ api, periodKey, onPeriod, onOpen, english }) {
+export default function RequestsLog({ api, periodKey, onPeriod, onOpen, end, english }) {
   const [reloadKey, setReloadKey] = useState(0);
   // The last answer and the load it answers: until the current load answers, the page
   // is loading and keeps showing the previous period.
@@ -40,11 +41,14 @@ export default function RequestsLog({ api, periodKey, onPeriod, onOpen, english 
 
   if (!state.data) {
     return (
-      <div className={s.statePanel}>
-        <ListState status={state.status === 'error' ? 'error' : 'loading'} error={state.error} english={english} onRetry={() => setReloadKey((k) => k + 1)} rows={5} />
-      </div>
+      <>
+        {end}
+        <div className={s.statePanel}>
+          <ListState status={state.status === 'error' ? 'error' : 'loading'} error={state.error} english={english} onRetry={() => setReloadKey((k) => k + 1)} rows={5} />
+        </div>
+      </>
     );
   }
 
-  return <RequestsLog3 log={fromLogApi(state.data, { english, onOpen })} onPeriod={onPeriod} />;
+  return <RequestsLog3 log={fromLogApi(state.data, { english, onOpen })} onPeriod={onPeriod} end={end} />;
 }

@@ -8,6 +8,7 @@ import { countWords } from '../../../shared/countWords.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import LoadFailure from '../../../shared/LoadFailure.jsx';
 import PageHead from '../../../shared/staffShell/PageHead.jsx';
+import PageActions from '../../../shared/ui/PageActions.jsx';
 import Button from '../components/ui/Button.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -617,12 +618,7 @@ export default function PosSalesPage({ onNavigate }) {
   return (
     // The invoice lines are kept on the server; the agreed prices are only here until the sale is confirmed.
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme} data-edited={agreedPricesTyped} onKeyDownCapture={oneEnter}>
-      <PageHead>
-        <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} finalFocus={backToSearch} />
-        <Button variant="outline" icon={Undo2} onClick={() => onNavigate('returns')}>
-          {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
-        </Button>
-      </PageHead>
+      <PageHead />
 
       {phoneToast ? (
         <p className={styles.phoneScan} data-refused={phoneToast.kind === 'warn'} role="status"><Smartphone size={17} strokeWidth={1.75} aria-hidden="true" /><span>{phoneToast.text}</span></p>
@@ -644,6 +640,12 @@ export default function PosSalesPage({ onNavigate }) {
             <div className={styles.heading}>
               <h2 id="pos-catalog-title">{english ? 'Branch Products' : 'منتجات الفرع'}</h2>
               <span>{catalogError || (isSearching && !products.length) ? '—' : countWords('product', products.length, english ? 'en' : 'ar')}</span>
+              <PageActions>
+                <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} finalFocus={backToSearch} />
+                <Button variant="outline" icon={Undo2} onClick={() => onNavigate('returns')}>
+                  {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
+                </Button>
+              </PageActions>
             </div>
             {phone ? null : searchBox}
 

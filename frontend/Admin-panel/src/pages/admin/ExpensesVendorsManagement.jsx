@@ -18,6 +18,7 @@ import { isMoneyAmount, moneyAmountMessage } from '../../../../shared/moneyAmoun
 import { tr } from '../../../../shared/reports/reportFormat.js';
 import { dateTimeText } from '../../../../shared/staffDateTime.mjs';
 import PageHead from '../../../../shared/staffShell/PageHead.jsx';
+import PageActions from '../../../../shared/ui/PageActions.jsx';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import look from '../../../../shared/ui/controls.module.css';
 import SearchInput from '../../../../shared/ui/SearchInput.jsx';
@@ -214,12 +215,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
       <PageHead help={t(
         'تظهر القيود عبر الفروع. التصحيح يسجل الفاعل والسبب والقيم قبل وبعد. إلغاء مصروف المندوب يعكس الخصم من الخزينة.',
         'Corrections record who made the change, why, and the previous and new values. Voiding a courier expense reverses the treasury debit.',
-      )}>
-        <select className={`${look.field} ${styles.branch}`} name="store_id" aria-label={t('الفرع', 'Branch')} value={storeId} onChange={(event) => onFilterChange({ store_id: event.target.value })}>
-          <option value="">{t('كل الفروع', 'All branches')}</option>
-          {(data?.stores || []).map((store) => <option key={store.id} value={store.id}>{storeDisplayName(store, english)}</option>)}
-        </select>
-      </PageHead>
+      )} />
 
       <ExpenseFigures totals={ledger?.totals} invoices={invoices} english={english} everywhere={!storeId} />
 
@@ -232,6 +228,14 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
         onChange={(id) => onFilterChange({ section: id === SECTIONS[0].id ? undefined : id })}
         panelId={panelId}
         label={t('أقسام سجل المصاريف والتجار', 'Expense and vendor sections')}
+        end={(
+          <PageActions>
+            <select className={`${look.field} ${styles.branch}`} name="store_id" aria-label={t('الفرع', 'Branch')} value={storeId} onChange={(event) => onFilterChange({ store_id: event.target.value })}>
+              <option value="">{t('كل الفروع', 'All branches')}</option>
+              {(data?.stores || []).map((store) => <option key={store.id} value={store.id}>{storeDisplayName(store, english)}</option>)}
+            </select>
+          </PageActions>
+        )}
       />
 
       <section id={panelId(section)} className={s.workspace} role="tabpanel" aria-label={partName}>

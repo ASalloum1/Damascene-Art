@@ -1,4 +1,4 @@
-// R-IMG Hub, e13c4f18. ProductsHubChrome supplies the header action slot.
+// R-IMG Hub, e13c4f18. The products page puts them at the end of its tabs' row (TabActions).
 import { Grid2X2, List, Plus } from 'lucide-react';
 import ProductLoadFailure from './ProductLoadFailure.jsx';
 import catalog from './productCatalog.module.css';

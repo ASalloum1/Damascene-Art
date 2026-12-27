@@ -31,6 +31,8 @@ import styles from './StoresManagement.module.css';
 import BranchFields from './BranchFields.jsx';
 import { formatCoordinates, parsePoint, visitDefaults } from './branchVisit.js';
 import PageHead from '../../../../shared/staffShell/PageHead.jsx';
+import PageActions from '../../../../shared/ui/PageActions.jsx';
+import { countWords } from '../../../../shared/countWords.mjs';
 
 const statusOptions = (en) => [
   { value: 'active', label: (en ? 'Active' : 'نشط') },
@@ -351,11 +353,16 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
 
   return (
     <div {...pageProps}>
-      <PageHead>
-        <Button icon={PlusCircle} onClick={openAddModal} disabled={Boolean(loadError) || isLoading}>
-          {en ? 'Add store' : 'إضافة متجر جديد'}
-        </Button>
-      </PageHead>
+      <PageHead />
+      {/* The page has neither tabs nor a search: how many stores there are opens the row that ends with the page's button. */}
+      <div className={styles.tools}>
+        <p>{stores.length ? countWords('store', stores.length, lang) : null}</p>
+        <PageActions>
+          <Button icon={PlusCircle} onClick={openAddModal} disabled={Boolean(loadError) || isLoading}>
+            {en ? 'Add store' : 'إضافة متجر جديد'}
+          </Button>
+        </PageActions>
+      </div>
 
       {content}
 

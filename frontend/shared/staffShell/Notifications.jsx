@@ -8,6 +8,7 @@ import look from '../ui/controls.module.css';
 import s from './StaffShell.module.css';
 import PageLink from './PageLink.jsx';
 import PageHead from './PageHead.jsx';
+import PageActions from '../ui/PageActions.jsx';
 
 function categories(t) {
   return {
@@ -87,6 +88,7 @@ function Filters({ list }) {
         <option value="all">{t('كل الأنواع', 'All types')}</option>
         {Object.entries(types).map(([type, [, label]]) => <option key={type} value={type}>{label}</option>)}
       </select>
+      <PageActions><ReadAll list={list} className={look.outline} /></PageActions>
     </div>
   );
 }
@@ -157,7 +159,7 @@ export function NotificationPage({ ui }) {
   const days = groupBy(rows, item => date.format(new Date(item.timestamp)));
   return (
     <section className={s.timeline}>
-      <PageHead title={title}><ReadAll list={list} className={look.outline} /></PageHead>
+      <PageHead title={title} />
       <Filters list={list} />
       <Results list={list}>
         {days.map(([day, items]) => (

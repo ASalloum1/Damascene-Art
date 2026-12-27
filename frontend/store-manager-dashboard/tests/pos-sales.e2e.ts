@@ -380,11 +380,12 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'بيع حضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeHidden();
-  // Owner, 2026-12-23: the page says its name once, and both actions sit beside it (since #404 in the top bar).
+  // Owner, 2026-12-23: the page says its name once. Since 2026-12-27 (#404) the top bar holds that name alone, and
+  // both actions stand in the page's first row.
   await expect(main.getByRole('heading', 'بيع حضوري')).toHaveCount(1);
-  const band = browser.locator('[data-staff-page-head]');
-  await expect(band.getByRole('button', 'ربط الهاتف كقارئ')).toBeVisible();
-  await expect(band.getByRole('button', 'الإرجاعات والتالف')).toBeVisible();
+  await expect(browser.locator('[data-staff-page-head]').getByRole('button')).toHaveCount(0);
+  await expect(main.getByRole('button', 'ربط الهاتف كقارئ')).toBeVisible();
+  await expect(main.getByRole('button', 'الإرجاعات والتالف')).toBeVisible();
   await browser.setViewport({ width: 390, height: 844 });
   await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeVisible();
   const product = await browser.evaluate(async () => {

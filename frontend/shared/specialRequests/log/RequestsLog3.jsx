@@ -30,12 +30,12 @@ const EVENT_META = {
   cancelled: { icon: Undo2, word: ['أُلغي', 'Cancelled'], long: ['أُلغي بعد القبول', 'Cancelled after acceptance'] },
 };
 
-/** `log`: the period's rows and figures, from fromLogApi(); `onPeriod(key)` shows another period. */
-export default function RequestsLog3({ log, onPeriod }) {
-  return <PeriodLedger log={log} onPeriod={onPeriod} />;
+/** `log`: the period's rows and figures, from fromLogApi(); `onPeriod(key)` shows another period; `end`: the page's actions. */
+export default function RequestsLog3({ log, onPeriod, end }) {
+  return <PeriodLedger log={log} onPeriod={onPeriod} end={end} />;
 }
 
-function PeriodLedger({ log, onPeriod }) {
+function PeriodLedger({ log, onPeriod, end }) {
   const { english, period, periods, variant } = log;
   const t = (ar, en) => pick(english, ar, en);
   const totals = log.rail;
@@ -82,7 +82,7 @@ function PeriodLedger({ log, onPeriod }) {
 
       <section className={s.ledger} aria-label={t('السجلّ', 'Log')}>
         <header className={s.ledgerHead}>
-          <h2 id="log3-title" className={s.ledgerTitle}>{periodLabel(period, english)}</h2>
+          <div className={s.ledgerTop}><h2 id="log3-title" className={s.ledgerTitle}>{periodLabel(period, english)}</h2>{end}</div>
           <FiguresGroups log={log} english={english} />
         </header>
 

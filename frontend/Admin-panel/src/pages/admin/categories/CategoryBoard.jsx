@@ -12,7 +12,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ExternalLink, GripVertical, Lock, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ExternalLink, GripVertical, Lock, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { displayCategoryName } from '../../../../../shared/displayCategoryName.mjs';
 import { focusFirstInvalid } from '../../../../../shared/focusFirstInvalid.mjs';
 import { hasDraft } from '../../../../../shared/staff-orders/useDraftNavigation.js';
@@ -28,6 +28,8 @@ import {
   productCountLabel,
 } from './categoryHelpers.js';
 import styles from '../CategoriesManagement.module.css';
+import Button from '../../../../../shared/ui/Button.jsx';
+import PageActions from '../../../../../shared/ui/PageActions.jsx';
 import SearchInput from '../../../../../shared/ui/SearchInput.jsx';
 
 function SortableBatchRow({ category, index, total, english, onMove }) {
@@ -303,6 +305,7 @@ export default function CategoryBoard({
   onToggleVisibility,
   onDelete,
   onOpenProducts,
+  onAdd,
 }) {
   const [search, setSearch] = useState('');
   const [reorderMode, setReorderMode] = useState(false);
@@ -362,6 +365,21 @@ export default function CategoryBoard({
 
   return (
     <div className={styles.board} data-testid="category-board">
+      {reorderMode ? null : (
+        <div className={styles.toolbar}>
+          <h2 id="cards-grid-heading" className="visually-hidden">{english ? 'Categories' : 'التصنيفات'}</h2>
+          <div className={styles.searchWrap}>
+            <SearchInput name="cards_category_search" lang={english ? 'en' : 'ar'} label={english ? 'Search categories' : 'ابحث في التصنيفات'}
+              placeholder={english ? 'Search categories…' : 'ابحث في التصنيفات…'} value={search} onChange={changeSearch} />
+          </div>
+          <PageActions>
+            <Button variant="outline" icon={ArrowUpDown} disabled={categories.length < 2} onClick={enterReorderMode}>
+              {english ? 'Reorder Categories' : 'وضع إعادة الترتيب'}
+            </Button>
+            <Button icon={Plus} data-testid="add-category-btn" onClick={onAdd}>{english ? 'Add Category' : 'إضافة تصنيف'}</Button>
+          </PageActions>
+        </div>
+      )}
       <section
         className={styles.panel}
         aria-label={reorderMode ? (english ? 'Reorder Categories' : 'وضع إعادة الترتيب') : undefined}
@@ -412,45 +430,29 @@ export default function CategoryBoard({
               </DndContext>
             </div>
           </>
+        ) : filtered.length > 0 ? (
+          <div ref={grid} className={styles.cardGrid}>
+            {filtered.map((category) => {
+              const realIndex = categories.findIndex((item) => item.id === category.id);
+              return (
+                <CategoryCardTile
+                  key={category.id}
+                  category={category}
+                  pendingActive={pendingVisibility[category.id]}
+                  onToggleVisibility={onToggleVisibility}
+                  index={realIndex}
+                  english={english}
+                  onSaveInline={onSaveInline}
+                  onDelete={onDelete}
+                  onOpenProducts={onOpenProducts}
+                />
+              );
+            })}
+          </div>
         ) : (
-          <>
-            <div className={styles.toolbar}>
-              <h2 id="cards-grid-heading" className="visually-hidden">{english ? 'Categories' : 'التصنيفات'}</h2>
-              <div className={styles.searchWrap}>
-                <SearchInput name="cards_category_search" lang={english ? 'en' : 'ar'} label={english ? 'Search categories' : 'ابحث في التصنيفات'}
-                  placeholder={english ? 'Search categories…' : 'ابحث في التصنيفات…'} value={search} onChange={changeSearch} />
-              </div>
-              <button type="button" className={styles.secondaryBtn} disabled={categories.length < 2} onClick={enterReorderMode}>
-                <ArrowUpDown size={16} aria-hidden="true" />
-                <span>{english ? 'Reorder Categories' : 'وضع إعادة الترتيب'}</span>
-              </button>
-            </div>
-
-            {filtered.length > 0 ? (
-              <div ref={grid} className={styles.cardGrid}>
-                {filtered.map((category) => {
-                  const realIndex = categories.findIndex((item) => item.id === category.id);
-                  return (
-                    <CategoryCardTile
-                      key={category.id}
-                      category={category}
-                      pendingActive={pendingVisibility[category.id]}
-                      onToggleVisibility={onToggleVisibility}
-                      index={realIndex}
-                      english={english}
-                      onSaveInline={onSaveInline}
-                      onDelete={onDelete}
-                      onOpenProducts={onOpenProducts}
-                    />
-                  );
-                })}
-              </div>
-            ) : (
-              <div className={styles.stateBox}>
-                {english ? 'No categories match the search.' : 'لا توجد تصنيفات تطابق البحث.'}
-              </div>
-            )}
-          </>
+          <div className={styles.stateBox}>
+            {english ? 'No categories match the search.' : 'لا توجد تصنيفات تطابق البحث.'}
+          </div>
         )}
 
         <div className={styles.uncategorizedStrip} data-testid="uncategorized-fixed-row">

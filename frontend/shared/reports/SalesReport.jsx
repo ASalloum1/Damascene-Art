@@ -5,6 +5,7 @@ import { Printer, ReceiptText } from 'lucide-react';
 import { storeDisplayName } from '../storeDisplayName.mjs';
 import Button from '../ui/Button.jsx';
 import EmptyState from '../ui/EmptyState.jsx';
+import { TabActions } from '../ui/PageTabs.jsx';
 import SelectField from '../ui/SelectField.jsx';
 import DaySheet from './DaySheet.jsx';
 import DaysTable from './DaysTable.jsx';
@@ -62,16 +63,18 @@ export default function SalesReport({ role, english, api, filters, open, section
   return (
     <section className={s.page} aria-labelledby="report-sales-title" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       <h2 id="report-sales-title" className="visually-hidden">{t('لوحة المبيعات', 'Sales overview')}</h2>
-      <div className={s.bar} role="search" aria-label={t('ما يعرضه التقرير', 'What the report shows')}>
-        <PeriodBar from={from ?? load.data?.report.period.from ?? ''} to={to ?? load.data?.report.period.to ?? ''} today={today} onChange={setPeriod} english={english} />
-        {role === 'admin' && stores.data ? (
-          <div className={s.site} data-used={storeId ? '' : undefined}>
-            <SelectField ariaLabel={t('المتجر', 'Store')} value={storeId} placeholder={t('كل المتاجر', 'All stores')} onChange={(event) => setStore(event.target.value)}
-              options={stores.data.map((store) => ({ value: String(store.id), label: `\u2068${storeDisplayName(store, english)}\u2069` }))} />
-          </div>
-        ) : null}
-        <Button className={s.print} variant="outline" icon={Printer} disabled={!load.data || empty} onClick={print}>{t('طباعة', 'Print')}</Button>
-      </div>
+      <TabActions>
+        <div className={s.bar} role="search" aria-label={t('ما يعرضه التقرير', 'What the report shows')}>
+          <PeriodBar from={from ?? load.data?.report.period.from ?? ''} to={to ?? load.data?.report.period.to ?? ''} today={today} onChange={setPeriod} english={english} />
+          {role === 'admin' && stores.data ? (
+            <div className={s.site} data-used={storeId ? '' : undefined}>
+              <SelectField ariaLabel={t('المتجر', 'Store')} value={storeId} placeholder={t('كل المتاجر', 'All stores')} onChange={(event) => setStore(event.target.value)}
+                options={stores.data.map((store) => ({ value: String(store.id), label: `\u2068${storeDisplayName(store, english)}\u2069` }))} />
+            </div>
+          ) : null}
+        </div>
+        <Button variant="outline" icon={Printer} disabled={!load.data || empty} onClick={print}>{t('طباعة', 'Print')}</Button>
+      </TabActions>
       {stores.status === 'error' ? <ErrorBlock compact error={stores.error} english={english} onRetry={refresh} /> : null}
       {load.status === 'error' ? <ErrorBlock error={load.error} english={english} onRetry={refresh} /> : null}
       {load.status === 'loading' && !report ? <LoadingBlock english={english} /> : null}

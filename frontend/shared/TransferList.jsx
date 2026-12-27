@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Plus, Search, Truck } from 'lucide-react';
 import { ageOf } from './home/homeModel.mjs';
 import LocationBalances from './LocationBalances.jsx';
 import { pressedRow } from './pressedRow.mjs';
-import { HubActions } from './ProductsHubChrome.jsx';
+import { TabActions } from './ui/PageTabs.jsx';
 import { shortDayText } from './staffDateTime.mjs';
 import StockLoadState from './StockLoadState.jsx';
 import StockSearch from './StockSearch.jsx';
@@ -52,7 +52,7 @@ export default function TransferList({
   return (
     <>
       <h2 id={headingId} className="visually-hidden">{tx('تحويلات البضاعة', 'Stock Transfers')}</h2>
-      <HubActions>
+      <TabActions>
         <Hint>
           {tx('لكل حركة منشئ، ومرسل فعلي، ومستلم فعلي. تُحجز الكمية عند تأكيد الإرسال، ويتغيّر الرصيد بعد العدّ.', 'Every movement tracks creator, actual sender, and counted receiver. Dispatch reserves the pieces, and stock changes only after count.')}
           {admin ? null : <><br />{online
@@ -64,7 +64,7 @@ export default function TransferList({
           balances={balances} locations={locations} currentLocation={currentLocation}
         />
         <Button icon={Plus} onClick={onCreate} disabled={!canCreate}>{tx('نقل بضاعة', 'Transfer Stock')}</Button>
-      </HubActions>
+      </TabActions>
       <StockLoadState transfers loaded={loaded} error={error} onRetry={onRetry} english={english} />
       {!loaded ? null : counts.all === 0 ? (
         <EmptyState

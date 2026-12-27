@@ -1,21 +1,11 @@
-import Button from '../../components/ui/Button.jsx';
 import SearchInput from '../../components/ui/SearchInput.jsx';
 import wb from '../../../../shared/DailyWorkbench.module.css';
 import styles from './ManagementPrototype.module.css';
-import PageHead from '../../../../shared/staffShell/PageHead.jsx';
 
-export function ManagementHeader({ action, onAdd, disabled, addIcon }) {
+/** The page's first row: search, filters, and its button at the end. */
+export function DirectoryTools({ lang, search, placeholder, onSearch, children }) {
   return (
-    <PageHead>
-      <Button icon={addIcon} onClick={onAdd} disabled={disabled}>{action}</Button>
-    </PageHead>
-  );
-}
-
-export function DirectoryHead({ lang, title, search, placeholder, onSearch, children }) {
-  return (
-    <div className={wb.panelHead}>
-      <h2 className={wb.panelTitle}>{title}</h2>
+    <div className={styles.tools}>
       <div className={styles.search}>
         <SearchInput lang={lang} value={search} onChange={onSearch} placeholder={placeholder} />
       </div>

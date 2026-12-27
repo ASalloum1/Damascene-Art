@@ -9,7 +9,6 @@ import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
 import { pressedRow } from '../../../../shared/pressedRow.mjs';
 import TillPanel from '../../../../shared/treasury/TillPanel.jsx';
-import ActionMenu from '../../../../shared/ui/ActionMenu.jsx';
 import Badge from '../../../../shared/ui/Badge.jsx';
 import Hint from '../../../../shared/ui/Hint.jsx';
 import f from '../../../../shared/ui/figures.module.css';
@@ -165,15 +164,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
 
   return (
     <div className={styles.page} lang={lang} dir={english ? 'ltr' : 'rtl'}>
-      <PageHead help={copy.intro}>
-        {/* These forms start from the balances, so they wait for them. */}
-        <ActionMenu text={copy.otherActions} disabled={!data} actions={[
-          { label: copy.depositAction, icon: PlusCircle, onClick: () => openOperation('deposit') },
-          { label: copy.fundAction, icon: SendIcon, onClick: () => openOperation('funding') },
-          { label: copy.spendAction, icon: ArrowUpFromLine, onClick: () => openOperation('spending') },
-        ]} />
-        <Button icon={ArrowDownToLine} disabled={!data} onClick={() => openWithdrawal(null)}>{copy.withdrawFromStore}</Button>
-      </PageHead>
+      <PageHead help={copy.intro} />
 
       {/* Where the cash is, whether it was counted, and what the management holds already. */}
       <section aria-label={copy.title}>
@@ -181,6 +172,11 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
           <div className={f.figure}>
             <dt>{copy.sitesBalance(siteTotal)} <Hint label={copy.aboutFigure}>{copy.sitesBalanceHint}</Hint></dt>
             <dd><bdi dir="ltr">{data?.sites_total == null ? '—' : money(data.sites_total)}</bdi></dd>
+            {/* What is done with this cash stands under it. The forms start from the balances, so they wait for them. */}
+            <dd className={f.actions}>
+              <Button size="sm" icon={ArrowDownToLine} disabled={!data} onClick={() => openWithdrawal(null)}>{copy.withdrawFromStore}</Button>
+              <Button size="sm" variant="outline" icon={SendIcon} disabled={!data} onClick={() => openOperation('funding')}>{copy.fundAction}</Button>
+            </dd>
           </div>
           <div className={f.figure} data-quiet={wrongCounts === 0 || undefined}>
             <dt>{correctionCopy.wrongCounts}</dt>
@@ -190,6 +186,10 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
           <div className={f.figure}>
             <dt>{copy.managementBalance} <Hint label={copy.aboutFigure}>{copy.managementBalanceHint}</Hint></dt>
             <dd><bdi dir="ltr">{data ? money(data.management.balance) : '—'}</bdi></dd>
+            <dd className={f.actions}>
+              <Button size="sm" variant="outline" icon={PlusCircle} disabled={!data} onClick={() => openOperation('deposit')}>{copy.depositAction}</Button>
+              <Button size="sm" variant="outline" icon={ArrowUpFromLine} disabled={!data} onClick={() => openOperation('spending')}>{copy.spendAction}</Button>
+            </dd>
           </div>
         </dl>
       </section>

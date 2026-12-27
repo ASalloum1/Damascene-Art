@@ -1,5 +1,5 @@
 // The daily log: what happened on one day, one section at a time and the newest first (#348, design A).
-import { use, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FileChartColumn } from 'lucide-react';
 import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { countWords } from './countWords.mjs';
@@ -11,19 +11,19 @@ import SectionSummary from './dailyLog/SectionSummary.jsx';
 import s from './dailyLog/dailyLog.module.css';
 import LoadFailure from './LoadFailure.jsx';
 import { tr } from './reports/reportFormat.js';
-import PageHead, { HeadSlot } from './staffShell/PageHead.jsx';
+import PageHead from './staffShell/PageHead.jsx';
 import look from './tabLook.module.css';
 import Button from './ui/Button.jsx';
 import c from './ui/controls.module.css';
 import DateField from './ui/DateField.jsx';
 import { siteToday } from './ui/dayText.mjs';
+import PageActions from './ui/PageActions.jsx';
 import SearchInput from './ui/SearchInput.jsx';
 import t from './ui/table.module.css';
 
 export default function DailyLogActivity({ preferences, category, date, storeId, stores, data, error, retry, change, drawCode, onOpenOrder, CourierDialog }) {
   const english = preferences.language === 'en';
   const say = tr(english);
-  const { branch } = use(HeadSlot);
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState(null);
   const [dialog, setDialog] = useState(null);
@@ -87,18 +87,9 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
 
   return (
     <section className={`daily-log-page ${s.page}`} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} aria-label={say('السجل اليومي', 'Daily log')}>
-      {/* The log belongs to one place. The head names a branch by itself, and the filter names what an admin chose. */}
-      <PageHead scope={stores || branch ? undefined : place} help={say('كل ما جرى في يوم واحد، حركة حركة. مجاميع الفترات في «التقارير والإحصائيات».', 'Everything that happened on one day, entry by entry. Totals for a period are in Reports & Statistics.')}>
-        {stores ? (
-          <select className={`${c.field} ${s.store}`} name="store_id" aria-label={say('الموقع', 'Location')} value={storeId} onChange={(event) => select({ store_id: event.target.value })}>
-            <option value="">{say('كل المواقع', 'All locations')}</option>
-            {stores.map((store) => <option key={store.id} value={store.id}>{locationName(store, english)}</option>)}
-          </select>
-        ) : null}
-        <DateField name="date" label={say('التاريخ', 'Date')} value={date} max={siteToday()} onChange={(day) => select({ date: day })} />
-      </PageHead>
+      <PageHead help={say('كل ما جرى في يوم واحد، حركة حركة. مجاميع الفترات في «التقارير والإحصائيات».', 'Everything that happened on one day, entry by entry. Totals for a period are in Reports & Statistics.')} />
 
-      <div className={s.tools}>
+      <div className={s.tools} data-places={stores ? '' : undefined}>
         <div className={s.sections} role="group" aria-label={say('قسم السجل اليومي', 'Daily log section')}>
           {/* A warehouse from a link shows its own sections once its name is known. */}
           {storeId && stores?.length === 0 ? null : available.map((key) => (
@@ -113,6 +104,15 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
               label={say('بحث بالاسم أو المرجع', 'Search by name or reference')} placeholder={say('بحث بالاسم أو المرجع…', 'Search by name or reference…')} />
           </div>
         ) : null}
+        <PageActions>
+          {stores ? (
+            <select className={`${c.field} ${s.store}`} name="store_id" aria-label={say('الموقع', 'Location')} value={storeId} onChange={(event) => select({ store_id: event.target.value })}>
+              <option value="">{say('كل المواقع', 'All locations')}</option>
+              {stores.map((store) => <option key={store.id} value={store.id}>{locationName(store, english)}</option>)}
+            </select>
+          ) : null}
+          <DateField name="date" label={say('التاريخ', 'Date')} value={date} max={siteToday()} onChange={(day) => select({ date: day })} />
+        </PageActions>
       </div>
 
       {error ? content : <div className={t.card}>{content}</div>}

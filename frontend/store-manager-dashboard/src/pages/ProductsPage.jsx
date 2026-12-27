@@ -33,7 +33,7 @@ import { useStoreManager, useStoreResource } from '../context/StoreManagerContex
 import { formatCurrency, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { CatalogControls, CatalogLoadError } from '../../../shared/CatalogControls.jsx';
-import { HubActions } from '../../../shared/ProductsHubChrome.jsx';
+import { TabActions } from '../../../shared/ui/PageTabs.jsx';
 import ProductCatalog from './ProductCatalog.jsx';
 import ProductDetailsHost from './ProductDetailsHost.jsx';
 import { useCatalogRows, useOnlineVisibility } from './productCatalogData.js';
@@ -407,9 +407,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      <HubActions>
+      <TabActions>
         {tab === 'catalog' && <CatalogControls Button={Button} english={english} view={view} setView={setView} onAdd={() => openIntake()} />}
-      </HubActions>
+      </TabActions>
 
       {!embedded ? <nav className={styles.tabs} aria-label={english ? 'Product management' : 'إدارة المنتجات'}>
         <button type="button" aria-current={tab === 'catalog' ? 'page' : undefined} onClick={() => setTab('catalog')}><Package size={17} />{english ? 'Products' : 'المنتجات'}</button>

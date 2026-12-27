@@ -1,0 +1,7 @@
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
+/* An open tab without actions leaves no empty line. */
+.actions:empty { display: none; }
+@media (max-width: 760px) {
+  .actions { flex: 1 0 100%; margin: 0; }
+  .actions > * { flex: 1 0 auto; max-inline-size: 100%; }
+}

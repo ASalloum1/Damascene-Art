@@ -9,13 +9,12 @@ import EmptyState from '../components/ui/EmptyState.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { countWords } from '../../../shared/countWords.mjs';
 import { STORE_NAME } from '../../../shared/storeBrand.mjs';
-import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../shared/reviewModeration/reviewModerationModel.js';
+import { reviewKey, reviewSubject, reviewSummary } from '../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../shared/reviewModeration/reviewModerationApi.js';
 import ReviewEmailReplyModal from '../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
 import { ReviewSummaryStrip } from '../../../shared/reviewModeration/ReviewModerationParts.jsx';
-import ReviewsPageHeader from '../../../shared/reviewModeration/ReviewsPageHeader.jsx';
+import PageHead from '../../../shared/staffShell/PageHead.jsx';
 import InlineAnalysis from '../../../shared/reviewAnalysis/InlineAnalysis.jsx';
 import '../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsPage.module.css';
@@ -59,7 +58,6 @@ export function ReviewsPage({ navigationOptions = {}, onNavigate, onFilterChange
   }, [onNavigate]);
 
   // Reviews awaiting a decision: overdue, or still inside the 72-hour window (owner, 2026-12-10).
-  const attention = useMemo(() => reviews.filter((review) => matchesQueueFilter(review, 'decide')).length, [reviews]);
   // A list without its rules (the reply limits, the auto-publish days) cannot be moderated.
   const listStatus = (reviewsResource.error && !serverReviews) || (serverReviews && !rules)
     ? 'error'
@@ -84,11 +82,7 @@ export function ReviewsPage({ navigationOptions = {}, onNavigate, onFilterChange
 
   return (
     <div className={`${styles.page} page-enter`} dir={english ? 'ltr' : 'rtl'} data-review-moderation="">
-      <ReviewsPageHeader
-        attention={attention > 0
-          ? countWords('reviewToDecide', attention, english ? 'en' : 'ar')
-          : ''}
-      />
+      <PageHead />
 
       <InlineAnalysis
         status={listStatus}

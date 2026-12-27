@@ -3,31 +3,27 @@ import { createPortal } from 'react-dom';
 import Hint from '../ui/Hint.jsx';
 import s from './PageHead.module.css';
 
-/** The place in the top bar where the open page writes its name and its actions, and the manager's shop. StaffShell gives both. */
-export const HeadSlot = createContext({ slot: null, branch: null, title: '' });
+/** The place in the top bar where the open page writes its name. StaffShell gives it, with the menu's word for the page. */
+export const HeadSlot = createContext({ slot: null, title: '' });
 
 /**
- * The head of a staff page: its name once, what it covers beside it, and its actions at the other end. It stands
- * in the top bar, so the page itself starts with its work. Every staff page has one, and only one.
+ * The name of a staff page, once, in the top bar. The bar holds nothing else of the page (the owner, 2026-12-27): its
+ * buttons, its place and its date stand in the page, in a `PageActions` (ui/PageActions.jsx). Every staff page has a
+ * head, and only one.
  *
- * The name is the menu's word for the page unless `title` says otherwise. `scope` is a short value (a shop, a
- * number of places). `help` is the explanation, shown when somebody asks for it. The children are the actions.
+ * The name is the menu's word for the page unless `title` says otherwise. `help` is the explanation, shown when
+ * somebody asks for it.
  */
-export default function PageHead({ title, scope, help, children, titleRef }) {
-  const { slot, branch, title: pageName } = use(HeadSlot);
+export default function PageHead({ title, help, titleRef }) {
+  const { slot, title: pageName } = use(HeadSlot);
   if (!slot) return null;
   return createPortal(
-    <>
-      <div className={s.title}>
-        <h1 className={s.name} ref={titleRef} tabIndex={titleRef ? -1 : undefined}>
-          {title ?? pageName}
-        </h1>
-        {scope ? <span className={s.scope}><bdi>{scope}</bdi></span> : null}
-        {help ? <Hint>{help}</Hint> : null}
-      </div>
-      {branch ? <span className={s.branch}><bdi>{branch}</bdi></span> : null}
-      {children ? <div className={s.actions}>{children}</div> : null}
-    </>,
+    <div className={s.title}>
+      <h1 className={s.name} ref={titleRef} tabIndex={titleRef ? -1 : undefined}>
+        {title ?? pageName}
+      </h1>
+      {help ? <Hint>{help}</Hint> : null}
+    </div>,
     slot,
   );
 }

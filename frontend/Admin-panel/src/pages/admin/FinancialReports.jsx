@@ -20,6 +20,10 @@ import { formatCurrency } from '../../utils/formatters.js';
 import '../../../../shared/staffSurface.css';
 import figures from '../../../../shared/ui/figures.module.css';
 import look from '../../../../shared/ui/controls.module.css';
+import DateField from '../../../../shared/ui/DateField.jsx';
+import { siteToday } from '../../../../shared/ui/dayText.mjs';
+import { TabActions } from '../../../../shared/ui/PageTabs.jsx';
+import SelectField from '../../../../shared/ui/SelectField.jsx';
 import styles from './FinancialReports.module.css';
 
 const TABS = [
@@ -228,17 +232,23 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
 
   return (
     <div className={`${styles.page} staff-surface`}>
-      <div className={styles.filters}>
-        {!embedded ? <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" label={t('أقسام التقرير', 'Report sections')} /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select className={look.field} aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
-          <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>
-        </select></label> : null}
-        {activeTab === 'treasury' ? <label>{t('تاريخ الكشف', 'Statement date')}<input className={look.field} aria-label={t('تاريخ كشف الخزينة', 'Treasury statement date')} type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label> : null}
-        {activeTab !== 'treasury' ? <ReportFilters from={from || report?.period?.from || ''} to={to || report?.period?.to || ''} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} english={english} /> : (
-          <label>{t('الموقع', 'Location')}<select className={look.field} aria-label={t('الموقع', 'Location')} value={storeId} onChange={(event) => handleStoreIdChange(event.target.value)}>
-          <option value="">{t('كل المواقع', 'All locations')}</option>{stores.map((store) => <option key={store.id} value={store.id}>{storeDisplayName(store, english)}</option>)}
-          </select></label>
-        )}
-      </div>
+      {embedded && activeTab === 'treasury' ? null : (
+        <div className={styles.filters}>
+          {!embedded ? <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" label={t('أقسام التقرير', 'Report sections')} /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select className={look.field} aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
+            <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>
+          </select></label> : null}
+          {activeTab !== 'treasury' ? <ReportFilters from={from || report?.period?.from || ''} to={to || report?.period?.to || ''} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} english={english} /> : null}
+        </div>
+      )}
+      {activeTab === 'treasury' ? (
+        <TabActions>
+          <DateField name="date" label={t('تاريخ كشف الخزينة', 'Treasury statement date')} value={treasuryDate || treasury?.date || ''} max={siteToday()} onChange={handleTreasuryDateChange} />
+          <div className={styles.place}>
+            <SelectField ariaLabel={t('الموقع', 'Location')} value={storeId} placeholder={t('كل المواقع', 'All locations')} onChange={(event) => handleStoreIdChange(event.target.value)}
+              options={stores.map((store) => ({ value: String(store.id), label: `\u2068${storeDisplayName(store, english)}\u2069` }))} />
+          </div>
+        </TabActions>
+      ) : null}
       {isLoading ? <p className={styles.loading} role="status">{t('جارٍ تحميل التقرير…', 'Loading report…')}</p> : null}
       {failure ? <LoadFailure title={t('تعذّر تحميل التقرير', 'The report could not be loaded')} cause={describeApiError(failure, undefined, preferences.language)} onRetry={() => setRevision((value) => value + 1)} /> : null}
 

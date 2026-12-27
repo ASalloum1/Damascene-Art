@@ -19,6 +19,7 @@ import LoadFailure from '../../../shared/LoadFailure.jsx';
 import { isMoneyAmount, moneyAmountMessage } from '../../../shared/moneyAmount.mjs';
 import { tr } from '../../../shared/reports/reportFormat.js';
 import PageHead from '../../../shared/staffShell/PageHead.jsx';
+import PageActions from '../../../shared/ui/PageActions.jsx';
 import SearchInput from '../../../shared/ui/SearchInput.jsx';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import { discountAboveDueMessage, isAboveDue, paymentReasonMessage, stillDueHint } from '../../../shared/vendorInvoiceDue.mjs';
@@ -248,14 +249,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
 
   return (
     <div className={s.page}>
-      <PageHead help={t('تعرض هذه الصفحة مصاريف وفواتير الفرع المرتبط بحسابك فقط. تُسجّل الفاتورة عند استلام البضاعة، والرصيد لا يحدد حالة الإغلاق. تصحيح القيود السابقة متاح لمدير المتاجر.', 'This page shows only the expenses and invoices of your own store. Record an invoice when the goods arrive. The balance does not decide whether it is closed. The Stores Manager can correct earlier entries.')}>
-        <Button variant="outline" icon={Banknote} onClick={() => openDialog('expense')}>
-          {t('تسجيل مصروف', 'Record expense')}
-        </Button>
-        <Button icon={FilePlus2} onClick={() => openDialog('invoice')}>
-          {t('فاتورة تاجر جديدة', 'New vendor invoice')}
-        </Button>
-      </PageHead>
+      <PageHead help={t('تعرض هذه الصفحة مصاريف وفواتير الفرع المرتبط بحسابك فقط. تُسجّل الفاتورة عند استلام البضاعة، والرصيد لا يحدد حالة الإغلاق. تصحيح القيود السابقة متاح لمدير المتاجر.', 'This page shows only the expenses and invoices of your own store. Record an invoice when the goods arrive. The balance does not decide whether it is closed. The Stores Manager can correct earlier entries.')} />
 
       <ExpenseFigures totals={data?.totals} invoices={invoices} english={english} />
 
@@ -268,6 +262,16 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         onChange={(id) => onFilterChange({ section: id === SECTIONS[0].id ? undefined : id })}
         panelId={panelId}
         label={t('أقسام المصاريف والتجار', 'Expense and vendor sections')}
+        end={(
+          <PageActions>
+            <Button variant="outline" icon={Banknote} onClick={() => openDialog('expense')}>
+              {t('تسجيل مصروف', 'Record expense')}
+            </Button>
+            <Button icon={FilePlus2} onClick={() => openDialog('invoice')}>
+              {t('فاتورة تاجر جديدة', 'New vendor invoice')}
+            </Button>
+          </PageActions>
+        )}
       />
 
       <section id={panelId(section)} className={s.workspace} role="tabpanel" aria-label={partName}>

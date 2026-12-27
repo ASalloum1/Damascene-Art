@@ -12,7 +12,7 @@ import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import Peek from '../../../../shared/ui/Peek.jsx';
 import SelectField from '../../../../shared/ui/SelectField.jsx';
 import { canBeGranted } from '../../../../shared/warehouseGrant.mjs';
-import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
+import { TabActions } from '../../../../shared/ui/PageTabs.jsx';
 import '../../../../shared/approvedRestockTheme.css';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -164,9 +164,9 @@ export default function WarehouseInventory({ navigationOptions = {}, onFilterCha
 
   return (
     <div className={styles.page} lang={lang} dir={english ? 'ltr' : 'rtl'} data-approved-theme="" data-approved-type-scale="">
-      <HubActions>
+      <TabActions>
         <Button variant="outline" disabled={!allowances.size} onClick={() => setBatchOpen(true)}>{label.batch}</Button>
-      </HubActions>
+      </TabActions>
       <InventoryTable
         list={list} openId={openId} requested={requested} english={english} loaded={Boolean(products)} error={loadError} onRetry={reload}
         components={{ DataTable, Badge, Button }} imageFor={resolveImageUrl}

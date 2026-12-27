@@ -1,9 +1,9 @@
 .page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; color: var(--wb-ink-body); font-variant-numeric: tabular-nums; }
 .page :is(h3, p, dl, dd, figure, ol), .sheet :is(h3, p, dl, dd) { margin: 0; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.site { min-inline-size: 180px; max-inline-size: 260px; }
+.site { flex: 1 0 auto; min-inline-size: 180px; }
+@media (min-width: 761px) { .site { flex: none; max-inline-size: 260px; } }
 .site[data-used] select { border-color: var(--wb-ink); background-color: var(--color-gold-bg); color: var(--wb-ink); }
-.print { margin-inline-start: auto; }
 .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; transition: opacity 150ms ease-out; }
 .body[aria-busy='true'] { opacity: .55; }
 

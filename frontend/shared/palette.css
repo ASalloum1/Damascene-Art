@@ -83,10 +83,6 @@
   --color-frame-open: color-mix(in srgb, var(--color-frame-gold) 26%, transparent); /* behind the open page's entry */
   --color-frame-badge: #F2D8CB;
   --color-frame-on-badge: #331116;
-  --color-frame-main-hover: var(--color-frame-accent); /* the main button is the ink itself, with the frame as its label */
-  --color-frame-danger: var(--dark-danger);
-  --color-frame-success: var(--dark-success);
-  --color-frame-scheme: dark;
 
   --color-plate: #46191F; /* a tooltip, and the walnut under the logo on a page: dark in both modes */
 
@@ -218,10 +214,6 @@
     --color-frame-open: color-mix(in srgb, var(--color-frame-ink) 15%, transparent);
     --color-frame-badge: #46191F;
     --color-frame-on-badge: #F6F1E9;
-    --color-frame-main-hover: color-mix(in srgb, var(--color-frame-ink) 86%, var(--color-frame));
-    --color-frame-danger: #9E2320;
-    --color-frame-success: #39571B;
-    --color-frame-scheme: light;
 
     --color-cream: var(--dark-text);
     --color-cream-dark: var(--dark-text-2);

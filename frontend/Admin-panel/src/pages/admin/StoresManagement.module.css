@@ -5,6 +5,9 @@
   padding-block-end: var(--space-8);
 }
 
+.page .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; }
+.tools p { margin: 0; color: var(--wb-ink-muted); }
+
 /* Form */
 .visit, .sections { grid-column:1 / -1; }
 .visit { display:grid; gap:12px; color:var(--wb-ink); min-width:0; }

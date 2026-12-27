@@ -67,6 +67,7 @@
 .segments { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--wb-border-strong); border-radius: var(--radius-full); background: var(--wb-surface); }
 .segment {
   display: inline-flex;
+  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
   gap: 8px;

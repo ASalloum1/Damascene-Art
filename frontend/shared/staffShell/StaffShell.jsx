@@ -93,6 +93,7 @@ function Account({ ui }) {
   const [pending, setPending] = useState(false);
   const [submenu, setSubmenu] = useState(null);
   const name = identity.name || role || '';
+  const branch = identity.role === 'store-manager' ? identity.store : null;
   const panel = useRef(null);
   async function signOut() {
     setPending(true);
@@ -113,13 +114,14 @@ function Account({ ui }) {
     <>
       <button type="button" className={s.account} popoverTarget="staff-account" aria-label={t('قائمة الحساب', 'Account menu')}>
         <b><bdi>{profileInitials({ first_name: name, last_name: name.trim().split(/\s+/)[1] })}</bdi></b>
-        <span><bdi>{name}</bdi><small>{role}</small></span><ChevronDown size={16} />
+        <span><bdi>{name}</bdi><small>{branch ? <bdi>{branch}</bdi> : role}</small></span><ChevronDown size={16} />
       </button>
       <div id="staff-account" ref={panel} popover="auto" className={s.accountPanel} role="group" aria-label={t('قائمة الحساب', 'Account menu')}
         onToggle={event => { if (event.newState === 'closed') setSubmenu(null); }}>
         <div className={s.mobileIdentity}>
-          <strong><bdi>{name}</bdi></strong><small>{role}</small>
+          <strong><bdi>{name}</bdi></strong>{branch ? null : <small>{role}</small>}
         </div>
+        {branch ? <small>{role}</small> : null}
         {identity.store ? <small><bdi>{identity.store}</bdi></small> : null}
         <PageLink page="profile" navigate={id => { panel.current.hidePopover(); navigate(id); }}>
           <UserRound size={18} />{t('الملف الشخصي', 'Profile')}
@@ -261,10 +263,8 @@ function ShellHeader({ ui }) {
   return (
     <header className={s.header}>
       <Navigation ui={ui} />
-      <div className={s.controls}>
-        <SearchButton ui={ui} />
-        <Alerts ui={ui} /><Account ui={ui} />
-      </div>
+      <SearchButton ui={ui} />
+      <div className={s.controls}><Alerts ui={ui} /><Account ui={ui} /></div>
     </header>
   );
 }
@@ -299,8 +299,7 @@ export default function StaffShell({ children, identity = {}, navigationKey, sho
   const main = useRef(null);
   const body = useRef(null);
   const [headSlot, setHeadSlot] = useState(null);
-  const branch = identity.role === 'store-manager' ? identity.store : null;
-  const head = useMemo(() => ({ slot: headSlot, branch, title: props.title }), [headSlot, branch, props.title]);
+  const head = useMemo(() => ({ slot: headSlot, title: props.title }), [headSlot, props.title]);
   const shownKey = useRef(navigationKey);
   useEffect(() => {
     if (shownKey.current === navigationKey) return;
@@ -329,7 +328,7 @@ export default function StaffShell({ children, identity = {}, navigationKey, sho
       <ShellHeader key={navigationKey} ui={ui} />
       <main id="main-content" ref={main} tabIndex={-1} aria-label={ui.title} className={s.main} onKeyDown={scrollByKeys}>
         <div className={s.head} data-staff-page-head="" ref={setHeadSlot}>
-          {/* The open page writes its name and its actions here (PageHead). The branch stands beside every name. */}
+          {/* The open page writes its name here (PageHead). */}
         </div>
         <div className={s.content} ref={body} data-page-body="">
           <HeadSlot value={head}>

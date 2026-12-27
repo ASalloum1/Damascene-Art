@@ -50,7 +50,7 @@ export default function StaffHome({
   return (
     <HomeContext value={home}>
       <div className={s.home} data-role={role} data-testid="daily-workbench" lang={lang} dir={lang === 'en' ? 'ltr' : 'rtl'}>
-        <PageHead scope={role === 'admin' && sites.length ? say(`جميع المتاجر (${formatNum(sites.length)})`, `All stores (${formatNum(sites.length)})`) : null} />
+        <PageHead />
         {error && !workbench ? (
           <LoadFailure title={say('تعذّر تحميل الرئيسية', 'Could not load the home')} cause={errorMessage || undefined} onRetry={onRefresh} />
         ) : !workbench ? <HomeSkeleton role={role} label={isLoading ? say('جارٍ تحميل الرئيسية…', 'Loading the home…') : ''} /> : (

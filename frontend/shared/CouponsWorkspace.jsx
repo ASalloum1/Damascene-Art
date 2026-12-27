@@ -16,6 +16,7 @@ import look from './tabLook.module.css';
 import styles from './CouponsWorkspace.module.css';
 import { focusWasLost } from './focusWasLost.js';
 import PageHead from './staffShell/PageHead.jsx';
+import PageActions from './ui/PageActions.jsx';
 
 const FILTERS = ['all', 'public', 'vip'];
 
@@ -134,23 +135,24 @@ export default function CouponsWorkspace({ api, ui, english, notify, audience, o
 
   return (
     <div className={`${styles.page} staff-surface page-enter`} dir={dir}>
-      <PageHead titleRef={titleRef}>
-        <Button icon={Plus} onClick={() => state.openForm()}>{copy.add}</Button>
-      </PageHead>
+      <PageHead titleRef={titleRef} />
 
-      <div className={styles.filters} role="group" aria-label={copy.filterLabel}>
-        {FILTERS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={filter === key}
-            className={look.chip}
-            onClick={() => chooseFilter(key)}
-          >
-            {copy.filters[key]}
-            <span className={look.chipCount}>{matching(key)?.length ?? '—'}</span>
-          </button>
-        ))}
+      <div className={styles.tools}>
+        <div className={styles.filters} role="group" aria-label={copy.filterLabel}>
+          {FILTERS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={filter === key}
+              className={look.chip}
+              onClick={() => chooseFilter(key)}
+            >
+              {copy.filters[key]}
+              <span className={look.chipCount}>{matching(key)?.length ?? '—'}</span>
+            </button>
+          ))}
+        </div>
+        <PageActions><Button icon={Plus} onClick={() => state.openForm()}>{copy.add}</Button></PageActions>
       </div>
 
       {loadError ? (

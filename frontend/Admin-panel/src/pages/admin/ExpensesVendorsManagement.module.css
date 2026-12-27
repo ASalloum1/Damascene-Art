@@ -1,4 +1,5 @@
 .branch { max-inline-size: 260px; }
+@media (max-width: 760px) { .branch { max-inline-size: none; } }
 
 /* The correction of an expense, on this page and in the daily log. */
 .form { composes: form from '../../../../shared/expenses/expenses.module.css'; }

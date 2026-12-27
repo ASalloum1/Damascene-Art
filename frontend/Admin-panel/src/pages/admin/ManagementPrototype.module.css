@@ -69,9 +69,11 @@
   scroll-margin-block: 24px;
 }
 
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+
 .search {
-  flex: 1 1 210px;
-  max-width: 340px;
+  flex: 1 1 260px;
+  max-width: 420px;
   min-width: 0;
 }
 

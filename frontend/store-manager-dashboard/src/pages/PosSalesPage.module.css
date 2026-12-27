@@ -4,7 +4,12 @@
 .till { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(400px, 1fr); gap: 24px; }
 
 /* On a tablet the invoice needs the room: its lines hold buttons for a finger. */
-@media (max-width: 1279px) { .till { grid-template-columns: minmax(0, .88fr) minmax(400px, 1fr); gap: 20px; } }
+@media (max-width: 1279px) {
+  .till { grid-template-columns: minmax(0, .88fr) minmax(400px, 1fr); gap: 20px; }
+  /* The products' own name gives its room to the page's buttons: the list under them says what it is. */
+  .products h2 { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .products .heading button { padding-inline: 12px; font-size: var(--font-size-sm); }
+}
 
 .products { display: flex; flex-direction: column; gap: 12px; min-inline-size: 0; padding-block-start: 16px; }
 .invoice { container: invoice / inline-size; display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; padding: 16px 20px 20px; border-radius: var(--radius-card); background: var(--wb-surface); }
@@ -12,6 +17,7 @@
 .heading { display: flex; align-items: center; gap: 10px; min-block-size: 32px; color: var(--wb-ink-muted); font-variant-numeric: tabular-nums; }
 .heading h2 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
 .heading > button { margin-inline-start: auto; }
+.heading > span { white-space: nowrap; }
 
 .search { composes: searchBox from '../../../shared/ui/controls.module.css'; }
 .search > svg { flex: none; }
@@ -61,6 +67,7 @@
 @media (max-width: 760px) {
   .till { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .products { order: 1; padding: 0; }
+  .products .heading { flex-wrap: wrap; }
   .invoice { padding: 12px 16px 0; }
   .quick { display: grid; grid-template-columns: minmax(0, 1fr); }
   .quick > button { display: flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 4px 0; border: 0; border-block-end: 1px solid var(--wb-border); background: transparent; color: var(--wb-ink); font: inherit; text-align: start; cursor: pointer; }

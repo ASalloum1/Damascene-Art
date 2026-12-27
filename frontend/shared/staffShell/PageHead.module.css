@@ -10,47 +10,12 @@
   white-space: nowrap;
 }
 
-.scope::before { content: '· '; }
-.scope {
-  flex: none;
-  color: var(--wb-ink-muted);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-normal);
-}
-
-.branch {
-  overflow: hidden;
-  padding-inline-start: 12px;
-  border-inline-start: 1px solid var(--wb-border-strong);
-  color: var(--wb-ink-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  margin-inline-start: auto;
-}
-
-/* On a phone the actions take a line of their own under the name, and share its width. */
 @media (max-width: 760px) {
   .name { font-size: var(--font-size-lg); }
   /* The name is not pressed itself, so the press area of its «i» lies over its end and leaves it the width. */
   .title { position: relative; gap: 2px; }
   .title > button { block-size: 44px; inline-size: 44px; margin-inline-start: -24px; justify-items: end; border-radius: 8px; }
   .title > button:is(:hover, [data-popup-open]) { background: transparent; }
-  .branch { display: none; } /* the account menu names the shop */
-  .actions {
-    grid-column: 1 / -1;
-    flex-wrap: wrap;
-    margin: 0;
-    padding: 0 12px 10px;
-  }
-  .actions > :global(*) { flex: 1 0 auto; }
-  .title ~ .actions:has(> :only-child:empty) { display: none; } /* an open tab without actions leaves no empty line */
 }
 
 /* The narrowest phones have no room for the «i»: the whole name opens the explanation, and a dotted line says so. */

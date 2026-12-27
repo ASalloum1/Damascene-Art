@@ -8,7 +8,7 @@ import { catalogFilters, catalogList } from '../../../../shared/productFilters.m
 import ProductCatalog from '../../../../shared/ProductCatalog.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { CatalogControls, CatalogLoadError } from '../../../../shared/CatalogControls.jsx';
-import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
+import { TabActions } from '../../../../shared/ui/PageTabs.jsx';
 import ActionMenu from '../../components/ui/ActionMenu.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
@@ -167,9 +167,9 @@ export default function AdminCatalog({ onTransfer, navigationOptions = {}, onFil
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
-      <HubActions>
+      <TabActions>
         <CatalogControls Button={Button} english={english} view={view} setView={setView} onAdd={() => setAddFor(null)} />
-      </HubActions>
+      </TabActions>
 
       {loadError && <CatalogLoadError error={loadError} english={english} retry={reload} />}
       {!data && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading products…' : 'جارٍ تحميل المنتجات…'}</div> : null}

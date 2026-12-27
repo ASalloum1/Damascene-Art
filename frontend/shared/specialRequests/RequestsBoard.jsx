@@ -53,6 +53,7 @@ export function nextStep(request) {
  * @param loadError the failed load's error, for its reason
  * @param filters `{ search, type, turn }`: `turn` is the column a phone shows
  * @param onFilters `(changed)` puts changed filters in the URL
+ * @param end the page's actions, at the end of the row of the search
  * @param selectedId the request open on its own page (`?request=`), or null
  * @param onOpen `(id | null)` opens a request, or returns to where it was opened from
  * @param onMarkUnread `(request)` marks it unread and returns to the board
@@ -60,7 +61,7 @@ export function nextStep(request) {
  * @param handlers the saves the server supports (see useRequestActions)
  */
 export default function RequestsBoard({
-  requests, status, loadError, onRetry, filters, onFilters, selectedId, onOpen, onMarkUnread, onShowLog, backLabel, english, notify, handlers,
+  requests, status, loadError, onRetry, filters, onFilters, end, selectedId, onOpen, onMarkUnread, onShowLog, backLabel, english, notify, handlers,
 }) {
   const actions = useRequestActions({ handlers, notify, english });
   const { search, type, turn: phoneLane } = filters;
@@ -144,6 +145,7 @@ export default function RequestsBoard({
             </button>
           ))}
         </div>
+        {end}
       </div>
 
       {departed.map((gone) => (

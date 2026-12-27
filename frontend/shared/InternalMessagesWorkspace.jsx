@@ -27,6 +27,7 @@ import { useReplyDrafts } from './useReplyDrafts.js';
 import Tabs from './ui/Tabs.jsx';
 import './InternalMessagesWorkspace.css';
 import PageHead from './staffShell/PageHead.jsx';
+import PageActions from './ui/PageActions.jsx';
 import ui from './ui/controls.module.css';
 
 const messageTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
@@ -683,16 +684,7 @@ export default function InternalMessagesWorkspace({
           : 'محادثات دعم العملاء المسجّلين. استلم المحادثة قبل الرد حتى لا تتضارب الردود.')
         : (english
           ? 'Private manager-to-manager conversations with instant delivery and audit history.'
-          : 'محادثات داخلية خاصة بين المدراء بتسليم فوري وسجل ثابت للتدقيق.')}>
-          <span className="im-status-pill" data-connected={isConnected ? 'true' : 'false'} role="status">
-            {isConnected ? <Wifi size={14} /> : <WifiOff size={14} />}
-            <span>
-              {isConnected
-                ? (english ? 'Live connected' : 'متصل لحظياً')
-                : (english ? 'Connecting…' : 'جارٍ الاتصال…')}
-            </span>
-          </span>
-      </PageHead>
+          : 'محادثات داخلية خاصة بين المدراء بتسليم فوري وسجل ثابت للتدقيق.')} />
 
       <Tabs
         label={english ? 'Message sections' : 'أقسام الرسائل'}
@@ -700,6 +692,18 @@ export default function InternalMessagesWorkspace({
         onChange={onTabChange}
         panelId={() => 'messages-panel'}
         tabId={(id) => `messages-tab-${id}`}
+        end={(
+          <PageActions>
+            <span className="im-status-pill" data-connected={isConnected ? 'true' : 'false'} role="status">
+              {isConnected ? <Wifi size={14} /> : <WifiOff size={14} />}
+              <span>
+                {isConnected
+                  ? (english ? 'Live connected' : 'متصل لحظياً')
+                  : (english ? 'Connecting…' : 'جارٍ الاتصال…')}
+              </span>
+            </span>
+          </PageActions>
+        )}
         tabs={[
           ['internal', english ? 'Internal conversations' : 'المحادثات الداخلية', totalUnread],
           ...(showSupportTab ? [['support', english ? 'Customer support' : 'دعم العملاء', supportUnread]] : []),
