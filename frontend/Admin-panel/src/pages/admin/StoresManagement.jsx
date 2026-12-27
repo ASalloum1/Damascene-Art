@@ -31,6 +31,7 @@ import styles from './StoresManagement.module.css';
 import BranchFields from './BranchFields.jsx';
 import { formatCoordinates, parsePoint, visitDefaults } from './branchVisit.js';
 import PageHead from '../../../../shared/staffShell/PageHead.jsx';
+import StopSellingQuestion from '../../../../shared/StopSellingQuestion.jsx';
 import PageActions from '../../../../shared/ui/PageActions.jsx';
 import { countWords } from '../../../../shared/countWords.mjs';
 
@@ -531,19 +532,7 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
         danger={targetActive}
       />
 
-      <ConfirmModal
-        dialogProps={dialogProps}
-        cancelLabel={en ? 'Cancel' : 'إلغاء'}
-        isOpen={stopTarget !== null}
-        onClose={() => setStopTarget(null)}
-        onConfirm={() => toggleOnline(stopTarget)}
-        loading={Boolean(online.busyKey)}
-        title={en ? 'Stop selling online' : 'إيقاف البيع أونلاين'}
-        message={en
-          ? <>The stock of <bdi>{stopTarget?.name}</bdi> will no longer be sold online. The settings of each product stay as they are, and you can turn it on again at any time.</>
-          : <>لن يُباع مخزون «<bdi>{stopTarget?.name}</bdi>» أونلاين بعد الآن. تبقى إعدادات كل منتج كما هي، ويمكنك تشغيله من جديد في أي وقت.</>}
-        confirmLabel={en ? 'Stop' : 'إيقاف'}
-      />
+      <StopSellingQuestion name={stopTarget?.name ?? null} english={en} loading={Boolean(online.busyKey)} dialogProps={dialogProps} onClose={() => setStopTarget(null)} onConfirm={() => toggleOnline(stopTarget)} />
     </div>
   );
 }

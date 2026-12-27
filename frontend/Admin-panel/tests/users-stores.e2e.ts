@@ -874,6 +874,25 @@ test('the switch of a branch stops its products online and starts them again', {
 
 // #334: the power button's status requests to /api/admin/stores/{id}/status, as `POST <url> <body>`.
 async function countStatusRequests(browser) {
+
+  // The same switch at the foot of the products page asks the same question.
+  await app.open('/products');
+  const foot = main.getByRole('switch', `ظهور كل منتجات ${SEED.store} أونلاين`);
+  await expect(foot).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
+  await foot.tap();
+  await expect(question).toContainText(SEED.store);
+  await question.getByRole('button', 'إلغاء').tap();
+  await expect(question).toHaveCount(0);
+  await expect(foot).toHaveAttribute('aria-checked', 'true');
+  expect(await enabled()).toBe(true);
+  await foot.tap();
+  await question.getByRole('button', 'إيقاف').tap();
+  await expect(question).toHaveCount(0);
+  await expect(foot).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(enabled).toBe(false);
+  await foot.tap();
+  await expect(foot).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(enabled).toBe(true);
   const requests = [];
   await browser.route('**/api/admin/stores/*/status', async (route) => {
     if (route.request.method === 'POST') requests.push(`${route.request.url} ${route.request.postData}`);

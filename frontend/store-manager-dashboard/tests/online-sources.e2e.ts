@@ -82,7 +82,16 @@ test('an online manager controls global and per-product sales sources', { sessio
   const openDetails = () => productRow.getByRole('button', /^Mosaic Mirror/).tap();
   const closeDetails = () => screen.getByRole('dialog', 'Mosaic Mirror').getByRole('button', 'إغلاق').tap();
 
+  // Stopping a whole branch asks first, with the question of the stores page (#404); the safe answer changes nothing.
   await branchToggle.tap();
+  const stopQuestion = screen.getByRole('dialog', 'إيقاف البيع أونلاين');
+  await expect(stopQuestion).toContainText('Damascene Art Downtown');
+  await stopQuestion.getByRole('button', 'إلغاء').tap();
+  await expect(branchToggle).toHaveAttribute('aria-checked', 'true');
+  await expect(productRow).toContainText('8 قطع');
+  await branchToggle.tap();
+  await stopQuestion.getByRole('button', 'إيقاف').tap();
+  await expect(stopQuestion).toHaveCount(0);
   await expect(branchToggle).toHaveAttribute('aria-checked', 'false');
   await expect(productRow).toContainText('5 قطع');
   // Hiding the store keeps the product's own choice: its switch is disabled, not cleared.
@@ -90,6 +99,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   await expect(productSource()).toBeDisabled();
   await closeDetails();
 
+  // Selling again takes one press.
   await branchToggle.tap();
   await expect(productRow).toContainText('8 قطع');
   await openDetails();
