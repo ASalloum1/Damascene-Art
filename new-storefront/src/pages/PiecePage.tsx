@@ -1,11 +1,12 @@
 import { Minus, Plus, ShoppingBag, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { countWords } from '@shared/countWords.mjs';
 import { Heart } from '../account/Heart';
 import { NotFound } from '../edges/NotFound';
 import { ApiError, shop, type Piece } from '../lib/api';
 import { errorText } from '../lib/answer';
-import { counted, REVIEWS } from '../lib/count';
+import { customerSession, isSignedIn } from '../lib/customer';
 import { nameOf, useLang } from '../lib/lang';
 import { put, reload, useLoad } from '../lib/load';
 import { Money } from '../lib/money';
@@ -73,7 +74,7 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
           {piece.category && <Link className="piece-kind" to={`/categories/${piece.category.id}`}>{nameOf(piece.category, lang)}</Link>}
           <h1 dir="auto" data-long={name.length > 34 || undefined}>{name}</h1>
           {reviews && reviews.summary.count > 0 && reviews.summary.average !== null && (
-            <a className="piece-rate" href="#reviews"><Star aria-hidden /> <bdi>{reviews.summary.average}</bdi> {t('من 5', 'out of 5')} <span>({counted(reviews.summary.count, lang, REVIEWS, ['review', 'reviews'])})</span></a>
+            <a className="piece-rate" href="#reviews"><Star aria-hidden /> <bdi>{reviews.summary.average}</bdi> {t('من 5', 'out of 5')} <span>({countWords('review', reviews.summary.count, lang)})</span></a>
           )}
           <Buy piece={piece} whole={whole} />
           {details && <div className="piece-details" lang={english ? 'en' : 'ar'} dir="auto">{details.split('\n').map((line) => <p key={line}>{line}</p>)}</div>}
@@ -98,7 +99,7 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
 
 function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
   const { t, lang } = useLang();
-  const { state, add: addToCart } = useSession();
+  const { add: addToCart } = useSession();
   const go = useNavigate();
   const [count, setCount] = useState(1);
   const [step, setStep] = useState<'ready' | 'busy' | 'added'>('ready');
@@ -122,8 +123,9 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
     if (step === 'busy') return;
     setRefusal(null);
     const signIn = () => void go('/login', { state: { from: `/products/${piece.id}`, add: { product: piece.id, count } } });
-    if (state !== 'in') { signIn(); return; }
     setStep('busy');
+    // A press right after the page opened comes before the server has said who is signed in.
+    if (!(await isSignedIn())) { if (customerSession().status === 'ready') signIn(); else { setStep('ready'); setRefusal('nobody knows'); } return; }
     try {
       await addToCart(piece.id, count);
       setStep('added'); setCount(1);
