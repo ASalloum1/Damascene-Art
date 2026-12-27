@@ -115,6 +115,7 @@ const ERRORS = {
   forbidden_actor: ['هذه الميزة متاحة لحسابات العملاء فقط.', 'This feature is for customer accounts only.'],
   payload_too_large: ['حجم الصورة يتجاوز الحدّ الأقصى (10 ميغابايت).', 'The photo is larger than the 10 MB limit.'],
   rate_limited: ['محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.', 'Too many attempts. Wait a moment and try again.'],
+  'scene.in_progress': ['هذا المشهد قيد الرسم الآن. انتظر حتى يكتمل.', 'This scene is already being drawn. Wait until it is finished.'],
   'scene.busy': ['الخدمة مشغولة الآن. أعد المحاولة بعد لحظات.', 'The service is busy. Try again in a moment.'],
   'scene.budget_exceeded': ['انتهت حصّة اليوم. أعد المحاولة غداً.', 'Today\'s limit is used up. Try again tomorrow.'],
   'scene.unavailable': ['خدمة توليد المشاهد غير متاحة حالياً. أعد المحاولة بعد قليل.', 'Scene generation is unavailable right now. Try again shortly.'],

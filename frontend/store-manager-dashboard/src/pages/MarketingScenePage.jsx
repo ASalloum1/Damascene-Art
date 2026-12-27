@@ -136,8 +136,8 @@ function RequestMarketingScenePage() {
         const status = generationError?.status;
         setError(status === 422
           ? t.requestNeedsImageError
-          : status === 429 || status === 503
-            ? sceneErrorMessage({ status }, 'generate', english)
+          : status === 429 || status === 503 || generationError?.errorCode === 'scene.in_progress'
+            ? sceneErrorMessage(generationError, 'generate', english)
             : t.requestGenerateFailed);
       }
     } finally {

@@ -137,20 +137,23 @@ class SceneOnSqliteTest extends TestCase
     {
         $scene = $this->sceneOf($who);
         $service = $this->sceneService();
-        $first = $this->press($scene, $service);
+        $twoADay = ['SCENE_CUSTOMER_EDIT_PER_DAY' => '2', 'SCENE_STAFF_PER_DAY' => '2'];
+        $first = $this->press($scene, $service, $twoADay);
         $this->assertSame("asked\n", fgets($service['pipes'][1]), 'The scene service was not asked.');
 
-        $second = $this->answerOf($this->press($scene, $service));
-        $this->assertSame([429, 'rate_limited', SceneController::RATE_LIMITED_MESSAGE], [$second['status'], $second['body']['error_code'] ?? null, $second['body']['message'] ?? null]);
+        $second = $this->answerOf($this->press($scene, $service, $twoADay));
+        $this->assertSame([409, 'scene.in_progress', SceneController::IN_PROGRESS_MESSAGE], [$second['status'], $second['body']['error_code'] ?? null, $second['body']['message'] ?? null]);
         fwrite($service['pipes'][0], "answer\n");
         $this->assertSame(200, $this->answerOf($first)['status']);
         $this->assertSame(1, $scene['saved']());
 
-        // Pressed again with the picture in hand, it is a new wish.
-        $again = $this->press($scene, $service);
+        // Pressed again with the picture in hand, it is a new wish. The refused press took none of the two pictures of the day.
+        $again = $this->press($scene, $service, $twoADay);
         $this->assertSame("asked\n", fgets($service['pipes'][1]), 'The scene service was not asked again.');
         fwrite($service['pipes'][0], "answer\n");
         $this->assertSame(200, $this->answerOf($again)['status']);
+        $third = $this->answerOf($this->press($scene, $service, $twoADay));
+        $this->assertSame([429, 'rate_limited'], [$third['status'], $third['body']['error_code'] ?? null]);
     }
 
     /** The service may have drawn and billed it, so the request ends there and never asks a second time. */

@@ -39,6 +39,9 @@ class SceneController extends Controller
     /** Body of the 429 from the scene rate limiters (AppServiceProvider). */
     public const RATE_LIMITED_MESSAGE = 'كثرة المحاولات. حاول مرة أخرى بعد قليل.';
 
+    /** The same person asked for the same scene while it is still being drawn (SceneGenerationService::askOnce). */
+    public const IN_PROGRESS_MESSAGE = 'هذا المشهد قيد الرسم الآن. انتظر حتى يكتمل.';
+
     /** ADR 0011: the approval is saved; only the copy to the public gallery must be retried. */
     public const PUBLICATION_PENDING_MESSAGE = 'اعتُمد المشهد، لكن تعذّر نشره في معرض المنتج الآن. أعد محاولة النشر بعد قليل.';
 
@@ -62,7 +65,7 @@ class SceneController extends Controller
         return response()->json(['themes' => $themes]);
     }
 
-    /** Said beside the button before anybody pays for a picture; a refused or failed one counts too. */
+    /** Said beside the button before anybody pays for a picture; a failed one counts too. */
     public function staffAllowance(Request $request, SceneAllowance $allowance): JsonResponse
     {
         return response()->json(SceneAllowanceResource::make($allowance->of($request))->resolve());

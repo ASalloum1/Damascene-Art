@@ -297,9 +297,17 @@ test('theme failures retry, and the server limit, an outage and a refused role s
   await expect(failure).not.toContainText('محسوبة من حدّك');
   await expect(toasts(screen).getByRole('alert')).toHaveCount(0);
   await browser.unroute(GENERATE);
+  // The same scene from another tab: the true reason, no count, and no button that would pay for it again.
+  await expect(main.getByRole('button', AR.generate)).toBeEnabled({ timeout: 10_000 });
+  await browser.route(GENERATE, (route) => route.fulfill({ status: 409, json: { error_code: 'scene.in_progress', message: 'Being drawn.' } }));
+  await main.getByRole('button', AR.generate).tap();
+  await expect(failure).toContainText('هذا المشهد قيد الرسم الآن. انتظر حتى يكتمل.');
+  await expect(failure).not.toContainText('محسوبة من حدّك');
+  await expect(failure.getByRole('button', AR.retry)).toHaveCount(0);
+  await browser.unroute(GENERATE);
   await expect(main.getByRole('button', AR.generate)).toBeEnabled({ timeout: 10_000 });
   await browser.route(GENERATE, (route) => route.fulfill({ status: 503, json: { error_code: 'scene.unavailable', message: 'upstream model error at http://scene.internal:18003' } }));
-  await failure.getByRole('button', AR.retry).tap();
+  await main.getByRole('button', AR.generate).tap();
   await expect(failure).toContainText('خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل.');
   await expect(failure).toContainText('محسوبة من حدّك');
   await expect(failure).not.toContainText('scene.internal');

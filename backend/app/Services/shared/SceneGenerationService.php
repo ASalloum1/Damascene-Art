@@ -56,7 +56,10 @@ class SceneGenerationService
         'image/webp' => 'webp',
     ];
 
-    public function __construct(private readonly ProductImageGalleryService $galleryService) {}
+    public function __construct(
+        private readonly ProductImageGalleryService $galleryService,
+        private readonly SceneAllowance $allowance,
+    ) {}
 
     /**
      * @return array<int, array{id: string, name_en: string, name_ar: string}>|null
@@ -126,7 +129,7 @@ class SceneGenerationService
 
         $source = (string) file_get_contents($image->getRealPath());
         try {
-            $response = $this->askOnce([$customer->user_id, 'customer-edit', $prompt, $sourceType, $sourceProductId], $source, fn (): Response => $request
+            $response = $this->askOnce(SceneAllowance::CUSTOMER_LIMITER, [$customer->user_id, 'customer-edit', $prompt, $sourceType, $sourceProductId], $source, fn (): Response => $request
                 ->attach('image', $source, 'source.'.($image->guessExtension() ?: 'jpg'), ['Content-Type' => (string) $image->getMimeType()])
                 ->post('/customer-edit', ['prompt' => $prompt]));
         } catch (ConnectionException $exception) {
@@ -223,7 +226,7 @@ class SceneGenerationService
         }
 
         try {
-            $response = $this->askOnce([$actor->id, 'marketing', $themeId], $bytes, fn (): Response => $request
+            $response = $this->askOnce(SceneAllowance::LIMITER, [$actor->id, 'marketing', $themeId], $bytes, fn (): Response => $request
                 ->attach('image', $bytes, 'source.'.self::IMAGE_EXTENSIONS[$sourceMime], ['Content-Type' => $sourceMime])
                 ->post('/marketing', ['theme_id' => $themeId]));
         } catch (ConnectionException $exception) {
@@ -336,17 +339,19 @@ class SceneGenerationService
 
     /**
      * The service is paid for each picture. While it draws one, the same wish of the same person (a double press, a
-     * second tab, a closed one that is opened again) is refused like any press that comes too soon.
+     * second tab, a closed one that is opened again) is refused, and is none of the pictures of the day.
      *
+     * @param  string  $limiter  the limiter that has counted the press
      * @param  list<int|string|null>  $wish  who asks, and for what
      * @param  Closure(): Response  $ask
      */
-    private function askOnce(array $wish, string $photo, Closure $ask): Response
+    private function askOnce(string $limiter, array $wish, string $photo, Closure $ask): Response
     {
         // Longer than the request waits, so it ends by itself only for a server that was stopped meanwhile.
         $booking = Cache::lock('scene:'.hash('sha256', json_encode([...$wish, hash('sha256', $photo)])), (int) config('services.scene.timeout') + 30);
         if (! $booking->get()) {
-            throw new HttpResponseException(response()->json(['error_code' => 'rate_limited', 'message' => SceneController::RATE_LIMITED_MESSAGE], 429));
+            $this->allowance->giveBack($limiter, request());
+            throw new HttpResponseException(response()->json(['error_code' => 'scene.in_progress', 'message' => SceneController::IN_PROGRESS_MESSAGE], 409));
         }
         try {
             return $ask();

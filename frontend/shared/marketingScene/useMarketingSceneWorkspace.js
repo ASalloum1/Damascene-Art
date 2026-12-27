@@ -21,7 +21,7 @@ import useSceneAllowance from './useSceneAllowance.js';
 import { useUnsavedChanges } from '../unsavedChanges.js';
 
 // A result that costs a second try only where a second try can answer differently.
-const canRetry = (error) => ![401, 403, 413, 422].includes(error?.status);
+const canRetry = (error) => ![401, 403, 409, 413, 422].includes(error?.status);
 
 export function useMarketingSceneWorkspace({
   english,
@@ -342,7 +342,7 @@ export function useMarketingSceneWorkspace({
       if (!ownsOp()) return;
       setFailure(isSpent(left)
         ? { say: (en) => spentText(left, en), retry: false }
-        : { say: (en) => sceneErrorMessage(err, 'generate', en), retry: canRetry(err), counted: typeof err?.status === 'number' && err.status !== 429 });
+        : { say: (en) => sceneErrorMessage(err, 'generate', en), retry: canRetry(err), counted: typeof err?.status === 'number' && ![409, 429].includes(err.status) });
     } finally {
       const stillOwned = ownsOp();
       if (abortRef.current === controller) abortRef.current = null;

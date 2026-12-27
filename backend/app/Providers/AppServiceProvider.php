@@ -121,7 +121,7 @@ class AppServiceProvider extends ServiceProvider
         // POST /api/scene/customer-edit: every call is a billed image
         // generation. The answer carries the error_code the scene editor
         // reads (SceneEditorPage.jsx, describeError).
-        RateLimiter::for('scene-customer-edit', fn (Request $request): array => $this->sceneLimits(
+        RateLimiter::for(SceneAllowance::CUSTOMER_LIMITER, fn (Request $request): array => $this->sceneLimits(
             $request,
             'customer_edit_per_minute',
             5,

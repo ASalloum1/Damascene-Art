@@ -95,6 +95,7 @@ const ERRORS = {
   invalidImage: ['الصورة غير صالحة. يجب أن تكون JPEG أو PNG أو WEBP وحجمها أقل من 10 ميغابايت', 'The photo is not valid. It must be JPEG, PNG or WEBP and smaller than 10 MB.'],
   busy: ['الخدمة مشغولة الآن، يرجى إعادة المحاولة بعد لحظات', 'The service is busy. Try again in a moment.'],
   rateLimited: ['وُلّدت عدة مشاهد في دقيقة واحدة. انتظر دقيقة ثم حاول من جديد.', 'Several scenes were generated within a minute. Wait a minute, then try again.'],
+  inProgress: ['هذا المشهد قيد الرسم الآن. انتظر حتى يكتمل.', 'This scene is already being drawn. Wait until it is finished.'],
   offline: ['انقطع الاتصال قبل وصول المشهد. تحقق من الإنترنت ثم حاول من جديد.', 'The connection broke before the scene arrived. Check the internet, then try again.'],
   unreachable: ['تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم حاول من جديد.', 'The server could not be reached. Check the internet, then try again.'],
   galleryFull: ['اكتمل المعرض بخمس صور. احذف صورة ثم احفظ المشهد.', 'The gallery already has 5 photos. Delete one, then save the scene.'],
@@ -119,6 +120,7 @@ export function sceneErrorMessage(error, context, english) {
   if (status === 404 || errorCode === 'scene_not_found') return pick('notFound');
   if (errorCode === 'scene.theme_unknown') return pick('unknownTheme');
   if (errorCode === 'scene.image_format_invalid' || errorCode === 'scene.image_too_large' || status === 413) return pick('invalidImage');
+  if (errorCode === 'scene.in_progress') return pick('inProgress');
   if (errorCode === 'scene.busy' || errorCode === 'scene.budget_exceeded') return pick('busy');
   if (errorCode === 'rate_limited' || errorCode === 'scene.rate_limited' || status === 429) return pick(context === 'generate' ? 'rateLimited' : 'busy');
   if (status === 422) return context === 'save' && error.errors?.images ? pick('galleryFull') : pick('invalidData');
