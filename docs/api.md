@@ -1464,6 +1464,8 @@ available online unit sets the maximum to 1. Otherwise the response gives the po
 limit even if the product is sold out. Neither the raw override nor stock counts
 are returned. At a maximum of 1, omit the stepper and add one unit ([ADR 0051](../decisions/0051-product-order-limits.md)).
 
+`details` is the Arabic description. `details_en` is the staff's English one, or `null`; the English interface then has to show `details` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). No frontend reads or sends `details_en` yet. Every customer product with `details` carries `details_en`.
+
 Auth: none
 
 Body:
@@ -1488,6 +1490,8 @@ Success `200`:
       "id": 1,
       "category_id": 1,
       "name": "Handmade Table",
+      "details": "طاولة خشب جوز مشغولة يدوياً.",
+      "details_en": "A handmade walnut table.",
       "in_stock": true,
       "max_quantity": 5,
       "category": {
@@ -3662,6 +3666,7 @@ Notes:
 - Categories are catalog-wide: `category_id` picks one, otherwise `category_name` reuses the category of that name or creates it under the rules of `POST /admin/categories` (`422` on `category_name`, with `codes.category_name`, otherwise); with neither the product is uncategorized.
 - `store_id` is optional and never inferred from the category. With it, `quantity` becomes the product's balance at that store; without it, `quantity` is legacy stock (`products.amount`), which sells through the online store.
 - Admin and online-manager product lists, Admin details and both update responses return `max_quantity_per_order`, a nullable integer. Both product updates and `POST /admin/products` accept 1 through the [global limit](../backend/config/cart.php). Omission preserves a saved value, and an empty string or `null` restores the global limit. A saved override above a newly lowered global limit may be resubmitted unchanged. Invalid values return `422` with `errors.max_quantity_per_order` and `global_order_limit`.
+- Both product updates accept `details` and `details_en`, the Arabic and the English description, each up to 10,000 characters. Omission preserves the saved text, and an empty string or `null` removes it. Both product lists, Admin details and both update responses return them.
 - `PUT /admin/products/{product}` rejects `store_id` with `422`: stock moves through intake and transfers, not a card edit.
 - `PUT /admin/products/{product}` with `category_id` moves the card to that category, an inactive one included; an empty value or `null` leaves it uncategorized, and omitting the field keeps the current category.
 - Photos are sent as multipart `images[]` (1–5 JPEG, PNG or WebP files, max 5 MB each); the first becomes the primary.
@@ -3753,6 +3758,7 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `category_id` | optional catalog-wide category of a new card, chosen from the staff category list; an inactive category is accepted. Empty or missing leaves the card «غير مصنف». Unknown ids return `422`. Cannot be combined with `product_id` |
 | `max_quantity_per_order` | Optional on a new card for either role, from 1 through the global limit. Empty uses the global limit. Cannot be combined with `product_id`. |
 | `name_en` | Optional English name of a new card for either role, at most 70 characters. Cannot be combined with `product_id` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)) |
+| `details_en` | Optional English description of a new card for either role, up to 10,000 characters. Cannot be combined with `product_id` |
 | `images[]` | new card gallery in display order: 1–5 JPEG/PNG/WebP files, max 5 MB each |
 | `primary_index` | optional 0-based gallery position; defaults to the first upload (`0`, or `1` when `scene_index` is `0`), never the scene. Without a scene it indexes `images[]`; with `scene_draft_id` it counts over the combined order (uploads plus the scene) and may point at the scene |
 | `scene_draft_id` | optional UUID of the actor's own pending product-less draft from `POST /staff/scene/marketing`. Cannot be combined with `product_id`. The scene counts toward the five-image limit (`422` on `images` when uploads plus the scene exceed five) |
@@ -3766,7 +3772,7 @@ A new card needs `images[]`. With `scene_draft_id` the direct addition is the sc
 
 `POST /admin/product-requests/{productRequest}/review` and `POST /online-manager/product-requests/{productRequest}/review` accept optional `max_quantity_per_order` when `approve` or `edit` creates a new product. An integer from 1 through the [global limit](../backend/config/cart.php) sets the product limit. Omission, `null` or a blank value saves `null` and uses the global limit. Out-of-range values return `422` with `errors.max_quantity_per_order` and `global_order_limit`. Linking or reviewing an existing product rejects a nonempty limit with `422`. Branch submissions and rejections ignore the field.
 
-The same review routes accept `name_en` only when approval creates a new card. Linking and existing-card reviews reject a nonempty `name_en` with `422`. Branch proposals and rejections ignore it. Both approvers use the same [English name rules](../decisions/0038-product-names-in-the-interface-language.md) as direct add and edit. Invalid names return `422` with `errors.name_en`.
+The same review routes accept `name_en` only when approval creates a new card. Linking and existing-card reviews reject a nonempty `name_en` with `422`. Branch proposals and rejections ignore it. Both approvers use the same [English name rules](../decisions/0038-product-names-in-the-interface-language.md) as direct add and edit. Invalid names return `422` with `errors.name_en`. `details_en`, the English description, follows the same rule on these routes, with `errors.details_en`.
 
 #### Proposed galleries in product requests
 
@@ -4619,7 +4625,7 @@ The online manager can configure physical branches and warehouse as sales source
 
 `PUT /online-manager/products/{product}/online-visibility` with `{ "visible": false }` hides a product from the online store only (#86 «إخفاء/إظهار المنتج»): it leaves the customer catalog, its online availability reads 0 and checkout refuses it, while branches keep selling it in person. `online_visible` in the product response reports the setting. Only the Online Manager can change it.
 
-`PUT /online-manager/products/{product}` edits a catalog card directly (#59). Optional fields include `name`, `name_en`, `details`, `price`, `max_quantity_per_order` and `category_id` (#325). `category_id` takes an existing category id, an inactive one included. A `null` category leaves the card «غير مصنف» and omitting it keeps the current category. Stock and status are unchanged. An omitted `name_en` keeps the manual name, while a blank or null value clears it and allows queued translation. Each row of `GET /online-manager/products` returns `name_en` (manual), `english_name` (display), `category` (the category's name), `category_id` and the nullable `max_quantity_per_order`.
+`PUT /online-manager/products/{product}` edits a catalog card directly (#59). Optional fields include `name`, `name_en`, `details`, `details_en`, `price`, `max_quantity_per_order` and `category_id` (#325). `category_id` takes an existing category id, an inactive one included. A `null` category leaves the card «غير مصنف» and omitting it keeps the current category. Stock and status are unchanged. An omitted `name_en` keeps the manual name, while a blank or null value clears it and allows queued translation. Each row of `GET /online-manager/products` returns `name_en` (manual), `english_name` (display), `category` (the category's name), `category_id` and the nullable `max_quantity_per_order`.
 
 The stores manager has the same online-visibility actions in the Admin Products tab (#59 comment 7133954258), over the same preferences: `GET /admin/online-catalog` (the Online Manager's `sources` and `products`), `PUT /admin/online-sources/{store}/status` (`enabled`), `PUT /admin/online-sources/order` (`store_ids`), `PUT /admin/products/{product}/online-sources/{store}` (`visible`) and `PUT /admin/products/{product}/online-visibility` (`visible`). `PUT /admin/products/{product}` also accepts `details`.
 

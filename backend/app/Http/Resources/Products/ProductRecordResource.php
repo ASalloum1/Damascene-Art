@@ -28,6 +28,7 @@ class ProductRecordResource extends ApiResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
             'details' => $this->details,
+            'details_en' => $this->details_en,
             /** @var bool */
             'in_stock' => $this->in_stock,
             ...(array_key_exists('max_quantity', $this->resource->getAttributes()) ? [

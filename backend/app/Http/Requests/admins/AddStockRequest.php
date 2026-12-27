@@ -19,6 +19,7 @@ class AddStockRequest extends ApiFormRequest
             'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
             // A new card's optional English name (ADR 0038); without it the queue translates.
             'name_en' => [...ProductNameTranslator::englishNameRules(), 'prohibits:product_id'],
+            'details_en' => ['nullable', 'string', 'max:10000', 'prohibits:product_id'],
             'max_quantity_per_order' => [...BackofficeService::orderLimitRules(), 'prohibits:product_id'],
             'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
             'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],

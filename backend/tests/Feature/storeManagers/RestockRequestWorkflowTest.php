@@ -6,7 +6,10 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
+use App\Services\backoffice\ProductRequestService;
+use App\Services\backoffice\RestockReviewService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -63,6 +66,35 @@ class RestockRequestWorkflowTest extends TestCase
             ->assertJsonPath('data.requests.0.id', $request['id'])
             ->assertJsonPath('data.requests.0.type', 'restock')
             ->assertJsonCount(2, 'data.requests.0.lines');
+    }
+
+    public function test_the_list_of_requests_asks_the_database_as_often_for_twelve_as_for_two(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $admin = $this->createAdmin();
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $product = $this->createLegacyProduct($store, 'Copper Tray');
+        StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $warehouse->id, 'quantity' => 50]);
+        $this->signInPortal($manager);
+        $ask = function (int $times) use ($admin, $manager, $store, $product, $warehouse): void {
+            foreach (range(1, $times) as $_) {
+                $line = app(ProductRequestService::class)->submitRestock($manager, $store, [['product_id' => $product->id, 'quantity' => 2]])['lines'][0]['id'];
+                app(RestockReviewService::class)->allocate($admin, $line, ['source_store_id' => $warehouse->id, 'quantity' => 1, 'idempotency_key' => "line-{$line}"]);
+            }
+        };
+        $queries = function (int $requests): int {
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $this->getJson('/api/store-manager/product-requests')->assertOk()->assertJsonCount($requests, 'data.requests')
+                ->assertJsonPath('data.requests.0.lines.0.allocations.0.quantity', 1);
+
+            return count(DB::getQueryLog());
+        };
+
+        $ask(2);
+        $forTwo = $queries(2);
+        $ask(10);
+        $this->assertLessThanOrEqual($forTwo, $queries(12));
     }
 
     public function test_managers_can_request_a_catalog_product_their_store_has_never_held(): void

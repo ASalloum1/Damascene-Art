@@ -22,6 +22,7 @@ class CatalogProductResource extends ApiResource
             'name' => $this->name,
             'english_name' => $this->english_name,
             'details' => $this->details,
+            'details_en' => $this->details_en,
             'image' => $this->image,
             'images' => $this->productImages
                 ->sortBy([['is_primary', 'desc'], ['sort_order', 'asc'], ['id', 'asc']])

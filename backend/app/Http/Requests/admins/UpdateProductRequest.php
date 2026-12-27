@@ -14,6 +14,7 @@ class UpdateProductRequest extends ApiFormRequest
         return [
             'name' => ['sometimes', 'string', 'max:255'],
             'name_en' => ['sometimes', ...ProductNameTranslator::englishNameRules()],
+            'details_en' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'max_quantity_per_order' => BackofficeService::orderLimitRules((int) $this->route('product')),
             'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
             // Stock moves through intake and transfers, never a card edit (ADR 0043).
