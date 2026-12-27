@@ -1,5 +1,5 @@
 // Four headers to choose from (#202): ?header=a, b, c or e. The choice stays in this tab while one moves between the pages;
-// ?header=now goes back to today's header. When one is chosen, this file and the other three go.
+// Without one it is the approved header, e; ?header=now is the one before. When one is chosen, this file and the other three go.
 const ALL = ['a', 'b', 'c', 'e', 'now'] as const;
 export type Choice = (typeof ALL)[number];
 const KEY = 'damascene.prototype.header';
@@ -12,7 +12,7 @@ function read(): Choice {
     const kept = sessionStorage.getItem(KEY);
     if (known(kept)) return kept;
   } catch { /* private window: the address alone decides */ }
-  return known(asked) ? asked : 'now';
+  return known(asked) ? asked : 'e';
 }
 
 export const choice = read();

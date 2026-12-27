@@ -81,7 +81,7 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
 
       {viewer}
 
-      {scenesOf(piece.id).map(({ name: scene, View }) => <View key={scene} piece={piece} />)}
+      {scenesOf(piece).map(({ name: scene, View }) => <View key={scene} piece={piece} />)}
 
       <ProductReviews product={piece.id} />
 

@@ -8,7 +8,8 @@ import { Hero } from '../mirror/Hero';
 import { KindMenu } from '../parts/KindMenu';
 import { PieceItem } from '../parts/PieceCard';
 import { ReviewSheets } from '../parts/Reviews';
-import { Scene, shownInScene } from '../pieces/scenes';
+import { scenesNamed } from '../pieces/products';
+import { Scene } from '../pieces/scenes';
 
 export function Home() {
   // The way through the glass must not wait for the code of the next page.
@@ -35,7 +36,7 @@ function Shelf() {
   // One product of each category, and rather one that has no scene of its own on this page.
   const shelf = categories?.flatMap((one) => {
     const own = pieces?.filter((piece) => piece.category?.id === one.id) ?? [];
-    return own.find((piece) => !shownInScene.has(piece.id)) ?? own[0] ?? [];
+    return own.find((piece) => !scenesNamed(piece).length) ?? own[0] ?? [];
   }).slice(0, 4);
   if (!shelf?.length) return null;
   return (
