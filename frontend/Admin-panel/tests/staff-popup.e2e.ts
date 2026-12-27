@@ -13,7 +13,7 @@ test('the add-user popup separates its title, form and actions', { session: 'adm
   await popupAtRest(browser);
   expect(await browser.evaluate(popupBands)).toEqual(LIGHT_POPUP_BANDS);
   await agent.assert(
-    'The open إضافة مستخدم جديد popup is one light surface: its title stands at the top, the form fields follow in groups, and at the very bottom, under the last fields and clearly apart from them, the dark wine-red button إضافة المستخدم and the plain word إلغاء sit side by side. The title, both buttons and the labels above the fields are easy to read.',
+    'The open إضافة مستخدم جديد popup is one light surface: its title stands at the top, the form fields follow in groups, and at the very bottom, under the last fields and clearly apart from them, the dark wine-red button إضافة المستخدم and the plain word إلغاء sit side by side. Directly above each of the first two fields its own name stands in dark letters, الاسم الأول above one and اسم العائلة above the other. The title and both buttons are easy to read.',
     { vision: 'only', timeout: 120_000 },
   );
 });
