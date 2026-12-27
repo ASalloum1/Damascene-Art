@@ -194,6 +194,11 @@ function BranchReturns({ catalog, write, left }) {
   const [saleDirty, setSaleDirty] = useState(false);
   const [saleFailure, setSaleFailure] = useState(null);
   const [reviewing, setReviewing] = useState(false);
+  const onPage = useRef(false);
+  useEffect(() => {
+    onPage.current = true;
+    return () => { onPage.current = false; };
+  }, []);
   const counter = useRef(null);
   const [order, setOrder] = useState(null);
   const [selectedUnits, setSelectedUnits] = useState({});
@@ -405,6 +410,7 @@ function BranchReturns({ catalog, write, left }) {
 
   // The marks of unsaved text are gone before the address changes, so nobody is asked a second time.
   function put(change, record) {
+    if (!onPage.current) return; // the answer came after somebody left for another page
     flushSync(change);
     write(record);
   }
@@ -828,7 +834,7 @@ function BranchReturns({ catalog, write, left }) {
         onRecent={opened || order ? () => showRecent() : undefined}
       />
       {opened ? (
-        <PosReturnReceipt key={`${opened.sale.id}:${opened.key}`} ref={counter} opened={opened} onDraft={(draft) => setOpened((current) => ({ ...current, draft }))} dirty={saleDirty} setDirty={setSaleDirty} setReviewing={setReviewing}
+        <PosReturnReceipt key={`${opened.sale.id}:${opened.key}`} ref={counter} opened={opened} onDraft={(draft) => setOpened((current) => current && { ...current, draft })} dirty={saleDirty} setDirty={setSaleDirty} setReviewing={setReviewing}
           refresh={refreshAfterSave} setSavingKey={setSavingKey} onDone={finishSale} />
       ) : order ? (
         <ReturnReceipt

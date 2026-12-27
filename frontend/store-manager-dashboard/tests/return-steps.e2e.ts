@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { discardTyped } from '../../tests/support/unsavedText.mjs';
 import { browserApi } from './support/staffSignIn';
-import { pressEnter, product, sell } from './support/till';
+import { pressEnter, product, scan, sell } from './support/till';
 
 // #404: an opened receipt is a step that Back undoes, a receipt has one draft, and what cannot be done says why.
 
@@ -33,6 +33,66 @@ test('Back closes an opened receipt, and asks once when a decision would be lost
   await expect(recent.getByRole('button', 'إرجاع من ' + invoice)).toBeVisible();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await expect(main.getByLabel('رقم الطلب أو فاتورة بيع الفرع')).toHaveValue('');
+});
+
+test('Back from the money window leaves the scanner awake, and a late answer stays on its page', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/returns');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('tablist', 'أقسام الإرجاع')).toBeVisible({ timeout: 15_000 });
+  const tray = await product(browser, 'Stock Transfer Test Tray');
+  const invoice = await sell(browser, [{ id: tray.id, quantity: 1 }], '30.00');
+  await app.open('/store/returns');
+  const recent = main.getByRole('region', 'مبيعات آخر 3 أيام');
+  const heading = main.getByRole('heading', 'منتجات الفاتورة ' + invoice);
+  const refund = screen.getByRole('dialog', 'ردّ المبلغ');
+  await recent.getByRole('button', 'إرجاع من ' + invoice).tap();
+  await main.getByRole('button', 'قبول: تالفة إلى التالف Stock Transfer Test Tray').tap();
+  await main.getByRole('button', 'تأكيد القرار').tap();
+  await expect(refund).toBeVisible();
+  await browser.back();
+  await expect(refund).toHaveCount(0);
+  await expect(recent).toBeVisible();
+  await scan(browser, invoice);
+  await expect(heading).toBeVisible();
+
+  // Back while the saved draft is sent once more: nothing breaks, and nothing opens by itself.
+  let answer = () => {};
+  const held = () => new Promise<void>((resolve) => { answer = resolve; });
+  let waiting = held();
+  const draft = /\/pos\/returns(\/\d+)?$/;
+  let sent = 0;
+  await browser.route(draft, async (route) => {
+    if (route.request.method === 'GET') return route.continue();
+    sent += 1;
+    await waiting;
+    return route.continue();
+  });
+  await main.getByRole('button', 'تأكيد القرار').tap();
+  await expect.poll(() => sent).toBe(1);
+  await browser.back();
+  await expect(recent).toBeVisible();
+  answer();
+  await expect(recent.getByRole('button', 'إرجاع من ' + invoice)).toBeEnabled();
+  await expect(heading).toHaveCount(0);
+  await expect(refund).toHaveCount(0);
+  await browser.unroute(draft);
+
+  // The receipt is asked for, and the manager goes to the till before it comes.
+  waiting = held();
+  let asked = 0;
+  const lookup = /\/pos\/return-sales\?/;
+  await browser.route(lookup, async (route) => { asked += 1; await waiting; await route.continue(); });
+  await recent.getByRole('button', 'إرجاع من ' + invoice).tap();
+  await expect.poll(() => asked).toBe(1);
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'بيع حضوري').tap();
+  await expect(browser).toHaveURL(/\/store\/pos/);
+  const came = browser.waitForResponse(lookup);
+  answer();
+  await came;
+  await expect(main.getByRole('button', 'إضافة Mosaic Mirror')).toBeEnabled({ timeout: 15_000 });
+  await expect(browser).toHaveURL(/\/store\/pos/);
+  await browser.unroute(lookup);
 });
 
 test('a receipt opened by its number goes on with its draft, and a finished one says so', { session: 'store-manager' }, async ({ app, browser, screen }) => {

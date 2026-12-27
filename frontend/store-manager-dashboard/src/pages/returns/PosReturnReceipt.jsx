@@ -1,4 +1,4 @@
-import { useImperativeHandle, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useDesk } from '../../../../shared/staff-orders/deskContext.js';
 import { formatDateTime } from '../../../../shared/reports/reportFormat.js';
 import { useStoreManager } from '../../context/StoreManagerContext.jsx';
@@ -47,6 +47,17 @@ export default function PosReturnReceipt({ ref, opened, onDraft, dirty, setDirty
   const [selection, setSelection] = useState(() => ({ ...onCounter(sale, opened.scanned), ...restore(draft) }));
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Back can close the receipt while it saves. What comes back then belongs to no open receipt.
+  const open = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => { open.current = false; };
+  }, []);
+  // The scanner rests while the money window is open, and wakes with the page when Back takes the receipt away.
+  useEffect(() => {
+    setReviewing(review);
+    return () => setReviewing(false);
+  }, [review, setReviewing]);
 
   const units = sale.items.flatMap((item) => {
     const line = { ...item, sale: true, snapshot: { product_id: item.product_id, name: item.product_name } };
@@ -72,11 +83,6 @@ export default function PosReturnReceipt({ ref, opened, onDraft, dirty, setDirty
     },
   }));
 
-  function show(open) {
-    setReview(open);
-    setReviewing(open);
-  }
-
   async function perform(action) {
     setBusy(true);
     setSavingKey('pos');
@@ -96,17 +102,20 @@ export default function PosReturnReceipt({ ref, opened, onDraft, dirty, setDirty
         sale_item_id: line.id, unit_ordinal: unit.unit_ordinal, outcome: outcomes[value.decision], amount,
         rejected_condition: value.decision === 'rejected' ? value.condition : undefined,
       }));
-      onDraft(await request('savePosReturn', draft?.id, { sale_id: sale.id, revision: draft?.revision, items }));
-      setDirty(false);
+      const saved = await request('savePosReturn', draft?.id, { sale_id: sale.id, revision: draft?.revision, items });
+      if (open.current) {
+        onDraft(saved);
+        setDirty(false);
+      }
       await refresh('savePosReturn');
-      show(true);
+      setReview(true);
     });
   }
 
   function pay() {
     return perform(async () => {
       const paid = await request('confirmPosReturn', draft.id, draft.revision);
-      if (paid.replayed) {
+      if (paid.replayed && open.current) {
         // Another screen confirmed it, perhaps with other pieces: the window stays open on what was paid there.
         onDraft(paid);
         setSelection(restore(paid));
@@ -118,14 +127,14 @@ export default function PosReturnReceipt({ ref, opened, onDraft, dirty, setDirty
         return;
       }
       showToast({ type: 'success', message: returnDone(t, money, sale.sale_number, paid.actual_paid) });
-      show(false);
+      setReview(false);
+      if (open.current) onDone();
       await refresh('confirmPosReturn');
-      onDone();
     });
   }
 
   function close() {
-    show(false);
+    setReview(false);
     if (draft.status === 'confirmed') onDone();
   }
 
