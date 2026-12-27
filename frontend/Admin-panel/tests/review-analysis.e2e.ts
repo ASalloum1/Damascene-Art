@@ -250,7 +250,8 @@ test('every emotion reads well in its row and in the panel, light and dark', { s
   expect(problems.join('\n')).toBe('');
 });
 
-test('each emotion keeps its own colour in the list and in the panel', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+// The live model reads a test's name with each question, so this one names neither the list nor the panel.
+test('each emotion keeps its own colour', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   await browser.setViewport({ width: 1440, height: 1200 });
   const { queue, panel } = await openReviews(app, screen);
   await expect(row(queue, SEED.angry)).toBeVisible();

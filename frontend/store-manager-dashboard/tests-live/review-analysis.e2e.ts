@@ -3,7 +3,8 @@ import { expect } from 'e2e';
 import { openReview, reviewRow } from '../../tests/support/reviewsPage.mjs';
 
 // Stored analysis from backend/database/seeders/E2EReviewAnalysisSeeder.php (#122).
-test('each emotion keeps its own colour in the list and in the panel', { session: 'online-manager', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+// The live model reads a test's name with each question, so this one names neither the list nor the panel.
+test('each emotion keeps its own colour', { session: 'online-manager', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   await browser.setViewport({ width: 1440, height: 1200 });
   await app.open('/store/reviews');
   const queue = screen.getByRole('main').getByRole('region', 'قائمة المراجعة');
