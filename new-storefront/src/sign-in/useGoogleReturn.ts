@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent, type Ref
 import { useNavigate } from 'react-router';
 import { isSignedIn } from '../lib/customer';
 import { useLang } from '../lib/lang';
-import { takeGoogleReturn, useWayBack, type GoogleAnswer, type WayBack } from '../lib/places';
+import { keepWay, takeGoogleReturn, useWayBack, type GoogleAnswer, type WayBack } from '../lib/places';
 import { useTitle } from '../lib/title';
 import { useToast } from '../lib/toast';
 import { finishGoogle, openWithGoogle, type Outcome } from './google';
@@ -50,7 +50,7 @@ export function useGoogleReturn(): GoogleReturning {
     };
     if (user) { void go(to, { replace: true }); await arrive(user); }
     else if (why === 'wrong_portal') setStaff(loginUrl ?? '/staff/login');
-    else if (why === 'not_activated') void go('/check-email', { replace: true, state: { ...way, email } });
+    else if (why === 'not_activated') { keepWay(way); void go('/check-email', { replace: true, state: { ...way, email } }); }
     // Back to this page after the sign-in, or the same answer in a second tab.
     else if (why === 'google_sign_in_expired' && await isSignedIn({ checkAgain: true })) leave();
     else leave(why);

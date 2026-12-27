@@ -25,6 +25,17 @@ export function useWayBack() {
   return { ...state, state, to: state.add ? '/cart' : state.from ?? '/account' };
 }
 
+// An emailed link opens a new tab, which knows nothing of the one that asked for it. What that customer wanted waits in the
+// browser for sign-in, as long as the longest of those links is valid (a day, ADR 0055), and is forgotten when somebody signs in.
+const KEPT = 'damascene.sign-in.kept-way.v1', DAY = 86_400_000;
+export function keepWay(way: WayBack, now = Date.now()) {
+  try { if (way.from || way.add) localStorage.setItem(KEPT, JSON.stringify({ ...safeWay(way), until: now + DAY })); else localStorage.removeItem(KEPT); } catch { /* without storage the customer comes to the account page */ }
+}
+export function keptWay(now = Date.now()): WayBack {
+  try { const kept = JSON.parse(localStorage.getItem(KEPT) ?? 'null') as { until?: number } | null; return kept?.until && kept.until > now ? safeWay(kept) : {}; } catch { return {}; }
+}
+export const forgetWay = () => keepWay({});
+
 // What Google adds to the address of /login/google when it sends the customer back (ADR 0057). It is taken out before
 // the site starts, so the one-time code is never in the address bar while the page works, nor in the history, nor in
 // the Referer header of the page's own requests.

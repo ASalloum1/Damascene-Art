@@ -4,6 +4,7 @@ import { errorText } from '../lib/answer';
 import { api, ApiError } from '../lib/api';
 import { isSignedIn, notifyCustomerChange } from '../lib/customer';
 import { useLang } from '../lib/lang';
+import { keptWay } from '../lib/places';
 import { useTitle } from '../lib/title';
 import { useToast } from '../lib/toast';
 import { useAccountForm, type AccountField, type AccountForm } from './useAccountForm';
@@ -43,7 +44,7 @@ export function useNewPassword(token: string): NewPassword {
       const elsewhere = await isSignedIn({ checkAgain: true });
       notifyCustomerChange();
       say({ kind: 'done', text: elsewhere ? reset.savedElsewhere : reset.saved, lasts: 8000 });
-      void go('/login', { replace: true });
+      void go('/login', { replace: true, state: elsewhere ? null : keptWay() });
     },
     onRefused: (error) => {
       if (error.status !== 410) return false;

@@ -4,7 +4,7 @@ import { errorText } from '../lib/answer';
 import { api } from '../lib/api';
 import { customerSession, onCustomerSession } from '../lib/customer';
 import { useLang } from '../lib/lang';
-import { useWayBack, type WayBack } from '../lib/places';
+import { keepWay, useWayBack, type WayBack } from '../lib/places';
 import { useTitle } from '../lib/title';
 import { useStepHistory } from '../requests/useStepHistory';
 import { useAccountForm, type AccountField, type AccountForm, type Values } from './useAccountForm';
@@ -46,7 +46,7 @@ export function useRegister(): Registering {
       return api('/customers/register', { method: 'POST', guest: true, body: { name: `${person.first_name} ${person.last_name}`, ...person, password, password_confirmation } });
     },
     onWrong: (field) => { if (step === 1 && REGISTER_STEPS[0].includes(field)) history.back(1, 0, () => setStep(0)); },
-    onSaved: (values) => void go('/check-email', { state: { ...way, email: values.email!.trim() } }),
+    onSaved: (values) => { keepWay(way); void go('/check-email', { state: { ...way, email: values.email!.trim() } }); },
   });
   const { first_name, last_name, email, phone } = form.values;
   useEffect(() => { typed = { first_name, last_name, email, phone }; }, [first_name, last_name, email, phone]);

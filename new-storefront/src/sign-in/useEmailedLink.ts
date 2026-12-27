@@ -4,6 +4,7 @@ import { errorText } from '../lib/answer';
 import { api, ApiError } from '../lib/api';
 import { checkCustomerSession, isSignedIn, notifyCustomerChange } from '../lib/customer';
 import { useLang } from '../lib/lang';
+import { keptWay } from '../lib/places';
 import { useSignOut } from '../lib/sign-out';
 import { useTitle } from '../lib/title';
 import { useToast } from '../lib/toast';
@@ -61,7 +62,7 @@ export function useActivation(token: string) {
   useTitle(t('تفعيل الحساب', 'Activate your account'));
   return useEmailedLink<'already_active' | 'link_expired' | 'link_invalid'>(token, {
     path: '/customers/activation', words, answers: ['already_active', 'link_expired', 'link_invalid'], done: 'activated',
-    onDone: (signedIn) => { say({ kind: 'done', text: signedIn ? words.activatedElsewhere : words.activated, lasts: 8000 }); void go('/login', { replace: true }); },
+    onDone: (signedIn) => { say({ kind: 'done', text: signedIn ? words.activatedElsewhere : words.activated, lasts: 8000 }); void go('/login', { replace: true, state: signedIn ? null : keptWay() }); },
   });
 }
 
