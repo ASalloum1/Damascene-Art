@@ -97,11 +97,18 @@ class StaffWritesOnSqliteTest extends TestCase
     {
         [$body, $id] = $prepare($this) + [[], ''];
         [$method, $path] = explode(' ', $request);
+        $saved = [];
+        DB::listen(function (QueryExecuted $query) use (&$saved): void {
+            if (! preg_match('/^select|"sessions"/', $query->sql)) {
+                $saved[] = $query->sql;
+            }
+        });
         $writer = $this->holdWriteLockFor(100);
 
         $this->json($method, '/api/'.str_replace('{id}', (string) $id, $path), $body)->assertStatus($status);
 
         $this->assertSame(0, $writer->wait(), $writer->getErrorOutput());
+        $this->assertNotSame([], $saved, 'It saved nothing, so this proves nothing.');
     }
 
     /** These commit more than once, and somebody else can begin to write between two of their steps. */
@@ -278,7 +285,7 @@ class StaffWritesOnSqliteTest extends TestCase
     {
         return self::named([
             'GET admin/notifications' => [200, function (self $test): array {
-                $test->createProduct($test->createStoreManagerWithStore()[2])->update(['amount' => 1]);
+                $test->createProduct($test->createStoreManagerWithStore()[2], amount: 2);
                 $test->signInPortal($test->createAdmin());
                 SystemNotification::query()->delete();
 
