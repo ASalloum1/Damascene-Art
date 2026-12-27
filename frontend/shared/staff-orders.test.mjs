@@ -203,6 +203,17 @@ test('the journey joins two products that one person moved together, and names t
   assert.deepEqual(said({ ...order, items: order.items.slice(0, 1), journey: order.journey.slice(0, 1) }), [['1 piece handed over by A', undefined]]);
 });
 
+test('a product that was handed over again in the same minute is not two products', () => {
+  const by = { id: 7, name: 'Sami' };
+  const step = (name, second) => ({ step: name, at: `2026-12-01T08:00:${second}Z`, by, place: 'A', quantity: 2, piece: 1 });
+  const steps = journeySteps((_, english) => english, {
+    status: 'processing', customer: 'Lina', items: [{ allocations: [{ id: 1, status: 'in_transit', source: { name: 'A' } }] }],
+    journey: [step('handed_off', '05'), step('handoff_undone', '20'), step('handed_off', '50')],
+  }, String, true);
+  assert.deepEqual(steps.filter(({ state }) => state === 'done').map(({ title }) => title), ['2 pieces handed over by A', 'A undid the handoff and kept 2 pieces', '2 pieces handed over by A']);
+  assert.equal(new Set(steps.map(({ key }) => key)).size, steps.length);
+});
+
 test('the journey says what did not arrive and what was taken back, and waits for the missing pieces only while they are looked for', () => {
   const en = (_, english) => english;
   const by = { id: 7, name: 'Sami' };

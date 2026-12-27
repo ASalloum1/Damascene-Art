@@ -13,18 +13,24 @@ function inOrder(steps) {
     .map(({ step }) => step);
 }
 
-// Two products that the same person moved for the same place in the same minute are one thing that happened.
+// Two products that the same person moved for the same place in the same minute are one thing that happened. The same
+// product again is another thing: it was handed over, taken back and handed over once more.
 function together(steps) {
-  const groups = new Map();
+  const all = [];
+  const latest = new Map();
   for (const step of steps) {
     const key = step.piece == null || !step.at ? Symbol('alone') : [step.step, step.place, step.to, step.by?.id ?? step.by?.name, step.at.slice(0, 16)].join('|');
-    const group = groups.get(key);
-    if (group) {
+    const group = latest.get(key);
+    if (group && !group.all.includes(step.piece)) {
       group.quantity += step.quantity ?? 1;
       group.all.push(step.piece);
-    } else groups.set(key, { ...step, quantity: step.quantity ?? 1, all: [step.piece] });
+    } else {
+      const next = { ...step, quantity: step.quantity ?? 1, all: [step.piece] };
+      latest.set(key, next);
+      all.push(next);
+    }
   }
-  return [...groups.values()];
+  return all;
 }
 
 /**
@@ -71,7 +77,7 @@ export function journeySteps(t, order, money, english) {
     cancelled: () => ({ title: t('أُلغي الطلب', 'Order cancelled'), state: 'stopped' }),
   };
   const done = together(inOrder(order.journey ?? [])).filter(({ step }) => say[step]).map((step, index) => ({
-    key: `${step.step}-${step.piece ?? index}`,
+    key: `${step.step}-${step.piece ?? ''}-${index}`,
     at: step.at,
     by: step.by?.name,
     more: products(step.all).join(t('، ', ', ')) || undefined,
