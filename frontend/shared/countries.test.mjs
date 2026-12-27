@@ -33,6 +33,6 @@ test('the owner override drops IL, names Palestine and suggests Palestine for it
 });
 
 test('a form asks for a postal code only where the country has them (ADR 0050)', () => {
-  for (const value of ['SY', 'سوريا', ' syria ', 'AE', 'QA', 'YE']) assert.equal(usesPostalCode(value), false, value);
-  for (const value of ['DE', 'LB', 'SA', 'US', 'Germany', '', null, 'سورييا']) assert.equal(usesPostalCode(value), true, String(value));
+  for (const value of ['SY', 'سوريا', ' syria ', 'AE', 'QA', 'YE', 'HK']) assert.equal(usesPostalCode(value), false, value);
+  for (const value of ['DE', 'LB', 'SA', 'US', 'PS', 'فلسطين', 'GH', 'Germany', '', null, 'سورييا']) assert.equal(usesPostalCode(value), true, String(value));
 });

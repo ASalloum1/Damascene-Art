@@ -77,6 +77,8 @@ class StoreAddressTest extends TestCase
     {
         yield 'a country without them' => ['SY', '12345', null];
         yield 'another without them' => ['AE', '00000', null];
+        yield 'one single code for the whole place' => ['HK', '999077', null];
+        yield 'codes that only the postal union knows' => ['PS', 'P1234567', 'P1234567'];
         yield 'a country with them' => ['DE', '10115', '10115'];
         yield 'left out where there are some' => ['LB', null, null];
     }

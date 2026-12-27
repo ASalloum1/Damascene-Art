@@ -12,4 +12,11 @@ Use the device time zone only to suggest a new address, with Syria as the fallba
 
 **Owner decision (2026-12-27):** a form does not ask for a postal code in a country that has none, such as Syria. The list names these countries in `withoutPostalCodes`. `usesPostalCode()` in [countries.mjs](../frontend/shared/countries.mjs) tells a form whether to show the field, and the server keeps no code for them, whatever is sent. Everywhere else the code is optional. Saved addresses and placed orders are not changed.
 
-The generator takes the fact from Google's [libaddressinput](https://github.com/google/libaddressinput), at one fixed commit: a country has postal codes when its address format holds `%Z`. That leaves 69 countries without them. [GeoNames](https://download.geonames.org/export/dump/countryInfo.txt) lists a code format for 21 of these 69, among them the Emirates, Hong Kong and Palestine. We follow Google's data, which is made for address forms; the city and the street still go with the parcel.
+The field is hidden only where two sources agree that there is nothing to ask:
+
+- Google's [libaddressinput](https://github.com/google/libaddressinput), at one fixed commit, has no `%Z` in the country's address format. That is so for 69 countries.
+- The [Universal Postal Union](https://www.upu.int/UPU/media/upu/documents/PostCode/General-Addressing-Issues.pdf) (chapter 1, read on 2026-12-27) lists the country as one that does not require postal codes, or as one with a single code for the whole place. That is so for 50 and 6 of these 69.
+
+The other 13 have postal codes by the Union, so the owner approved to show the field as optional there: Palestine, Djibouti, Ghana, Uganda, Panama, Malawi, Congo (Kinshasa), Guyana, Timor-Leste, Kiribati, Saint Lucia, Saint Kitts and Nevis, and Montserrat. The generator names them in `WITH_CODES_BY_UPU`. 56 countries remain without the field.
+
+The Union's document lists Gabon and the Comoros both with and without postal codes. They stay among the 56.

@@ -33,9 +33,12 @@ for (const [code] of rows('iso3166.tab')) {
   countries[code] = names;
 }
 
+// These have postal codes by the Universal Postal Union, although Google's format leaves them out (ADR 0050):
+// https://www.upu.int/UPU/media/upu/documents/PostCode/General-Addressing-Issues.pdf, chapter 1, August 2026.
+const WITH_CODES_BY_UPU = new Set(['CD', 'DJ', 'GH', 'GY', 'KI', 'KN', 'LC', 'MS', 'MW', 'PA', 'PS', 'TL', 'UG']);
 const withoutPostalCodes = Object.keys(countries).filter(code => {
   if (!Object.hasOwn(formats, code)) throw new Error('Unknown address format for ' + code);
-  return !formats[code].includes('%Z');
+  return !formats[code].includes('%Z') && !WITH_CODES_BY_UPU.has(code);
 });
 
 const zones = {};
