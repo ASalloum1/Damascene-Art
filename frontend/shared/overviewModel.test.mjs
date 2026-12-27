@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { axisAmounts, beforePointName, chartRows, earlierLabel, periodLabel, pointName, rangeText, reportRows, resultOf, tickName } from './reports/overviewModel.mjs';
+import { axisAmounts, beforePointName, chartRows, columnNames, earlierLabel, monthTicks, periodLabel, pointName, rangeText, reportRows, resultOf, tickName } from './reports/overviewModel.mjs';
 
 const plain = (text) => text.replace(/[\u2066-\u2069]/g, '');
 const year = new Date().getFullYear();
@@ -51,6 +51,27 @@ test('the period is called today, its month or its days', () => {
   assert.equal(periodLabel({ from: today, to: today, today }, null, false), 'اليوم');
   assert.equal(periodLabel({ from: `${year}-12-01`, to: today, today }, { rule: 'month' }, false), 'كانون الأول');
   assert.equal(periodLabel({ from: `${year}-12-21`, to: today, today }, { rule: 'days' }, true), '21–27 Dec');
+});
+
+test('a range over New Year names both years, and is too long for the head of a column', () => {
+  const [from, to] = [`${year - 1}-12-27`, `${year}-12-27`];
+  const before = { rule: 'days', from: `${year - 2}-12-26`, to: `${year - 1}-12-26` };
+  assert.equal(rangeText(from, to, false), `27 كانون الأول ${year - 1} – 27 كانون الأول ${year}`);
+  assert.deepEqual(columnNames({ from, to, today: to }, before, false), ['هذه الفترة', 'الفترة السابقة']);
+  assert.deepEqual(columnNames({ from, to, today: to }, null, true), ['This period', null]);
+  const week = { from: `${year}-12-21`, to: `${year}-12-27`, today: to };
+  assert.deepEqual(columnNames(week, { rule: 'days', from: `${year}-12-14`, to: `${year}-12-20` }, true), ['21–27 Dec', '14–20 Dec']);
+});
+
+test('under the weeks of a year stand its months, one name for each', () => {
+  const weeks = (count) => Array.from({ length: count }, (_, index) => ({ key: new Date(Date.UTC(2025, 11, 27 + index * 7)).toISOString().slice(0, 10) }));
+  const year53 = weeks(53);
+  const ticks = monthTicks('week', year53);
+  assert.equal(ticks.length, 13);
+  assert.deepEqual(ticks.slice(0, 3).map((index) => tickName('week', year53[index].key, 53, true)), ['Dec', 'Jan', 'Feb']);
+  assert.equal(monthTicks('week', weeks(10)), undefined);
+  assert.equal(tickName('week', '2026-10-05', 10, true), '5 Oct');
+  assert.equal(monthTicks('day', weeks(53)), undefined);
 });
 
 test('the amounts beside the chart are round, few, and reach over the highest point', () => {

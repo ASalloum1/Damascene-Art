@@ -1,5 +1,5 @@
 import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { axisAmounts, chartRows, moneyOf, outMoneyOf, pointName, tickName } from './overviewModel.mjs';
+import { axisAmounts, chartRows, moneyOf, monthTicks, outMoneyOf, pointName, tickName } from './overviewModel.mjs';
 import Change from './Change.jsx';
 import s from './TrendChart.module.css';
 
@@ -45,6 +45,7 @@ export default function TrendChart({ points, step, to, name, english, top, small
   // Under the line there is only as much room as the refunds need; the amounts at the side are of the sales.
   const amounts = axisAmounts(top ?? Math.max(...rows.flatMap((row) => [row.sales ?? 0, row.before ?? 0])));
   const lowest = hasRefunds ? Math.min(...rows.map((row) => row.refunds)) : 0;
+  const months = monthTicks(step, points);
   const open = onOpen && ((state) => {
     const point = points[Number(state?.activeTooltipIndex)];
     if (point?.key && canPointAndPress()) onOpen(point);
@@ -56,7 +57,7 @@ export default function TrendChart({ points, step, to, name, english, top, small
     >
       {small ? null : <CartesianGrid vertical={false} syncWithTicks stroke="var(--wb-border)" />}
       <XAxis
-        dataKey="index" reversed={!english} interval="preserveStartEnd" minTickGap={small ? 24 : 10} height={small ? 24 : 26}
+        dataKey="index" reversed={!english} ticks={months} interval={months ? 'equidistantPreserveStart' : 'preserveStartEnd'} minTickGap={small ? 24 : 10} height={small ? 24 : 26}
         tickLine={false} axisLine={false} tick={INK} tickMargin={6}
         tickFormatter={(index) => tickName(step, points[index]?.key ?? points[index]?.before_key, points.length, english)}
       />

@@ -7,7 +7,7 @@ import { storeDisplayName } from '../storeDisplayName.mjs';
 import table from '../ui/table.module.css';
 import Change from './Change.jsx';
 import DaysTable from './DaysTable.jsx';
-import { earlierLabel, moneyOf, outMoneyOf, periodLabel, rangeText, reportRows, resultOf } from './overviewModel.mjs';
+import { columnNames, earlierLabel, moneyOf, outMoneyOf, periodLabel, rangeText, reportRows, resultOf } from './overviewModel.mjs';
 import { tr } from './reportFormat.js';
 import SaleRows from './SaleRows.jsx';
 import { overviewLines } from './SalesOverview.jsx';
@@ -27,6 +27,7 @@ export default function SalesPaper({ report, site, role, english }) {
   const { before, points, step, sites } = overview;
   const now = periodLabel(period, before, english);
   const then = before ? earlierLabel(before, english) : null;
+  const [nowColumn, thenColumn] = columnNames(period, before, english);
   const rows = { role, english, timeZone: period.timezone, withStore: Boolean(sites), sticky: false };
   const refunds = reportRows(report, { refundsOnly: true });
   const place = site ? storeDisplayName(site, english) : sites ? t('كل المتاجر', 'All stores') : null;
@@ -52,7 +53,7 @@ export default function SalesPaper({ report, site, role, english }) {
 
       <div className={s.top}>
         <table className={s.lines}>
-          <thead><tr><td /><th scope="col">{now}</th>{then ? <th scope="col">{then}</th> : null}</tr></thead>
+          <thead><tr><td /><th scope="col">{nowColumn}</th>{then ? <th scope="col">{thenColumn}</th> : null}</tr></thead>
           <tbody>
             {overviewLines({ report, role, english }).flatMap((line) => [
               <tr key={line.key}><th scope="row">{line.name}{line.note ? <small>{line.note}</small> : null}</th><td><Money>{line.now}</Money></td>{then ? <td>{line.then ? <Money>{line.then}</Money> : null}</td> : null}</tr>,
@@ -80,7 +81,7 @@ export default function SalesPaper({ report, site, role, english }) {
                 <th scope="col" className={table.end}>{t('المردود', 'Refunded')}</th>
                 <th scope="col" className={table.end}>{t('الصافي', 'Net')}</th>
                 <th scope="col" className={table.end}>{t('الحصة', 'Share')}</th>
-                {then ? <th scope="col" className={table.end}>{then}</th> : null}
+                {then ? <th scope="col" className={table.end}>{thenColumn}</th> : null}
                 {then ? <th scope="col">{t('الفرق', 'Difference')}</th> : null}
               </tr>
             </thead>

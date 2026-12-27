@@ -2,7 +2,7 @@ import { isolateMoney } from '../inlineValue.jsx';
 import PageLink from '../staffShell/PageLink.jsx';
 import Peek from '../ui/Peek.jsx';
 import Change from './Change.jsx';
-import { earlierLabel, moneyOf, outMoneyOf, periodLabel, pointName, resultOf } from './overviewModel.mjs';
+import { columnNames, earlierLabel, moneyOf, outMoneyOf, periodLabel, pointName, resultOf } from './overviewModel.mjs';
 import { tr } from './reportFormat.js';
 import TrendChart, { TrendKeys } from './TrendChart.jsx';
 import s from './SalesReport.module.css';
@@ -39,6 +39,7 @@ export default function SalesOverview({ report, role, english, empty, onOpenDay,
   const result = resultOf(overview, english);
   const now = periodLabel(period, before, english);
   const then = before ? earlierLabel(before, english) : null;
+  const [nowColumn, thenColumn] = columnNames(period, before, english);
   const lines = overviewLines({ report, role, english });
   const amount = ({ key, now: value, parts, out, name, percent, page }) => {
     if (parts) return <Peek name={t(`${name}: ${value}. الأونلاين والحضوري`, `${name}: ${value}. Online and in store`)} parts={parts}><Money>{value}</Money></Peek>;
@@ -65,7 +66,7 @@ export default function SalesOverview({ report, role, english, empty, onOpenDay,
         <table className={s.lines}>
           <caption className="visually-hidden">{t('أرقام الفترة وما قبلها', 'The period and the one before it')}</caption>
           <thead>
-            <tr><td /><th scope="col">{now}</th>{then ? <th scope="col">{then}</th> : null}</tr>
+            <tr><td /><th scope="col">{nowColumn}</th>{then ? <th scope="col">{thenColumn}</th> : null}</tr>
           </thead>
           <tbody>
             {lines.map((line) => (

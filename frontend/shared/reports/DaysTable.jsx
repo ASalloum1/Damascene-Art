@@ -1,7 +1,7 @@
 import { pressedRow } from '../pressedRow.mjs';
 import t from '../ui/table.module.css';
 import Change from './Change.jsx';
-import { beforePointName, earlierLabel, moneyOf, outMoneyOf, periodLabel, pointName } from './overviewModel.mjs';
+import { beforePointName, columnNames, moneyOf, outMoneyOf, pointName } from './overviewModel.mjs';
 import { formatDay, tr } from './reportFormat.js';
 import s from './SalesReport.module.css';
 
@@ -19,7 +19,7 @@ export const pointHeading = (step, key, to, english) => (step === 'day' ? format
 export default function DaysTable({ overview, period, english, openKey, onOpen, sticky = true }) {
   const say = tr(english);
   const { points, step, before } = overview;
-  const then = before ? earlierLabel(before, english) : null;
+  const [now, then] = columnNames(period, before, english);
   const weeks = step === 'week';
   const days = points.toReversed();
   if (!points.length) return null;
@@ -64,7 +64,7 @@ export default function DaysTable({ overview, period, english, openKey, onOpen, 
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row">{periodLabel(period, before, english)}</th>
+              <th scope="row">{now}</th>
               <td className={t.end}>{overview.sales_count.toLocaleString('en-US')}</td>
               <td className={t.end}><Money>{moneyOf(overview.sales_amount)}</Money></td>
               <td className={t.end}><Money>{Number(overview.refunds_amount) ? outMoneyOf(overview.refunds_amount) : '—'}</Money></td>

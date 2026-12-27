@@ -20,12 +20,16 @@ const yearIfOther = (key) => (key.slice(0, 4) === siteParts(new Date()).year ? '
 const monthName = (key, english) => shortDayText(key, english).replace(/^\d+\s+/, '') + yearIfOther(key);
 const lastOfMonth = (key) => plusDays(key, 1).slice(0, 7) !== key.slice(0, 7);
 
-/** «1–27 كانون الأول», «28 تشرين الثاني – 4 كانون الأول», or one day. A year that is not this one is named. */
+/**
+ * «1–27 كانون الأول», «28 تشرين الثاني – 4 كانون الأول», or one day. A year that is not this one is named, and both
+ * years of a range over New Year.
+ */
 export function rangeText(from, to, english) {
+  if (from.slice(0, 4) !== to.slice(0, 4)) return [from, to].map((key) => `${shortDayText(key, english)} ${key.slice(0, 4)}`).join(' – ');
   const end = `${shortDayText(to, english)}${yearIfOther(to)}`;
   if (from === to) return end;
   if (from.slice(0, 7) === to.slice(0, 7)) return `${Number(from.slice(8))}–${end}`;
-  return `${shortDayText(from, english)}${from.slice(0, 4) === to.slice(0, 4) ? '' : yearIfOther(from)} – ${end}`;
+  return `${shortDayText(from, english)} – ${end}`;
 }
 
 /** The last day of a point: itself, or the end of its week. */
@@ -38,11 +42,20 @@ export function pointName(step, key, to, english) {
   return rangeText(key, pointEnd(step, key, to), english);
 }
 
+const keyOf = (point) => point.key ?? point.before_key;
+const MONTHS_FROM = 18;
+
+/** The points that are named under the chart when a name for each week would be too many: the first of every month. */
+export function monthTicks(step, points) {
+  if (step !== 'week' || points.length < MONTHS_FROM) return undefined;
+  return points.flatMap((point, index) => (index && keyOf(point).slice(0, 7) === keyOf(points[index - 1]).slice(0, 7) ? [] : [index]));
+}
+
 /** The same point under the chart, where there is room for one word only. */
 export function tickName(step, key, days, english) {
   if (!key) return '';
   if (step === 'hour') return hourText(Number(key.slice(11, 13)), english);
-  if (step === 'week') return shortDayText(key, english);
+  if (step === 'week') return days < MONTHS_FROM ? shortDayText(key, english) : shortDayText(key, english).replace(/^\d+\s+/, '');
   return days <= 8 ? weekdayText(key, english) : String(Number(key.slice(8)));
 }
 
@@ -98,7 +111,7 @@ export function resultOf(overview, english) {
   }
   const name = earlierName(before, english);
   const late = before.recorded_from
-    ? t(` أول مبيعة مسجّلة في ${shortDayText(before.recorded_from, false)}، فالفترة السابقة ناقصة.`, ` The first recorded sale is of ${shortDayText(before.recorded_from, true)}, so the earlier period is not whole.`)
+    ? t(` أول مبيعة مسجّلة في ${rangeText(before.recorded_from, before.recorded_from, false)}، فالفترة السابقة ناقصة.`, ` The first recorded sale is of ${rangeText(before.recorded_from, before.recorded_from, true)}, so the earlier period is not whole.`)
     : '';
   if (!before.sales_count && !Number(before.refunds_amount)) {
     return { kind: 'more', percent: null, text: t(`لا مبيعات في ${name}.`, `No sales in ${name}.`) + late };
@@ -147,4 +160,12 @@ export function periodLabel(period, before, english) {
   const { from, to, today } = period;
   if (from === to && to === today) return tr(english)('اليوم', 'Today');
   return before?.rule === 'month' ? monthName(from, english) : rangeText(from, to, english);
+}
+
+/** The two periods over their columns. Days of two months are too long for a column: the chart's legend has them. */
+export function columnNames(period, before, english) {
+  const t = tr(english);
+  const names = [periodLabel(period, before, english), before ? earlierLabel(before, english) : null];
+  if (!names.some((name) => name?.includes(' – '))) return names;
+  return [t('هذه الفترة', 'This period'), before ? t('الفترة السابقة', 'Period before') : null];
 }
