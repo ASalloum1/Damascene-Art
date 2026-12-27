@@ -45,7 +45,7 @@ export function SendForm({ needed, start = '', onType, onSend }: { needed: boole
       {needed && <p>{t('يقرأ فريق المتجر وصفك ويرى صورتك، ثم يرد عليك بالسعر. لا نحضّر هنا صورة بعد الترميم، فهي تحتاج إلى تلوين مكان الكسر.', 'The store reads your description and looks at your photo, then answers with the price. We do not prepare a picture of the repaired box here: for that, the broken place has to be painted.')}</p>}
       <Words label={needed ? t('أين الكسر؟', 'Where is it broken?') : t('ملاحظة إلى المتجر', 'A note to the store')} optional={!needed} most={MOST} rows={3} value={note} hint={needed ? t('مثلاً: سقطت قطعتان من زاوية الغطاء، بجانب القفل.', 'For example: two pieces fell off the corner of the lid, next to the lock.') : undefined}
         error={error === 'empty' ? t('اكتب أين الكسر، ولو بكلمتين.', 'Write where it is broken, even in two words.') : undefined} onChange={(event) => { setNote(event.target.value); onType?.(event.target.value); if (error === 'empty') setError(null); }} />
-      <p className="rp-price">{t('سيرد عليك المتجر بالسعر، ولا تدفع شيئاً الآن.', 'The store answers with the price, and you pay nothing now.')}</p>
+      {!needed && <p className="rp-price">{t('سيرد عليك المتجر بالسعر، ولا تدفع شيئاً الآن.', 'The store answers with the price, and you pay nothing now.')}</p>}
       <button className="solid" aria-disabled={busy || undefined}>{busy ? t('جارٍ الإرسال…', 'Sending…') : t('أرسل الطلب إلى المتجر', 'Send the request to the store')}</button>
       {error === 'failed' && <p className="field-error" role="alert">{t('لم يصل الطلب. تحقّق من الإنترنت ثم أرسله مرة ثانية، فكل شيء ما زال هنا.', 'The request did not arrive. Check your connection and send it again: everything is still here.')}</p>}
     </form>
