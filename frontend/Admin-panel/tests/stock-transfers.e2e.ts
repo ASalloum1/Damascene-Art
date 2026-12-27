@@ -287,6 +287,58 @@ test('an admin cancels a transfer awaiting its sender, and its product can be de
   expect(await deleteProduct(browser, planned.productId)).toBe(200);
 });
 
+// #404: a year of work holds hundreds of finished transfers. They come a page at a time under the open ones,
+// and the server searches in all of them.
+test('#404 finished transfers come a page at a time, and a search and a link reach the ones not shown yet', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const productName = `Finished Transfer Vase ${Date.now()}`;
+  const rowOf = (reference: string) => main.getByRole('row').filter({ hasText: reference });
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/products?tab=transfers');
+  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 15_000 });
+  const first = await planFromWarehouse(browser, productName, 'Damascene Art Coast', 1, false);
+  // One more than a page, all of them cancelled, the first of them first, so it stands last.
+  const finished = await browser.evaluate(async ([firstId, productId]) => {
+    const xsrf = decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+    const headers = { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf };
+    const send = async (url, body) => {
+      const response = await fetch(url, { method: 'POST', credentials: 'include', headers, body: JSON.stringify(body) });
+      if (!response.ok) throw new Error(`${url} ${response.status}`);
+      return (await response.json()).data.transfer;
+    };
+    const { transfers } = (await (await fetch('/api/admin/transfers?open=1', { credentials: 'include', headers })).json()).data;
+    const { from, to } = transfers.find(({ id }) => id === firstId);
+    await send(`/api/admin/transfers/${firstId}/cancel`, { idempotency_key: `e2e-cancel-${firstId}` });
+    for (let count = 0; count < 25; count += 1) {
+      const { id } = await send('/api/admin/transfers', { from_store_id: from.id, to_store_id: to.id, product_id: productId, quantity: 1 });
+      await send(`/api/admin/transfers/${id}/cancel`, { idempotency_key: `e2e-cancel-${id}` });
+    }
+    return (await (await fetch('/api/admin/transfers/finished?per_page=1', { credentials: 'include', headers })).json()).data.page.total;
+  }, [first.id, first.productId]);
+
+  await app.open('/products?tab=transfers&status=done');
+  const rows = main.getByRole('row').filter({ hasText: /TR-\d+/ });
+  await expect(rows).toHaveCount(25, { timeout: 15_000 });
+  await expect(main.getByRole('button', `منتهية ${finished}`)).toBeVisible();
+  await expect(rowOf(first.reference)).toHaveCount(0);
+  await main.getByRole('button', `عرض المزيد (بقي ${finished - 25})`).tap();
+  await expect(rowOf(first.reference)).toContainText('أُلغي التحويل', { timeout: 10_000 });
+  await expect(rows).toHaveCount(Math.min(finished, 50));
+
+  // A word finds what no page has shown yet.
+  await browser.reload();
+  await expect(rows).toHaveCount(25, { timeout: 15_000 });
+  await main.getByRole('searchbox', 'بحث في التحويلات').fill(first.reference);
+  await expect(rows).toHaveCount(1, { timeout: 10_000 });
+  await expect(rowOf(first.reference)).toBeVisible();
+
+  // So does a link, while the list stays on its first page.
+  await app.open(`/products?tab=transfers&status=done&transfer=${first.id}`);
+  await expect(screen.getByRole('dialog', productName)).toContainText(first.reference, { timeout: 15_000 });
+  expect(await browser.evaluate(() => document.querySelectorAll('tr[data-row]').length)).toBe(25);
+});
+
 // #243 (16.7): the admin cancels a transfer allocated to a restock request; the request line opens
 // again for the quantity that will not arrive, and the product can be deleted again.
 test('an admin cancels a restock transfer and its request line opens again', { session: 'admin' }, async ({ app, browser, screen }) => {
