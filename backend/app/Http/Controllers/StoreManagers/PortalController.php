@@ -82,9 +82,7 @@ class PortalController extends Controller
         return $this->respond($request, function (Store $store) use ($request): array {
             $data = $request->validated();
 
-            return [
-                'products' => $this->pointOfSaleService->searchProducts($store, isset($data['search']) ? trim($data['search']) : null),
-            ];
+            return $this->pointOfSaleService->searchProducts($store, isset($data['search']) ? trim($data['search']) : null, (int) ($data['page'] ?? 1));
         }, 'POS products retrieved successfully.', 'Unable to retrieve POS products right now.');
     }
 

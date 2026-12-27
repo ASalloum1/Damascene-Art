@@ -27,6 +27,7 @@
 .search .clear { margin-inline-end: -8px; }
 .search input::placeholder { color: var(--wb-ink-muted); opacity: 1; }
 
+.more { inline-size: 100%; margin-block: 8px; }
 .note { margin: 0; padding-block: 24px; color: var(--wb-ink-muted); text-align: center; }
 
 .empty { display: grid; align-content: center; justify-items: center; gap: 4px; min-block-size: 140px; color: var(--wb-ink-muted); text-align: center; }

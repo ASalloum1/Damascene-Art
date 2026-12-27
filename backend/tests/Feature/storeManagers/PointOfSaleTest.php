@@ -321,7 +321,24 @@ class PointOfSaleTest extends TestCase
             ->assertJsonPath('data.products.0.image', 'mosaic-mirror.jpg')
             ->assertJsonPath('data.products.0.available_quantity', 2)
             ->assertJsonMissing(['id' => $foreign->id])
-            ->assertJsonMissing(['id' => $reserved->id]);
+            ->assertJsonMissing(['id' => $reserved->id])
+            ->assertJsonPath('data.total', 51);
+        $this->getJson('/api/store-manager/pos/products?page=2')->assertOk()
+            ->assertJsonPath('data.products.*.name', ['Available 50'])->assertJsonPath('data.total', 51);
+        $this->getJson('/api/store-manager/pos/products?search=Available&page=2')->assertOk()->assertJsonCount(1, 'data.products');
+    }
+
+    public function test_a_name_is_found_however_its_letters_are_typed(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $tray = $this->createLegacyProduct($store, 'صينيّة مثمّنة بالصدف');
+        StoreStockBalance::query()->create(['product_id' => $tray->id, 'store_id' => $store->id, 'quantity' => 1]);
+        $this->signInPortal($manager);
+
+        foreach (['صينيه', 'مثمنة', 'صينية مثمنه', 'صينيّة'] as $typed) {
+            $this->getJson('/api/store-manager/pos/products?search='.urlencode($typed))->assertOk()->assertJsonPath('data.products.*.id', [$tray->id]);
+        }
+        $this->getJson('/api/store-manager/pos/products?search='.urlencode('صندوق'))->assertOk()->assertJsonPath('data', ['products' => [], 'total' => 0]);
     }
 
     public function test_blank_product_search_is_rejected(): void

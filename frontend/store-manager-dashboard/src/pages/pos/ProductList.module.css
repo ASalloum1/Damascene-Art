@@ -14,6 +14,7 @@
 .words { flex: 1; min-inline-size: 0; }
 .words strong { display: block; color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); line-height: var(--line-tight); overflow-wrap: anywhere; }
 .words > span { color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.words bdi[dir] { white-space: nowrap; }
 
 .taken { flex: none; color: var(--color-green); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); white-space: nowrap; }
 .price { flex: none; color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }

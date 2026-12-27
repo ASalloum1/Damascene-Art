@@ -4299,13 +4299,14 @@ Important:
 
 ### GET `/store-manager/pos/products`
 
-Return up to 50 visible products, ordered by name and then ID, with their available quantities at the manager's branch. With no search term, the catalog includes products with positive available stock. A name search can also return matching products with zero available stock. Looking up products and composing an invoice leave stock and cash unchanged.
+Return up to 50 visible products, ordered by name and then ID, with their available quantities at the manager's branch. `total` counts all that match, and `page` brings the next 50. With no search term, the catalog includes products with positive available stock. A name search can also return matching products with zero available stock. Looking up products and composing an invoice leave stock and cash unchanged.
 
 The POS uses this endpoint for the initial catalog and product-name search.
 
 Query params:
 
-- `search` is optional. When provided, it must be a non-blank product name or partial name of up to 100 characters.
+- `search` is optional. When provided, it must be a non-blank product name or partial name of up to 100 characters. Spellings of one letter count as the same (`ة` and `ه`, `أ` and `ا`), and vowel signs are not needed.
+- `page` is optional and starts at 1.
 
 Success `200`:
 
@@ -4325,7 +4326,8 @@ Success `200`:
         "price": 120,
         "available_quantity": 3
       }
-    ]
+    ],
+    "total": 1
   }
 }
 ```

@@ -28,7 +28,9 @@ import PhonePairingControls from './PhonePairingControls.jsx';
 import styles from './PosSalesPage.module.css';
 
 const leaseReleaseKey = 'damascene-pos-lease-release';
-const CATALOG_PAGE = 50; // the most products one answer holds
+const CATALOG_PAGE = 50; // the products of one answer
+const NOTHING_FOUND = { term: '', products: [], total: 0 };
+const foundOf = (term, data) => ({ term, products: data?.products ?? [], total: data?.total ?? data?.products?.length ?? 0 });
 const DOUBLE_PRESS = 300; // ms: two Enters closer than this are one
 
 function notifyLeaseRelease() {
@@ -59,8 +61,10 @@ export default function PosSalesPage({ onNavigate }) {
   const phoneToastTimerRef = useRef(null);
   const highlightTimerRef = useRef(null);
   // The products in stock, and the server's answer to the last typed text.
-  const [catalog, setCatalog] = useState([]);
-  const [found, setFound] = useState({ term: '', products: [] });
+  // The branch's products as far as they came, and what the server found for the typed text. `total` counts what is not here too.
+  const [catalog, setCatalog] = useState(NOTHING_FOUND);
+  const [found, setFound] = useState(NOTHING_FOUND);
+  const [isAdding, setIsAdding] = useState(false);
   const [isSearching, setIsSearching] = useState(true);
   const [catalogError, setCatalogError] = useState(null);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
@@ -281,17 +285,17 @@ export default function PosSalesPage({ onNavigate }) {
     const term = typedWords(search);
     const controller = new AbortController();
     setIsSearching(true);
-    request('posProducts', term, controller.signal)
+    request('posProducts', { search: term }, controller.signal)
       .then((data) => {
-        const products = data?.products || [];
-        setFound({ term, products });
-        if (!term) setCatalog(products);
+        const answer = foundOf(term, data);
+        setFound(answer);
+        if (!term) setCatalog(answer);
         setCatalogError(null);
       })
       .catch((error) => {
         if (error?.name === 'AbortError') return;
         console.error('PosSalesPage.searchProducts: failed', { status: error?.status });
-        setFound({ term, products: [] });
+        setFound({ ...NOTHING_FOUND, term });
         setCatalogError({ status: error?.status });
       })
       .finally(() => {
@@ -303,9 +307,31 @@ export default function PosSalesPage({ onNavigate }) {
 
   const typedTerm = typedWords(search);
   const products = useMemo(
-    () => matchingProducts(catalog, found.term === typedTerm ? found.products : [], typedTerm),
+    () => matchingProducts(catalog.products, found.term === typedTerm ? found.products : [], typedTerm),
     [catalog, found, typedTerm],
   );
+  const answered = typedTerm ? found : catalog;
+  const productTotal = Math.max(products.length, answered.term === typedTerm ? answered.total : 0);
+  const missing = productTotal - products.length;
+
+  async function showMore() {
+    setIsAdding(true);
+    try {
+      const next = foundOf(typedTerm, await request('posProducts', { search: typedTerm, page: Math.floor(answered.products.length / CATALOG_PAGE) + 1 }));
+      const grow = (current) => (current.term === typedTerm
+        ? { ...next, products: [...current.products, ...next.products.filter(({ id }) => !current.products.some((product) => product.id === id))] }
+        : current);
+      if (typedTerm) setFound(grow);
+      else setCatalog(grow);
+      // With the last ones here the button goes, and the keyboard goes back to the search.
+      requestAnimationFrame(() => { if (focusWasLost()) focusSearch(); });
+    } catch (error) {
+      console.error('PosSalesPage.showMore: failed', { status: error?.status });
+      showToast({ type: 'error', message: apiErrorMessage({ status: error?.status }, { lang: english ? 'en' : 'ar' }) });
+    } finally {
+      setIsAdding(false);
+    }
+  }
   const inInvoice = useMemo(() => new Map(cart.map((line) => [line.product.id, line.quantity])), [cart]);
 
   const agreedPricesTyped = !sale && cart.length > 0 && (manualTotal !== '' || cart.some((line) => line.unitPrice !== ''));
@@ -395,18 +421,19 @@ export default function PosSalesPage({ onNavigate }) {
       return;
     }
     let answer = found.term === typedTerm ? found.products : null;
-    let meant = meantProduct(matchingProducts(catalog, answer ?? [], typedTerm), typedTerm);
+    let meant = meantProduct(matchingProducts(catalog.products, answer ?? [], typedTerm), typedTerm);
     // A branch with more products than the first answer holds may have another match, or this one, on the server.
-    if (!answer && (!meant || catalog.length >= CATALOG_PAGE)) {
+    if (!answer && (!meant || catalog.total > catalog.products.length)) {
       try {
-        answer = (await request('posProducts', typedTerm))?.products ?? [];
+        const fresh = foundOf(typedTerm, await request('posProducts', { search: typedTerm }));
+        setFound(fresh);
+        answer = fresh.products;
       } catch (error) {
         console.error('PosSalesPage.enterInSearch: failed', { status: error?.status });
         showToast({ type: 'error', message: apiErrorMessage({ status: error?.status }, { lang: english ? 'en' : 'ar' }) });
         return;
       }
-      setFound({ term: typedTerm, products: answer });
-      meant = meantProduct(matchingProducts(catalog, answer, typedTerm), typedTerm);
+      meant = meantProduct(matchingProducts(catalog.products, answer, typedTerm), typedTerm);
     }
     if (meant) {
       searchField.current?.select();
@@ -460,7 +487,7 @@ export default function PosSalesPage({ onNavigate }) {
     }
 
     try {
-      const result = await request('posProducts', code);
+      const result = await request('posProducts', { search: code });
       const product = result?.products?.find((item) => item.qr_code?.toUpperCase() === code);
       if (product) await addOrSay(product);
       else showToast({ message: english ? <>No product for sale in this branch has the code <bdi dir="ltr">{code}</bdi>.</> : <>لا يوجد في الفرع منتج للبيع برمز <bdi dir="ltr">{code}</bdi>.</>, type: 'warning' });
@@ -638,7 +665,7 @@ export default function PosSalesPage({ onNavigate }) {
           <section className={styles.products} aria-labelledby="pos-catalog-title">
             <div className={styles.heading}>
               <h2 id="pos-catalog-title">{english ? 'Branch Products' : 'منتجات الفرع'}</h2>
-              <span>{catalogError || (isSearching && !products.length) ? '—' : countWords('product', products.length, english ? 'en' : 'ar')}</span>
+              <span>{catalogError || (isSearching && !products.length) ? '—' : countWords('product', productTotal, english ? 'en' : 'ar')}</span>
               <PageActions>
                 <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} finalFocus={backToSearch} />
                 <Button variant="outline" icon={Undo2} onClick={() => onNavigate('returns')}>
@@ -665,6 +692,11 @@ export default function PosSalesPage({ onNavigate }) {
             {products.length ? (
               <div className={styles.scroll}>
                 <ProductList list={productList} products={products} inInvoice={inInvoice} ready={draftReady} onAdd={pressProduct} onLeave={focusSearch} english={english} />
+                {missing ? (
+                  <Button className={styles.more} variant="ghost" loading={isAdding} onClick={showMore}>
+                    {english ? countWords('product', Math.min(missing, CATALOG_PAGE), 'en').replace(/^(\S+) /, 'Show $1 more ') : `عرض ${countWords('product', Math.min(missing, CATALOG_PAGE), 'ar')} أيضاً`}
+                  </Button>
+                ) : null}
               </div>
             ) : null}
           </section>

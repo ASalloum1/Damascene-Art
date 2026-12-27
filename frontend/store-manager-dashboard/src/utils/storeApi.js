@@ -95,7 +95,7 @@ export const storeApi = {
     apiFetch(`${BASE}/product-requests/${requestId}/scene`, { method: 'POST', body, token }),
   addProductRequestSceneToGallery: (token, requestId) =>
     apiFetch(`${BASE}/product-requests/${requestId}/gallery/scene`, { method: 'POST', token }),
-  posProducts: (token, search, signal) => apiFetch(`${BASE}/pos/products${search ? `?${new URLSearchParams({ search })}` : ''}`, { token, signal }),
+  posProducts: (token, query, signal) => apiFetch(`${BASE}/pos/products`, { query, token, signal }),
   posLease: (token, body) => apiFetch(`${BASE}/pos/draft/lease`, { method: 'POST', body, token }),
   posRelease: (token, body) => apiFetch(`${BASE}/pos/draft/lease`, { method: 'DELETE', body, token }),
   posDraftCoupon: (token, body) => apiFetch(`${BASE}/pos/draft/coupon`, { method: 'PUT', body, token }),
