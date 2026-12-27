@@ -432,7 +432,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   await openFromRail(screen, 'Marketing Scene');
   await expect(main.getByRole('heading', 'Marketing Scene', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
-  await main.getByLabel('Product request').selectOption({ value: String(requestId) });
+  await main.getByLabel('Your request to add a product or change its photo').selectOption({ value: String(requestId) });
   await expect(main.getByText('The scene is generated from the request\'s proposed primary photo.')).toBeVisible();
   await main.getByRole('radio', `Choose theme: ${THEME.name_en}`).tap();
   const [branchScene] = await Promise.all([
