@@ -46,6 +46,7 @@
 .rp-foot { grid-area: 2 / 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: start; align-content: start; }
 .rp-stage { grid-area: 1 / 2 / 3; min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 .rp-stage > .rp-pic, .rp-stage > .rp-advice { inline-size: min(100%, calc(var(--ratio) * (100svh - 210px))); margin-inline: auto; }
+.rp-stage > .rp-paint { inline-size: min(100%, calc(var(--ratio) * (100svh - 280px))); }
 .rp-stage > .rp-pic ~ :is(.rp-tools, .rp-map) { justify-content: center; }
 .rp-do { display: flex; flex-wrap: wrap; gap: 12px; }
 /* What to do, drawn on the wall in ink. The lid has the same colour on the box and on the phone. */
@@ -58,11 +59,28 @@
 .rp-foot .field-error { max-inline-size: 52ch; }
 .rp-foot .link { margin-block: 0; text-align: start; }
 
+/* The five tools over the photo. */
+.rp-kit { display: flex; gap: 4px; padding: 4px; border-radius: 18px; background: color-mix(in oklab, var(--ink) 12%, transparent); margin-inline: auto; }
+.rp-kit label { position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; min-block-size: 48px; padding-inline: 17px; border-radius: 14px; font-size: 1.0625rem; white-space: nowrap; cursor: pointer; }
+.rp-kit svg { inline-size: 20px; block-size: 20px; flex: none; }
+.rp-kit label:hover { background: color-mix(in oklab, var(--ink) 10%, transparent); }
+.rp-kit label:has(:checked) { background: var(--ink); color: var(--raised); }
+.rp-kit label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.rp-does { display: grid; }
+.rp-does > span { grid-area: 1 / 1; }
+.rp-does > [aria-hidden] { visibility: hidden; }
+
 /* Painting. The finger paints, and the photo stays visible under it. The hand shows it twice, then rests at the end of its stroke until the first touch. */
-.rp-paint { touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
-.rp-paint:focus-visible { outline-offset: 3px; }
+.rp-paint { overflow: visible; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.rp-view { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
 .rp-paint .rp-pic-in { transform-origin: 0 0; transition-duration: 300ms; }
-.rp-paint canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; color: #fffaf0; opacity: 0.74; filter: drop-shadow(0 0 1px oklch(0.2 0.05 30)) drop-shadow(0 0 1px oklch(0.2 0.05 30)); }
+.rp-paint .rp-pic-in canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; color: #fffaf0; opacity: 0.74; filter: drop-shadow(0 0 1px oklch(0.2 0.05 30)) drop-shadow(0 0 1px oklch(0.2 0.05 30)); }
+/* A shape that can still be moved lies on a stage of its own (`Scene.tsx`), a little larger than the photo. The keyboard's hold on it shows only while the keyboard is there. */
+.rp-scene { position: absolute; inset: -14px; }
+.rp-grips > button { position: absolute; translate: -50% -50%; opacity: 0; pointer-events: none; }
+.rp-grips > button:focus-visible { opacity: 1; }
+.rp-grips > .outline { left: 50%; top: 50%; inline-size: max-content; max-inline-size: 90%; background: var(--raised); }
+.rp-grips > button:not(.outline) { inline-size: 48px; block-size: 48px; border-radius: 50%; outline: 3px solid #fffaf0; outline-offset: 0; box-shadow: 0 0 0 5px #1d0b0b; }
 .rp-show { position: absolute; left: 34%; top: 58%; inline-size: 32%; block-size: 44px; pointer-events: none; }
 .rp-show i { position: absolute; inset: 0; border-radius: 22px; background: #fffaf0; opacity: 0.74; transform-origin: left; animation: rp-stroke 2.4s var(--ease-in-out) 2; }
 .rp-show svg { position: absolute; left: 0; top: 14px; inline-size: 52px; block-size: 52px; stroke-width: 1.5; color: #1d0b0b; fill: #fffaf0; animation: rp-finger 2.4s var(--ease-in-out) 2; translate: calc(min(100vw, 40rem) * 0.26) 0; }
@@ -94,7 +112,7 @@
 .rp-corners > button { position: absolute; inline-size: 48px; block-size: 48px; translate: -50% -50%; display: grid; place-items: center; touch-action: none; cursor: grab; }
 .rp-corners > button b { display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 50%; background: #fffaf0; color: #1d0b0b; border: 2px solid #1d0b0b; font-size: 1.0625rem; line-height: 1; }
 .rp-corners > button[data-held] b { background: none; color: transparent; border-color: #fffaf0; outline: 2px solid #1d0b0b; }
-.rp-loupe { --big: 900px; position: absolute; inline-size: 132px; block-size: 132px; translate: -50% calc(-100% - 44px); border-radius: 50%; overflow: hidden; border: 4px solid #fffaf0; outline: 2px solid #1d0b0b; pointer-events: none; z-index: 2; }
+.rp-loupe { position: absolute; inline-size: 132px; block-size: 132px; translate: -50% calc(-100% - 44px); border-radius: 50%; overflow: hidden; border: 4px solid #fffaf0; outline: 2px solid #1d0b0b; pointer-events: none; z-index: 2; }
 .rp-loupe[data-under] { translate: -50% 44px; }
 .rp-loupe img { position: absolute; inset: auto; inline-size: var(--big); block-size: calc(var(--big) / var(--ratio)); max-inline-size: none; }
 .rp-loupe::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#fffaf0, #fffaf0) 50% 50% / 2px 26px no-repeat, linear-gradient(#fffaf0, #fffaf0) 50% 50% / 26px 2px no-repeat; }
@@ -139,11 +157,14 @@
   .rp-screen h1 { font-size: min(2.25rem, 10vw); }
   .rp-steps b { font-size: 1.375rem; }
   .rp-steps { gap: 0 14px; }
-  .rp-stage > .rp-pic, .rp-stage > .rp-advice, .rp-cut { inline-size: min(100%, calc(var(--ratio, 1) * 48svh)); margin-inline: auto; }
+  .rp-stage > .rp-pic, .rp-stage > .rp-paint, .rp-stage > .rp-advice, .rp-cut { inline-size: min(100%, calc(var(--ratio, 1) * 48svh)); margin-inline: auto; }
   .rp-stage .rp-pair:not([data-low]) { inline-size: 100%; }
   .rp-stage .rp-pair[data-low] { inline-size: min(100%, calc(1.35 * 60svh)); margin-inline: auto; }
   .rp-pair { gap: 8px; }
   .rp-pair small { font-size: 1.0625rem; }
+  .rp-kit { gap: 2px; inline-size: min(100%, 36rem); }
+  .rp-kit label { flex: 1 1 0; flex-direction: column; gap: 3px; min-block-size: 58px; padding-inline: 2px; font-size: 0.875rem; }
+  .rp-kit svg { inline-size: 21px; block-size: 21px; }
   .rp-tools { gap: 8px; }
   .rp-tools .outline { flex: 1 1 auto; padding-inline: 12px; }
   .rp-tools .solid { flex: 1 1 100%; }

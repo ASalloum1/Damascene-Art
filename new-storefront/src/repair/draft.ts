@@ -1,8 +1,10 @@
-import type { Stroke } from './photo';
+import type { Stroke } from './shapes';
 
 // What the customer has begun and not sent yet, kept on this device: a reload or a wrong press never costs the photo.
 export type Draft = {
   photo: Blob; width: number; height: number; strokes: Stroke[]; note: string;
+  /** The last step is a shape that can still be moved. */
+  open?: boolean;
   /** Sent along with a request to the store. The server makes one request for each key, also when an answer got lost on its way. */
   key: string;
 };

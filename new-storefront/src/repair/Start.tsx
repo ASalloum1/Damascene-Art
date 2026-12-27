@@ -39,7 +39,7 @@ export function How() {
       <h2 id="rp-how">{t('3 خطوات', '3 steps')}</h2>
       <ol>{([
         [t('صوّر الغطاء من فوق', 'Photograph the lid from above'), t('بهاتفك، والصندوق في الضوء.', 'With your phone, and the box in good light.')],
-        [t('لوّن مكان الكسر بإصبعك', 'Paint the broken place with a finger'), t('نحضّر لك صورة الصندوق كاملاً. قد يستغرق ذلك حتى 5 دقائق.', 'We prepare a picture of the whole box. It can take up to 5 minutes.')],
+        [t('لوّن مكان الكسر', 'Paint the broken place'), t('نحضّر لك صورة الصندوق كاملاً. قد يستغرق ذلك حتى 5 دقائق.', 'We prepare a picture of the whole box. It can take up to 5 minutes.')],
         [t('أرسل الصورة إلى المتجر', 'Send the picture to the store'), t('يرد عليك بالسعر، ولا يبدأ العمل قبل موافقتك.', 'It answers with the price, and no work starts before you agree.')],
       ]).map(([name, line], i) => <li key={name}><b aria-hidden="true">{i + 1}</b><div><strong>{name}</strong><p>{line}</p></div></li>)}</ol>
     </section>

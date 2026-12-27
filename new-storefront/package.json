@@ -15,11 +15,13 @@
     "@fontsource-variable/alyamama": "^5.3.1",
     "@fontsource/aref-ruqaa": "^5.3.1",
     "@laravel/echo-react": "^2.6.5",
+    "konva": "^10.14.0",
     "lucide-react": "^1.96.0",
     "maplibre-gl": "^6.23.1",
     "pusher-js": "^8.6.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-konva": "^19.3.2",
     "react-router": "^8.5.5"
   },
   "devDependencies": {

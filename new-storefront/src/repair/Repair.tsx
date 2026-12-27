@@ -1,5 +1,5 @@
 import { Camera, ImageUp } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useLang } from '../lib/lang';
 import { reload } from '../lib/load';
@@ -15,9 +15,11 @@ import { problemOf, repairs, type Limits, type Problem, type Repair as Photo } f
 import { Broken } from './Broken';
 import { dropDraft, keepDraft, keptDraft, newKey, type Draft } from './draft';
 import { FromAbove } from './FromAbove';
+import { Does } from './Kit';
 import { Paint } from './Paint';
 import { Screen, SendForm } from './parts';
 import { placeOf, prepare, share } from './photo';
+import type { Tool } from './shapes';
 import { How, Past, Start } from './Start';
 import { keepRepair, useRepairs } from './useRepairs';
 import { useTable } from './table';
@@ -57,7 +59,7 @@ export function Repair() {
   const leave = (to: string) => { void dropDraft(customer); void reload('my'); way.restart(0, () => void go(to)); };
 
   let screen;
-  if (step === 1) screen = <Photograph head={head} had={Boolean(draft)} onHad={() => on(limit ? 3 : 2)} onPhoto={(photo) => { keep({ ...photo, strokes: [], note: draft?.note ?? '', key: newKey() }); on(limit ? 3 : 2); }} />;
+  if (step === 1) screen = <Photograph head={head} had={Boolean(draft)} onHad={() => on(limit ? 3 : 2)} onPhoto={(photo) => { keep({ ...photo, strokes: [], open: false, note: draft?.note ?? '', key: newKey() }); on(limit ? 3 : 2); }} />;
   else if (step === 2 && draft && url) screen = <Mark head={head} draft={draft} url={url} keep={keep} limits={mine.limits} onDirect={() => on(3)} onDone={(one) => { keepRepair(one); leave(`/repair/${one.id}`); }} />;
   else if (step === 3 && draft && url) screen = <Direct head={head} draft={draft} url={url} keep={keep} onDone={(request) => { keepRequest(request); leave(`/repair/sent/${request.id}`); }} />;
   else if (step > 1 && draft) screen = null;
@@ -86,6 +88,8 @@ function Photograph({ head, had, onHad, onPhoto }: { head: React.RefObject<HTMLH
   const take = (file?: File) => {
     if (!file || state === 'busy') return;
     setState('busy');
+    // The next step needs it, and the photo takes a moment too.
+    void import('./Scene').catch(() => undefined);
     prepare(file).then(onPhoto, (error: unknown) => { console.warn('Photograph: not a photo', error); setState('failed'); });
   };
   const chosen = (event: ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; event.target.value = ''; take(file); };
@@ -111,9 +115,11 @@ function Photograph({ head, had, onHad, onPhoto }: { head: React.RefObject<HTMLH
 
 type Working = { head: React.RefObject<HTMLHeadingElement | null>; draft: Draft; url: string; keep: (draft: Draft) => void };
 
-/** Step 2. The broken place, under the customer's own finger. */
+/** Step 2. The broken place, painted by the customer. */
 function Mark({ head, draft, url, keep, limits, onDone, onDirect }: Working & { limits?: Limits; onDone: (one: Photo) => void; onDirect: () => void }) {
   const { t, lang } = useLang(), field = useRef<HTMLDivElement>(null), id = useId();
+  // After a reload a shape can still be moved, so its tool is the chosen one. Otherwise it is the brush.
+  const [tool, setTool] = useState<Tool>(() => (draft.open && draft.strokes.at(-1)?.kind) || 'brush');
   const [state, setState] = useState<'idle' | 'sending' | 'failed' | Exclude<Problem, 'corners' | 'moved'>>('idle'), { strokes, width, height, photo } = draft;
   const show = () => {
     if (state === 'sending') return;
@@ -128,21 +134,21 @@ function Mark({ head, draft, url, keep, limits, onDone, onDirect }: Working & { 
     });
   };
   const problem = {
-    empty: t('لم تلوّن شيئاً بعد. مرّر إصبعك فوق المكان المكسور في الصورة.', 'Nothing is painted yet. Move your finger over the broken place in the photo.'),
-    much: t('لوّنت معظم الصورة، ونحتاج جزءاً سليماً من الغطاء. اضغط «تراجع» ولوّن الكسر وحده، أو أرسل الصورة إلى المتجر كما هي.', 'Most of the photo is painted, and we need a part of the lid that is whole. Press “Undo” and paint only the broken place, or send the photo to the store as it is.'),
+    empty: t('لا شيء ملوّن في الصورة. لوّن المكان المكسور بالأداة التي تناسبك.', 'Nothing in the photo is painted. Paint the broken place with the tool that suits you.'),
+    much: t('لوّنت معظم الصورة، ونحتاج جزءاً سليماً من الغطاء. أزل اللون الزائد بالممحاة أو بزر «تراجع» حتى يبقى فوق الكسر وحده، أو أرسل الصورة إلى المتجر كما هي.', 'Most of the photo is painted, and we need a part of the lid that is whole. Take away the paint that is too much with the eraser or with “Undo”, until only the broken place is covered, or send the photo to the store as it is.'),
     limit: `${dayIsOver(limits, lang)} ${t('عد غداً، أو أرسل الصورة إلى المتجر كما هي.', 'Come back tomorrow, or send the photo to the store as it is.')}`,
     busy: STILL_BUSY[lang],
     failed: t('لم تصل الصورة. تحقّق من الإنترنت ثم أعد المحاولة، فما لوّنته ما زال هنا.', 'The photo did not arrive. Check your connection and try again: what you painted is still here.'),
   }[state as 'empty'];
   return (
     <Screen at={2} head={head} title={t('لوّن مكان الكسر', 'Paint the broken place')}
-      stage={<Paint url={url} ratio={width / height} strokes={strokes} field={field} onChange={(next) => { keep({ ...draft, strokes: next }); if (state !== 'sending') setState('idle'); }} />}
+      stage={<Paint url={url} ratio={width / height} strokes={strokes} open={Boolean(draft.open)} field={field} tool={tool} onTool={(next) => { setTool(next); if (draft.open) keep({ ...draft, open: false }); }} onChange={(next, open) => { keep({ ...draft, strokes: next, open }); if (state !== 'sending') setState('idle'); }} />}
       foot={<>
         <button type="button" className="solid" onClick={show} aria-disabled={state === 'sending' || undefined} aria-describedby={problem ? id : undefined}>{state === 'sending' ? t('جارٍ الإرسال…', 'Sending…') : t('أظهر صندوقي مرمّماً', 'Show my box repaired')}</button>
         {problem && <p id={id} className="field-error" role="alert">{problem}</p>}
         <button type="button" className={state === 'much' || state === 'limit' ? 'outline' : 'link'} onClick={onDirect}>{state === 'much' || state === 'limit' ? t('أرسل الصورة إلى المتجر كما هي', 'Send the photo to the store as it is') : t('لا أستطيع التلوين، أشرح الكسر بالكلام', 'I cannot paint. I describe it in words')}</button>
       </>}>
-      <p>{t('مرّر إصبعك فوق المكان المكسور أو الناقص حتى يغطيه اللون.', 'Move your finger over the place that is broken or missing, until the paint covers it.')}</p>
+      <Does tool={tool} />
     </Screen>
   );
 }
@@ -150,11 +156,13 @@ function Mark({ head, draft, url, keep, limits, onDone, onDirect }: Working & { 
 /** Straight to the store, without a picture of the result: for whoever cannot paint, and when the day's limit is reached. */
 function Direct({ head, draft, url, keep, onDone }: Working & { onDone: (request: CustomerRequest) => void }) {
   const { t } = useLang(), { strokes, width, height, photo, key } = draft;
+  // The eraser may have taken away all that was painted.
+  const painted = useMemo(() => share(strokes, width / height) > 0, [strokes, width, height]);
   const send = async (note: string) => {
-    onDone(await repairs.ask({ photo, place: strokes.length ? await placeOf(strokes, width, height) : null, note, key }));
+    onDone(await repairs.ask({ photo, place: painted ? await placeOf(strokes, width, height) : null, note, key }));
   };
   return (
-    <Screen at={3} head={head} title={t('أرسل الصورة إلى المتجر', 'Send the photo to the store')} stage={<Broken src={url} ratio={width / height} alt={t('صورة صندوقك', 'The photo of your box')} eager />} foot={<SendForm needed={!strokes.length} start={draft.note} onType={(note) => keep({ ...draft, note })} onSend={send} />}>
+    <Screen at={3} head={head} title={t('أرسل الصورة إلى المتجر', 'Send the photo to the store')} stage={<Broken src={url} ratio={width / height} alt={t('صورة صندوقك', 'The photo of your box')} eager />} foot={<SendForm needed={!painted} start={draft.note} onType={(note) => keep({ ...draft, note })} onSend={send} />}>
       <p>{t('يراها المتجر كما هي، من دون صورة لما بعد الترميم.', 'The store sees it as it is, without a picture of the repaired box.')}</p>
     </Screen>
   );

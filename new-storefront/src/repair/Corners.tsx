@@ -1,6 +1,7 @@
 import { Undo2 } from 'lucide-react';
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { useLang } from '../lib/lang';
+import { Loupe } from './Loupe';
 
 type Point = [number, number];
 /** Whoever chose the shape with the keyboard cannot touch the photo: all points stand there already, and the arrow keys move them. */
@@ -43,7 +44,7 @@ export function Corners({ url, ratio, busy, onDone }: { url: string; ratio: numb
         <img src={url} alt={t('صورة صندوقك', 'The photo of your box')} draggable={false} />
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{[0, 1].map((n) => (left ? <polyline key={n} points={points.map(([x, y]) => `${x * 100},${y * 100}`).join(' ')} /> : <polygon key={n} points={points.map(([x, y]) => `${x * 100},${y * 100}`).join(' ')} />))}</svg>
         {points.map(([x, y], i) => <button key={i} type="button" data-point={i} data-held={held === i || undefined} style={{ left: `${x * 100}%`, top: `${y * 100}%` }} onKeyDown={(event) => keys(event, i)} aria-label={t(`الزاوية ${i + 1}، تتحرك بالأسهم`, `Corner ${i + 1}, moves with the arrow keys`)}><b>{i + 1}</b></button>)}
-        {seen && <span className="rp-loupe" aria-hidden="true" data-under={seen[1] < 0.35 || undefined} style={{ left: `clamp(70px, ${seen[0] * 100}%, calc(100% - 70px))`, top: `${seen[1] * 100}%` }}><img src={url} alt="" draggable={false} style={{ left: `calc(50% - ${seen[0] * 100} * var(--big) / 100)`, top: `calc(50% - ${seen[1] * 100} * var(--big) / var(--ratio) / 100)` }} /></span>}
+        {seen && <Loupe url={url} seen={seen} at={seen} />}
       </div>
       <div className="rp-tools">
         <button type="button" className="outline" onClick={() => { if (points.length) setPoints(points.slice(0, -1)); else setMany(null); }}><Undo2 aria-hidden /> {points.length ? t('تراجع', 'Undo') : t('شكل آخر', 'Another shape')}</button>
