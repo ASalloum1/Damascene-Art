@@ -24,7 +24,7 @@ The photo search needs an index of its own, because the numbers of the products 
 
 ```bash
 npm run stop
-export DB_DATABASE=$PWD/backend/database/demo.sqlite DB_BUSY_TIMEOUT=2000
+export DB_DATABASE=$PWD/backend/database/demo.sqlite
 export FAISS_INDEX_PATH=$HOME/.local/share/damascene-art/demo-photo-index/products.faiss
 npm run dev
 
@@ -33,9 +33,7 @@ cd backend && php artisan product-images:sync-visual-search --limit=200
 php artisan products:sync-search   # only with the search engine
 ```
 
-`DB_BUSY_TIMEOUT` matters: with a year of requests the admin's product page reads for about a second, and with the usual 250 ms the other parts of the page can answer "busy" in that time.
-
-To go back, stop the app and start it in a terminal without the three settings. Nothing in your own database changes.
+To go back, stop the app and start it in a terminal without the two settings. Nothing in your own database changes.
 
 The addresses of the product photos are written during the build and begin with `APP_URL`, so build with the `APP_URL` of the app that shows the shop.
 

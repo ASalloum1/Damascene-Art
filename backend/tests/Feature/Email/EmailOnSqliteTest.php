@@ -191,7 +191,7 @@ class EmailOnSqliteTest extends TestCase
     }
 
     /**
-     * Every staff request reads first and writes last, and SQLite refuses that write while the worker has a lock.
+     * A page reads first and renews its session last, and SQLite refuses that write while the worker has a lock.
      * Each of the worker's tries has one for some microseconds: measured, 1 write in 2,300 still meets it. A
      * worker that waits with the lock refuses about every third.
      */
@@ -228,8 +228,8 @@ class EmailOnSqliteTest extends TestCase
     }
 
     /**
-     * A customer's scene reads first, waits for its service and then saves what was paid for (ADR 0054, "Not
-     * covered"). Nobody else can commit meanwhile, so a worker that insists gains nothing and costs the scene.
+     * A customer's scene reads first, waits for its service and then saves what was paid for (ADR 0060).
+     * Nobody else can commit meanwhile, so a worker that insists gains nothing and costs the scene.
      */
     public function test_the_worker_lets_a_scene_save_its_picture_and_sends_the_email_afterwards(): void
     {
@@ -272,7 +272,7 @@ class EmailOnSqliteTest extends TestCase
     private function startReading(): PDO
     {
         $request = new PDO('sqlite:'.$this->folder.'/store.sqlite');
-        $request->exec('PRAGMA busy_timeout = 250');
+        $request->exec('PRAGMA busy_timeout = 2000');
         $request->exec('BEGIN');
         $request->query('SELECT count(*) FROM users')->fetchAll();
 
@@ -300,7 +300,7 @@ class EmailOnSqliteTest extends TestCase
             ...$settings,
             'APP_KEY' => config('app.key'),
             'DB_DATABASE' => $this->folder.'/store.sqlite',
-            'DB_BUSY_TIMEOUT' => '250',
+            'DB_BUSY_TIMEOUT' => '2000',
             'QUEUE_CONNECTION' => 'database',
             'CACHE_STORE' => 'database',
             'MAIL_MAILER' => 'capture',

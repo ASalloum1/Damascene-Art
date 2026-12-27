@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request as OutgoingRequest;
@@ -34,13 +35,14 @@ class PortalSqliteConcurrencyTest extends TestCase
         parent::setUp();
         $this->database = tempnam(sys_get_temp_dir(), 'portal-sqlite-');
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => $this->database,
+            // Long enough for a slow machine. SQLite ignores it when it refuses a lock at once.
+            'database.connections.sqlite.busy_timeout' => 5000,
             'session.connection' => null]);
         DB::purge('sqlite');
         Artisan::call('migrate', ['--force' => true]);
-        DB::statement('PRAGMA busy_timeout = 50');
     }
 
-    public function test_waiting_login_retries_only_writer_admission(): void
+    public function test_a_waiting_login_does_its_work_once(): void
     {
         $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
         Customer::create(['user_id' => $user->id]);
@@ -63,7 +65,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->assertDatabaseHas('sessions', ['user_id' => $user->id, 'scope' => 'customer']);
     }
 
-    public function test_login_fails_closed_after_writer_admission_exhaustion(): void
+    public function test_login_fails_closed_when_the_other_writer_does_not_finish(): void
     {
         $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
         Customer::create(['user_id' => $user->id]);
@@ -72,7 +74,8 @@ class PortalSqliteConcurrencyTest extends TestCase
         Event::listen(Login::class, function () use (&$events): void {
             $events++;
         });
-        [$process, $pipes] = $this->holdWriter(900000);
+        DB::statement('PRAGMA busy_timeout = 50');
+        [$process, $pipes] = $this->holdWriter(null);
         try {
             $response = $this->postJson('/api/customers/login', ['email' => $user->email, 'password' => 'password123']);
         } finally {
@@ -88,25 +91,18 @@ class PortalSqliteConcurrencyTest extends TestCase
         $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
         Customer::create(['user_id' => $user->id]);
         $this->bootstrapCustomerCsrf();
-        [$process, $pipes] = $this->holdWriter(null, $user->id, Hash::make('newpassword123'));
-        // The reset commits once the login is turned away by its lock, so its commit time (disk sync) cannot outlast the login's retries.
-        $rollbacks = 0;
-        $waited = false;
-        Event::listen(TransactionRolledBack::class, function () use (&$rollbacks, &$waited, $pipes): void {
-            if (++$rollbacks === 1) {
-                fwrite($pipes[0], "commit\n");
-                fflush($pipes[0]);
-                $waited = fgets($pipes[1]) === "committed\n";
-            }
+        $waited = null;
+        DB::listen(function (QueryExecuted $query) use (&$waited): void {
+            $waited ??= $query->time;
         });
+        [$process, $pipes] = $this->holdWriter(150000, $user->id, Hash::make('newpassword123'));
         try {
             $response = $this->postJson('/api/customers/login', ['email' => $user->email, 'password' => 'password123']);
         } finally {
             $this->finishWriter($process, $pipes);
         }
-        $this->assertTrue($waited, 'The login did not wait for the password reset.');
-        $this->assertSame(401, $response->getStatusCode(), "Transaction rollbacks during the login: {$rollbacks}.");
-        $response->assertCookieMissing('damascene_customer_session');
+        $this->assertGreaterThan(20, $waited, 'The login did not wait for the password reset.');
+        $response->assertUnauthorized()->assertCookieMissing('damascene_customer_session');
         $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
     }
 
@@ -191,6 +187,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->signedInCustomer();
         $before = DB::table('sessions')->first();
         $this->travel(2)->hours();
+        DB::statement('PRAGMA busy_timeout = 50');
         [$process, $pipes] = $this->holdWriter(null);
         try {
             $response = $this->getJson('/api/customers/orders');
@@ -225,16 +222,35 @@ class PortalSqliteConcurrencyTest extends TestCase
     public function test_a_first_visit_waits_for_another_writer(bool $signedIn): void
     {
         $signedIn ? $this->signedInCustomer() : $this->withHeader('Origin', 'http://localhost')->withCredentials();
-        [$process, $pipes] = $this->holdWriter(null);
-        $rollbacks = $this->commitAtTheFirstRollback($pipes);
+        [$process, $pipes] = $this->holdWriter(150000);
         try {
             $response = $this->get('/sanctum/customers/csrf-cookie');
         } finally {
             $this->finishWriter($process, $pipes);
         }
-        $this->assertSame(1, $rollbacks(), 'SQLite did not refuse the visit.');
         $response->assertNoContent()->assertCookie('damascene_customer_session')->assertCookie('XSRF-CUSTOMER');
         $this->assertDatabaseCount('sessions', 1);
+    }
+
+    /** SQLite only: a database that stays locked costs a person one wait (`DB_BUSY_TIMEOUT`), not several in a row. */
+    #[TestWith(['a save', 'PUT', '/api/customers/profile'])]
+    #[TestWith(['a page', 'GET', '/api/customers/orders'])]
+    #[TestWith(['a first visit', 'GET', '/sanctum/customers/csrf-cookie'])]
+    public function test_a_database_that_stays_locked_is_waited_for_once(string $what, string $method, string $path): void
+    {
+        $this->signedInCustomer();
+        DB::statement('PRAGMA busy_timeout = 600');
+        [$process, $pipes] = $this->holdWriter(null);
+        $started = hrtime(true);
+        try {
+            $response = $this->json($method, $path);
+        } finally {
+            $waited = (hrtime(true) - $started) / 1e6;
+            $this->finishWriter($process, $pipes);
+        }
+        $response->assertStatus(503)->assertHeader('Retry-After');
+        $this->assertGreaterThan(550, $waited, $what);
+        $this->assertLessThan(1200, $waited, $what);
     }
 
     /** #390: what Google takes to answer is nobody else's problem. */

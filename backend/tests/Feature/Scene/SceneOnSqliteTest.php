@@ -34,7 +34,7 @@ class SceneOnSqliteTest extends TestCase
 
     private const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII=';
 
-    /** What a page waits for the database by itself (config/database.php). */
+    /** What a request waits for the database: shorter than in the shop, so that a test soon outlasts it. */
     private const BUSY_TIMEOUT = 250;
 
     private const AT_ONCE_MS = 1000;

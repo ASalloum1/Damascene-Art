@@ -15,7 +15,7 @@ trait SendsRequestsFromProcesses
         $script = <<<'PHP'
 require 'vendor/autoload.php';
 [, $database, $path, $data, $cookies, $xsrf, $env, $files, $method] = $argv;
-$env = json_decode($env, true) + ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => '', 'DB_BUSY_TIMEOUT' => '50'];
+$env = json_decode($env, true) + ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => '', 'DB_BUSY_TIMEOUT' => '5000'];
 foreach ($env as $name => $value) {
     putenv("$name=$value");
     $_ENV[$name] = $_SERVER[$name] = $value;

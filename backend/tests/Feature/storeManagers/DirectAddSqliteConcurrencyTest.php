@@ -57,7 +57,7 @@ class DirectAddSqliteConcurrencyTest extends TestCase
         ];
 
         foreach ($payloads as $case => [$data, $images]) {
-            // Another connection holds the write lock and commits after 120 ms, inside the 250 ms busy timeout.
+            // Another connection holds the write lock and commits after 120 ms, inside the busy timeout (config/database.php).
             [$process, $pipes] = $this->holdWriter(120000);
             $started = hrtime(true);
             try {
