@@ -171,7 +171,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
             : refusal ? errorText(refusal, lang, CART_ERRORS.add)
               : step === 'added' ? <>{t('صار في سلتك.', 'It is in your cart.')} <Link to="/cart">{t('افتح السلة', 'Open the cart')}</Link></>
                 : count > 1 ? <>{t('مجموع المنتجات', 'Subtotal')}: <strong><Money amount={Math.round(piece.price * 100) * count / 100} /></strong>{count === most && <>. <LimitHint product={piece.id} limit={most} /></>}</>
-                  : t('الدفع عند الاستلام.', 'You pay when it arrives.')}
+                  : <>{t('الدفع عند الاستلام.', 'You pay when it arrives.')}{whole && most === 1 && <> <LimitHint product={piece.id} limit={most} /></>}</>}
       </p>
       <AskAbout piece={piece} />
     </div>

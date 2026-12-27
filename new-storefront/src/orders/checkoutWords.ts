@@ -89,10 +89,10 @@ export const CHECKOUT_ERRORS = {
   byField: { payment_method: ['طريقة الدفع غير متاحة، حدّث الصفحة ثم أعد المحاولة.', 'This payment method is unavailable. Refresh the page and try again.'] },
 } satisfies ErrorWords;
 
-/** What a customer is told about the most units of one product in an order. The words in brackets are the link. */
+/** What a customer is told about the most units of one product in an order. The words in brackets are the link. A limit of 1 can also be the last one we have: the server does not say which (ADR 0051), and neither does the hint. */
 export const LIMIT = {
-  ar: { hint: (most: number) => `تحتاج أكثر من \u2068${most}\u2069؟ [تواصل معنا]`, over: (most: number) => `الحد الأقصى لهذا المنتج في الطلب الواحد هو \u2068${most}\u2069.`, less: 'خفّض الكمية أو [تواصل معنا]' },
-  en: { hint: (most: number) => `Need more than \u2068${most}\u2069? [Contact us]`, over: (most: number) => `The per-order limit for this product is \u2068${most}\u2069.`, less: 'Reduce it or [contact us]' },
+  ar: { hint: (most: number) => `تحتاج أكثر من ${most === 1 ? 'واحد' : `\u2068${most}\u2069`}؟ [تواصل معنا]`, over: (most: number) => `الحد الأقصى لهذا المنتج في الطلب الواحد هو \u2068${most}\u2069.`, less: 'خفّض الكمية أو [تواصل معنا]' },
+  en: { hint: (most: number) => `Need more than ${most === 1 ? 'one' : `\u2068${most}\u2069`}? [Contact us]`, over: (most: number) => `The per-order limit for this product is \u2068${most}\u2069.`, less: 'Reduce it or [contact us]' },
 } satisfies Record<Lang, unknown>;
 
 export const PLACED = {
