@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type MouseEvent } from 'react';
-import { photo as pictureAddress, shop } from '../lib/api';
+import { shop } from '../lib/api';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { useTitle } from '../lib/title';
 import { useToast } from '../lib/toast';
+import { shownOf, type MatchShown } from './matching';
 import { PHOTO_TYPES, usePhotoSearch, useSlow, type Match } from './usePhotoSearch';
 import { PHOTO } from './words/photo';
 
@@ -11,8 +12,8 @@ import { PHOTO } from './words/photo';
 const SLOW = 6000;
 
 /** A product that looks like the customer's photo. */
-export type FoundProduct = {
-  key: string; id: number; name: string; kind: string | null; to: string; picture: string | null; price: number; inStock: boolean;
+export type FoundProduct = MatchShown & {
+  key: string; kind: string | null; to: string;
   /** 50 to 100, or null: under one half it says nothing. */
   percent: number | null;
   /** Its place among all matches, from 1: the closest. */
@@ -38,11 +39,10 @@ export function useVisualSearch() {
   const { data: pieces } = useLoad(english ? 'pieces' : null, shop.all);
   const { data: soldOut } = useLoad(english && results.some(({ product }) => !product.in_stock) ? 'sold-out' : null, shop.soldOut);
   const found = (match: Match): FoundProduct => {
-    const { product, similarity_score: score } = match, address = match.matched_image_url ?? product.thumbnail_url;
+    const { product, similarity_score: score } = match;
     return {
-      key: `${product.id}-${match.product_image_id}`, id: product.id, to: `/products/${product.id}`, price: product.price, inStock: product.in_stock, place: match.rank,
-      name: (english && [...(pieces ?? []), ...(soldOut ?? [])].find(({ id }) => id === product.id)?.english_name) || product.name, kind: product.category && nameOf(product.category, lang),
-      picture: address ? pictureAddress(address) : null, percent: Number.isFinite(score) && score >= 0.5 ? Math.round(score * 100) : null,
+      ...shownOf(match, english ? [...(pieces ?? []), ...(soldOut ?? [])] : [], lang), key: `${product.id}-${match.product_image_id}`, to: `/products/${product.id}`, place: match.rank, kind: product.category && nameOf(product.category, lang),
+      percent: Number.isFinite(score) && score >= 0.5 ? Math.round(score * 100) : null,
       link: { onClick: () => opened(match), onAuxClick: (event) => { if (event.button === 1) opened(match); } },
     };
   };

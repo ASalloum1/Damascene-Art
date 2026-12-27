@@ -1,7 +1,10 @@
 import { Camera, CameraOff, ChevronLeft, ChevronRight, ImagePlus, RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { api, ApiError, photo, shop, type Piece } from '../lib/api';
+import { shownOf, type MatchShown } from '../find/matching';
+import type { Match } from '../find/usePhotoSearch';
+import { PHOTO } from '../find/words/photo';
+import { api, ApiError, shop, type Piece } from '../lib/api';
 import { passFocus } from '../lib/focus';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
@@ -10,9 +13,9 @@ import { photoProps } from '../lib/picture';
 import { Dialog } from '../parts/Dialog';
 import { MirrorStage } from './MirrorStage';
 
-type Seen = { url: string; piece: Piece | null }; // null: the visitor's own picture
-type Hit = { product: { id: number; name: string; price: number; in_stock: boolean; thumbnail_url: string } };
-type Search = { state: 'busy' | 'none' | 'failed' | 'done'; matches: Piece[]; note?: string };
+type Seen = { url: string; piece: Pick<MatchShown, 'id' | 'name' | 'price' | 'inStock'> | null }; // null: the visitor's own picture
+type Guest = { url: string; match: Match | null };
+type Search = { state: 'busy' | 'none' | 'failed' | 'done'; matches: Match[]; note?: string };
 type Look = 'off' | 'told' | 'asking' | 'on' | 'refused' | 'missing';
 
 /** One of each category after another, so every turn of the mirror brings another kind of piece. */
@@ -42,7 +45,7 @@ export function Hero() {
   const { data: all, failed, retry } = useLoad('pieces', shop.all);
   const row = useMemo(() => mixed(all ?? []), [all]);
   const [at, setAt] = useState(0);
-  const [guests, setGuests] = useState<ReadonlyMap<number, Seen>>(new Map()); // pictures put into the row by a photo search
+  const [guests, setGuests] = useState<ReadonlyMap<number, Guest>>(new Map()); // pictures put into the row by a photo search
   const [search, setSearch] = useState<Search | null>(null);
   const [look, setLook] = useState<Look>('off');
   const [camera, setCamera] = useState<MediaStream | null>(null);
@@ -50,12 +53,15 @@ export function Hero() {
   const picker = useRef<HTMLInputElement>(null);
   const asked = useRef(0);
 
+  // Sold-out products are found too. Their English names are in a list of their own.
+  const { data: soldOut } = useLoad(lang === 'en' && search?.matches.some(({ product }) => !product.in_stock) ? 'sold-out' : null, shop.soldOut);
+  const shownAs = useCallback((match: Match) => shownOf(match, [...(all ?? []), ...(soldOut ?? [])], lang), [all, soldOut, lang]);
   const seenAt = useCallback((index: number): Seen | undefined => {
     const guest = guests.get(index);
-    if (guest) return guest;
+    if (guest) return { url: guest.url, piece: guest.match && shownAs(guest.match) };
     const piece = row.length ? row[mod(index, row.length)] : undefined;
-    return piece && { url: piece.images[0], piece };
-  }, [guests, row]);
+    return piece && { url: piece.images[0], piece: { id: piece.id, name: nameOf(piece, lang), price: piece.price, inStock: true } };
+  }, [guests, row, shownAs, lang]);
   const pictureAt = useCallback((index: number) => seenAt(index)?.url, [seenAt]);
   const now = seenAt(at);
 
@@ -96,7 +102,7 @@ export function Hero() {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { asked.current += 1; setSearch({ state: 'failed', matches: [], note: t('اختر صورة بصيغة JPEG أو PNG أو WebP.', 'Choose a JPEG, PNG or WebP photo.') }); return; }
     const turnNumber = (asked.current += 1);
     const place = at + 1;
-    setGuests((map) => new Map(map).set(place, { url: URL.createObjectURL(file), piece: null }));
+    setGuests((map) => new Map(map).set(place, { url: URL.createObjectURL(file), match: null }));
     setAt(place);
     setSearch({ state: 'busy', matches: [] });
     const fail = (note: string) => { if (asked.current === turnNumber) setSearch({ state: 'failed', matches: [], note }); };
@@ -104,12 +110,9 @@ export function Hero() {
     try {
       const form = new FormData();
       form.append('file', file);
-      const [answer] = await Promise.all([api<{ results: Hit[] }>('/visual-search', { method: 'POST', form }), new Promise((done) => setTimeout(done, 900))]);
+      const [answer] = await Promise.all([api<{ results: Match[] }>('/visual-search', { method: 'POST', form }), new Promise((done) => setTimeout(done, 900))]);
       if (asked.current !== turnNumber) return;
-      const matches = answer.results.flatMap(({ product }) => {
-        const known = all?.find((piece) => piece.id === product.id);
-        return known ? [known] : product.in_stock ? [{ id: product.id, name: product.name, english_name: null, details: null, details_en: null, images: [photo(product.thumbnail_url)], price: product.price, was: null, in_stock: true, rate: null, max_quantity: 1, category: null, created_at: '' }] : [];
-      }).slice(0, 5);
+      const matches = answer.results.filter((match) => shownAs(match).picture).slice(0, 5);
       setSearch({ state: matches.length ? 'done' : 'none', matches });
       if (matches.length) reveal(matches[0], place + 1);
     } catch (error) {
@@ -120,8 +123,8 @@ export function Hero() {
       else fail(t('البحث بالصورة متوقف الآن. جرّب بعد قليل، أو تصفّح المتجر.', 'Photo search is not working right now. Try again soon, or browse the shop.'));
     }
   };
-  const reveal = (piece: Piece, index: number) => {
-    setGuests((map) => new Map(map).set(index, { url: piece.images[0], piece }));
+  const reveal = (match: Match, index: number) => {
+    setGuests((map) => new Map(map).set(index, { url: shownAs(match).picture!, match }));
     setAt(index);
   };
   const trySample = async () => {
@@ -133,7 +136,7 @@ export function Hero() {
   const go = useNavigate();
   const enter = () => { if (!now?.piece || camera) return; throughGlass(hero.current); void go(`/products/${now.piece.id}`, { viewTransition: true }); };
 
-  const name = now?.piece ? nameOf(now.piece, lang) : null;
+  const name = now?.piece?.name ?? null;
   const [Back, Forward] = dir === 'rtl' ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
   return (
     <section ref={hero} className="hero" aria-label={t('المرآة', 'The mirror')}>
@@ -151,16 +154,17 @@ export function Hero() {
               : search?.state === 'none' ? <p className="hero-note">{t('لا يوجد منتج يشبه هذه الصورة. جرّب صورة أوضح للمنتج وحده.', 'No product looks like this photo. Try a clearer one of the product alone.')}</p>
                 : search?.state === 'failed' ? <p className="hero-note">{search.note}</p>
                   : failed ? <p className="hero-note">{t('لم تصل المنتجات من الخادم.', 'The products did not arrive from the server.')} <button className="link" onClick={retry}>{t('حاول مجدداً', 'Try again')}</button></p>
-                    : now?.piece && <Link className="hero-piece" to={`/products/${now.piece.id}`} viewTransition onClick={() => throughGlass(hero.current)}><span>{name}</span> <Money amount={now.piece.price} /></Link>}
+                    : now?.piece && <Link className="hero-piece" to={`/products/${now.piece.id}`} viewTransition onClick={() => throughGlass(hero.current)}><span>{name}</span> {now.piece.inStock ? <Money amount={now.piece.price} /> : <span>{PHOTO[lang].outOfStock}</span>}</Link>}
         </div>
 
         {search?.state === 'done' && !camera && (
           <div className="hero-matches">
             <p id="closest">{t('الأقرب إلى صورتك', 'Closest to your photo')}</p>
             <ul aria-labelledby="closest">
-              {search.matches.map((piece) => (
-                <li key={piece.id}><button aria-pressed={now?.piece?.id === piece.id} onClick={() => reveal(piece, at + 1)} aria-label={nameOf(piece, lang)}><img {...photoProps(piece.images[0], '60px')} alt="" width={60} height={60} /></button></li>
-              ))}
+              {search.matches.map((match) => {
+                const { id, name: called, picture } = shownAs(match);
+                return <li key={id}><button aria-pressed={now?.piece?.id === id} onClick={() => reveal(match, at + 1)} aria-label={called}><img {...photoProps(picture!, '60px')} alt="" width={60} height={60} /></button></li>;
+              })}
             </ul>
           </div>
         )}
