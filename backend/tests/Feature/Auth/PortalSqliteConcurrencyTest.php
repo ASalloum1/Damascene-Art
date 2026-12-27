@@ -42,6 +42,13 @@ class PortalSqliteConcurrencyTest extends TestCase
         Artisan::call('migrate', ['--force' => true]);
     }
 
+    protected function tearDown(): void
+    {
+        DB::purge('sqlite');
+        unlink($this->database);
+        parent::tearDown();
+    }
+
     public function test_a_waiting_login_does_its_work_once(): void
     {
         $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
