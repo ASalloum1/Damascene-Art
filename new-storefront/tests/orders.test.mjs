@@ -28,3 +28,8 @@ test('the list has the number, the names and what the courier takes', () => {
   assert.deepEqual(namesOf(ofRequest(request(), 'en')), ['Jewellery box']);
   assert.deepEqual(namesOf(ofRequest(request({ items: [{ position: 1, product: null, product_name: null, quantity: 1, description: 'صينية دائرية' }] }), 'ar')), []);
 });
+test('the address of an order names its postal code, where it has one', async () => {
+  const { addressLine } = await load('orders/orders.ts');
+  assert.equal(addressLine({ street: 'Karl-Liebknecht-Straße 58', city: 'Leipzig', zip_code: '04275', country: 'DE' }, 'en'), 'Karl-Liebknecht-Straße 58, Leipzig, 04275, Germany');
+  assert.equal(addressLine({ street: 'شارع الدبلان', city: 'حمص', zip_code: null, country: 'SY' }, 'ar'), 'شارع الدبلان، حمص، سوريا');
+});

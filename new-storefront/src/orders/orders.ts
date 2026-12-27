@@ -45,9 +45,9 @@ export const paymentOf = (order: Order, lang: Lang) => (lang === 'ar' ? order.pa
 export const stageDays = (order: Order) => Object.fromEntries((order.tracking_steps ?? []).filter((step) => step.date).map((step) => [step.key, step.date]));
 
 const ARABIC = /[\u0600-\u06FF]/;
-/** Street, city and country, with the Arabic comma only when the address itself is Arabic. */
+/** Street, city, postal code and country, with the Arabic comma only when the address itself is Arabic. */
 export function addressLine(shipping: Order['shipping'], lang: Lang) {
-  const parts = [shipping?.street, shipping?.city, countryName(shipping?.country, lang)].filter((part): part is string => Boolean(part));
+  const parts = [shipping?.street, shipping?.city, shipping?.zip_code, countryName(shipping?.country, lang)].filter((part): part is string => Boolean(part));
   return parts.join(lang === 'ar' && parts.some((part) => ARABIC.test(part)) ? '، ' : ', ');
 }
 /**

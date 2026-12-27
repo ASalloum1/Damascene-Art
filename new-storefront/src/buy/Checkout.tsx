@@ -99,7 +99,7 @@ function Steps({ person, note, address, kept, facts, terms, button, rewindRef, c
               {terms.abroad && <p className="by-far">{terms.abroad}</p>}
               <button className="solid" ref={address.writing?.saveControl} aria-disabled={address.writing?.saving || undefined}>{address.writing ? (address.writing.saving ? address.writing.saveLabel : t('احفظ العنوان وتابع', 'Save the address and continue')) : t('أوصلوه إلى هذا العنوان', 'Deliver to this address')}</button>
             </form>
-          ) : chosen ? <Done title={t('يصل طلبك إلى', 'Your order goes to')} change={change(1, t('غيّر العنوان', 'Change the address'))}><bdi>{chosen.street}</bdi>{t('، ', ', ')}<bdi>{chosen.city}</bdi>{t('، ', ', ')}<bdi>{chosen.country}</bdi></Done>
+          ) : chosen ? <Done title={t('يصل طلبك إلى', 'Your order goes to')} change={change(1, t('غيّر العنوان', 'Change the address'))}><bdi>{chosen.street}</bdi>{t('، ', ', ')}<bdi>{chosen.city}</bdi>{t('، ', ', ')}{chosen.postalCode && <><bdi dir="ltr">{chosen.postalCode}</bdi>{t('، ', ', ')}</>}<bdi>{chosen.country}</bdi></Done>
             : <button type="button" className="by-ahead" onClick={() => open(1)}><span className="carved">{t('أين نوصل طلبك؟', 'Where does your order go?')}</span></button>}
         </li>
         <li data-is={step === 2 ? 'now' : step === 3 || named ? 'done' : 'ahead'}>
