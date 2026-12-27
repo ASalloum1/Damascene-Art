@@ -4,14 +4,14 @@ import type { Lang } from './lang';
 /** Names that people type and the list does not have. */
 const ALSO: Record<string, string[]> = {
   US: ['أمريكا', 'أميركا', 'America', 'USA'], GB: ['بريطانيا', 'إنكلترا', 'إنجلترا', 'Britain', 'England', 'UK'], AE: ['UAE'], SA: ['KSA'],
-  NL: ['Holland'], TR: ['Turkey'], CZ: ['Czech Republic'], CI: ['Ivory Coast'], KP: ['كوريا الديمقراطية'], HU: ['المجر'],
+  NL: ['Holland'], TR: ['Turkey'], CZ: ['Czech Republic'], CI: ['Ivory Coast'], KP: ['كوريا الديمقراطية'], HU: ['المجر'], CD: ['الكونغو الديمقراطية', 'DR Congo'],
 };
 
 /** Without case, accents, vowel marks and hamzas, and with one form for ة and ه, for ى and ي. */
-const plain = (text: string) => text.normalize('NFD').replace(/[\p{M}ـ’']/gu, '').toLowerCase().replace(/ٱ/g, 'ا').replace(/ة/g, 'ه').replace(/[ىی]/g, 'ي').replace(/ک/g, 'ك').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const plain = (text: string) => text.normalize('NFD').replace(/[\p{M}ـ’']/gu, '').toLowerCase().replace(/ٱ/g, 'ا').replace(/ة/g, 'ه').replace(/[ىی]/g, 'ي').replace(/ک/g, 'ك').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const withoutAl = (word: string) => (/^ال../.test(word) ? word.slice(2) : word);
-/** A word as it may be typed: «والهرسك», «الهرسك» or «هرسك». */
-const forms = (word: string) => { const joined = /^وال?../.test(word) ? word.slice(1) : word; return [word, withoutAl(word), joined, withoutAl(joined)]; };
+/** A word as it may be typed: «والهرسك», «الهرسك» or «هرسك», and "saint" for the "St." of the list. */
+const forms = (word: string) => { if (word === 'st') return [word, 'saint']; const joined = /^وال?../.test(word) ? word.slice(1) : word; return [word, withoutAl(word), joined, withoutAl(joined)]; };
 
 type Name = { whole: string[]; words: string[][] };
 const names = new Map<string, Name[]>();
