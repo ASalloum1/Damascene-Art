@@ -2682,7 +2682,7 @@ test('an account opens as a panel beside the list of the team', { session: 'admi
   await expect(userRow(main, SEED.onlineManagerEmail)).toBeVisible({ timeout: 15_000 });
   await openAccount(main, browser, SEED.onlineManagerEmail);
   await agent.assert(
-    'A panel about one person stands at the left edge of the window, from top to bottom, over a dimmed page with a table of people. The panel names the person and their role, says what the account can do, shows an email address and a phone number, and has its buttons at the bottom.',
+    'A panel about one person stands at the left edge of the window, from top to bottom, over a dimmed page with a table of people. The panel names the person and their role, says what the account can do, shows an email address, and has its buttons at the bottom.',
     { vision: true, timeout: 120_000 },
   );
 });

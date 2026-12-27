@@ -156,8 +156,14 @@ test('a refused parcel after its courier amount is corrected to zero', {
   await parcel.getByRole('button').tap();
   const details = screen.getByTestId('entry-panel');
   await expect(details.getByRole('button', 'تصحيح مبلغ المندوب')).toBeVisible();
+  // Muted names and heavier values are too fine for the model, so they are measured.
+  const words = await browser.evaluate(() => ['dt', 'dd'].map((tag) => {
+    const { color, fontWeight } = getComputedStyle(document.querySelector(`[data-testid="entry-panel"] ${tag}`)!);
+    return `${color} ${fontWeight}`;
+  }));
+  expect(words).toEqual(['rgb(98, 72, 72) 400', 'rgb(70, 25, 31) 500']);
   await agent.assert(
-    'The panel طرد مرفوض at the side is easy to scan: the title with the place and date under it, then a list where each muted label on the right has its value on the left in darker, heavier words, a small table of products, and one button تصحيح مبلغ المندوب at the bottom. Every value is clear dark text on a light surface, and no part covers or cuts off another.',
+    'The panel at the side, titled طرد مرفوض, reads well. Under the title stand the place and the date, then two lines that name who recorded it and what the courier got, a small table of products, and at the bottom two buttons side by side, فتح الطلب and تصحيح مبلغ المندوب. All of it is clear dark text on a light surface, and no part covers or cuts off another.',
     { vision: 'only', timeout: 120_000 },
   );
 });

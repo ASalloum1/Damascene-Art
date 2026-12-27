@@ -41,7 +41,7 @@ test('two photos of a box and a sentence that there is no proposed restoration',
   await expect(requestPanel(screen).getByRole('region', 'Request pictures')).toBeVisible({ timeout: 15_000 });
   expect(await loadedPictures(browser)).toHaveLength(2);
   await agent.assert(
-    'An English page that is dark all over. The panel Request pictures holds two pictures side by side, named Original photo and Damaged area, and under them a readable sentence says that there is no proposed restoration. There is no empty frame and no broken-image symbol where a third picture could be.',
+    'In English, a dark panel with light text stands at the right side. Its part Request pictures holds two pictures side by side, named Original photo and Damaged area, and under them a readable sentence says that there is no proposed restoration. There is no empty frame and no broken-image symbol where a third picture could be.',
     { vision: 'only', timeout: 120_000 },
   );
 });

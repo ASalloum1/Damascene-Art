@@ -39,8 +39,15 @@ test('a courier payment is clearly distinguished from a refund in the branch dai
   const table = screen.getByRole('table', 'البيع والمرتجعات');
   await expect(table.getByRole('button', bowl.order_number)).toBeVisible();
   await expect(table.getByRole('button', 'RET-' + visit.id)).toBeVisible();
+  // A muted note beside a heavier red amount is too fine for the model, so it is measured.
+  const [note, amount] = await browser.evaluate(() => ['دفعنا للمندوب: $12.50', '−$10'].map((words) => {
+    const { color, fontWeight } = getComputedStyle([...document.querySelectorAll('tbody td *')].findLast((element) => element.textContent?.replace(/[\u2066-\u2069]/g, '').trim() === words)!);
+    return { color, weight: Number(fontWeight) };
+  }));
+  expect(note.weight).toBeLessThan(amount.weight);
+  expect(note.color).not.toBe(amount.color);
   await agent.assert(
-    'In البيع والمرتجعات, the طرد مرفوض row for Branch Parcel Bowl shows دفعنا للمندوب: $12.50 only in the amount column, in muted, regular-weight text. The separate مرتجع أونلاين row for Mosaic Mirror shows $10 in the amount column. The courier payment is visually distinct from the refund.',
+    'In the Arabic table, the طرد مرفوض row for Branch Parcel Bowl says دفعنا للمندوب: $12.50 in the amount column. The separate مرتجع أونلاين row for Mosaic Mirror shows −$10 there. So the money paid to the courier reads as a note in words, and the refund as an amount.',
     { vision: 'only', timeout: 120_000 },
   );
 });

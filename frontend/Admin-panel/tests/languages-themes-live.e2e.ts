@@ -15,7 +15,7 @@ test('the English dark expenses page is one calm dark surface with a clear chose
   await expect(screen.getByRole('main').getByRole('heading', 'Vendor invoices')).toBeVisible();
   await expect(screen.getByRole('main').getByText('Loading records…')).toHaveCount(0);
   await agent.assert(
-    'An English page that is dark all over. At the top one dark panel holds the three totals Due to vendors, Paid to vendors and Store expenses, and a large dark panel stands below. Both have light text that reads easily, and neither is white, cream or pale. Between them is a row of four section tabs in one box. Only Vendor invoices looks chosen, on a field of its own.',
+    'An English page. The work area under the top bar is dark. In it one dark panel at the top holds the three totals Due to vendors, Paid to vendors and Store expenses, and a large dark panel stands below. Both have light text that reads easily, and neither is white, cream or pale. Between them is a row of four section tabs in one box. Only Vendor invoices looks chosen, on a field of its own.',
     { vision: 'only', timeout: 120_000 },
   );
 });

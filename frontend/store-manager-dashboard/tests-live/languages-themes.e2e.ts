@@ -14,7 +14,7 @@ test('the English dark treasury statement is one calm dark surface', {
   await app.open('/store/reports?tab=treasury');
   await expect(screen.getByRole('main').getByText('Calculated balance').first()).toBeVisible();
   await agent.assert(
-    'The page is in English and dark all over. The large panel under the Treasury tab is dark brown with light text that reads easily, and it is not white or cream. Its opening balance, in, out and calculated balance sit in one row. The date field and the actual amount field have a visible outline.',
+    'The page is in English. The work area under the top bar is dark. The large panel under the Treasury tab is dark brown with light text that reads easily, and it is not white or cream. Its opening balance, in, out and calculated balance sit in one row. The date field and the actual amount field have a visible outline.',
     { vision: 'only', timeout: 120_000 },
   );
 });

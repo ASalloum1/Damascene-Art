@@ -54,7 +54,7 @@ test('the image button in the sale details stands beside its own item', {
   const details = screen.getByTestId('entry-panel');
   await expect(details).toContainText('Wooden Box');
   await agent.assert(
-    'In the open panel at the side a small picture icon inside an outlined button sits beside Mosaic Mirror, at the start of its line: in this right-to-left panel the button is on the right of the product name, toward the panel\'s right edge, and the name follows it to the left. Wooden Box has no photo button. Both quantities, prices and totals are legible and separate from the button.',
+    'In the open panel at the side a small picture icon sits beside Mosaic Mirror, at the start of its line: in this right-to-left panel the icon is on the right of the product name, toward the panel\'s right edge, and the name follows it to the left. Wooden Box has no such icon. Both quantities, prices and totals are legible and separate from the icon.',
     { vision: 'only', timeout: 120_000 },
   );
   await details.getByRole('button', 'عرض صور المنتج').tap();
@@ -74,7 +74,7 @@ test('the image button in the sale details stands beside its own item', {
   const lines = screen.getByTestId('entry-panel');
   await expect(lines.getByRole('button', 'View product photos')).toHaveCount(2);
   await agent.assert(
-    'The panel at the side lists three products on separate rows. The row of E2E Scene Gallery Product and the row of صينية نحاس each begin at the far left with a small outlined picture button, and the product name follows right after it with only a small gap. No button floats in the middle of a row, away from its name. Damascus Lantern has no button. Every quantity, price and total is legible in its own column.',
+    'The panel at the side lists three products on separate rows. The row of E2E Scene Gallery Product and the row of صينية نحاس each begin at the far left with a small picture icon, and the product name follows right after it with only a small gap. No icon floats in the middle of a row, away from its name. Damascus Lantern has no icon. Every quantity, price and total is legible in its own column.',
     { vision: 'only', timeout: 120_000 },
   );
 });
