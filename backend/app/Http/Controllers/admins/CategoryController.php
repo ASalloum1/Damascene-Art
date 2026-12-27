@@ -113,9 +113,9 @@ class CategoryController extends Controller
             }
 
             [$movedCount, $stayHidden] = DB::transaction(function () use ($category, $targetCategoryId): array {
-                // «غير مصنف» hides nothing, so what a hidden category hid is hidden product by product: deleting the
-                // category must not put it back in the shop (owner, 2026-12-27).
-                $stayHidden = $targetCategoryId === null && ! Category::query()->whereKey($category->id)->lockForUpdate()->value('is_active');
+                // What a hidden category hid is hidden product by product: deleting the category never puts it back in
+                // the shop, also not when a hidden target is shown later (owner, 2026-12-27).
+                $stayHidden = ! Category::query()->whereKey($category->id)->lockForUpdate()->value('is_active');
                 $moved = Product::query()
                     ->where('category_id', $category->id)
                     ->update(['category_id' => $targetCategoryId, ...($stayHidden ? ['online_hidden' => true] : [])]);

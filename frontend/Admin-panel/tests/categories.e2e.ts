@@ -242,6 +242,9 @@ test('an admin shows and hides a category from its row and its window', { sessio
   await expect(remove).toHaveCount(0);
   await pressInRowMenu(screen, card('أقمشة دامسكو'), 'حذف');
   await expect(remove.getByRole('status')).toHaveText('هذه المنتجات مخفية الآن مع تصنيفها، وتبقى مخفية عن العملاء بعد النقل. يمكنك إظهار أي منتج منها من صفحة المنتجات.');
+  // The same in a category that customers see: deleting a hidden one never puts a product back in the shop.
+  await remove.getByLabel('نقل المنتجات (2) إلى').selectOption({ label: 'شناتي جلد (2)' });
+  await expect(remove.getByRole('status')).toContainText('وتبقى مخفية عن العملاء بعد النقل.');
   await remove.getByRole('button', 'إلغاء').tap();
   await expect(remove).toHaveCount(0);
 
@@ -368,6 +371,13 @@ test('an admin shows and hides a category from its row and its window', { sessio
   await pressInRowMenu(screen, glass, 'حذف');
   await remove.getByRole('button', 'حذف التصنيف').tap();
   await expect(card('زجاجيات معشّقة')).toHaveCount(0);
+
+  // The hidden category goes, and its products stay hidden in the visible one that takes them.
+  await pressInRowMenu(screen, card('أقمشة دامسكو'), 'حذف');
+  await remove.getByLabel('نقل المنتجات (2) إلى').selectOption({ label: 'شناتي جلد (2)' });
+  await remove.getByRole('button', 'نقل المنتجات وحذف التصنيف').tap();
+  await expect(toast('حُذف التصنيف «أقمشة دامسكو»، ونُقل إلى «شناتي جلد» منتجان. يبقى المنقول مخفياً عن العملاء حتى تُظهره من صفحة المنتجات.')).toBeVisible();
+  await expect(card('شناتي جلد')).toContainText('4 منتجات');
 });
 
 // #179: the keyboard enters the dialog, and typed text never goes without a question.

@@ -9,7 +9,7 @@ _Avoid_: الصنف (the old name of a **Product**), branch category
 
 **Category status**
 
-Whether customers see a **Category**: shown or hidden. A hidden category and its **Products** leave the online store until it is shown again; saved wishlists, cart lines and online stock choices stay for its return, and branches still sell its **Products**. Deleting a hidden category into **Uncategorized** leaves its **Products** hidden from customers. The Arabic interface calls the states ظاهر and مخفي; the API and the database say active and inactive.
+Whether customers see a **Category**: shown or hidden. A hidden category and its **Products** leave the online store until it is shown again; saved wishlists, cart lines and online stock choices stay for its return, and branches still sell its **Products**. Deleting a hidden category leaves its **Products** hidden from customers, wherever they move. The Arabic interface calls the states ظاهر and مخفي; the API and the database say active and inactive.
 _Avoid_: Active, inactive, disabled, archived, مفعّل and موقف (they stay the words for users, branches and coupons)
 
 **Uncategorized**

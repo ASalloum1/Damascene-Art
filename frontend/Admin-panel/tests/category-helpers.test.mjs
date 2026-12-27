@@ -66,17 +66,21 @@ test('the delete window warns only when the move changes what customers see', ()
   const hidden = { ...copper, is_active: false };
   assert.equal(moveEffect(copper, null, false), null);
   assert.equal(moveEffect(copper, copper, false), null);
-  assert.equal(moveEffect(hidden, hidden, false), null);
   assert.equal(moveEffect({ ...hidden, products_count: 0 }, null, false), null);
   assert.match(moveEffect(copper, hidden, false), /لن يرى العملاء هذه المنتجات/);
-  // «غير مصنف» hides nothing, so the server keeps the products of a hidden category hidden one by one (owner, 2026-12-27).
+  // Deleting a hidden category never puts its products back in the shop, wherever they move (owner, 2026-12-27).
   assert.match(moveEffect(hidden, null, false), /وتبقى مخفية عن العملاء بعد النقل\. يمكنك إظهار أي منتج منها من صفحة المنتجات/);
-  assert.match(moveEffect(hidden, copper, true), /customers will see the available ones/);
+  assert.equal(moveEffect(hidden, copper, false), moveEffect(hidden, null, false));
+  assert.match(moveEffect(hidden, copper, true), /stay hidden from customers after the move/);
+  assert.match(moveEffect(hidden, hidden, false), /وتبقى مخفية عن العملاء، حتى إذا أظهرت ذلك التصنيف لاحقاً/);
 });
 
 test('a deleted category says where its products went', () => {
   assert.equal(deletedText(copper, 0, null, false, false), 'حُذف التصنيف «نحاسيات».');
   assert.equal(deletedText(copper, 2, null, false, false), 'حُذف التصنيف «نحاسيات»، ونُقل إلى «غير مصنف» منتجان.');
   assert.equal(deletedText(copper, 2, null, true, false), 'حُذف التصنيف «نحاسيات»، ونُقل إلى «غير مصنف» منتجان. يبقى المنقول مخفياً عن العملاء حتى تُظهره من صفحة المنتجات.');
-  assert.equal(deletedText(copper, 12, { name: 'فضيات', name_en: null }, false, true), 'Category "Copperware" was deleted. 12 products moved to فضيات.');
+  const silver = { name: 'فضيات', name_en: null, is_active: true };
+  assert.equal(deletedText(copper, 12, silver, false, true), 'Category "Copperware" was deleted. 12 products moved to فضيات.');
+  assert.match(deletedText(copper, 2, silver, true, false), /«فضيات» منتجان\. يبقى المنقول مخفياً عن العملاء حتى تُظهره من صفحة المنتجات\.$/);
+  assert.match(deletedText(copper, 2, { ...silver, is_active: false }, true, false), /يبقى المنقول مخفياً عن العملاء، حتى إذا أظهرت «فضيات» لاحقاً\.$/);
 });

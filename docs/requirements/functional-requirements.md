@@ -915,7 +915,7 @@ The system shall allow admins to create, edit, and delete product categories.
 - The storefront shows categories in the saved order
 - A hidden category and its products are not in the storefront until it is shown again; branch point-of-sale selling is unaffected
 - Hiding a category asks first and says how many products leave the storefront with it
-- Products of a hidden category that is deleted into "Uncategorized" stay hidden from customers
+- Products of a hidden category that is deleted stay hidden from customers, wherever they move
 
 **Acceptance Criteria:**
 - [ ] Admin can create category

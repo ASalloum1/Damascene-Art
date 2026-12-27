@@ -402,11 +402,15 @@ class AdminCategoryTest extends TestCase
         $this->getJson('/api/customers/search')->assertOk()->assertJsonCount(1, 'data.products');
     }
 
-    /** Deleting a hidden category must not put its products back in the shop (owner, 2026-12-27). «غير مصنف» hides nothing itself. */
-    #[TestWith([false])]
-    #[TestWith([true])]
-    public function test_the_products_of_a_deleted_category_stay_as_customers_saw_them(bool $shown): void
+    /** Deleting a hidden category never puts its products back in the shop, wherever they move (owner, 2026-12-27). */
+    #[TestWith([false, null])]
+    #[TestWith([false, true])]
+    #[TestWith([false, false])]
+    #[TestWith([true, null])]
+    #[TestWith([true, true])]
+    public function test_the_products_of_a_deleted_category_stay_as_customers_saw_them(bool $shown, ?bool $targetShown): void
     {
+        $target = $targetShown === null ? null : Category::create(['name' => 'فضيات', 'position' => 9, 'is_active' => $targetShown]);
         [$seller, , $store] = $this->createStoreManagerWithStore();
         $product = $this->createLegacyProduct($store, amount: 5);
         foreach ([$store->id, Store::where('system_key', 'online-store')->value('id')] as $place) {
@@ -418,13 +422,15 @@ class AdminCategoryTest extends TestCase
         config(['product_search.url' => 'http://search.internal', 'product_search.key' => str_repeat('k', 32)]);
         Queue::fake([SyncProductSearch::class]);
 
-        $this->deleteJson("/api/admin/categories/{$product->category_id}")->assertOk()
+        $this->deleteJson("/api/admin/categories/{$product->category_id}", ['target_category_id' => $target?->id])->assertOk()
             ->assertJsonPath('data.moved_products_count', 1)->assertJsonPath('data.products_stay_hidden', ! $shown);
 
-        $this->assertSame([null, ! $shown], [$product->fresh()->category_id, $product->fresh()->online_hidden]);
+        $this->assertSame([$target?->id, ! $shown], [$product->fresh()->category_id, $product->fresh()->online_hidden]);
         $this->assertTrue($other->fresh()->online_hidden);
         Queue::assertPushed(SyncProductSearch::class);
         config(['product_search.url' => '']);
+        // A hidden target that is shown later does not bring them back by surprise.
+        $target?->update(['is_active' => true]);
         $this->getJson('/api/customers/search')->assertOk()->assertJsonCount($shown ? 1 : 0, 'data.products');
 
         // The till sells it either way, and one press on the products page shows it again.
