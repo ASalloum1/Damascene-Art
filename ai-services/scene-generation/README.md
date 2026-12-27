@@ -71,6 +71,17 @@ Each Gemini call ends after `GEMINI_TIMEOUT_SECONDS` (default 170) and answers `
 
 Every response carries the image's real type in `image_mime` (`image/jpeg`, `image/png` or `image/webp`), read from the bytes, because the model can label JPEG output as PNG. Interim "thought" images are skipped. A customer edit larger than `CUSTOMER_EDIT_MAX_OUTPUT_BYTES` (default 2,000,000 bytes) is re-encoded as JPEG, and downscaled if needed, so it fits the 2 MB output cap (see ADR 0026). The custom-order form it is handed to accepts up to 10 MB.
 
+## A product in the customer's place
+
+`POST /customer-edit` works in two ways:
+
+| Fields | What it does |
+|---|---|
+| `image`, `prompt` | Changes the photo `image` as `prompt` says. |
+| `image` (the product), `place` (a photo of the customer's home), optional `prompt`, optional `product_name` | Puts the product into the place and leaves the room as it is (`build_place_prompt`). `prompt` only chooses the spot; without one the model takes the most natural spot. `product_name` says which thing in the product photo is meant, because a catalogue photo can show other things too. |
+
+`app/place_photo.py` turns the place photo upright, makes it at most 2048 px long and drops what the phone wrote into it (position, time, phone). The answer is asked for in the nearest format that every image model of Gemini lists, so a picture of an upright photo is upright. The photo stays in memory: it is not saved and not logged. A file that is no readable photo is `422` with the detail `unreadable place photo`, before any model call.
+
 ## Themes
 
 `GET /themes` lists 7 marketing themes (`app/themes.py`). Each prompt tells the model to cut the product out of whatever background the source photo has: a plain studio backdrop (including solid black), a chroma-key screen, or a cluttered room. No theme assumes a chroma-key source.
@@ -102,7 +113,7 @@ uv pip install --python .venv/bin/python -r requirements.txt -r requirements-tes
 |--------|----------------|------------------|----------------------------------------|
 | GET    | /health        | no               | Liveness + active model                |
 | GET    | /themes        | yes              | List the 7 curated marketing themes    |
-| POST   | /customer-edit | yes              | Customer free-text scene editing       |
+| POST   | /customer-edit | yes              | Customer free-text scene editing, or a shop product in the customer's own photo |
 | POST   | /marketing     | yes              | Manager / admin themed marketing scene |
 
 Laravel proxies `/themes` and `/customer-edit` as `GET /api/scene/themes` and `POST /api/scene/customer-edit`, with `SCENE_SERVICE_URL` and `SCENE_SERVICE_API_KEY` in `backend/.env`; see the "Scene generation" section of `docs/api.md`. Staff marketing scenes reach `/marketing` through `POST /api/staff/scene/marketing` and the branch request route `POST /api/store-manager/product-requests/{id}/scene`. Invalid input is `422`; any model failure is `502` with the generic detail `upstream model error` (the provider's text, which can include quota details, is only logged by class and status).

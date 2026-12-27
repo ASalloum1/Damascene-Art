@@ -15,6 +15,7 @@ from google.genai import types
 from PIL import Image, UnidentifiedImageError
 
 from app.config import settings
+from app.place_photo import PlacePhoto
 
 logger = logging.getLogger(__name__)
 
@@ -49,12 +50,13 @@ def get_gemini_client():
     )
 
 
-def generation_config(thinking_level: str) -> types.GenerateContentConfig | None:
-    if not thinking_level or thinking_level == "off":
-        return None
-    return types.GenerateContentConfig(
-        thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel(thinking_level.upper())),
-    )
+def generation_config(thinking_level: str, aspect_ratio: str | None = None) -> types.GenerateContentConfig | None:
+    parts = {}
+    if thinking_level and thinking_level != "off":
+        parts["thinking_config"] = types.ThinkingConfig(thinking_level=types.ThinkingLevel(thinking_level.upper()))
+    if aspect_ratio:
+        parts["image_config"] = types.ImageConfig(aspect_ratio=aspect_ratio)
+    return types.GenerateContentConfig(**parts) if parts else None
 
 
 def image_mime(data: bytes) -> str:
@@ -96,14 +98,23 @@ def generate_image(
     model: str,
     thinking_level: str,
     client=None,
+    place: PlacePhoto | None = None,
 ) -> GeneratedImage:
-    """Send [image, prompt] to Gemini and return the final (non-thought) image it produced."""
+    """Send [image, prompt] to Gemini and return the final (non-thought) image it produced.
+
+    With `place`, the request is [image, place, prompt] and asks for the format of the place. With one image the model
+    keeps the format of that image by itself; with two, Google does not say which one it follows.
+    """
     client = client or get_gemini_client()
     try:
         response = client.models.generate_content(
             model=model,
-            contents=[types.Part.from_bytes(data=image_bytes, mime_type=source_mime), prompt_text],
-            config=generation_config(thinking_level),
+            contents=[
+                types.Part.from_bytes(data=image_bytes, mime_type=source_mime),
+                *([types.Part.from_bytes(data=place.data, mime_type=place.mime)] if place else []),
+                prompt_text,
+            ],
+            config=generation_config(thinking_level, place.aspect_ratio if place else None),
         )
     except Exception as exc:  # the SDK raises APIError subclasses and transport errors
         status = getattr(exc, "code", None)

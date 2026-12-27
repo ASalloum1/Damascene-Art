@@ -14,7 +14,8 @@ from app.gemini_client import (
     generate_image,
     get_gemini_client,
 )
-from app.prompts import build_customer_prompt
+from app.place_photo import PlacePhoto, UnreadablePlacePhoto, prepare_place_photo
+from app.prompts import build_customer_prompt, build_place_prompt
 from app.schemas import ErrorResponse, GenerateResponse, ThemesResponse
 from app.themes import get_theme, list_themes
 
@@ -36,6 +37,9 @@ app.add_middleware(
 ALLOWED_MIMES = {"image/jpeg", "image/png", "image/webp"}
 # Returned instead of the provider's error text, which can carry quota details.
 UPSTREAM_ERROR = "upstream model error"
+# Laravel tells the customer that their photo is the trouble by this detail.
+UNREADABLE_PLACE = "unreadable place photo"
+MAX_PRODUCT_NAME_CHARS = 255
 
 
 def require_api_key(x_api_key: str | None = Header(None)):
@@ -59,7 +63,9 @@ async def read_source_image(image: UploadFile) -> bytes:
 
 # The SDK call blocks for the whole generation, so routes run it in a worker thread: on the event
 # loop it would hold every other request, /health and a second generation included.
-def run_generation(route: str, prompt_text: str, raw: bytes, mime: str, thinking_level: str, client) -> GeneratedImage:
+def run_generation(
+    route: str, prompt_text: str, raw: bytes, mime: str, thinking_level: str, client, place: PlacePhoto | None = None,
+) -> GeneratedImage:
     try:
         return generate_image(
             prompt_text,
@@ -68,6 +74,7 @@ def run_generation(route: str, prompt_text: str, raw: bytes, mime: str, thinking
             model=settings.GEMINI_MODEL,
             thinking_level=thinking_level,
             client=client,
+            place=place,
         )
     except SceneGenerationError as exc:
         logger.error("%s: generate_image failed (%s, status=%s)", route, exc.error_class, exc.status)
@@ -104,18 +111,31 @@ def themes():
 )
 async def customer_edit(
     image: UploadFile = File(...),
-    prompt: str = Form(...),
+    prompt: str = Form(""),
+    place: UploadFile | None = File(None),
+    product_name: str = Form("", max_length=MAX_PRODUCT_NAME_CHARS),
     client=Depends(get_gemini_client),
 ):
+    """Without `place`, `prompt` says how to change the photo `image`. With `place`, a photo of the customer's home, the
+    product of `image` is put into it: `prompt` may then say where, and `product_name` which thing in `image` is meant."""
     raw = await read_source_image(image)
     if len(prompt) > settings.MAX_PROMPT_CHARS:
         raise HTTPException(422, "prompt too long")
-    if not prompt.strip():
+    if place is None and not prompt.strip():
         raise HTTPException(422, "empty prompt")
+
+    place_photo = None
+    if place is not None:
+        try:
+            place_photo = await run_in_threadpool(prepare_place_photo, await read_source_image(place))
+        except UnreadablePlacePhoto:
+            raise HTTPException(422, UNREADABLE_PLACE) from None
 
     result = await run_in_threadpool(
         run_generation,
-        "customer_edit", build_customer_prompt(prompt), raw, image.content_type, settings.GEMINI_THINKING_LEVEL, client,
+        "customer_edit",
+        build_place_prompt(prompt, product_name) if place_photo else build_customer_prompt(prompt),
+        raw, image.content_type, settings.GEMINI_THINKING_LEVEL, client, place_photo,
     )
     # The edit is handed to the custom-order form; ADR 0026 caps its output at 2 MB.
     try:
