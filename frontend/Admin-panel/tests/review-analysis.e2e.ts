@@ -89,7 +89,7 @@ test('the review status and the emotion filter are independent, and follow-up ga
   const emotionFilter = main.getByRole('combobox', 'تصفية حسب الشعور');
 
   // Owner's rule 2: a status alone shows every review in it, analysed or not.
-  await expect(main.getByRole('button', /^تحتاج قراراً/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('button', /^بانتظار القرار/)).toHaveAttribute('aria-pressed', 'true');
   await expect(row(queue, SEED.pending)).toBeVisible();
   await expect(row(queue, SEED.angry)).toBeVisible();
   await expect(row(queue, SEED.joyful)).toBeVisible();

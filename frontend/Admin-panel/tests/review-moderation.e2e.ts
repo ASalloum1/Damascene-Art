@@ -162,8 +162,8 @@ test('an overdue review leads the queue, and the header counts every review awai
   await main.getByRole('button', /^متأخرة/).tap();
   await expect(queue.getByRole('row')).toHaveCount(2);
 
-  // Each tab says how many of its kind wait, the open one and the other, as «تحتاج قراراً» counts them.
-  const decideCount = async () => Number((await main.getByRole('button', /^تحتاج قراراً/).textContent())?.match(/[0-9]+/)?.[0]);
+  // Each tab says how many of its kind wait, the open one and the other, as «بانتظار القرار» counts them.
+  const decideCount = async () => Number((await main.getByRole('button', /^بانتظار القرار/).textContent())?.match(/[0-9]+/)?.[0]);
   const productDecide = await decideCount();
   await showKind(main, 'store');
   await main.getByRole('button', /^متأخرة/).tap();
@@ -174,9 +174,9 @@ test('an overdue review leads the queue, and the header counts every review awai
   for (const [kind, count] of [[/^تقييمات المنتجات/, productDecide], [/^تقييمات خدمة المتجر/, storeDecide]] as const) {
     await expect(main.getByRole('tab', kind).getByLabel(countWords('reviewToDecide', count))).toBeVisible();
   }
-  // «تحتاج قراراً» holds the overdue review and leaves out a published one.
+  // «بانتظار القرار» holds the overdue review and leaves out a published one.
   await showKind(main, 'product');
-  await main.getByRole('button', /^تحتاج قراراً/).tap();
+  await main.getByRole('button', /^بانتظار القرار/).tap();
   await expect(overdueRow).toBeVisible();
   await expect(reviewRow(queue, SEED.messageReview)).toHaveCount(0);
 

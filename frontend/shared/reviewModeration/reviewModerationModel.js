@@ -314,7 +314,7 @@ export function moderationLane(review, now = Date.now()) {
 /** The board's toolbar filters; they also replace the page's status filter. */
 export const STATUS_QUEUE_FILTERS = ['decide', 'overdue', 'published', 'hidden', 'all'];
 export const queueFilterLabel = (key, english) => ({
-  decide: ['تحتاج قراراً', 'Need a decision'],
+  decide: ['بانتظار القرار', 'Awaiting decision'],
   overdue: ['متأخرة', 'Overdue'],
   published: ['منشورة', 'Published'],
   hidden: ['مخفية', 'Hidden'],
