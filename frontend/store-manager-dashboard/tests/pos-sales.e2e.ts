@@ -651,7 +651,8 @@ test('a late answer to Enter leaves the next typed name in the field', { session
 
   await expect.poll(() => lines.length).toBe(1);
   await expect(search).toHaveValue('Next name');
-  expect(await search.evaluate((field: HTMLInputElement) => field.selectionStart)).toBe('Next name'.length);
+  // The name is not marked, so the next key does not write over it.
+  expect(await browser.evaluate(() => (document.activeElement as HTMLInputElement).selectionStart)).toBe('Next name'.length);
   await browser.unroute(address);
   await browser.unroute(line);
 });
