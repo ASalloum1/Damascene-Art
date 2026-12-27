@@ -13,8 +13,8 @@ export const PRIVACY: Part[] = [
     id: 'protection',
     title: { ar: 'حماية البيانات', en: 'Protecting your data' },
     text: {
-      ar: 'لا نبيع بياناتك. تعمل بعض ميزات الموقع بالذكاء الاصطناعي لدى شركات أخرى، فنرسل إليها ما تكتبه للمساعد، وصورة غرفتك عندما تجرّب المنتج فيها، ونص تقييمك، لتشغيل هذه الميزات فقط.',
-      en: 'We do not sell your data. Some features of the site use artificial intelligence run by other companies. We send them what you write to the assistant, the photo of your room when you try a product in it, and the text of your review, only to make these features work.',
+      ar: 'لا نبيع بياناتك. تعمل بعض ميزات الموقع بالذكاء الاصطناعي لدى شركات أخرى، فنرسل إليها ما تكتبه للمساعد، وصورة غرفتك عندما تجرّب المنتج فيها، ونص تقييمك، لتشغيل هذه الميزات فقط. أما صور صندوقك في صفحة «رمّم صندوقك» فنحضّرها على خادمنا ولا نرسلها إلى أي شركة. تبقى في حسابك حتى تحذفها، ولا يرى المتجر منها إلا ما ترسله إليه، ويحتفظ بنسخته مع طلبك.',
+      en: 'We do not sell your data. Some features of the site use artificial intelligence run by other companies. We send them what you write to the assistant, the photo of your room when you try a product in it, and the text of your review, only to make these features work. The photos of your box on the page “Repair your box” are prepared on our own server and go to no other company. They stay in your account until you delete them. The store sees only what you send it, and keeps that copy with your request.',
     },
   },
   {
