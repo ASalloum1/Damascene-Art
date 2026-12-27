@@ -66,7 +66,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   await scanSharedCode();
   await scanSharedCode();
   // On the phone too a line holds its own quantity, with nothing to open first (#404).
-  const cartEditor = main.getByRole('group', 'كمية Mosaic Mirror');
+  const cartEditor = main.getByRole('group', 'Quantity of Mosaic Mirror');
   await expect(cartEditor).toHaveText('2');
 
   const zxingModuleUrl = await browser.evaluate(async () => {
@@ -400,7 +400,7 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
       document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     }
   }, product.qr_code);
-  await expect(cartEditor).toHaveText('1');
+  await expect(main.getByRole('group', 'كمية Mosaic Mirror')).toHaveText('1');
   await browser.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 640;
@@ -487,6 +487,8 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(main.getByText('2 × $80', { exact: true })).toBeVisible();
   await expect(main.getByText('$150', { exact: true })).toBeVisible();
   await expect(main.getByText('فاتورة بيع حضوري', { exact: true })).toBeVisible();
+  // Only a receipt printed again, from the daily log, says that it is a copy.
+  await expect(main.getByRole('article', 'فاتورة البيع المؤكد')).not.toContainText('نسخة');
   await app.screenshot('pos-mobile-receipt');
   // Paper is white: with a dark screen the printed receipt is still black on white (#201).
   await browser.emulateMedia({ colorScheme: 'dark' });

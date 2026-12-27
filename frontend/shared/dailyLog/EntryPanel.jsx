@@ -113,7 +113,7 @@ export default function EntryPanel({ row, rows, date, storeName, english, drawCo
           ) : null}
           {lines.length ? <Lines row={row} lines={lines} english={english} say={say} onPreview={setPreview} /> : null}
           {sale ? (
-            <div className={s.offscreen} aria-hidden="true"><SalePaper sale={receiptOf(row, storeName)} drawCode={drawCode} english={english} /></div>
+            <div className={s.offscreen} aria-hidden="true"><SalePaper copy sale={receiptOf(row, storeName)} drawCode={drawCode} english={english} /></div>
           ) : null}
         </article>
       </Modal>

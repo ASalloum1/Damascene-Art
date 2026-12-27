@@ -5,7 +5,8 @@ import { choosePreference } from './support/staffShell.ts';
 test('branch sale at Damascus midnight, invoice keyboard access and scoped search', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/daily-log?date=2024-06-11&section=requests&store_id=2');
   const main = screen.getByRole('main');
-  await expect(main.getByText('Damascene Art Downtown')).toBeVisible();
+  // The account button at the top says which branch this is (#404).
+  await expect(screen.getByRole('button', 'قائمة الحساب')).toContainText('Damascene Art Downtown');
   await expect(main.getByRole('combobox')).toHaveCount(0);
   await expect(main.getByRole('button', /اللغة|المظهر|تحديث|الطلبات المخصصة/)).toHaveCount(0);
   await expect(main.getByRole('tab', /^البيع والمرتجعات/)).toHaveAttribute('aria-selected', 'true');
@@ -51,7 +52,7 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await expect(search).toHaveValue('wooden');
   await expect(invoice).toBeFocused();
   await main.getByRole('tab', /^النقل بين المتاجر/).tap();
-  await expect(main.getByRole('status')).toContainText('لا توجد سجلات');
+  await expect(main.getByRole('status')).toContainText('لا حركات في هذا القسم');
   await expect(browser).toHaveURL(/section=transfers/);
   await main.getByRole('tab', /^البيع والمرتجعات/).tap();
   await expect(search).toHaveValue('');
@@ -64,7 +65,7 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
 test('online manager sees only online sales on the correct side of midnight', { session: 'online-manager' }, async ({ app, screen }) => {
   await app.open('/store/daily-log?date=2024-06-10&section=sales');
   const main = screen.getByRole('main');
-  await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
+  await expect(screen.getByRole('button', 'قائمة الحساب')).toContainText('مدير متجر إلكتروني');
   await expect(main.getByRole('tablist', 'قسم السجل اليومي').getByRole('tab')).toHaveCount(4);
   await expect(main.getByRole('combobox')).toHaveCount(0);
   const table = main.getByRole('table');
@@ -111,4 +112,6 @@ test('a past sale prints the receipt of the till, and nothing else', { session: 
   const { text, ...paper } = JSON.parse(await browser.evaluate(() => document.body.dataset.printed!));
   expect(paper).toEqual({ pageWidth: 80, spare: 0, onlyReceipt: true });
   for (const part of [number, 'Damascene Art Downtown', 'Mosaic Mirror', '1 × $30', 'Wooden Box', '2 × $10', '$50']) expect(text).toContain(part);
+  // It says that it is a copy, right under the number (owner, 2026-12-27).
+  expect(text).toMatch(new RegExp(`رقم ${number}\\s+نسخة\\s`));
 });

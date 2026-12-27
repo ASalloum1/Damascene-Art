@@ -23,8 +23,9 @@ function NumberCode({ number, draw }) {
 /**
  * @param {object} sale — a sale as the till's API gives it
  * @param {function} drawCode — the app's own `generateQrCodeImage`
+ * @param {boolean} [copy] — printed again after the sale, so the paper says that it is a copy (owner, 2026-12-27)
  */
-export default function SalePaper({ sale, drawCode, english }) {
+export default function SalePaper({ sale, drawCode, copy = false, english }) {
   const paper = useReceiptPaper();
   return (
     <article ref={paper} className={styles.paper} aria-label={english ? 'Confirmed sale receipt' : 'فاتورة البيع المؤكد'}>
@@ -37,6 +38,7 @@ export default function SalePaper({ sale, drawCode, english }) {
         <div className={styles.meta}>
           <strong>{english ? 'In-store sale receipt' : 'فاتورة بيع حضوري'}</strong>
           <span>{english ? `Number ${sale.sale_number}` : `رقم ${sale.sale_number}`}</span>
+          {copy ? <strong>{english ? 'Copy' : 'نسخة'}</strong> : null}
           <span>{dateTimeText(sale.confirmed_at, english)}</span>
         </div>
       </header>
