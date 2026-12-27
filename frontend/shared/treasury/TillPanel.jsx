@@ -8,6 +8,7 @@ import { timeText } from '../staffDateTime.mjs';
 import { storeDisplayName } from '../storeDisplayName.mjs';
 import { managementMovementMeta } from '../treasuryMovementLabels.mjs';
 import { useUnsavedChanges } from '../unsavedChanges.js';
+import useFocusBack from '../useFocusBack.js';
 import useNeighbours from '../useNeighbours.js';
 import Badge from '../ui/Badge.jsx';
 import Button from '../ui/Button.jsx';
@@ -40,10 +41,7 @@ export default function TillPanel({ site, sites, lang, theme, businessDate, busy
 
   // The focus goes back to the button that opened the panel. After ‹ or ›, or a press on a row, it goes to the row's own
   // button, found when it is asked for: the list may have been drawn again since.
-  const [opened] = useState(() => ({ id: site.store_id, by: document.activeElement }));
-  const giveBack = () => (opened.id === site.store_id && opened.by !== document.body && opened.by?.isConnected
-    ? opened.by
-    : document.querySelector(`[data-till="${site.store_id}"]`) ?? true);
+  const giveBack = useFocusBack(site.store_id, `[data-till="${site.store_id}"]`);
 
   return (
     <Modal

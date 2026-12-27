@@ -1,10 +1,10 @@
 // One refill request beside its list, for the one who decides and for the one who asked (#86, #130, #404). `children`
 // are its products; the stores manager's bring the comparison and the decisions with them.
-import { useState } from 'react';
 import { requestDateText } from './productRequestLabels.js';
 import { needsDecision, requestProgress } from './requestModel.mjs';
 import { requestStateBadge, waitingFor } from './requestWords.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
+import useFocusBack from './useFocusBack.js';
 import useNeighbours from './useNeighbours.js';
 import Badge from './ui/Badge.jsx';
 import Modal from './ui/Modal.jsx';
@@ -23,10 +23,7 @@ export default function RestockPanel({ request, list, english, readOnly = false,
   const mine = !readOnly && needsDecision(request);
   const waits = mine ? tx('بانتظارك', 'Waiting for you') : waitingFor(request, state, english);
   // The focus goes back to what opened the panel, and after ‹ or › to the request's own row.
-  const [opened] = useState(() => ({ id: request.id, by: document.activeElement }));
-  const giveBack = () => (opened.id === request.id && opened.by !== document.body && opened.by?.isConnected
-    ? opened.by
-    : document.querySelector(`[data-request="${request.id}"], [data-request^="${request.id}:"]`) ?? true);
+  const giveBack = useFocusBack(request.id, `[data-request="${request.id}"], [data-request^="${request.id}:"]`);
 
   return (
     <Modal

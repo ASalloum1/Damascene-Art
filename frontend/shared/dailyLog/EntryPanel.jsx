@@ -11,6 +11,7 @@ import { tr } from '../reports/reportFormat.js';
 import { statusLabel } from '../specialRequests/requestsModel.js';
 import { formatCurrency } from '../staffCurrency.mjs';
 import { fullDateText } from '../staffDateTime.mjs';
+import useFocusBack from '../useFocusBack.js';
 import useNeighbours from '../useNeighbours.js';
 import Button from '../ui/Button.jsx';
 import c from '../ui/controls.module.css';
@@ -50,10 +51,7 @@ export default function EntryPanel({ row, rows, date, storeName, english, drawCo
   const [preview, setPreview] = useState(null);
 
   // The focus goes back to the button that opened the panel. After ‹ or ›, or a press on a row, it goes to the row's own.
-  const [opened] = useState(() => ({ id: row.id, by: document.activeElement }));
-  const giveBack = () => (opened.id === row.id && opened.by !== document.body && opened.by?.isConnected
-    ? opened.by
-    : document.querySelector(`[data-entry="${CSS.escape(row.id)}"]`) ?? true);
+  const giveBack = useFocusBack(row.id, `[data-entry="${CSS.escape(row.id)}"]`);
 
   const lines = row.lines ?? (row.product_name ? [{ name: row.product_name, quantity: row.quantity, image_urls: row.image_urls }] : []);
   const sale = row.type === 'pos_sale';

@@ -1,5 +1,4 @@
 // One branch beside the list of stores (#404): how its month goes, its day, who runs it, and where it is.
-import { useState } from 'react';
 import { ChartNoAxesColumn, CircleAlert, Landmark, Mail, Package, Pencil, Phone, Power } from 'lucide-react';
 import { daysOff } from '../../../../../shared/branchRows.mjs';
 import { countWords } from '../../../../../shared/countWords.mjs';
@@ -7,6 +6,7 @@ import { centsText } from '../../../../../shared/home/homeModel.mjs';
 import Change from '../../../../../shared/reports/Change.jsx';
 import { earlierName, moneyOf } from '../../../../../shared/reports/overviewModel.mjs';
 import { timeText, weekdayText } from '../../../../../shared/staffDateTime.mjs';
+import useFocusBack from '../../../../../shared/useFocusBack.js';
 import useNeighbours from '../../../../../shared/useNeighbours.js';
 import Badge from '../../../../../shared/ui/Badge.jsx';
 import Button from '../../../../../shared/ui/Button.jsx';
@@ -32,8 +32,7 @@ export default function BranchPanel({ row, rows, before, manager, english, suspe
   const { store, month, day, source } = row;
   const list = rows.map((item) => ({ id: item.store.id }));
   const place = useNeighbours(list, store.id);
-  const [opened] = useState(() => ({ id: store.id, by: document.activeElement }));
-  const giveBack = () => (opened.id === store.id && opened.by !== document.body && opened.by?.isConnected ? opened.by : document.querySelector(`[data-branch="${store.id}"]`) ?? true);
+  const giveBack = useFocusBack(store.id, `[data-branch="${store.id}"]`);
   const active = store.status === 'active';
   const waiting = store.orders_to_prepare_count ?? 0;
   const off = daysOff(store.visit);

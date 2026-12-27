@@ -1,11 +1,11 @@
 // One stock transfer beside its list (#130, #243, #404): where the pieces are, who has to act, what is missing, found or
 // lost, and every step that was taken.
-import { useState } from 'react';
 import { Ban, Truck } from 'lucide-react';
 import { transferParts, isMine, rightsOf } from './transferModel.mjs';
 import { partsText, transferQty, TransferRoute, TransferStatus, waitingText } from './StockTransferParts.jsx';
 import TransferActions from './TransferActions.jsx';
 import TransferHistory from './TransferHistory.jsx';
+import useFocusBack from './useFocusBack.js';
 import useNeighbours from './useNeighbours.js';
 import Button from './ui/Button.jsx';
 import Modal from './ui/Modal.jsx';
@@ -25,10 +25,7 @@ export default function TransferPanel({ transfer, list, viewer, english, busy, s
   const parts = transferParts(transfer);
   const quantity = transferQty(transfer.quantity, english, { afterPreposition: true });
   // The focus goes back to what opened the panel, and after ‹ or › to the row's own name.
-  const [opened] = useState(() => ({ id: transfer.id, by: document.activeElement }));
-  const giveBack = () => (opened.id === transfer.id && opened.by !== document.body && opened.by?.isConnected
-    ? opened.by
-    : document.querySelector(`[data-transfer="${transfer.id}"]`) ?? true);
+  const giveBack = useFocusBack(transfer.id, `[data-transfer="${transfer.id}"]`);
 
   return (
     <Modal

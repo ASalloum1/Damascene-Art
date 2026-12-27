@@ -11,6 +11,7 @@ import Button from '../ui/Button.jsx';
 import c from '../ui/controls.module.css';
 import Modal from '../ui/Modal.jsx';
 import RecordNav from '../ui/RecordNav.jsx';
+import useFocusBack from '../useFocusBack.js';
 import useNeighbours from '../useNeighbours.js';
 import {
   ContactBlock, CustomerSees, DeliveryFlag, ReplyNote, RequestFacts, RequestItems, RequestPhoto, RestorationNote, StatusBadge, useSettledPress,
@@ -78,10 +79,7 @@ export default function RequestPanel({ request, rows, english, actions, suspende
   const restoration = requestKind(request) === 'restoration';
 
   // The focus goes back to what opened the panel, and after ‹ or › to the request's own card or row.
-  const [opener] = useState(() => ({ id: request.id, by: document.activeElement }));
-  const giveBack = () => (opener.id === request.id && opener.by !== document.body && opener.by?.isConnected
-    ? opener.by
-    : document.querySelector(`[data-request="${request.id}"]`) ?? true);
+  const giveBack = useFocusBack(request.id, `[data-request="${request.id}"]`);
   const enlarge = ({ src, alt }) => setEnlarged({ gallery: [{ id: src, url: src, alt }], index: 0 });
 
   return (

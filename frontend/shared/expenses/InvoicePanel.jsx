@@ -1,11 +1,11 @@
 // One vendor invoice beside its list, for the managers and the admin: what is left, how it came to that, and what can be
 // done with it. The page gives the buttons, because a manager pays and the admin corrects (#74).
-import { useState } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { tr } from '../reports/reportFormat.js';
 import { formatCurrency } from '../staffCurrency.mjs';
 import { dateTimeText, fullDateText } from '../staffDateTime.mjs';
 import { storeDisplayName } from '../storeDisplayName.mjs';
+import useFocusBack from '../useFocusBack.js';
 import useNeighbours from '../useNeighbours.js';
 import Badge from '../ui/Badge.jsx';
 import Hint from '../ui/Hint.jsx';
@@ -32,10 +32,7 @@ export default function InvoicePanel({ invoice, invoices, english, withStore, su
   const entries = entriesOf(invoice);
 
   // The focus goes back to the button that opened the panel, and after ‹ or › or a press on the row to the row's own.
-  const [opened] = useState(() => ({ id: invoice.id, by: document.activeElement }));
-  const giveBack = () => (opened.id === invoice.id && opened.by !== document.body && opened.by?.isConnected
-    ? opened.by
-    : document.querySelector(`[data-invoice="${invoice.id}"]`) ?? true);
+  const giveBack = useFocusBack(invoice.id, `[data-invoice="${invoice.id}"]`);
 
   const balance = (name, value, lead) => (
     <div role="group" aria-label={name} className={lead ? s.lead : undefined} data-quiet={Number(value) === 0 || undefined}>

@@ -15,6 +15,7 @@ import Modal from '../ui/Modal.jsx';
 import RecordNav from '../ui/RecordNav.jsx';
 import table from '../ui/table.module.css';
 import { UnsavedChangesContext } from '../unsavedChanges.js';
+import useFocusBack from '../useFocusBack.js';
 import useNeighbours from '../useNeighbours.js';
 import {
   canMessageCustomer, canReplyPublicly, customerName, matchesQueueFilter, moderationCopy, reviewKey, reviewSubject, sortByUrgency, timeAgo,
@@ -198,10 +199,7 @@ function ReviewPanel({
   const conversation = review.support_conversation;
 
   // The focus goes back to what opened the panel, and after ‹ or › to the row's own text.
-  const [opener] = useState(() => ({ key, by: document.activeElement }));
-  const giveBack = () => (opener.key === key && opener.by !== document.body && opener.by?.isConnected
-    ? opener.by
-    : document.querySelector(`[data-review="${key}"]`) ?? true);
+  const giveBack = useFocusBack(key, `[data-review="${key}"]`);
 
   async function hide(target, reason) {
     // A hidden review takes no public reply (ADR 0031), so the one being written goes with it.
