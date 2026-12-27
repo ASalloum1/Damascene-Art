@@ -127,6 +127,16 @@ test('the number of a refused parcel leads to its inspection, and the keyboard k
   await expect(main.getByRole('heading', 'فحص الطرد ' + number)).toBeFocused();
   await browser.back();
   await expect(open).toBeFocused();
+
+  // A piece that was already marked is work, so Back asks before it is lost.
+  await open.press('Enter');
+  const inspection = main.getByRole('region', 'فحص الطرد ' + number);
+  await inspection.getByRole('radio', 'سليمة').first().check();
+  await browser.back();
+  await expect(inspection).toBeVisible();
+  await discardTyped(screen);
+  await expect(open).toBeVisible();
+  await expect(inspection).toHaveCount(0);
 });
 
 test('a damaged piece of another location comes into this stock only after a question', { session: 'store-manager' }, async ({ app, browser, screen }) => {

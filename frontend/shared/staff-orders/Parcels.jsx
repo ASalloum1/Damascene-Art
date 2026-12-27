@@ -75,7 +75,7 @@ function Inspection({ parcel, close, receive, pending }) {
   }
 
   return (
-    <section className={styles.card} data-part={close ? undefined : ''} aria-labelledby={`${unitErrorId}-title`}>
+    <section className={styles.card} data-part={close ? undefined : ''} data-record-pane aria-labelledby={`${unitErrorId}-title`}>
       <header className={styles.head}>
         {close ? (
           <button type="button" className={styles.back} onClick={close} aria-label={t('رجوع', 'Back')} title={t('رجوع', 'Back')}>
