@@ -29,8 +29,10 @@
 .hb-shop { display: flex; }
 .hb-box { position: fixed; z-index: -1; inset: var(--head) 0 auto; padding: calc(var(--lip) + 26px) var(--gutter) 34px; max-block-size: calc(100dvh - var(--head) - 24px); overflow-y: auto; overscroll-behavior: contain; background: url('/surface/wood.webp') 0 0 / 970px 688px var(--ground); background-blend-mode: soft-light; box-shadow: 0 30px 50px -18px oklch(0.12 0.04 30 / 0.7); clip-path: inset(0 0 -60px); transition: clip-path 380ms var(--ease-drawer); }
 @starting-style { .hb-box { clip-path: inset(0 0 100%); } }
-.hb-cells { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 16px; max-inline-size: 84rem; margin-inline: auto; }
+.hb-cells { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 16px; inline-size: 100%; max-inline-size: 84rem; margin-inline: auto; }
 .hb-cells > li { flex: 1 1 8.5rem; max-inline-size: 11.5rem; }
+/* More than one row: every compartment is the same size. */
+.hb-cells:has(> :nth-child(8)) { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
 .hb-cells a { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; text-align: center; text-decoration: none; }
 .hb-cells b { font-size: 1.0625rem; font-weight: 650; line-height: 1.4; text-wrap: balance; }
 /* A compartment: the photo lies lower than the wood around it. */
@@ -43,9 +45,11 @@
 .hd-sheet.hb-sheet[open] { clip-path: inset(0); }
 @starting-style { .hd-sheet.hb-sheet[open] { clip-path: inset(0 0 100%); } }
 .hd-sheet.hb-sheet .hb-lid { position: sticky; inset-block-start: 0; justify-content: space-between; }
-.hb-body { display: grid; gap: 24px; max-inline-size: 46rem; margin-inline: auto; padding: 28px var(--gutter) 40px; }
+.hb-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-inline-size: 46rem; margin-inline: auto; padding: 28px var(--gutter) 40px; }
 .hd-sheet.hb-sheet .hb-cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
-@media (min-width: 37.5em) { .hd-sheet.hb-sheet .hb-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); } }
+.hd-sheet.hb-sheet .hb-cells:has(> :nth-child(10)) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
+.hd-sheet.hb-sheet .hb-cells:has(> :nth-child(10)) b { font-size: 0.9375rem; }
+@media (min-width: 37.5em) { .hd-sheet.hb-sheet .hb-cells.hb-cells.hb-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); } }
 .hd-sheet.hb-sheet .find input { background: oklch(0.97 0.012 82); color: oklch(0.27 0.055 42); } .hd-sheet.hb-sheet .find > :is(svg, a) { color: oklch(0.27 0.055 42); } .hd-sheet.hb-sheet .find input::placeholder { color: oklch(0.4 0.05 42); }
 /* The sections in the middle of their own compartments, with a joint of light and shade between them. */
 .hb-list { display: grid; grid-template-columns: 1fr 1fr; border-radius: 8px; overflow: hidden; }
@@ -69,5 +73,5 @@
   .hb-tools { gap: 0; }
   .hb-lid :is(.hb-menu, .hd-close) { font-size: min(1.0625rem, 5vw); gap: 6px; padding-inline: 6px; }
 }
-@media (max-width: 16em) { .hd-sheet.hb-sheet .hb-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 16em) { .hd-sheet.hb-sheet .hb-cells.hb-cells.hb-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 23.99em) { .hb-lid .hb-menu svg { display: none; } }

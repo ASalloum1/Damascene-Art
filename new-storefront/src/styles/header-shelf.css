@@ -35,7 +35,7 @@
 .hd-sheet.hc-sheet { inset: auto 0 0; block-size: auto; max-block-size: min(88dvh, 100%); border-radius: 20px 20px 0 0; transform: translateY(100%); }
 .hd-sheet.hc-sheet[open] { transform: none; }
 @starting-style { .hd-sheet.hc-sheet[open] { transform: translateY(100%); } }
-.hc-in { display: grid; gap: 22px; max-inline-size: 38rem; margin-inline: auto; padding: 0 var(--gutter) calc(24px + env(safe-area-inset-bottom, 0px)); }
+.hc-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; max-inline-size: 38rem; margin-inline: auto; padding: 0 var(--gutter) calc(24px + env(safe-area-inset-bottom, 0px)); }
 .hc-head { position: sticky; inset-block-start: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin-inline: calc(var(--gutter) * -1); padding: 10px var(--gutter) 6px; background: var(--tile) 0 0 / 984px 563px var(--ground); background-blend-mode: soft-light; }
 .hc-head h2 { font-size: 1.75rem; line-height: 1.5; }
 /* The sections in the middle, two in a row, with lines between them; the shop has a row for itself. */
