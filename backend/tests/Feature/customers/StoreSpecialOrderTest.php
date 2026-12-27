@@ -252,7 +252,7 @@ class StoreSpecialOrderTest extends TestCase
             $this->assertDatabaseHas('system_notifications', [
                 'audience' => 'admin',
                 'store_id' => null,
-                'title' => 'طلب مخصص جديد',
+                'title' => "طلب مخصص جديد \u{2066}#{$id}\u{2069}",
                 'link' => '/admin/special-requests?request='.$id,
             ]);
         }

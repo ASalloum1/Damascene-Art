@@ -35,24 +35,24 @@ class RestorationRequestNamesTest extends TestCase
 
     /** `:id` is the request's number, and the customer is Rama Ali. */
     #[TestWith(['restoration', [
-        'title' => 'طلب ترميم جديد',
-        'sentence' => "طلب ترميم جديد #:id من \u{2068}Rama Ali\u{2069}.",
+        'title' => "طلب ترميم جديد \u{2066}#:id\u{2069}",
+        'sentence' => "من \u{2068}Rama Ali\u{2069}.",
         'subject' => 'طلب ترميم #:id',
         'quote' => 'السعر المقترح لطلب الترميم #:id: $450. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.',
         'type' => 'custom',
         'said' => 'The lid is broken.',
     ]])]
     #[TestWith(['custom', [
-        'title' => 'طلب مخصص جديد',
-        'sentence' => "طلب مخصص جديد #:id من \u{2068}Rama Ali\u{2069}.",
+        'title' => "طلب مخصص جديد \u{2066}#:id\u{2069}",
+        'sentence' => "من \u{2068}Rama Ali\u{2069}.",
         'subject' => 'طلب مخصص #:id',
         'quote' => 'السعر المقترح لطلبك المخصص #:id: $450. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.',
         'type' => 'custom',
         'said' => null,
     ]])]
     #[TestWith(['wholesale', [
-        'title' => 'طلب جملة جديد',
-        'sentence' => "طلب جملة جديد #:id من \u{2068}Rama Ali\u{2069}: \u{2068}Jasmine\u{2069}.",
+        'title' => "طلب جملة جديد \u{2066}#:id\u{2069}",
+        'sentence' => "من \u{2068}Rama Ali\u{2069}: \u{2068}Jasmine\u{2069}.",
         'subject' => 'طلب جملة #:id',
         'quote' => 'السعر المقترح لطلب الجملة #:id: $450. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.',
         'type' => 'wholesale',
@@ -100,14 +100,13 @@ class RestorationRequestNamesTest extends TestCase
     /** An admin whose list is still empty gets the latest requests in it: by the same names. */
     public function test_the_first_notifications_of_an_empty_list_name_a_restoration_too(): void
     {
-        $this->sent('restoration');
+        $id = $this->sent('restoration');
         SystemNotification::query()->delete();
 
         $this->signInPortal($this->admin);
         $titles = array_column($this->getJson('/api/admin/notifications')->assertOk()->json('data.notifications'), 'title');
 
-        $this->assertContains('طلب ترميم جديد', $titles);
-        $this->assertNotContains('طلب مخصص جديد', $titles);
+        $this->assertSame(["طلب ترميم جديد \u{2066}#{$id}\u{2069}"], $titles);
     }
 
     private function sent(string $kind): int

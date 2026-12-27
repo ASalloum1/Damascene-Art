@@ -191,8 +191,7 @@ class StockTransferService
                 'product' => $this->englishProductName($transfer),
                 'quantity' => $transfer->quantity,
             ], sprintf(
-                'أُرسل إليك التحويل %s: %s من %s. افتح التحويل لتأكيد ما عُدّ فعلياً.',
-                StaffText::code($transfer->reference()),
+                'أُرسل إليك %s من %s. افتح التحويل لتأكيد ما عُدّ فعلياً.',
                 StaffText::count('piece', $transfer->quantity),
                 StaffText::name($transfer->product_name),
             ));
@@ -297,20 +296,18 @@ class StockTransferService
             $this->recordEvent($transfer, $actor, 'found_reported', $quantity, null, $idempotencyKey);
             $found = ['product' => $this->englishProductName($transfer), 'found' => $quantity];
             $this->notifyLocation($transfer, $transfer->fromStore, 'shortage', StaffNotificationKind::TransferFoundReported, $found, sprintf(
-                'أبلغت عن العثور على %s من %s في التحويل %s. بانتظار اعتماد مدير المتاجر.',
+                'أبلغت عن العثور على %s من %s. بانتظار اعتماد مدير المتاجر.',
                 StaffText::count('piece', $quantity, afterPreposition: true),
                 StaffText::name($transfer->product_name),
-                StaffText::code($transfer->reference()),
             ));
             $this->notifyLocation($transfer, $this->adminLocation(), 'follow_up', StaffNotificationKind::TransferFoundToApprove, [
                 ...$found,
                 'sender' => $transfer->fromStore->englishName(),
             ], sprintf(
-                'أبلغ المرسل في %s عن العثور على %s من %s في التحويل %s. بانتظار اعتمادك لتعود إلى رصيده المتاح.',
+                'أبلغ المرسل في %s عن العثور على %s من %s. بانتظار اعتمادك لتعود إلى رصيده المتاح.',
                 StaffText::name($transfer->fromStore->name),
                 StaffText::count('piece', $quantity, afterPreposition: true),
                 StaffText::name($transfer->product_name),
-                StaffText::code($transfer->reference()),
             ));
 
             return StockTransferResource::make($transfer)->resolve();
@@ -892,8 +889,7 @@ class StockTransferService
             'remaining' => $transfer->outstandingQuantity(),
         ];
         $description = sprintf(
-            'التحويل %s: المرسل %s من %s، والواصل %s، والمتبقي %s قيد التحقق.',
-            StaffText::code($transfer->reference()),
+            'المرسل %s من %s، والواصل %s، والمتبقي %s قيد التحقق.',
             StaffText::count('piece', $transfer->quantity),
             StaffText::name($transfer->product_name),
             StaffText::count('piece', $transfer->received_quantity),
@@ -908,8 +904,7 @@ class StockTransferService
     {
         $values = ['quantity' => $transfer->quantity, 'received' => $transfer->received_quantity];
         $description = sprintf(
-            'أُغلقت متابعة التحويل %s. المرسل %s والواصل %s، وسُوّي المتبقي بحسب نتيجة التحقق.',
-            StaffText::code($transfer->reference()),
+            'أُغلقت المتابعة. المرسل %s والواصل %s، وسُوّي المتبقي بحسب نتيجة التحقق.',
             StaffText::count('piece', $transfer->quantity),
             StaffText::count('piece', $transfer->received_quantity),
         );
@@ -927,8 +922,7 @@ class StockTransferService
             : $this->assignedLocation($actor)->id;
         $values = ['product' => $this->englishProductName($transfer), 'quantity' => $transfer->quantity];
         $description = sprintf(
-            'أُلغي التحويل %s قبل إرساله: %s من %s. لم تتحرك أي كمية.',
-            StaffText::code($transfer->reference()),
+            'قبل إرساله: %s من %s. لم تتحرك أي كمية.',
             StaffText::count('piece', $transfer->quantity),
             StaffText::name($transfer->product_name),
         );
@@ -943,17 +937,15 @@ class StockTransferService
     private function notifyRecipientReceipt(StockTransfer $transfer): void
     {
         $product = StaffText::name($transfer->product_name);
-        $reference = StaffText::code($transfer->reference());
         $values = ['product' => $this->englishProductName($transfer), 'received' => $transfer->received_quantity];
         [$kind, $values, $description] = $transfer->status === 'shortage'
             ? [
                 StaffNotificationKind::TransferReceivedShort,
                 [...$values, 'remaining' => $transfer->outstandingQuantity()],
                 sprintf(
-                    'سُجل استلام %s من %s في التحويل %s. المتبقي %s، وهو محجوز وقيد التحقق.',
+                    'سُجل استلام %s من %s. المتبقي %s، وهو محجوز وقيد التحقق.',
                     StaffText::count('piece', $transfer->received_quantity, afterPreposition: true),
                     $product,
-                    $reference,
                     StaffText::count('piece', $transfer->outstandingQuantity()),
                 ),
             ]
@@ -961,9 +953,8 @@ class StockTransferService
                 StaffNotificationKind::TransferReceived,
                 [...$values, 'quantity' => $transfer->quantity],
                 sprintf(
-                    'اكتمل استلام %s في التحويل %s: الواصل %s من أصل %s.',
+                    'اكتمل استلام %s: الواصل %s من أصل %s.',
                     $product,
-                    $reference,
                     StaffText::count('piece', $transfer->received_quantity),
                     StaffText::count('piece', $transfer->quantity, afterPreposition: true),
                 ),

@@ -56,7 +56,7 @@ class ProductRequestNotificationsTest extends TestCase
             $this->assertCount(2, $rows);
             // ADR 0039: names sit in isolates inside the plain text.
             $this->assertSame('طلب إضافة جديد', $rows[$link.$addition]['title']);
-            $this->assertSame("طلب إضافة من \u{2068}فرع باب توما\u{2069}: \u{2068}مبخرة ياسمين\u{2069}.", $rows[$link.$addition]['description']);
+            $this->assertSame("من \u{2068}فرع باب توما\u{2069}: \u{2068}مبخرة ياسمين\u{2069}.", $rows[$link.$addition]['description']);
             $this->assertSame('طلب تعديل جديد', $rows[$link.$edit]['title']);
             $this->assertSame(['key' => 'product_request', 'type' => 'modification', 'branch' => 'فرع باب توما', 'products' => ['صينية نحاس']], $rows[$link.$edit]['translation']);
             $this->assertFalse($rows[$link.$edit]['read']);

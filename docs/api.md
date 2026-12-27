@@ -2403,7 +2403,7 @@ Rules:
 - `budget` is a number above zero, required in a custom order and optional in a wholesale request
 - Wholesale only (dropped from a custom order): `organization[name]` (at most 120 characters), `organization[type]` (`hotel`, `restaurant`, `company`, `retailer`, `public`, `other`), `contact[phone]` (digits, spaces, `+`, `(`, `)`, `-`, at least 7 digits, at most 30 characters) and `delivery[city]` (at most 80) are required. `delivery[date]` is optional, `Y-m-d`, after today in the site's time zone (`APP_SITE_TIMEZONE`, Asia/Damascus). `budget_basis` is `total` (the default) or `unit`, kept only with a budget. `customizations[]` («ملاحظات على الطلب») holds any of `logo`, `gift_wrap`, `card`, `other`. With `other` («أخرى»), `notes` is required (the customer's note, at most 2000 characters, `422` on `notes` when missing or blank); without it `notes` is dropped. Whether the note stays required is open question 6 on #244
 - `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB. Any other file, or a string such as a URL, gets `422`
-- The admin gets a `طلب مخصص جديد` notification, or `طلب جملة جديد` with the organization's name in its description, whose link opens the request: `/admin/special-requests?request={id}`
+- The admin gets a `طلب مخصص جديد #{id}` notification, or `طلب جملة جديد #{id}` with the organization's name in its description, whose link opens the request: `/admin/special-requests?request={id}`
 
 Success `201`:
 
@@ -4273,7 +4273,7 @@ Success shape:
         "type": "order",
         "type_label": "طلب",
         "title": "طلب جديد ORD-20260505-0012",
-        "description": "تم استلام طلب جديد من سارة الأحمد بقيمة $185.50.",
+        "description": "من سارة الأحمد بقيمة $185.50.",
         "translation": {
           "key": "new_order",
           "order_number": "ORD-20260505-0012",

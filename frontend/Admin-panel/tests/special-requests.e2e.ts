@@ -75,7 +75,7 @@ test('an admin opens a new custom order from its notification and sees every fie
   await screen.getByRole('button', /^الإشعارات/).tap();
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(popover).toBeVisible({ timeout: 10_000 });
-  await popover.getByRole('button', { name: new RegExp(`طلب مخصص جديد #${id} `) }).first().tap();
+  await popover.getByRole('button', { name: new RegExp(`طلب مخصص جديد \u2066#${id}\u2069`) }).first().tap();
 
   await expect(browser).toHaveURL(new RegExp(`/special-requests\\?request=${id}$`), { timeout: 15_000 });
   const panel = requestPanel(screen);

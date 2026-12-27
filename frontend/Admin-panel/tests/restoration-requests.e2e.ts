@@ -42,7 +42,7 @@ test('the notification of a restoration opens it with three named pictures and n
   await openIn('ar', 'light', { app, browser }, '/');
   await screen.getByRole('button', /^الإشعارات/).tap();
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
-  await popover.getByRole('button', { name: new RegExp(`طلب ترميم جديد #${id} `) }).first().tap();
+  await popover.getByRole('button', { name: new RegExp(`طلب ترميم جديد \u2066#${id}\u2069`) }).first().tap();
 
   const panel = requestPanel(screen);
   const pictures = panel.getByRole('region', 'صور الطلب');

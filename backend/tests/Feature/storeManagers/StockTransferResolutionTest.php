@@ -82,13 +82,13 @@ class StockTransferResolutionTest extends TestCase
         $transferReference = 'TR-'.str_pad((string) $foundTransferId, 4, '0', STR_PAD_LEFT);
         $adminFollowUp = $adminNotifications->first(fn (array $notification): bool => str_contains($notification['title'], $transferReference));
         $this->assertNotNull($adminFollowUp);
-        $this->assertStringContainsString('أُغلقت متابعة التحويل', $adminFollowUp['description']);
+        $this->assertStringContainsString('أُغلقت المتابعة.', $adminFollowUp['description']);
 
         $this->signInPortal($sender);
         $senderNotifications = collect($this->getJson('/api/store-manager/notifications')->assertOk()->json('data.notifications'));
         $senderFollowUp = $senderNotifications->first(fn (array $notification): bool => str_contains($notification['title'], $transferReference));
         $this->assertNotNull($senderFollowUp);
-        $this->assertStringContainsString('أُغلقت متابعة التحويل', $senderFollowUp['description']);
+        $this->assertStringContainsString('أُغلقت المتابعة.', $senderFollowUp['description']);
 
         $lostTransferId = $this->postJson('/api/store-manager/transfers', [
             'to_store_id' => $destination->id,

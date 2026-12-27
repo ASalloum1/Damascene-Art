@@ -165,7 +165,7 @@ class LowStockAlertsTest extends TestCase
 
     private function text(string $product, string $left): string
     {
-        return "انخفض مخزون المنتج \"\u{2068}{$product}\u{2069}\". الكمية المتبقية: {$left}.";
+        return "\"\u{2068}{$product}\u{2069}\"، الكمية المتبقية: {$left}.";
     }
 
     /** @return array<string, string> low-stock alerts keyed by recipient */
