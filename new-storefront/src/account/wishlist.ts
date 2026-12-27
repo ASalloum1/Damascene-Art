@@ -36,10 +36,10 @@ async function change(key: string, product: number, row: number | undefined) {
     if (row === undefined) saved = toWish((await api<{ data: { wish_list: Row } }>('/customers/wish-lists', { method: 'POST', body: { product_id: product } })).data.wish_list);
     // 404: it was already removed in another tab, so it is gone here too.
     else await api(`/customers/wish-lists/${row}`, { method: 'DELETE' }).catch((error: unknown) => { if (!(error instanceof ApiError && error.status === 404)) throw error; });
-    // This also drops a list that left the server before the change. When no list is here yet, it is asked for again.
+    // This also drops a list that left the server before the change. When no list is here yet, it is asked for again, and the press holds until it comes.
     let here = false;
     put<Wish[]>(key, (list) => { here = true; const others = list.filter((wish) => wish.piece.id !== product); return saved ? [saved, ...others] : others; });
-    if (!here) void reload(key);
+    if (!here) await reload(key);
   } finally { press(id, null); }
 }
 
