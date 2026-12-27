@@ -322,7 +322,7 @@ export default function ReturnFollowupsPage() {
     <div className={styles.page}>
       <h2 className="visually-hidden">{t('المرتجعات', 'Returns')}</h2>
       <div className={styles.top}>
-        <Tabs variant="underline" tabs={tabs} activeTab={section} label={t('أقسام المرتجعات', 'Return sections')} onChange={(id) => change({ section: id, open: null })}
+        <Tabs small tabs={tabs} activeTab={section} label={t('أقسام المرتجعات', 'Return sections')} onChange={(id) => change({ section: id, open: null })}
           panelId={() => 'followups-panel'} tabId={(id) => `followups-tab-${id}`} />
         <form role="search" onSubmit={(event) => { event.preventDefault(); find(search); }}>
           <SearchInput value={search} onChange={(text) => { setSearch(text); if (!text) find(''); }} name="find" lang={english ? 'en' : 'ar'}

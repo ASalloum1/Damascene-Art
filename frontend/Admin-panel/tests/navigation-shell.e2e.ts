@@ -120,8 +120,8 @@ test('admin sidebar (15 items), header controls, history sync, 403/404, and matr
   await nav.getByRole('link', 'السجل اليومي').tap();
   await expect(browser).toHaveURL(/\/daily-log$/);
   await expect(screen.getByRole('heading', 'السجل اليومي', { level: 1 })).toBeVisible();
-  await expect(screen.getByRole('button', /^البيع والمرتجعات/)).toHaveAttribute('aria-pressed', 'true');
-  await expect(screen.getByRole('group', 'قسم السجل اليومي').getByRole('button')).toHaveCount(5);
+  await expect(screen.getByRole('tab', /^البيع والمرتجعات/)).toHaveAttribute('aria-selected', 'true');
+  await expect(screen.getByRole('tablist', 'قسم السجل اليومي').getByRole('tab')).toHaveCount(5);
   expect(await browser.evaluate(() => document.title)).toBe('السجل اليومي | لوحة مدير المتاجر: Damascene Art');
 
   await browser.evaluate(() => window.history.back());

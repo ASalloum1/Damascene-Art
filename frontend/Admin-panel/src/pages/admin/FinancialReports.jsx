@@ -234,7 +234,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
     <div className={`${styles.page} staff-surface`}>
       {embedded && activeTab === 'treasury' ? null : (
         <div className={styles.filters}>
-          {!embedded ? <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" label={t('أقسام التقرير', 'Report sections')} /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select className={look.field} aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
+          {!embedded ? <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} small label={t('أقسام التقرير', 'Report sections')} /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select className={look.field} aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
             <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>
           </select></label> : null}
           {activeTab !== 'treasury' ? <ReportFilters from={from || report?.period?.from || ''} to={to || report?.period?.to || ''} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} english={english} /> : null}

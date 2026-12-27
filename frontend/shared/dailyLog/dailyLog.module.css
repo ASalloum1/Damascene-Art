@@ -1,7 +1,7 @@
 .page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; color: var(--wb-ink-body); }
 .tools .store { inline-size: auto; max-inline-size: 260px; field-sizing: content; }
-.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.sections { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The search, the place and the day stand beside the sections, and together under them when the row is too long. */
+.tools { display: flex; flex: 1 1 380px; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .search { flex: 1 1 160px; max-inline-size: 300px; }
 .note { display: grid; min-block-size: 150px; margin: 0; padding: 20px; place-items: center; color: var(--wb-ink-muted); text-align: center; }
 
@@ -58,15 +58,10 @@
 /* The receipt waits outside the screen; only the printer sees it. */
 @media screen { .offscreen { position: fixed; inset-block-start: 0; inset-inline-start: -200vw; inline-size: 80mm; visibility: hidden; } }
 
-/* With the choice of a place the row is too long for a narrow window: the sections take a line of their own. */
-@media (max-width: 1359px) { .tools[data-places] .sections { flex-basis: 100%; } }
-
 /* On a phone a row is two lines: what and how much, then when, how and its number. */
 @media (max-width: 640px) {
   .search { flex-basis: 100%; max-inline-size: none; }
-  /* The sections are one line that scrolls, and the place shares a line with the day. */
-  .sections { flex-wrap: nowrap; overflow-x: auto; margin-inline: -12px; padding-inline: 12px; scrollbar-width: none; }
-  .tools .store { flex: 1 1 90px; max-inline-size: none; min-inline-size: 0; }
+  .tools .store { max-inline-size: none; }
   .entries, .entries tbody { display: block; }
   .entries thead { position: absolute; clip-path: inset(50%); }
   .entries tbody tr { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 10px 12px; border-block-end: 1px solid var(--wb-border); }

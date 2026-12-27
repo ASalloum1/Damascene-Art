@@ -1,5 +1,5 @@
 /* Choices that filter one list, as small pills: the chosen one has a tint and a dark edge. The parts of a page are
-   ui/Tabs.jsx, an underlined strip. Both names below are one look; a page gives them only their place. */
+   ui/Tabs.jsx, one box that holds their names. Both names below are one look; a page gives them only their place. */
 .chip {
   display: inline-flex;
   flex: none;

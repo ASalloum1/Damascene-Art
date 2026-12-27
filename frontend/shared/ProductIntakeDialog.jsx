@@ -105,7 +105,7 @@ export function ProductForm({ id, className, english, Tabs, gallery, branch, edi
   return (
     <div className={beside ? styles.beside : styles.editPanels}>
       {beside ? null : (
-        <Tabs label={english ? 'Product form sections' : 'أقسام نموذج المنتج'} tabs={tabs} activeTab={active} onChange={setActive} panelId={(tab) => `tabpanel-${tab}`} />
+        <Tabs small label={english ? 'Product form sections' : 'أقسام نموذج المنتج'} tabs={tabs} activeTab={active} onChange={setActive} panelId={(tab) => `tabpanel-${tab}`} />
       )}
       <div key="photos" {...part(tabs[0])} ref={pictures}>
         <GalleryModeContext.Provider value={branch ? 'branch' : 'direct'}>

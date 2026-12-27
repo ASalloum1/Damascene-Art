@@ -126,6 +126,24 @@ test('what stands on the frame is readable, in light and dark', () => {
   assert.deepEqual(low, []);
 });
 
+test('the names of a page\'s parts are readable in their box, on every surface that it lies on', () => {
+  const low = [];
+  for (const [mode, tokens, surfaces] of [['light', light, ['--color-cream', '--color-white']], ['dark', dark, ['--dark-page', '--dark-surface']]]) {
+    const open = solid(tokens, '--color-tabs-open');
+    const pairs = [
+      ['--color-text-primary', 'the open part', open, 7],
+      ['--color-text-secondary', 'the open part', open, 4.5],
+      ['--color-text-on-gold', 'the badge of waiting work', solid(tokens, '--color-gold'), 4.5],
+      ...surfaces.map((surface) => ['--color-text-secondary', `the box on ${surface}`, wash(tokens, '--color-tabs', hex(tokens, surface)), 4.5]),
+    ];
+    for (const [name, where, back, least] of pairs) {
+      const ratio = contrast(solid(tokens, name), back);
+      if (ratio < least) low.push(`${mode} ${name} on ${where}: ${ratio.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(low, []);
+});
+
 test('field edges and the focus ring reach 3:1 on their backgrounds', () => {
   assertPairs(light, ['--color-field-border', '--color-focus'], ['--color-white', '--color-cream'], 3);
   assertPairs(dark, ['--color-field-border', '--color-focus'], ['--dark-page', '--dark-surface'], 3);

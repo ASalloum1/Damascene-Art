@@ -38,10 +38,10 @@ test('daily log separates transfers from intake and sale deductions and totals b
   await expect(main.getByText('المبيعات $50')).toBeVisible();
   await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
   await expect(main.getByRole('row')).toHaveCount(3);
-  await main.getByRole('button', /^توريد المخزون/).tap();
+  await main.getByRole('tab', /^توريد المخزون/).tap();
   await expect(main.getByRole('row')).toHaveCount(2);
   await expect(main.getByRole('table')).toContainText('IN-1');
-  await main.getByRole('button', /^النقل بين المتاجر/).tap();
+  await main.getByRole('tab', /^النقل بين المتاجر/).tap();
   await expect(main.getByText('الوارد 4 قطع')).toBeVisible();
   await expect(main.getByText('الصادر قطعتان')).toBeVisible();
   const rows = main.getByRole('row');

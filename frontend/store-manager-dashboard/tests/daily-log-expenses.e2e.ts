@@ -128,8 +128,8 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   await expect(dialog).toContainText('نقل $1.05');
   await dialog.getByRole('button', 'إغلاق').tap();
   await location.selectOption('المستودع المركزي');
-  await expect(main.getByRole('button', /^النقل بين المتاجر/)).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByRole('button', /^المصاريف اليومية/)).toHaveCount(0);
+  await expect(main.getByRole('tab', /^النقل بين المتاجر/)).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByRole('tab', /^المصاريف اليومية/)).toHaveCount(0);
 
   const ledger = await browserApi(browser, '/api/admin/expenses-vendors');
   const fee = ledger.payload.data.expenses.find(item => item.order_number === parcel.order_number);

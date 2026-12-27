@@ -7,7 +7,7 @@ test('counted transfers keep both sides and each batch separate across Damascus 
   await app.open('/daily-log?date=2024-06-10');
   const main = screen.getByRole('main');
   const location = main.getByLabel('الموقع');
-  const transfers = main.getByRole('button', /^النقل بين المتاجر/);
+  const transfers = main.getByRole('tab', /^النقل بين المتاجر/);
   const table = main.getByRole('table', 'النقل بين المتاجر');
   const rows = table.getByRole('row');
   const search = main.getByRole('searchbox');
@@ -16,7 +16,7 @@ test('counted transfers keep both sides and each batch separate across Damascus 
     await expect(main.getByText(`الصادر ${countWords('piece', outgoing)}`, { exact: true })).toBeVisible();
   };
   await location.selectOption('المستودع المركزي');
-  await expect(transfers).toHaveAttribute('aria-pressed', 'true');
+  await expect(transfers).toHaveAttribute('aria-selected', 'true');
   await expect(rows).toHaveCount(4);
   await totals(10, 4);
   const sent = rows.nth(1);
@@ -78,7 +78,7 @@ test('counted transfers keep both sides and each batch separate across Damascus 
   await location.selectOption('Damascene Art Downtown');
   await expect(rows).toHaveCount(2);
   await totals(4, 0);
-  await main.getByRole('button', /^توريد المخزون/).tap();
+  await main.getByRole('tab', /^توريد المخزون/).tap();
   const intake = main.getByRole('table', 'توريد المخزون');
   await expect(intake.getByRole('row')).toHaveCount(2);
   await expect(intake).toContainText('Wooden Box');

@@ -5,11 +5,11 @@ import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
 test('daily sales count each invoice and order once, with a full-day summary while searching', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/daily-log?date=2024-06-11');
   const main = screen.getByRole('main');
-  const sections = main.getByRole('group', 'قسم السجل اليومي');
-  await expect(sections.getByRole('button')).toHaveCount(5);
+  const sections = main.getByRole('tablist', 'قسم السجل اليومي');
+  await expect(sections.getByRole('tab')).toHaveCount(5);
   const names = ['البيع والمرتجعات', 'المصاريف اليومية', 'الطلبات المخصصة والجملة', 'النقل بين المتاجر', 'توريد المخزون'];
   for (const [index, name] of names.entries()) {
-    await expect(sections.getByRole('button').nth(index)).toContainText(name);
+    await expect(sections.getByRole('tab').nth(index)).toContainText(name);
   }
   const table = main.getByRole('table', 'البيع والمرتجعات');
   await expect(table.getByRole('row')).toHaveCount(3);
@@ -45,23 +45,23 @@ test('daily sales count each invoice and order once, with a full-day summary whi
   await location.selectOption('Damascene Art Downtown');
   await expect(search).toHaveValue('');
   await expect(main.getByText('المبيعات $50')).toBeVisible();
-  await expect(sections.getByRole('button')).toHaveCount(4);
+  await expect(sections.getByRole('tab')).toHaveCount(4);
   await expect(table.getByRole('columnheader', 'الموقع')).toHaveCount(0);
   await location.selectOption('كل المواقع');
-  await sections.getByRole('button', 'الطلبات المخصصة والجملة').tap();
+  await sections.getByRole('tab', 'الطلبات المخصصة والجملة').tap();
   await location.selectOption('المستودع المركزي');
-  await expect(sections.getByRole('button')).toHaveCount(2);
-  await expect(sections.getByRole('button', /^النقل بين المتاجر/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(sections.getByRole('tab')).toHaveCount(2);
+  await expect(sections.getByRole('tab', /^النقل بين المتاجر/)).toHaveAttribute('aria-selected', 'true');
   await expect(browser).toHaveURL(/section=transfers/);
-  await sections.getByRole('button', /^توريد المخزون/).tap();
+  await sections.getByRole('tab', /^توريد المخزون/).tap();
   await location.selectOption('المتجر الإلكتروني');
-  await expect(sections.getByRole('button', /^توريد المخزون/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(sections.getByRole('tab', /^توريد المخزون/)).toHaveAttribute('aria-selected', 'true');
   const params = new URL(await browser.url()).searchParams;
   expect(params.get('date')).toBe('2024-06-11');
   expect(params.get('section')).toBe('intake');
   expect(params.get('store_id')).toBe(await location.getByRole('option', 'المتجر الإلكتروني').getAttribute('value'));
   await browser.reload();
-  await expect(sections.getByRole('button', /^توريد المخزون/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(sections.getByRole('tab', /^توريد المخزون/)).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByRole('status')).toContainText('لا توجد سجلات بهذا القسم');
   await expect(summary).toHaveCount(0);
 });
@@ -125,7 +125,7 @@ test('the default day stays implicit when changing the section or location', { s
   const main = screen.getByRole('main');
   const location = main.getByLabel('الموقع');
   await expect(location.getByRole('option', 'المستودع المركزي')).toHaveCount(1);
-  await main.getByRole('button', /^المصاريف اليومية/).tap();
+  await main.getByRole('tab', /^المصاريف اليومية/).tap();
   await expect(browser).toHaveURL(/section=expenses/);
   expect(new URL(await browser.url()).searchParams.has('date')).toBe(false);
   await location.selectOption('المستودع المركزي');
@@ -143,7 +143,7 @@ test('a warehouse deep link waits for its location before offering sections', { 
     await held;
     await route.continue();
   });
-  const chips = main.getByRole('group', 'قسم السجل اليومي').getByRole('button');
+  const chips = main.getByRole('tablist', 'قسم السجل اليومي').getByRole('tab');
   try {
     await app.open(`/daily-log?store_id=${warehouse}`);
     await expect(main.getByRole('status')).toContainText('جارٍ تحميل السجل');

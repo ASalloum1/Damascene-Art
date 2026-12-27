@@ -8,7 +8,7 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await expect(main.getByText('Damascene Art Downtown')).toBeVisible();
   await expect(main.getByRole('combobox')).toHaveCount(0);
   await expect(main.getByRole('button', /اللغة|المظهر|تحديث|الطلبات المخصصة/)).toHaveCount(0);
-  await expect(main.getByRole('button', /^البيع والمرتجعات/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('tab', /^البيع والمرتجعات/)).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByText('المبيعات $50')).toBeVisible();
   const table = main.getByRole('table');
   await expect(table.getByRole('row')).toHaveCount(2);
@@ -50,10 +50,10 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await expect(dialog).toHaveCount(0);
   await expect(search).toHaveValue('wooden');
   await expect(invoice).toBeFocused();
-  await main.getByRole('button', /^النقل بين المتاجر/).tap();
+  await main.getByRole('tab', /^النقل بين المتاجر/).tap();
   await expect(main.getByRole('status')).toContainText('لا توجد سجلات');
   await expect(browser).toHaveURL(/section=transfers/);
-  await main.getByRole('button', /^البيع والمرتجعات/).tap();
+  await main.getByRole('tab', /^البيع والمرتجعات/).tap();
   await expect(search).toHaveValue('');
   await choosePreference(screen, 'اللغة', 'English');
   await expect(main.getByRole('table', 'Sales and returns')).toContainText('$50');
@@ -65,7 +65,7 @@ test('online manager sees only online sales on the correct side of midnight', { 
   await app.open('/store/daily-log?date=2024-06-10&section=sales');
   const main = screen.getByRole('main');
   await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
-  await expect(main.getByRole('group', 'قسم السجل اليومي').getByRole('button')).toHaveCount(4);
+  await expect(main.getByRole('tablist', 'قسم السجل اليومي').getByRole('tab')).toHaveCount(4);
   await expect(main.getByRole('combobox')).toHaveCount(0);
   const table = main.getByRole('table');
   await expect(table.getByRole('row')).toHaveCount(2);

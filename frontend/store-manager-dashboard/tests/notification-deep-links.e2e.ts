@@ -267,7 +267,7 @@ test('online notification opens the selected daily section and day', { session: 
   }]);
   await app.open('/store/');
   await openNotification(screen, 'مراجعة التوريد');
-  await expect(screen.getByRole('button', /^توريد المخزون/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(screen.getByRole('tab', /^توريد المخزون/)).toHaveAttribute('aria-selected', 'true');
   await expect(screen.getByLabel('التاريخ')).toHaveValue('11/06/2024');
 });
 
@@ -330,7 +330,7 @@ test('#243 failed reads of one or all branch notifications say so', { session: '
 
   await popover.getByRole('button').filter({ hasText: 'إشعار فرع أول للقراءة' }).tap();
   await expect(browser).toHaveURL(/\/store\/daily-log$/, { timeout: 10_000 });
-  await expect(screen.getByRole('button', /^البيع والمرتجعات/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(screen.getByRole('tab', /^البيع والمرتجعات/)).toHaveAttribute('aria-selected', 'true');
   // The popover has closed on the way to the page: the app's toast says the read failed.
   await expect(screen.getByRole('alert').filter({ hasText: 'تعذّر تعليم الإشعار كمقروء، أعد المحاولة.' })).toBeVisible();
   await expect(unreadBell).toBeVisible();

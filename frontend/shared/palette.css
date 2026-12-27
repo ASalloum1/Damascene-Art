@@ -119,6 +119,11 @@
   --color-on-media: var(--color-text-on-navy);
   --color-text-on-gold: #331116;
 
+  /* ── The box that holds the names of a page's parts, and the open one raised in it (ui/Tabs.jsx) ── */
+  --color-tabs: color-mix(in srgb, var(--color-gold-dark) 13%, transparent); /* see-through: one value for a page, a card and a window */
+  --color-tabs-open: #FDFAF5;
+  --shadow-tab: 0 1px 3px rgb(70 25 31 / 22%);
+
   /* ── Bands and lines of the staff workbench ── */
   --color-band: #F2EEE7;
   --color-band-hover: #EDE7DF;
@@ -229,6 +234,10 @@
     --color-text-secondary: var(--dark-muted);
     --color-text-on-navy: var(--dark-text);
     --color-text-on-gold: var(--dark-on-gold);
+
+    --color-tabs: color-mix(in srgb, var(--dark-text) 10%, transparent);
+    --color-tabs-open: #5D4343;
+    --shadow-tab: 0 1px 3px rgb(0 0 0 / 40%);
 
     --color-band: var(--dark-raised);
     --color-band-hover: var(--dark-hover);

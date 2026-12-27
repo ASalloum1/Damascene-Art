@@ -36,7 +36,7 @@ test('daily requests count arrivals and open read-only details only at all locat
 
   await app.open('/daily-log?section=requests');
   const main = screen.getByRole('main');
-  const sections = main.getByRole('group', 'قسم السجل اليومي');
+  const sections = main.getByRole('tablist', 'قسم السجل اليومي');
   const requests = 'الطلبات المخصصة والجملة';
   const table = main.getByRole('table', requests);
   const search = main.getByRole('searchbox');
@@ -104,14 +104,14 @@ test('daily requests count arrivals and open read-only details only at all locat
 
   const location = main.getByLabel('الموقع');
   await location.selectOption('Damascene Art Downtown');
-  await expect(sections.getByRole('button', /^الطلبات المخصصة والجملة/)).toHaveCount(0);
-  await expect(sections.getByRole('button', /^البيع والمرتجعات/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(sections.getByRole('tab', /^الطلبات المخصصة والجملة/)).toHaveCount(0);
+  await expect(sections.getByRole('tab', /^البيع والمرتجعات/)).toHaveAttribute('aria-selected', 'true');
   await expect(browser).toHaveURL(/section=sales/);
   await expect(table).toHaveCount(0);
   await expect(main.getByText(/Damask set|Lobby lamps/)).toHaveCount(0);
   const params = new URL(await browser.url()).searchParams;
   await location.selectOption('كل المواقع');
-  await sections.getByRole('button', /^الطلبات المخصصة والجملة/).tap();
+  await sections.getByRole('tab', /^الطلبات المخصصة والجملة/).tap();
   await expect(search).toHaveValue('');
   await expect(customRef).toBeVisible();
   await expect(wholesaleRef).toBeVisible();
@@ -119,7 +119,7 @@ test('daily requests count arrivals and open read-only details only at all locat
   params.set('section', 'requests');
   await app.open(`/daily-log?${params}`);
   await expect(browser).toHaveURL(/section=sales/);
-  await expect(sections.getByRole('button', /^الطلبات المخصصة والجملة/)).toHaveCount(0);
+  await expect(sections.getByRole('tab', /^الطلبات المخصصة والجملة/)).toHaveCount(0);
   await expect(main.getByText(/Damask set|Lobby lamps/)).toHaveCount(0);
 });
 

@@ -135,7 +135,7 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await expect(summary).toContainText('مرتجع أونلاين $12.50');
   await summary.press('Escape');
   await expect(search).toHaveValue(zeroRef);
-  await main.getByRole('button', /^توريد المخزون/).tap();
+  await main.getByRole('tab', /^توريد المخزون/).tap();
   await expect(main.getByRole('status')).toContainText('لا توجد سجلات');
 
   await switchStaff({ app, browser, screen }, credentials.user('online'));

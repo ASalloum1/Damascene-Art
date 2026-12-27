@@ -87,7 +87,7 @@ test('daily intake counts outside additions separately from a counted transfer r
   expect(movement.store_id).toBe(intake.store.id);
   expect(movement.counterparty).toBeUndefined();
   const time = timeText(movement.occurred_at, false);
-  await main.getByRole('button', /^توريد المخزون/).tap();
+  await main.getByRole('tab', /^توريد المخزون/).tap();
   const day = log.date.split('-').reverse().join('/');
   await expect(main.getByLabel('التاريخ')).toHaveValue(day);
   await expect(main.getByText('المجموع 3 قطع')).toBeVisible();

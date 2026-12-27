@@ -392,7 +392,7 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
         <form id="store-form" className={styles.formGrid} data-edited={formEdited} onSubmit={handleSaveStore} noValidate>
           <Tabs
             className={styles.sections}
-            variant="underline"
+            small
             tabs={Object.entries(sectionTitles(en)).map(([id, title]) => ({ id, label: title }))}
             activeTab={section}
             onChange={setSection}

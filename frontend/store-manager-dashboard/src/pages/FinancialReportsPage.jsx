@@ -234,7 +234,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
     <div className={`${styles.page} staff-surface`}>
 
       {!embedded ? <div className={styles.tabRow}>
-        <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" label={t('أقسام التقرير', 'Report sections')} />
+        <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} small label={t('أقسام التقرير', 'Report sections')} />
       </div> : activeTab === 'sales' || activeTab === 'returns' ? <div className={styles.filters}>
         <label>{english ? 'Record type' : 'نوع السجل'}<select className={look.field} aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
           <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>

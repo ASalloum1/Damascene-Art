@@ -12,13 +12,13 @@ import s from './dailyLog/dailyLog.module.css';
 import LoadFailure from './LoadFailure.jsx';
 import { tr } from './reports/reportFormat.js';
 import PageHead from './staffShell/PageHead.jsx';
-import look from './tabLook.module.css';
 import Button from './ui/Button.jsx';
 import c from './ui/controls.module.css';
 import DateField from './ui/DateField.jsx';
 import { siteToday } from './ui/dayText.mjs';
 import PageActions from './ui/PageActions.jsx';
 import SearchInput from './ui/SearchInput.jsx';
+import Tabs from './ui/Tabs.jsx';
 import t from './ui/table.module.css';
 
 export default function DailyLogActivity({ preferences, category, date, storeId, stores, data, error, retry, change, drawCode, onOpenOrder, CourierDialog }) {
@@ -89,33 +89,36 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
     <section className={`daily-log-page ${s.page}`} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} aria-label={say('السجل اليومي', 'Daily log')}>
       <PageHead help={say('كل ما جرى في يوم واحد، حركة حركة. مجاميع الفترات في «التقارير والإحصائيات».', 'Everything that happened on one day, entry by entry. Totals for a period are in Reports & Statistics.')} />
 
-      <div className={s.tools} data-places={stores ? '' : undefined}>
-        <div className={s.sections} role="group" aria-label={say('قسم السجل اليومي', 'Daily log section')}>
-          {/* A warehouse from a link shows its own sections once its name is known. */}
-          {storeId && stores?.length === 0 ? null : available.map((key) => (
-            <button type="button" className={look.chip} key={key} aria-pressed={section === key} onClick={() => select({ section: key })}>
-              {SECTIONS[key][+english]}{sections[key].length ? <> <span className={look.chipCount}>{sections[key].length}</span></> : null}
-            </button>
-          ))}
-        </div>
-        {rows.length ? (
-          <div className={s.search}>
-            <SearchInput name="search" lang={english ? 'en' : 'ar'} value={query} onChange={setQuery}
-              label={say('بحث بالاسم أو المرجع', 'Search by name or reference')} placeholder={say('بحث بالاسم أو المرجع…', 'Search by name or reference…')} />
+      <Tabs
+        // A warehouse from a link shows its own sections once its name is known.
+        tabs={storeId && stores?.length === 0 ? [] : available.map((key) => ({ id: key, label: SECTIONS[key][+english], count: sections[key].length || null }))}
+        activeTab={section}
+        onChange={(key) => select({ section: key })}
+        label={say('قسم السجل اليومي', 'Daily log section')}
+        panelId={() => 'daily-log-panel'}
+        tabId={(key) => `daily-log-tab-${key}`}
+        end={(
+          <div className={s.tools}>
+            {rows.length ? (
+              <div className={s.search}>
+                <SearchInput name="search" lang={english ? 'en' : 'ar'} value={query} onChange={setQuery}
+                  label={say('بحث بالاسم أو المرجع', 'Search by name or reference')} placeholder={say('الاسم أو المرجع…', 'Name or reference…')} />
+              </div>
+            ) : null}
+            <PageActions>
+              {stores ? (
+                <select className={`${c.field} ${s.store}`} name="store_id" aria-label={say('الموقع', 'Location')} value={storeId} onChange={(event) => select({ store_id: event.target.value })}>
+                  <option value="">{say('كل المواقع', 'All locations')}</option>
+                  {stores.map((store) => <option key={store.id} value={store.id}>{locationName(store, english)}</option>)}
+                </select>
+              ) : null}
+              <DateField name="date" label={say('التاريخ', 'Date')} value={date} max={siteToday()} onChange={(day) => select({ date: day })} />
+            </PageActions>
           </div>
-        ) : null}
-        <PageActions>
-          {stores ? (
-            <select className={`${c.field} ${s.store}`} name="store_id" aria-label={say('الموقع', 'Location')} value={storeId} onChange={(event) => select({ store_id: event.target.value })}>
-              <option value="">{say('كل المواقع', 'All locations')}</option>
-              {stores.map((store) => <option key={store.id} value={store.id}>{locationName(store, english)}</option>)}
-            </select>
-          ) : null}
-          <DateField name="date" label={say('التاريخ', 'Date')} value={date} max={siteToday()} onChange={(day) => select({ date: day })} />
-        </PageActions>
-      </div>
+        )}
+      />
 
-      {error ? content : <div className={t.card}>{content}</div>}
+      <div role="tabpanel" id="daily-log-panel" aria-labelledby={`daily-log-tab-${section}`} className={error ? undefined : t.card}>{content}</div>
 
       {open ? (
         <EntryPanel row={open} rows={found.includes(open) ? found : rows} date={date} english={english} drawCode={drawCode}
