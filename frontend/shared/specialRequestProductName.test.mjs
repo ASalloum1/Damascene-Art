@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { productName, searchText } from './specialRequests/requestsModel.js';
+import { matchesRequest, productName } from './specialRequests/requestsModel.js';
 
 // #264 (ADR 0038): the board names a line's product in the interface language. The server
 // sends `english_name`: the staff's English name or the translation, else null.
@@ -19,7 +19,8 @@ test('without an English name, or once the product is gone, the saved name shows
 });
 
 test('the board search finds a request by either name of its product', () => {
-  const text = searchText({ id: 7, type: 'custom', customer: { name: 'Rama' }, items: [tray] });
-  assert.match(text, /copper tray/i);
-  assert.match(text, /صينية نحاس/);
+  const request = { id: 7, type: 'custom', customer: { name: 'Rama' }, items: [tray] };
+  assert.equal(matchesRequest(request, 'copper tray'), true);
+  assert.equal(matchesRequest(request, 'صينية نحاس'), true);
+  assert.equal(matchesRequest(request, 'فانوس'), false);
 });

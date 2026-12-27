@@ -44,10 +44,10 @@ export async function sendPhotoAndWords(api: CustomerApi, note: string) {
   return created(await api('/api/customers/restoration-requests', { method: 'POST', body }));
 }
 
-/** The names of the pictures in this section of the request page, once every one of them has loaded. */
+/** The names of the pictures of the open request, once every one of them has loaded. */
 export async function loadedPictures(browser): Promise<string[]> {
   return browser.evaluate(async () => {
-    const figures = () => [...document.querySelectorAll('main figure')];
+    const figures = () => [...document.querySelectorAll('[data-testid="request-panel"] figure')];
     const ready = (figure: Element) => {
       const image = figure.querySelector('img');
       return Boolean(image?.complete && image.naturalWidth > 0);
@@ -65,7 +65,7 @@ export async function loadedPictures(browser): Promise<string[]> {
  * page: `bare` wood, bare wood with the `outlined` damage, or the `whole` pattern.
  */
 export async function damageShown(browser): Promise<Record<string, string>> {
-  return browser.evaluate(() => Object.fromEntries([...document.querySelectorAll('main figure')].map((figure) => {
+  return browser.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-testid="request-panel"] figure')].map((figure) => {
     const image = figure.querySelector('img')!;
     const canvas = document.createElement('canvas');
     [canvas.width, canvas.height] = [image.naturalWidth, image.naturalHeight];

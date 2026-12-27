@@ -25,6 +25,7 @@ export default function TextArea({
   name,
   autoGrow = false,
   'aria-describedby': describedBy,
+  ref,
 }) {
   const reactId = useId();
   const areaId = id || reactId;
@@ -38,6 +39,7 @@ export default function TextArea({
         </label>
       ) : null}
       <textarea
+        ref={ref}
         dir="auto"
         id={areaId}
         name={name}

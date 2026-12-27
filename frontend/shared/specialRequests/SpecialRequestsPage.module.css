@@ -1,18 +1,2 @@
-/* Page frame for the board and the log (#245); the header repeats #86's navy header. */
-.page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 18px;
-}
-:global(body[data-auth-theme='dark']) .page :is(.pageTitle, .pageSubtitle) { color: var(--dark-text); }
-
-@media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme='system']) .page :is(.pageTitle, .pageSubtitle) { color: var(--dark-text); }
-}
-
-/* «اللوحة» or «السجلّ», on the navy header. */
-.viewSwitch { composes: segments from '../ui/controls.module.css'; }
-.view { composes: segment from '../ui/controls.module.css'; }
-.viewCount { font-variant-numeric: tabular-nums; }
-
+.helpLine { display: block; }
+.helpLine + .helpLine { margin-block-start: 6px; }

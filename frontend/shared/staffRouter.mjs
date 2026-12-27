@@ -33,8 +33,8 @@ export function parsePositiveIntParam(value) {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-/** The parts of the address that open a record: an order or a parcel, its customer, a product, a transfer, a product request, a branch, a purchase that is returned. */
-export const OPENERS = Object.freeze(['open', 'customer', 'product', 'productId', 'transfer', 'transferId', 'requestId', 'branch', 'receipt', 'invoice', 'posDraft', 'conversation', 'conversationId', 'task', 'review']);
+/** The parts of the address that open a record: an order or a parcel, its customer, a product, a transfer, a product request, a branch, a purchase that is returned, a review, a custom request. */
+export const OPENERS = Object.freeze(['open', 'customer', 'product', 'productId', 'transfer', 'transferId', 'requestId', 'branch', 'receipt', 'invoice', 'posDraft', 'conversation', 'conversationId', 'task', 'review', 'request']);
 
 /** Whether two addresses differ only in what is open over the page, so the page under it stays as it is (#404). */
 export function samePageUnder(from, to) {
