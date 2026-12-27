@@ -122,12 +122,16 @@ function WorkRow({ rows: [{ task, at, done, kept, canUndo }], lead, work, inOrde
   const expanded = work.openId === task.id && !done;
   const openRecord = () => open(task.destination, task.options);
   const button = useRef(null);
+  const opener = useRef(null); // of the fields, where the row's own button is a press
   const wasExpanded = useRef(false);
-  const label = kept ? t('تراجع', 'Undo') : done ? text.done : expanded ? t('إغلاق', 'Close') : text.action;
+  const close = t('إغلاق', 'Close');
+  const label = kept ? t('تراجع', 'Undo') : done ? text.done : expanded && !text.less ? close : text.action;
+  // Many rows have the same button: a screen reader hears whose it is.
+  const named = (words) => [words, text.title, text.reference].filter(Boolean).join(t('، ', ', '));
 
   useEffect(() => {
-    // The fields went away with the focus in them, sent or closed: the row's button takes it, and hands it to the next row.
-    if (wasExpanded.current && !expanded && document.activeElement === document.body) button.current?.focus({ preventScroll: true });
+    // The fields went away with the focus in them. Closed, their opener takes it; sent, the row's button, which hands it to the next row.
+    if (wasExpanded.current && !expanded && document.activeElement === document.body) (opener.current ?? button.current)?.focus({ preventScroll: true });
     wasExpanded.current = expanded;
   }, [expanded]);
 
@@ -140,6 +144,28 @@ function WorkRow({ rows: [{ task, at, done, kept, canUndo }], lead, work, inOrde
     else if (text.how === 'audit') work.audit(task.action_payload.store_id);
     else openRecord();
   }
+
+  const answer = kept && !canUndo ? null : (
+    <Button
+      size="sm"
+      variant={lead && !done && !work.openId ? 'primary' : 'outline'}
+      className={s.act}
+      icon={done && !kept ? Check : undefined}
+      loading={busy && !expanded}
+      // It answers for all of the pieces, so it is off while the fields ask for a number.
+      disabled={expanded && Boolean(text.less)}
+      aria-disabled={(done && !kept) || undefined}
+      aria-expanded={text.how === 'form' && !done ? expanded : undefined}
+      aria-controls={expanded && !text.less ? formId : undefined}
+      aria-label={named(label)}
+      ref={button}
+      data-act=""
+      data-testid={`dashboard-task-item-${task.item_id}`}
+      onClick={done && !kept ? undefined : act}
+    >
+      {label}
+    </Button>
+  );
 
   return (
     <li className={s.row} data-done={done || undefined} data-kept={kept || undefined} data-row={task.id} data-testid={`dashboard-task-${task.key}`}>
@@ -154,26 +180,17 @@ function WorkRow({ rows: [{ task, at, done, kept, canUndo }], lead, work, inOrde
       </div>
       {kept ? <span className={s.handed}><Check size={16} aria-hidden="true" />{text.done}</span>
         : age && !inOrder ? <span className={s.age} data-late={age.late || undefined}>{age.text}</span> : null}
-      {kept && !canUndo ? null : (
-        <Button
-          size="sm"
-          variant={lead && !done && !work.openId ? 'primary' : 'outline'}
-          className={s.act}
-          icon={done && !kept ? Check : undefined}
-          loading={busy && !expanded}
-          aria-disabled={(done && !kept) || undefined}
-          aria-expanded={text.how === 'form' && !done ? expanded : undefined}
-          aria-controls={expanded ? formId : undefined}
-          // Many rows have the same button: a screen reader hears whose it is.
-          aria-label={[label, text.title, text.reference].filter(Boolean).join(t('، ', ', '))}
-          ref={button}
-          data-act=""
-          data-testid={`dashboard-task-item-${task.item_id}`}
-          onClick={done && !kept ? undefined : act}
-        >
-          {label}
-        </Button>
-      )}
+      {text.less ? (
+        <div className={s.pair}>
+          {done ? null : (
+            <Button size="sm" variant="outline" ref={opener} disabled={busy && !expanded} aria-expanded={expanded} aria-controls={expanded ? formId : undefined}
+              aria-label={named(expanded ? close : text.less)} onClick={() => work.toggle(task.id)}>
+              {expanded ? close : text.less}
+            </Button>
+          )}
+          {answer}
+        </div>
+      ) : answer}
       {expanded ? <TaskForm id={formId} task={task} onClose={() => work.toggle(task.id)} drafts={work.drafts} onType={work.type} busy={busy} onAction={(sent, payload) => work.act(sent, payload, at)} /> : null}
     </li>
   );

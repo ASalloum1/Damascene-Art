@@ -20,6 +20,7 @@ import { useDesk } from './deskContext.js';
 import { countryName } from '../countries.mjs';
 import { countWords } from '../countWords.mjs';
 import { formatNum, generateIdempotencyKey } from '../dailyWorkbenchHelpers.mjs';
+import { FEWER_ARRIVED, receiveWords } from '../receiveWords.mjs';
 import { Dialog } from './Desk.jsx';
 import ShippingPriceField from '../ShippingPriceField.jsx';
 import { useUnsavedChanges } from '../unsavedChanges.js';
@@ -339,11 +340,11 @@ export function PieceActions({ piece, order, run, pending, next, quiet = false, 
             </span>
             {several ? (
               <Button variant="outline" disabled={pending} aria-expanded={asking === 'less'} onClick={() => ask('less')}>
-                {t('وصل أقل', 'Fewer arrived')}
+                {t(...FEWER_ARRIVED)}
               </Button>
             ) : null}
             <Button disabled={pending || Boolean(asking)} onClick={(event) => once(event, () => runWithFlip('receiveOrderAllocation', order.id, id, quantity))}>
-              {t('تأكيد الاستلام بعد العدّ', 'Confirm counted receipt')}
+              {t(...receiveWords(quantity))}
             </Button>
           </div>
         )}

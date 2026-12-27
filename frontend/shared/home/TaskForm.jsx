@@ -93,17 +93,21 @@ function ReceivePieces({ payload, ...props }) {
   const { t } = useHome();
   const sent = Number(payload.quantity);
   return (
-    <CountArrived {...props} sent={sent}
+    <CountArrived {...props} sent={sent} field="arrived"
       consequence={t('يُبلَّغ المرسل ومدير المتاجر، والطلب ينتظر وصول الباقي أو بديلاً عنه.', 'the sender and the stores manager are told, and the order waits for the rest or for another source.')}
       nothing={t('إن لم يصل شيء فلا تؤكّد الاستلام، فالمرسل يستطيع التراجع عن التسليم.', 'If nothing arrived, do not confirm: the sender can undo the handoff.')}
       onCount={(quantity) => props.onAction(props.task, { ...payload, quantity, missing: sent - quantity })} />
   );
 }
 
-/** @param consequence — what becomes of the pieces that are short; `nothing` is what to do when none came */
-function CountArrived({ task, sent, consequence, nothing = null, drafts, onType, busy, onCount }) {
+/**
+ * @param field — `quantity` starts with the number that was sent. `arrived` starts empty: «وصل أقل» was pressed, and only a
+ *   typed number can be right
+ * @param consequence — what becomes of the pieces that are short; `nothing` is what to do when none came
+ */
+function CountArrived({ task, sent, field = 'quantity', consequence, nothing = null, drafts, onType, busy, onCount }) {
   const { lang, t } = useHome();
-  const typed = taskField(drafts, task, 'quantity');
+  const typed = taskField(drafts, task, field);
   const counted = /^\d+$/.test(typed) ? Number(typed) : null;
   // A receipt has at least one piece, as the server asks (#71).
   const valid = counted >= 1 && counted <= sent;
@@ -113,7 +117,7 @@ function CountArrived({ task, sent, consequence, nothing = null, drafts, onType,
       <div className={s.fieldBox}>
         <label className={c.label} htmlFor={`qty-${task.id}`}>{t(`كم وصل؟ (أُرسل ${formatNum(sent)})`, `How many arrived? (${formatNum(sent)} sent)`)}</label>
         <input id={`qty-${task.id}`} name="received_quantity" autoComplete="off" inputMode="numeric" type="number" min="1" max={sent} dir="ltr"
-          className={c.field} value={typed} disabled={busy} aria-invalid={!valid} onChange={(event) => onType(task, 'quantity', event.target.value)} />
+          className={c.field} value={typed} disabled={busy} aria-invalid={typed !== '' && !valid} onChange={(event) => onType(task, field, event.target.value)} />
       </div>
       <Button type="submit" loading={busy} disabled={!valid}>{t('تأكيد الاستلام', 'Confirm receipt')}</Button>
       <p className={s.outcome} data-tone={short > 0 ? 'warning' : undefined} role="status">

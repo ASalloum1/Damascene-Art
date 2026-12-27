@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-27
-- **Decided by:** the owner, in [#404](https://github.com/ASalloum1/Damascene-Art/issues/404): the three corrections, the undo in the row (shape B), and on the same day the follow-up of a shortage that a place reports itself. Where a rule was missing, the simplest one that agrees with stock transfers ([#71](https://github.com/ASalloum1/Damascene-Art/issues/71)) was taken while building.
+- **Decided by:** the owner, in [#404](https://github.com/ASalloum1/Damascene-Art/issues/404): the three corrections, the undo in the row (shape B), and on the same day the follow-up of a shortage that a place reports itself, and the receipt in one press. Where a rule was missing, the simplest one that agrees with stock transfers ([#71](https://github.com/ASalloum1/Damascene-Art/issues/71)) was taken while building.
 
 ## Context
 
@@ -20,6 +20,7 @@ A branch hands the pieces of an order over with one press, and the online store 
 - A late arrival goes to the order while the order still waits for it, and otherwise into the online store's stock.
 - A place whose pieces went missing on the way may be chosen as another source. A place that reported a shortage itself may not, as before: what it finds goes to the order through the approval.
 - Nothing arrived at all cannot be recorded, as with transfers. The branch undoes its hand-over instead.
+- The receipt is one press that names what it records, «تأكيد استلام 3 قطع», on the online store's home and on the order. «وصل أقل» beside it asks how many came. While that question is open, or the branch's «كم ينقص؟», only its own button saves, and its number starts empty.
 
 **A shortage that a place reports itself is followed up on the same record.** The order goes on as before: another source, waiting, or cancelling. Beside it the pieces become a transfer from that place to the online store in «نقص قيد التحقق», linked to the order's row, but without a sending date (`shipped_at` is null, `StockTransfer::neverLeft()`): it holds only the missing pieces, and nobody can confirm a receipt of what was never sent.
 
@@ -38,6 +39,7 @@ A branch hands the pieces of an order over with one press, and the online store 
 
 ## Alternatives
 
+- **A number to confirm for each receipt of several pieces,** as transfers have it. It stood on the online store's home for a day: two presses for every right receipt, and the number was already typed, so it made nobody count.
 - **A question before the hand-over** (shape A). It costs a press on every right hand-over to catch a rare wrong one.
 - **An undo for some seconds.** The wrong piece is noticed while packing, not within seconds. The receipt is the real end.
 - **A second way to follow up missing pieces,** with its own found and lost on the order's row. The same rules twice, on two pages, would drift apart. For the pieces that never left it would describe the place better than a transfer that was not sent, but the branch and the admin would look for missing pieces in two places. The page of the transfer says «لم تُرسل» instead.

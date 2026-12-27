@@ -109,7 +109,7 @@ test('a hand-over is taken back, part of it is reported missing, and fewer piece
     await sent.getByRole('button', { name: 'وصل أقل' }).click();
     const arrived = sent.getByLabel('كم وصل؟ (أُرسل 2)');
     // Only the question confirms while it is open: the button above it would record both.
-    const all = sent.getByRole('button', { name: 'تأكيد الاستلام بعد العدّ' });
+    const all = sent.getByRole('button', { name: 'تأكيد استلام قطعتين' });
     expect(await all.isDisabled()).toBe(true);
     await sent.getByRole('button', { name: 'إغلاق' }).click();
     expect(await all.isDisabled()).toBe(false);
@@ -156,10 +156,22 @@ test('the online home counts an order\'s pieces, and says who looks for those th
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
   const row = screen.getByRole('main').getByTestId('dashboard-task-incoming_allocations_awaiting_receipt').filter({ hasText: number });
-  await row.getByRole('button', /^عدّ واستلام/).tap({ timeout: 15_000 });
-  const confirm = row.getByRole('button', 'تأكيد الاستلام');
-  await expect(confirm).toBeEnabled();
+  const all = row.getByRole('button', /^تأكيد استلام 3 قطع،/);
+  const fewer = row.getByRole('button', /^وصل أقل،/);
   const count = row.getByLabel('كم وصل؟ (أُرسل 3)');
+  await expect(all).toBeEnabled({ timeout: 15_000 });
+  await fewer.tap();
+  await expect(count).toBeFocused();
+  await expect(all).toBeDisabled();
+  await count.press('Escape');
+  await expect(fewer).toBeFocused();
+  await expect(all).toBeEnabled();
+
+  // While the question is open only its own button confirms, and only a number that somebody typed.
+  await fewer.tap();
+  const confirm = row.getByRole('button', 'تأكيد الاستلام');
+  await expect(count).toHaveValue('');
+  await expect(confirm).toBeDisabled();
   await count.fill('2');
   await expect(row).toContainText('ناقص قطعة واحدة: يُبلَّغ المرسل ومدير المتاجر، والطلب ينتظر وصول الباقي أو بديلاً عنه.');
   await app.screenshot('online-home-fewer-arrived');
@@ -176,14 +188,14 @@ test('who confirms that all arrived after a colleague counted fewer is told', { 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
   const row = screen.getByRole('main').getByTestId('dashboard-task-incoming_allocations_awaiting_receipt').filter({ hasText: number });
-  await row.getByRole('button', /^عدّ واستلام/).tap({ timeout: 15_000 });
-  await expect(row.getByLabel('كم وصل؟ (أُرسل 2)')).toHaveValue('2');
+  const all = row.getByRole('button', /^تأكيد استلام قطعتين،/);
+  await expect(all).toBeEnabled({ timeout: 15_000 });
 
   const colleague = await portalApi(origin, 'staff', credentials.user('online').username, 'password123');
   const order = (await colleague('/api/online-manager/orders')).orders.find((item) => item.order_number === number);
   await colleague(`/api/online-manager/orders/${order.id}/allocations/${order.items[0].allocations[0].id}/receive`, 'POST', { quantity: 1 });
 
-  await row.getByRole('button', 'تأكيد الاستلام').tap();
+  await all.tap();
   await expect(screen.getByRole('region', 'الإشعارات')).toContainText('أكّد شخص آخر استلام هذه القطع بعدد مختلف. راجع الطلب.', { timeout: 10_000 });
   await expect(row).toHaveCount(0, { timeout: 10_000 });
 });

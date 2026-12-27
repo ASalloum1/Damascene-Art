@@ -93,7 +93,7 @@ test('branch and online managers move split stock through one customer order', a
     expect(await browser.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload === true)).toBe(true);
 
     // The online store receives it; the branch's open task card shows it received without a reload.
-    await branchAllocation.getByRole('button', 'تأكيد الاستلام بعد العدّ').tap();
+    await branchAllocation.getByRole('button', 'تأكيد الاستلام').tap();
     await expect(branchAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
     // The D desk shows the state twice: the piece's status pill and its journey.
     await sourceTask.getByText('مستلم لدى الأونلاين').first().waitFor({ timeout: 10_000 });
@@ -145,7 +145,7 @@ test('branch and online managers move split stock through one customer order', a
   await expect(state).toHaveText('بالطريق إلى الأونلاين');
 
   const warehouseAllocation = main.getByRole('region', 'Fulfillment Test Bowl من المستودع المركزي');
-  await warehouseAllocation.getByRole('button', 'تأكيد الاستلام بعد العدّ').tap();
+  await warehouseAllocation.getByRole('button', 'تأكيد الاستلام').tap();
   await expect(warehouseAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
   await expect(tally).toContainText('2 / 2');
   await expect(orderDetail.getByText('الطلب جاهز للشحن')).toBeVisible();

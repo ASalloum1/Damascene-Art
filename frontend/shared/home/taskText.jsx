@@ -2,6 +2,7 @@ import { ArrowLeftRight, Calculator, ClipboardCheck, PackageCheck, PackageX, Rec
 import { countWords } from '../countWords.mjs';
 import { formatMoney } from '../dailyWorkbenchHelpers.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
+import { FEWER_ARRIVED, receiveWords } from '../receiveWords.mjs';
 import { orderOf } from './homeModel.mjs';
 
 const pieces = (task, lang) => (task.quantity ? countWords('piece', task.quantity, lang) : null);
@@ -22,6 +23,7 @@ function requestWords({ action_payload: { request_type: type, products_count: co
 /**
  * How each kind of work reads in its row. `title` names the thing, `amount` is what the hands need (how many, how
  * much), `about` is the rest in quiet ink. `press` is one press; `form` opens the fields under the row; `open` goes there.
+ * `less` is a second button beside the press, which opens the fields for a number that is not the whole.
  */
 const TEXTS = {
   order_allocations_awaiting_handoff: { glyph: PackageCheck, press: ['تأكيد التسليم', 'Confirm handoff'], done: ['سُلّم للأونلاين', 'Handed over'] },
@@ -55,8 +57,8 @@ const TEXTS = {
   incoming_allocations_awaiting_receipt: {
     glyph: PackageCheck,
     // One piece came or did not. Of several, fewer may have come (ADR 0064).
-    form: ({ quantity }) => (quantity > 1 ? ['عدّ واستلام', 'Count & receive'] : null),
-    press: ['تأكيد الاستلام', 'Confirm receipt'],
+    press: ({ quantity }) => receiveWords(quantity),
+    less: ({ quantity }) => (quantity > 1 ? FEWER_ARRIVED : null),
     from: true,
     done: ['سُجّل الاستلام', 'Received'],
   },
@@ -89,6 +91,7 @@ export function taskText(task, lang) {
     reference: kind.noRef ? null : orderOf(task),
     how,
     action: wordsOf(how)[lang === 'en' ? 1 : 0],
+    less: wordsOf('less')?.[lang === 'en' ? 1 : 0],
     done: kind.done?.[lang === 'en' ? 1 : 0],
   };
 }
