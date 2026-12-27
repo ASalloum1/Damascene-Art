@@ -134,7 +134,7 @@ test('a page that could not load says why once, and its button asks again', { se
   down = false;
   await again.tap();
   await expect(card).toHaveCount(0);
-  await expect(main.getByRole('article').first()).toBeVisible();
+  await expect(main.getByTestId(/^category-row-/).first()).toBeVisible();
 });
 
 test('typed text and hints never run under the magnifier of a search field', { session: 'admin' }, async ({ app, browser, screen }) => {

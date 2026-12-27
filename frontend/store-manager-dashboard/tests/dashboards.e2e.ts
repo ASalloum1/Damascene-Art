@@ -157,6 +157,8 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   const main = screen.getByRole('main');
   await app.open('/store/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  // The browser keeps the first 250 files of a page; the pages below load more than that.
+  await browser.evaluate(() => performance.setResourceTimingBufferSize(2000));
   // The management treasury card and withdraw actions are Admin only (spec #132).
   await expect(main.getByTestId('daily-workbench')).toBeVisible();
   await expect(main.getByTestId('management-treasury-rail-card')).toHaveCount(0);
