@@ -1,8 +1,8 @@
 import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { Link, type To } from 'react-router';
+import { countWords } from '@shared/countWords.mjs';
 import type { Category } from '../lib/api';
-import { counted, PIECES } from '../lib/count';
 import { useDropDown } from '../lib/dropdown';
 import { nameOf, useLang } from '../lib/lang';
 import { calm } from '../lib/near';
@@ -11,15 +11,16 @@ type Props = {
   categories: Category[]; total: number | undefined; to: (id: number | null) => To;
   /** The category the page shows now, null for all of them. A page that only leads to the shop leaves it out. */
   chosen?: number | null;
+  /** What the chosen one is called, also when it is not in the list. */
+  name?: string | null;
 };
 
 /** The categories in a drop-down list, so their number and the length of their names do not matter. Every line is a real link. */
-export function KindMenu({ categories, total, to, chosen }: Props) {
+export function KindMenu({ categories, total, to, chosen, name = null }: Props) {
   const { t, lang } = useLang();
   const { box, open, setOpen } = useDropDown<HTMLElement>();
   const list = useRef<HTMLUListElement>(null);
   const filters = chosen !== undefined;
-  const now = categories.find((one) => one.id === chosen);
   const lines = [{ id: null, name: t('الكل', 'All'), count: total }, ...categories.map((one) => ({ id: one.id, name: nameOf(one, lang), count: one.products_count }))];
 
   useEffect(() => {
@@ -40,16 +41,16 @@ export function KindMenu({ categories, total, to, chosen }: Props) {
 
   return (
     <nav className="kind-menu" ref={box} aria-label={t('التصنيفات', 'Categories')} onKeyDown={keys}>
-      <button className="quiet" aria-expanded={open} aria-controls="kinds" data-chosen={now ? true : undefined} onClick={() => setOpen((was) => !was)}>
-        {filters ? <span>{t('التصنيف:', 'Category:')} <b>{now ? nameOf(now, lang) : t('الكل', 'All')}</b></span> : <span>{t('التصنيفات', 'Categories')}</span>}
+      <button className="quiet" aria-expanded={open} aria-controls="kinds" data-chosen={chosen ? true : undefined} onClick={() => setOpen((was) => !was)}>
+        {filters ? <span>{t('التصنيف:', 'Category:')} <b>{chosen ? name ?? '…' : t('الكل', 'All')}</b></span> : <span>{t('التصنيفات', 'Categories')}</span>}
         <ChevronDown aria-hidden />
       </button>
       {open && (
         <ul id="kinds" ref={list}>
           {lines.map((one) => (
             <li key={one.id}>
-              <Link to={to(one.id)} replace={filters} preventScrollReset={filters} aria-current={filters && (now?.id ?? null) === one.id ? 'true' : undefined} onClick={choose}>
-                <Check aria-hidden /><span>{one.name}</span>{one.count !== undefined && <small><span aria-hidden="true">{one.count}</span><span className="sr">{counted(one.count, lang, PIECES, ['product', 'products'])}</span></small>}
+              <Link to={to(one.id)} replace={filters} preventScrollReset={filters} aria-current={filters && chosen === one.id ? 'true' : undefined} onClick={choose}>
+                <Check aria-hidden /><span>{one.name}</span>{one.count !== undefined && <small><span aria-hidden="true">{one.count}</span><span className="sr">{countWords('product', one.count, lang)}</span></small>}
               </Link>
             </li>
           ))}

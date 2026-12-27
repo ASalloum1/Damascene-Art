@@ -1,8 +1,8 @@
 import { Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { countWords } from '@shared/countWords.mjs';
 import { shop, type Piece } from '../lib/api';
-import { counted, PIECES } from '../lib/count';
 import { amountTyped, useAddressField } from '../lib/field';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
@@ -58,7 +58,8 @@ export function Shop() {
   const [query, setQuery] = useSearchParams();
   const category = Number(query.get('category')) || null, from = query.get('min_price') ?? '', to = query.get('max_price') ?? '', away = query.get('sold_out') === '1', words = query.get('q') ?? '';
   const sort = sortOf(query.get('sort'), away), rating = ratingOf(query.get('min_rating'));
-  const { data: categories } = useLoad(away ? 'sold-out-categories' : 'categories', away ? shop.soldOutCategories : shop.categories);
+  const { data: onSale } = useLoad('categories', shop.categories), { data: soldOut } = useLoad(away ? 'sold-out-categories' : null, shop.soldOutCategories);
+  const categories = away ? soldOut : onSale;
   const everything = useLoad(away ? 'sold-out' : 'pieces', away ? shop.soldOut : shop.all);
   const [tools, setTools] = useState(Boolean(from || to || rating) || sort !== 'newest');
   const asked = useDeferredValue(words.trim());
@@ -89,10 +90,12 @@ export function Shop() {
     const list = away ? inKind : inKind.filter((piece) => piece.price >= least && piece.price <= most);
     return [...list].sort(order[sort]);
   }, [inKind, away, least, most, sort]);
-  const chosen = categories?.find((one) => one.id === category);
+  // It still filters when the list does not have it: nothing of it is sold out, or customers cannot see it at all (ADR 0041).
+  const chosen = category ? [...(categories ?? []), ...(onSale ?? [])].find((one) => one.id === category) : undefined;
+  const kind = chosen ? nameOf(chosen, lang) : category && categories && onSale ? t('تصنيف غير متاح', 'Unavailable category') : null;
   const surface = useSurface(category ? shown[0]?.images[0] : undefined);
   usePageSurface(surface);
-  const title = away ? t('غير متوفرة حالياً', 'Not available right now') : chosen ? nameOf(chosen, lang) : t('المتجر', 'The shop');
+  const title = away ? t('غير متوفرة حالياً', 'Not available right now') : kind ?? t('المتجر', 'The shop');
   const narrowed = Boolean(category || rating || (!away && (from || to || words)));
   useTitle(title);
 
@@ -100,7 +103,7 @@ export function Shop() {
     <div className="shop">
       <header className="shop-head">
         <h1>{title}</h1>
-        <p aria-live="polite">{base.data ? shown.length === 0 ? '' : (away && shown.length ? t(`${counted(shown.length, lang, PIECES, ['product', 'products'])}. يمكنك طلب مثلها كطلب مخصص.`, `${counted(shown.length, lang, PIECES, ['product', 'products'])}. You can ask for one like it as a custom order.`) : counted(shown.length, lang, PIECES, ['product', 'products'])) : t('تصل المنتجات…', 'The products are on their way…')}</p>
+        <p aria-live="polite">{base.data ? shown.length === 0 ? '' : `${countWords('product', shown.length, lang)}${away ? t('. يمكنك طلب مثلها كطلب مخصص.', '. You can ask for one like it as a custom order.') : ''}` : t('تصل المنتجات…', 'The products are on their way…')}</p>
       </header>
 
       <div className="shop-tools">
@@ -111,7 +114,7 @@ export function Shop() {
               {typed && <button onClick={() => { setTyped(''); field.current?.focus(); }} aria-label={t('امسح البحث', 'Clear the search')}><X aria-hidden /></button>}
             </label>
           )}
-          <KindMenu categories={categories ?? []} total={everything.data?.length} chosen={category} to={(id) => ({ pathname: '/shop', search: changed({ category: id ? String(id) : null }).toString() })} />
+          <KindMenu categories={categories ?? []} total={everything.data?.length} chosen={category} name={kind} to={(id) => ({ pathname: '/shop', search: changed({ category: id ? String(id) : null }).toString() })} />
           <button className="quiet" aria-expanded={tools} aria-controls="narrow" onClick={() => setTools((open) => !open)}><SlidersHorizontal aria-hidden /> {t('تصفية وترتيب', 'Filter and order')}</button>
           <Link className="quiet" to={{ pathname: '/shop', search: changed({ sold_out: away ? null : '1', min_price: null, max_price: null, q: null }).toString() }}>{away ? t('المنتجات المتوفرة', 'Available products') : t('منتجات غير متوفرة حالياً', 'Products currently unavailable')}</Link>
         </div>
