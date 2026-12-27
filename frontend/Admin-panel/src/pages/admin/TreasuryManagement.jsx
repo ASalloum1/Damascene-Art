@@ -63,13 +63,15 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
     fetchManagementTreasury({ query: asked, signal: controller.signal }).then((result) => {
       if (!controller.signal.aborted) {
         setData(result);
+        setLoadError(null);
         setLoadState('ready');
       }
     }).catch((error) => {
       if (!controller.signal.aborted) {
         console.error('TreasuryManagementPage: failed to load management treasury', { status: error?.status, message: error?.message });
         setLoadError(error);
-        setLoadState('error');
+        // Another page of the log that does not come leaves the balances and the page before it in place.
+        setLoadState((state) => (state === 'ready' ? state : 'error'));
       }
     });
     return () => controller.abort();
@@ -211,6 +213,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
       <section id={panelId(tab)} role="tabpanel" aria-labelledby={`${panelId(tab)}-tab`} className={loadState === 'ready' ? `${t.card} ${tab === 'summary' ? styles.narrow : ''}` : undefined}>
         {loadState === 'loading' ? <p className={styles.loading} role="status">{english ? 'Loading treasury balances…' : 'جارٍ تحميل أرصدة الخزائن…'}</p> : null}
         {loadState === 'error' ? <LoadFailure title={copy.loadFailed} cause={describeApiError(loadError, undefined, lang)} onRetry={refresh} /> : null}
+        {loadState === 'ready' && loadError ? <LoadFailure compact title={copy.loadFailed} cause={describeApiError(loadError, undefined, lang)} onRetry={() => setAsked((before) => ({ ...before }))} /> : null}
 
         {loadState === 'ready' && tab === 'sites' ? (sites.length ? <div className={t.scroll}>
           <table className={`${t.table} ${t.sticky} ${t.opens} ${styles.sites}`} data-num="2 3">

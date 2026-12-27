@@ -497,3 +497,33 @@ for (const opening of [
     expect(withdrawals[0]).toMatchObject({ store_id: opening.store.id, mode: 'full', expected_balance: opening.balance });
   });
 }
+
+test('a page of the log that does not come leaves the page before it, and the retry brings it', { session: 'admin', tags: ['treasury', 'issue-404'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const movement = (id: number) => ({
+    id, type: 'direct_deposit', reference: `DD-${id}`, amount: '10.00', signed_amount: '10.00', store: null, balance_after: '10.00',
+    recorded_by: 'Admin User', posted_at: '2026-12-03T10:00:00+03:00', movement_id: id, reversed_by: null,
+  });
+  let fails = true;
+  await browser.route(/\/api\/admin\/treasury\/management(\?|$)/, async (route) => {
+    const page = Number(new URL(route.request.url).searchParams.get('page') ?? 1);
+    if (page === 2 && fails) {
+      await route.fulfill({ status: 500, json: { message: 'Server Error' } });
+      return;
+    }
+    await route.fulfill({ json: { message: 'Management treasury', data: {
+      management: { id: 1, name: 'Management treasury', balance: '300.00' }, sites: [],
+      movements: Array.from({ length: 20 }, (_, index) => movement((page - 1) * 20 + index + 1)),
+      movements_page: { page, per_page: 20, total: 40 }, spending_summary: { by_category: {}, total: '0.00' },
+    } } });
+  });
+  await app.open('/treasury-management?tab=ledger');
+  await expect(main.getByText('DD-20')).toBeVisible({ timeout: 15_000 });
+  await main.getByRole('button', /التالية/).tap();
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل أرصدة الخزائن', { timeout: 15_000 });
+  await expect(main.getByText('DD-20')).toBeVisible();
+  fails = false;
+  await main.getByRole('alert').getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByText('DD-40')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('alert')).toHaveCount(0);
+});
