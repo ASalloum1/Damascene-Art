@@ -138,10 +138,10 @@ export function kindTotals(section, rows, totals) {
 }
 
 /** An entry in the shape of the till's own sale, for its receipt. */
-export function receiptOf(row, storeName) {
+export function receiptOf(row, store) {
   return {
     sale_number: row.reference,
-    store: { name: storeName },
+    store,
     confirmed_at: row.occurred_at,
     items: row.lines.map((line, index) => ({ ...line, product_id: index, product_name: line.name })),
     subtotal: row.subtotal,

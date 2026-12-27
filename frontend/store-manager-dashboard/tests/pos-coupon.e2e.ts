@@ -79,12 +79,15 @@ test('the POS rejects VIP codes, removes the discount, and prints one discounted
   await expect(review.getByLabel('الإجمالي المتفق عليه')).toHaveCount(0);
   await review.getByRole('button', 'تثبيت البيع').tap();
   const receipt = main.getByRole('article', 'فاتورة البيع المؤكد');
+  await expect(receipt.getByText('Downtown Damascus', { exact: true })).toBeVisible();
+  await expect(receipt.getByText('0112220404', { exact: true })).toHaveAttribute('dir', 'ltr');
   await expect(receipt).toContainText('COAST5');
   await expect(receipt).toContainText('1 × $95');
   await expect(receipt).toContainText('$90');
   await expect(receipt.getByText('يمكن إرجاع المنتجات خلال 3 أيام في الفرع نفسه مع هذه الفاتورة')).toBeVisible();
   await choosePreference(screen, 'اللغة', 'English');
   const englishReceipt = main.getByRole('article', 'Confirmed sale receipt');
+  await expect(englishReceipt.getByText('Straight Street, Old Damascus', { exact: true })).toBeVisible();
   await expect(englishReceipt.getByText('Products can be returned within 3 days at the same branch with this invoice.')).toBeVisible();
   await choosePreference(screen, 'Language', 'العربية');
   await main.getByRole('button', 'طباعة الفاتورة').tap();

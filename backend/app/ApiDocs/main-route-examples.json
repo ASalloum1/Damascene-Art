@@ -1189,7 +1189,10 @@
                 "sale_number": "POS-000001",
                 "store": {
                     "id": 3,
-                    "name": "Bab Touma Branch"
+                    "name": "Bab Touma Branch",
+                    "address": "Damascus",
+                    "english_address": "",
+                    "phone": "0111111111"
                 },
                 "confirmed_by": "Store",
                 "confirmed_at": "2027-01-05T09:30:00+00:00",
@@ -1325,7 +1328,7 @@
             "data": {
                 "request": {
                     "id": 1,
-                    "reference_code": "RET-1-SYL5ZF",
+                    "reference_code": "RET-1-NJ3S44",
                     "status": "open",
                     "submitted_at": "2027-01-05T09:30:00.000000Z",
                     "closed_at": null,
@@ -1372,7 +1375,7 @@
                     },
                     "return_request": {
                         "id": 1,
-                        "reference_code": "RET-1-SYL5ZF",
+                        "reference_code": "RET-1-NJ3S44",
                         "status": "open",
                         "items": [
                             {
@@ -1551,16 +1554,25 @@
                     {
                         "id": 1,
                         "name": "المستودع المركزي",
+                        "address": null,
+                        "english_address": "",
+                        "phone": null,
                         "system_key": "central-warehouse"
                     },
                     {
                         "id": 2,
                         "name": "المتجر الإلكتروني",
+                        "address": null,
+                        "english_address": "",
+                        "phone": null,
                         "system_key": "online-store"
                     },
                     {
                         "id": 3,
                         "name": "Bab Touma Branch",
+                        "address": "Damascus",
+                        "english_address": "",
+                        "phone": "0111111111",
                         "system_key": null
                     }
                 ],

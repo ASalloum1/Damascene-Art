@@ -111,7 +111,7 @@ test('a past sale prints the receipt of the till, and nothing else', { session: 
   await screen.getByTestId('entry-panel').getByRole('button', 'طباعة الفاتورة').tap();
   const { text, ...paper } = JSON.parse(await browser.evaluate(() => document.body.dataset.printed!));
   expect(paper).toEqual({ pageWidth: 80, spare: 0, onlyReceipt: true });
-  for (const part of [number, 'Damascene Art Downtown', 'Mosaic Mirror', '1 × $30', 'Wooden Box', '2 × $10', '$50']) expect(text).toContain(part);
+  for (const part of [number, 'Damascene Art Downtown', 'Downtown Damascus', '0112220404', 'Mosaic Mirror', '1 × $30', 'Wooden Box', '2 × $10', '$50']) expect(text).toContain(part);
   // It says that it is a copy, right under the number (owner, 2026-12-27).
   expect(text).toMatch(new RegExp(`رقم ${number}\\s+نسخة\\s`));
 });

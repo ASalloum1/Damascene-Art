@@ -16,6 +16,8 @@ class E2EDailyLogSalesSeeder extends Seeder
     public function run(): void
     {
         $branch = Store::where('name', 'Damascene Art Downtown')->firstOrFail();
+        // The receipt of a sale prints both; Coast keeps neither.
+        $branch->update(['phone' => '0112220404', 'address_en' => 'Straight Street, Old Damascus']);
         $coast = Store::where('name', 'Damascene Art Coast')->firstOrFail();
         $mirror = Product::where('name', 'Mosaic Mirror')->firstOrFail();
         $box = Product::where('name', 'Wooden Box')->firstOrFail();

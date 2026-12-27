@@ -27,13 +27,17 @@ function NumberCode({ number, draw }) {
  */
 export default function SalePaper({ sale, drawCode, copy = false, english }) {
   const paper = useReceiptPaper();
+  const { name, phone, address, english_address: englishAddress } = sale.store;
+  const where = (english && englishAddress) || address;
   return (
     <article ref={paper} className={styles.paper} aria-label={english ? 'Confirmed sale receipt' : 'فاتورة البيع المؤكد'}>
       <header className={styles.head}>
         <PrintLogo black className={styles.logo} aria-hidden="true" />
         <div>
           <h2>{STORE_NAME}</h2>
-          <p><bdi>{sale.store.name}</bdi></p>
+          <p><bdi>{name}</bdi></p>
+          {where ? <p><bdi>{where}</bdi></p> : null}
+          {phone ? <p><bdi dir="ltr">{phone}</bdi></p> : null}
         </div>
         <div className={styles.meta}>
           <strong>{english ? 'In-store sale receipt' : 'فاتورة بيع حضوري'}</strong>

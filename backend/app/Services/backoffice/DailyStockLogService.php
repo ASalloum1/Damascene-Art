@@ -2,6 +2,7 @@
 
 namespace App\Services\backoffice;
 
+use App\Http\Resources\Stores\ReceiptStoreResource;
 use App\Models\CustomerReturnUnitAcceptance;
 use App\Models\InStoreSaleItem;
 use App\Models\InStoreSaleReturn;
@@ -22,7 +23,7 @@ class DailyStockLogService
     /**
      * Return stock movements and daily activity for the manager's location.
      *
-     * @return array{date: string, timezone: string, store: array{id: int, name: string, system_key: ?string}, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>, totals: array<string, mixed>}
+     * @return array{date: string, timezone: string, store: array{id: int, name: string, address: ?string, english_address: string, phone: ?string, system_key: ?string}, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>, totals: array<string, mixed>}
      */
     public function forStore(Store $store, ?string $date = null): array
     {
@@ -32,11 +33,7 @@ class DailyStockLogService
         return [
             'date' => $day->date(),
             'timezone' => BusinessDay::timezone(),
-            'store' => [
-                'id' => $store->id,
-                'name' => $store->name,
-                'system_key' => $store->system_key,
-            ],
+            'store' => $this->place($store),
             'movements' => $this->collectMovements($day, [$store->id]),
             'entries' => $entries,
             'totals' => Totals::of($entries),
@@ -46,14 +43,14 @@ class DailyStockLogService
     /**
      * Return stock movements and daily activity across all locations or for one location.
      *
-     * @return array{date: string, timezone: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, system_key: ?string}>, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>, totals: array<string, mixed>}
+     * @return array{date: string, timezone: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, address: ?string, english_address: string, phone: ?string, system_key: ?string}>, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>, totals: array<string, mixed>}
      */
     public function forAdmin(?int $storeId = null, ?string $date = null): array
     {
         $day = $this->resolveDay($date);
         $stores = Store::query()
             ->orderBy('id')
-            ->get(['id', 'name', 'system_key']);
+            ->get();
 
         $storeIds = $storeId !== null ? [$storeId] : null;
         $entries = $this->activity->entries($day, $storeId === null ? null : $stores->findOrFail($storeId));
@@ -62,15 +59,21 @@ class DailyStockLogService
             'date' => $day->date(),
             'timezone' => BusinessDay::timezone(),
             'selected_store_id' => $storeId,
-            'stores' => $stores->map(fn (Store $store): array => [
-                'id' => $store->id,
-                'name' => $store->name,
-                'system_key' => $store->system_key,
-            ])->values()->all(),
+            'stores' => $stores->map(fn (Store $store): array => $this->place($store))->values()->all(),
             'movements' => $this->collectMovements($day, $storeIds),
             'entries' => $entries,
             'totals' => Totals::of($entries),
         ];
+    }
+
+    /**
+     * A place of the log, with what the receipt of a sale prints of it.
+     *
+     * @return array{id: int, name: string, address: ?string, english_address: string, phone: ?string, system_key: ?string}
+     */
+    private function place(Store $store): array
+    {
+        return [...ReceiptStoreResource::make($store)->resolve(), 'system_key' => $store->system_key];
     }
 
     private function resolveDay(?string $date): BusinessDay

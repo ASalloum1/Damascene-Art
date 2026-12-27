@@ -131,7 +131,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
 
       {open ? (
         <EntryPanel row={open} rows={found.includes(open) ? found : rows} date={date} english={english} drawCode={drawCode}
-          storeName={stores ? stores.find((store) => store.id === open.store_id)?.name : data.store.name}
+          store={stores ? stores.find((store) => store.id === open.store_id) : data.store}
           onSelect={setOpenId} onOpenOrder={onOpenOrder} onClose={() => setOpenId(null)}
           onCorrectCourier={CourierDialog && ((parcel) => { setOpenId(null); setDialog(parcel); })} />
       ) : null}

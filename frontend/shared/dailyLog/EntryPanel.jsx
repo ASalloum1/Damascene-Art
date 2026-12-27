@@ -40,12 +40,12 @@ const CONDITIONS = { intact: ['سليمة', 'Intact'], damaged: ['تالفة', '
  * @param {object} row — from logModel
  * @param {Array<object>} rows — the list it was opened from; ‹ and › step through it
  * @param {string} date — the day of the log
- * @param {string} storeName — the place's own name, for the receipt
+ * @param {object} store — the place as the log's API gives it, for the receipt
  * @param {function} drawCode — the app's own `generateQrCodeImage`
  * @param {function} [onOpenOrder] — takes the order's id; for the roles that have the orders page
  * @param {function} [onCorrectCourier] — the admin corrects what the courier got
  */
-export default function EntryPanel({ row, rows, date, storeName, english, drawCode, onSelect, onOpenOrder, onCorrectCourier, onClose }) {
+export default function EntryPanel({ row, rows, date, store, english, drawCode, onSelect, onOpenOrder, onCorrectCourier, onClose }) {
   const say = tr(english);
   const place = useNeighbours(rows, row.id);
   const [preview, setPreview] = useState(null);
@@ -111,7 +111,7 @@ export default function EntryPanel({ row, rows, date, storeName, english, drawCo
           ) : null}
           {lines.length ? <Lines row={row} lines={lines} english={english} say={say} onPreview={setPreview} /> : null}
           {sale ? (
-            <div className={s.offscreen} aria-hidden="true"><SalePaper copy sale={receiptOf(row, storeName)} drawCode={drawCode} english={english} /></div>
+            <div className={s.offscreen} aria-hidden="true"><SalePaper copy sale={receiptOf(row, store)} drawCode={drawCode} english={english} /></div>
           ) : null}
         </article>
       </Modal>

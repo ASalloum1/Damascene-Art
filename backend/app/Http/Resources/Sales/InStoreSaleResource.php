@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Sales;
 
 use App\Http\Resources\ApiResource;
+use App\Http\Resources\Stores\ReceiptStoreResource;
 use App\Models\InStoreSale;
 use Illuminate\Http\Request;
 
@@ -14,10 +15,7 @@ class InStoreSaleResource extends ApiResource
         return [
             'id' => $this->id,
             'sale_number' => $this->invoiceNumber(),
-            'store' => [
-                'id' => $this->store->id,
-                'name' => $this->store->name,
-            ],
+            'store' => ReceiptStoreResource::make($this->store)->resolve(),
             'confirmed_by' => $this->confirmedBy?->first_name,
             'confirmed_at' => $this->confirmed_at?->toIso8601String(),
             'coupon_code' => $this->coupon_code,
