@@ -1,6 +1,6 @@
 import { Mail, MessageCircle, MessagesSquare, Phone } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { Link, Outlet, ScrollRestoration, useLocation, type Location } from 'react-router';
 import { Assistant } from '../assistant/Assistant';
 import { RepairNews } from '../repair/News';
 import { openAssistant } from '../assistant/open';
@@ -15,6 +15,8 @@ import { StoreAsks } from '../said/StoreAsks';
 
 /** Without scrolling: a plain focus moves the page. */
 const focusMain = () => document.getElementById('main')?.focus({ preventScroll: true });
+/** Every address that the browser itself opens has the key 'default', so one of them would open as far down as the last one was left. */
+const placeKey = ({ key, pathname, search }: Location) => (key === 'default' ? pathname + search : key);
 
 export function Frame() {
   const { t } = useLang();
@@ -38,7 +40,7 @@ export function Frame() {
       <Assistant />
       <RepairNews />
       {/* Back returns to the place; a link to the shop opens it at its top, whatever was read there before. */}
-      <ScrollRestoration />
+      <ScrollRestoration getKey={placeKey} />
     </>
   );
 }

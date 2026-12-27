@@ -38,7 +38,7 @@ export function PhotoSearch() {
               <h1>{t('ابحث بصورة', 'Search with a photo')}</h1>
               <p className="ph-lead">{words.purpose}</p>
               <p className="ph-do"><button type="button" ref={startPlace} className="solid" onClick={search.chooseFromDevice}><ImageUp aria-hidden /> {words.chooseFromDevice}</button><button type="button" className="outline ph-camera" onClick={search.takePhoto}><Camera aria-hidden /> {words.takePhoto}</button></p>
-              <p>{t('أفضل صورة: منتج واحد، بإضاءة واضحة. نستعملها للبحث فقط ولا نحفظها.', 'The best photo shows one product in clear light. We use it only to search and do not keep it.')} <button type="button" className="link" onClick={() => void trySample()}>{t('ليس عندك صورة؟ جرّب بصورة منّا', 'No photo at hand? Try with one of ours')}</button></p>
+              <p>{t('أفضل صورة: منتج واحد يملأ الصورة، بإضاءة واضحة. نستعملها للبحث فقط ولا نحفظها.', 'In the best photo one product fills the picture, in clear light. We use it only to search and do not keep it.')} <button type="button" className="link" onClick={() => void trySample()}>{t('ليس عندك صورة؟ جرّب بصورة منّا', 'No photo at hand? Try with one of ours')}</button></p>
             </>
           ) : (
             <>

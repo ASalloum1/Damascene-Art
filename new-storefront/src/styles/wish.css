@@ -98,7 +98,8 @@ textarea.wr-slab { display: block; inline-size: 100%; min-block-size: 8.25rem; p
 .wr-check .wr-check-wish { white-space: pre-line; }
 .wr-check .wr-check-count { font-size: 1.0625rem; font-weight: 500; }
 .wr-sent .mo-road h1 { font-size: clamp(3.5rem, min(7.6vw, 15svh), 8.25rem); }
-.wr-sent .wr-do { padding: 0; }
+/* Not the bar of the steps, which stays at the foot of the screen on a phone: a row under the words. */
+.wr-sent .wr-do { position: static; padding: 0; background: none; box-shadow: none; }
 
 /* The products to start from */
 .wr-find input { inline-size: 100%; min-block-size: 54px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--edge); }
