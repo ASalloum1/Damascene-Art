@@ -18,6 +18,7 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\SystemNotification;
 use App\Models\User;
+use App\Services\online\OrderPieces;
 use App\Support\ApiPresenter;
 use App\Support\RestockProgress;
 use App\Support\StaffNotificationKind;
@@ -42,7 +43,10 @@ class StockTransferService
         'cancelled' => 'إلغاء التحويل',
     ];
 
-    public function __construct(private readonly FinishedTransferIndex $finishedTransferIndex) {}
+    public function __construct(
+        private readonly FinishedTransferIndex $finishedTransferIndex,
+        private readonly OrderPieces $orderPieces,
+    ) {}
 
     /** @param bool $openOnly leaves the finished transfers out: a year of work holds hundreds of them */
     public function managerIndex(User $actor, bool $openOnly = false): array
@@ -237,16 +241,21 @@ class StockTransferService
                 throw new HttpException(409, 'The reserved source stock no longer matches this transfer.');
             }
 
-            StoreStockBalance::query()
-                ->whereKey($destinationBalance->id)
-                ->increment('quantity', $quantity, ['updated_at' => now()]);
+            // What an order still waits for goes to the order, not into the stock (ADR 0064).
+            $toOrder = $transfer->orderPiece !== null && $this->orderPieces->receiveLate($transfer->orderPiece, $quantity, $actor);
+            if (! $toOrder) {
+                StoreStockBalance::query()
+                    ->whereKey($destinationBalance->id)
+                    ->increment('quantity', $quantity, ['updated_at' => now()]);
+            }
 
             $hadOpenShortage = $transfer->status === 'shortage';
             $transfer->received_quantity += $quantity;
             $this->setCompletionState($transfer);
             $transfer->save();
-            $this->recordEvent($transfer, $actor, 'receipt', $quantity, null, $idempotencyKey);
+            $this->recordEvent($transfer, $actor, $toOrder ? 'receipt_for_order' : 'receipt', $quantity, null, $idempotencyKey);
             $this->syncRestockLineCompletion($transfer);
+            $this->announceOrder($transfer);
 
             if ($transfer->status === 'shortage') {
                 $this->notifyShortage($transfer);
@@ -339,6 +348,10 @@ class StockTransferService
             $this->setCompletionState($transfer);
             $transfer->save();
             $this->recordEvent($transfer, $actor, 'found_released', $quantity, null, $idempotencyKey);
+            if ($transfer->orderPiece) {
+                $this->orderPieces->restoreWarehouseAllowance($transfer->product_id, $transfer->from_store_id, $quantity);
+            }
+            $this->announceOrder($transfer);
 
             if ($transfer->completed_at) {
                 $this->notifyResolved($transfer);
@@ -388,6 +401,7 @@ class StockTransferService
             $this->setCompletionState($transfer);
             $transfer->save();
             $this->recordEvent($transfer, $actor, 'lost', $quantity, $reason, $idempotencyKey);
+            $this->announceOrder($transfer);
 
             if ($transfer->completed_at) {
                 $this->notifyResolved($transfer);
@@ -429,6 +443,55 @@ class StockTransferService
 
             return StockTransferResource::make($transfer->fresh())->resolve();
         }, attempts: 5);
+    }
+
+    /**
+     * «وصل أقل» at the hand-over of an order's pieces (ADR 0064): the missing ones are followed up on the record that every
+     * short transfer has. They stand in the sender's books again, held, until somebody finds them or the admin writes them
+     * off (ADR 0010). The record begins at the hand-over, which is when the pieces left.
+     *
+     * @param  int  $received  how many of the hand-over arrived
+     */
+    public function followUpMissing(OrderItemAllocation $missing, int $received, User $actor): void
+    {
+        $product = $missing->productCart->product;
+        if (! $product) {
+            throw new HttpException(409, 'The product card of these pieces is no longer there.');
+        }
+        StoreStockBalance::query()->firstOrCreate(
+            ['product_id' => $product->id, 'store_id' => $missing->store_id],
+            ['quantity' => 0, 'reserved_quantity' => 0],
+        );
+        StoreStockBalance::query()->whereKey($this->lockBalance($product->id, $missing->store_id)->id)->update([
+            'quantity' => DB::raw('quantity + '.$missing->quantity),
+            'reserved_quantity' => DB::raw('reserved_quantity + '.$missing->quantity),
+            'updated_at' => now(),
+        ]);
+
+        $transfer = (new StockTransfer)->forceFill([
+            'order_item_allocation_id' => $missing->id,
+            'from_store_id' => $missing->store_id,
+            'to_store_id' => Store::query()->where('system_key', 'online-store')->firstOrFail()->id,
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'product_image' => $product->image,
+            'quantity' => $received + $missing->quantity,
+            'received_quantity' => $received,
+            'status' => 'shortage',
+            'created_by_user_id' => $missing->handed_off_by_user_id,
+            'shipped_by_user_id' => $missing->handed_off_by_user_id,
+            'shipped_at' => $missing->handed_off_at,
+            'created_at' => $missing->handed_off_at,
+        ]);
+        $transfer->save();
+        $transfer->events()->make()->forceFill([
+            'user_id' => $missing->handed_off_by_user_id,
+            'event_type' => 'shipped',
+            'quantity' => $transfer->quantity,
+            'created_at' => $missing->handed_off_at,
+        ])->save();
+        $this->recordEvent($transfer, $actor, 'receipt_for_order', $received);
+        $this->notifyShortage($transfer);
     }
 
     private function create(User $actor, Store $source, int $destinationId, int $productId, int $quantity): array
@@ -576,10 +639,18 @@ class StockTransferService
         ]);
     }
 
+    /** The order's page shows what became of its missing pieces. */
+    private function announceOrder(StockTransfer $transfer): void
+    {
+        if ($transfer->orderPiece) {
+            $this->orderPieces->announceStatus((int) $transfer->orderPiece->productCart->cart_id);
+        }
+    }
+
     private function lockTransfer(int $transferId): StockTransfer
     {
         return StockTransfer::query()
-            ->with(['fromStore', 'toStore'])
+            ->with(['fromStore', 'toStore', 'orderPiece.productCart'])
             ->whereKey($transferId)
             ->lockForUpdate()
             ->firstOrFail();

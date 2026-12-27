@@ -838,6 +838,7 @@
                         "received_at": null,
                         "shortage_reported_at": null,
                         "shortage_note": null,
+                        "missing_transfer": null,
                         "messages": []
                     }
                 ]
@@ -868,6 +869,7 @@
                     "received_at": null,
                     "shortage_reported_at": null,
                     "shortage_note": null,
+                    "missing_transfer": null,
                     "messages": []
                 }
             }
@@ -894,6 +896,7 @@
                     "status_label": "مستلم لدى الأونلاين",
                     "order_cancelled": false,
                     "shortage_note": null,
+                    "missing_transfer": null,
                     "replacement_for": null,
                     "replacement": null,
                     "alternatives": [],
@@ -996,6 +999,7 @@
                                     "status_label": "مستلم لدى الأونلاين",
                                     "order_cancelled": false,
                                     "shortage_note": null,
+                                    "missing_transfer": null,
                                     "replacement_for": null,
                                     "replacement": null,
                                     "alternatives": [],
@@ -1103,6 +1107,7 @@
                                     "status_label": "مستلم لدى الأونلاين",
                                     "order_cancelled": false,
                                     "shortage_note": null,
+                                    "missing_transfer": null,
                                     "replacement_for": null,
                                     "replacement": null,
                                     "alternatives": [],
@@ -1320,7 +1325,7 @@
             "data": {
                 "request": {
                     "id": 1,
-                    "reference_code": "RET-1-3MYKCI",
+                    "reference_code": "RET-1-SZVHBK",
                     "status": "open",
                     "submitted_at": "2027-01-05T09:30:00.000000Z",
                     "closed_at": null,
@@ -1367,7 +1372,7 @@
                     },
                     "return_request": {
                         "id": 1,
-                        "reference_code": "RET-1-3MYKCI",
+                        "reference_code": "RET-1-SZVHBK",
                         "status": "open",
                         "items": [
                             {

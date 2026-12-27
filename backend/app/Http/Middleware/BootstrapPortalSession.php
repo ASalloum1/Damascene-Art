@@ -58,6 +58,7 @@ class BootstrapPortalSession
         'api/online-manager/orders/*/allocations/*/receive',
         'api/online-manager/orders/*/allocations/*/replace',
         'api/online-manager/orders/*/cancel',
+        'api/*/transfers/*/*',
     ];
 
     public function handle(Request $request, Closure $next, string $scope): Response

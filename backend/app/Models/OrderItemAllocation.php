@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class OrderItemAllocation extends Model
 {
@@ -56,6 +57,18 @@ class OrderItemAllocation extends Model
     public function events(): HasMany
     {
         return $this->hasMany(OrderItemAllocationEvent::class)->orderBy('id');
+    }
+
+    /** The record on which these pieces are looked for, when they went missing on the way (ADR 0064). */
+    public function missingTransfer(): HasOne
+    {
+        return $this->hasOne(StockTransfer::class, 'order_item_allocation_id');
+    }
+
+    /** The place handed them over and the online store did not count them. Otherwise a shortage is the place's own report. */
+    public function wentMissingOnTheWay(): bool
+    {
+        return $this->handed_off_at !== null && $this->shortage_reported_at !== null;
     }
 
     public function replacementFor(): BelongsTo

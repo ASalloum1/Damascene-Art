@@ -3,6 +3,8 @@
 namespace Tests\Feature\System;
 
 use App\Models\OrderItemAllocation;
+use App\Models\StockTransfer;
+use App\Models\StoreStockBalance;
 use App\Models\User;
 use Illuminate\Broadcasting\Broadcasters\NullBroadcaster;
 use Illuminate\Support\Facades\Broadcast;
@@ -112,6 +114,41 @@ class OrderHandoverOnSqliteTest extends TestCase
         $this->assertSame(8, array_sum($wins));
     }
 
+    /** The missing piece arrives while somebody chooses another source for it: it goes to the order or into the stock, never both. */
+    public function test_a_late_arrival_and_a_replacement_at_the_same_moment_use_the_piece_once(): void
+    {
+        $piece = $this->orderOf(2);
+        $this->branchDoes('handoff', $piece)->assertOk();
+        $this->onlineDoes('receive', $piece, ['quantity' => 1])->assertOk();
+        $missing = OrderItemAllocation::query()->latest('id')->first();
+        $transfer = StockTransfer::query()->sole();
+        $balances = StoreStockBalance::query()->orderBy('id')->get()->map->getAttributes();
+        $online = $this->sessionOf($this->onlineManager);
+
+        for ($round = 0; $round < 6; $round++) {
+            OrderItemAllocation::query()->where('id', '>', $missing->id)->delete();
+            $missing->fresh()->update(['fulfillment_status' => 'shortage', 'received_at' => null, 'replaced_at' => null, 'replaced_by_allocation_id' => null]);
+            $transfer->fresh()->update(['received_quantity' => 1, 'status' => 'shortage', 'completed_at' => null]);
+            StoreStockBalance::query()->whereNotIn('id', $balances->pluck('id'))->delete();
+            $balances->each(fn (array $row) => StoreStockBalance::query()->whereKey($row['id'])->update($row));
+            [$replacement, $arrival] = $this->atOnce([
+                ["/api/online-manager/orders/{$this->order->id}/allocations/{$missing->id}/replace", $online, ['source_store_id' => $this->branch->id]],
+                ["/api/online-manager/transfers/{$transfer->id}/receipt", $online, ['quantity' => 1, 'idempotency_key' => 'late-'.$round]],
+            ], $round % 2 === 1);
+
+            $answers = json_encode([$replacement, $arrival], JSON_UNESCAPED_UNICODE);
+            $this->assertSame(200, $arrival['status'], $answers);
+            if ($missing->fresh()->fulfillment_status === 'received') {
+                $this->assertSame(409, $replacement['status'], $answers);
+                $this->assertSame([[4, 0], [0, 0]], [$this->stockAt($this->branch), $this->stockAt($this->online)]);
+            } else {
+                $this->assertSame(200, $replacement['status'], $answers);
+                $this->assertSame([['received', 1], ['replaced', 1], ['reserved', 1]], $this->rows());
+                $this->assertSame([[3, 0], [1, 0]], [$this->stockAt($this->branch), $this->stockAt($this->online)]);
+            }
+        }
+    }
+
     /** `messages` signed the person in; the press itself is the only request that meets the other writer. */
     private function pressAgainAs(string $who, string $action, OrderItemAllocation $piece): TestResponse
     {
@@ -129,13 +166,13 @@ class OrderHandoverOnSqliteTest extends TestCase
     }
 
     /**
-     * @param  list<array{string, array{array<string, string>, string}}>  $requests
+     * @param  list<array{0: string, 1: array{array<string, string>, string}, 2?: array<string, mixed>}>  $requests
      * @return list<array{status: int, body: array<string, mixed>}>
      */
     private function atOnce(array $requests, bool $lastFirst): array
     {
         $children = array_map(fn (array $request): array => $this->requestFromAnotherProcess(
-            $this->folder.'/store.sqlite', $request[0], [], $request[1][0], $request[1][1],
+            $this->folder.'/store.sqlite', $request[0], $request[2] ?? [], $request[1][0], $request[1][1],
             ['DB_BUSY_TIMEOUT' => '5000', 'CACHE_STORE' => 'array', 'BROADCAST_CONNECTION' => 'null', 'APP_KEY' => (string) config('app.key')],
         ), $requests);
         foreach ($lastFirst ? array_reverse($children) : $children as [, $pipes]) {

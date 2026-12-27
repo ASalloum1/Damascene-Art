@@ -476,8 +476,9 @@ class DashboardService
             $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
             $fromName = $allocation->store?->name ?? '';
             $fromNameEn = $this->englishStoreName($allocation->store);
-            $pieces = StaffText::count('piece', $allocation->quantity);
             $piecesEn = StaffText::count('piece', $allocation->quantity, 'en');
+            $onTheWay = $allocation->wentMissingOnTheWay();
+            $pieces = StaffText::count('piece', $allocation->quantity, afterPreposition: ! $onTheWay);
             $productName = $allocation->productCart?->product_snapshot['name'] ?? $orderRef;
             $workbenchTasks[] = [
                 'id' => 'on-short-'.$allocation->id,
@@ -505,7 +506,9 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'نقص في طلب',
                     'title' => $productName,
-                    'subtitle' => "أبلغ {$fromName} عن نقص {$pieces} · الطلب متوقف حتى تختار بديلاً أو تلغيه",
+                    'subtitle' => $onTheWay
+                        ? "لم تصل {$pieces} مما سلّمه {$fromName} · الطلب متوقف حتى يصل الباقي أو تختار بديلاً أو تلغيه"
+                        : "أبلغ {$fromName} عن نقص {$pieces} · الطلب متوقف حتى تختار بديلاً أو تلغيه",
                     'counterparty' => "من {$fromName}",
                     'cta' => 'حلّ النقص',
                     'destination' => 'طلبات العملاء · الطلبات',
@@ -513,7 +516,9 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Order Shortage',
                     'title' => $productName,
-                    'subtitle' => "{$fromNameEn} reported {$piecesEn} missing · The order waits until you choose another source or cancel it",
+                    'subtitle' => $onTheWay
+                        ? "{$piecesEn} that {$fromNameEn} handed over did not arrive · The order waits until the rest arrives, or you choose another source or cancel it"
+                        : "{$fromNameEn} reported {$piecesEn} missing · The order waits until you choose another source or cancel it",
                     'counterparty' => "From {$fromNameEn}",
                     'cta' => 'Resolve Shortage',
                     'destination' => 'Customer Orders · Orders',

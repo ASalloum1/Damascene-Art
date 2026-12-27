@@ -63,6 +63,16 @@ class UndoHandoverSystemTest extends TestCase
         $this->assertNotNull($piece->fresh()->handed_off_at);
     }
 
+    /** «Received already» would be a lie about pieces that never left. */
+    public function test_what_was_never_handed_over_has_nothing_to_take_back(): void
+    {
+        $piece = $this->orderOf(1);
+        $this->branchDoes('shortage', $piece)->assertOk();
+
+        $this->branchDoes('undo-handoff', $piece)->assertStatus(409)->assertJsonMissingPath('error_code');
+        $this->assertSame([['shortage', 1]], $this->rows());
+    }
+
     public function test_the_online_store_cannot_receive_what_was_taken_back(): void
     {
         $piece = $this->orderOf(1);

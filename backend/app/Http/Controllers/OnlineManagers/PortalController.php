@@ -15,6 +15,7 @@ use App\Http\Requests\Online\SourceStatusRequest;
 use App\Http\Requests\OnlineManagers\AddStockRequest;
 use App\Http\Requests\OnlineManagers\CloseReturnFollowupRequest;
 use App\Http\Requests\OnlineManagers\CreateRestockRequest;
+use App\Http\Requests\OnlineManagers\ReceiveAllocationRequest;
 use App\Http\Requests\OnlineManagers\RefuseOrderRequest;
 use App\Http\Requests\OnlineManagers\ReplaceAllocationRequest;
 use App\Http\Requests\OnlineManagers\SendSettlementRequest;
@@ -298,10 +299,10 @@ class PortalController extends Controller
         ], 'Online order retrieved successfully.', 'Unable to retrieve online order right now.');
     }
 
-    public function receiveOrderAllocation(Request $request, int $order, int $allocation): JsonResponse
+    public function receiveOrderAllocation(ReceiveAllocationRequest $request, int $order, int $allocation): JsonResponse
     {
         return $this->respond(fn (): array => [
-            'allocation' => $this->orderFulfillmentService->receive($order, $allocation, $request->user()),
+            'allocation' => $this->orderFulfillmentService->receive($order, $allocation, $request->user(), $request->quantity()),
         ], 'Order allocation received successfully.', 'Unable to receive order allocation right now.');
     }
 

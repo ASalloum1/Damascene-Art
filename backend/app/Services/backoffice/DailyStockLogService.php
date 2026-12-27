@@ -127,11 +127,14 @@ class DailyStockLogService
             ]);
         }
 
-        // 2. Counted stock transfer receipts (physical stock moves at each receipt event, per ADR 0005)
+        // 2. Counted stock transfer receipts (physical stock moves at each receipt event, per ADR 0005). The missing pieces of
+        // an online order left their place with the order, which the fifth part counts. So their follow-up has only what comes
+        // back: into the online store's stock, or found at the place (ADR 0064).
         $receiptEvents = StockTransferEvent::query()
             ->with(['transfer.fromStore:id,name,system_key', 'transfer.toStore:id,name,system_key',
                 'transfer.product.productImages', 'actor:id,first_name,last_name'])
-            ->where('event_type', 'receipt')
+            ->where(fn ($query) => $query->where('event_type', 'receipt')
+                ->orWhere(fn ($found) => $found->where('event_type', 'found_released')->whereHas('transfer.orderPiece')))
             ->where('quantity', '>', 0)
             ->where('created_at', '>=', $start)
             ->where('created_at', '<', $end)
@@ -161,7 +164,10 @@ class DailyStockLogService
                 : '';
             $reference = $transfer->reference();
 
-            if ($storeIds === null || in_array($transfer->from_store_id, $storeIds, true)) {
+            $found = $event->event_type === 'found_released';
+            [$backAt, $backFrom] = $found ? [$transfer->fromStore, $transfer->toStore] : [$transfer->toStore, $transfer->fromStore];
+
+            if ($transfer->order_item_allocation_id === null && ($storeIds === null || in_array($transfer->from_store_id, $storeIds, true))) {
                 $rows->push([
                     'id' => 'transfer-out-'.$event->id,
                     'counterparty' => $transfer->toStore?->only(['name', 'system_key']),
@@ -179,10 +185,10 @@ class DailyStockLogService
                 ]);
             }
 
-            if ($storeIds === null || in_array($transfer->to_store_id, $storeIds, true)) {
+            if ($storeIds === null || in_array($backAt->id, $storeIds, true)) {
                 $rows->push([
                     'id' => 'transfer-in-'.$event->id,
-                    'counterparty' => $transfer->fromStore?->only(['name', 'system_key']),
+                    'counterparty' => $backFrom->only(['name', 'system_key']),
                     'occurred_at' => $occurredAt,
                     'type' => 'transfer_in',
                     'direction' => 'in',
@@ -190,8 +196,8 @@ class DailyStockLogService
                     'product_id' => $transfer->product_id,
                     'product_name' => $productName,
                     'image_urls' => $imageUrls,
-                    'store_id' => $transfer->to_store_id,
-                    'store_name' => $transfer->toStore?->name ?? '',
+                    'store_id' => $backAt->id,
+                    'store_name' => $backAt->name,
                     'actor' => $actorName,
                     'reference' => $reference,
                 ]);

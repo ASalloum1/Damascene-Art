@@ -221,7 +221,12 @@ class OrderStockAllocator
         }
 
         $quantity = (int) $allocation->quantity;
-        $usedStoreIds = $allocation->productCart->allocations->pluck('store_id')->map(fn ($id): int => (int) $id)->all();
+        // A place that is on the line already is no other source, except when its pieces went missing on the way and it never
+        // said that it is short itself: it may have more of them, or find them (ADR 0064).
+        $usedStoreIds = $allocation->productCart->allocations->groupBy('store_id')
+            ->reject(fn (Collection $rows): bool => $rows->contains(fn (OrderItemAllocation $row): bool => $row->wentMissingOnTheWay())
+                && $rows->every(fn (OrderItemAllocation $row): bool => $row->shortage_reported_at === null || $row->wentMissingOnTheWay()))
+            ->keys()->all();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
         $onlineBalance = StoreStockBalance::query()
             ->where('product_id', $product->id)

@@ -91,14 +91,14 @@ class OrderJourney
             return [self::step('own_stock', null, null, $what)];
         }
         $steps = self::takenBack($piece, $what);
+        if ($moved || in_array($piece->fulfillment_status, ['in_transit', 'received', 'cancelled_received'], true)) {
+            $steps[] = self::step('handed_off', $piece->handed_off_at, $piece->handedOffBy, $what);
+        }
         if ($piece->shortage_reported_at || in_array($piece->fulfillment_status, ['shortage', 'cancelled_shortage'], true)) {
-            $steps[] = self::step('shortage', $piece->shortage_reported_at, $piece->shortageReportedBy, $what);
+            $steps[] = self::step($piece->wentMissingOnTheWay() ? 'missing' : 'shortage', $piece->shortage_reported_at, $piece->shortageReportedBy, $what);
         }
         if ($piece->replaced_at || $piece->fulfillment_status === 'replaced') {
             $steps[] = self::step('replaced', $piece->replaced_at, $piece->replacementChosenBy, [...$what, 'to' => $piece->replacedBy?->store?->name]);
-        }
-        if ($moved || in_array($piece->fulfillment_status, ['in_transit', 'received', 'cancelled_received'], true)) {
-            $steps[] = self::step('handed_off', $piece->handed_off_at, $piece->handedOffBy, $what);
         }
         if ($piece->received_at || in_array($piece->fulfillment_status, ['received', 'cancelled_received'], true)) {
             $steps[] = self::step('received', $piece->received_at, $piece->receivedBy, $what);

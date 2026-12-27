@@ -66,6 +66,12 @@ class StockTransfer extends Model
         return $this->hasOne(RestockRequestAllocation::class, 'stock_transfer_id');
     }
 
+    /** The missing pieces of an online order that this transfer follows up (ADR 0064). */
+    public function orderPiece(): BelongsTo
+    {
+        return $this->belongsTo(OrderItemAllocation::class, 'order_item_allocation_id');
+    }
+
     public function shipper(): BelongsTo
     {
         return $this->belongsTo(User::class, 'shipped_by_user_id');

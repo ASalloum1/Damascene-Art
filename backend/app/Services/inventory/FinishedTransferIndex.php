@@ -5,6 +5,7 @@ namespace App\Services\inventory;
 use App\Models\Product;
 use App\Models\StockTransfer;
 use App\Services\search\SearchText;
+use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -25,9 +26,9 @@ class FinishedTransferIndex
         $words = SearchText::fold((string) ($filters['q'] ?? ''));
         $found = $visible
             ->when($filters['transfer'] ?? null, fn (Builder $query, int|string $id) => $query->whereKey($id))
-            ->with(['fromStore:id,name', 'toStore:id,name', 'restockAllocation.requestLine.restockRequest'])
+            ->with(['fromStore:id,name', 'toStore:id,name', 'restockAllocation.requestLine.restockRequest', 'orderPiece.productCart.cart'])
             ->latest('completed_at')->latest('id')
-            ->get(['id', 'product_id', 'product_name', 'from_store_id', 'to_store_id'])
+            ->get(['id', 'product_id', 'product_name', 'from_store_id', 'to_store_id', 'order_item_allocation_id'])
             ->filter(fn (StockTransfer $transfer): bool => $this->holds($transfer, $words))
             ->modelKeys();
 
@@ -60,6 +61,7 @@ class FinishedTransferIndex
             $transfer->product_id === null ? null : Product::qrCodeForId($transfer->product_id),
             $transfer->reference(),
             $transfer->restockAllocation?->requestLine?->restockRequest?->request_number,
+            $transfer->orderPiece ? ApiPresenter::orderNumber($transfer->orderPiece->productCart->cart) : null,
             $transfer->fromStore->name,
             $transfer->toStore->name,
         ]))));

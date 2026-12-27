@@ -26,7 +26,7 @@ class OrderAllocationResource extends ApiResource
 
     public function toArray(Request $request): array
     {
-        $this->loadMissing(['store', 'messages', 'replacedBy.store', 'replacementFor.store', 'productCart.cart']);
+        $this->loadMissing(['store', 'messages', 'replacedBy.store', 'replacementFor.store', 'missingTransfer', 'productCart.cart']);
         $order = $this->order ?? $this->productCart?->cart;
 
         return [
@@ -43,6 +43,7 @@ class OrderAllocationResource extends ApiResource
             'status_label' => ApiPresenter::fulfillmentStatusLabel($this->fulfillment_status),
             'order_cancelled' => $order && ApiPresenter::normalizeOrderStatus($order->status) === 'cancelled',
             'shortage_note' => $this->shortage_note,
+            'missing_transfer' => MissingTransferResource::of($this->resource),
             'replacement_for' => $this->replacementFor ? [
                 'allocation_id' => $this->replacementFor->id,
                 'source_name' => $this->replacementFor->store?->name,

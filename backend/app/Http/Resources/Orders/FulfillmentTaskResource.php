@@ -43,6 +43,7 @@ class FulfillmentTaskResource extends ApiResource
             'received_at' => $this->received_at,
             'shortage_reported_at' => $this->shortage_reported_at,
             'shortage_note' => $this->shortage_note,
+            'missing_transfer' => MissingTransferResource::of($this->resource),
             'messages' => $this->messages->map(fn (OrderFulfillmentMessage $message): array => AllocationMessageResource::make($message)->resolve())->values()->all(),
         ];
     }
