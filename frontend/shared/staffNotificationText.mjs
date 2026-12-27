@@ -112,7 +112,7 @@ const SENTENCES = {
   ],
   transfer_found_to_approve: ({ title, reference, product, found, sender }) => [
     transferTitle({ title, reference }),
-    `The sender at ${name(sender)} reported finding ${pieces(found)} of ${name(product)} in transfer ${code(reference)}. The release of the reserved stock needs your approval.`,
+    `The sender at ${name(sender)} reported finding ${pieces(found)} of ${name(product)} in transfer ${code(reference)}. Approving it returns this quantity to their available stock.`,
   ],
   transfer_resolved: ({ title, reference, quantity, received }) => [
     transferTitle({ title, reference }),

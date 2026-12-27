@@ -197,12 +197,17 @@ test('an admin reports found stock on a warehouse transfer in shortage, then app
   expect(receipt).toBe(200);
   await signInStaff(browser, credentials.user('admin'));
 
+  // The notice of the shortage opens the transfer itself (#404).
+  const transfer = screen.getByRole('dialog', productName);
+  await app.open('/notifications');
+  await main.getByRole('listitem').filter({ hasText: sent.reference }).filter({ hasText: 'متابعة نقص' }).getByRole('button').first().tap();
+  await expect(transfer).toContainText(sent.reference, { timeout: 15_000 });
+
   await app.open('/products?tab=transfers');
   const row = main.getByRole('row').filter({ hasText: sent.reference });
   await expect(row).toContainText('نقص قيد التحقق', { timeout: 15_000 });
   await expect(row).toContainText('وصل 1، ناقص 2');
   await row.getByRole('button', `متابعة النقص ${sent.reference}`).tap();
-  const transfer = screen.getByRole('dialog', productName);
   await expect(transfer.getByRole('button', 'إبلاغ عن كمية وُجدت')).toBeVisible();
   const found = transfer.getByLabel('الكمية التي وُجدت في المستودع');
   await found.fill('3');
@@ -216,10 +221,10 @@ test('an admin reports found stock on a warehouse transfer in shortage, then app
   await transfer.getByRole('button', 'إبلاغ عن كمية وُجدت').tap();
 
   // The report opens the release step; nothing is left to report or record as lost.
-  await expect(transfer.getByRole('button', 'اعتماد فك الحجز')).toBeVisible({ timeout: 10_000 });
+  await expect(transfer.getByRole('button', 'اعتماد الكمية الموجودة')).toBeVisible({ timeout: 10_000 });
   await expect(transfer.getByRole('button', 'إبلاغ عن كمية وُجدت')).toHaveCount(0);
   await expect(transfer.getByRole('button', 'تسجيل فاقد')).toHaveCount(0);
-  await transfer.getByRole('button', 'اعتماد فك الحجز').tap();
+  await transfer.getByRole('button', 'اعتماد الكمية الموجودة').tap();
   await expect(transfer).toContainText('أُغلقت المتابعة', { timeout: 10_000 });
   const history = transfer.getByRole('region', 'سجل الحركة');
   await expect(history).toContainText('أبلغ عن العثور على قطعتين');
@@ -314,7 +319,7 @@ test('#404 finished transfers come a page at a time, and a search and a link rea
       const { id } = await send('/api/admin/transfers', { from_store_id: from.id, to_store_id: to.id, product_id: productId, quantity: 1 });
       await send(`/api/admin/transfers/${id}/cancel`, { idempotency_key: `e2e-cancel-${id}` });
     }
-    return (await (await fetch('/api/admin/transfers/finished?per_page=1', { credentials: 'include', headers })).json()).data.page.total;
+    return (await (await fetch('/api/admin/transfers/finished?per_page=1', { credentials: 'include', headers })).json()).data.page.remaining + 1;
   }, [first.id, first.productId]);
 
   await app.open('/products?tab=transfers&status=done');

@@ -80,7 +80,7 @@ export default function TransferActions({ transfer, rights, admin = false, busy,
           key={`approve-${reported}`} {...step('resolve-found')} maximum={reported} limit={tx('الموجود', 'Found')} start={reported}
           label={tx('وجدها المرسل. اعتمادها يعيدها إلى رصيده المتاح.', 'The sender found these. Approving puts them back into their available stock.')}
           name={tx('الكمية التي أبلغ المرسل عن العثور عليها', 'Quantity the sender reported as found')}
-          button={tx('اعتماد فك الحجز', 'Approve Release')}
+          button={tx('اعتماد الكمية الموجودة', 'Approve Found Quantity')}
         />
       ) : null}
       {rights.reportFound ? (

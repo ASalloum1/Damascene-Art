@@ -297,7 +297,7 @@ class StockTransferService
                 ...$found,
                 'sender' => $transfer->fromStore->englishName(),
             ], sprintf(
-                'أبلغ المرسل في %s عن العثور على %s من %s في التحويل %s. يلزم اعتماد فك الحجز.',
+                'أبلغ المرسل في %s عن العثور على %s من %s في التحويل %s. بانتظار اعتمادك لتعود إلى رصيده المتاح.',
                 StaffText::name($transfer->fromStore->name),
                 StaffText::count('piece', $quantity, afterPreposition: true),
                 StaffText::name($transfer->product_name),
@@ -913,7 +913,8 @@ class StockTransferService
     }
 
     /**
-     * One notification per transfer, title and location: a later step writes over the earlier one.
+     * One notification per transfer, title and location: a later step writes over the earlier one. Its link opens the
+     * transfer itself.
      *
      * @param  key-of<self::NOTIFICATION_TITLES>  $title
      * @param  array<string, mixed>  $values
@@ -933,7 +934,7 @@ class StockTransferService
             'central-warehouse' => '/admin/?page=stock-transfers',
             'online-store' => '/store/?page=online-transfers',
             default => '/store/?page=products&tab=transfers',
-        };
+        }.'&transfer='.$transfer->id;
 
         SystemNotification::record($kind, ['title' => $title, 'reference' => $transfer->reference(), ...$values], [
             'audience' => $audience,
@@ -942,7 +943,7 @@ class StockTransferService
             'link' => $link,
             'title' => self::NOTIFICATION_TITLES[$title].' '.$transfer->reference(),
             'description' => $description,
-        ], replacing: ['audience', 'store_id', 'type', 'link', 'title']);
+        ], replacing: ['audience', 'store_id', 'type', 'title']);
     }
 
     private function adminLocation(): Store

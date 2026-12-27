@@ -245,7 +245,7 @@ class StaffNotificationTranslationsTest extends TestCase
         $this->step($senderManager, 'store-manager', $id, 'report-found', 2);
         $this->assertNotification("أبلغت عن العثور على قطعتين من {$name} في التحويل {$code}. بانتظار اعتماد مدير المتاجر.",
             ['key' => 'transfer_found_reported', 'title' => 'shortage', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'found' => 2], $shortage);
-        $this->assertNotification('أبلغ المرسل في '.$this->isolated('فرع باب توما')." عن العثور على قطعتين من {$name} في التحويل {$code}. يلزم اعتماد فك الحجز.",
+        $this->assertNotification('أبلغ المرسل في '.$this->isolated('فرع باب توما')." عن العثور على قطعتين من {$name} في التحويل {$code}. بانتظار اعتمادك لتعود إلى رصيده المتاح.",
             ['key' => 'transfer_found_to_approve', 'title' => 'follow_up', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'found' => 2, 'sender' => 'Bab Touma Branch'], $followUp);
 
         $this->step($admin, 'admin', $id, 'resolve-found', 2);
@@ -254,6 +254,12 @@ class StaffNotificationTranslationsTest extends TestCase
                 ['key' => 'transfer_resolved', 'title' => $title, 'reference' => $reference, 'quantity' => 3, 'received' => 1], $row);
         }
         $this->assertSame(3, SystemNotification::query()->where('type', 'transfer')->count());
+        // Each of them opens the transfer itself, on the page of its reader.
+        $this->assertSame([
+            "/store/?page=products&tab=transfers&transfer={$id}",
+            "/store/?page=products&tab=transfers&transfer={$id}",
+            "/admin/?page=stock-transfers&transfer={$id}",
+        ], SystemNotification::query()->where('type', 'transfer')->orderByRaw("audience = 'admin'")->pluck('link')->all());
 
         $whole = $this->plan($senderManager, $receiver, $product, 2);
         $this->step($senderManager, 'store-manager', $whole, 'ship');

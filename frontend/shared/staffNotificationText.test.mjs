@@ -73,7 +73,7 @@ const EXPECTED = {
     [{ title: 'shortage', ...transfer, found: 2 }, `Transfer shortage ${c('TR-0007')}`, `You reported finding 2 pieces of ${n('Mosaic Mirror')} in transfer ${c('TR-0007')}. Waiting for the Stores Manager’s approval.`],
   ],
   transfer_found_to_approve: [
-    [{ title: 'follow_up', ...transfer, found: 1, sender: 'Bab Touma Branch' }, `Transfer shortage follow-up ${c('TR-0007')}`, `The sender at ${n('Bab Touma Branch')} reported finding 1 piece of ${n('Mosaic Mirror')} in transfer ${c('TR-0007')}. The release of the reserved stock needs your approval.`],
+    [{ title: 'follow_up', ...transfer, found: 1, sender: 'Bab Touma Branch' }, `Transfer shortage follow-up ${c('TR-0007')}`, `The sender at ${n('Bab Touma Branch')} reported finding 1 piece of ${n('Mosaic Mirror')} in transfer ${c('TR-0007')}. Approving it returns this quantity to their available stock.`],
   ],
   transfer_resolved: [
     [{ title: 'follow_up', reference: 'TR-0007', quantity: 3, received: 1 }, `Transfer shortage follow-up ${c('TR-0007')}`, `Follow-up of transfer ${c('TR-0007')} is closed: 3 pieces sent, 1 received. The rest was settled by the result of the review.`],
