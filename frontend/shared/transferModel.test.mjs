@@ -42,6 +42,14 @@ test('a shortage is looked for by its sender and closed by the admin', () => {
   assert.deepEqual(allowed(all, admin), ['resolveFound']);
 });
 
+test('pieces that never left their place are looked for and closed like any shortage, and nobody receives them', () => {
+  const missing = transfer('shortage', downtown, coast, { never_left: true });
+  assert.deepEqual([at(downtown), at(coast), admin].map((viewer) => allowed(missing, viewer)), [['reportFound'], [], ['resolveLost']]);
+  assert.deepEqual([at(downtown), at(coast), admin].map((viewer) => isMine(missing, viewer)), [true, false, false]);
+  const found = { ...missing, found_reported_quantity: 6, receivable_quantity: 0 };
+  assert.deepEqual([at(downtown), at(coast), admin].map((viewer) => allowed(found, viewer)), [[], [], ['resolveFound']]);
+});
+
 test('what waits for the reader stands first and the oldest of it on top, and what is finished follows as the server ordered it', () => {
   id = 0;
   const open = [

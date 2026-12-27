@@ -72,6 +72,18 @@ class StockTransfer extends Model
         return $this->belongsTo(OrderItemAllocation::class, 'order_item_allocation_id');
     }
 
+    /** Its place could not find them, so nobody sent them: only what becomes of them is followed up (ADR 0064). */
+    public function neverLeft(): bool
+    {
+        return $this->order_item_allocation_id !== null && $this->shipped_at === null;
+    }
+
+    /** The order has no other source for them yet, and was not cancelled. */
+    public function orderWaits(): bool
+    {
+        return $this->orderPiece?->fulfillment_status === 'shortage';
+    }
+
     public function shipper(): BelongsTo
     {
         return $this->belongsTo(User::class, 'shipped_by_user_id');
@@ -100,6 +112,7 @@ class StockTransfer extends Model
             - (int) $this->lost_quantity);
     }
 
+    /** What nobody has found or received yet. Of pieces that never left, nothing can arrive. */
     public function receivableQuantity(): int
     {
         $unresolvedFound = max(0, (int) $this->found_reported_quantity - (int) $this->found_resolved_quantity);

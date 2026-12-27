@@ -59,10 +59,10 @@ class OrderItemAllocation extends Model
         return $this->hasMany(OrderItemAllocationEvent::class)->orderBy('id');
     }
 
-    /** The record on which these pieces are looked for, when they went missing on the way (ADR 0064). */
+    /** The record on which these pieces are looked for (ADR 0064). Pieces that were found can be missing once more. */
     public function missingTransfer(): HasOne
     {
-        return $this->hasOne(StockTransfer::class, 'order_item_allocation_id');
+        return $this->hasOne(StockTransfer::class, 'order_item_allocation_id')->latestOfMany();
     }
 
     /** The place handed them over and the online store did not count them. Otherwise a shortage is the place's own report. */

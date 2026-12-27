@@ -282,7 +282,7 @@ The quantity still recorded at a location before subtracting outgoing transfer h
 
 **Reserved stock**
 
-The portion of physical stock held for confirmed outgoing transfers. It cannot be sold or reserved again while the transfer is in transit or its shortage is under verification.
+The portion of physical stock held for confirmed outgoing transfers, and for pieces of an order that the place reported missing. It cannot be sold or reserved again while the transfer is in transit or its shortage is under verification.
 
 **Shared product card**
 
@@ -302,7 +302,7 @@ A branch or **Online manager** asks the **Stores Manager** to supply one or more
 
 **Stock transfer**
 
-A movement of a specified product quantity from one named location to another. The sender confirms shipment, then the recipient records the actual count. A partial count leaves the remainder reserved for follow-up. When fewer pieces of a customer's order arrive at the online store than were handed over, the missing ones are followed up as a stock transfer too.
+A movement of a specified product quantity from one named location to another. The sender confirms shipment, then the recipient records the actual count. A partial count leaves the remainder reserved for follow-up. When fewer pieces of a customer's order arrive at the online store than were handed over, the missing ones are followed up as a stock transfer too, and so are those that a branch or the warehouse cannot find for an order, though they were never sent.
 
 **تراجع عن التسليم** (Undo of a hand-over)
 
@@ -327,7 +327,7 @@ The saved visibility setting for one product at one online sales source. Disabli
 
 **Warehouse allowance**
 
-The quantity of a warehouse product the admin currently offers for online sale. Also called the warehouse grant. Units already sold online no longer count, and it never exceeds the stock available in the warehouse. It does not move or reserve stock: it is a quantity that may be offered online while the goods can still be sold or transferred elsewhere, and online availability falls with warehouse stock. The online manager sees the allowance, never the warehouse's physical stock.
+The quantity of a warehouse product the admin currently offers for online sale. Also called the warehouse grant. Units already sold online no longer count, also those that the warehouse then cannot find, until they are back in its stock. It never exceeds the stock available in the warehouse. It does not move or reserve stock: it is a quantity that may be offered online while the goods can still be sold or transferred elsewhere, and online availability falls with warehouse stock. The online manager sees the allowance, never the warehouse's physical stock.
 
 **Available online stock**
 

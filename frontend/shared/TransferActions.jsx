@@ -78,7 +78,9 @@ export default function TransferActions({ transfer, rights, admin = false, busy,
       {rights.resolveFound ? (
         <CountStep
           key={`approve-${reported}`} {...step('resolve-found')} maximum={reported} limit={tx('الموجود', 'Found')} start={reported}
-          label={tx('وجدها المرسل. اعتمادها يعيدها إلى رصيده المتاح.', 'The sender found these. Approving puts them back into their available stock.')}
+          label={transfer.never_left && transfer.order_waits
+            ? tx('وجدها المرسل. اعتمادها يعيدها إلى الطلب ليجهّزها.', 'The sender found these. Approving gives them back to the order, to be prepared.')
+            : tx('وجدها المرسل. اعتمادها يعيدها إلى رصيده المتاح.', 'The sender found these. Approving puts them back into their available stock.')}
           name={tx('الكمية التي أبلغ المرسل عن العثور عليها', 'Quantity the sender reported as found')}
           button={tx('اعتماد الكمية الموجودة', 'Approve Found Quantity')}
         />

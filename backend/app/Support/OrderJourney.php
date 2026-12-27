@@ -108,7 +108,8 @@ class OrderJourney
     }
 
     /**
-     * The hand-overs that did not stand (ADR 0064). The row keeps only the one that holds.
+     * The hand-overs that did not stand, and the pieces that were missing at their place until they were found (ADR 0064).
+     * The row keeps only what holds.
      *
      * @param  array<string, mixed>  $what
      * @return array<int, array<string, mixed>>
@@ -116,16 +117,20 @@ class OrderJourney
     private static function takenBack(OrderItemAllocation $piece, array $what): array
     {
         $steps = [];
-        $handedOff = null;
+        // What a step takes back, by the step.
+        $undoes = ['handoff_undone' => 'handed_off', 'found' => 'shortage'];
+        $last = [];
         foreach ($piece->events as $event) {
-            if ($event->event_type === 'handed_off') {
-                $handedOff = $event;
-            } elseif ($event->event_type === 'handoff_undone') {
-                foreach (array_filter([$handedOff, $event]) as $step) {
-                    $steps[] = self::step($step->event_type, $step->created_at, $step->actor, [...$what, 'quantity' => $step->quantity]);
-                }
-                $handedOff = null;
+            $before = $undoes[$event->event_type] ?? null;
+            if ($before === null) {
+                $last[$event->event_type] = $event;
+
+                continue;
             }
+            foreach (array_filter([$last[$before] ?? null, $event]) as $step) {
+                $steps[] = self::step($step->event_type, $step->created_at, $step->actor, [...$what, 'quantity' => $step->quantity]);
+            }
+            unset($last[$before]);
         }
 
         return $steps;

@@ -111,9 +111,19 @@ const SENTENCES = {
     transferTitle({ title, reference }),
     `You reported finding ${pieces(found)} of ${name(product)}. Waiting for the Stores Manager’s approval.`,
   ],
-  transfer_found_to_approve: ({ title, reference, product, found, sender }) => [
+  transfer_found_to_approve: ({ title, reference, product, found, sender, order_number }) => [
     transferTitle({ title, reference }),
-    `The sender at ${name(sender)} reported finding ${pieces(found)} of ${name(product)}. Approving it returns this quantity to their available stock.`,
+    `The sender at ${name(sender)} reported finding ${pieces(found)} of ${name(product)}${order_number === null
+      ? '. Approving it returns this quantity to their available stock.'
+      : ` for order ${code(order_number)}. Waiting for your approval.`}`,
+  ],
+  transfer_never_left: ({ title, reference, product, sender, remaining, order_number }) => [
+    transferTitle({ title, reference }),
+    `Missing at ${name(sender)}: ${pieces(remaining)} of ${name(product)} for order ${code(order_number)}. Reserved and under review.`,
+  ],
+  transfer_never_left_resolved: ({ title, reference, product, found, lost, order_number }) => [
+    transferTitle({ title, reference }),
+    `The follow-up is closed. ${name(product)} for order ${code(order_number)}: ${found} found, ${lost} lost.`,
   ],
   transfer_resolved: ({ title, reference, quantity, received }) => [
     transferTitle({ title, reference }),

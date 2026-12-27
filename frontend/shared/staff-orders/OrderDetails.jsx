@@ -87,7 +87,7 @@ export function PieceRoute({ piece }) {
   if (!trackable) return null;
   const stops = ['reserved', 'in_transit', 'received'];
   // What the place did not have never left it; what it handed over and nobody counted went missing on the way (ADR 0064).
-  const short = piece.missing_transfer ? 'in_transit' : 'reserved';
+  const short = piece.missing_transfer && !piece.missing_transfer.never_left ? 'in_transit' : 'reserved';
   const current = piece.status === 'shortage' ? short : piece.status;
   const currentIndex = stops.indexOf(current);
   // A task knows when its pieces reached each stop. An order says it in its journey instead.
@@ -271,7 +271,7 @@ export function PieceActions({ piece, order, run, pending, next, quiet = false, 
           {t('بدلاً من', 'Replaces')} <bdi>{locationLabel(t, piece.replacement_for.source_name)}</bdi>
         </p>
       )}
-      <MissingOnTheWay piece={piece} online={online} />
+      <MissingPieces piece={piece} online={online} />
       {online && status === 'shortage' && order.can_cancel && !piece.alternatives.length && (
         <p className="piece-hint">{t('لا يوجد مصدر يملك الكمية المطلوبة.', 'No source has enough stock.')}</p>
       )}
@@ -520,18 +520,25 @@ function PieceQuestion({ label: question, maximum, typed, onType, result, note, 
   );
 }
 
-/** Pieces that were handed over and not counted: the record on which the sender looks for them, or confirms them late. */
-function MissingOnTheWay({ piece, online }) {
+/** Missing pieces that somebody looks for: the record on which their place says what it found, or a late arrival is counted. */
+function MissingPieces({ piece, online }) {
   const { t, onNavigate } = useDesk();
   const { missing_transfer: transfer, status } = piece;
   if (!transfer || !['shortage', 'cancelled_shortage'].includes(status)) return null;
+  const say = transfer.never_left
+    ? {
+      closed: t('انتهت متابعة النقص في التحويل', 'The follow-up of the shortage is closed in transfer'),
+      online: t('ما زال المصدر يبحث عنها. المتابعة في التحويل', 'The source is still looking for them. Followed up in transfer'),
+      place: t('محجوزة عندك إلى أن يُعرف مصيرها. أبلغ عمّا تجده في التحويل', 'Held at your place until it is settled. Report what you find in transfer'),
+    }
+    : {
+      closed: t('لم تصل، وانتهت متابعتها في التحويل', 'Did not arrive. The follow-up is closed in transfer'),
+      online: t('لم تصل مع البقية. إن وصلت لاحقاً فأكّد استلامها في التحويل', 'Did not arrive with the rest. Confirm a later arrival in transfer'),
+      place: t('لم تصل إلى المتجر الإلكتروني. إن وجدتها عندك فأبلغ عنها في التحويل', 'Did not reach the online store. Report what you find in transfer'),
+    };
   return (
     <p className="piece-hint">
-      {transfer.waiting === 0
-        ? t('لم تصل، وانتهت متابعتها في التحويل', 'Did not arrive. The follow-up is closed in transfer')
-        : online
-          ? t('لم تصل مع البقية. إن وصلت لاحقاً فأكّد استلامها في التحويل', 'Did not arrive with the rest. Confirm a later arrival in transfer')
-          : t('لم تصل إلى المتجر الإلكتروني. إن وجدتها عندك فأبلغ عنها في التحويل', 'Did not reach the online store. Report what you find in transfer')}{' '}
+      {transfer.waiting === 0 ? say.closed : online ? say.online : say.place}{' '}
       <button type="button" className="piece-link" onClick={() => onNavigate('stock-transfers', { transferId: transfer.id })}>
         <bdi dir="ltr">{transfer.reference}</bdi>
       </button>

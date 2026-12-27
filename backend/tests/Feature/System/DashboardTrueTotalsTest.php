@@ -44,6 +44,9 @@ class DashboardTrueTotalsTest extends TestCase
         $this->allocations(1, $branch, 'in_transit');
         $incoming = $this->transfers(6, $manager, $online, $branch, 'in_transit');
         $this->transfers(8, $manager, $branch, $online, 'awaiting_sender');
+        $short = $this->transfers(9, $manager, $branch, $online, 'shortage');
+        // What is short at the branch that sent it is that one's to look for.
+        $this->transfers(1, $manager, $online, $branch, 'shortage');
 
         $home = $this->home($manager, '/api/store-manager/dashboard');
 
@@ -51,11 +54,13 @@ class DashboardTrueTotalsTest extends TestCase
             'branch_settlements_awaiting_receipt' => 0,
             'outgoing_transfers_awaiting_dispatch' => 8,
             'incoming_transfers_awaiting_receipt' => 6,
+            'transfer_shortages_to_follow_up' => 9,
             'order_allocations_awaiting_handoff' => 10,
             'orders_awaiting_handoff' => 10,
         ], $home['counts']);
         $this->assertSame(array_slice($pieces, 0, 8), $this->ids($home, 'order_allocations_awaiting_handoff'));
         $this->assertSame($incoming, $this->ids($home, 'incoming_transfers_awaiting_receipt'));
+        $this->assertSame(array_slice($short, 0, 8), $this->ids($home, 'transfer_shortages_to_follow_up'));
 
         $page = collect($this->signInPortal($manager)->getJson('/api/store-manager/order-fulfillment-tasks')->assertOk()->json('data.tasks'));
         $this->assertSame($page->where('status', 'reserved')->count(), $home['counts']['order_allocations_awaiting_handoff']);

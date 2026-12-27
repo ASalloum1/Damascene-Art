@@ -63,7 +63,7 @@ test('a group says how many wait in all, not how many rows came', () => {
     counts: { orders_awaiting_handoff: 26, order_allocations_awaiting_handoff: 40, branch_settlements_awaiting_receipt: 1 },
     tasks: [task('order_allocations_awaiting_handoff', 'a', '2026-12-26T08:00:00Z'), task('branch_settlements_awaiting_receipt', 'b', '2026-12-25T08:00:00Z'), task('unknown', 'c', '2020-01-01T00:00:00Z')],
   });
-  assert.deepEqual(groups.map((group) => [group.total, group.tasks.length]), [[26, 1], [1, 1], [0, 0], [0, 0]]);
+  assert.deepEqual(groups.map((group) => [group.total, group.tasks.length]), [[26, 1], [1, 1], [0, 0], [0, 0], [0, 0]]);
   assert.equal(totalOf(groups), 27);
   assert.equal(oldestSince(groups), '2026-12-25T08:00:00Z');
   assert.equal(oldestSince(workGroups('online', null)), null);

@@ -120,10 +120,12 @@ test('the turn names one actor, by the role that reads it', () => {
   assert.match(turnOf(ar, short(undefined), 'admin').act, /مصدر بديل، أو الاتفاق مع العميل/);
 
   // Handed over and not counted: they may still arrive, and that is said before the other ways out (ADR 0064).
-  const lost = (waiting, alternatives) => order('processing', [piece('shortage', 'فرع حلب', 'physical', { alternatives, missing_transfer: { id: 3, reference: 'TR-000003', waiting } })]);
+  const lost = (waiting, alternatives, never_left = false) => order('processing', [piece('shortage', 'فرع حلب', 'physical', { alternatives, missing_transfer: { id: 3, reference: 'TR-000003', waiting, never_left } })]);
   assert.match(turnOf(ar, lost(1, [{ store_id: 1 }]), 'online').act, /^انتظار ما لم يصل من فرع حلب، أو اختيار مصدر بديل$/);
   assert.match(turnOf(ar, lost(1, []), 'online').act, /^انتظار ما لم يصل من فرع حلب\. لا مصدر آخر/);
   assert.match(turnOf(ar, lost(0, []), 'online').act, /^لا مصدر آخر/, 'nothing is waited for once the follow-up is closed');
+  // What its place could not find is looked for there, and the customer waits: the online manager chooses another source.
+  assert.match(turnOf(ar, lost(1, [{ store_id: 1 }], true), 'online').act, /^اختيار مصدر بديل بعد نقص في فرع حلب$/);
 
   assert.equal(mine(order('processing', [piece('received')], { can_ship: true, can_cancel: true }), 'online'), true);
   assert.equal(turnOf(ar, order('shipped', [], { can_deliver: true }), 'admin').who, 'شركة الشحن');
@@ -218,6 +220,14 @@ test('the journey says what did not arrive and what was taken back, and waits fo
     ['The missing pieces arrive, or another source, or cancelling the order', 'next'],
   ]);
   assert.equal(journeySteps(en, row(0), String, true)[3].title, 'Another source, or cancelling the order');
+
+  const never = row(1);
+  never.items[0].allocations[0].missing_transfer.never_left = true;
+  assert.equal(journeySteps(en, never, String, true)[3].title, 'Another source, or cancelling the order');
+  never.items[0].allocations[0].status = 'reserved';
+  never.journey = [{ step: 'found', at: '2026-12-02T09:00:00Z', by, place: 'A', quantity: 2, piece: 2 }];
+  assert.deepEqual(journeySteps(en, never, String, true).slice(0, 2).map(({ title, state }) => [title, state]),
+    [['2 pieces found at A, to be prepared again', 'done'], ['Preparing at A', 'next']]);
 });
 
 test('allocation links select the owning online order or the source task, even with string IDs', () => {

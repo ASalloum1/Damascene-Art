@@ -630,7 +630,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         return $first;
     }
 
-    public function test_warehouse_shortage_releases_the_unused_grant_before_online_reassignment(): void
+    public function test_a_warehouse_shortage_finds_a_branch_and_uses_its_grant_until_the_piece_is_found(): void
     {
         $admin = $this->createAdmin();
         $onlineManager = $this->createOnlineManager();
@@ -658,7 +658,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->signInPortal($admin)->postJson('/api/admin/order-fulfillment-tasks/'.$allocation->id.'/shortage', ['note' => 'The reserved unit is not on the shelf.'])
             ->assertOk()
             ->assertJsonPath('data.task.status', 'shortage');
-        $this->assertSame(0, (int) OnlineWarehouseAllowance::query()->where('product_id', $product->id)->value('consumed_quantity'));
+        $this->assertSame(1, (int) OnlineWarehouseAllowance::query()->where('product_id', $product->id)->value('consumed_quantity'));
 
         $orderPath = '/api/online-manager/orders/'.$order->id;
         $this->signInPortal($onlineManager)->getJson($orderPath)

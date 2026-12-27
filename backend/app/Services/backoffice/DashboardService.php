@@ -68,6 +68,9 @@ class DashboardService
             ->oldest('id');
         $incomingTransferItems = $incomingTransferQuery->limit(self::LISTED)->get();
 
+        $shortTransferQuery = $this->shortTransfers()->where('from_store_id', $branch->id);
+        $shortTransferItems = $shortTransferQuery->limit(self::LISTED)->get();
+
         $settlementData = $this->branchSettlementService->branchIndex($actor);
         $openSettlements = collect($settlementData['settlements'])
             ->whereIn('status', ['in_transit', 'shortage'])
@@ -249,6 +252,48 @@ class DashboardService
             ];
         }
 
+        foreach ($shortTransferItems as $transfer) {
+            ['title' => $title, 'route' => $route] = $this->shortTransferText($transfer);
+            // The sender looks for the pieces, and then the admin approves what was found (#71).
+            [$turn, $turnEn] = $transfer->receivableQuantity() > 0
+                ? ['ابحث عنها عندك', 'Look for them at your branch']
+                : ['بانتظار اعتماد مدير المتاجر لما وُجد', 'Waiting for the Stores Manager to approve what was found'];
+            $workbenchTasks[] = [
+                'id' => 'br-tr-short-'.$transfer->id,
+                'key' => 'transfer_shortages_to_follow_up',
+                'item_id' => $transfer->id,
+                'category' => 'transfer',
+                'sub_type' => 'transfer_shortage',
+                'priority' => 'normal',
+                'ref' => $transfer->reference(),
+                'time' => $this->formatTime($transfer->updated_at?->toIso8601String(), $timezone),
+                'since' => $this->since($transfer->updated_at),
+                'image' => $transfer->product_image,
+                'quantity' => $transfer->outstandingQuantity(),
+                'site_id' => $branch->id,
+                'destination' => 'stock-transfers',
+                'options' => ['transferId' => $transfer->id],
+                'action_type' => 'navigate',
+                'action_payload' => ['transfer_id' => $transfer->id],
+                'ar' => [
+                    'type_label' => 'نقص قيد التحقق',
+                    'title' => $title['ar'],
+                    'subtitle' => $route['ar'].' · '.$turn,
+                    'counterparty' => "إلى {$transfer->toStore?->name}",
+                    'cta' => 'متابعة النقص',
+                    'destination' => 'إدارة المنتجات · التحويلات',
+                ],
+                'en' => [
+                    'type_label' => 'Shortage Under Review',
+                    'title' => $title['en'],
+                    'subtitle' => $route['en'].' · '.$turnEn,
+                    'counterparty' => "To {$this->englishStoreName($transfer->toStore)}",
+                    'cta' => 'Follow Up',
+                    'destination' => 'Products Management · Transfers',
+                ],
+            ];
+        }
+
         foreach ($allocationModels as $allocation) {
             $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
             $productName = is_array($allocation->productCart?->product_snapshot)
@@ -326,13 +371,13 @@ class DashboardService
                 'as_of' => $asOf->toIso8601String(),
                 'timezone' => $timezone,
                 /** @var list<array{
-                 *     id: string, key: 'branch_settlements_awaiting_receipt'|'outgoing_transfers_awaiting_dispatch'|'incoming_transfers_awaiting_receipt'|'order_allocations_awaiting_handoff',
+                 *     id: string, key: 'branch_settlements_awaiting_receipt'|'outgoing_transfers_awaiting_dispatch'|'incoming_transfers_awaiting_receipt'|'transfer_shortages_to_follow_up'|'order_allocations_awaiting_handoff',
                  *     item_id: int, category: 'settlement'|'transfer'|'fulfillment',
-                 *     sub_type: 'settlement_receipt'|'outgoing_transfer'|'incoming_transfer'|'allocation_handoff',
+                 *     sub_type: 'settlement_receipt'|'outgoing_transfer'|'incoming_transfer'|'transfer_shortage'|'allocation_handoff',
                  *     priority: 'high'|'normal', ref: string, time: string, site_id: int,
                  *     destination: 'settlements'|'stock-transfers'|'order-fulfillment-tasks',
                  *     options: array{settlementId?: int, transferId?: int, allocationId?: int},
-                 *     action_type: 'confirm_settlement_receipt'|'ship_transfer'|'receive_transfer'|'handoff_allocation',
+                 *     action_type: 'confirm_settlement_receipt'|'ship_transfer'|'receive_transfer'|'navigate'|'handoff_allocation',
                  *     action_payload: array{settlement_id?: int, sent_amount?: string, outstanding_amount?: string,
                  *         transfer_id?: int, sent_quantity?: int, allocation_id?: int, quantity?: int},
                  *     ar: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string},
@@ -343,6 +388,7 @@ class DashboardService
                     'branch_settlements_awaiting_receipt' => $openSettlements->count(),
                     'outgoing_transfers_awaiting_dispatch' => $transfersToSend,
                     'incoming_transfers_awaiting_receipt' => $incomingTransferQuery->count(),
+                    'transfer_shortages_to_follow_up' => $shortTransferQuery->count(),
                     'order_allocations_awaiting_handoff' => $piecesToHandOver,
                     // One order is one thing to do, however many of its products wait (#404).
                     'orders_awaiting_handoff' => $ordersToPrepare,
@@ -785,11 +831,7 @@ class DashboardService
         $start = $day->startUtc();
         $end = $day->endUtc();
 
-        $transferQuery = StockTransfer::query()
-            ->where('status', 'shortage')
-            ->with(['fromStore:id,name,kind', 'toStore:id,name,kind'])
-            ->oldest('updated_at')
-            ->oldest('id');
+        $transferQuery = $this->shortTransfers();
         $transferItems = $transferQuery->limit(self::LISTED_FOR_ADMIN)->get();
 
         $settlementData = $this->branchSettlementService->adminIndex($actor);
@@ -993,10 +1035,7 @@ class DashboardService
             $toName = $transfer->toStore?->name ?? '';
             $fromNameEn = $this->englishStoreName($transfer->fromStore);
             $toNameEn = $this->englishStoreName($transfer->toStore);
-            $received = (int) ($transfer->received_quantity ?? 0);
-            $missing = max(0, $transfer->quantity - $received);
-            $pieces = StaffText::count('piece', $missing);
-            $piecesEn = StaffText::count('piece', $missing, 'en');
+            ['title' => $title, 'route' => $route] = $this->shortTransferText($transfer, forAdmin: true);
             $workbenchTasks[] = [
                 'id' => 'ad-tr-'.$transfer->id,
                 'key' => 'transfer_differences_awaiting_review',
@@ -1008,7 +1047,7 @@ class DashboardService
                 'time' => $this->formatTime($transfer->updated_at?->toIso8601String(), $timezone),
                 'since' => $this->since($transfer->updated_at),
                 'image' => $transfer->product_image,
-                'quantity' => $missing,
+                'quantity' => $transfer->outstandingQuantity(),
                 'site_id' => $transfer->to_store_id,
                 'destination' => 'stock-transfers',
                 'options' => ['transferId' => $transfer->id],
@@ -1016,16 +1055,16 @@ class DashboardService
                 'action_payload' => ['transfer_id' => $transfer->id],
                 'ar' => [
                     'type_label' => 'فرق تحويل مفتوح',
-                    'title' => "نقص في تحويل {$transfer->product_name}: {$pieces}",
-                    'subtitle' => "{$fromName} ← {$toName} · المرسل {$transfer->quantity} والمستلم {$received}",
+                    'title' => $title['ar'],
+                    'subtitle' => $route['ar'],
                     'counterparty' => "{$fromName} · {$toName}",
                     'cta' => 'مراجعة الفرق',
                     'destination' => 'إدارة المنتجات · التحويلات',
                 ],
                 'en' => [
                     'type_label' => 'Open Transfer Shortage',
-                    'title' => "Shortage on {$transfer->product_name}: {$piecesEn}",
-                    'subtitle' => "{$fromNameEn} → {$toNameEn} · Sent {$transfer->quantity}, received {$received}",
+                    'title' => $title['en'],
+                    'subtitle' => $route['en'],
                     'counterparty' => "{$fromNameEn} · {$toNameEn}",
                     'cta' => 'Review Shortage',
                     'destination' => 'Products Management · Transfers',
@@ -1361,6 +1400,57 @@ class DashboardService
     private function money(float|string|int $amount): float
     {
         return round((float) $amount, 2);
+    }
+
+    /** @return Builder<StockTransfer> every transfer whose missing pieces nobody has settled, the one that waits longest first */
+    private function shortTransfers(): Builder
+    {
+        return StockTransfer::query()
+            ->where('status', 'shortage')
+            ->with(['fromStore:id,name,kind', 'toStore:id,name,kind', 'orderPiece.productCart.cart'])
+            ->oldest('updated_at')
+            ->oldest('id');
+    }
+
+    /**
+     * What is missing and on which way. A branch knows its own name. Pieces that a place could not find for an order were
+     * sent nowhere (ADR 0064), so their row names the order.
+     *
+     * @return array{title: array{ar: string, en: string}, route: array{ar: string, en: string}}
+     */
+    private function shortTransferText(StockTransfer $transfer, bool $forAdmin = false): array
+    {
+        $missing = $transfer->outstandingQuantity();
+        $pieces = ['ar' => StaffText::count('piece', $missing), 'en' => StaffText::count('piece', $missing, 'en')];
+        [$from, $to] = [$transfer->fromStore, $transfer->toStore];
+        if ($transfer->neverLeft()) {
+            $order = ApiPresenter::orderNumber($transfer->orderPiece->productCart->cart);
+
+            return [
+                'title' => [
+                    'ar' => "نقص في {$transfer->product_name}: {$pieces['ar']}",
+                    'en' => "{$transfer->product_name} is short: {$pieces['en']}",
+                ],
+                'route' => $forAdmin
+                    ? ['ar' => "{$from?->name} · للطلب {$order} · لم تُرسل", 'en' => "{$this->englishStoreName($from)} · For order {$order} · Not sent"]
+                    : ['ar' => "للطلب {$order}", 'en' => "For order {$order}"],
+            ];
+        }
+
+        $counted = [
+            'ar' => "المرسل {$transfer->quantity} والمستلم {$transfer->received_quantity}",
+            'en' => "Sent {$transfer->quantity}, received {$transfer->received_quantity}",
+        ];
+
+        return [
+            'title' => [
+                'ar' => "نقص في تحويل {$transfer->product_name}: {$pieces['ar']}",
+                'en' => "Shortage on {$transfer->product_name}: {$pieces['en']}",
+            ],
+            'route' => $forAdmin
+                ? ['ar' => "{$from?->name} ← {$to?->name} · {$counted['ar']}", 'en' => "{$this->englishStoreName($from)} → {$this->englishStoreName($to)} · {$counted['en']}"]
+                : ['ar' => "إلى {$to?->name} · {$counted['ar']}", 'en' => "To {$this->englishStoreName($to)} · {$counted['en']}"],
+        ];
     }
 
     /**

@@ -1,7 +1,8 @@
-import { chromium, type Page } from 'playwright-core';
+import type { Page } from 'playwright-core';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { placeOrder, portalApi } from '../../tests/support/portalApi.mjs';
+import { openPeer } from './support/peer.ts';
 
 // ADR 0064: a hand-over between a branch and the online store can be put right. The branch takes it back until the
 // online store has counted the pieces, reports how many are missing, and the online store says how many arrived.
@@ -9,18 +10,6 @@ import { placeOrder, portalApi } from '../../tests/support/portalApi.mjs';
 
 const PRODUCT = 'Mosaic Mirror';
 const customer = { email: 'customer1@example.com', password: 'password123' };
-
-/** A second person's page, signed in through the form. */
-async function openPeer(origin: string, user: { username: string }) {
-  const browser = await chromium.launch({ headless: true });
-  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-  await page.goto(`${origin}/staff/login`);
-  await page.getByLabel('البريد الإلكتروني').fill(user.username);
-  await page.getByLabel('كلمة المرور').fill('password123');
-  await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
-  await page.waitForURL(/\/store\/$/, { timeout: 15_000 });
-  return { page, close: () => browser.close() };
-}
 
 /** The place that prepares the order hands it over, whichever the checkout chose. */
 async function handOverAnywhere(origin: string, number: string) {

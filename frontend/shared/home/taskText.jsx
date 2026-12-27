@@ -38,6 +38,7 @@ const TEXTS = {
   },
   incoming_transfers_awaiting_receipt: { glyph: Truck, form: ['عدّ واستلام', 'Count & receive'], from: true, done: ['سُجّل الاستلام', 'Received'] },
   outgoing_transfers_awaiting_dispatch: { glyph: Truck, press: ['تأكيد الإرسال', 'Confirm dispatch'], from: true, done: ['أُرسل', 'Sent'] },
+  transfer_shortages_to_follow_up: { glyph: ArrowLeftRight, open: ['متابعة النقص', 'Follow up'], sentence: true },
   order_shortages_awaiting_decision: {
     glyph: PackageX,
     open: ['حلّ النقص', 'Resolve'],

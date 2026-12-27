@@ -16,6 +16,7 @@ export const WORK_KINDS = {
     { key: 'branch_settlements_awaiting_receipt', page: ['settlements'], ar: 'دفعات مالية للعدّ والاستلام', en: 'Payments to count', chip: ['دفعات', 'Payments'] },
     { key: 'incoming_transfers_awaiting_receipt', page: ['stock-transfers'], ar: 'تحويلات قادمة للاستلام', en: 'Transfers to receive', chip: ['تحويلات قادمة', 'Incoming'] },
     { key: 'outgoing_transfers_awaiting_dispatch', page: ['stock-transfers'], ar: 'تحويلات للإرسال', en: 'Transfers to send', chip: ['تحويلات للإرسال', 'To send'] },
+    { key: 'transfer_shortages_to_follow_up', page: ['stock-transfers'], ar: 'فروقات في التحويلات', en: 'Transfer differences', chip: ['فروقات تحويلات', 'Transfer differences'] },
   ],
   online: [
     { key: 'order_shortages_awaiting_decision', page: ['online-orders', { status: 'shortage' }], urgent: true, ar: 'نقص يوقف طلبات', en: 'Shortages holding orders', chip: ['نقص', 'Shortages'] },

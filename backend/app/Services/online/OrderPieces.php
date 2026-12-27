@@ -48,6 +48,29 @@ class OrderPieces
         return true;
     }
 
+    /**
+     * The place found pieces that it had reported missing. While the order still waits for them they are its own again, to
+     * be prepared like at first. The row keeps only what holds, so the report goes into its history.
+     *
+     * @return bool false when the order no longer waits: another source sends them, or it was cancelled
+     */
+    public function prepareAgain(OrderItemAllocation $missing, int $quantity, User $actor): bool
+    {
+        if ($missing->fulfillment_status !== 'shortage') {
+            return false;
+        }
+        $found = $this->splitOff($missing, $quantity);
+        $found->events()->make()->forceFill([
+            'user_id' => $found->shortage_reported_by_user_id, 'event_type' => 'shortage', 'quantity' => $quantity, 'created_at' => $found->shortage_reported_at,
+        ])->save();
+        $this->recordEvent($found, $actor, 'found');
+        $found->forceFill([
+            'fulfillment_status' => 'reserved', 'shortage_reported_by_user_id' => null, 'shortage_reported_at' => null, 'shortage_note' => null,
+        ])->save();
+
+        return true;
+    }
+
     /** @param  ?int  $quantity  all of the row's pieces when it is left out */
     public function recordEvent(OrderItemAllocation $allocation, User $actor, string $type, ?int $quantity = null, ?string $key = null): void
     {

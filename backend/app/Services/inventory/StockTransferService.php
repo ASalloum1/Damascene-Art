@@ -210,7 +210,7 @@ class StockTransferService
                 return StockTransferResource::make($transfer->fresh())->resolve();
             }
 
-            if (! in_array($transfer->status, ['in_transit', 'shortage'], true)) {
+            if ($transfer->neverLeft() || ! in_array($transfer->status, ['in_transit', 'shortage'], true)) {
                 throw new HttpException(409, 'This transfer is not awaiting receipt.');
             }
 
@@ -226,17 +226,7 @@ class StockTransferService
                 $transfer->to_store_id,
             );
 
-            $received = StoreStockBalance::query()
-                ->whereKey($sourceBalance->id)
-                ->where('quantity', '>=', $quantity)
-                ->where('reserved_quantity', '>=', $quantity)
-                ->update([
-                    'quantity' => DB::raw('quantity - '.$quantity),
-                    'reserved_quantity' => DB::raw('reserved_quantity - '.$quantity),
-                    'updated_at' => now(),
-                ]);
-
-            if ($received !== 1) {
+            if ($this->takeOut($sourceBalance, $quantity) !== 1) {
                 throw new HttpException(409, 'The reserved source stock no longer matches this transfer.');
             }
 
@@ -300,14 +290,18 @@ class StockTransferService
                 StaffText::count('piece', $quantity, afterPreposition: true),
                 StaffText::name($transfer->product_name),
             ));
+            // Where pieces of an order go is known only when they are approved: the order may have another source by then.
+            $orderNumber = $transfer->neverLeft() ? $this->orderNumber($transfer) : null;
             $this->notifyLocation($transfer, $this->adminLocation(), 'follow_up', StaffNotificationKind::TransferFoundToApprove, [
                 ...$found,
                 'sender' => $transfer->fromStore->englishName(),
+                'order_number' => $orderNumber,
             ], sprintf(
-                'أبلغ المرسل في %s عن العثور على %s من %s. بانتظار اعتمادك لتعود إلى رصيده المتاح.',
+                'أبلغ المرسل في %s عن العثور على %s من %s%s',
                 StaffText::name($transfer->fromStore->name),
                 StaffText::count('piece', $quantity, afterPreposition: true),
                 StaffText::name($transfer->product_name),
+                $orderNumber === null ? '. بانتظار اعتمادك لتعود إلى رصيده المتاح.' : ' للطلب '.StaffText::code($orderNumber).'. بانتظار اعتمادك.',
             ));
 
             return StockTransferResource::make($transfer)->resolve();
@@ -331,8 +325,10 @@ class StockTransferService
                 ]);
             }
 
+            // What never left is prepared for the order again, if that still waits: then it leaves the books, as at checkout.
+            $toOrder = $transfer->neverLeft() && $this->orderPieces->prepareAgain($transfer->orderPiece, $quantity, $actor);
             $sourceBalance = $this->lockBalance($transfer->product_id, $transfer->from_store_id);
-            $released = StoreStockBalance::query()
+            $released = $toOrder ? $this->takeOut($sourceBalance, $quantity) : StoreStockBalance::query()
                 ->whereKey($sourceBalance->id)
                 ->where('reserved_quantity', '>=', $quantity)
                 ->decrement('reserved_quantity', $quantity, ['updated_at' => now()]);
@@ -344,8 +340,8 @@ class StockTransferService
             $transfer->found_resolved_quantity += $quantity;
             $this->setCompletionState($transfer);
             $transfer->save();
-            $this->recordEvent($transfer, $actor, 'found_released', $quantity, null, $idempotencyKey);
-            if ($transfer->orderPiece) {
+            $this->recordEvent($transfer, $actor, $toOrder ? 'found_for_order' : 'found_released', $quantity, null, $idempotencyKey);
+            if ($transfer->orderPiece && ! $toOrder) {
                 $this->orderPieces->restoreWarehouseAllowance($transfer->product_id, $transfer->from_store_id, $quantity);
             }
             $this->announceOrder($transfer);
@@ -380,17 +376,7 @@ class StockTransferService
             }
 
             $sourceBalance = $this->lockBalance($transfer->product_id, $transfer->from_store_id);
-            $lost = StoreStockBalance::query()
-                ->whereKey($sourceBalance->id)
-                ->where('quantity', '>=', $quantity)
-                ->where('reserved_quantity', '>=', $quantity)
-                ->update([
-                    'quantity' => DB::raw('quantity - '.$quantity),
-                    'reserved_quantity' => DB::raw('reserved_quantity - '.$quantity),
-                    'updated_at' => now(),
-                ]);
-
-            if ($lost !== 1) {
+            if ($this->takeOut($sourceBalance, $quantity) !== 1) {
                 throw new HttpException(409, 'The reserved source stock no longer matches this transfer.');
             }
 
@@ -444,12 +430,45 @@ class StockTransferService
 
     /**
      * «وصل أقل» at the hand-over of an order's pieces (ADR 0064): the missing ones are followed up on the record that every
-     * short transfer has. They stand in the sender's books again, held, until somebody finds them or the admin writes them
-     * off (ADR 0010). The record begins at the hand-over, which is when the pieces left.
+     * short transfer has. It begins at the hand-over, which is when the pieces left.
      *
      * @param  int  $received  how many of the hand-over arrived
      */
     public function followUpMissing(OrderItemAllocation $missing, int $received, User $actor): void
+    {
+        $transfer = $this->openFollowUp($missing, [
+            'quantity' => $received + $missing->quantity,
+            'received_quantity' => $received,
+            'created_by_user_id' => $missing->handed_off_by_user_id,
+            'shipped_by_user_id' => $missing->handed_off_by_user_id,
+            'shipped_at' => $missing->handed_off_at,
+            'created_at' => $missing->handed_off_at,
+        ]);
+        $transfer->events()->make()->forceFill([
+            'user_id' => $missing->handed_off_by_user_id,
+            'event_type' => 'shipped',
+            'quantity' => $transfer->quantity,
+            'created_at' => $missing->handed_off_at,
+        ])->save();
+        $this->recordEvent($transfer, $actor, 'receipt_for_order', $received);
+        $this->notifyShortage($transfer);
+    }
+
+    /** «تبليغ نقص»: a place cannot find pieces of an order. They never left, so the record has no dispatch (ADR 0064). */
+    public function followUpAtItsPlace(OrderItemAllocation $missing, User $actor): void
+    {
+        $transfer = $this->openFollowUp($missing, ['quantity' => $missing->quantity, 'created_by_user_id' => $actor->id]);
+        $this->recordEvent($transfer, $actor, 'shortage_reported', $missing->quantity, $missing->shortage_note);
+        $this->notifyShortage($transfer);
+    }
+
+    /**
+     * The order had taken the missing pieces out of the books. They stand there again, held, until somebody finds them or the
+     * admin writes them off (ADR 0010).
+     *
+     * @param  array<string, mixed>  $sent  how many the record is about, and who sent them when
+     */
+    private function openFollowUp(OrderItemAllocation $missing, array $sent): StockTransfer
     {
         $product = $missing->productCart->product;
         if (! $product) {
@@ -472,23 +491,12 @@ class StockTransferService
             'product_id' => $product->id,
             'product_name' => $product->name,
             'product_image' => $product->image,
-            'quantity' => $received + $missing->quantity,
-            'received_quantity' => $received,
             'status' => 'shortage',
-            'created_by_user_id' => $missing->handed_off_by_user_id,
-            'shipped_by_user_id' => $missing->handed_off_by_user_id,
-            'shipped_at' => $missing->handed_off_at,
-            'created_at' => $missing->handed_off_at,
+            ...$sent,
         ]);
         $transfer->save();
-        $transfer->events()->make()->forceFill([
-            'user_id' => $missing->handed_off_by_user_id,
-            'event_type' => 'shipped',
-            'quantity' => $transfer->quantity,
-            'created_at' => $missing->handed_off_at,
-        ])->save();
-        $this->recordEvent($transfer, $actor, 'receipt_for_order', $received);
-        $this->notifyShortage($transfer);
+
+        return $transfer;
     }
 
     private function create(User $actor, Store $source, int $destinationId, int $productId, int $quantity): array
@@ -647,7 +655,7 @@ class StockTransferService
     private function lockTransfer(int $transferId): StockTransfer
     {
         return StockTransfer::query()
-            ->with(['fromStore', 'toStore', 'orderPiece.productCart'])
+            ->with(['fromStore', 'toStore', 'orderPiece' => fn ($piece) => $piece->lockForUpdate(), 'orderPiece.productCart.cart'])
             ->whereKey($transferId)
             ->lockForUpdate()
             ->firstOrFail();
@@ -660,6 +668,20 @@ class StockTransferService
             ->where('store_id', $locationId)
             ->lockForUpdate()
             ->firstOrFail();
+    }
+
+    /** Held pieces that leave the place for good. Returns 1, or 0 when it does not hold as many. */
+    private function takeOut(StoreStockBalance $balance, int $quantity): int
+    {
+        return StoreStockBalance::query()
+            ->whereKey($balance->id)
+            ->where('quantity', '>=', $quantity)
+            ->where('reserved_quantity', '>=', $quantity)
+            ->update([
+                'quantity' => DB::raw('quantity - '.$quantity),
+                'reserved_quantity' => DB::raw('reserved_quantity - '.$quantity),
+                'updated_at' => now(),
+            ]);
     }
 
     /** @return array{StoreStockBalance,StoreStockBalance} source then destination */
@@ -882,6 +904,23 @@ class StockTransferService
 
     private function notifyShortage(StockTransfer $transfer): void
     {
+        if ($transfer->neverLeft()) {
+            $this->notifyFollowUp($transfer, StaffNotificationKind::TransferNeverLeft, [
+                'product' => $this->englishProductName($transfer),
+                'sender' => $transfer->fromStore->englishName(),
+                'remaining' => $transfer->outstandingQuantity(),
+                'order_number' => $this->orderNumber($transfer),
+            ], sprintf(
+                'الناقص %s من %s في %s للطلب %s. الكمية محجوزة وقيد التحقق.',
+                StaffText::count('piece', $transfer->outstandingQuantity()),
+                StaffText::name($transfer->product_name),
+                StaffText::name($transfer->fromStore->name),
+                StaffText::code($this->orderNumber($transfer)),
+            ));
+
+            return;
+        }
+
         $values = [
             'product' => $this->englishProductName($transfer),
             'quantity' => $transfer->quantity,
@@ -896,12 +935,39 @@ class StockTransferService
             StaffText::count('piece', $transfer->outstandingQuantity()),
         );
 
-        $this->notifyLocation($transfer, $transfer->fromStore, $this->senderTitle($transfer), StaffNotificationKind::TransferShort, $values, $description);
-        $this->notifyLocation($transfer, $this->adminLocation(), 'follow_up', StaffNotificationKind::TransferShort, $values, $description);
+        $this->notifyFollowUp($transfer, StaffNotificationKind::TransferShort, $values, $description);
+    }
+
+    /**
+     * Those who follow a shortage up: its sender and the admin.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function notifyFollowUp(StockTransfer $transfer, StaffNotificationKind $kind, array $values, string $description): void
+    {
+        $this->notifyLocation($transfer, $transfer->fromStore, $this->senderTitle($transfer), $kind, $values, $description);
+        $this->notifyLocation($transfer, $this->adminLocation(), 'follow_up', $kind, $values, $description);
     }
 
     private function notifyResolved(StockTransfer $transfer): void
     {
+        if ($transfer->neverLeft()) {
+            $this->notifyFollowUp($transfer, StaffNotificationKind::TransferNeverLeftResolved, [
+                'product' => $this->englishProductName($transfer),
+                'found' => $transfer->found_resolved_quantity,
+                'lost' => $transfer->lost_quantity,
+                'order_number' => $this->orderNumber($transfer),
+            ], sprintf(
+                'أُغلقت المتابعة. من %s للطلب %s: الموجود %d والمفقود %d.',
+                StaffText::name($transfer->product_name),
+                StaffText::code($this->orderNumber($transfer)),
+                $transfer->found_resolved_quantity,
+                $transfer->lost_quantity,
+            ));
+
+            return;
+        }
+
         $values = ['quantity' => $transfer->quantity, 'received' => $transfer->received_quantity];
         $description = sprintf(
             'أُغلقت المتابعة. المرسل %s والواصل %s، وسُوّي المتبقي بحسب نتيجة التحقق.',
@@ -909,9 +975,8 @@ class StockTransferService
             StaffText::count('piece', $transfer->received_quantity),
         );
 
-        $this->notifyLocation($transfer, $transfer->fromStore, $this->senderTitle($transfer), StaffNotificationKind::TransferResolved, $values, $description);
+        $this->notifyFollowUp($transfer, StaffNotificationKind::TransferResolved, $values, $description);
         $this->notifyLocation($transfer, $transfer->toStore, 'incoming', StaffNotificationKind::TransferResolved, $values, $description);
-        $this->notifyLocation($transfer, $this->adminLocation(), 'follow_up', StaffNotificationKind::TransferResolved, $values, $description);
     }
 
     /** Tells every location on the transfer except the one that cancelled it. */
@@ -961,6 +1026,11 @@ class StockTransferService
             ];
 
         $this->notifyLocation($transfer, $transfer->toStore, 'incoming', $kind, $values, $description);
+    }
+
+    private function orderNumber(StockTransfer $transfer): string
+    {
+        return ApiPresenter::orderNumber($transfer->orderPiece->productCart->cart);
     }
 
     private function senderTitle(StockTransfer $transfer): string

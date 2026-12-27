@@ -2,10 +2,17 @@
 
 namespace Tests\Feature\System;
 
+use App\Models\OnlineProductSourcePreference;
+use App\Models\OnlineSourcePreference;
 use App\Models\OrderItemAllocation;
+use App\Models\OrderItemAllocationEvent;
 use App\Models\StockTransfer;
+use App\Models\Store;
 use App\Models\StoreStockBalance;
+use App\Models\SystemNotification;
 use App\Models\User;
+use App\Services\inventory\StockTransferService;
+use App\Services\online\OnlineOrderFulfillmentService;
 use Illuminate\Broadcasting\Broadcasters\NullBroadcaster;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Testing\TestResponse;
@@ -147,6 +154,123 @@ class OrderHandoverOnSqliteTest extends TestCase
                 $this->assertSame([[3, 0], [1, 0]], [$this->stockAt($this->branch), $this->stockAt($this->online)]);
             }
         }
+    }
+
+    /** Two people of the branch say at the same moment that the piece is not there: it is followed up once. */
+    public function test_two_reports_of_the_same_piece_at_the_same_moment_are_one(): void
+    {
+        $piece = $this->orderOf(2);
+        $first = $this->sessionOf($this->branchManager);
+        $second = $this->sessionOf($this->branchManager);
+        $report = "/api/store-manager/order-fulfillment-tasks/{$piece->id}/shortage";
+
+        for ($round = 0; $round < 5; $round++) {
+            $this->undoShortages($piece);
+            $answers = $this->atOnce([
+                [$report, $first, ['quantity' => 2, 'idempotency_key' => 'first-'.$round]],
+                [$report, $second, ['quantity' => 2, 'idempotency_key' => 'second-'.$round]],
+            ], $round % 2 === 1);
+
+            $said = json_encode($answers, JSON_UNESCAPED_UNICODE);
+            $this->assertContains(200, array_column($answers, 'status'), $said);
+            $this->assertNotContains(500, array_column($answers, 'status'), $said);
+            $this->assertSame([[['shortage', 2]], [6, 2], 1], [$this->rows(), $this->stockAt($this->branch), StockTransfer::query()->count()], $said);
+        }
+    }
+
+    /** The admin approves what was found while the online store chooses another source: it goes to the order or into the stock. */
+    public function test_an_approval_and_a_replacement_at_the_same_moment_use_the_found_piece_once(): void
+    {
+        $piece = $this->orderOf(1);
+        $online = $this->sessionOf($this->onlineManager);
+        $admin = $this->sessionOf($this->admin);
+        $transfers = app(StockTransferService::class);
+        $went = ['order' => 0, 'stock' => 0];
+
+        for ($round = 0; $round < 8; $round++) {
+            $this->undoShortages($piece);
+            app(OnlineOrderFulfillmentService::class)->reportShortage($this->branch, $piece->id, $this->branchManager, null);
+            // The branch itself cannot be the other source for what it does not have.
+            $other = $this->otherPlace ??= $this->anotherSource();
+            StoreStockBalance::query()->where('store_id', $other->id)->update(['quantity' => 1]);
+            $transfer = StockTransfer::query()->sole();
+            $transfers->reportFound($this->branchManager, $transfer->id, 1, 'found-'.$round);
+
+            [$approval, $replacement] = $this->atOnce([
+                ["/api/admin/transfers/{$transfer->id}/resolve-found", $admin, ['quantity' => 1, 'idempotency_key' => 'approve-'.$round]],
+                ["/api/online-manager/orders/{$this->order->id}/allocations/{$piece->id}/replace", $online, ['source_store_id' => $other->id]],
+            ], $round % 2 === 1);
+
+            $said = json_encode([$approval, $replacement], JSON_UNESCAPED_UNICODE);
+            $this->assertSame(200, $approval['status'], $said);
+            $this->assertSame('resolved', $transfer->fresh()->status);
+            if ($replacement['status'] === 200) {
+                $this->assertSame([[['replaced', 1], ['reserved', 1]], [5, 0], [0, 0]], [$this->rows(), $this->stockAt($this->branch), $this->stockAt($other)], $said);
+                $went['stock']++;
+            } else {
+                $this->assertSame(409, $replacement['status'], $said);
+                $this->assertSame([[['reserved', 1]], [4, 0], [1, 0]], [$this->rows(), $this->stockAt($this->branch), $this->stockAt($other)], $said);
+                $went['order']++;
+            }
+        }
+
+        $this->assertSame(8, array_sum($went));
+    }
+
+    /** One admin approves what was found while another writes the rest off: each piece leaves the books once. */
+    public function test_an_approval_and_a_loss_at_the_same_moment_each_take_their_own_piece(): void
+    {
+        $piece = $this->orderOf(2);
+        $first = $this->sessionOf($this->admin);
+        $second = $this->sessionOf($this->admin);
+
+        for ($round = 0; $round < 5; $round++) {
+            $this->undoShortages($piece);
+            app(OnlineOrderFulfillmentService::class)->reportShortage($this->branch, $piece->id, $this->branchManager, null);
+            $transfer = StockTransfer::query()->sole();
+            app(StockTransferService::class)->reportFound($this->branchManager, $transfer->id, 1, 'found-'.$round);
+
+            $answers = $this->atOnce([
+                ["/api/admin/transfers/{$transfer->id}/resolve-found", $first, ['quantity' => 1, 'idempotency_key' => 'approve-'.$round]],
+                ["/api/admin/transfers/{$transfer->id}/resolve-lost", $second, ['quantity' => 1, 'reason' => 'ضاعت', 'idempotency_key' => 'lost-'.$round]],
+            ], $round % 2 === 1);
+
+            $said = json_encode($answers, JSON_UNESCAPED_UNICODE);
+            $this->assertSame([200, 200], array_column($answers, 'status'), $said);
+            $this->assertSame(['resolved', 1, 1], array_values($transfer->fresh()->only(['status', 'found_resolved_quantity', 'lost_quantity'])), $said);
+            $this->assertSame([4, 0], $this->stockAt($this->branch), $said);
+            $this->assertEqualsCanonicalizing([['shortage', 1], ['reserved', 1]], $this->rows(), $said);
+        }
+    }
+
+    private ?Store $otherPlace = null;
+
+    /** The line is one row at the branch again, with four more pieces beside it, and nobody has said anything. */
+    private function undoShortages(OrderItemAllocation $piece): void
+    {
+        SystemNotification::query()->delete();
+        StockTransfer::query()->get()->each(function (StockTransfer $transfer): void {
+            $transfer->events()->delete();
+            $transfer->delete();
+        });
+        OrderItemAllocation::query()->whereKey($piece->id)->update(['replaced_by_allocation_id' => null]);
+        OrderItemAllocationEvent::query()->delete();
+        OrderItemAllocation::query()->whereKeyNot($piece->id)->delete();
+        $piece->fresh()->forceFill([
+            'quantity' => $piece->quantity, 'fulfillment_status' => 'reserved', 'shortage_note' => null, 'shortage_reported_at' => null,
+            'shortage_reported_by_user_id' => null, 'replaced_at' => null, 'replaced_by_user_id' => null,
+        ])->save();
+        StoreStockBalance::query()->where('store_id', $this->branch->id)->update(['quantity' => 4, 'reserved_quantity' => 0]);
+    }
+
+    private function anotherSource(): Store
+    {
+        [, , $other] = $this->createStoreManagerWithStore('neighbour@example.com', 'الصالحية');
+        StoreStockBalance::query()->create(['product_id' => $this->product->id, 'store_id' => $other->id, 'quantity' => 1]);
+        OnlineSourcePreference::query()->create(['store_id' => $other->id, 'enabled' => true]);
+        OnlineProductSourcePreference::query()->create(['product_id' => $this->product->id, 'store_id' => $other->id, 'visible' => true]);
+
+        return $other;
     }
 
     /** `messages` signed the person in; the press itself is the only request that meets the other writer. */

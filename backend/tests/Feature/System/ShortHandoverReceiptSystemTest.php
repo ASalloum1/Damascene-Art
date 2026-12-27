@@ -67,7 +67,7 @@ class ShortHandoverReceiptSystemTest extends TestCase
         $order = $this->openedOrder();
         $this->assertFalse($order['can_ship']);
         $missing = $order['items'][0]['allocations'][1];
-        $this->assertSame(['id' => $transfer->id, 'reference' => $transfer->reference(), 'waiting' => 1], $missing['missing_transfer']);
+        $this->assertSame(['id' => $transfer->id, 'reference' => $transfer->reference(), 'waiting' => 1, 'never_left' => false], $missing['missing_transfer']);
         $steps = collect($order['journey'])->where('step', '!=', 'placed');
         $this->assertSame([['handed_off', 2], ['received', 2], ['handed_off', 1], ['missing', 1]], $steps->map(fn (array $step): array => [$step['step'], $step['quantity']])->values()->all());
         $task = collect($this->signInPortal($this->branchManager)->getJson('/api/store-manager/order-fulfillment-tasks')->assertOk()->json('data.tasks'))->firstWhere('status', 'shortage');

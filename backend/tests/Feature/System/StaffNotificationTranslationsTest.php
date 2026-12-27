@@ -246,7 +246,7 @@ class StaffNotificationTranslationsTest extends TestCase
         $this->assertNotification("أبلغت عن العثور على قطعتين من {$name}. بانتظار اعتماد مدير المتاجر.",
             ['key' => 'transfer_found_reported', 'title' => 'shortage', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'found' => 2], $shortage);
         $this->assertNotification('أبلغ المرسل في '.$this->isolated('فرع باب توما')." عن العثور على قطعتين من {$name}. بانتظار اعتمادك لتعود إلى رصيده المتاح.",
-            ['key' => 'transfer_found_to_approve', 'title' => 'follow_up', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'found' => 2, 'sender' => 'Bab Touma Branch'], $followUp);
+            ['key' => 'transfer_found_to_approve', 'title' => 'follow_up', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'found' => 2, 'sender' => 'Bab Touma Branch', 'order_number' => null], $followUp);
 
         $this->step($admin, 'admin', $id, 'resolve-found', 2);
         foreach (['incoming' => $incoming, 'shortage' => $shortage, 'follow_up' => $followUp] as $title => $row) {

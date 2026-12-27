@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One step of an order's pieces: `handed_off`, `handoff_undone`, `shortage`, `received` or `missing`, by whom and how many. */
+/** One step of an order's pieces: `handed_off`, `handoff_undone`, `shortage`, `found`, `received` or `missing`, by whom and how many. */
 class OrderItemAllocationEvent extends Model
 {
     protected $fillable = [

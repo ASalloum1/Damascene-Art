@@ -171,6 +171,8 @@ class OnlineOrderFulfillmentService
 
     /**
      * «تبليغ نقص»: with a number, the good pieces stay to be prepared and only the missing ones wait for another source.
+     * What became of them is followed up as the shortage of a transfer (#71). A product without places in the books, or
+     * without its card, has nowhere to hold them.
      *
      * @param  ?int  $quantity  how many are missing; all of them when it is left out
      * @param  ?string  $key  the press; the same one again changes nothing
@@ -198,10 +200,10 @@ class OnlineOrderFulfillmentService
                 'shortage_reported_at' => now(),
                 'shortage_note' => $note,
             ])->save();
-            if ($allocation->stock_type === 'location') {
-                $this->pieces->restoreWarehouseAllowance($allocation->productCart->product_id, (int) $allocation->store_id, $missing->quantity);
-            }
             $this->pieces->recordEvent($allocation, $actor, 'shortage', $missing->quantity, $key);
+            if ($missing->stock_type === 'location' && $missing->productCart->product) {
+                $this->transfers->followUpAtItsPlace($missing, $actor);
+            }
 
             return FulfillmentTaskResource::make($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore())->resolve();
         }, attempts: 3);

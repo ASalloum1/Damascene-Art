@@ -55,9 +55,9 @@ export function partsText(parts, english = false) {
 
 /** From where to where, and where the pieces are now. */
 export function TransferRoute({ transfer, english = false }) {
-  const { status } = transfer;
+  const { status, never_left: neverLeft } = transfer;
   // A cancelled transfer never left its sender, so its marker stays at the source.
-  const current = status === 'awaiting_sender' || status === 'cancelled' ? 0 : status === 'in_transit' ? 1 : 2;
+  const current = neverLeft || status === 'awaiting_sender' || status === 'cancelled' ? 0 : status === 'in_transit' ? 1 : 2;
   const transitCaption = english
     ? { awaiting_sender: 'Awaiting confirmation', in_transit: 'Reserved in transit', shortage: 'Under verification', received: 'Transfer complete', resolved: 'Follow-up closed', cancelled: 'Cancelled before dispatch' }[status]
     : { awaiting_sender: 'بانتظار التأكيد', in_transit: 'الكمية محجوزة', shortage: 'قيد التحقق', received: 'اكتمل النقل', resolved: 'أُغلقت المتابعة', cancelled: 'أُلغي قبل الإرسال' }[status];
@@ -68,16 +68,22 @@ export function TransferRoute({ transfer, english = false }) {
       : status === 'shortage'
         ? (english ? 'Partially received, remainder under review' : 'وصل جزء، والباقي قيد التحقق')
         : (english ? 'Awaiting receipt' : 'بانتظار الاستلام');
+  // The place did not have these pieces of an order. Its order may wait for them or go on without them.
+  const stayed = english
+    ? [status === 'shortage' ? 'Under verification' : 'Follow-up closed', 'Not sent', transfer.order_waits && status === 'shortage' ? 'The order waits for them' : 'The order does not wait for them']
+    : [status === 'shortage' ? 'قيد التحقق' : 'أُغلقت المتابعة', 'لم تُرسل', transfer.order_waits && status === 'shortage' ? 'الطلب بانتظارها' : 'الطلب لا ينتظرها'];
+  const captions = neverLeft ? stayed : [english ? 'Held at source' : 'محجوز في المصدر', transitCaption, receiverCaption];
   const steps = [
-    { title: <bdi>{storeDisplayName(transfer.from, english)}</bdi>, caption: english ? 'Held at source' : 'محجوز في المصدر', Icon: Package },
-    { title: english ? 'Transit' : 'النقل', caption: transitCaption, Icon: Truck },
-    { title: <bdi>{storeDisplayName(transfer.to, english)}</bdi>, caption: receiverCaption, Icon: MapPin },
+    { title: <bdi>{storeDisplayName(transfer.from, english)}</bdi>, caption: captions[0], Icon: Package },
+    { title: english ? 'Transit' : 'النقل', caption: captions[1], Icon: Truck },
+    { title: <bdi>{storeDisplayName(transfer.to, english)}</bdi>, caption: captions[2], Icon: MapPin },
   ];
   return (
     <ol className={styles.route} aria-label={english ? `Route for ${transfer.product_name}` : `مسار ${transfer.product_name}`}>
       {steps.map(({ title, caption, Icon }, index) => {
-        const active = index === current;
-        const passed = !active && (status === 'received' || status === 'resolved' || index < current);
+        // Once they are found or written off, nothing of the shortage stands at its place any more.
+        const active = index === current && !(neverLeft && status === 'resolved');
+        const passed = !active && (neverLeft ? index === current : status === 'received' || status === 'resolved' || index < current);
         const Mark = passed ? CheckCircle2 : Icon;
         return (
           <li key={index} data-reached={index <= current || undefined} aria-current={active ? 'step' : undefined}>
@@ -110,6 +116,7 @@ export function waitingText(transfer, english = false) {
   if (transfer.status === 'in_transit') {
     return english ? <>Waiting for {actualActor(transfer.to, true)} to count the shipment.</> : <>بانتظار {actualActor(transfer.to)} ليعدّ الشحنة.</>;
   }
+  if (transfer.never_left) return english ? 'The shortage was settled after the check.' : 'سُوّي النقص بعد التحقق.';
   return english ? 'Receipt confirmed after count.' : 'الاستلام مؤكّد بعد العدّ.';
 }
 
@@ -120,6 +127,13 @@ export function transferEventText(event, english = false) {
     case 'shipped': return english ? 'Confirmed dispatch' : 'أكد الإرسال';
     case 'receipt': return english ? `Confirmed receipt of ${qty}` : `أكد استلام ${qty}`;
     case 'receipt_for_order': return english ? `Confirmed receipt of ${qty} for the customer's order` : `أكد استلام ${qty} لطلب العميل`;
+    case 'shortage_reported': return (
+      <>
+        {english ? `Reported ${qty} missing` : `أبلغ عن نقص ${qty}`}
+        {event.reason ? <>: <bdi>{event.reason}</bdi></> : null}
+      </>
+    );
+    case 'found_for_order': return english ? `Returned ${qty} to the order` : `أعاد ${qty} إلى الطلب`;
     case 'found_reported': return english ? `Reported ${qty} as found` : `أبلغ عن العثور على ${qty}`;
     case 'found_released': return english ? `Released ${qty}` : `اعتمد فك ${qty}`;
     case 'lost': return english ? <>Recorded a loss: <bdi>{event.reason || ''}</bdi></> : <>سجل فاقدًا: <bdi>{event.reason || ''}</bdi></>;

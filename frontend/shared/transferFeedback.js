@@ -30,8 +30,16 @@ export function transferSuccess(english, action, transfer, amount, admin = false
   if (action === 'cancel') {
     return english ? `Transfer ${reference} cancelled. No stock moved.` : `أُلغي التحويل ${reference}. لم تتحرك أي كمية.`;
   }
+  if (action === 'resolve-found' && transfer.events?.at(-1)?.type === 'found_for_order') {
+    const found = transferQty(amount, english, { afterPreposition: true });
+    return english ? `Returned ${found} to order ${transfer.order_number}, to be prepared.` : `وافقت على إعادة ${found} إلى الطلب ${transfer.order_number}، ليجهّزها المرسل.`;
+  }
   if (action === 'report-found') {
     const found = transferQty(amount, english, { afterPreposition: true });
+    if (transfer.never_left) {
+      if (admin) return english ? `Reported ${found} found for order ${transfer.order_number}. Approve it to close the shortage.` : `أُبلغ عن العثور على ${found} للطلب ${transfer.order_number}. اعتمد الموجود لإغلاق النقص.`;
+      return english ? `Reported ${found} as found. Waiting for the Stores Manager’s approval.` : `أُبلغ عن العثور على ${found}. بانتظار اعتماد مدير المتاجر.`;
+    }
     if (admin) return english ? `Reported ${found} found on ${reference}. Approve the release to close the shortage.` : `أُبلغ عن العثور على ${found} في ${reference}. اعتمد فك الحجز لإغلاق النقص.`;
     return english ? `Reported ${found} as found. The Stores Manager approves releasing it.` : `أُبلغ عن العثور على ${found}. فك الحجز بانتظار اعتماد مدير المتاجر.`;
   }

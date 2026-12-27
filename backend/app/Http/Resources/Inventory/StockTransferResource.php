@@ -37,6 +37,9 @@ class StockTransferResource extends ApiResource
             'request_number' => $this->restockAllocation?->requestLine?->restockRequest?->request_number,
             // The online order whose missing pieces it follows up (ADR 0064).
             'order_number' => $this->orderPiece ? ApiPresenter::orderNumber($this->orderPiece->productCart->cart) : null,
+            // Its place reported them missing itself. What is found goes to the order while that still waits.
+            'never_left' => $this->neverLeft(),
+            'order_waits' => $this->orderWaits(),
             'status' => $this->status,
             'created_at' => $this->created_at?->toIso8601String(),
             'shipped_at' => $this->shipped_at?->toIso8601String(),

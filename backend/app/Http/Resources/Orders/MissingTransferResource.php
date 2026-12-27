@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
  */
 class MissingTransferResource extends ApiResource
 {
-    /** @return array{id: int, reference: string, waiting: int}|null */
+    /** @return array{id: int, reference: string, waiting: int, never_left: bool}|null */
     public static function of(OrderItemAllocation $allocation): ?array
     {
         return $allocation->missingTransfer ? self::make($allocation->missingTransfer)->resolve() : null;
@@ -26,6 +26,8 @@ class MissingTransferResource extends ApiResource
             'id' => $this->id,
             'reference' => $this->reference(),
             'waiting' => $this->outstandingQuantity(),
+            // The place reported them missing itself, so nothing is on its way.
+            'never_left' => $this->neverLeft(),
         ];
     }
 }

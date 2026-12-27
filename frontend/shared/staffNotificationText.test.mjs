@@ -73,7 +73,14 @@ const EXPECTED = {
     [{ title: 'shortage', ...transfer, found: 2 }, `Transfer shortage ${c('TR-0007')}`, `You reported finding 2 pieces of ${n('Mosaic Mirror')}. Waiting for the Stores Manager’s approval.`],
   ],
   transfer_found_to_approve: [
-    [{ title: 'follow_up', ...transfer, found: 1, sender: 'Bab Touma Branch' }, `Transfer shortage follow-up ${c('TR-0007')}`, `The sender at ${n('Bab Touma Branch')} reported finding 1 piece of ${n('Mosaic Mirror')}. Approving it returns this quantity to their available stock.`],
+    [{ title: 'follow_up', ...transfer, found: 1, sender: 'Bab Touma Branch', order_number: null }, `Transfer shortage follow-up ${c('TR-0007')}`, `The sender at ${n('Bab Touma Branch')} reported finding 1 piece of ${n('Mosaic Mirror')}. Approving it returns this quantity to their available stock.`],
+    [{ title: 'follow_up', ...transfer, found: 1, sender: 'Bab Touma Branch', order_number: 'DA-2043' }, `Transfer shortage follow-up ${c('TR-0007')}`, `The sender at ${n('Bab Touma Branch')} reported finding 1 piece of ${n('Mosaic Mirror')} for order ${c('DA-2043')}. Waiting for your approval.`],
+  ],
+  transfer_never_left: [
+    [{ title: 'shortage', ...transfer, sender: 'Bab Touma Branch', remaining: 2, order_number: 'DA-2043' }, `Transfer shortage ${c('TR-0007')}`, `Missing at ${n('Bab Touma Branch')}: 2 pieces of ${n('Mosaic Mirror')} for order ${c('DA-2043')}. Reserved and under review.`],
+  ],
+  transfer_never_left_resolved: [
+    [{ title: 'follow_up', ...transfer, found: 2, lost: 1, order_number: 'DA-2043' }, `Transfer shortage follow-up ${c('TR-0007')}`, `The follow-up is closed. ${n('Mosaic Mirror')} for order ${c('DA-2043')}: 2 found, 1 lost.`],
   ],
   transfer_resolved: [
     [{ title: 'follow_up', reference: 'TR-0007', quantity: 3, received: 1 }, `Transfer shortage follow-up ${c('TR-0007')}`, 'The follow-up is closed: 3 pieces sent, 1 received. The rest was settled by the result of the review.'],

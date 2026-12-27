@@ -37,7 +37,8 @@ class PartialShortageSystemTest extends TestCase
         $this->assertSame(['مكسورة', $this->branchManager->id, '2026-12-28 09:00:00'], [
             $missing->shortage_note, $missing->shortage_reported_by_user_id, $missing->shortage_reported_at->toDateTimeString(),
         ]);
-        $this->assertSame([4, 0], $this->stockAt($this->branch));
+        // Four can be sold, and the missing one is held until somebody finds it or writes it off (OwnShortageFollowUpSystemTest).
+        $this->assertSame([5, 1], $this->stockAt($this->branch));
 
         // The good pieces reach the online store, and the order still waits for the missing one.
         $this->branchDoes('handoff', $good)->assertOk();
@@ -113,16 +114,16 @@ class PartialShortageSystemTest extends TestCase
         $this->assertTrue($this->openedOrder()['can_ship']);
     }
 
-    public function test_the_warehouses_grant_comes_back_only_for_the_missing_pieces(): void
+    public function test_a_cancelled_order_gives_the_warehouses_grant_back_only_for_the_good_pieces(): void
     {
         $piece = $this->orderOf(3, fromWarehouse: true);
 
         $this->warehouseDoes('shortage', $piece, ['quantity' => 1, 'idempotency_key' => 'k'])->assertOk();
 
-        $this->assertSame(2, (int) OnlineWarehouseAllowance::query()->sole()->consumed_quantity);
+        $this->assertSame(3, (int) OnlineWarehouseAllowance::query()->sole()->consumed_quantity);
         $this->signInPortal($this->onlineManager)->postJson("/api/online-manager/orders/{$this->order->id}/cancel")->assertOk();
         $this->assertSame([['cancelled_at_source', 2], ['cancelled_shortage', 1]], $this->rows());
-        $this->assertSame([6, 0], $this->stockAt($this->warehouse));
-        $this->assertSame(0, (int) OnlineWarehouseAllowance::query()->sole()->consumed_quantity);
+        $this->assertSame([7, 1], $this->stockAt($this->warehouse));
+        $this->assertSame(1, (int) OnlineWarehouseAllowance::query()->sole()->consumed_quantity);
     }
 }

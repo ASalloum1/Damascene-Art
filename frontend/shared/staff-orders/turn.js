@@ -41,8 +41,8 @@ export function turnOf(t, row, role) {
     if (!online) return turn(false, store, t(`حلّ النقص في ${named(short)}: مصدر بديل، أو الاتفاق مع العميل`, `settle the shortage at ${named(short)}: another source, or an agreement with the customer`), preparing);
     const missing = piecesOf(row).filter((piece) => piece.status === 'shortage');
     const stuck = missing.some((piece) => !piece.alternatives?.length);
-    // They were handed over and nobody counted them: they may still arrive.
-    if (missing.every((piece) => piece.missing_transfer?.waiting)) {
+    // They were handed over and nobody counted them: they may still arrive. What never left its place will not.
+    if (missing.every((piece) => piece.missing_transfer?.waiting && !piece.missing_transfer.never_left)) {
       return turn(true, store, stuck
         ? t(`انتظار ما لم يصل من ${named(short)}. لا مصدر آخر يملك الكمية، فإن لم يصل فاتفق مع العميل أو ألغِ الطلب`, `wait for what did not arrive from ${named(short)}. No other source has the pieces, so if it stays missing, agree with the customer or cancel the order`)
         : t(`انتظار ما لم يصل من ${named(short)}، أو اختيار مصدر بديل`, `wait for what did not arrive from ${named(short)}, or choose another source`), preparing);

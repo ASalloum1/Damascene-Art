@@ -23,7 +23,7 @@ export function rightsOf(transfer, viewer) {
   const reported = short ? transfer.outstanding_quantity - missing : 0;
   return {
     ship: speaksFor(from) && status === 'awaiting_sender',
-    receive: speaksFor(to) && ['in_transit', 'shortage'].includes(status) && missing > 0,
+    receive: speaksFor(to) && !transfer.never_left && ['in_transit', 'shortage'].includes(status) && missing > 0,
     reportFound: speaksFor(from) && short && missing > 0,
     resolveFound: Boolean(viewer.admin) && short && reported > 0,
     resolveLost: Boolean(viewer.admin) && short && missing > 0,
