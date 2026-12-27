@@ -160,13 +160,15 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   await waitForDeferred(generationHandled, 'Admin scene response release');
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 15_000 });
 
-  // Choosing another product clears the unsaved scene of the first one.
+  // The scene is paid for: choosing another product keeps it, with the name of the product it was made for.
   await main.getByRole('button', 'تغيير من الكتالوج').tap();
   await catalogSearch.fill('Copper Tray');
   await catalog.getByRole('option', /Copper Tray DA-\d+/).tap();
   await catalog.getByRole('listbox', 'Copper Tray').getByRole('option').nth(0).tap();
   await expect(catalog).toHaveCount(0);
-  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
+  await expect(main.getByRole('region', 'صورة المنتج')).toContainText('Copper Tray');
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible();
+  await expect(main.getByRole('region', 'المعاينة')).toContainText('Wooden Box');
   await browser.unroute('**/api/staff/scene/marketing');
 });
 
