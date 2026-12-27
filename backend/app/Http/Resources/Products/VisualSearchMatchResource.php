@@ -30,6 +30,7 @@ class VisualSearchMatchResource extends ApiResource
             'product' => [
                 'id' => (int) $this->id,
                 'name' => $this->name,
+                'english_name' => $this->english_name,
                 'price' => (float) ($this->new_price ?? $this->old_price ?? 0),
                 'currency' => 'USD',
                 /** @var bool */

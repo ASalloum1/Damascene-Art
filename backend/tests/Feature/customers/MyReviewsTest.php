@@ -22,6 +22,7 @@ class MyReviewsTest extends TestCase
         [, , $store] = $this->createStoreManagerWithStore();
         $tray = $this->createProduct($store, 'Copper Tray', 80, 65, 5, 'Traditional Gifts');
         $lantern = $this->createProduct($store, 'Damascus Lantern', 95, 79, 5, 'Traditional Gifts');
+        $lantern->update(['name_en' => 'Pierced Brass Lantern']);
         $order = Cart::query()->forceCreate(['customer_id' => $customer->id, 'status' => 'completed', 'order_number' => 'DA-20261201-0001']);
 
         RateFeedbackProduct::query()->forceCreate([
@@ -55,6 +56,7 @@ class MyReviewsTest extends TestCase
         $this->assertSame(['Damascus Lantern', 'Copper Tray'], array_column(array_column($response->json('data.product_reviews'), 'product'), 'name'));
         $response
             ->assertJsonPath('data.product_reviews.0.product.id', $lantern->id)
+            ->assertJsonPath('data.product_reviews.*.product.english_name', ['Pierced Brass Lantern', null])
             ->assertJsonPath('data.product_reviews.0.status', 'hidden')
             ->assertJsonPath('data.product_reviews.0.hidden_reason', 'spam')
             ->assertJsonPath('data.product_reviews.1.status', 'published')

@@ -2532,7 +2532,8 @@ Success `200`:
     {
       "product": {
         "id": 1,
-        "name": "Mosaic Mirror",
+        "name": "مرآة موزاييك",
+        "english_name": "Mosaic Mirror",
         "price": 120,
         "currency": "USD",
         "in_stock": true,
@@ -3273,7 +3274,7 @@ Body: `{ "order_id": 12, "rating": 1-5, "text": "optional, at most 500 character
 {
   "data": {
     "product_reviews": [
-      { "product": { "id": 3, "name": "Mosaic Mirror", "image": "…" }, "rating": 5, "text": "…", "status": "hidden", "hidden_reason": "spam", "submitted_at": "…", "reply": null }
+      { "product": { "id": 3, "name": "مرآة موزاييك", "english_name": "Mosaic Mirror", "image": "…" }, "rating": 5, "text": "…", "status": "hidden", "hidden_reason": "spam", "submitted_at": "…", "reply": null }
     ],
     "store_reviews": [
       { "order": { "id": 12, "order_number": "DA-20261201-0001" }, "rating": 4, "text": "…", "status": "pending", "hidden_reason": null, "submitted_at": "…", "reply": null }
