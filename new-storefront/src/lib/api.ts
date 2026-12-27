@@ -27,6 +27,7 @@ export async function api<T>(path: string, { method = 'GET', body, form, signal,
 }
 
 export type Category = { id: number; name: string; english_name: string | null; products_count?: number };
+/** `rate`: the average of the published reviews in the shop's lists, unrounded. One product asked for by itself (`shop.piece`) brings the number that staff typed instead: its page takes the average from `shop.reviews`. */
 export type Piece = {
   id: number; name: string; english_name: string | null; details: string | null; details_en: string | null; images: string[];
   price: number; was: number | null; in_stock: boolean; rate: number | null; max_quantity: number; category: Category | null; created_at: string;

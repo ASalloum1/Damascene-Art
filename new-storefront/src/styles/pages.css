@@ -10,7 +10,9 @@
 .card-picture .next { --in: -8%; position: absolute; inset: 0; clip-path: polygon(0 0, var(--in) 0, calc(var(--in) + 6%) 10%, var(--in) 20%, calc(var(--in) + 6%) 30%, var(--in) 40%, calc(var(--in) + 6%) 50%, var(--in) 60%, calc(var(--in) + 6%) 70%, var(--in) 80%, calc(var(--in) + 6%) 90%, var(--in) 100%, 0 100%); transition: clip-path 300ms var(--ease-out); }
 .no-picture { display: grid; place-items: center; block-size: 100%; padding: 16px; text-align: center; background: var(--raised); color: var(--soft); }
 .card-name { overflow-wrap: anywhere; padding: 14px 16px 2px; font-size: 1.125rem; font-weight: 650; line-height: 1.45; text-wrap: balance; }
-.card-price { padding-inline: 16px; font-size: 1.1875rem; font-weight: 700; }
+.card-price { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding-inline: 16px; font-size: 1.1875rem; font-weight: 700; }
+.card-rate { display: inline-flex; align-items: baseline; gap: 5px; font-size: 1.0625rem; font-weight: 600; font-variant-numeric: lining-nums; }
+.card-rate svg { align-self: center; inline-size: 17px; block-size: 17px; fill: currentColor; }
 .card-price s, .buy-price s { margin-inline-start: 10px; font-size: 0.8em; font-weight: 500; color: var(--soft); }
 .card-wait { aspect-ratio: 4 / 6; border-radius: 6px; background: var(--raised); opacity: 0.5; }
 @media (hover: hover) and (pointer: fine) { .card:hover .card-picture img:only-child { transform: scale(1.045); } .card:is(:hover, :focus-visible) .next[data-here] { --in: 102%; } @starting-style { .card.card:is(:hover, :focus-visible) .next[data-here] { --in: -8%; } } .card:hover .card-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em; } }
@@ -210,6 +212,7 @@
   .card { padding-block-end: 14px; }
   .card-name { padding: 10px 12px 0; font-size: 1rem; }
   .card-price { padding-inline: 12px; font-size: 1.0625rem; }
+  .card-rate { font-size: 1rem; }
   .shop-head { padding-block: 24px 8px; }
   .narrow { gap: 8px; }
   .narrow legend { float: none; }
