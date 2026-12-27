@@ -10,7 +10,7 @@ test('the chosen section of the products hub stands out from the others', {
   await expect(screen.getByRole('tab', 'المخزون')).toHaveAttribute('aria-selected', 'true');
   await expect(screen.getByRole('main').getByRole('table')).toBeVisible();
   await agent.assert(
-    'Under the page header there is one row of four section tabs made of text: المنتجات, المخزون, التحويلات and طلباتي. Exactly one of them looks chosen: المخزون, in darker and heavier words with a thick dark line under it. The other three are muted text without that line.',
+    'Under the dark bar at the top, one rounded beige strip holds four section tabs made of text: المنتجات, المخزون, التحويلات and طلباتي. Exactly one of them looks chosen: المخزون stands on a nearly white tile of its own. The other three stand on the beige strip itself, without such a tile.',
     { vision: 'only', timeout: 120_000 },
   );
 });

@@ -3024,8 +3024,11 @@ test('a new store without a location is clear in the Arabic store dialog', { ses
     return `${borderTopWidth} ${borderTopStyle}`;
   });
   expect(outline).toBe('1px solid');
+  // The chosen tab stands on a tile of its own. In a dialog the strip under it is nearly as light, so this is measured too.
+  const tiles = await browser.evaluate(() => [...document.querySelectorAll('[role="dialog"] [role="tab"]')].map((tab) => `${tab.textContent?.trim()}: ${getComputedStyle(tab).backgroundColor === 'rgba(0, 0, 0, 0)' ? 'none' : 'tile'}`));
+  expect(tiles).toEqual(['بيانات المتجر: none', 'الموقع والدوام: tile']);
   await agent.assert(
-    'In the Arabic store dialog, الموقع والدوام is the chosen one of two text tabs at the top: a thick dark line stands under it, and there is none under the other. Below the map, the coordinates field holds only a grey example, and beside it stands the button مسح الموقع, which is pale because there is nothing to clear yet. Right under them, before the hours, a brown warning with a crossed map-pin icon says that the branch will not appear on the branches page. The warning is easy to read, and nothing overlaps or clips it.',
+    'In the Arabic store dialog, two text tabs stand at the top, بيانات المتجر and الموقع والدوام. Below the map, the coordinates field holds only a grey example, and beside it stands the button مسح الموقع, which is pale because there is nothing to clear yet. Right under them, before the hours, a brown warning with a crossed map-pin icon says that the branch will not appear on the branches page. The warning is easy to read, and nothing overlaps or clips it.',
     { vision: true, timeout: 120_000 },
   );
 });
