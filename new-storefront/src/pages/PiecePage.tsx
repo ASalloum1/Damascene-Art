@@ -12,6 +12,7 @@ import { customerSession, isSignedIn } from '../lib/customer';
 import { nameOf, useLang } from '../lib/lang';
 import { put, reload, useLoad } from '../lib/load';
 import { Money } from '../lib/money';
+import { calm } from '../lib/near';
 import { photoProps } from '../lib/picture';
 import { useSession } from '../lib/session';
 import { usePageSurface, useSurface } from '../lib/surface';
@@ -22,6 +23,7 @@ import { CART_ERRORS } from '../orders/words';
 import { PieceItem } from '../parts/PieceCard';
 import { usePictures } from '../parts/Pictures';
 import { ProductReviews } from '../parts/Reviews';
+import { copyUnder, turned, useSwipe } from '../parts/swipe';
 import { scenesOf } from '../pieces/scenes';
 
 export function PiecePage() {
@@ -51,9 +53,17 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
   const name = nameOf(piece, lang);
   // Not every product has an English description: then the Arabic one stays.
   const english = lang === 'en' && Boolean(piece.details_en), details = english ? piece.details_en : piece.details;
-  const [viewer, openPicture] = usePictures(piece.images, name);
   const [at, setAt] = useState(0);
-  const shown = piece.images[at];
+  const [viewer, openPicture] = usePictures(piece.images, name, setAt);
+  const { track, frame, slides, on } = useSwipe(piece.images.length, at, (by) => setAt((now) => turned(now, by, piece.images.length)));
+  // On a phone the row of small photos can be wider than the screen: the pressed one comes into it, and the page stays where it is.
+  const thumbs = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const row = thumbs.current, one = row?.children[at];
+    if (!row || !one) return;
+    const all = row.getBoundingClientRect(), it = one.getBoundingClientRect(), left = Math.min(0, it.left - all.left - 16), right = Math.max(0, it.right - all.right + 16);
+    if (left || right) row.scrollBy({ left: left || right, behavior: calm() ? 'auto' : 'smooth' });
+  }, [at]);
   const { data: similar } = useLoad(`similar:${piece.id}`, () => shop.similar(piece.id));
   const { data: reviews } = useLoad(`reviews:${piece.id}`, () => shop.reviews(piece.id));
 
@@ -61,13 +71,15 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
     <div className="piece" data-gone={!piece.in_stock || undefined}>
       <div className="piece-top">
         <div className="piece-pictures">
-          {shown ? (
-            <button className="piece-main" onClick={() => openPicture(at)} aria-label={t('كبّر الصورة', 'Enlarge the picture')}>
-              <img key={shown} {...photoProps(shown, '(max-width: 900px) 100vw, 44vw')} alt={name} fetchPriority="high" style={{ viewTransitionName: 'piece-photo' }} />
+          {piece.images.length > 0 ? (
+            <button className="piece-main" {...on} onClick={() => openPicture(at)} aria-label={t('كبّر الصورة', 'Enlarge the picture')}>
+              <span className="slides" {...frame}><span ref={track}>
+                {slides.map(({ index, style }) => { const url = piece.images[index], shown = index === at; return <img key={url} {...photoProps(url, '(max-width: 900px) 100vw, 44vw')} alt={shown ? name : ''} fetchPriority={shown ? 'high' : undefined} style={{ ...copyUnder(url), ...style, viewTransitionName: shown ? 'piece-photo' : undefined }} />; })}
+              </span></span>
             </button>
           ) : <span className="piece-main piece-no-picture">{t('لا توجد صورة لهذا المنتج بعد', 'No picture of this product yet')}</span>}
           {piece.images.length > 1 && (
-            <ul className="piece-thumbs">
+            <ul ref={thumbs} className="piece-thumbs">
               {piece.images.map((url, i) => <li key={url}><button aria-pressed={i === at} onClick={() => setAt(i)} aria-label={t(`الصورة ${i + 1} من ${piece.images.length}`, `Picture ${i + 1} of ${piece.images.length}`)}><img {...photoProps(url, '80px')} alt="" width={80} height={80} /></button></li>)}
             </ul>
           )}

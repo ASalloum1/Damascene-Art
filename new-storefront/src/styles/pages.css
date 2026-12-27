@@ -108,10 +108,10 @@
 .piece-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: start; }
 .piece-pictures { order: 2; min-inline-size: 0; display: grid; gap: 14px; padding-inline-end: var(--gutter); padding-block-end: 28px; }
 /* One frame for every photo, tall or wide: the whole photo stands in it, on the page's own surface, and nothing around it moves. */
-.piece-main { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; inline-size: 100%; block-size: max(480px, min(100svh - 204px, 1000px)); cursor: zoom-in; }
+.piece-main { position: relative; overflow: clip; display: block; inline-size: 100%; block-size: max(480px, min(100svh - 204px, 1000px)); cursor: zoom-in; }
 .piece-main img { max-block-size: 100%; border-radius: 6px; transition: opacity 180ms ease; }
 @starting-style { .piece-main img { opacity: 0.35; } }
-.piece-no-picture { block-size: 420px; border-radius: 6px; background: var(--raised); cursor: default; }
+.piece-no-picture { display: grid; place-items: center; block-size: 420px; border-radius: 6px; background: var(--raised); cursor: default; }
 .piece-thumbs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .piece-thumbs button { inline-size: 80px; block-size: 80px; border-radius: 6px; overflow: hidden; }
 .piece-thumbs img { inline-size: 100%; block-size: 100%; object-fit: cover; }
@@ -170,12 +170,25 @@
 @media (hover: hover) and (pointer: fine) { .bars button:enabled:hover i { block-size: 10px; border-radius: 5px; } }
 
 
+/* The photo that is shown, and the one that a finger brings in beside it (parts/swipe.ts). The browser keeps the way up and down the page, and two fingers. */
+.slides { display: block; block-size: 100%; }
+.slides > span { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; block-size: 100%; }
+.slides[data-many]:not([data-zoomed]) { touch-action: pan-y pinch-zoom; }
+.slides img { grid-area: 1 / 1; background: center / contain no-repeat; }
+/* A photo on its way out leaves the page, and a finger that lands on it would lose what it touches. */
+.slides[data-moving] img { pointer-events: none; }
+/* Where a photo reaches the edge of the screen, a finger that begins there stays the browser's: it goes Back. */
+.pictures-stage::before, .pictures-stage::after { content: ''; position: absolute; z-index: 1; inset-block: 0; inline-size: 24px; }
+.pictures-stage::before { left: 0; }
+.pictures-stage::after { right: 0; }
+
 /* The photos at full size */
 .pictures { position: fixed; inset: 0; inline-size: 100%; block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; border: 0; background: #0f0a09; color: #f6efe9; --ink: #f6efe9; --ground: #0f0a09; overscroll-behavior: contain; }
-.pictures-stage { display: grid; place-items: center; inline-size: 100%; block-size: calc(100dvh - 84px); overflow: hidden; cursor: zoom-in; }
+.pictures-stage { position: relative; display: block; inline-size: 100%; block-size: calc(100dvh - 84px); overflow: hidden; cursor: zoom-in; }
 .pictures-stage img { inline-size: 100%; block-size: calc(100dvh - 84px); object-fit: contain; transition: transform 260ms var(--ease-out); }
 .pictures-stage[data-close] { cursor: zoom-out; }
-.pictures-stage[data-close] img { transform: scale(2.4); }
+.pictures-stage[data-close] img { transform: scale(var(--closer)); }
+.pictures-stage[data-close] .slides:not([data-zoomed]) { touch-action: pinch-zoom; }
 .pictures-bar { display: flex; align-items: center; justify-content: center; gap: 14px; block-size: 84px; }
 .pictures-bar > :last-child { margin-inline-start: 24px; }
 
@@ -228,7 +241,10 @@
   .piece-top { grid-template-columns: 1fr; }
   .piece-pictures { order: 0; padding: 0; gap: 12px; }
   .piece-main { block-size: min(125vw, 100svh - 96px); }
-  .piece-main img { border-radius: 0; }
+  .piece-main img { inline-size: 100%; block-size: 100%; object-fit: contain; border-radius: 0; }
+  .piece:not([data-gone]) .piece-main::before, .piece:not([data-gone]) .piece-main::after { content: ''; position: absolute; z-index: 1; inset-block: 0; inline-size: 24px; }
+  .piece-main::before { left: 0; }
+  .piece-main::after { right: 0; }
   .piece-thumbs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 5px var(--gutter); scrollbar-width: none; }
   .piece-thumbs li { flex: none; }
   .piece-thumbs button { inline-size: 68px; block-size: 68px; }
