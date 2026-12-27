@@ -9,6 +9,7 @@ import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import LoadFailure from '../../../shared/LoadFailure.jsx';
 import PageHead from '../../../shared/staffShell/PageHead.jsx';
 import PageActions from '../../../shared/ui/PageActions.jsx';
+import useSettled from '../../../shared/useSettled.js';
 import Button from '../components/ui/Button.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -66,7 +67,9 @@ export default function PosSalesPage({ onNavigate }) {
   const [catalog, setCatalog] = useState(NOTHING_FOUND);
   const [found, setFound] = useState(NOTHING_FOUND);
   const [isAdding, setIsAdding] = useState(false);
-  const [isSearching, setIsSearching] = useState(true);
+  const [isAsking, setIsAsking] = useState(true);
+  const [hurried, setHurried] = useState(null); // the words whose wait Enter ended
+  const [intoResults, setIntoResults] = useState(false); // Enter goes there once the answer is drawn
   const [catalogError, setCatalogError] = useState(null);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const [cart, setCart] = useState([]);
@@ -87,6 +90,7 @@ export default function PosSalesPage({ onNavigate }) {
   const invoiceBox = useRef(null);
   const couponPanel = useRef(null);
   const wordsDone = useRef(false); // the typed words have done their work: a product of theirs was added
+  const questionUnderWay = useRef(null); // what the server is being asked, for the search and for Enter
   const lastEnter = useRef(-Infinity);
   const scansUnderWay = useRef(Promise.resolve());
   const scannerActionRef = useRef(null);
@@ -280,33 +284,56 @@ export default function PosSalesPage({ onNavigate }) {
     return () => media.removeEventListener?.('change', update);
   }, []);
 
-  useEffect(() => {
-    if (sale) return;
+  const typedTerm = typedWords(search);
+  const settledTerm = useSettled(typedTerm);
+  // What the server is asked for: the whole catalog at once, and words when nobody types on or Enter is pressed. Null while somebody types.
+  const wantedTerm = !typedTerm || typedTerm === settledTerm || typedTerm === hurried ? typedTerm : null;
+  // From the first letter to the answer: words that the server has not answered yet are never «no results».
+  const isSearching = isAsking || found.term !== typedTerm;
 
-    const term = typedWords(search);
+  /** The server's answer for these words. Who asks for the same ones while it is on its way gets that answer. */
+  const ask = useCallback((term) => {
+    if (questionUnderWay.current?.term === term) return questionUnderWay.current;
     const controller = new AbortController();
-    setIsSearching(true);
-    request('posProducts', { search: term }, controller.signal)
-      .then((data) => {
-        const answer = foundOf(term, data);
+    const question = { term, answer: request('posProducts', { search: term }, controller.signal).then((data) => foundOf(term, data)), kept: false, cancel: () => controller.abort() };
+    questionUnderWay.current = question;
+    const over = () => { if (questionUnderWay.current === question) questionUnderWay.current = null; };
+    question.answer.then(over, over);
+    return question;
+  }, [request]);
+
+  useEffect(() => {
+    if (sale) return undefined;
+    if (wantedTerm === null) return undefined;
+
+    setIsAsking(true);
+    const question = ask(wantedTerm);
+    let wanted = true;
+    question.answer
+      .then((answer) => {
+        if (!wanted) return;
         setFound(answer);
-        if (!term) setCatalog(answer);
+        if (!wantedTerm) setCatalog(answer);
         setCatalogError(null);
+        setIsAsking(false);
       })
       .catch((error) => {
-        if (error?.name === 'AbortError') return;
+        if (!wanted) return;
         console.error('PosSalesPage.searchProducts: failed', { status: error?.status });
-        setFound({ ...NOTHING_FOUND, term });
+        setFound({ ...NOTHING_FOUND, term: wantedTerm });
         setCatalogError({ status: error?.status });
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsSearching(false);
+        setIsAsking(false);
       });
 
-    return () => controller.abort();
-  }, [request, search, sale, catalogAttempt]);
+    return () => {
+      wanted = false;
+      // Enter adds what was meant also when somebody types on before the answer.
+      if (question.kept) return;
+      question.cancel();
+      if (questionUnderWay.current === question) questionUnderWay.current = null;
+    };
+  }, [ask, wantedTerm, sale, catalogAttempt]);
 
-  const typedTerm = typedWords(search);
   const products = useMemo(
     () => matchingProducts(catalog.products, found.term === typedTerm ? found.products : [], typedTerm),
     [catalog, found, typedTerm],
@@ -415,6 +442,12 @@ export default function PosSalesPage({ onNavigate }) {
     productList.current?.querySelector('button:not(:disabled)')?.focus();
   }
 
+  useEffect(() => {
+    if (!intoResults || found.term !== typedTerm) return;
+    setIntoResults(false);
+    leaveSearch();
+  }, [intoResults, found, typedTerm]);
+
   // Enter in the search always answers: it adds the product that is meant, goes into the results when several fit,
   // and goes on to the payment when nothing is typed.
   async function enterInSearch() {
@@ -427,9 +460,10 @@ export default function PosSalesPage({ onNavigate }) {
     // A branch with more products than the first answer holds may have another match, or this one, on the server.
     if (!answer && (!meant || catalog.total > catalog.products.length)) {
       try {
-        const fresh = foundOf(typedTerm, await request('posProducts', { search: typedTerm }));
-        setFound(fresh);
-        answer = fresh.products;
+        const question = ask(typedTerm);
+        question.kept = true;
+        setHurried(typedTerm);
+        answer = (await question.answer).products;
       } catch (error) {
         console.error('PosSalesPage.enterInSearch: failed', { status: error?.status });
         showToast({ type: 'error', message: apiErrorMessage({ status: error?.status }, { lang: english ? 'en' : 'ar' }) });
@@ -441,7 +475,7 @@ export default function PosSalesPage({ onNavigate }) {
       searchField.current?.select();
       await addOrSay(meant, { typed: true });
     } else {
-      requestAnimationFrame(leaveSearch); // the server's answer is drawn first
+      setIntoResults(true);
     }
   }
 
@@ -636,7 +670,7 @@ export default function PosSalesPage({ onNavigate }) {
       <Search size={18} strokeWidth={1.75} aria-hidden="true" />
       <span className="visually-hidden">{searchName}</span>
       <input ref={searchField} dir="auto" aria-label={searchName} type="search" value={search} onKeyDown={searchKeys}
-        onChange={(event) => { wordsDone.current = false; setSearch(event.target.value); }}
+        onChange={(event) => { wordsDone.current = false; setHurried(null); setIntoResults(false); setSearch(event.target.value); }}
         onClick={takeDoneWords}
         placeholder={phone ? (english ? 'Product name or code' : 'اسم المنتج أو رمزه') : (english ? 'Product name or code, or scan it' : 'اسم المنتج أو رمزه، أو امسح الرمز بالقارئ')} autoComplete="off" />
       {search ? <button type="button" className={styles.clear} aria-label={english ? 'Clear search' : 'مسح البحث'} onClick={() => { setSearch(''); searchField.current?.focus(); }}><X size={16} strokeWidth={1.75} aria-hidden="true" /></button> : null}

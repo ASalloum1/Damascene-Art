@@ -624,3 +624,67 @@ test('«عرض … أيضاً» asks for the next page also when a product moved
   await expect(more).toHaveCount(0);
   expect(Math.max(...pages)).toBe(3);
 });
+
+test('the till asks the server once for a typed word, and Enter asks without waiting', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const asked: string[] = [];
+  let answerAfter = 0;
+  const product = (id: number, name: string) => ({ id, name, sku: `T-${id}`, price: '10.00', available_quantity: 3, images: [], image: null });
+  await browser.route('**/api/store-manager/pos/products**', async (route) => {
+    const words = new URL(route.request.url).searchParams.get('search') ?? '';
+    // The page holds 50 trays of 120 products. A word brings two that it does not hold.
+    const products = words
+      ? [1, 2].map((copy) => product(200 + copy, `${words} ${copy}`))
+      : Array.from({ length: 50 }, (_, index) => product(index + 1, `Tray ${index + 1}`));
+    if (words) {
+      asked.push(words);
+      await new Promise((resolve) => setTimeout(resolve, answerAfter));
+    }
+    await route.fulfill({ json: { message: 'Products', data: { products, total: words ? 2 : 120 } } });
+  });
+  await app.open('/store/pos');
+  const main = screen.getByRole('main');
+  const search = main.getByLabel('البحث عن منتج بالاسم');
+  // The invoice is ready too: the page of the test before gives it back a moment later.
+  await expect(main.getByRole('button', /Tray 50/)).toBeEnabled({ timeout: 30_000 });
+  // What the page says on the way, and when the last letter and Enter came.
+  await browser.evaluate(() => {
+    const page = Object.assign(window, { saidNothing: false, lastLetter: 0, enter: 0 });
+    new MutationObserver(() => { page.saidNothing ||= document.body.innerText.includes('لا يوجد منتج بهذا الاسم'); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    document.addEventListener('input', (event) => { page.lastLetter = event.timeStamp; }, true);
+    document.addEventListener('keydown', (event) => { if (event.key === 'Enter') page.enter = event.timeStamp; }, true);
+  });
+  const askedAfter = (moment: 'lastLetter' | 'enter') => browser.evaluate((name) => performance.getEntriesByType('resource').filter((entry) => /pos\/products\?.*search=[^&]/.test(entry.name)).at(-1)!.startTime
+    - (window as unknown as Record<string, number>)[name], moment);
+
+  // Products of the page show while the server is still asked; the rest comes with its one answer.
+  answerAfter = 600;
+  await search.pressSequentially('Tray 4');
+  await expect(main.getByText('Tray 44', { exact: true })).toBeVisible();
+  await expect(main.getByText('Tray 50', { exact: true })).toHaveCount(0);
+  await expect(main.getByText('Tray 4 2', { exact: true })).toBeVisible();
+  expect(asked).toEqual(['Tray 4']);
+
+  // An emptied field has the catalog at once. A word that the page does not know counts as searching until the answer.
+  await search.fill('');
+  await expect(main.getByText('Tray 50', { exact: true })).toBeVisible();
+  await search.pressSequentially('صندوق');
+  await expect(main.getByText('جارٍ البحث…')).toBeVisible();
+  await expect(main.getByText('صندوق 2', { exact: true })).toBeVisible();
+  expect(asked).toEqual(['Tray 4', 'صندوق']);
+  expect(await askedAfter('lastLetter')).toBeGreaterThan(200);
+
+  // Enter right after the last letter asks at once. The end of the wait asks no second time, the answer here or not.
+  for (const [word, delay] of [['فانوس', 0], ['مبخرة', 600]] as const) {
+    asked.length = 0;
+    answerAfter = delay;
+    await search.fill('');
+    await search.pressSequentially(word);
+    await search.press('Enter');
+    await expect(main.getByRole('button', new RegExp(`${word} 1`))).toBeFocused();
+    expect(await askedAfter('enter')).toBeLessThan(100);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(asked).toEqual([word]);
+    await expect(main.getByText(`${word} 2`, { exact: true })).toBeVisible();
+  }
+  expect(await browser.evaluate(() => (window as unknown as { saidNothing: boolean }).saidNothing)).toBe(false);
+});
