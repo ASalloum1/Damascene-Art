@@ -4198,11 +4198,18 @@ Success shape:
 
 Routes:
 
-- `GET /admin/notifications`
+- `GET /admin/notifications?per_page=25&cursor=&read=0&category=order`
 - `POST /admin/notifications/{notification}/read`
 - `POST /admin/notifications/read-all`
 
-Integration note: use on the admin notification bell dropdown and notifications center page.
+Integration note: use on the admin notification bell dropdown and notifications center page. The bell asks for `per_page=8`, the page for the lists that it shows.
+
+Any query parameter gives one page of the list, the latest first; without one the answer holds every notification and `page` is `null`. All three roles take the same parameters:
+
+- `per_page`: 1 to 50, 25 when it is left out.
+- `cursor`: `next_cursor` of the page before. The next page goes on after the last row, so what is read or arrives in between neither hides a row nor brings one twice.
+- `read`: `0` for the ones that nobody has read yet, `1` for the ones that were read.
+- `category`: `order`, `alert`, `message`, `financial` or `user`. `other` is every type that is none of these.
 
 Body for `POST /admin/notifications/read-all`: none
 
@@ -4229,10 +4236,18 @@ Success shape:
         "read": false,
         "link": "/admin/orders/12"
       }
-    ]
+    ],
+    "page": {
+      "per_page": 8,
+      "unread_count": 30,
+      "total": 1240,
+      "next_cursor": "1777972800_3"
+    }
   }
 }
 ```
+
+`unread_count` counts every notification that waits to be read, whatever the filters are; `total` counts the ones that fit the filters. `next_cursor` is `null` on the last page.
 
 The newest `timestamp` comes first. A stock transfer has one notification per location and title: each later step writes over it, marks it unread and gives it the time of that step.
 
@@ -4566,7 +4581,7 @@ Branch managers have no review routes: `/store-manager/reviews…` returns `404`
 
 Routes:
 
-- `GET /store-manager/notifications`
+- `GET /store-manager/notifications`, with the parameters and the `page` of [the admin's list](#admin-notifications)
 - `POST /store-manager/notifications/{notification}/read`
 - `POST /store-manager/notifications/read-all`
 
@@ -4588,7 +4603,8 @@ Success shape:
         "read": false,
         "link": "/store/products/5"
       }
-    ]
+    ],
+    "page": null
   }
 }
 ```

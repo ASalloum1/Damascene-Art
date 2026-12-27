@@ -1,7 +1,7 @@
 // What the three lists of the messages page say about a conversation, and how a talk is split into days.
 import { dayHeadingText, dateTimeText, fullDateText, siteParts, timeText } from '../staffDateTime.mjs';
 
-const dayKey = (value) => {
+export const dayKey = (value) => {
   const parts = siteParts(value);
   return parts ? `${parts.year}-${parts.month}-${parts.day}` : '';
 };
@@ -14,7 +14,8 @@ export function rowTimeText(value, english, now = new Date()) {
 
 export const exactTimeText = (value, english) => (value ? dateTimeText(value, english) : undefined);
 
-function dayText(value, english, now) {
+/** «اليوم», «أمس», or the day with its name, and its year once that is another one. */
+export function dayText(value, english, now = new Date()) {
   const key = dayKey(value);
   if (key === dayKey(now)) return english ? 'Today' : 'اليوم';
   if (key === dayKey(now.getTime() - 24 * 60 * 60 * 1000)) return english ? 'Yesterday' : 'أمس';

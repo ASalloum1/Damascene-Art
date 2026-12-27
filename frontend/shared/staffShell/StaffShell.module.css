@@ -102,15 +102,14 @@
 .header > .find { grid-column: 3; }
 .controls { grid-column: 4; justify-self: end; }
 
-.shell .timeline :is(h1, h2) { text-wrap: balance; }
-.shell :is(.header, .timeline) :is(button, a, select):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.shell :is(.header, .timeline) :is(button, select, a) { touch-action: manipulation; -webkit-tap-highlight-color: var(--color-gold-alpha-25); }
-.shell :is(.header, .timeline) svg { flex-shrink: 0; }
+.header :is(button, a, select):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.header :is(button, select, a) { touch-action: manipulation; -webkit-tap-highlight-color: var(--color-gold-alpha-25); }
+.header svg { flex-shrink: 0; }
 .skip { position: fixed; inset-block-start: -8rem; z-index: 120; padding: 1rem; background: var(--surface); color: var(--ink); }
 .skip:focus { inset-block-start: 0; }
-.controls, .account, .brand, .destination, .drawerHead, .headline, .filters, .entry { display: flex; align-items: center; }
+.controls, .account, .brand, .destination, .drawerHead, .headline, .entry { display: flex; align-items: center; }
 
-.header :is(button, a), .timeline :where(.day) button {
+.header :is(button, a) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -126,8 +125,8 @@
   text-decoration: none;
 }
 .header a:hover { background: var(--tint); text-decoration: none; }
-.header button:where(:hover, [aria-pressed=true]):enabled, .timeline button:hover:enabled { background: var(--tint); }
-.header button:disabled, .timeline button:disabled { cursor: default; }
+.header button:where(:hover, [aria-pressed=true]):enabled { background: var(--tint); }
+.header button:disabled { cursor: default; }
 .header small { display: block; color: var(--muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-normal); }
 
 /* ── Search, bell and account ── */
@@ -290,9 +289,7 @@
 .drawerHead { flex: none; justify-content: space-between; padding-inline-end: .75rem; }
 .header .drawer .destination { min-block-size: 2.75rem; }
 
-.timeline { max-inline-size: 62rem; margin-inline: auto; color: var(--ink); }
 .headline { justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-block-end: 1rem; }
-.headline h1 { font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: 1.45; }
 .headline h2 { font-size: var(--font-size-lg); }
 .headline .readAll {
   padding: .25rem .875rem;
@@ -301,11 +298,6 @@
 }
 .headline .readAll { color: var(--accent); }
 .headline .readAll:disabled { color: var(--muted); opacity: .7; }
-.filters { flex-wrap: wrap; gap: .75rem; }
-.filters select { inline-size: auto; }
-.day { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 1rem; margin-block-start: 1.75rem; }
-.day h2 { font-size: var(--font-size-base); padding-block-start: 1rem; color: var(--muted); }
-.day ul { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }
 .entry { gap: .875rem; padding: .625rem 1rem; color: var(--ink); }
 .entry { content-visibility: auto; contain-intrinsic-block-size: auto 7rem; }
 .entry + .entry { border-block-start: 1px solid var(--line); }
@@ -334,7 +326,6 @@
 .message strong { font-size: var(--font-size-md); }
 .message span, .message time { color: var(--muted); font-size: var(--font-size-base); }
 .message time { font-size: var(--font-size-sm); margin-block-start: .25rem; }
-.timeline .message time { grid-column: 1; justify-self: end; }
 .empty { display: grid; justify-items: center; text-align: center; gap: 1rem; padding: 3rem 1rem; color: var(--muted); }
 .header .alertPanel:popover-open {
   display: flex;
@@ -372,8 +363,6 @@
   .header :is(.menu, .find, .bell, .account, .drawerHead button, .preferenceOptions button) { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
   .account svg { display: none; }
   .header .alertPanel:popover-open { inset-inline-end: .75rem; }
-  .day { grid-template-columns: minmax(0, 1fr); gap: .5rem; margin-block-start: .875rem; }
-  .day h2 { padding: 0; }
   .entry { gap: .25rem; padding-inline: .5rem; }
 }
 

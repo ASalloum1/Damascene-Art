@@ -68,14 +68,13 @@ export default function AdminLayout({
   const [specialRequestsCount, setSpecialRequestsCount] = useState(0);
   const echoReady = ensureStaffEcho(adminId && broadcastChannelKey ? `admin:${adminId}:${broadcastChannelKey}` : null);
 
-  const loadNotifications = useCallback((signal) => fetchNotifications({ signal }), []);
   const { showToast } = useToast();
   const reportReadFailure = useCallback((message) => showToast({ message, type: 'error' }), [showToast]);
   const feed = useStaffNotifications({
     english,
     logContext: 'AdminLayout',
     select: onSelectNotification,
-    loadNotifications,
+    loadNotifications: fetchNotifications,
     markNotificationRead,
     markAllNotificationsRead,
     onReadFailed: reportReadFailure,

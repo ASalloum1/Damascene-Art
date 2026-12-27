@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { openFromRail } from './support/navigation.ts';
+import { notificationsAnswer } from '../../tests/support/notificationsAnswer.mjs';
 
 // The owner's unsaved-changes dialog (dca004da): 448px wide with its question on one line.
 // offset sizes ignore the dialog's entrance scale animation.
@@ -67,8 +68,8 @@ test('an admin can keep a warehouse message when leaving, or discard it and go b
   // An already-read notification isolates its link from the mark-read request.
   const notification = { id: 990001, title: 'مراجعة الطلبات', type: 'order', read: true,
     timestamp: new Date().toISOString(), link: '/admin/orders?tab=all-orders' };
-  await browser.route('**/api/admin/notifications', (route) =>
-    route.fulfill({ status: 200, json: { data: { notifications: [notification] } } }));
+  await browser.route('**/api/admin/notifications?*', (route) =>
+    route.fulfill({ status: 200, json: notificationsAnswer(route.request.url, [notification]) }));
   await screen.getByRole('button', /^الإشعارات/).tap();
   await keepDraft(() => screen.getByRole('dialog', 'لوحة الإشعارات')
     .getByRole('button').filter({ hasText: notification.title }).tap());

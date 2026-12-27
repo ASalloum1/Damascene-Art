@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { notificationsAnswer } from '../../tests/support/notificationsAnswer.mjs';
 
 test('admin standalone base normalizes legacy deep links, focuses warehouse allocation, preserves history, and guards 403', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -112,7 +113,7 @@ type StubNotification = { id: number; type: string; title: string; link: string 
 
 async function stubNotifications(browser, items: StubNotification[], { readStatus = 200, readAllStatus = 200 } = {}) {
   const notifications = items.map((item) => ({ description: '', type_label: '', timestamp: new Date().toISOString(), read: false, ...item }));
-  await browser.route('**/api/admin/notifications', (route) => route.fulfill({ status: 200, json: { data: { notifications } } }));
+  await browser.route('**/api/admin/notifications?*', (route) => route.fulfill({ status: 200, json: notificationsAnswer(route.request.url, notifications) }));
   await browser.route('**/api/admin/notifications/*/read', (route) => route.fulfill(readStatus === 200
     ? { status: 200, json: { data: { notification: {} } } }
     : { status: readStatus, json: { message: 'Server Error' } }));

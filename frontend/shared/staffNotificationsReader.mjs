@@ -6,8 +6,8 @@ export function createNotificationsReader() {
 
   async function read({
     signal,
-    loadNotifications,
-    setNotifications,
+    load,
+    onAnswer,
     setLoading,
     setError,
     failureMessage,
@@ -24,9 +24,9 @@ export function createNotificationsReader() {
     setLoading(true);
     setError('');
     try {
-      const result = await loadNotifications(controller.signal);
+      const result = await load(controller.signal);
       if (isCurrent()) {
-        setNotifications(result?.notifications ?? []);
+        onAnswer(result);
         setError('');
       }
     } catch (err) {

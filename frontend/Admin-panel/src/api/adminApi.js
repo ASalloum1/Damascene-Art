@@ -551,9 +551,9 @@ export function cancelSpecialRequest(requestId, reason) {
   return request(ENDPOINTS.specialRequestMove(requestId, 'cancel'), { method: 'POST', body: { reason: reason || null } });
 }
 
-/** GET /api/admin/notifications → { notifications } */
-export function fetchNotifications(options) {
-  return request(ENDPOINTS.notifications, options);
+/** GET /api/admin/notifications { per_page, cursor, read, category } → { notifications, page } */
+export function fetchNotifications(query, signal) {
+  return request(ENDPOINTS.notifications, { query, signal });
 }
 
 /** POST /api/admin/notifications/{id}/read */

@@ -6,6 +6,7 @@ use App\Http\Resources\Accounts\UserResource;
 use App\Http\Resources\Categories\CategoryOptionResource;
 use App\Http\Resources\Coupons\CouponResource;
 use App\Http\Resources\Messages\ContactMessageResource;
+use App\Http\Resources\Notifications\NotificationPageResource;
 use App\Http\Resources\Notifications\StaffNotificationResource;
 use App\Http\Resources\Orders\StaffOrderResource;
 use App\Http\Resources\Products\StaffProductResource;
@@ -66,6 +67,7 @@ class BackofficeService
         private readonly CategoryCreator $categoryCreator,
         private readonly OnlineOrderFulfillmentService $onlineFulfillment,
         private readonly CouponUse $couponUse,
+        private readonly NotificationIndex $notificationIndex,
     ) {}
 
     private function orderDay(Cart $cart): ?BusinessDay
@@ -1127,9 +1129,14 @@ class BackofficeService
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * Everything that the reader may see, the latest first, or one page of it when a filter is given.
+     *
+     * @param  array{per_page?: int|string, cursor?: string, read?: bool|int|string, category?: string}  $filters
+     * @return array{notifications: list<array<string, mixed>>, page: array<string, mixed>|null}
+     *
+     * @scramble-return array{notifications: list<StaffNotificationResource>, page: NotificationPageResource|null}
      */
-    public function notifications(?Store $store = null, ?User $actor = null): array
+    public function notifications(?Store $store = null, ?User $actor = null, array $filters = []): array
     {
         if ($store) {
             $this->notificationService->ensureStoreNotifications($store);
@@ -1137,25 +1144,40 @@ class BackofficeService
             $this->notificationService->ensureAdminNotifications();
         }
 
-        return $this->visibleNotificationsQuery($store ? 'store-manager' : 'admin', $store?->id, $actor?->id)
-            ->latest()
-            ->latest('id')
-            ->get()
-            ->map(fn (SystemNotification $notification): array => StaffNotificationResource::make($notification)->resolve())
-            ->values()
-            ->all();
+        return $this->notificationList($this->visibleNotificationsQuery($store ? 'store-manager' : 'admin', $store?->id, $actor?->id), $filters);
     }
 
-    /** @return array<int, array<string, mixed>> */
-    public function onlineManagerNotifications(?User $actor = null): array
+    /**
+     * @param  array{per_page?: int|string, cursor?: string, read?: bool|int|string, category?: string}  $filters
+     * @return array{notifications: list<array<string, mixed>>, page: array<string, mixed>|null}
+     *
+     * @scramble-return array{notifications: list<StaffNotificationResource>, page: NotificationPageResource|null}
+     */
+    public function onlineManagerNotifications(?User $actor = null, array $filters = []): array
     {
-        return $this->visibleNotificationsQuery('online-manager', null, $actor?->id)
-            ->latest()
-            ->latest('id')
-            ->get()
-            ->map(fn (SystemNotification $notification): array => StaffNotificationResource::make($notification)->resolve())
-            ->values()
-            ->all();
+        return $this->notificationList($this->visibleNotificationsQuery('online-manager', null, $actor?->id), $filters);
+    }
+
+    /**
+     * @param  Builder<SystemNotification>  $visible
+     * @param  array{per_page?: int|string, cursor?: string, read?: bool|int|string, category?: string}  $filters
+     * @return array{notifications: list<array<string, mixed>>, page: array<string, mixed>|null}
+     */
+    private function notificationList(Builder $visible, array $filters): array
+    {
+        if ($filters !== []) {
+            $page = $this->notificationIndex->page($visible, $filters);
+
+            return [...$page, 'page' => NotificationPageResource::make($page['page'])->resolve()];
+        }
+
+        return [
+            'notifications' => $visible->latest()->latest('id')->get()
+                ->map(fn (SystemNotification $notification): array => StaffNotificationResource::make($notification)->resolve())
+                ->values()
+                ->all(),
+            'page' => null,
+        ];
     }
 
     /** @return array<string, mixed> */

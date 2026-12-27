@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StoreManagers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Requests\DailyLogRequest;
+use App\Http\Requests\Notifications\ListNotificationsRequest;
 use App\Http\Requests\ProductRequests\ListProductRequestsRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Http\Requests\Settlements\ReceiveSettlementRequest;
@@ -305,11 +306,9 @@ class PortalController extends Controller
         ], 403);
     }
 
-    public function notifications(Request $request): JsonResponse
+    public function notifications(ListNotificationsRequest $request): JsonResponse
     {
-        return $this->respond($request, fn (Store $store): array => [
-            'notifications' => $this->backofficeService->notifications($store, $request->user()),
-        ], 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
+        return $this->respond($request, fn (Store $store): array => $this->backofficeService->notifications($store, $request->user(), $request->validated()), 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
     }
 
     public function markNotificationRead(Request $request, int $notification): JsonResponse

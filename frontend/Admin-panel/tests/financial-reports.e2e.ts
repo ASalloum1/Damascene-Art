@@ -5,6 +5,7 @@ import { credentials, expect } from 'e2e';
 import { salesOverview } from '../../tests/support/salesOverview.mjs';
 import { signedMoney } from '../../tests/support/signedMoney.mjs';
 import { signInStaff, staffXsrfToken } from './support/staffSignIn';
+import { notificationsAnswer } from '../../tests/support/notificationsAnswer.mjs';
 
 test('admin filters sales to the branch that paid an online refund', { session: 'admin' }, async ({ app, agent, browser, screen }) => {
   await app.open('/reports?tab=sales');
@@ -210,7 +211,7 @@ test('admin opens a cash-count notification without first loading an unrelated t
   await browser.route(/\/api\/admin\/notifications/, async (route) => {
     const url = new URL(route.request.url);
     if (route.request.method === 'GET' && url.pathname === '/api/admin/notifications') {
-      await route.fulfill({ status: 200, json: { message: 'Notifications', data: { notifications: [{
+      await route.fulfill({ status: 200, json: notificationsAnswer(route.request.url, [{
         id: 99,
         title: 'تدقيق خزينة',
         description: 'تم حفظ عدّ نقدي جديد.',
@@ -218,7 +219,7 @@ test('admin opens a cash-count notification without first loading an unrelated t
         timestamp: '2026-11-18T12:00:00+03:00',
         read: false,
         link: '/admin/financial-reports?countId=52',
-      }] } } });
+      }]) });
       return;
     }
     if (route.request.method === 'POST' && url.pathname === '/api/admin/notifications/99/read') {

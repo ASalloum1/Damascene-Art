@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Requests\DailyLogRequest;
 use App\Http\Requests\Messaging\MessageStatusRequest;
+use App\Http\Requests\Notifications\ListNotificationsRequest;
 use App\Http\Requests\Online\OnlineVisibilityRequest;
 use App\Http\Requests\Online\SourceOrderRequest;
 use App\Http\Requests\Online\SourceStatusRequest;
@@ -100,11 +101,9 @@ class PortalController extends Controller
         );
     }
 
-    public function notifications(Request $request): JsonResponse
+    public function notifications(ListNotificationsRequest $request): JsonResponse
     {
-        return $this->respond(fn (): array => [
-            'notifications' => $this->backofficeService->onlineManagerNotifications($request->user()),
-        ], 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
+        return $this->respond(fn (): array => $this->backofficeService->onlineManagerNotifications($request->user(), $request->validated()), 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
     }
 
     public function markNotificationRead(Request $request, int $notification): JsonResponse

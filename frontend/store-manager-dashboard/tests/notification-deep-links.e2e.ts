@@ -2,6 +2,7 @@ import { openFromRail } from './support/staffShell.ts';
 import { chromium } from 'playwright-core';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { notificationsAnswer } from '../../tests/support/notificationsAnswer.mjs';
 
 test('live header notification deep-links online manager to exact conversation with reload, history, re-selection, and 403 guard', async ({ app, browser, screen }) => {
   const manager = credentials.user('manager');
@@ -159,7 +160,7 @@ type StubNotification = { id: number; type: string; title: string; link: string 
 
 async function stubNotifications(browser, portal: Portal, items: StubNotification[], { readStatus = 200, readAllStatus = 200 } = {}) {
   const notifications = items.map((item) => ({ description: '', type_label: '', timestamp: new Date().toISOString(), read: false, ...item }));
-  await browser.route(`**/api/${portal}/notifications`, (route) => route.fulfill({ status: 200, json: { data: { notifications } } }));
+  await browser.route(`**/api/${portal}/notifications?*`, (route) => route.fulfill({ status: 200, json: notificationsAnswer(route.request.url, notifications) }));
   await browser.route(`**/api/${portal}/notifications/*/read`, (route) => route.fulfill(readStatus === 200
     ? { status: 200, json: { data: { notification: {} } } }
     : { status: readStatus, json: { message: 'Server Error' } }));

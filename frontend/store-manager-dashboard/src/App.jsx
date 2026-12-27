@@ -264,7 +264,7 @@ function Dashboard() {
     return true;
   }, [navigate, basePath, role, isOnlineManager]);
 
-  const loadNotifications = useCallback((signal) => request('notifications', signal), [request]);
+  const loadNotifications = useCallback((query, signal) => request('notifications', query, signal), [request]);
   const markNotificationRead = useCallback((id) => request('markNotificationRead', id), [request]);
   const markAllNotificationsRead = useCallback(() => request('markAllNotificationsRead'), [request]);
   const { showToast } = useToast();

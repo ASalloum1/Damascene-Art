@@ -16,14 +16,14 @@ function deferred() {
 function harness() {
   const state = { notifications: [], loading: false, error: '' };
   const loads = [];
-  const loadNotifications = (signal) => {
+  const load = (signal) => {
     const pending = deferred();
     loads.push({ signal, ...pending });
     return pending.promise;
   };
   const options = (extra = {}) => ({
-    loadNotifications,
-    setNotifications: (value) => { state.notifications = value; },
+    load,
+    onAnswer: ({ notifications }) => { state.notifications = notifications; },
     setLoading: (value) => { state.loading = value; },
     setError: (value) => { state.error = value; },
     failureMessage: 'Could not load notifications.',

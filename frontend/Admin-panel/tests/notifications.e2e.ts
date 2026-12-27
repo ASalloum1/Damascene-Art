@@ -1,7 +1,8 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { notificationsAnswer } from '../../tests/support/notificationsAnswer.mjs';
 
-const endpoint = '**/api/admin/notifications';
+const endpoint = '**/api/admin/notifications?*';
 
 async function switchToEnglish(browser) {
   await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
@@ -21,7 +22,7 @@ test('Admin can retry a failed notification load', { session: 'admin' }, async (
 });
 
 test('Admin sees an empty inbox before any notifications arrive', { session: 'admin' }, async ({ app, browser, screen }) => {
-  await browser.route(endpoint, route => route.fulfill({ json: { data: { notifications: [] } } }));
+  await browser.route(endpoint, route => route.fulfill({ json: notificationsAnswer(route.request.url, []) }));
   await app.open('/notifications');
   const main = screen.getByRole('main');
   await expect(main.getByRole('status')).toHaveText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.');
@@ -32,13 +33,13 @@ test('Admin sees an empty inbox before any notifications arrive', { session: 'ad
 /** Lists the two seeded settlement shortages alone, on either side of midnight. */
 async function listSettlements(browser) {
   await browser.route(endpoint, async route => {
-    const { data } = await (await route.fetch()).json();
+    const { data } = await (await route.fetch({ url: `${new URL(route.request.url).origin}/api/admin/notifications` })).json();
     const settlement = (code: string) => data.notifications.find(item => item.title.includes(code));
     const notifications = [
       { ...settlement('BS-0002'), timestamp: '2026-03-20T00:01:00+03:00' },
       { ...settlement('BS-0001'), timestamp: '2026-03-19T23:59:00+03:00' },
     ];
-    await route.fulfill({ json: { data: { notifications } } });
+    await route.fulfill({ json: notificationsAnswer(route.request.url, notifications) });
   });
 }
 
@@ -46,11 +47,11 @@ test('Admin sees separate days for settlement notifications across midnight', { 
   await listSettlements(browser);
   await app.open('/notifications');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', { level: 2 })).toHaveText(['20 آذار 2026', '19 آذار 2026']);
+  await expect(main.getByRole('heading', { level: 2 })).toHaveText(['الجمعة، 20 آذار', 'الخميس، 19 آذار']);
   await expect(main.getByRole('list')).toContainText(['BS-0002', 'BS-0001']);
   await expect(main.getByRole('list')).toContainText(['12:01 ص', '11:59 م']);
   await switchToEnglish(browser);
-  await expect(main.getByRole('heading', { level: 2 })).toHaveText(['20 March 2026', '19 March 2026']);
+  await expect(main.getByRole('heading', { level: 2 })).toHaveText(['Fri 20 Mar', 'Thu 19 Mar']);
   await expect(main.getByRole('list')).toContainText([/12:01\sAM/, /11:59\sPM/]);
 });
 
@@ -120,7 +121,6 @@ test('the Admin bell opens a daily timeline with persistent filters and read act
   // Both shortfalls from the settlement seed belong to the same calendar day.
   const day = main.getByRole('list').filter({ hasText: 'BS-0002' });
   await expect(day).toContainText('BS-0001');
-  await expect(main.getByRole('heading', /[0-9]+ .+ [0-9]{4}/, { level: 2 }).first()).toBeVisible();
   const first = day.getByRole('listitem').filter({ hasText: 'BS-0002' });
   await first.getByRole('button', 'تحديد كمقروء').tap();
   await expect(main.getByText(/BS-0002/)).toHaveCount(0);
