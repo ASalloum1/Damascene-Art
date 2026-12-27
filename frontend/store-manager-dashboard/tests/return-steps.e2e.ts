@@ -198,6 +198,20 @@ test('the number of a refused parcel leads to its inspection, and the keyboard k
   await expect(inspection).toHaveCount(0);
 });
 
+test('Back asks the online manager too before an inspection is lost', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/orders?tab=returns&section=parcels');
+  const main = screen.getByRole('main');
+  const open = main.getByRole('button', /^استلام وفحص/).first();
+  await open.tap({ timeout: 15_000 });
+  const inspection = main.getByRole('region', /^فحص الطرد/);
+  await inspection.getByRole('radio', 'سليمة').first().check();
+  await browser.back();
+  await discardTyped(screen);
+  await expect(inspection).toHaveCount(0);
+  await expect(open).toBeVisible();
+});
+
 test('a damaged piece of another location comes into this stock only after a question', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/returns?section=damage');
