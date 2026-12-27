@@ -60,6 +60,10 @@ class WrongRequestsAreRefusedTest extends TestCase
         yield 'a number too long for one' => ['GET', '/api/admin/orders/99999999999999999999', []];
         yield 'too long, on a route that takes digits only' => ['GET', '/api/admin/products/99999999999999999999/images', []];
         yield 'a product that is not there' => ['PUT', '/api/admin/products/999999/online-visibility', ['visible' => true]];
+        yield 'a category that is not there' => ['PUT', '/api/admin/categories/999999', ['name' => 'Boxes']];
+        yield 'a custom order that is not there' => ['GET', '/api/admin/special-requests/999999', []];
+        yield 'its picture' => ['GET', '/api/admin/special-requests/999999/pictures/original', []];
+        yield 'a category of the shop that is not there' => ['GET', '/api/customers/categories/999999/products', []];
         yield 'a request that is not there' => ['GET', '/api/admin/product-requests/restock/999999/comparison', []];
     }
 
