@@ -122,6 +122,17 @@ class ProductInPlaceTest extends TestCase
         Http::assertSent(fn (Request $request): bool => collect($request->data())->keyBy('name')['image']['contents'] === self::png('main'));
     }
 
+    /** The page offers them too: the shop makes one like it on request. */
+    public function test_a_sold_out_product_can_be_seen_in_a_room(): void
+    {
+        $this->serviceDraws();
+        $this->product->forceFill(['amount' => 0])->save();
+        $this->product->stockBalances()->update(['quantity' => 0]);
+        $this->postJson('/api/customers/products/details', ['product_id' => $this->product->id])->assertOk()->assertJsonPath('data.product.in_stock', false);
+
+        $this->ask([])->assertOk();
+    }
+
     /** @param Closure(self): array<string, mixed> $fields */
     #[DataProvider('refusals')]
     public function test_what_is_wrong_is_said_at_its_own_field(Closure $fields, string $field, string $message): void
