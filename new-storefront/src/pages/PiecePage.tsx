@@ -45,6 +45,8 @@ export function PiecePage() {
 function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
   const { t, lang } = useLang();
   const name = nameOf(piece, lang);
+  // Not every product has an English description: then the Arabic one stays.
+  const english = lang === 'en' && Boolean(piece.details_en), details = english ? piece.details_en : piece.details;
   const [viewer, openPicture] = usePictures(piece.images, name);
   const [at, setAt] = useState(0);
   const shown = piece.images[at];
@@ -73,7 +75,7 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
             <a className="piece-rate" href="#reviews"><Star aria-hidden /> <bdi>{reviews.summary.average}</bdi> {t('من 5', 'out of 5')} <span>({counted(reviews.summary.count, lang, REVIEWS, ['review', 'reviews'])})</span></a>
           )}
           <Buy piece={piece} whole={whole} />
-          {piece.details && <div className="piece-details" lang="ar" dir="auto">{piece.details.split('\n').map((line) => <p key={line}>{line}</p>)}</div>}
+          {details && <div className="piece-details" lang={english ? 'en' : 'ar'} dir="auto">{details.split('\n').map((line) => <p key={line}>{line}</p>)}</div>}
         </div>
       </div>
 

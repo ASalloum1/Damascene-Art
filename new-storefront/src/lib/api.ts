@@ -28,7 +28,7 @@ export async function api<T>(path: string, { method = 'GET', body, form, signal,
 
 export type Category = { id: number; name: string; english_name: string | null; products_count?: number };
 export type Piece = {
-  id: number; name: string; english_name: string | null; details: string | null; images: string[];
+  id: number; name: string; english_name: string | null; details: string | null; details_en: string | null; images: string[];
   price: number; was: number | null; in_stock: boolean; rate: number | null; max_quantity: number; category: Category | null; created_at: string;
 };
 type RawPiece = Omit<Piece, 'price' | 'was' | 'rate' | 'max_quantity' | 'images'> & {
@@ -42,7 +42,7 @@ export function toPiece(raw: RawPiece): Piece {
   const old = Number(raw.old_price ?? raw.price ?? 0), now = Number(raw.new_price ?? 0);
   const images = raw.images?.length ? raw.images : raw.image ? [raw.image] : [];
   return {
-    id: raw.id, name: raw.name, english_name: raw.english_name, details: raw.details, images: images.map(photo),
+    id: raw.id, name: raw.name, english_name: raw.english_name, details: raw.details, details_en: raw.details_en, images: images.map(photo),
     price: now > 0 ? now : old, was: now > 0 && now < old ? old : null, in_stock: raw.in_stock,
     rate: Number(raw.average_rate) || null, max_quantity: raw.max_quantity ?? 1, category: raw.category, created_at: raw.created_at,
   };
