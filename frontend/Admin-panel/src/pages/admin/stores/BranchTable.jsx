@@ -3,12 +3,11 @@ import { centsText } from '../../../../../shared/home/homeModel.mjs';
 import { pressedRow } from '../../../../../shared/pressedRow.mjs';
 import Change from '../../../../../shared/reports/Change.jsx';
 import { earlierLabel, earlierName } from '../../../../../shared/reports/overviewModel.mjs';
+import ActionMenu from '../../../../../shared/ui/ActionMenu.jsx';
 import Badge from '../../../../../shared/ui/Badge.jsx';
-import c from '../../../../../shared/ui/controls.module.css';
 import Hint from '../../../../../shared/ui/Hint.jsx';
 import Switch from '../../../../../shared/ui/Switch.jsx';
 import t from '../../../../../shared/ui/table.module.css';
-import Tip from '../../../../../shared/ui/Tip.jsx';
 import { toLatinNum } from '../../../utils/formatters.js';
 import { MonthSales, onlineSwitchName } from './branchParts.jsx';
 import s from './Branches.module.css';
@@ -58,7 +57,6 @@ export default function BranchTable({ rows, before, english, openId, locked, bus
               const { store, month, day, source } = row;
               const active = store.status === 'active';
               const waiting = store.orders_to_prepare_count ?? 0;
-              const power = active ? tx('تعطيل المتجر', 'Disable store') : tx('تفعيل المتجر', 'Enable store');
               return (
                 <tr key={store.id} data-off={!active || undefined} data-selected={openId === store.id || undefined} onClick={(event) => { if (pressedRow(event)) onOpen(store.id); }}>
                   <th scope="row">
@@ -79,18 +77,10 @@ export default function BranchTable({ rows, before, english, openId, locked, bus
                     ) : <span className={s.none}>—</span>}
                   </td>
                   <td className={t.edge}>
-                    <span className={t.actions}>
-                      <Tip text={tx('تعديل البيانات', 'Edit details')}>
-                        <button type="button" className={c.icon} aria-label={tx(`تعديل بيانات متجر ${store.name}`, `Edit store ${store.name}`)} aria-haspopup="dialog" disabled={locked} onClick={() => onEdit(store)}>
-                          <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
-                        </button>
-                      </Tip>
-                      <Tip text={power}>
-                        <button type="button" className={`${c.icon} ${s.power}`} data-status={store.status} aria-label={`${power} ${store.name}`} aria-haspopup="dialog" disabled={locked} onClick={() => onPower(store)}>
-                          <Power size={18} strokeWidth={1.75} aria-hidden="true" />
-                        </button>
-                      </Tip>
-                    </span>
+                    <ActionMenu label={tx(`خيارات متجر ${store.name}`, `Actions for ${store.name}`)} disabled={locked} actions={[
+                      { label: tx('تعديل البيانات', 'Edit details'), icon: Pencil, onClick: () => onEdit(store) },
+                      { label: active ? tx('تعطيل المتجر', 'Disable store') : tx('تفعيل المتجر', 'Enable store'), icon: Power, danger: active, onClick: () => onPower(store) },
+                    ]} />
                   </td>
                 </tr>
               );

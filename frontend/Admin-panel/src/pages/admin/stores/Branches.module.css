@@ -9,9 +9,6 @@
 .head > button { margin-block: -12px; }
 .none { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); }
 .missing { color: var(--wb-warning); }
-/* Green while the branch works, red while it is off: the same button turns both. */
-.power { color: var(--wb-success); }
-.power[data-status='disabled'] { color: var(--wb-danger); }
 
 .panel { display: grid; grid-template-columns: minmax(0, 1fr); color: var(--wb-ink-body); font-size: var(--font-size-base); font-variant-numeric: tabular-nums; }
 .panel :is(h3, p, dl, dd) { margin: 0; }

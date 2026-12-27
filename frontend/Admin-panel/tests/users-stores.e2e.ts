@@ -1,6 +1,7 @@
 import { choosePreference } from './support/account.ts';
 import { signInCustomer } from './support/customerApi.ts';
 import { openFromRail } from './support/navigation.ts';
+import { pressInRowMenu } from './support/rowMenu.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { mockMapHost } from '../../tests/support/mapHost.mjs';
@@ -16,6 +17,8 @@ const SEED = {
 
 /** A branch's row in the list of stores (#404); its name is unique. */
 const branchRow = (page, name) => page.getByRole('row').filter({ hasText: name });
+/** The ⋮ of that row, where the branch is edited, stopped and started. */
+const rowMenu = (row) => row.getByRole('button', /^(خيارات|Actions for) /);
 
 async function expectRtlViewport(browser, width) {
   const viewport = await browser.evaluate(() => ({
@@ -190,13 +193,13 @@ test('an admin lists and creates users, then changes a store status', { session:
   await expect(storeCard.getByRole('button', SEED.store)).toBeVisible({ timeout: 10_000 });
   await expect(storeCard.getByText('نشط')).toBeVisible();
 
-  // Disable: POST /api/admin/stores/{store}/status, from the row's power button (#281, #404).
-  await storeCard.getByRole('button', `تعطيل المتجر ${SEED.store}`).tap();
+  // Disable: POST /api/admin/stores/{store}/status, from the row's menu (#281, #404).
+  await pressInRowMenu(screen, storeCard, 'تعطيل المتجر');
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 
   // Enable it again so later tests see the seeded state.
-  await storeCard.getByRole('button', `تفعيل المتجر ${SEED.store}`).tap();
+  await pressInRowMenu(screen, storeCard, 'تفعيل المتجر');
   await screen.getByRole('dialog', 'تفعيل المتجر').getByRole('button', 'تفعيل').tap();
   await expect(storeCard.getByText('نشط')).toBeVisible({ timeout: 10_000 });
 });
@@ -222,8 +225,8 @@ test('an admin clears a store phone, then a manager phone and store, and both st
   await app.open('/stores');
   const storeCard = branchRow(main, storeName);
   await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
-  // The row's pencil opens the edit form.
-  await storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`).tap();
+  // The row's menu opens the edit form.
+  await pressInRowMenu(screen, storeCard, 'تعديل البيانات');
   const storeDialog = screen.getByRole('dialog', `تعديل بيانات ${storeName}`);
   await expect(storeDialog.getByLabel('رقم الهاتف')).toHaveValue('0113334444');
   await storeDialog.getByLabel('رقم الهاتف').fill('');
@@ -232,7 +235,7 @@ test('an admin clears a store phone, then a manager phone and store, and both st
 
   await app.open('/stores');
   await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
-  await storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`).tap();
+  await pressInRowMenu(screen, storeCard, 'تعديل البيانات');
   await expect.soft(storeDialog.getByLabel('رقم الهاتف')).toHaveValue('');
   await storeDialog.getByRole('button', 'إلغاء').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -301,7 +304,7 @@ test('an admin clears a store phone, then a manager phone and store, and both st
   await expect(storeCard).toContainText(`Next Manager ${stamp}`);
 
   // Disable the store so later tests see only the seeded active locations.
-  await storeCard.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
+  await pressInRowMenu(screen, storeCard, 'تعطيل المتجر');
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 });
@@ -673,8 +676,8 @@ async function tapCenterOf(screen, locator) {
   await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 }
 
-// #331, #404: any part of a branch's row opens its panel, and the pencil or the panel opens the edit form; the power
-// button only asks to confirm the status; cancel saves nothing; a save survives a reload.
+// #331, #404: any part of a branch's row opens its panel, and its menu or the panel opens the edit form; stopping it
+// only asks to confirm; cancel saves nothing; a save survives a reload.
 test('an admin opens a branch from any part of its row, cancels an edit without saving, then saves', { session: 'admin' }, async ({ app, browser, screen }) => {
   const stamp = Date.now();
   const storeName = `E2E Card Branch ${stamp}`;
@@ -749,8 +752,8 @@ test('an admin opens a branch from any part of its row, cancels an edit without 
   }
   expect(writes).toEqual([]);
 
-  // The power button opens one confirmation and no edit form; cancelling it sends nothing.
-  await storeCard.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
+  // Stopping it opens one confirmation and no edit form; cancelling it sends nothing.
+  await pressInRowMenu(screen, storeCard, 'تعطيل المتجر');
   await expect(screen.getByRole('dialog')).toHaveCount(1);
   const confirm = screen.getByRole('dialog', 'تعطيل المتجر');
   await expect(confirm).toContainText(storeName);
@@ -759,10 +762,11 @@ test('an admin opens a branch from any part of its row, cancels an edit without 
   expect(writes).toEqual([]);
   await expect(storeCard).toContainText('نشط');
 
-  // Keyboard: the row's pencil takes focus and Enter opens the same form.
-  const editControl = storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`);
-  await editControl.focus();
-  await editControl.press('Enter');
+  // Keyboard: Enter opens the row's menu at its first choice, and Enter there opens the same form.
+  await rowMenu(storeCard).focus();
+  await browser.keyboard.press('Enter');
+  await expect(screen.getByRole('menuitem', 'تعديل البيانات')).toBeFocused();
+  await browser.keyboard.press('Enter');
   await expect(editDialog).toBeVisible();
   await expectSavedValues(saved);
 
@@ -794,14 +798,14 @@ test('an admin opens a branch from any part of its row, cancels an edit without 
 
   await app.open('/stores');
   await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
-  await storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`).tap();
+  await pressInRowMenu(screen, storeCard, 'تعديل البيانات');
   await expectSavedValues(edited);
   await editDialog.getByRole('button', 'إلغاء').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await browser.unroute('**/api/admin/stores/**');
 
   // Disable the branch so later tests see only the seeded active locations.
-  await storeCard.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
+  await pressInRowMenu(screen, storeCard, 'تعطيل المتجر');
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 });
@@ -870,10 +874,6 @@ test('the switch of a branch stops its products online and starts them again', {
   await online.tap();
   await expect(online).toHaveAttribute('aria-checked', 'true');
   await expect.poll(enabled).toBe(true);
-});
-
-// #334: the power button's status requests to /api/admin/stores/{id}/status, as `POST <url> <body>`.
-async function countStatusRequests(browser) {
 
   // The same switch at the foot of the products page asks the same question.
   await app.open('/products');
@@ -893,6 +893,10 @@ async function countStatusRequests(browser) {
   await foot.tap();
   await expect(foot).toHaveAttribute('aria-checked', 'true');
   await expect.poll(enabled).toBe(true);
+});
+
+// #334: the status requests of a branch's menu to /api/admin/stores/{id}/status, as `POST <url> <body>`.
+async function countStatusRequests(browser) {
   const requests = [];
   await browser.route('**/api/admin/stores/*/status', async (route) => {
     if (route.request.method === 'POST') requests.push(`${route.request.url} ${route.request.postData}`);
@@ -913,7 +917,7 @@ async function clickTwiceAtOnce(browser, buttonName) {
 
 // #334: cancel, close and Escape send nothing; each confirm sends one request for the right branch,
 // even on repeated clicks; the badge and the next action follow, and stay after a reload.
-test('an admin disables and re-enables a branch from its power button, once per confirm', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('an admin disables and re-enables a branch from its menu, once per confirm', { session: 'admin' }, async ({ app, browser, screen }) => {
   const stamp = Date.now();
   const storeName = `E2E Power Branch ${stamp}`;
   const otherName = `E2E Power Neighbour ${stamp}`;
@@ -942,9 +946,9 @@ test('an admin disables and re-enables a branch from its power button, once per 
   const otherCard = branchRow(main, otherName);
   await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
   await expect(storeCard).toContainText('نشط');
-  const disableButton = storeCard.getByRole('button', `تعطيل المتجر ${storeName}`);
-  const powerBox = await disableButton.boundingBox();
-  expect([Math.round(powerBox.width), Math.round(powerBox.height)]).toEqual([32, 32]);
+  const menu = rowMenu(storeCard);
+  const menuBox = await menu.boundingBox();
+  expect([Math.round(menuBox.width), Math.round(menuBox.height)]).toEqual([32, 32]);
 
   const editDialog = screen.getByRole('dialog', `تعديل بيانات ${storeName}`);
   const disableDialog = screen.getByRole('dialog', 'تعطيل المتجر');
@@ -955,36 +959,30 @@ test('an admin disables and re-enables a branch from its power button, once per 
   };
 
   // Cancel, the X and Escape each close the confirmation without a request.
-  await disableButton.tap();
+  await pressInRowMenu(screen, storeCard, 'تعطيل المتجر');
   await expectOnlyConfirm(disableDialog);
   await disableDialog.getByRole('button', 'إلغاء').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
-  await disableButton.tap();
+  await pressInRowMenu(screen, storeCard, 'تعطيل المتجر');
   await expectOnlyConfirm(disableDialog);
   await disableDialog.getByRole('button', 'إغلاق').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 
-  // Keyboard: Tab from the row's pencil reaches the power button with a visible focus ring.
-  await storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`).focus();
-  await browser.keyboard.press('Tab');
-  const focused = await browser.evaluate(() => {
-    const element = document.activeElement;
-    const style = getComputedStyle(element);
-    return { name: element.getAttribute('aria-label'), outline: style.outlineStyle, width: parseFloat(style.outlineWidth) };
-  });
-  expect(focused.name).toBe(`تعطيل المتجر ${storeName}`);
-  expect(focused.outline).not.toBe('none');
-  expect(focused.width).toBeGreaterThan(0);
-  // Shift+Tab goes back to the pencil, which shows its own focus ring.
+  // Keyboard: the menu shows its focus ring, and the arrow goes from the edit to the stop, which says so in words.
+  await menu.focus();
   await browser.keyboard.press('Shift+Tab');
-  const editFocus = await browser.evaluate(() => {
-    const style = getComputedStyle(document.activeElement);
-    return { name: document.activeElement.getAttribute('aria-label'), outline: style.outlineStyle, width: parseFloat(style.outlineWidth) };
-  });
-  expect(editFocus.name).toBe(`تعديل بيانات متجر ${storeName}`);
-  expect(editFocus.outline).not.toBe('none');
-  expect(editFocus.width).toBeGreaterThan(0);
   await browser.keyboard.press('Tab');
+  await expect(menu).toBeFocused();
+  const ring = await browser.evaluate(() => {
+    const style = getComputedStyle(document.activeElement);
+    return { outline: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+  });
+  expect(ring.outline).not.toBe('none');
+  expect(ring.width).toBeGreaterThan(0);
+  await browser.keyboard.press('Enter');
+  await expect(screen.getByRole('menuitem', 'تعديل البيانات')).toBeFocused();
+  await browser.keyboard.press('ArrowDown');
+  await expect(screen.getByRole('menuitem', 'تعطيل المتجر')).toBeFocused();
   await browser.keyboard.press('Enter');
   await expectOnlyConfirm(disableDialog);
   await browser.keyboard.press('Escape');
@@ -993,7 +991,7 @@ test('an admin disables and re-enables a branch from its power button, once per 
   await expect(storeCard).toContainText('نشط');
 
   // Disable: two clicks on «تعطيل» still send one request, for this branch only.
-  await disableButton.tap();
+  await pressInRowMenu(screen, storeCard, 'تعطيل المتجر');
   await expectOnlyConfirm(disableDialog);
   await Promise.all([
     browser.waitForResponse(/\/api\/admin\/stores\/\d+\/status$/),
@@ -1001,10 +999,6 @@ test('an admin disables and re-enables a branch from its power button, once per 
   ]);
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
-  const enableButton = storeCard.getByRole('button', `تفعيل المتجر ${storeName}`);
-  await expect(enableButton).toBeVisible();
-  await enableButton.hover();
-  await expect(screen.getByText('تفعيل المتجر', { exact: true })).toBeVisible();
   expect(requests).toHaveLength(1);
   expect(requests[0]).toMatch(statusUrl);
   expect(JSON.parse(requests[0].split(' ').slice(1).join(' '))).toEqual({ status: 'disabled' });
@@ -1012,10 +1006,9 @@ test('an admin disables and re-enables a branch from its power button, once per 
 
   await app.open('/stores');
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 15_000 });
-  await expect(enableButton).toBeVisible();
 
   // Re-enable through «تفعيل المتجر»: again one request, and the result survives a reload.
-  await enableButton.tap();
+  await pressInRowMenu(screen, storeCard, 'تفعيل المتجر');
   const enableDialog = screen.getByRole('dialog', 'تفعيل المتجر');
   await expectOnlyConfirm(enableDialog);
   await expect(enableDialog).toContainText(`تفعيل متجر «${storeName}»`);
@@ -1023,21 +1016,20 @@ test('an admin disables and re-enables a branch from its power button, once per 
     browser.waitForResponse(/\/api\/admin\/stores\/\d+\/status$/),
     clickTwiceAtOnce(browser, 'تفعيل'),
   ]);
-  await expect(storeCard.getByRole('button', `تعطيل المتجر ${storeName}`)).toBeVisible({ timeout: 10_000 });
+  await expect(storeCard).toContainText('نشط', { timeout: 10_000 });
   expect(requests).toHaveLength(2);
   expect(requests[1]).toMatch(statusUrl);
   expect(JSON.parse(requests[1].split(' ').slice(1).join(' '))).toEqual({ status: 'active' });
 
   await app.open('/stores');
-  await expect(storeCard.getByRole('button', `تعطيل المتجر ${storeName}`)).toBeVisible({ timeout: 15_000 });
-  await expect(storeCard).toContainText('نشط');
+  await expect(storeCard).toContainText('نشط', { timeout: 15_000 });
   await expect(otherCard).toContainText('نشط');
   expect(requests).toHaveLength(2);
   await browser.unroute('**/api/admin/stores/*/status');
 
   // Leave only the seeded branches active for later tests.
   for (const name of [storeName, otherName]) {
-    await branchRow(main, name).getByRole('button', `تعطيل المتجر ${name}`).tap();
+    await pressInRowMenu(screen, branchRow(main, name), 'تعطيل المتجر');
     await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
     await expect(branchRow(main, name).getByText('معطّل')).toBeVisible({ timeout: 10_000 });
   }
@@ -1079,7 +1071,7 @@ test('a failed branch status save keeps the badge, shows an error and can be ret
   await app.open('/stores');
   const storeCard = branchRow(main, storeName);
   await expect(storeCard.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
-  await storeCard.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
+  await pressInRowMenu(screen, storeCard, 'تعطيل المتجر');
   const confirm = screen.getByRole('dialog', 'تعطيل المتجر');
   await confirm.getByRole('button', 'تعطيل').tap();
 
@@ -1103,12 +1095,11 @@ test('a failed branch status save keeps the badge, shows an error and can be ret
 
   await app.open('/stores');
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 15_000 });
-  await expect(storeCard.getByRole('button', `تفعيل المتجر ${storeName}`)).toBeVisible();
 });
 
-// #334: in English, dark mode and on a phone the power button names the action and the branch,
+// #334: in English, dark mode and on a phone the menu names the action and the branch,
 // opens only its confirmation, and the page has no sideways scroll.
-test('the branch power button speaks English in dark mode on a phone', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('the menu of a branch speaks English in dark mode on a phone', { session: 'admin' }, async ({ app, browser, screen }) => {
   const stamp = Date.now();
   const storeName = `E2E Power English ${stamp}`;
   const main = screen.getByRole('main');
@@ -1141,18 +1132,16 @@ test('the branch power button speaks English in dark mode on a phone', { session
     expect(page).toMatchObject({ dir: 'ltr', lang: 'en', theme: 'dark' });
     expect(page.scrollWidth).toBeLessThanOrEqual(page.innerWidth);
 
-    const disableButton = storeCard.getByRole('button', `Disable store ${storeName}`);
     // 32px with a mouse, 44px under a finger.
-    const box = await disableButton.boundingBox();
+    const box = await rowMenu(storeCard).boundingBox();
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(32);
-    await disableButton.tap();
+    await pressInRowMenu(screen, storeCard, 'Disable store');
     const confirm = screen.getByRole('dialog', 'Disable store');
     await expect(screen.getByRole('dialog')).toHaveCount(1);
     await expect(confirm).toContainText(storeName);
     await confirm.getByRole('button', 'Disable').tap();
     await expect(storeCard.getByText('Disabled')).toBeVisible({ timeout: 10_000 });
-    await expect(storeCard.getByRole('button', `Enable store ${storeName}`)).toBeVisible();
-    await storeCard.getByRole('button', `Enable store ${storeName}`).tap();
+    await pressInRowMenu(screen, storeCard, 'Enable store');
     await expect(screen.getByRole('dialog', 'Enable store').getByRole('button', 'Enable')).toBeVisible();
     await screen.getByRole('dialog', 'Enable store').getByRole('button', 'Cancel').tap();
     await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -1199,7 +1188,7 @@ test('the stores page retries a failed load, keeps a refused save, and points to
     puts.push(route.request.postData);
     await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { phone: ['The phone field must not be greater than 255 characters.'] } } });
   });
-  await storeCard.getByRole('button', `تعديل بيانات متجر ${SEED.store}`).tap();
+  await pressInRowMenu(screen, storeCard, 'تعديل البيانات');
   const editDialog = screen.getByRole('dialog', `تعديل بيانات ${SEED.store}`);
   await editDialog.getByLabel('رقم الهاتف').fill('0119990000');
   await editDialog.getByLabel('العنوان الجغرافي').fill('Refused address');
@@ -1913,7 +1902,7 @@ test('an admin replaces a branch manager and moves a manager from the users page
   await expectCards(`Fresh Manager ${stamp}`, '—');
 
   // The store form lists store managers only: the new one, never the online manager.
-  await takenCard.getByRole('button', `تعديل بيانات متجر ${taken}`).tap();
+  await pressInRowMenu(screen, takenCard, 'تعديل البيانات');
   const storeDialog = screen.getByRole('dialog', `تعديل بيانات ${taken}`);
   const managerSelect = storeDialog.getByLabel('مدير المتجر');
   await expect(managerSelect.getByRole('option', `Fresh Manager ${stamp}`)).toHaveCount(1);
@@ -1973,7 +1962,7 @@ test('an admin replaces a branch manager and moves a manager from the users page
   await app.open('/stores');
   for (const [card, name] of [[takenCard, taken], [freeCard, free]]) {
     await expect(card.getByRole('button', name)).toBeVisible({ timeout: 15_000 });
-    await card.getByRole('button', `تعطيل المتجر ${name}`).tap();
+    await pressInRowMenu(screen, card, 'تعطيل المتجر');
     await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
     await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
   }
@@ -2050,7 +2039,7 @@ test('a branch opens its form only after the list is read again', { session: 'ad
   const storeName = `E2E Reload Branch ${stamp}`;
   const main = screen.getByRole('main');
   const storeCard = branchRow(main, storeName);
-  const editControl = storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`);
+  const editControl = rowMenu(storeCard);
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
@@ -2069,7 +2058,7 @@ test('a branch opens its form only after the list is read again', { session: 'ad
     await route.continue();
   });
   gate = held();
-  await storeCard.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
+  await pressInRowMenu(screen, storeCard, 'تعطيل المتجر');
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(screen.getByRole('alert').filter({ hasText: 'تم تعطيل المتجر' })).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => heldReads).toBe(1);
@@ -2079,7 +2068,7 @@ test('a branch opens its form only after the list is read again', { session: 'ad
   release.release();
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
   await expect(editControl).toBeEnabled();
-  await editControl.tap();
+  await pressInRowMenu(screen, storeCard, 'تعديل البيانات');
   const dialog = screen.getByRole('dialog', `تعديل بيانات ${storeName}`);
   await expect(dialog.getByLabel('الحالة')).toHaveValue('disabled');
   await dialog.getByRole('button', 'إلغاء').tap();
@@ -2242,7 +2231,7 @@ test('store form errors stay until their value changes', { session: 'admin' }, a
   await app.open('/stores');
   const storeCard = branchRow(main, SEED.store);
   await expect(storeCard.getByRole('button', SEED.store)).toBeVisible({ timeout: 15_000 });
-  await storeCard.getByRole('button', `تعديل بيانات متجر ${SEED.store}`).tap();
+  await pressInRowMenu(screen, storeCard, 'تعديل البيانات');
   const storeDialog = screen.getByRole('dialog', `تعديل بيانات ${SEED.store}`);
   await storeDialog.getByLabel('رقم الهاتف').fill('0119990000');
   await storeDialog.getByRole('button', 'حفظ التعديلات').tap();
@@ -2455,7 +2444,7 @@ test('the user form, role refusals and a branch move speak English in dark mode 
   for (const name of [home, target]) {
     const card = branchRow(main, name);
     await expect(card.getByRole('button', name)).toBeVisible({ timeout: 15_000 });
-    await card.getByRole('button', `تعطيل المتجر ${name}`).tap();
+    await pressInRowMenu(screen, card, 'تعطيل المتجر');
     await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
     await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
   }
@@ -2507,7 +2496,7 @@ test('an admin creates a branch from the header form and finds it in the list an
   await expect(card.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
   await expect(card).toContainText(`${managerName}`);
   await expect(card).toContainText('نشط');
-  await card.getByRole('button', `تعديل بيانات متجر ${storeName}`).tap();
+  await pressInRowMenu(screen, card, 'تعديل البيانات');
   const edit = screen.getByRole('dialog', `تعديل بيانات ${storeName}`);
   await expect(edit.getByLabel('رقم الهاتف')).toHaveValue('0115556666');
   await expect(edit.getByLabel('العنوان الجغرافي')).toHaveValue('Old city, Damascus');
@@ -2515,7 +2504,7 @@ test('an admin creates a branch from the header form and finds it in the list an
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await choosePreference(screen, 'اللغة', 'English');
   try {
-    await card.getByRole('button', `Edit store ${storeName}`).tap();
+    await pressInRowMenu(screen, card, 'Edit details');
     const english = screen.getByRole('dialog', `Edit store ${storeName}`);
     const selected = english.getByLabel('Store manager').getByRole('option', managerName, { exact: false });
     await expect(selected).toHaveText(`${isolatedName} (disabled)`);
@@ -2541,14 +2530,14 @@ test('an admin creates a branch from the header form and finds it in the list an
   // Disable it so later tests see only the seeded active locations.
   await app.open('/stores');
   await expect(card.getByRole('button', storeName)).toBeVisible({ timeout: 15_000 });
-  await card.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
+  await pressInRowMenu(screen, card, 'تعطيل المتجر');
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 });
 
 // #329 story 29: a long branch name must not widen the list past a phone screen, so the page never
-// scrolls sideways and each card's power button stays on screen (the grid track grew to the name's width).
-test('a long branch name keeps the list and its power buttons inside a phone screen', { session: 'admin' }, async ({ app, browser, screen }) => {
+// scrolls sideways and each row's menu stays on screen (the grid track grew to the name's width).
+test('a long branch name keeps the list and the menus of its rows inside a phone screen', { session: 'admin' }, async ({ app, browser, screen }) => {
   const stamp = Date.now();
   const storeName = `معرض دمشق للفنون اليدوية والموزاييك الشرقي في باب شرقي ${stamp}`;
   const main = screen.getByRole('main');
@@ -2572,13 +2561,12 @@ test('a long branch name keeps the list and its power buttons inside a phone scr
   });
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
 
-  const power = card.getByRole('button', `تعطيل المتجر ${storeName}`);
-  const box = await power.boundingBox();
+  const box = await rowMenu(card).boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(layout.innerWidth);
 
   // Leave only the seeded branches active for later files.
-  await power.tap();
+  await pressInRowMenu(screen, card, 'تعطيل المتجر');
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 });
@@ -2694,7 +2682,7 @@ test('branch visit data survives section changes and reloads even when the map i
   const card = branchRow(screen, name);
   const open = async () => {
     await app.open('/stores');
-    await card.getByRole('button', `تعديل بيانات متجر ${name}`).tap();
+    await pressInRowMenu(screen, card, 'تعديل البيانات');
     await expect(tab('بيانات المتجر')).toHaveAttribute('aria-selected', 'true');
     await expect(dialog.getByLabel('اسم المتجر')).toHaveValue(name);
   };
@@ -2776,7 +2764,7 @@ async function openSeedStoreDialog(browser, app, screen) {
   await app.open('/stores');
   const card = branchRow(screen, SEED.store);
   await expect(card).toBeVisible({ timeout: 15_000 });
-  await card.getByRole('button', `تعديل بيانات متجر ${SEED.store}`).tap();
+  await pressInRowMenu(screen, card, 'تعديل البيانات');
   const dialog = screen.getByRole('dialog');
   return {
     dialog,
@@ -2916,13 +2904,13 @@ test('moving the branch pin updates coordinates, and clearing and replacing it c
   const map = dialog.getByRole('region', 'خريطة الفروع');
   async function editLocation() {
     await app.open('/stores');
-    await card.getByRole('button', `تعديل بيانات متجر ${name}`).tap();
+    await pressInRowMenu(screen, card, 'تعديل البيانات');
     await dialog.getByRole('tab', 'الموقع والدوام').tap();
   }
   async function saveAndCheckLocation(located: boolean) {
     await dialog.getByRole('button', 'حفظ التعديلات').tap();
     await expect(dialog).toHaveCount(0);
-    await expect(card.getByRole('button', `تعديل بيانات متجر ${name}`)).toBeEnabled();
+    await expect(rowMenu(card)).toBeEnabled();
     await expect(card.getByText('بلا موقع')).toHaveCount(located ? 0 : 1);
     const response = browser.waitForResponse('**/api/customers/branches');
     await browser.goto(directoryUrl);
@@ -2988,7 +2976,7 @@ test('English location editing on a dark phone keeps small coordinates editable 
   await choosePreference(screen, 'اللغة', 'English');
   try {
     await choosePreference(screen, 'Appearance', 'Dark');
-    await branchRow(screen, name).getByRole('button', `Edit store ${name}`).tap();
+    await pressInRowMenu(screen, branchRow(screen, name), 'Edit details');
     const dialog = screen.getByRole('dialog');
     const dark = browser.waitForResponse('https://tiles.openfreemap.org/styles/dark');
     await dialog.getByRole('tab', 'Location & hours').tap();

@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Check, CircleAlert, FolderTree, GripVe
 import { displayCategoryName } from '../../../../../shared/displayCategoryName.mjs';
 import { focusWasLost } from '../../../../../shared/focusWasLost.js';
 import { pressedRow } from '../../../../../shared/pressedRow.mjs';
+import ActionMenu from '../../../../../shared/ui/ActionMenu.jsx';
 import Button from '../../../../../shared/ui/Button.jsx';
 import c from '../../../../../shared/ui/controls.module.css';
 import EmptyList from '../../../../../shared/ui/EmptyList.jsx';
@@ -16,7 +17,6 @@ import PageActions from '../../../../../shared/ui/PageActions.jsx';
 import SearchInput from '../../../../../shared/ui/SearchInput.jsx';
 import t from '../../../../../shared/ui/table.module.css';
 import Thumb from '../../../../../shared/ui/Thumb.jsx';
-import Tip from '../../../../../shared/ui/Tip.jsx';
 import VisibilitySwitch from '../../../../../shared/VisibilitySwitch.jsx';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
 import { REORDER_RESULT, UNCATEGORIZED_FILTER_KEY, moveItemByOffset, productCountLabel } from './categoryHelpers.js';
@@ -95,14 +95,10 @@ function Row({ category, index, total, english, ordering, switching, onMove, onE
             <span ref={setActivatorNodeRef} className={s.grip} title={tx('اسحب لتغيير الترتيب', 'Drag to reorder')} {...listeners}><GripVertical size={18} strokeWidth={1.75} aria-hidden="true" /></span>
           </span>
         ) : (
-          <span className={t.actions}>
-            <Tip text={tx('تعديل', 'Edit')}>
-              <button type="button" className={c.icon} data-edit={category.id} disabled={saving} aria-label={tx(`تعديل ${name}`, `Edit ${name}`)} onClick={() => onEdit(category)}><Pencil size={18} strokeWidth={1.75} aria-hidden="true" /></button>
-            </Tip>
-            <Tip text={tx('حذف', 'Delete')}>
-              <button type="button" className={c.icon} disabled={saving} aria-label={tx(`حذف ${name}`, `Delete ${name}`)} onClick={() => onDelete(category)}><Trash2 size={18} strokeWidth={1.75} aria-hidden="true" /></button>
-            </Tip>
-          </span>
+          <ActionMenu label={tx(`خيارات ${name}`, `Actions for ${name}`)} disabled={saving} actions={[
+            { label: tx('تعديل', 'Edit'), icon: Pencil, onClick: () => onEdit(category) },
+            { label: tx('حذف', 'Delete'), icon: Trash2, danger: true, onClick: () => onDelete(category) },
+          ]} />
         )}
       </td>
     </tr>
