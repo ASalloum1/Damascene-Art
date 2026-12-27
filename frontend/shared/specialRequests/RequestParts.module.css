@@ -4,6 +4,7 @@
 
 /* What was asked, in the room that is left of its line. */
 .what { flex: 1; inline-size: 0; min-inline-size: 0; overflow: hidden; color: var(--wb-ink-body); text-overflow: ellipsis; white-space: nowrap; }
+.wraps { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: var(--line-text); overflow-wrap: anywhere; white-space: normal; }
 .one { display: flex; gap: 4px; }
 .one > * { flex: 0 1 auto; min-inline-size: 0; }
 .one > :first-child:not(:last-child) { flex: none; }

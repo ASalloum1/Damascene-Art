@@ -18,6 +18,7 @@ import look from '../tabLook.module.css';
 import Button from '../ui/Button.jsx';
 import c from '../ui/controls.module.css';
 import EmptyList from '../ui/EmptyList.jsx';
+import { TabTools } from '../ui/PageTabs.jsx';
 import SearchInput from '../ui/SearchInput.jsx';
 import Tabs from '../ui/Tabs.jsx';
 import { DeliveryFlag, KindTag, StatusBadge, UnreadDot, WhatLine, budgetText, useSettledPress } from './RequestParts.jsx';
@@ -71,24 +72,26 @@ export default function RequestsBoard({
 
   return (
     <div className={s.wrap}>
-      <div className={s.tools} role="search" aria-label={t('البحث في الطلبات', 'Find requests')}>
-        <div className={s.search}>
-          <SearchInput lang={english ? 'en' : 'ar'} value={search} onChange={(text) => onFilters({ search: text })} label={t('بحث في الطلبات', 'Search requests')}
-            placeholder={t('بحث بالعميل أو الجهة أو المنتج أو الرقم…', 'Search by customer, organization, product or number…')} />
+      <TabTools>
+        <div className={s.tools} role="search" aria-label={t('البحث في الطلبات', 'Find requests')}>
+          <div className={s.search}>
+            <SearchInput lang={english ? 'en' : 'ar'} value={search} onChange={(text) => onFilters({ search: text })} label={t('بحث في الطلبات', 'Search requests')}
+              placeholder={t('بحث بالعميل أو الجهة أو المنتج أو الرقم…', 'Search by customer, organization, product or number…')} />
+          </div>
+          <div className={`${c.segments} ${s.types}`} role="group" aria-label={t('نوع الطلب', 'Request type')}>
+            {[
+              ['all', t('كل الطلبات', 'All requests')],
+              ['custom', t('المخصصة', 'Custom')],
+              ['wholesale', t('الجملة', 'Wholesale')],
+            ].map(([key, label]) => (
+              <button key={key} type="button" className={c.segment} aria-pressed={type === key} onClick={() => onFilters({ type: key })}>
+                {label}
+                <span className={look.count}>{ready ? formatNumber(counts[key], english) : '—'}</span>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className={`${c.segments} ${s.types}`} role="group" aria-label={t('نوع الطلب', 'Request type')}>
-          {[
-            ['all', t('كل الطلبات', 'All requests')],
-            ['custom', t('المخصصة', 'Custom')],
-            ['wholesale', t('الجملة', 'Wholesale')],
-          ].map(([key, label]) => (
-            <button key={key} type="button" className={c.segment} aria-pressed={type === key} onClick={() => onFilters({ type: key })}>
-              {label}
-              <span className={look.count}>{ready ? formatNumber(counts[key], english) : '—'}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      </TabTools>
 
       {departed.map((gone) => (
         <div key={gone.id} className={s.notice} role="status">
@@ -170,13 +173,13 @@ function LeftTheBoard({ requests, selectedId, onOpen, english }) {
   );
 }
 
-/** The kind, the number and what the customer asks for, in one line of a card. */
+/** The kind, the number and what the customer asks for: one line of a card, two for a restoration, whose price hangs on its text (owner, 2026-12-27). */
 function WhatOf({ request, english }) {
   return (
     <p className={s.what}>
       <KindTag request={request} english={english} />
       <span className={s.number}>#{request.id}</span>
-      <WhatLine request={request} english={english} />
+      <WhatLine request={request} english={english} wraps />
     </p>
   );
 }

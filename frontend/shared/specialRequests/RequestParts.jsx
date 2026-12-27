@@ -99,10 +99,13 @@ const NO_NOTE = ['لم يكتب العميل ملاحظة', 'The customer wrote 
 /**
  * What the customer asks for, in one line that is cut at its end: the products with their quantities, or a restoration's
  * note, which has none. A text alone in the line is cut at its own end, so an English note keeps its first words.
+ *
+ * @param {boolean} [wraps] — a restoration's note takes a second line where it needs one
  */
-export function WhatLine({ request, english }) {
+export function WhatLine({ request, english, wraps }) {
   if (requestKind(request) === 'restoration') {
     const { note } = request.restoration;
+    if (wraps && note) return <span className={`${s.what} ${s.wraps}`}><bdi>{note}</bdi></span>;
     return <span className={s.what}>{note ? <TruncatedValue>{note}</TruncatedValue> : pick(english, ...NO_NOTE)}</span>;
   }
   const { items } = request;

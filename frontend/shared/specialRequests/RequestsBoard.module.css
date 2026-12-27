@@ -31,7 +31,7 @@
 .age { flex: none; color: var(--wb-ink-muted); font-size: var(--font-size-xs); }
 .age[data-late] { color: var(--wb-warning); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
 
-.what { display: flex; align-items: center; gap: 8px; color: var(--wb-ink-muted); }
+.what { display: flex; align-items: flex-start; gap: 8px; color: var(--wb-ink-muted); }
 .number { flex: none; font-variant-numeric: tabular-nums; }
 
 .reply { display: flex; align-items: center; gap: 6px; color: var(--wb-gold-text); font-weight: var(--font-weight-medium); }

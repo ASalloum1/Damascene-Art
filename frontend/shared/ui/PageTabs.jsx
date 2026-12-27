@@ -5,10 +5,17 @@ import Tabs from './Tabs.jsx';
 import s from './PageTabs.module.css';
 
 const ActionsSlot = createContext(null);
+const ToolsSlot = createContext(null);
 
 /** Puts the open part's own actions at the end of the tabs' row. */
 export function TabActions({ children }) {
   const slot = use(ActionsSlot);
+  return slot ? createPortal(children, slot) : null;
+}
+
+/** Puts the open part's search and filters beside the tabs, where both fit one row. */
+export function TabTools({ children }) {
+  const slot = use(ToolsSlot);
   return slot ? createPortal(children, slot) : null;
 }
 
@@ -20,6 +27,7 @@ export function TabActions({ children }) {
  */
 export default function PageTabs({ name, tabs, active, onSelect, english, label, children }) {
   const [slot, setSlot] = useState(null);
+  const [tools, setTools] = useState(null);
   const panelId = (id) => `${name}-panel-${id}`;
   const tabId = (id) => `${name}-tab-${id}`;
   return (
@@ -31,10 +39,10 @@ export default function PageTabs({ name, tabs, active, onSelect, english, label,
         panelId={panelId}
         tabId={tabId}
         label={label}
-        end={<PageActions ref={setSlot} />}
+        end={<><div ref={setTools} className={s.tools} /><PageActions ref={setSlot} /></>}
       />
       <div id={panelId(active)} role="tabpanel" aria-labelledby={tabId(active)} className={s.panel}>
-        <ActionsSlot value={slot}>{children}</ActionsSlot>
+        <ToolsSlot value={tools}><ActionsSlot value={slot}>{children}</ActionsSlot></ToolsSlot>
       </div>
     </div>
   );
