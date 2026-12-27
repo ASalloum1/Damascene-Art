@@ -12,7 +12,7 @@ const Receivables = lazy(() => import('../../../../shared/reports/Receivables.js
 
 const api = {
   report: ({ from, to, storeId, signal }) => fetchFinancialReport({ from, to, store_id: storeId ? Number(storeId) : undefined, signal }),
-  stores: (signal) => fetchStores({ signal }).then(({ stores }) => stores.filter((store) => store.status === 'active')),
+  stores: (signal) => fetchStores({ signal }).then(({ stores }) => stores),
   settlements: (signal) => fetchBranchSettlements({ signal }),
   receive: receiveBranchSettlement,
   release: releaseBranchSettlementShortfall,

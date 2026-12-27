@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Tabs from '../../components/ui/Tabs.jsx';
 import { tr } from '../../../../shared/reports/reportFormat.js';
-import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
+import { storeChoices, storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { expenseDescription } from '../../../../shared/expenseDescription.mjs';
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
@@ -63,7 +63,7 @@ function ReportFilters({ from, to, setFrom, setTo, stores, storeId, setStoreId, 
       <label>{t('إلى تاريخ', 'To')}<input className={look.field} aria-label={t('إلى تاريخ', 'To')} type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
       <label>{t('المتجر', 'Store')}<select className={look.field} aria-label={t('المتجر', 'Store')} value={storeId} onChange={(event) => setStoreId(event.target.value)}>
         <option value="">{t('كل المتاجر', 'All stores')}</option>
-        {stores.map((store) => <option key={store.id} value={store.id}>{storeDisplayName(store, english)}</option>)}
+        {storeChoices(stores, storeId, english).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
       </select></label>
     </>
   );
@@ -138,7 +138,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   useEffect(() => {
     const controller = new AbortController();
     fetchStores({ signal: controller.signal }).then((result) => {
-      if (!controller.signal.aborted) setStores((result.stores || []).filter((store) => store.status === 'active' && store.kind !== 'warehouse'));
+      if (!controller.signal.aborted) setStores((result.stores || []).filter((store) => store.kind !== 'warehouse'));
     }).catch((failure) => {
       if (!controller.signal.aborted) console.error('AdminFinancialReportsPage: failed to load sites', { status: failure?.status, message: failure?.message });
     });
@@ -249,7 +249,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
           <DateField name="date" label={t('تاريخ كشف الخزينة', 'Treasury statement date')} value={treasuryDate || treasury?.date || ''} max={siteToday()} onChange={handleTreasuryDateChange} />
           <div className={styles.place}>
             <SelectField ariaLabel={t('المتجر', 'Store')} value={storeId} placeholder={t('كل المتاجر', 'All stores')} onChange={(event) => handleStoreIdChange(event.target.value)}
-              options={stores.map((store) => ({ value: String(store.id), label: `\u2068${storeDisplayName(store, english)}\u2069` }))} />
+              options={storeChoices(stores, storeId, english)} />
           </div>
         </TabActions>
       ) : null}

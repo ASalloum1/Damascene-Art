@@ -2,7 +2,7 @@
 // days and every sale behind them. The server works out all amounts and changes (SalesOverviewService).
 import { useCallback, useState } from 'react';
 import { Printer, ReceiptText } from 'lucide-react';
-import { storeDisplayName } from '../storeDisplayName.mjs';
+import { storeChoices } from '../storeDisplayName.mjs';
 import Button from '../ui/Button.jsx';
 import EmptyState from '../ui/EmptyState.jsx';
 import { TabActions } from '../ui/PageTabs.jsx';
@@ -69,7 +69,7 @@ export default function SalesReport({ role, english, api, filters, open, section
           {role === 'admin' && stores.data ? (
             <div className={s.site} data-used={storeId ? '' : undefined}>
               <SelectField ariaLabel={t('المتجر', 'Store')} value={storeId} placeholder={t('كل المتاجر', 'All stores')} onChange={(event) => setStore(event.target.value)}
-                options={stores.data.map((store) => ({ value: String(store.id), label: `\u2068${storeDisplayName(store, english)}\u2069` }))} />
+                options={storeChoices(stores.data, storeId, english)} />
             </div>
           ) : null}
         </div>

@@ -849,6 +849,33 @@ test('a branch shows the sales of the report and the till of the home, and the a
   await browser.unroute('**/api/admin/reports/financial?*');
 });
 
+test('the sales report of a disabled branch stands under its own name', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const address = /\/api\/admin\/stores(\?|$)/;
+  await browser.route(address, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.data.stores.find((store) => store.name === 'Damascene Art Coast').status = 'disabled';
+    await route.fulfill({ status: response.status, json: body });
+  });
+  await app.open('/stores');
+  await branchRow(main, 'Damascene Art Coast').getByRole('button', 'Damascene Art Coast').tap({ timeout: 15_000 });
+  const links = screen.getByRole('navigation', 'صفحات هذا الفرع');
+  // The stock page knows working places only.
+  await expect(links.getByRole('button')).toHaveText(['تقرير مبيعاته', 'كشف خزينته']);
+  await links.getByRole('button', 'تقرير مبيعاته').tap();
+
+  const chosen = () => browser.evaluate(() => document.querySelector<HTMLSelectElement>('main select[aria-label="المتجر"]')?.selectedOptions[0]?.textContent?.replace(/[\u2068\u2069]/g, ''));
+  await expect.poll(chosen, { timeout: 15_000 }).toBe('Damascene Art Coast (معطّل)');
+  await main.getByRole('tab', 'الخزينة').tap();
+  await expect.poll(chosen, { timeout: 15_000 }).toBe('Damascene Art Coast (معطّل)');
+  // Leaving it is a choice that works, and the disabled branch is not offered again.
+  await main.getByLabel('المتجر', { exact: true }).selectOption({ value: '' });
+  await expect(browser).not.toHaveURL(/storeId=/);
+  await expect(main.getByLabel('المتجر', { exact: true })).not.toContainText('Damascene Art Coast');
+  await browser.unroute(address);
+});
+
 test('the switch of a branch stops its products online and starts them again', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });

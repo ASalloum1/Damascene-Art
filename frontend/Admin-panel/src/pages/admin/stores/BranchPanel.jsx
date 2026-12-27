@@ -117,7 +117,8 @@ export default function BranchPanel({ row, rows, before, manager, english, suspe
         <nav className={s.links} aria-label={tx('صفحات هذا الفرع', 'Pages about this branch')}>
           <Button size="sm" variant="outline" icon={ChartNoAxesColumn} onClick={() => onVisit('reports', { from: 'month' })}>{tx('تقرير مبيعاته', 'Its sales report')}</Button>
           <Button size="sm" variant="outline" icon={Landmark} onClick={() => onVisit('reports', { tab: 'treasury' })}>{tx('كشف خزينته', 'Its till')}</Button>
-          <Button size="sm" variant="outline" icon={Package} onClick={() => onVisit('products', { tab: 'warehouse', location: store.id })}>{tx('مخزونه', 'Its stock')}</Button>
+          {/* The stock page knows working places only, and would show every place instead. */}
+          {active ? <Button size="sm" variant="outline" icon={Package} onClick={() => onVisit('products', { tab: 'warehouse', location: store.id })}>{tx('مخزونه', 'Its stock')}</Button> : null}
         </nav>
       </article>
     </Modal>
