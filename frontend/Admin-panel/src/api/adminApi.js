@@ -49,6 +49,7 @@ export const ENDPOINTS = {
   user: (userId) => `/api/admin/users/${userId}`,
   userStatus: (userId) => `/api/admin/users/${userId}/status`,
   userPassword: (userId) => `/api/admin/users/${userId}/reset-password`,
+  userDisableImpact: (userId) => `/api/admin/users/${userId}/disable-impact`,
   stores: '/api/admin/stores',
   store: (storeId) => `/api/admin/stores/${storeId}`,
   storeStatus: (storeId) => `/api/admin/stores/${storeId}/status`,
@@ -412,6 +413,11 @@ export function updateUser(userId, fields) {
 /** POST /api/admin/users/{id}/status → { user } */
 export function updateUserStatus(userId, status) {
   return request(ENDPOINTS.userStatus(userId), { method: 'POST', body: { status } });
+}
+
+/** GET /api/admin/users/{id}/disable-impact → { impact }: what stopping this account would end, and what waits for its owner now. */
+export function fetchUserDisableImpact(userId, options) {
+  return request(ENDPOINTS.userDisableImpact(userId), options);
 }
 
 /** POST /api/admin/users/{id}/reset-password → [] */

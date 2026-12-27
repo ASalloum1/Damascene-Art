@@ -99,8 +99,7 @@ const person = (kind, name, only, filters, end) => ({
   only,
   matches: matchesPerson,
   near: matchesPerson,
-  // The list narrows to the account, so its details stand beside it, and under it on a phone.
-  open: (row) => ['users', { q: row.email, user: row.id }],
+  open: (row) => ['users', { ...filters, user: row.id }],
   all: (typed) => ['users', { ...filters, q: typed }],
   show: (row, words) => ({ title: row.full_name, reference: row.email, end: end(row, words) }),
 });

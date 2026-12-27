@@ -62,7 +62,7 @@ test('a result opens the very record in the page of the role', () => {
   assert.deepEqual(goes('admin', 'DA-003'), [['products', { tab: 'warehouse', product: 3 }]]);
   assert.deepEqual(goes('store-manager', 'فازة', { tasks: [{ id: 42, order_number: 'ORD-1', product_name: 'فازة', quantity: 2, status: 'reserved' }], products: [] }),
     [['order-fulfillment-tasks', { open: 42 }]]);
-  assert.deepEqual(goes('admin', 'manager@example.com'), [['users', { q: 'manager@example.com', user: 2 }]]);
+  assert.deepEqual(goes('admin', 'manager@example.com'), [['users', { user: 2 }]]);
 });
 
 test('a part of a page is found by its own name, and by the name of its page after it', () => {

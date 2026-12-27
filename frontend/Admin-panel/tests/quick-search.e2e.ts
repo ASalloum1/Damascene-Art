@@ -22,9 +22,12 @@ test('Ctrl+K finds a customer by email and opens that customer, then offers it a
   await fieldOf(screen).press('Enter');
 
   await expect(searchOf(screen)).toHaveCount(0);
-  await expect(browser).toHaveURL(/\/users\?/);
-  await expect(screen.getByRole('main')).toContainText('customer1@example.com');
+  // The customer's own panel opens over the list of the customers.
+  await expect(browser).toHaveURL(/\/users\?role=customers&user=\d+$/);
+  await expect(screen.getByTestId('account-panel')).toContainText('customer1@example.com', { timeout: 15_000 });
 
+  await screen.getByTestId('account-panel').getByRole('button', /^إغلاق$/).tap();
+  await expect(screen.getByTestId('account-panel')).toHaveCount(0);
   await screen.getByTestId('quick-search-open').tap();
   await expect(fieldOf(screen)).toHaveValue('');
   await expect(searchOf(screen).getByRole('group', 'فتحتها مؤخراً').getByTestId(/^quick-result-customer-/)).toBeVisible();

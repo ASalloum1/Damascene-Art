@@ -9,31 +9,31 @@ test('Admin phone header keeps a long title and four touch targets in one row', 
   await checkPhoneHeader(fixtures, '/special-requests', { ar: 'الطلبات المخصصة والجملة', en: 'Custom & Wholesale Requests' });
 });
 
-test('Admin phone scroll reaches the last user details inside the layout', { session: 'admin' }, async ({ app, browser, screen }) => {
-  await browser.setViewport({ width: 390, height: 844 });
+test('Admin phone scroll reaches the last user inside the layout', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 390, height: 480 });
   await app.open('/users');
-  await expect(screen.getByRole('main').getByRole('button', 'تعديل بيانات المستخدم')).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('main').getByText('admin@example.com').first()).toBeVisible({ timeout: 15_000 });
   const bounds = await browser.evaluate(async () => {
     await document.fonts.ready;
     const main = document.querySelector('[data-page-body]');
     const shell = document.querySelector('main').parentElement;
     const layout = shell.parentElement;
     main.scrollTo({ top: main.scrollHeight, behavior: 'instant' });
-    const details = main.querySelector('#record-details').getBoundingClientRect();
+    const last = main.querySelector('tbody tr:last-child').getBoundingClientRect();
     return {
       layoutBottom: layout.getBoundingClientRect().bottom,
       shellBottom: shell.getBoundingClientRect().bottom,
       scrollTop: main.scrollTop,
       mainTop: main.getBoundingClientRect().top,
-      detailsTop: details.top,
-      detailsBottom: details.bottom,
+      lastTop: last.top,
+      lastBottom: last.bottom,
     };
   });
   expect(bounds.scrollTop).toBeGreaterThan(0);
   expect(bounds.shellBottom).toBe(bounds.layoutBottom);
-  expect(bounds.layoutBottom).toBe(844);
-  expect(bounds.detailsTop).toBeGreaterThanOrEqual(bounds.mainTop);
-  expect(bounds.detailsBottom).toBeLessThanOrEqual(bounds.layoutBottom);
+  expect(bounds.layoutBottom).toBe(480);
+  expect(bounds.lastTop).toBeGreaterThanOrEqual(bounds.mainTop);
+  expect(bounds.lastBottom).toBeLessThanOrEqual(bounds.layoutBottom);
 });
 
 const EXPECTED_ADMIN_SIDEBAR = [
