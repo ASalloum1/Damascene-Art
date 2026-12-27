@@ -308,8 +308,10 @@ test('leaving a reason edit unsaved keeps the mixed reasons on the online draft'
 
 test('online inspection shows each saved share and one payout for the visit', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/returns');
-  await choosePreference(screen, 'اللغة', 'English');
   const main = screen.getByRole('main');
+  // A page that has just arrived takes the cursor to its search, and that closes an open account menu.
+  await expect(main.getByLabel('رقم الطلب أو فاتورة بيع الفرع')).toBeFocused();
+  await choosePreference(screen, 'اللغة', 'English');
   const orders = (await browserApi(browser, '/api/store-manager/orders')).payload.data.orders;
   const number = orders.find(order => /ORD-\d{8}-0001/.test(order.order_number)).order_number;
   const lookup = await browserApi(browser, '/api/store-manager/return-orders?order_number=' + number);
