@@ -17,6 +17,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('stock_transfers', function (Blueprint $table): void {
+            $table->dropUnique(['order_item_allocation_id']);
             $table->dropConstrainedForeignId('order_item_allocation_id');
         });
     }
