@@ -42,6 +42,14 @@ export const STORE_QUESTION = {
   failed: ['تعذّر إرسال تقييمك. أعد المحاولة.', 'Your rating was not sent. Try again.'],
 } satisfies Record<string, Said>;
 
+/** The same question on the small tag that floats on a page. It names no product: it is about the service. */
+export const STORE_TAG = {
+  question: ['كيف كانت خدمتنا؟', 'How was our service?'],
+  scope: ['التواصل والتغليف والتوصيل. المنتجات تُقيَّم من صفحاتها.', 'Contact, packing and delivery. Products are reviewed on their own pages.'],
+  note: ['كلمة سريعة، إن أحببت', 'A quick word, if you like'],
+  order: ['طلب', 'Order'],
+} satisfies Record<string, Said>;
+
 /** A customer's own review of a product, on its page. */
 export const PRODUCT_REVIEW = {
   write: ['اكتب رأيك', 'Write your review'],

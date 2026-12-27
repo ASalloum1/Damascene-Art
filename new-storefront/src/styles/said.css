@@ -1,4 +1,4 @@
-/* What the customer said: the page of their reviews, their own review on a product's page, and the question about the store. */
+/* What the customer said: the page of their reviews, their own review on a product's page, and the window that asks about the store. */
 .sd { padding: clamp(12px, 3vw, 44px) var(--gutter) clamp(40px, 5vw, 72px); min-block-size: 70svh; }
 .sd-head { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 12px; }
 .sd-head h1 { font-size: min(clamp(3.75rem, 11vw, 11rem), 21vw); line-height: 1.24; padding-block-end: 0.06em; }
@@ -78,12 +78,8 @@
 .sd-own .sd-words { font-size: clamp(1.25rem, calc((44cqi + 3.4rem) / var(--root)), 2.25rem); }
 .sd-own .sd-form { inline-size: 100%; }
 
-/* The question about the store: at the end of a page it covers nothing */
-.sd-asks { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: start; gap: clamp(20px, 5vw, 96px); margin: clamp(32px, 4vw, 64px) var(--gutter) 0; padding-block: clamp(28px, 4vw, 56px); border-block-start: 2px solid var(--ink); }
-.sd-asks h2 { font-size: clamp(1.6875rem, 2.9vw, 2.75rem); line-height: 1.4; overflow-wrap: anywhere; }
-:lang(en) .sd-asks h2 { line-height: 1.12; }
+/* The question about the store in its window */
 .sd-ask:focus { outline: none; }
-@media (max-width: 900px) { .sd-asks { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) {
   .sd-band { grid-template: auto auto auto / minmax(0, 1fr); min-block-size: 0; }
   .sd-band > h1 { padding-block: 4px 10px; font-size: min(2.875rem, 15vw); }

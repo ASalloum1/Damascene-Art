@@ -37,6 +37,16 @@ function dismiss(order: number) {
   update({ dismissed: { ...state.dismissed, [order]: true } });
 }
 
+// An order in progress, a form, signing in, and a product's page, which asks for a review itself: no question at all.
+const AWAY = /^\/(cart|checkout|confirmation|products|custom-order|repair|scene-editor|contact|addresses|login|register|check-email|activate|forgot-password|reset-password|confirm-email)(\/|$)/i;
+// Every received order has its own button for it there.
+const WITH_BUTTON = /^\/(orders|tracking)(\/|$)/i;
+/** Whether the question may stand on this page. `opened`: the customer pressed a button for it, or came from the email that asks. */
+export const asksOn = (pathname: string, opened: boolean) => !AWAY.test(pathname) && (opened || !WITH_BUTTON.test(pathname));
+
+/** The end of an order's number: «0280» of ORD-20261221-0280. No two orders share it, and «طلباتي» shows it at the end of the whole number. Any other number stays as it is. */
+export const shortNumber = (order: string) => /^[A-Z]+-\d{8}-(\d+)$/.exec(order)?.[1] ?? order;
+
 type Suggested = { order: RateableOrder | null; rules: ReviewRules & { store_text_max: number } };
 /**
  * What the rating window asks about, or null: an order the customer opened first, then the one the server suggests,
@@ -75,8 +85,10 @@ export function closeThanks(order: number) {
   if (state.prompt?.id === order) closeWindow();
 }
 
+// A server that says nothing is a failure too: the customer keeps what they wrote and can try again.
+const PATIENCE = 20_000;
 export async function sendRating(order: number, rating: number, text: string) {
-  const { data: { review } } = await api<{ data: { review?: MyReview } }>('/customers/store-feedback', { method: 'POST', body: { order_id: order, rating, text } });
+  const { data: { review } } = await api<{ data: { review?: MyReview } }>('/customers/store-feedback', { method: 'POST', body: { order_id: order, rating, text }, signal: AbortSignal.timeout(PATIENCE) });
   update({ rated: { ...state.rated, [order]: { rating: review?.rating ?? rating, status: review?.status ?? 'pending' } } });
   const reviews = mine('reviews');
   if (reviews) void reload(reviews);
