@@ -43,9 +43,7 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   const invoiceDialog = screen.getByRole('dialog');
   const vendorName = invoiceDialog.getByLabel('اسم التاجر');
   await vendorName.fill(supplier);
-  // Escape closes the list of known vendors. The next one asks about the typed text, and neither empties the field.
-  await vendorName.press('Escape');
-  await expect(vendorName).toHaveValue(supplier);
+  // No known vendor has this name, so there is no list to close: Escape asks about the typed text and does not empty the field.
   await vendorName.press('Escape');
   await screen.getByRole('button', 'متابعة التعديل').tap();
   await expect(vendorName).toHaveValue(supplier);

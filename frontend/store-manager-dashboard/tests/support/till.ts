@@ -48,8 +48,12 @@ export async function scan(browser: Browser, code: string) {
 /** Sells through the API, as the till does. */
 export async function sell(browser: Browser, products: { id: number; quantity: number }[], total: string): Promise<string> {
   const tab = crypto.randomUUID();
-  const lease = await browserApi(browser, '/api/store-manager/pos/draft/lease', 'POST', { tab_id: tab });
-  expect(lease.status).toBe(200);
+  let lease;
+  // A test that ended on the till holds it for up to 15 s more.
+  await expect.poll(async () => {
+    lease = await browserApi(browser, '/api/store-manager/pos/draft/lease', 'POST', { tab_id: tab });
+    return lease.status;
+  }, { timeout: 20_000 }).toBe(200);
   let { revision, state } = lease.payload;
   // A finished sale stays on the till until «بيع جديد».
   if (state !== 'editing') {

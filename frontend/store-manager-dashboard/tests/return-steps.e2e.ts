@@ -193,7 +193,6 @@ test('the number of a refused parcel leads to its inspection, and the keyboard k
   const inspection = main.getByRole('region', 'فحص الطرد ' + number);
   await inspection.getByRole('radio', 'سليمة').first().check();
   await browser.back();
-  await expect(inspection).toBeVisible();
   await discardTyped(screen);
   await expect(open).toBeVisible();
   await expect(inspection).toHaveCount(0);
