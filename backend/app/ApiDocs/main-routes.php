@@ -25,8 +25,8 @@ return [
     'POST api/staff/login' => 'Opens a staff session, separate from a customer’s on the same browser. `type` says which panel it is for.',
     'GET api/staff/me' => 'Says which member of staff is signed in.',
     'GET api/store-manager/order-fulfillment-tasks' => 'What this branch still has to hand over for online orders. The branch does not see who the customer is.',
-    'POST api/store-manager/order-fulfillment-tasks/{allocation}/handoff' => 'The branch says that it handed the product over to the online store. The online manager still has to confirm the receipt.',
-    'POST api/online-manager/orders/{order}/allocations/{allocation}/receive' => 'The online manager counted the product that a store sent. The first receipt moves a new order to `processing`.',
+    'POST api/store-manager/order-fulfillment-tasks/{allocation}/handoff' => 'The branch says that it handed the product over to the online store. The online manager still has to confirm the receipt, and until then `undo-handoff` takes it back.',
+    'POST api/online-manager/orders/{order}/allocations/{allocation}/receive' => 'The online manager counted the pieces that a store sent, and gives `quantity` when fewer arrived. The first receipt moves a new order to `processing`.',
     'POST api/online-manager/orders/{order}/ship' => 'Sends the order once every product has been received, with the shipping price agreed with the courier.',
     'POST api/online-manager/orders/{order}/deliver' => 'Records that the customer has the order. The time to return it starts now.',
 

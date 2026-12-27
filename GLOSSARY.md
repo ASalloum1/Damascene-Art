@@ -302,7 +302,12 @@ A branch or **Online manager** asks the **Stores Manager** to supply one or more
 
 **Stock transfer**
 
-A movement of a specified product quantity from one named location to another. The sender confirms shipment, then the recipient records the actual count. A partial count leaves the remainder reserved for follow-up.
+A movement of a specified product quantity from one named location to another. The sender confirms shipment, then the recipient records the actual count. A partial count leaves the remainder reserved for follow-up. When fewer pieces of a customer's order arrive at the online store than were handed over, the missing ones are followed up as a stock transfer too.
+
+**تراجع عن التسليم** (Undo of a hand-over)
+
+A branch or the warehouse takes back its confirmation that an order's pieces went to the online store. Possible until the online store has confirmed the receipt.
+_Avoid_: إلغاء التسليم, which sounds like cancelling the order
 
 **Online store**
 

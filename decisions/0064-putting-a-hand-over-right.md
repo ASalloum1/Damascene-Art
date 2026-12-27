@@ -1,0 +1,41 @@
+# 0064. A hand-over between a branch and the online store can be put right
+
+- **Status:** Accepted
+- **Date:** 2026-12-27
+- **Decided by:** the owner, in [#404](https://github.com/ASalloum1/Damascene-Art/issues/404): the three corrections, and the undo in the row (shape B). Where a rule was missing, the simplest one that agrees with stock transfers ([#71](https://github.com/ASalloum1/Damascene-Art/issues/71)) was taken while building.
+
+## Context
+
+A branch hands the pieces of an order over with one press, and the online store confirms them with another. A wrong press could not be taken back. Three pieces of one product were one block: if one was broken, the branch could only report all three missing, and if two arrived, the online store could only confirm three or none.
+
+## Decision
+
+**A branch takes its hand-over back until the online store has confirmed the receipt.** The admin does the same for the warehouse. Nothing moves: the order took the pieces out of the balance when the customer placed it, and neither the hand-over nor the receipt touches the balance. Of two presses at the same moment one wins, and the other is told so in words.
+
+**A shortage has a number.** The missing pieces get a row of their own in `order_item_allocations`, and the good ones stay in theirs. So one place can have several rows of one order line, and the unique index over them is gone.
+
+**«وصل أقل» follows the missing pieces up as a stock transfer.** The counted pieces are received. The others become a shortage of the order, which can wait, take another source or be cancelled, as before. The pieces themselves become an ordinary transfer from that place to the online store, already in «نقص قيد التحقق» and linked to the order's row. From there everything is #71: found by the sender and approved by the admin, lost with a reason from the admin, or received late.
+
+- The sender's `quantity` and `reserved_quantity` both grow by the missing pieces, because a transfer in question holds them there ([ADR 0010](0010-outgoing-transfer-stock-reservations.md)) and the order had already taken them out. What the place can sell does not change.
+- A late arrival goes to the order while the order still waits for it, and otherwise into the online store's stock.
+- A place whose pieces went missing on the way may be chosen as another source. A place that reported a shortage itself may not, as before.
+- Nothing arrived at all cannot be recorded, as with transfers. The branch undoes its hand-over instead.
+
+**Every step leaves a row** in `order_item_allocation_events`: what, how many, who and when. The order's journey reads it.
+
+**The same press twice changes nothing twice.** A shortage with a number carries an `idempotency_key`, because a second row could come from a second press. A receipt needs none: the row that was counted is no longer on its way.
+
+**The second person waits instead of being refused.** The staff requests of these steps and of transfers take SQLite's write lock before their first read, like a customer's request ([ADR 0054](0054-store-emails-through-gmail.md)). They are named in `BootstrapPortalSession::STAFF_LOCKS_FIRST`; a new step of a hand-over belongs there.
+
+## Alternatives
+
+- **A question before the hand-over** (shape A). It costs a press on every right hand-over to catch a rare wrong one.
+- **An undo for some seconds.** The wrong piece is noticed while packing, not within seconds. The receipt is the real end.
+- **A second way to follow up missing pieces,** with its own found and lost on the order's row. The same rules twice, on two pages, would drift apart.
+- **Putting the missing pieces back into the branch's stock.** The branch would sell what it does not have.
+
+## Consequences
+
+- The stock page of the branch shows the missing pieces as held until they are found, lost or received.
+- The log of a day counts the pieces of such a transfer only where they really arrive, since they left with the order's sale.
+- A shortage that a branch reports itself is still settled by nobody: it only finds another source. That was so before.
