@@ -564,7 +564,7 @@ export default function ProductRequestReviewDialog({
                 <p>{english ? 'Adjust values here if needed, then approve in the same decision.' : 'عدّل القيم هنا إذا لزم الأمر، ثم اعتمدها بالقرار نفسه.'}</p>
               </div>
             </div>
-            <fieldset ref={fields} className={styles.fieldsGrid} disabled={rejecting}>
+            <fieldset ref={fields} className={`${styles.fieldsGrid} ${addition ? styles.evenGrid : ''}`} disabled={rejecting}>
               <div className={addition ? styles.namePair : undefined}>
                 <ProductNames nameLabel={english ? 'Product Name' : 'اسم البطاقة'} draft={draft} english={english}
                   withEnglish={addition} busy={busy}
