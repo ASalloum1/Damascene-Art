@@ -189,7 +189,7 @@ class BranchSettlementSystemTest extends TestCase
         $branchName = "\u{2068}فرع باب توما\u{2069}";
         $this->assertSame([
             [
-                "أرسل مدير المتجر الإلكتروني $200 لفرع {$branchName}. عدّ المبلغ وأكد ما وصل فعلياً.",
+                "أرسل مدير المتجر الإلكتروني $200 إلى {$branchName}. عدّ المبلغ وأكد ما وصل فعلياً.",
                 ['key' => 'settlement_sent', 'reference' => $reference, 'amount' => '200.00', 'branch' => 'Bab Touma Branch'],
             ],
             [
