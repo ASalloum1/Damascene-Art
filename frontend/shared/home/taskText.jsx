@@ -6,8 +6,14 @@ import { orderOf } from './homeModel.mjs';
 
 const pieces = (task, lang) => (task.quantity ? countWords('piece', task.quantity, lang) : null);
 
+/** A restock request of several products has no one name: it says how many they are. */
+const requestTitle = ({ action_payload: { products_count: count }, title }, t) => (count > 1
+  ? t(`تعبئة ${countWords('product', count, 'ar', { afterPreposition: true })}`, `Restock ${countWords('product', count, 'en')}`)
+  : title);
+
 /** What a request asks for: more pieces of a product, a new product, or other words and photos on one. */
-function requestWords({ action_payload: { request_type: type }, quantity }, t, lang) {
+function requestWords({ action_payload: { request_type: type, products_count: count }, quantity }, t, lang) {
+  if (count > 1) return countWords('piece', quantity, lang);
   if (type === 'addition') return t('إضافة منتج جديد', 'New product');
   if (type !== 'restock') return t('تعديل بيانات', 'Edit details');
   return quantity ? t(`تعبئة ${countWords('piece', quantity, 'ar', { afterPreposition: true })}`, `Restock ${countWords('piece', quantity, lang)}`) : t('تعبئة مخزون', 'Restock');
@@ -49,6 +55,7 @@ const TEXTS = {
   product_requests_awaiting_review: {
     glyph: ClipboardCheck,
     open: ['مراجعة', 'Review'],
+    title: (task, t, lang) => requestTitle({ ...task, title: task[lang].title }, t),
     amount: (task, t, lang) => requestWords(task, t, lang),
     from: true,
   },

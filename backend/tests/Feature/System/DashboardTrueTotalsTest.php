@@ -151,6 +151,32 @@ class DashboardTrueTotalsTest extends TestCase
         $this->assertSame([$product->name, 12], [$request['ar']['title'], $request['quantity']], 'A restock request says its product, not only its number.');
     }
 
+    public function test_a_restock_request_is_one_task_on_the_admin_home_whatever_its_number_of_products(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        $row = ['type' => 'restock', 'status' => 'pending', 'requester_id' => $branchManager->id, 'requester_name' => 'Branch', 'store_id' => $branch->id];
+        $refill = fn (int ...$quantities): int => tap(
+            RestockRequest::query()->create(['requester_id' => $branchManager->id, 'requester_name' => 'Branch', 'store_id' => $branch->id])->id,
+            fn (int $id) => array_map(fn (int $quantity) => ProductRequest::query()->create([
+                ...$row, 'restock_request_id' => $id, 'product_id' => $this->createLegacyProduct($branch)->id, 'quantity' => $quantity,
+            ]), $quantities),
+        );
+        // Seven things to review; the page's five oldest stand on the home, the first with all of its products.
+        $first = $refill(4, 5, 6);
+        foreach (range(1, 6) as $quantity) {
+            $refill($quantity);
+        }
+
+        $home = $this->home($this->createAdmin(), '/api/admin/dashboard');
+        $tasks = collect($home['tasks'])->where('key', 'product_requests_awaiting_review')->values();
+
+        $this->assertSame(7, $home['counts']['product_requests_awaiting_review']);
+        $this->assertCount(5, $tasks);
+        $this->assertSame(["restock-$first", 15, 3], [$tasks[0]['options']['requestId'], $tasks[0]['quantity'], $tasks[0]['action_payload']['products_count']]);
+        $this->assertSame([1, 1, 1, 1], $tasks->skip(1)->pluck('action_payload.products_count')->all());
+        $this->assertCount(5, $tasks->pluck('ref')->unique(), 'No number stands twice.');
+    }
+
     public function test_a_request_has_the_number_of_its_page_on_the_homes_and_its_link_opens_it_there(): void
     {
         $admin = $this->createAdmin();

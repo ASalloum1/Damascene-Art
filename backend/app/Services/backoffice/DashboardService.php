@@ -959,7 +959,7 @@ class DashboardService
             ->with(['store:id,name,kind', 'product:id,name,image', 'restockRequest:id'])
             ->oldest()
             ->oldest('id');
-        $pendingRequests = $requestQuery->limit(self::LISTED_FOR_ADMIN)->get();
+        ['requests' => $requestsToReview, 'listed' => $pendingRequests] = $this->wholeRequests($requestQuery, self::LISTED_FOR_ADMIN);
 
         $warehouseStore = Store::query()->where('system_key', 'central-warehouse')->first();
         $warehouseQuery = $warehouseStore
@@ -1073,7 +1073,8 @@ class DashboardService
             $workbenchTasks[] = $task;
         }
 
-        foreach ($pendingRequests as $productRequest) {
+        foreach ($pendingRequests as $lines) {
+            $productRequest = $lines->first();
             $refill = $productRequest->restockRequest;
             $reqRef = $refill?->request_number ?? $productRequest->request_number;
             $storeName = $productRequest->store?->name ?? '';
@@ -1090,13 +1091,13 @@ class DashboardService
                 'time' => $this->formatTime($productRequest->created_at?->toIso8601String(), $timezone),
                 'since' => $this->since($productRequest->created_at),
                 'image' => $productRequest->product?->image,
-                'quantity' => $productRequest->quantity,
+                'quantity' => $lines->sum('quantity') ?: null,
                 'site_id' => $productRequest->store_id,
                 'destination' => 'product-requests',
                 // The page lists a refill as one request, whatever its number of products.
                 'options' => ['requestId' => $refill ? 'restock-'.$refill->id : $productRequest->id],
                 'action_type' => 'navigate',
-                'action_payload' => ['request_id' => $productRequest->id, 'request_type' => $productRequest->type],
+                'action_payload' => ['request_id' => $productRequest->id, 'request_type' => $productRequest->type, 'products_count' => $lines->count()],
                 'ar' => [
                     'type_label' => 'طلب منتج / تعبئة',
                     'title' => $proposalName,
@@ -1204,10 +1205,11 @@ class DashboardService
                  *     sub_type: 'transfer_shortage'|'settlement_shortfall'|'cash_count'|'restock_request'|'warehouse_handoff',
                  *     priority: 'urgent'|'normal', ref: string, time: string, site_id: int|null,
                  *     destination: 'stock-transfers'|'branch-settlements'|'financial-reports'|'product-requests'|'warehouse-fulfillment',
-                 *     options: array{transferId?: int, settlementId?: int, tab?: 'treasury', filters?: array{storeId: int, countId: int|null}, requestId?: int, allocationId?: int},
+                 *     options: array{transferId?: int, settlementId?: int, tab?: 'treasury', filters?: array{storeId: int, countId: int|null}, requestId?: int|string, allocationId?: int},
                  *     action_type: 'navigate'|'resolve_settlement_shortfall'|'audit_site'|'handoff_warehouse_allocation',
                  *     action_payload: array{transfer_id?: int, settlement_id?: int, outstanding_amount?: string, branch_name?: string,
-                 *         store_id?: int, count_id?: int|null, diff?: string, request_id?: int, allocation_id?: int, order_ref?: string, quantity?: int},
+                 *         store_id?: int, count_id?: int|null, diff?: string, request_id?: int, request_type?: string, products_count?: int,
+                 *         allocation_id?: int, order_ref?: string, quantity?: int},
                  *     ar: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string},
                  *     en: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string}
                  * }> */
@@ -1216,7 +1218,7 @@ class DashboardService
                     'transfer_differences_awaiting_review' => $transferQuery->count(),
                     'settlements_with_shortfalls' => $shortSettlements->count(),
                     'cash_count_discrepancies' => count($cashCountDiscrepancyTasks),
-                    'product_requests_awaiting_review' => $requestQuery->count(),
+                    'product_requests_awaiting_review' => $requestsToReview,
                     'warehouse_allocations_awaiting_handoff' => $warehouseQuery?->count() ?? 0,
                     'warehouse_orders_awaiting_handoff' => $warehouseOrders,
                 ],
@@ -1390,6 +1392,24 @@ class DashboardService
             'allocations' => (clone $query)->whereKey(array_keys($places))->get()
                 ->sortBy(fn (OrderItemAllocation $allocation): int => $places[$allocation->id])
                 ->values(),
+        ];
+    }
+
+    /**
+     * The requests at the head of a list as the review page lists them: a restock request is one, with all of its products (#404).
+     *
+     * @param  Builder<ProductRequest>  $query  the one that waits longest first
+     * @return array{requests: int, listed: Collection<int, Collection<int, ProductRequest>>}
+     */
+    private function wholeRequests(Builder $query, int $listed): array
+    {
+        $thingOf = fn (ProductRequest $line): string => $line->restock_request_id ? "refill-{$line->restock_request_id}" : "request-{$line->id}";
+        $requests = (clone $query)->withoutEagerLoads()->get(['id', 'restock_request_id'])->groupBy($thingOf);
+        $shown = $requests->take($listed)->flatten(1)->pluck('id');
+
+        return [
+            'requests' => $requests->count(),
+            'listed' => (clone $query)->whereKey($shown)->get()->groupBy($thingOf)->values(),
         ];
     }
 
