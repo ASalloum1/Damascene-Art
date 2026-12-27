@@ -27,7 +27,7 @@ trait OpensPortalSessions
         }
         $request->session()->getHandler()->expectGuestConsumption();
         Auth::guard($scope)->login($user, false);
-        $request->session()->getHandler()->allowNewGrant($request->session()->getId(), $user->id, $user->session_version, $remember);
+        $request->session()->getHandler()->allowNewGrant($request->session()->getId(), $user->id, $user->session_version, $remember, $request->userAgent());
         $request->attributes->set('portal.issued', true);
         $request->attributes->set('portal.cookie_minutes', $remember ? ($scope === 'customer' ? 43200 : 10080) : 0);
         $user->forceFill(['last_active_at' => now()])->save();

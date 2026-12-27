@@ -131,6 +131,10 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/chat/health` | Readiness probe for operators and monitoring; the customer drawer shows its "service down" banner after three consecutive failed messages without calling it (ADR 0025). |
 | `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
 | `GET` | `/staff/scene/themes` | Marketing scene pages; requires a staff session. |
+| `POST` | `/staff/profile/photo` | Staff profile page of the three roles: upload or replace the photo. |
+| `DELETE` | `/staff/profile/photo` | Staff profile page: remove the photo. |
+| `GET` | `/staff/sessions` | Staff profile page: the devices the account is signed in on. |
+| `DELETE` | `/staff/sessions/others` | Staff profile page: sign out every device but this one. |
 | `GET` | `/staff/scene/allowance` | Every page that generates a marketing picture: how many are left of the 24 hours. Requires a staff session. |
 | `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor, and add-window scene drafts (admin, online manager, store manager); requires the staff session and an allowed actor type. |
 | `POST` | `/staff/scene/marketing/{draft}/save` | Approve and publish a marketing draft created by the same admin or online manager. |
@@ -524,6 +528,14 @@ account, or invalid actor configuration; `409` a different account is already
 signed in to that portal. The correct password of a customer account that is not
 activated answers `403` with `"code": "not_activated"` and opens no session.
 - `422` validation failed
+
+### POST and DELETE `/staff/profile/photo`
+
+Upload, replace or remove the photo of the signed-in staff member of any role. `POST` takes `multipart/form-data` with one file `photo`: JPEG, PNG or WebP under the size in `profile_photo_limits`, which `GET /{admin|store-manager|online-manager}/profile` returns inside `data.profile` beside `profile_photo_url`. The new photo is stored before the old one is deleted. Both answer `200` with `data.profile_photo_url` (`null` after a removal); at most 20 of each a minute.
+
+### GET `/staff/sessions` and DELETE `/staff/sessions/others`
+
+The devices the signed-in staff member is signed in on: `data.sessions`, this one first (`current: true`), then the one used last. Each has `user_agent`, as the browser named itself at sign-in (`null` for a session from before this was kept), and `last_used_at`. The answer never carries a session's id, because the id is what the cookie holds. `DELETE` signs out every device but this one and answers with their number in `data.ended`. A phone paired for scanning stays paired.
 
 ### Sign in with Google
 

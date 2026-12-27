@@ -474,6 +474,12 @@ return [
             'POST api/staff/logout' => 'Sign out',
             'POST api/staff/broadcasting/auth' => 'Join a live channel as staff',
         ],
+        'Staff photo and devices' => [
+            'POST api/staff/profile/photo' => 'Upload my photo',
+            'DELETE api/staff/profile/photo' => 'Remove my photo',
+            'GET api/staff/sessions' => 'List the devices I am signed in on',
+            'DELETE api/staff/sessions/others' => 'Sign out my other devices',
+        ],
         'Staff conversations' => [
             'GET api/staff/internal-conversations' => 'List my conversations with colleagues',
             'POST api/staff/internal-conversations' => 'Start a conversation with a colleague',

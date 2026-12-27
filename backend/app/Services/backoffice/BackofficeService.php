@@ -2,6 +2,7 @@
 
 namespace App\Services\backoffice;
 
+use App\Http\Resources\Accounts\StaffProfileResource;
 use App\Http\Resources\Accounts\UserResource;
 use App\Http\Resources\Categories\CategoryOptionResource;
 use App\Http\Resources\Coupons\CouponResource;
@@ -1261,7 +1262,7 @@ class BackofficeService
     {
         $user->loadMissing(['admin', 'customer', 'storeManager.store']);
 
-        return UserResource::make($user)->resolve();
+        return StaffProfileResource::make($user)->resolve();
     }
 
     /**
@@ -1279,7 +1280,7 @@ class BackofficeService
             'address' => array_key_exists('address', $data) ? $data['address'] : $user->address,
         ])->save();
 
-        return UserResource::make($user->fresh(['admin', 'customer', 'storeManager.store']))->resolve();
+        return StaffProfileResource::make($user->fresh(['admin', 'customer', 'storeManager.store']))->resolve();
     }
 
     public function updatePassword(User $user, string $currentPassword, string $password): void
