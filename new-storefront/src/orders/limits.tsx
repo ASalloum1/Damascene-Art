@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useLang } from '../lib/lang';
-import { contactPlace, countByProduct, limitHint, type LinkedText } from './checkoutFacts';
+import { contactPlace, limitHint, type LinkedText } from './checkoutFacts';
 import { LIMIT } from './checkoutWords';
 import { CART_CODES } from './words';
 
 // What a customer is told when a quantity or a product stops an order, on the cart, the product page and the checkout.
 
-export { contactPlace, countByProduct };
 const ContactLink = ({ product, children }: { product?: number | null; children: ReactNode }) => <Link to={contactPlace(product)}>{children}</Link>;
 
 /** A sentence with one link in it, or with none. */

@@ -130,7 +130,7 @@
 .buy-said { min-block-size: 30px; }
 .stepper { display: inline-grid; grid-template-columns: 48px 34px 48px; align-items: center; min-block-size: 52px; border-radius: 26px; box-shadow: inset 0 0 0 1.5px var(--ink); text-align: center; font-weight: 700; }
 .stepper button { display: grid; place-items: center; block-size: 48px; border-radius: 24px; }
-.stepper button:disabled { opacity: 0.35; cursor: default; }
+.stepper button[aria-disabled='true'] { opacity: 0.35; cursor: default; }
 .piece-details { display: grid; gap: 10px; padding-block-start: 18px; border-block-start: 1px solid var(--line); max-inline-size: 56ch; }
 .piece-gone { display: grid; gap: 12px; justify-items: start; padding-block: 8px 14px; font-size: 1.125rem; }
 .reviews, .similar { display: grid; gap: 30px; padding: clamp(64px, 7vw, 104px) var(--gutter) 0; }
@@ -183,7 +183,7 @@
 .line-picture { aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; }
 .line-picture img { inline-size: 100%; block-size: 100%; object-fit: cover; }
 .line-words { display: grid; align-content: start; gap: 4px; }
-.line-words > a { padding-block: 9px; margin-block: -9px; font-size: 1.25rem; font-weight: 650; line-height: 1.5; }
+.line-words > :is(a, strong) { padding-block: 9px; margin-block: -9px; font-size: 1.25rem; font-weight: 650; line-height: 1.5; }
 .line-note:empty { display: none; }
 .line-end { display: grid; justify-items: end; align-content: space-between; gap: 12px; }
 .line-end strong { font-size: 1.375rem; }

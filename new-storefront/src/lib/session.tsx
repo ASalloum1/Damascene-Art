@@ -1,20 +1,13 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { forget } from '../assistant/chat';
-import { api, photo } from './api';
+import { api } from './api';
+import { cartAfter, type Cart, type ChangedCart, type Line } from './cart';
 import { clearCustomer, confirmCustomer, customerSession, notifyCustomerChange, onCustomerSession, watchCustomerSession, type Customer, type Session } from './customer';
 import { takeGooglePicture } from './google-picture';
 import { freshen, mine, put, reload, useLoad } from './load';
 import { disconnectRealtime } from './realtime';
 
 export type User = Customer;
-export type Line = {
-  id: number; product_id: number; count: number; current_unit_price: number; current_sum_price: number; in_stock: boolean; quantity_available: boolean;
-  max_quantity: number; customer_visible: boolean; product: { id: number; name: string; english_name: string | null; image: string | null; images?: string[] };
-};
-export type Cart = {
-  items_count: number; subtotal: number; discount: number; total: number; product_carts: Line[]; cart?: { coupon_name: string | null } | null;
-  payment_method?: string; payment_method_label?: string; payment_method_label_en?: string; price_review_required?: boolean; price_review_token?: string | null;
-};
 /** What a public page needs to know. A customer stays `in` while the server is asked again; Private.tsx reads `status`. */
 type State = 'asking' | 'guest' | 'in';
 type Value = {
@@ -26,8 +19,6 @@ type Value = {
   change: (line: Line, by: 1 | -1) => Promise<void>; remove: (line: Line) => Promise<void>;
 };
 const Context = createContext<Value | null>(null);
-
-export const linePicture = (line: Line) => { const from = line.product.images?.[0] ?? line.product.image; return from ? photo(from) : null; };
 
 /** The cart for a page that works with it: read again each time the page opens. */
 export const useCart = () => useLoad(useSession().user ? mine('cart') : null, askCart, 0);
@@ -60,7 +51,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [pictureWaits]);
 
   const value = useMemo<Value>(() => {
-    const write = async (path: string, body: unknown) => { await api(path, { method: 'POST', body }); await refresh(); };
+    const write = async (path: string, body: unknown) => {
+      const { data } = await api<{ data: { cart: ChangedCart } }>(path, { method: 'POST', body }), key = mine('cart');
+      if (!key || !put<Cart>(key, (now) => cartAfter(now, data.cart))) await refresh(); // the first cart is still on its way
+    };
     return {
       state: user ? 'in' : status === 'checking' ? 'asking' : 'guest', status, user, cart, cartFailed, signingOut, refresh,
       enter: (next) => { confirmCustomer(next); notifyCustomerChange(); },

@@ -1,5 +1,5 @@
 import { nameOf, type Lang } from '../lib/lang';
-import { linePicture, type Cart, type Line } from '../lib/session';
+import { byProduct, linePicture, onSale, type Cart, type Line } from '../lib/cart';
 import { CHECKOUT, LIMIT } from './checkoutWords';
 import { CART_CODES, SOLD_OUT } from './words';
 
@@ -9,12 +9,6 @@ const linked = (text: string, to: string): LinkedText => { const [before, link, 
 
 export const limitHint = (product: number, most: number, lang: Lang) => linked(LIMIT[lang].hint(most), contactPlace(product));
 export const contactPlace = (product?: number | null) => (product ? `/contact?product=${product}` : '/contact');
-/** The server keeps a line for each time a product was added; the limit is for the product. */
-export function countByProduct(lines: Line[]) {
-  const counts = new Map<number, number>();
-  for (const line of lines) counts.set(line.product_id, (counts.get(line.product_id) ?? 0) + line.count);
-  return counts;
-}
 
 type Refused = { product_id: number | null; name: string };
 type Over = Refused & { max_quantity: number };
@@ -22,9 +16,9 @@ type Over = Refused & { max_quantity: number };
 export type Refusal = { items: Refused[]; limits?: undefined } | { items?: undefined; limits: Over[] };
 /** The server repeats a product that was added twice. Deleted ones have no number. */
 export const once = (items: Refused[]) => items.filter(({ product_id: id }, at) => id === null || items.findIndex((one) => one.product_id === id) === at);
-export const soldOutIn = (lines: Line[]) => once(lines.filter((line) => !line.in_stock).map((line) => ({ product_id: line.product_id, name: line.product.name })));
+export const soldOutIn = (lines: Line[]) => once(lines.filter((line) => !onSale(line)).map((line) => ({ product_id: line.product_id, name: line.product?.name ?? '' })));
 
-const lineName = (line: Line, lang: Lang) => nameOf(line.product, lang) || CHECKOUT[lang].unavailableProduct;
+export const lineName = ({ product }: Line, lang: Lang) => (product && nameOf(product, lang)) || CHECKOUT[lang].unavailableProduct;
 
 /** One product that is being ordered. In dollars. */
 export type ProductToOrder = {
@@ -48,13 +42,13 @@ export type ToOrder = {
 export function toOrder(cart: Cart, refusal: Refusal | null, lang: Lang): ToOrder {
   const lines = cart.product_carts, limits = new Map(refusal?.limits?.map((one) => [one.product_id, one.max_quantity])), some = cart.discount > 0;
   return {
-    products: [...Map.groupBy(lines, (line) => line.product_id)].map(([id, [line, ...more]]) => {
-      const all = [line, ...more], quantity = all.reduce((sum, one) => sum + one.count, 0), limit = limits.get(id) ?? line.max_quantity;
-      const asks = quantity === limit && line.in_stock && !refusal?.items && (line.quantity_available || limits.has(id));
+    products: byProduct(lines).map(({ key: id, rows: all, count: quantity }) => {
+      const [line] = all, limit = limits.get(id) ?? line.max_quantity;
+      const sold = onSale(line), asks = quantity === limit && sold && !refusal?.items && (line.quantity_available || limits.has(id));
       return {
-        id, name: lineName(line, lang), picture: linePicture(line), quantity, each: line.in_stock && quantity > 1 ? line.current_unit_price : null,
-        sum: line.in_stock ? all.reduce((sum, one) => sum + one.current_sum_price, 0) : null, soldOut: line.in_stock ? null : SOLD_OUT[lang].now,
-        overLimit: quantity > limit ? LIMIT[lang].over(limit) : null, atLimit: asks ? limitHint(id, limit, lang) : null,
+        id, name: lineName(line, lang), picture: linePicture(line), quantity, each: sold && quantity > 1 ? line.current_unit_price : null,
+        sum: sold ? all.reduce((sum, one) => sum + one.current_sum_price, 0) : null, soldOut: sold ? null : SOLD_OUT[lang].now,
+        overLimit: sold && quantity > limit ? LIMIT[lang].over(limit) : null, atLimit: asks ? limitHint(id, limit, lang) : null,
       };
     }),
     units: cart.items_count, before: some ? cart.subtotal : null, discount: some ? cart.discount : null, total: cart.total,
@@ -67,7 +61,7 @@ export function stopped(refusal: Refusal, lines: Line[], lang: Lang): Stopped {
   const words = CHECKOUT[lang], refused: (Refused & { max_quantity?: number })[] = refusal.items ?? refusal.limits;
   const lineOf = (id: number | null) => lines.find((line) => line.product_id === id);
   // Lowering a quantity cannot help when they are all sold out.
-  const soldOut = Boolean(refusal.items?.every((item) => lineOf(item.product_id)?.in_stock === false));
+  const soldOut = Boolean(refusal.items?.every((item) => { const line = lineOf(item.product_id); return line && !onSale(line); }));
   return {
     title: soldOut ? SOLD_OUT[lang].section : words.quantities,
     products: refused.map((item, at) => {
@@ -83,10 +77,10 @@ export function stopped(refusal: Refusal, lines: Line[], lang: Lang): Stopped {
 function soldOutWays(products: (number | null)[], lines: Line[], lang: Lang) {
   const words = SOLD_OUT[lang], { remove, order } = products.length === 1 ? words.one : words.several;
   // The store no longer makes a product it hid or deleted.
-  const counts = countByProduct(lines.filter((line) => line.customer_visible && products.includes(line.product_id)));
+  const made = byProduct(lines.filter((line) => line.customer_visible && products.includes(line.product_id)));
   return [
     remove,
-    ...(counts.size ? [linked(order, `/custom-order?product=${[...counts.keys()].join(',')}&quantity=${[...counts.values()].join(',')}`)] : []),
+    ...(made.length ? [linked(order, `/custom-order?product=${made.map(({ key }) => key).join(',')}&quantity=${made.map(({ count }) => count).join(',')}`)] : []),
     linked(words.together, contactPlace(products.length === 1 ? products[0] : null)),
   ];
 }

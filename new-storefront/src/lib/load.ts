@@ -40,12 +40,13 @@ export function retryFailed() {
   if (asked.length) tell();
 }
 
-/** Changes an answer that is here without asking, when a write has just returned the new one. */
+/** Changes an answer that is here without asking, when a write has just returned the new one. False when there was none to change. */
 export function put<T>(key: string, change: (data: T) => T) {
   const entry = store.get(key) as Entry<T> | undefined;
-  if (entry?.data === undefined) return;
-  store.set(key, { ...entry, data: change(entry.data), busy: false });
+  if (entry?.data === undefined) return false;
+  store.set(key, { ...entry, data: change(entry.data), error: undefined, busy: false });
   tell();
+  return true;
 }
 
 /** What belongs to the signed-in customer is kept under their own number, and leaves with them. */

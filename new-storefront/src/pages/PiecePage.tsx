@@ -13,7 +13,8 @@ import { photoProps } from '../lib/picture';
 import { useSession } from '../lib/session';
 import { usePageSurface, useSurface } from '../lib/surface';
 import { useTitle } from '../lib/title';
-import { contactPlace, LimitHint, StockRefusal } from '../orders/limits';
+import { contactPlace } from '../orders/checkoutFacts';
+import { LimitHint, StockRefusal } from '../orders/limits';
 import { CART_ERRORS } from '../orders/words';
 import { PieceItem } from '../parts/PieceCard';
 import { usePictures } from '../parts/Pictures';
@@ -118,6 +119,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
   }
   const change = (part: Partial<Piece>) => { put<Piece>(`piece:${piece.id}`, (now) => ({ ...now, ...part })); put<Piece[]>('pieces', (all) => all.map((one) => (one.id === piece.id ? { ...one, ...part } : one))); };
   const add = async () => {
+    if (step === 'busy') return;
     setRefusal(null);
     const signIn = () => void go('/login', { state: { from: `/products/${piece.id}`, add: { product: piece.id, count } } });
     if (state !== 'in') { signIn(); return; }
@@ -144,12 +146,12 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
       <div className="buy-row">
         {whole && most > 1 && (
           <div className="stepper" role="group" aria-label={t('الكمية', 'Quantity')}>
-            <button onClick={() => choose(Math.max(1, count - 1))} disabled={count === 1} aria-label={t('أقل', 'Fewer')}><Minus aria-hidden /></button>
+            <button onClick={() => { if (count > 1) choose(count - 1); }} aria-disabled={count === 1 || undefined} aria-label={t('أقل', 'Fewer')}><Minus aria-hidden /></button>
             <output aria-live="polite">{count}</output>
-            <button onClick={() => choose(Math.min(most, count + 1))} disabled={count === most} aria-label={t('أكثر', 'More')}><Plus aria-hidden /></button>
+            <button onClick={() => { if (count < most) choose(count + 1); }} aria-disabled={count === most || undefined} aria-label={t('أكثر', 'More')}><Plus aria-hidden /></button>
           </div>
         )}
-        <button className="solid buy-add" onClick={add} disabled={step === 'busy'}><ShoppingBag aria-hidden /> {step === 'busy' ? t('تُضاف…', 'Adding…') : t('أضف إلى السلة', 'Add to cart')}</button>
+        <button className="solid buy-add" onClick={add} aria-disabled={step === 'busy' || undefined}><ShoppingBag aria-hidden /> {step === 'busy' ? t('تُضاف…', 'Adding…') : t('أضف إلى السلة', 'Add to cart')}</button>
         <Heart piece={piece} className="buy-heart" word />
       </div>
       <p className="buy-said" aria-live="polite">
