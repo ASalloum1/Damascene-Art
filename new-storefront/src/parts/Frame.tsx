@@ -1,92 +1,24 @@
-import { LogOut, Mail, Menu, MessageCircle, MessagesSquare, Moon, Phone, Search, ShoppingBag, Sun, User, X } from 'lucide-react';
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { Mail, Menu, MessageCircle, MessagesSquare, Phone, Search, X } from 'lucide-react';
+import { useEffect, useRef, type SyntheticEvent } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { Assistant } from '../assistant/Assistant';
 import { RepairNews } from '../repair/News';
 import { openAssistant } from '../assistant/open';
 import { SiteSays } from '../edges/SiteSays';
-import { photo, shop } from '../lib/api';
+import { choice } from '../header/choice';
+import { LidHeader } from '../header/Lid';
+import { Account, CartLink, Language, Logo, Theme, useLinks } from '../header/parts';
+import { SealHeader } from '../header/Seal';
+import { ShelfHeader } from '../header/Shelf';
+import { shop } from '../lib/api';
 import { STORE_CONTACT } from '../lib/contact';
-import { useDropDown } from '../lib/dropdown';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { useSession } from '../lib/session';
-import { useSignOut } from '../lib/sign-out';
-import { swapTheme, useDark } from '../lib/theme';
 import { StoreAsks } from '../said/StoreAsks';
 
-function Logo({ size }: { size: 48 | 64 }) {
-  const dark = useDark();
-  const kind = dark ? 'dark' : 'plain';
-  return <img src={`/logo/${kind}-${size}@1x.png`} srcSet={[1, 2, 3].map((x) => `/logo/${kind}-${size}@${x}x.png ${x}x`).join(', ')} width={Math.round(size * 1.1)} height={Math.round(size * 1.1)} alt="" />;
-}
-
-function Theme() {
-  const { t } = useLang();
-  const dark = useDark();
-  return <button className="icon" onClick={swapTheme} aria-label={dark ? t('الوضع الفاتح', 'Light theme') : t('الوضع الداكن', 'Dark theme')}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />}</button>;
-}
-
-/** The other language, in its own letters. It stays in sight on every screen. */
-function Language() {
-  const { lang, swap } = useLang();
-  return <button className="icon word" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}>{lang === 'ar' ? <><span aria-hidden="true">EN</span><span className="sr">English</span></> : <><span aria-hidden="true">ع</span><span className="sr">العربية</span></>}</button>;
-}
-
-/** The customer's own photo. Without one, or when it does not load, the icon stays. */
-function Face({ url }: { url: string | null | undefined }) {
-  const [broken, setBroken] = useState<string | null>(null);
-  if (!url || broken === url) return <User aria-hidden />;
-  return <img className="face" src={photo(url)} alt="" width={30} height={30} onError={() => setBroken(url)} />;
-}
-
-function Account() {
-  const { t } = useLang();
-  const { state, user, signingOut } = useSession();
-  const { pathname, search } = useLocation();
-  const { box, open, setOpen } = useDropDown<HTMLDivElement>();
-  const signOut = useSignOut();
-  if (state !== 'in' || !user) return <Link className="icon" to="/login" state={{ from: `${pathname}${search}` }} aria-label={t('تسجيل الدخول', 'Sign in')}><User aria-hidden /></Link>;
-  const close = () => setOpen(false);
-  return (
-    <div className="account" ref={box}>
-      <button className="icon named" aria-expanded={open} aria-controls="account-menu" onClick={() => setOpen((was) => !was)}><Face url={user.profile_photo_url} /><span className="sr">{t('حسابي:', 'My account:')}</span> <bdi>{user.first_name}</bdi></button>
-      {open && (
-        <div className="account-menu" id="account-menu">
-          <Link to="/account" onClick={close}>{t('حسابي', 'My account')}</Link>
-          <Link to="/orders" onClick={close}>{t('طلباتي', 'My orders')}</Link>
-          <Link to="/wishlist" onClick={close}>{t('المفضلة', 'Wishlist')}</Link>
-          <Link to="/addresses" onClick={close}>{t('عناويني', 'My addresses')}</Link>
-          <button onClick={() => { close(); void signOut(); }} disabled={signingOut}><LogOut aria-hidden /> {signingOut ? t('جارٍ تسجيل الخروج…', 'Signing out…') : t('تسجيل الخروج', 'Sign out')}</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function CartLink() {
-  const { t } = useLang();
-  const { cart } = useSession();
-  const count = cart?.items_count ?? 0;
-  return (
-    <Link className="icon cart-link" to="/cart" aria-label={count ? t(`السلة، فيها ${count}`, `Cart, ${count} in it`) : t('السلة', 'Cart')}>
-      <ShoppingBag aria-hidden />{count > 0 && <b key={count} aria-hidden="true">{count}</b>}
-    </Link>
-  );
-}
-
-const useLinks = () => {
-  const { t } = useLang();
-  return [
-    { to: '/shop', text: t('المتجر', 'Shop') },
-    { to: '/custom-order', text: t('طلب مخصص', 'Custom order') },
-    { to: '/repair', text: t('الترميم', 'Repair') },
-    { to: '/scene-editor', text: t('المنتج في غرفتك', 'In your room') },
-    { to: '/branches', text: t('الفروع', 'Branches') },
-    { to: '/about', text: t('من نحن', 'About us') },
-    { to: '/contact', text: t('تواصل معنا', 'Contact us') },
-  ];
-};
+const HEADERS = { a: SealHeader, b: LidHeader, c: ShelfHeader, now: TodayHeader };
+const Header = HEADERS[choice];
 
 function PhoneMenu() {
   const { t, lang } = useLang();
@@ -125,12 +57,32 @@ function PhoneMenu() {
   );
 }
 
+/** The header as it is without a choice. */
+function TodayHeader() {
+  const { t } = useLang();
+  const links = useLinks();
+  const { pathname } = useLocation();
+  return (
+    <header className="top" data-home={pathname === '/' || undefined}>
+      <Link className="brand" to="/" aria-label="Damascene Art"><Logo size={48} /><span lang="en" dir="ltr" translate="no">Damascene Art</span></Link>
+      <nav className="wide-only" aria-label={t('أقسام الموقع', 'Site')}>{links.map((link) => <NavLink key={link.to} to={link.to}>{link.text}</NavLink>)}</nav>
+      <div className="tools">
+        <Link className="icon wide-only" to="/search" aria-label={t('البحث', 'Search')}><Search aria-hidden /></Link>
+        <span className="wide-only tools-theme"><Theme /></span>
+        <Language />
+        <Account />
+        <CartLink />
+        <PhoneMenu />
+      </div>
+    </header>
+  );
+}
+
 /** Without scrolling: a plain focus moves the page. */
 const focusMain = () => document.getElementById('main')?.focus({ preventScroll: true });
 
 export function Frame() {
   const { t } = useLang();
-  const links = useLinks();
   const { pathname } = useLocation();
   // Another page starts at its beginning for the keyboard and a screen reader too, unless something on it has asked for the focus.
   const last = useRef(pathname);
@@ -143,18 +95,7 @@ export function Frame() {
     <>
       {/* The address stays the page's own: the part after # of an emailed link is its token. */}
       <a className="skip" href="#main" onClick={(event) => { event.preventDefault(); scrollTo({ top: 0, behavior: 'instant' }); focusMain(); }}>{t('انتقل إلى المحتوى', 'Skip to content')}</a>
-      <header className="top" data-home={pathname === '/' || undefined}>
-        <Link className="brand" to="/" aria-label="Damascene Art"><Logo size={48} /><span lang="en" dir="ltr" translate="no">Damascene Art</span></Link>
-        <nav className="wide-only" aria-label={t('أقسام الموقع', 'Site')}>{links.map((link) => <NavLink key={link.to} to={link.to}>{link.text}</NavLink>)}</nav>
-        <div className="tools">
-          <Link className="icon wide-only" to="/search" aria-label={t('البحث', 'Search')}><Search aria-hidden /></Link>
-          <span className="wide-only tools-theme"><Theme /></span>
-          <Language />
-          <Account />
-          <CartLink />
-          <PhoneMenu />
-        </div>
-      </header>
+      <Header />
       <SiteSays />
       <main id="main" tabIndex={-1} aria-label={t('محتوى الصفحة', 'Page content')}><Outlet /></main>
       <StoreAsks />

@@ -1,4 +1,5 @@
 import './lib/before';
+import './header/choice';
 import '@fontsource/aref-ruqaa/arabic-700.css';
 import '@fontsource/aref-ruqaa/latin-700.css';
 import '@fontsource-variable/alyamama/index.css';
