@@ -179,8 +179,8 @@
 .slides[data-moving] img { pointer-events: none; }
 /* Where a photo reaches the edge of the screen, a finger that begins there stays the browser's: it goes Back. */
 .pictures-stage::before, .pictures-stage::after { content: ''; position: absolute; z-index: 1; inset-block: 0; inline-size: 24px; }
-.pictures-stage::before { left: 0; }
-.pictures-stage::after { right: 0; }
+.pictures-stage::before { inset-inline-start: 0; }
+.pictures-stage::after { inset-inline-end: 0; }
 
 /* The photos at full size */
 .pictures { position: fixed; inset: 0; inline-size: 100%; block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; border: 0; background: #0f0a09; color: #f6efe9; --ink: #f6efe9; --ground: #0f0a09; overscroll-behavior: contain; }
@@ -243,8 +243,8 @@
   .piece-main { block-size: min(125vw, 100svh - 96px); }
   .piece-main img { inline-size: 100%; block-size: 100%; object-fit: contain; border-radius: 0; }
   .piece:not([data-gone]) .piece-main::before, .piece:not([data-gone]) .piece-main::after { content: ''; position: absolute; z-index: 1; inset-block: 0; inline-size: 24px; }
-  .piece-main::before { left: 0; }
-  .piece-main::after { right: 0; }
+  .piece-main::before { inset-inline-start: 0; }
+  .piece-main::after { inset-inline-end: 0; }
   .piece-thumbs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 5px var(--gutter); scrollbar-width: none; }
   .piece-thumbs li { flex: none; }
   .piece-thumbs button { inline-size: 68px; block-size: 68px; }

@@ -74,7 +74,7 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
           {piece.images.length > 0 ? (
             <button className="piece-main" {...on} onClick={() => openPicture(at)} aria-label={t('كبّر الصورة', 'Enlarge the picture')}>
               <span className="slides" {...frame}><span ref={track}>
-                {slides.map(({ index, style }) => { const url = piece.images[index], shown = index === at; return <img key={url} {...photoProps(url, '(max-width: 900px) 100vw, 44vw')} alt={shown ? name : ''} fetchPriority={shown ? 'high' : undefined} style={{ ...copyUnder(url), ...style, viewTransitionName: shown ? 'piece-photo' : undefined }} />; })}
+                {slides.map(({ index, style }) => { const url = piece.images[index], shown = index === at; return <img key={url} {...photoProps(url, '(max-width: 900px) 100vw, 44vw')} alt={shown ? name : ''} fetchPriority={shown ? 'high' : undefined} style={{ ...(piece.images.length > 1 && copyUnder(url)), ...style, viewTransitionName: shown ? 'piece-photo' : undefined }} />; })}
               </span></span>
             </button>
           ) : <span className="piece-main piece-no-picture">{t('لا توجد صورة لهذا المنتج بعد', 'No picture of this product yet')}</span>}

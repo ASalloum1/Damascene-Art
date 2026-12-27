@@ -43,7 +43,7 @@ export function usePictures(pictures: string[], name: string, onLeave?: (index: 
     <dialog key="pictures" ref={dialog} className="pictures" aria-label={name} onKeyDown={keys} onClose={() => { setClose(null); onLeave?.(at); }}>
       <button className="pictures-stage" data-close={close ? true : undefined} style={{ '--closer': CLOSER } as CSSProperties} {...on} onClick={press} onPointerMove={(event) => { follow(event); on.onPointerMove(event); }} aria-label={close ? t('ابتعد', 'Step back') : t('اقترب', 'Go closer')}>
         <span className="slides" {...frame}><span ref={track}>
-          {pictures.length > 0 && slides.map(({ index, style }) => <img key={`${index} ${pictures[index]}`} ref={index === at ? image : undefined} src={pictures[index]} alt={index === at ? name : ''} style={{ ...copyUnder(pictures[index]), ...style }} />)}
+          {pictures.length > 0 && slides.map(({ index, style }) => <img key={`${index} ${pictures[index]}`} ref={index === at ? image : undefined} src={pictures[index]} alt={index === at ? name : ''} style={{ ...(many && copyUnder(pictures[index])), ...style }} />)}
         </span></span>
       </button>
       <div className="pictures-bar">
