@@ -29,18 +29,22 @@ final readonly class DemoFiles
         }
     }
 
-    /** What the work stores on the application's disks goes into this folder, and nothing else is in it afterwards. */
+    /**
+     * What the work stores on the application's disks goes into this folder, and nothing else is in it afterwards. When
+     * the work breaks off, the folder stays as it was.
+     */
     public function collect(Closure $work): void
     {
         $this->refuseUnlessOurs();
-        File::deleteDirectory($this->folder);
-        File::ensureDirectoryExists($this->folder);
-        touch("{$this->folder}/".self::MARK);
+        $unfinished = "{$this->folder}.building";
+        File::deleteDirectory($unfinished);
+        File::ensureDirectoryExists($unfinished);
+        touch("{$unfinished}/".self::MARK);
         $shared = [];
         foreach (self::DISKS as $disk) {
             $shared[$disk] = Storage::disk($disk);
-            File::ensureDirectoryExists("{$this->folder}/{$disk}");
-            Storage::set($disk, Storage::build([...config("filesystems.disks.{$disk}"), 'root' => "{$this->folder}/{$disk}", 'throw' => true]));
+            File::ensureDirectoryExists("{$unfinished}/{$disk}");
+            Storage::set($disk, Storage::build([...config("filesystems.disks.{$disk}"), 'root' => "{$unfinished}/{$disk}", 'throw' => true]));
         }
         try {
             $work();
@@ -49,6 +53,8 @@ final readonly class DemoFiles
                 Storage::set($disk, $files);
             }
         }
+        File::deleteDirectory($this->folder);
+        rename($unfinished, $this->folder);
     }
 
     /** Puts back each file the application's disks do not have, or have with another content. */
