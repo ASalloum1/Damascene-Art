@@ -13,6 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import {
+  fetchSceneAllowance,
   fetchSceneThemes,
   generateMarketingScene,
   saveMarketingScene,
@@ -22,6 +23,8 @@ import ThemeStrip from '../components/scene/ThemeStrip.jsx';
 import * as productImagesApi from '../api/productImagesApi.js';
 import ProductLoadFailure from '../../../shared/ProductLoadFailure.jsx';
 import SceneStage from '../../../shared/SceneStage.jsx';
+import { costLines, isSpent, spentText } from '../../../shared/marketingScene/sceneAllowance.mjs';
+import useSceneAllowance from '../../../shared/marketingScene/useSceneAllowance.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { marketingSceneCopy, sceneErrorMessage } from '../../../shared/marketingSceneCopy.mjs';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -33,6 +36,7 @@ import styles from '../../../shared/MarketingScenePage.module.css';
 import PageHead from '../../../shared/staffShell/PageHead.jsx';
 
 const SCENE_API = {
+  fetchSceneAllowance,
   fetchSceneThemes,
   generateMarketingScene,
   saveMarketingScene,
@@ -64,6 +68,8 @@ function RequestMarketingScenePage() {
   const requestsResource = useStoreResource('openProductRequests');
   const requests = requestsResource.data?.requests ?? [];
   const attachableRequests = requests.filter((item) => item.status === 'pending' && item.proposal?.image);
+  const { allowance, refresh: refreshAllowance } = useSceneAllowance(fetchSceneAllowance);
+  const spent = isSpent(allowance);
   const [requestId, setRequestId] = useState('');
   const [themes, setThemes] = useState([]);
   const [themesLoading, setThemesLoading] = useState(true);
@@ -136,6 +142,7 @@ function RequestMarketingScenePage() {
       }
     } finally {
       if (ownsGeneration()) setSubmitting(false);
+      refreshAllowance();
     }
   }
 
@@ -178,10 +185,11 @@ function RequestMarketingScenePage() {
 
           <div className={styles.dock}>
             {error ? <div className={styles.errorBanner} role="alert"><AlertCircle size={16} aria-hidden="true" /><span>{error}</span></div> : null}
-            <button type="button" className={styles.primaryButton} disabled={!selectedRequest || !selectedThemeId || submitting} onClick={generateForRequest} aria-busy={submitting}>
+            <button type="button" className={styles.primaryButton} disabled={!selectedRequest || !selectedThemeId || submitting || spent} onClick={generateForRequest} aria-busy={submitting}>
               {submitting ? <><Loader2 size={16} className={styles.spinIcon} aria-hidden="true" />{t.generating}</> : <><Sparkles size={16} aria-hidden="true" />{t.requestGenerate}</>}
             </button>
-            <p className={styles.dockHint}>{submitting || !missingStep ? t.durationHint : missingStep}</p>
+            <p className={styles.dockHint}>{spent ? spentText(allowance, english) : submitting || !missingStep ? t.durationHint : missingStep}</p>
+            {spent ? null : <p className={styles.dockHint}>{costLines(allowance, english).join(' ')}</p>}
           </div>
         </div>
 

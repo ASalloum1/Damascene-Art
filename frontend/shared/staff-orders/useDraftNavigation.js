@@ -29,6 +29,8 @@ export default function useDraftNavigation(routeState, setLocationTick) {
   // The address that Back was approved for, so its popstate, which comes later, does not ask again.
   const approved = useRef(null);
   const [confirming, setConfirming] = useState(false);
+  // `data-edited-kind`: what would be lost, where it is not typed text.
+  const [kind, setKind] = useState(null);
   const [revision, setRevision] = useState(0);
 
   const confirmDiscard = useCallback(() => new Promise((resolve) => {
@@ -40,6 +42,7 @@ export default function useDraftNavigation(routeState, setLocationTick) {
     // Staff confirmations use a portal below the browser's top-layer menus.
     document.querySelector('header [popover]:popover-open')?.hidePopover();
     pending.current = resolve;
+    setKind(document.querySelector('[data-edited=true]')?.dataset.editedKind ?? null);
     setConfirming(true);
   }), []);
 
@@ -137,8 +140,8 @@ export default function useDraftNavigation(routeState, setLocationTick) {
   }, []);
 
   const draftGuard = useMemo(
-    () => ({ confirming, confirmDiscard, release, answer }),
-    [confirming, confirmDiscard, release, answer],
+    () => ({ confirming, kind, confirmDiscard, release, answer }),
+    [confirming, kind, confirmDiscard, release, answer],
   );
   return { draftGuard, revision, navigate, leave, back };
 }

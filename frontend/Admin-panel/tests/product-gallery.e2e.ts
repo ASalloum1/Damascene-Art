@@ -550,7 +550,7 @@ test('an admin explicitly adds a generated scene without promoting it to primary
   ]);
   expect(saveResponse.status).toBe(200);
   await expect(screen.getByRole('region', 'الإشعارات')).toContainText('تم حفظ المشهد في معرض المنتج');
-  await expect(main.getByRole('button', 'تم الحفظ في المعرض')).toBeDisabled();
+  await expect(main.getByText('تم الحفظ في المعرض', { exact: true })).toBeVisible();
   await expect(main.getByText('2/5 صور')).toBeVisible({ timeout: 10_000 });
 
   // One photo more, the generated scene: the uploaded source never enters the gallery.
@@ -667,7 +667,7 @@ test('the scene page names the category, generates through the service and retri
   ]);
   expect(retried.status).toBe(200);
   await expect(screen.getByRole('region', 'الإشعارات')).toContainText('تم حفظ المشهد في معرض المنتج');
-  await expect(main.getByRole('button', 'تم الحفظ في المعرض')).toBeDisabled();
+  await expect(main.getByText('تم الحفظ في المعرض', { exact: true })).toBeVisible();
 
   const after = await readGallery(browser, product.id);
   const scenes = after.images.filter((image) => image.source === 'marketing_scene');

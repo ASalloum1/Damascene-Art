@@ -16,6 +16,7 @@ import ImageLightbox from './ImageLightbox.jsx';
 import SceneSourcePicker from './SceneSourcePicker.jsx';
 import { MAX_GALLERY_IMAGES, activeImagesCount } from './productGallery.mjs';
 import { activeSceneSource } from './sceneSource.mjs';
+import { costLines, isSpent, spentText } from './marketingScene/sceneAllowance.mjs';
 import './approvedRestockTheme.css';
 import styles from './MarketingSceneSection.module.css';
 
@@ -32,6 +33,7 @@ import styles from './MarketingSceneSection.module.css';
  * @param sceneAdded overrides detection (by URL) of whether the scene is already in the gallery
  * @param addLabel overrides the add button's text, e.g. «إكمال نشر المشهد» when an approved
  *   scene still awaits publication (ADR 0011) and the same action retries it
+ * @param allowance how many paid pictures are left (useSceneAllowance), said before the press
  */
 export default function MarketingSceneSection({
   images = [],
@@ -48,6 +50,7 @@ export default function MarketingSceneSection({
   maxImages = MAX_GALLERY_IMAGES,
   english = false,
   addLabel = '',
+  allowance = null,
 }) {
   const titleId = useId();
   const lang = english ? 'en' : 'ar';
@@ -72,6 +75,7 @@ export default function MarketingSceneSection({
       : activeSource?.isPrimary
         ? (english ? 'Made from the primary photo.' : 'يُنشأ من الصورة الأساسية.')
         : (english ? 'Made from the photo you chose.' : 'يُنشأ من الصورة التي اخترتها.');
+  const spent = isSpent(allowance);
   const comparisonSource = galleryImages.find((image) => image.id === generatedFrom) ?? activeSource;
 
   return (
@@ -86,6 +90,7 @@ export default function MarketingSceneSection({
                 {sceneImage ? <span className={styles.readyBadge}>{english ? 'Ready to preview' : 'جاهز للمعاينة'}</span> : null}
               </div>
               <p>{note}</p>
+              {sourceUrl && !isGalleryFull ? <p>{spent ? spentText(allowance, english) : costLines(allowance, english).join(' ')}</p> : null}
             </div>
           </div>
           {sourceUrl ? (
@@ -93,7 +98,7 @@ export default function MarketingSceneSection({
               type="button"
               className={styles.generate}
               onClick={() => onGenerate?.(activeSource)}
-              disabled={isGalleryFull || generating}
+              disabled={isGalleryFull || generating || spent}
               aria-busy={generating || undefined}
             >
               <Sparkles size={16} aria-hidden="true" />

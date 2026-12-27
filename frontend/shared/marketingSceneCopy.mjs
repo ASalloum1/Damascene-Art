@@ -9,7 +9,7 @@ export function isPublicationPending(error) {
 
 const AR = {
   generating: 'جارٍ التوليد…',
-  durationHint: 'قد تستغرق العملية بين 5 و30 ثانية',
+  durationHint: 'يكتمل عادة في أقل من نصف دقيقة، وقد يصل إلى 3 دقائق.',
   previewTitle: 'المعاينة',
   stageSourceLabel: 'صورة المصدر',
   stageSceneLabel: 'المشهد المقترح',
@@ -46,7 +46,7 @@ const AR = {
 
 const EN = {
   generating: 'Generating…',
-  durationHint: 'This can take 5 to 30 seconds',
+  durationHint: 'Usually ready in under half a minute, and in 3 minutes at most.',
   previewTitle: 'Preview',
   stageSourceLabel: 'Source photo',
   stageSceneLabel: 'Proposed scene',
@@ -94,7 +94,8 @@ const ERRORS = {
   unknownTheme: ['النمط المختار غير معروف، يرجى اختيار نمط آخر', 'The chosen theme is unknown. Choose another theme.'],
   invalidImage: ['الصورة غير صالحة. يجب أن تكون JPEG أو PNG أو WEBP وحجمها أقل من 10 ميغابايت', 'The photo is not valid. It must be JPEG, PNG or WEBP and smaller than 10 MB.'],
   busy: ['الخدمة مشغولة الآن، يرجى إعادة المحاولة بعد لحظات', 'The service is busy. Try again in a moment.'],
-  rateLimited: ['يرجى الانتظار قبل توليد مشهد جديد', 'Please wait before generating another scene.'],
+  rateLimited: ['وُلّدت عدة مشاهد في دقيقة واحدة. انتظر دقيقة ثم حاول من جديد.', 'Several scenes were generated within a minute. Wait a minute, then try again.'],
+  offline: ['انقطع الاتصال قبل وصول المشهد. تحقق من الإنترنت ثم حاول من جديد.', 'The connection broke before the scene arrived. Check the internet, then try again.'],
   galleryFull: ['اكتمل المعرض بخمس صور. احذف صورة ثم احفظ المشهد.', 'The gallery already has 5 photos. Delete one, then save the scene.'],
   invalidData: ['يوجد خطأ في البيانات المُرسلة', 'Some of the submitted details are not valid.'],
   unavailable: ['خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل.', 'Scene generation is unavailable right now. Try again shortly.'],
@@ -108,6 +109,7 @@ const ERRORS = {
  */
 export function sceneErrorMessage(error, context, english) {
   const pick = (key) => ERRORS[key][english ? 1 : 0];
+  if (error instanceof TypeError) return pick('offline');
   if (!error || typeof error.status !== 'number') return pick('unexpected');
   const { status, errorCode } = error;
 
@@ -117,7 +119,7 @@ export function sceneErrorMessage(error, context, english) {
   if (errorCode === 'scene.theme_unknown') return pick('unknownTheme');
   if (errorCode === 'scene.image_format_invalid' || errorCode === 'scene.image_too_large' || status === 413) return pick('invalidImage');
   if (errorCode === 'scene.busy' || errorCode === 'scene.budget_exceeded') return pick('busy');
-  if (errorCode === 'rate_limited' || errorCode === 'scene.rate_limited' || status === 429) return pick('rateLimited');
+  if (errorCode === 'rate_limited' || errorCode === 'scene.rate_limited' || status === 429) return pick(context === 'generate' ? 'rateLimited' : 'busy');
   if (status === 422) return context === 'save' && error.errors?.images ? pick('galleryFull') : pick('invalidData');
   if (status === 503) return pick('unavailable');
   if (status >= 500) return pick('server');

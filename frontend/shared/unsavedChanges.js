@@ -6,7 +6,8 @@ export const UnsavedChangesContext = createContext(null);
 /**
  * Asks before a form with typed text closes. An untouched form closes at once.
  *
- * Put `data-edited={edited}` on the form too, so leaving the page asks the same question. A shared
+ * Put `data-edited={edited}` on the form too, so leaving the page asks the same question. What is not typed
+ * text names itself in `data-edited-kind`, and UnsavedChangesProvider has the words for it. A shared
  * Modal pauses under the question by itself; a native <dialog> only calls `requestClose` from
  * `onCancel`, after `preventDefault()`, because the question opens above it.
  *

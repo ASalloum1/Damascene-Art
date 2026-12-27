@@ -16,6 +16,12 @@ import {
   marketingSceneRedesignCopy,
   numericProductId,
 } from './marketingSceneModel.mjs';
+import { costLines, isSpent, spentText } from './sceneAllowance.mjs';
+import useSceneAllowance from './useSceneAllowance.js';
+import { useUnsavedChanges } from '../unsavedChanges.js';
+
+// A result that costs a second try only where a second try can answer differently.
+const canRetry = (error) => ![401, 403, 413, 422].includes(error?.status);
 
 export function useMarketingSceneWorkspace({
   english,
@@ -48,11 +54,16 @@ export function useMarketingSceneWorkspace({
   const [selectedThemeId, setSelectedThemeId] = useState(null);
 
   // Generation, result, preview toggle, save, ADR 0011 retry
-  const [generating, setGenerating] = useState(false);
+  const { allowance, refresh: refreshAllowance } = useSceneAllowance(api.fetchSceneAllowance);
+  // When the running generation began; null while none runs.
+  const [startedAt, setStartedAt] = useState(null);
+  const generating = startedAt !== null;
+  // Why the last try to generate or to save failed: { message, retry, saving }. It stays until the next one.
+  const [failure, setFailure] = useState(null);
   const [saving, setSaving] = useState(false);
   const [currentResult, setCurrentResult] = useState(null);
-  // { id, imageUrl, sourceUrl, productId, themeId, saved }
-  const [previewMode, setPreviewMode] = useState('result'); // 'result' | 'original'
+  // { id, imageUrl, sourceUrl, product, productId, themeId, saved, downloaded }
+  const [previewMode, setPreviewMode] = useState('result'); // 'result' | 'original' | 'compare'
   const [publicationPending, setPublicationPending] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [throttleRemaining, setThrottleRemaining] = useState(0);
@@ -94,27 +105,17 @@ export function useMarketingSceneWorkspace({
 
   const activeSourceUrl = useUploadedSource && uploadedFile ? uploadedPreviewUrl : gallerySource?.url ?? null;
   const hasSource = Boolean((useUploadedSource && uploadedFile) || gallerySource?.url);
-  const canGenerate = hasSource && Boolean(selectedThemeId) && !generating && throttleRemaining === 0;
+  const spent = isSpent(allowance);
+  const canGenerate = hasSource && Boolean(selectedThemeId) && !generating && throttleRemaining === 0 && !spent;
+  // Paid for, and gone with the page: neither in the gallery nor downloaded.
+  const unkept = Boolean(currentResult) && !currentResult.saved && !currentResult.downloaded;
 
-  const revokeBlob = useCallback((url) => {
-    if (url && url.startsWith('blob:')) {
-      try {
-        URL.revokeObjectURL(url);
-      } catch {
-        // Ignore already-revoked URL
-      }
-      blobUrlsRef.current.delete(url);
-    }
-  }, []);
-
+  // An upload's address stays valid until the page is left: a result still shows the photo it was made from.
   const clearUpload = useCallback(() => {
-    setUploadedPreviewUrl((prev) => {
-      revokeBlob(prev);
-      return null;
-    });
+    setUploadedPreviewUrl(null);
     setUploadedFile(null);
     setUseUploadedSource(false);
-  }, [revokeBlob]);
+  }, []);
 
   // Countdown tick for client 5-second throttle
   useEffect(() => {
@@ -187,15 +188,12 @@ export function useMarketingSceneWorkspace({
     }
     const blob = URL.createObjectURL(file);
     blobUrlsRef.current.add(blob);
-    setUploadedPreviewUrl((prev) => {
-      revokeBlob(prev);
-      return blob;
-    });
+    setUploadedPreviewUrl(blob);
     setUploadedFile(file);
     setUseUploadedSource(true);
     setSourceImageId(null);
     setFileError('');
-  }, [revokeBlob, t]);
+  }, [t]);
 
   // Pick a product photo from the catalog popup (sets source AND links that product)
   const pickCatalogPhoto = useCallback((product, photoEntry) => {
@@ -208,9 +206,8 @@ export function useMarketingSceneWorkspace({
         ? { productId: product.id, url: photoEntry.url, isPrimary: photoEntry.isPrimary, index: photoEntry.index }
         : null,
     );
-    // Switching product clears a stale unsaved result tied to another product
-    setCurrentResult((prev) => (prev && prev.productId !== numericProductId(product.id) ? null : prev));
-    setPublicationPending(false);
+    // A result on the page stays, with the product it was made for: it is paid for, and only its own
+    // buttons or a new generation take it away.
   }, [clearUpload]);
 
   // Select a specific photo from the linked product's loaded gallery (keeps uploaded source switchable)
@@ -278,10 +275,11 @@ export function useMarketingSceneWorkspace({
     const snapshotSourceUrl = activeSourceUrl;
     const snapshotThemeId = selectedThemeId;
 
-    setGenerating(true);
+    setStartedAt(now);
+    setFailure(null);
     setFileError('');
-    setPublicationPending(false);
 
+    let sent = false;
     try {
       const sourceFile = (useUploadedSource && uploadedFile)
         ? uploadedFile
@@ -294,6 +292,7 @@ export function useMarketingSceneWorkspace({
 
       if (!ownsOp()) return;
 
+      sent = true;
       const data = await api.generateMarketingScene(
         {
           imageFile: sourceFile,
@@ -306,18 +305,18 @@ export function useMarketingSceneWorkspace({
       if (!ownsOp()) return;
 
       const resolvedResultUrl = data?.image_url ? resolveImageUrl(data.image_url) : null;
-      setCurrentResult(
-        data && resolvedResultUrl
-          ? {
-              id: data.id,
-              imageUrl: resolvedResultUrl,
-              sourceUrl: snapshotSourceUrl,
-              productId: targetProductId,
-              themeId: snapshotThemeId,
-              saved: false,
-            }
-          : null,
-      );
+      if (!resolvedResultUrl) throw Object.assign(new Error('The answer holds no picture.'), { status: 502 });
+      setCurrentResult({
+        id: data.id,
+        imageUrl: resolvedResultUrl,
+        sourceUrl: snapshotSourceUrl,
+        product: selectedProduct,
+        productId: targetProductId,
+        themeId: snapshotThemeId,
+        saved: false,
+        downloaded: false,
+      });
+      setPublicationPending(false);
       setPreviewMode('result');
     } catch (err) {
       if (!ownsOp()) return;
@@ -330,22 +329,34 @@ export function useMarketingSceneWorkspace({
         lastSubmitAtRef.current = 0;
         setThrottleRemaining(0);
         setFileError(t.sourceFetchFailed);
-        notify?.({ type: 'error', message: t.sourceFetchFailed });
         return;
       }
       if (err?.status === 403 && err?.errorCode === 'forbidden_actor') {
         setForbidden(true);
       }
-      notify?.({ type: 'error', message: sceneErrorMessage(err, 'generate', english) });
+      console.error('useMarketingSceneWorkspace.handleGenerate: no scene came back', {
+        productId: targetProductId,
+        status: err?.status,
+        errorCode: err?.errorCode,
+      });
+      // Another tab may have used the day's last picture: then a minute's wait would not help.
+      const left = err?.status === 429 ? await refreshAllowance() : null;
+      if (!ownsOp()) return;
+      setFailure(isSpent(left)
+        ? { message: spentText(left, english), retry: false }
+        : { message: sceneErrorMessage(err, 'generate', english), retry: canRetry(err), counted: err?.status !== 429 });
     } finally {
       const stillOwned = ownsOp();
       if (abortRef.current === controller) abortRef.current = null;
-      if (stillOwned) setGenerating(false);
+      if (stillOwned) setStartedAt(null);
+      // A failed try counts too.
+      if (sent && stillOwned) refreshAllowance();
     }
   }, [
     hasSource,
     selectedThemeId,
     generating,
+    selectedProduct,
     selectedProductId,
     activeSourceUrl,
     useUploadedSource,
@@ -353,6 +364,7 @@ export function useMarketingSceneWorkspace({
     gallerySource,
     api,
     resolveImageUrl,
+    refreshAllowance,
     notify,
     english,
     t,
@@ -368,6 +380,7 @@ export function useMarketingSceneWorkspace({
     const ownsSave = () => saveOpRef.current === op && abortRef.current === controller && !controller.signal.aborted;
 
     setSaving(true);
+    setFailure(null);
     try {
       await api.saveMarketingScene(currentResult.id, { signal: controller.signal });
       if (!ownsSave()) return;
@@ -381,10 +394,9 @@ export function useMarketingSceneWorkspace({
       if (!ownsSave() || err?.name === 'AbortError') return;
       if (isPublicationPending(err)) {
         setPublicationPending(true);
-        notify?.({ type: 'warning', message: t.publicationPending });
         return;
       }
-      notify?.({ type: 'error', message: sceneErrorMessage(err, 'save', english) });
+      setFailure({ message: sceneErrorMessage(err, 'save', english), retry: false, saving: true });
     } finally {
       const stillOwned = ownsSave();
       if (abortRef.current === controller) abortRef.current = null;
@@ -396,6 +408,7 @@ export function useMarketingSceneWorkspace({
     if (!currentResult?.imageUrl) return;
     try {
       await downloadSceneImage(currentResult.imageUrl, currentResult.id);
+      setCurrentResult((prev) => (prev && prev.id === currentResult.id ? { ...prev, downloaded: true } : prev));
     } catch (err) {
       console.error('useMarketingSceneWorkspace.handleDownload: preview fetch failed', {
         draftId: currentResult.id,
@@ -405,46 +418,37 @@ export function useMarketingSceneWorkspace({
     }
   }, [currentResult, notify, t]);
 
-  const handleDiscard = useCallback(() => {
+  // Asks first while the result is neither saved nor downloaded.
+  const { requestClose: handleDiscard } = useUnsavedChanges(unkept, () => {
     setCurrentResult(null);
     setPublicationPending(false);
+    setFailure(null);
     setPreviewMode('result');
-  }, []);
-
-  const handleReset = useCallback(() => {
-    operationRef.current += 1;
-    saveOpRef.current += 1;
-    if (abortRef.current) {
-      abortRef.current.abort();
-      abortRef.current = null;
-    }
-    clearUpload();
-    setSelectedProductId(null);
-    setSourceImageId(null);
-    setCatalogPhoto(null);
-    setSelectedThemeId(null);
-    setCurrentResult(null);
-    setPublicationPending(false);
-    setPreviewMode('result');
-    setGenerating(false);
-    setSaving(false);
-    setFileError('');
-  }, [clearUpload]);
+  });
 
   const selectedTheme = useMemo(
     () => themes.find((item) => item.id === selectedThemeId) ?? null,
     [themes, selectedThemeId],
   );
 
-  const missingStepHint = generating
-    ? t.durationHint
-    : !hasSource && !selectedThemeId
-      ? t.needImageAndTheme
-      : !hasSource
-        ? t.needImage
-        : !selectedThemeId
-          ? t.needTheme
-          : t.durationHint;
+  const resultTheme = useMemo(
+    () => (currentResult ? themes.find((item) => item.id === currentResult.themeId) ?? null : null),
+    [themes, currentResult],
+  );
+
+  const hint = spent
+    ? spentText(allowance, english)
+    : generating
+      ? t.durationHint
+      : !hasSource && !selectedThemeId
+        ? t.needImageAndTheme
+        : !hasSource
+          ? t.needImage
+          : !selectedThemeId
+            ? t.needTheme
+            : unkept
+              ? t.replacesResult
+              : t.durationHint;
 
   return {
     t,
@@ -467,11 +471,17 @@ export function useMarketingSceneWorkspace({
     setSelectedThemeId,
     reloadThemes,
     generating,
+    startedAt,
+    failure,
     saving,
     throttleRemaining,
     canGenerate,
-    missingStepHint,
+    spent,
+    hint,
+    cost: costLines(allowance, english),
     currentResult,
+    resultTheme,
+    unkept,
     previewMode,
     setPreviewMode,
     publicationPending,
@@ -484,6 +494,5 @@ export function useMarketingSceneWorkspace({
     handleSave,
     handleDownload,
     handleDiscard,
-    handleReset,
   };
 }

@@ -1,12 +1,11 @@
 // Shared UI building blocks for the #280 «توليد المشهد التسويقي» redesign:
 //   - SourcePhotoBox: customer-design image source box + linked product strip with a 56x56 `+` upload tile
-//   - SingleSceneStage: single image viewport with pinned top-start switch and bottom-end actions
+//   - SingleSceneStage: the picture, or what is happening to it, with pinned top-start switch and bottom-end actions
 //   - StylesDeck: full-width 7-style grid below the workspace
 //   - CatalogPhotosDialog: product-search catalog popup with drill-down to all product photos
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import LoadFailure from '../LoadFailure.jsx';
-import StaffDialogClose from '../StaffDialogClose.jsx';
+import Modal from '../ui/Modal.jsx';
 import {
   AlertCircle,
   ArrowLeft,
@@ -228,13 +227,78 @@ export function SourcePhotoBox({
   );
 }
 
-// ── 2. Single Preview Image Stage (Pinned Corners, Settled No-Product Rule) ─
+// ── 2. The stage: one place for the empty, running, failed and finished picture ─
+const SLOW_AFTER_S = 30;
+
+/** The seconds that have passed. It ticks by itself, so the page around it does not draw again every second. */
+function useSeconds(since) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const tick = () => setSeconds(Math.max(0, Math.floor((Date.now() - since) / 1000)));
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [since]);
+  return seconds;
+}
+
+function StageRunning({ sourceUrl, startedAt, t }) {
+  const seconds = useSeconds(startedAt);
+  return (
+    <>
+      {sourceUrl ? <img src={sourceUrl} alt="" width={800} height={600} className={`${styles.stageImage} ${styles.stageWaiting}`} /> : null}
+      <div className={styles.stageCard}>
+        <Loader2 size={22} className={styles.spinIcon} aria-hidden="true" />
+        <div>
+          {/* The seconds stay outside: a reader would say each of them. */}
+          <div role="status">
+            <p className={styles.stagePlaceholderTitle}>{t.previewLoadingTitle}</p>
+            <p className={styles.stagePlaceholderSub}>{seconds >= SLOW_AFTER_S ? t.previewLoadingSlow : t.previewLoadingSub}</p>
+          </div>
+          <p className={`${styles.stageElapsed} ${styles.num}`} role="timer">{t.elapsed(seconds)}</p>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function StageFailure({ failure, onRetry, canRetry, t }) {
+  return (
+    <div className={styles.failure} role="alert">
+      <AlertCircle size={18} aria-hidden="true" />
+      <div>
+        <strong>{failure.saving ? t.saveFailedTitle : t.failedTitle}</strong>
+        <p>{failure.message}</p>
+        {failure.counted ? <p>{t.failedCounts}</p> : null}
+      </div>
+      {failure.retry ? (
+        <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={onRetry} disabled={!canRetry}>
+          <RefreshCw size={14} aria-hidden="true" />
+          <span>{t.tryAgain}</span>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+const VIEWS = ['result', 'original', 'compare'];
+
+/** What the staff member should know about the picture on the stage, one line at a time. */
+function stageNote(result, publicationPending, t) {
+  if (publicationPending) return { text: t.publicationPending, tone: styles.stageBannerWarning, role: 'alert' };
+  if (result.saved) return { text: t.savedNote };
+  return { text: result.productId != null ? t.compareBeforeSaving : t.compareBeforeDownload };
+}
+
 export function SingleSceneStage({
   sourceUrl,
   result,
   previewMode,
   onPreviewModeChange,
   generating,
+  startedAt,
+  failure,
+  canGenerate,
+  onRetry,
   saving,
   publicationPending,
   onSave,
@@ -243,147 +307,115 @@ export function SingleSceneStage({
   onZoom,
   t,
 }) {
-  const showingOriginal = Boolean(result) && previewMode === 'original' && Boolean(result.sourceUrl);
-  const shownImageUrl = result
-    ? (showingOriginal ? result.sourceUrl : result.imageUrl)
-    : null;
+  const view = result?.sourceUrl ? previewMode : 'result';
+  const showingOriginal = view === 'original';
   const hasLinkedProduct = result?.productId != null;
+  const note = result && !generating ? stageNote(result, publicationPending, t) : null;
+  const viewNames = { result: t.viewResult, original: t.viewOriginal, compare: t.viewCompare };
 
   return (
     <div className={styles.stageSurface}>
-      <div className={styles.stageViewport} aria-label={t.previewRegion}>
+      <div className={styles.stageViewport} role="group" aria-label={t.previewRegion}>
         {generating ? (
-          <div className={styles.stagePlaceholder} role="status" aria-live="polite">
-            <span className={styles.stagePlaceholderIcon} aria-hidden="true">
-              <Loader2 size={26} className={styles.spinIcon} />
-            </span>
-            <p className={styles.stagePlaceholderTitle}>{t.previewLoadingTitle}</p>
-            <p className={styles.stagePlaceholderSub}>{t.previewLoadingSub}</p>
-          </div>
-        ) : shownImageUrl ? (
+          <StageRunning sourceUrl={sourceUrl} startedAt={startedAt} t={t} />
+        ) : result ? (
           <>
-            <img
-              src={shownImageUrl}
-              alt={showingOriginal ? t.originalAlt : t.resultAlt}
-              width={800}
-              height={600}
-              className={styles.stageImage}
-            />
+            {view === 'compare' ? (
+              <div className={styles.compare}>
+                {[[result.sourceUrl, t.originalAlt, t.viewOriginal], [result.imageUrl, t.resultAlt, t.viewResult]].map(([src, alt, name]) => (
+                  <figure key={name}>
+                    <img src={src} alt={alt} width={400} height={400} />
+                    <figcaption>{name}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <img
+                src={showingOriginal ? result.sourceUrl : result.imageUrl}
+                alt={showingOriginal ? t.originalAlt : t.resultAlt}
+                width={800}
+                height={600}
+                className={styles.stageImage}
+              />
+            )}
 
-            {/* Pinned to stageViewport top-start (top-right in AR) so it never jumps on toggle */}
-            <div
-              className={styles.cornerSwitch}
-              role="group"
-              aria-label={t.viewToggleLabel}
-              data-testid="scene-view-toggle"
-            >
-              <button
-                type="button"
-                className={`${styles.cornerSwitchBtn} ${!showingOriginal ? styles.cornerSwitchBtnActive : ''}`}
-                aria-pressed={!showingOriginal}
-                onClick={() => onPreviewModeChange('result')}
-              >
-                {t.viewResult}
-              </button>
-              <button
-                type="button"
-                className={`${styles.cornerSwitchBtn} ${showingOriginal ? styles.cornerSwitchBtnActive : ''}`}
-                aria-pressed={showingOriginal}
-                onClick={() => onPreviewModeChange('original')}
-                disabled={!result.sourceUrl}
-              >
-                {t.viewOriginal}
-              </button>
+            {/* Pinned to the stage's top-start corner, so it stays put between the views (#280) */}
+            <div className={styles.cornerSwitch} role="group" aria-label={t.viewToggleLabel} data-testid="scene-view-toggle">
+              {VIEWS.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className={styles.cornerSwitchBtn}
+                  aria-pressed={view === name}
+                  onClick={() => onPreviewModeChange(name)}
+                  disabled={name !== 'result' && !result.sourceUrl}
+                >
+                  {viewNames[name]}
+                </button>
+              ))}
             </div>
 
-            {/* Pinned to stageViewport bottom-end (bottom-left in AR) so it never jumps on toggle.
+            {/* Pinned to the stage's bottom-end corner (#280).
                 - No product chosen -> Download + Zoom ONLY (owner decision: not saved anywhere)
                 - Product chosen -> Save to Gallery (or ADR 0011 retry) + Download + Zoom + Discard */}
             <div className={styles.cornerActions} data-testid="scene-stage-actions">
-              {hasLinkedProduct ? (
-                publicationPending ? (
-                  <button
-                    type="button"
-                    className={styles.overlayPrimaryBtn}
-                    onClick={onSave}
-                    disabled={saving}
-                    aria-busy={saving || undefined}
-                  >
-                    {saving ? (
-                      <Loader2 size={15} className={styles.spinIcon} aria-hidden="true" />
-                    ) : (
-                      <RefreshCw size={15} aria-hidden="true" />
-                    )}
-                    <span>{t.retryPublication}</span>
-                  </button>
-                ) : result.saved ? (
-                  <button
-                    type="button"
-                    className={`${styles.overlayPrimaryBtn} ${styles.overlaySavedBtn}`}
-                    disabled
-                  >
-                    <Check size={15} aria-hidden="true" />
-                    <span>{t.savedBadge}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className={styles.overlayPrimaryBtn}
-                    onClick={onSave}
-                    disabled={saving}
-                    aria-busy={saving || undefined}
-                  >
-                    {saving ? (
-                      <Loader2 size={15} className={styles.spinIcon} aria-hidden="true" />
-                    ) : (
-                      <ImagePlus size={15} aria-hidden="true" />
-                    )}
-                    <span>{saving ? t.saving : t.saveToGallery}</span>
-                  </button>
-                )
-              ) : null}
+              {!hasLinkedProduct ? null : result.saved ? (
+                <span className={styles.savedMark}>
+                  <Check size={16} aria-hidden="true" />
+                  <span>{t.savedBadge}</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  onClick={onSave}
+                  disabled={saving}
+                  aria-busy={saving || undefined}
+                >
+                  {saving
+                    ? <Loader2 size={16} className={styles.spinIcon} aria-hidden="true" />
+                    : publicationPending ? <RefreshCw size={16} aria-hidden="true" /> : <ImagePlus size={16} aria-hidden="true" />}
+                  <span>{publicationPending ? t.retryPublication : saving ? t.saving : t.saveToGallery}</span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                className={hasLinkedProduct ? styles.overlayIvoryBtn : styles.overlayPrimaryBtn}
-                onClick={onDownload}
-              >
-                <Download size={15} aria-hidden="true" />
+              <button type="button" className={hasLinkedProduct ? styles.secondaryBtn : styles.primaryBtn} onClick={onDownload}>
+                <Download size={16} aria-hidden="true" />
                 <span>{hasLinkedProduct ? t.download : t.downloadScene}</span>
               </button>
 
               <button
                 type="button"
-                className={styles.overlayIconBtn}
+                className={`${styles.secondaryBtn} ${styles.squareBtn}`}
                 onClick={() => onZoom?.({
-                  src: shownImageUrl,
+                  src: showingOriginal ? result.sourceUrl : result.imageUrl,
                   title: showingOriginal ? t.zoomOriginalTitle : t.zoomResultTitle,
                 })}
                 aria-label={t.zoomImage}
                 title={t.zoomImage}
               >
-                <Maximize2 size={15} aria-hidden="true" />
+                <Maximize2 size={16} aria-hidden="true" />
               </button>
 
               {hasLinkedProduct && !publicationPending ? (
                 <button
                   type="button"
-                  className={styles.overlayIconBtn}
+                  className={`${styles.secondaryBtn} ${styles.squareBtn}`}
                   onClick={onDiscard}
                   disabled={saving}
                   aria-label={t.discard}
                   title={t.discard}
                 >
-                  <X size={15} aria-hidden="true" />
+                  <X size={16} aria-hidden="true" />
                 </button>
               ) : null}
             </div>
           </>
+        ) : failure ? (
+          <StageFailure failure={failure} onRetry={onRetry} canRetry={canGenerate} t={t} />
         ) : (
           <div className={styles.stagePlaceholder}>
-            <span className={styles.stagePlaceholderIcon} aria-hidden="true">
-              <ImageIcon size={24} />
-            </span>
+            <ImageIcon size={26} aria-hidden="true" />
             <p className={styles.stagePlaceholderTitle}>{t.previewEmptyTitle}</p>
             <p className={styles.stagePlaceholderSub}>
               {sourceUrl ? t.previewReadyHint : t.previewEmptyHint}
@@ -392,14 +424,10 @@ export function SingleSceneStage({
         )}
       </div>
 
-      {result && publicationPending ? (
-        <div className={`${styles.stageBanner} ${styles.stageBannerWarning}`} role="alert">
-          <span>{t.publicationPending}</span>
-        </div>
-      ) : result && !hasLinkedProduct ? (
-        <div className={`${styles.stageBanner} ${styles.stageBannerInfo}`} role="status">
-          <span>{t.noProductFooterNote}</span>
-        </div>
+      {/* The last picture stays on the stage when the next one fails. */}
+      {result && failure && !generating ? <StageFailure failure={failure} onRetry={onRetry} canRetry={canGenerate} t={t} /> : null}
+      {note ? (
+        <p className={`${styles.stageBanner} ${note.tone ?? ''}`} role={note.role ?? 'status'}>{note.text}</p>
       ) : null}
     </div>
   );
@@ -518,62 +546,12 @@ export function CatalogPhotosDialog({
   activeSourceUrl,
   resolveImageUrl,
   onPickPhoto,
-  effectiveTheme,
   english,
   t,
 }) {
-  const titleId = useId();
   const searchId = useId();
-  const dialogRef = useRef(null);
-  const previousFocusRef = useRef(null);
-
   const [query, setQuery] = useState('');
   const [drillProductId, setDrillProductId] = useState(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    previousFocusRef.current = document.activeElement;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        if (drillProductId != null) {
-          setDrillProductId(null);
-        } else {
-          onClose?.();
-        }
-        return;
-      }
-      if (event.key === 'Tab' && dialogRef.current) {
-        const focusable = dialogRef.current.querySelectorAll(
-          'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
-        );
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (!first || !last) return;
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    const focusTimer = setTimeout(() => {
-      dialogRef.current?.focus();
-    }, 10);
-
-    return () => {
-      clearTimeout(focusTimer);
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
-      previousFocusRef.current?.focus?.();
-    };
-  }, [open, onClose, drillProductId]);
 
   const productsWithPhotos = useMemo(
     () => (Array.isArray(products) ? products : []).map((product) => ({
@@ -619,34 +597,16 @@ export function CatalogPhotosDialog({
     onClose?.();
   };
 
-  const dialog = (
-    <div
-      className={styles.modalBackdrop}
-      data-theme={effectiveTheme}
-      dir={english ? 'ltr' : 'rtl'}
-      lang={english ? 'en' : 'ar'}
-      onClick={() => onClose?.()}
-    >
-      <div
-        ref={dialogRef}
-        className={styles.modal}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onClick={(event) => event.stopPropagation()}
-        data-testid="catalog-photos-dialog"
-        data-staff-popup=""
-      >
-        <div className={styles.modalHead} data-staff-dialog-header="accent">
-          <div>
-            <h2 id={titleId} className={styles.modalTitle}>{t.catalogTitle}</h2>
-            <p className={styles.modalSub}>{t.catalogSub}</p>
-          </div>
-          <StaffDialogClose label={t.close} onClose={() => onClose?.()} />
-        </div>
+  // Escape goes back to the products before it closes the window.
+  const stepBack = (event) => {
+    if (event.key !== 'Escape' || drillProductId == null) return;
+    event.stopPropagation();
+    setDrillProductId(null);
+  };
 
-        <div className={styles.modalBody}>
+  return (
+    <Modal isOpen onClose={onClose} title={t.catalogTitle} subtitle={t.catalogSub} closeLabel={t.close} size="lg" testId="catalog-photos-dialog">
+        <div className={styles.catalog} onKeyDown={stepBack}>
           <div className={styles.field}>
             <label htmlFor={searchId} className={styles.fieldLabel}>
               {t.catalogSearchLabel}
@@ -767,9 +727,6 @@ export function CatalogPhotosDialog({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
-
-  return createPortal(dialog, document.body);
 }

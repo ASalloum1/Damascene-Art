@@ -25,6 +25,7 @@ const WORDS = {
   recordedMovement: { one: 'حركة واحدة مسجلة', two: 'حركتان مسجلتان', few: 'حركات مسجلة', many: 'حركة مسجلة', other: 'حركة مسجلة', en: ['recorded movement', 'recorded movements'] },
   label: { one: 'ملصق واحد', two: 'ملصقان', few: 'ملصقات', many: 'ملصقاً', other: 'ملصق', en: ['label', 'labels'] },
   photo: { one: 'صورة واحدة', two: 'صورتان', few: 'صور', many: 'صورة', other: 'صورة', en: ['photo', 'photos'] },
+  scene: { one: 'مشهد واحد', two: 'مشهدان', few: 'مشاهد', many: 'مشهداً', other: 'مشهد', en: ['scene', 'scenes'] },
   star: { one: 'نجمة واحدة', two: 'نجمتان', few: 'نجوم', many: 'نجمة', other: 'نجمة', en: ['star', 'stars'] },
   store: { one: 'متجر واحد', two: 'متجران', few: 'متاجر', many: 'متجراً', other: 'متجر', en: ['store', 'stores'] },
   branch: { one: 'فرع واحد', two: 'فرعان', few: 'فروع', many: 'فرعاً', other: 'فرع', en: ['branch', 'branches'] },
