@@ -541,5 +541,13 @@ class CustomerSupportConversationTest extends TestCase
 
         $this->postJson('/api/staff/fulfillment-messages/'.$allocA->id.'/messages', ['body' => 'Admin intervention on A'])
             ->assertCreated();
+
+        // While the order is open a task without a message is there to write about; once the order is closed only the
+        // tasks that somebody wrote about stay (#404).
+        $allocW->messages()->delete();
+        $this->getJson('/api/staff/fulfillment-messages')->assertOk()->assertJsonCount(3, 'data.threads');
+        $order->update(['status' => 'completed']);
+        $closed = $this->getJson('/api/staff/fulfillment-messages')->assertOk()->json('data.threads');
+        $this->assertEqualsCanonicalizing([$allocA->id, $allocB->id], array_column($closed, 'allocation_id'));
     }
 }

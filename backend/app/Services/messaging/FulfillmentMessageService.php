@@ -9,6 +9,7 @@ use App\Models\OrderFulfillmentMessage;
 use App\Models\OrderItemAllocation;
 use App\Models\Store;
 use App\Models\User;
+use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -17,11 +18,19 @@ use Throwable;
 class FulfillmentMessageService
 {
     /**
+     * The tasks that somebody wrote about, whatever became of them, and those whose order is still open. A finished
+     * task without a message has nothing to read and nobody to write to.
+     *
      * @return array{threads: array<int, array<string, mixed>>}
      */
     public function listForStaff(User $actor): array
     {
+        // A shipped or closed order has nothing left to prepare.
+        $finished = ApiPresenter::orderStatusAliases(ApiPresenter::CLOSED_ORDER_STATUSES);
         $query = $this->scopedAllocationsQuery($actor)
+            ->where(fn (Builder $tasks) => $tasks
+                ->whereHas('messages')
+                ->orWhereHas('productCart.cart', fn ($orders) => $orders->whereNotIn('status', $finished)))
             ->with([
                 'store',
                 'productCart.product',
