@@ -44,7 +44,7 @@
 .hr-tools :is(.icon, .hr-account > button):focus-visible::after { opacity: 1; outline: 2.5px solid var(--ink); outline-offset: 0; }
 /* The number stands after the bag and lies on its upper outer corner. It takes room of its own, so with three digits it is still inside the frame and the bag stays readable. */
 :root .hr-tools .hd-bag { align-items: flex-start; }
-:root .hr-tools .hd-bag b { position: static; min-inline-size: 1.0625rem; block-size: 1.0625rem; margin-inline-start: -7px; margin-block-start: -8px; padding-inline: 0.25rem; border-radius: 0.55rem; font-size: 0.6875rem; line-height: 1.0625rem; font-variant-numeric: lining-nums tabular-nums; }
+:root .hr-tools .hd-bag b { position: static; min-inline-size: 1.0625rem; block-size: 1.0625rem; margin-inline-start: -7px; margin-block-start: calc(9px - 1.0625rem); padding-inline: 0.25rem; border-radius: 0.55rem; font-size: 0.6875rem; line-height: 1.0625rem; font-variant-numeric: lining-nums tabular-nums; }
 .hr-tools .cart-link:has(b) { padding-inline: 15px 8px; }
 .hr-tools .cart-link:has(b)::after { inset-inline: 7px auto; }
 

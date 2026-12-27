@@ -21,7 +21,7 @@
 /* Where it goes: every address is a sheet (addresses-paper.css), with its button in the margin. The chosen one is picked up; the others do not move. */
 .by-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); align-items: start; gap: 26px 28px; margin: 0; padding: 8px 6px 14px; border: 0; min-inline-size: 0; }
 .by-place { position: relative; display: block; border-radius: 4px; cursor: pointer; transition: translate 200ms var(--ease-out); }
-.by-place .ad-paper { --rule: 40px; --head: 26px; padding: var(--head) 20px 14px; padding-inline-start: 62px; }
+.by-place .ad-paper { --rule: 2.5rem; --head: 1.625rem; padding: var(--head) 20px 14px; padding-inline-start: calc(36px + 1.625rem); }
 .by-place .ad-line { font-size: 1.3125rem; }
 .by-place .ad-city { font-size: 2rem; }
 .by-place .ad-far { font-size: 1.1875rem; }
@@ -65,7 +65,7 @@
   .by-done { grid-template-columns: minmax(0, 1fr); }
   .by-done .link { justify-self: start; margin-block: 0; text-align: start; }
   .by-places { gap: 20px; }
-  .by-place .ad-paper { --rule: 36px; --head: 20px; padding-block-end: 10px; }
+  .by-place .ad-paper { --rule: 2.25rem; --head: 1.25rem; padding-block-end: 10px; }
 }
 
 /* After ordering */
