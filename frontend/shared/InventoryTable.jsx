@@ -113,6 +113,7 @@ export default function InventoryTable({
               lang={lang}
               rows={listed}
               selected={openId ? [openId] : undefined}
+              onOpen={onDetails}
               emptyState={(
                 <div className={styles.empty}>
                   {typed ? <Search size={28} aria-hidden="true" /> : <Package size={28} aria-hidden="true" />}

@@ -5,6 +5,7 @@ import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { expenseDescription } from '../../../../shared/expenseDescription.mjs';
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
+import { pressedRow } from '../../../../shared/pressedRow.mjs';
 import { dateTimeText, fullDateText } from '../../../../shared/staffDateTime.mjs';
 import {
   describeApiError,
@@ -24,6 +25,7 @@ import DateField from '../../../../shared/ui/DateField.jsx';
 import { siteToday } from '../../../../shared/ui/dayText.mjs';
 import { TabActions } from '../../../../shared/ui/PageTabs.jsx';
 import SelectField from '../../../../shared/ui/SelectField.jsx';
+import table from '../../../../shared/ui/table.module.css';
 import styles from './FinancialReports.module.css';
 
 const TABS = [
@@ -36,14 +38,15 @@ const VALID_TABS = new Set(TABS.map(({ id }) => id));
 // Money and counts line up by their last digit (shared/ui/table.module.css).
 const numberColumns = (columns) => columns.map(({ key }, index) => (/(amount|balance|quantity)$/.test(key) ? index + 1 : null)).filter(Boolean).join(' ') || undefined;
 
-function MoneyTable({ label, rows, columns, emptyText }) {
+function MoneyTable({ label, rows, columns, emptyText, onOpen }) {
   const t = tr(useAuthPreferences().preferences.language === 'en');
   return (
     <div className={styles.tableWrap} role="region" aria-label={label} tabIndex={0}>
-      <table className={styles.table} data-num={numberColumns(columns)}>
+      <table className={`${styles.table} ${onOpen ? table.opens : ''}`} data-num={numberColumns(columns)}>
         <thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
         <tbody>{rows?.length ? rows.map((row) => (
-            <tr key={`${row.kind ?? row.channel ?? row.type ?? 'row'}-${row.id ?? row.reference ?? row.counted_at ?? row.sold_at ?? row.posted_at}`}>
+            <tr key={`${row.kind ?? row.channel ?? row.type ?? 'row'}-${row.id ?? row.reference ?? row.counted_at ?? row.sold_at ?? row.posted_at}`}
+              onClick={onOpen ? (event) => { if (pressedRow(event)) onOpen(row); } : undefined}>
             {columns.map((column) => <td key={column.key}>{column.render ? column.render(row[column.key], row) : (row[column.key] ?? '—')}</td>)}
           </tr>
         )) : <tr><td colSpan={columns.length} className={styles.emptyCell}>{emptyText ?? t('لا توجد بيانات ضمن الفترة المحددة.', 'No records in the selected period.')}</td></tr>}</tbody>
@@ -300,7 +303,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
           <div><h3>{t('تفاصيل العدّ رقم', 'Details of count')} {activeCountDetail.id}</h3><p><bdi>{storeDisplayName(activeCountDetail.store, english)}</bdi> · {formatTreasuryTimestamp(activeCountDetail.counted_at, treasuryTimezone, { english })} · <bdi>{activeCountDetail.counted_by}</bdi></p></div>
           <dl><div><dt>{t('النقد الفعلي', 'Actual cash')}</dt><dd>{formatCurrency(activeCountDetail.actual_amount)}</dd></div><div><dt>{t('الرصيد المحسوب', 'Calculated balance')}</dt><dd><bdi dir="ltr">{formatCurrency(activeCountDetail.calculated_amount)}</bdi></dd></div><div><dt>{t('الفرق', 'Difference')}</dt><dd><bdi dir="ltr">{formatCurrency(activeCountDetail.variance_amount)}</bdi></dd></div></dl>
         </article> : null}
-        <MoneyTable label={t('سجل العدّ الفعلي', 'Cash count log')} rows={counts} columns={[
+        <MoneyTable label={t('سجل العدّ الفعلي', 'Cash count log')} rows={counts} onOpen={(row) => handleSelectCount(row.id)} columns={[
           { key: 'id', label: t('رقم العدّ', 'Count'), render: (value, row) => <button className={styles.detailLink} type="button" onClick={() => handleSelectCount(row.id)}>{t('عرض', 'View')} #{value}</button> },
           { key: 'store', label: t('الموقع', 'Location'), render: (value) => <bdi>{storeDisplayName(value ?? {}, english)}</bdi> },
           { key: 'counted_at', label: t('وقت العدّ', 'Counted at'), render: (value) => formatTreasuryTimestamp(value, treasuryTimezone, { english }) },

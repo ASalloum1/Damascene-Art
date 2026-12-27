@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Package, QrCode } from 'lucide-react';
 import SalesSourceOrder from './SalesSourceOrder.jsx';
 import VisibilitySwitch from './VisibilitySwitch.jsx';
+import { pressedRow } from './pressedRow.mjs';
 import { productCode } from './productCode.mjs';
 import { cardState, stockAt } from './productFilters.mjs';
 import { stockLevel } from './stockLevel.mjs';
@@ -244,6 +245,7 @@ export default function ProductCatalog({ english, products, listed, openId = nul
             headers={headers}
             rows={pageRows}
             selected={openId ? [openId] : undefined}
+            onOpen={onOpenDetails}
             emptyState={emptyState}
             pagination={{ page: currentPage, pageSize, total: listed.length, onPageChange: setPage, onPageSizeChange: (size) => { setPageSize(size); setPage(1); } }}
           />
@@ -252,7 +254,8 @@ export default function ProductCatalog({ english, products, listed, openId = nul
         <div className={catalog.productGrid}>
           {listed.length ? null : emptyState}
           {listed.map((card) => (
-            <article className={`${catalog.productCard} ${selectedId === card.id ? catalog.selectedCard : ''}`} key={card.id}>
+            <article className={`${catalog.productCard} ${selectedId === card.id ? catalog.selectedCard : ''}`} key={card.id}
+              onClick={(event) => { if (pressedRow(event)) onOpenDetails(card); }}>
               <button type="button" className={catalog.cardPhoto} aria-label={card.name} data-product={card.id} onClick={() => onOpenDetails(card)}>
                 <CatalogImage product={card} resolveImage={resolveImage} width={320} height={180} />
                 {statusBadge(card)}

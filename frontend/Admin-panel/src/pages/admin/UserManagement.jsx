@@ -8,6 +8,7 @@ import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import wb from '../../../../shared/DailyWorkbench.module.css';
 import { useManagementPrototype } from './useManagementPrototype.js';
 import { DirectoryTools, RecordDetails, RecordLink } from './ManagementPrototype.jsx';
+import { showDetails } from './showDetails.mjs';
 import look from '../../../../shared/ui/controls.module.css';
 import layout from './ManagementPrototype.module.css';
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
@@ -581,6 +582,7 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
       selectable
       selected={selectedIds}
       onSelectChange={setSelectedIds}
+      onOpen={(row) => { setRecordId(row.id); showDetails(); }}
       loading={isLoading}
       emptyState={
         <EmptyList icon={Users} english={en} filtered={users.length > 0} onClear={clearFilters}

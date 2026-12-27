@@ -1,4 +1,5 @@
 import SearchInput from '../../components/ui/SearchInput.jsx';
+import { showDetails } from './showDetails.mjs';
 import wb from '../../../../shared/DailyWorkbench.module.css';
 import styles from './ManagementPrototype.module.css';
 
@@ -19,9 +20,7 @@ export function RecordLink({ active, onSelect, children }) {
     <button className={styles.record} type="button" aria-current={active ? 'true' : undefined}
       aria-controls="record-details" onClick={() => {
         onSelect();
-        if (window.matchMedia('(max-width: 1050px)').matches) {
-          document.getElementById('record-details')?.focus();
-        }
+        showDetails();
       }}>
       {children}
     </button>

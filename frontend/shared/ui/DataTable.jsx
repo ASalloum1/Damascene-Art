@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ChevronsUpDown, Package } from 'lucide-react';
+import { pressedRow } from '../pressedRow.mjs';
 import EmptyState from './EmptyState.jsx';
 import { toLatinNum } from './latin.mjs';
 import c from './controls.module.css';
@@ -22,6 +23,7 @@ const look = (column) => (column.end ? t.end : column.edge ? t.edge : column.fit
  * @param {boolean} [selectable=false]
  * @param {Array<string>} [selected=[]]
  * @param {function} [onSelectChange] — (selectedIds)
+ * @param {function} [onOpen] — (row): a press anywhere on the row opens its record, as the button in its first cell does
  * @param {{ page, pageSize, total, onPageChange, onPageSizeChange }?} pagination
  */
 export default function DataTable({
@@ -35,6 +37,7 @@ export default function DataTable({
   selectable = false,
   selected = [],
   onSelectChange,
+  onOpen,
   pagination,
   lang,
 }) {
@@ -77,7 +80,8 @@ export default function DataTable({
     );
   } else {
     body = rows.map((row, index) => (
-      <tr key={row.id || index} data-selected={chosen.has(row.id) || undefined}>
+      <tr key={row.id || index} data-selected={chosen.has(row.id) || undefined}
+        onClick={onOpen ? (event) => { if (pressedRow(event)) onOpen(row); } : undefined}>
         {selectable ? (
           <td className={t.check}>
             <input type="checkbox" checked={chosen.has(row.id)} onChange={(event) => chooseRow(row.id, event.target.checked)}
@@ -96,7 +100,7 @@ export default function DataTable({
   return (
     <div className={t.card}>
       <div className={t.scroll}>
-        <table className={`${t.table} ${t.sticky}`}>
+        <table className={`${t.table} ${t.sticky} ${onOpen && rows.length && !loading ? t.opens : ''}`}>
           <thead>
             <tr>
               {selectable ? (
