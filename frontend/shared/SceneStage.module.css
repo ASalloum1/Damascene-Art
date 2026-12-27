@@ -14,7 +14,7 @@
   gap: var(--space-4);
   min-width: 0;
   padding: var(--space-5);
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   background: var(--color-white);
   color: var(--stage-ink);
@@ -60,7 +60,7 @@
   place-items: center;
   min-width: 0;
   overflow: hidden;
-  border: 1px dashed var(--color-cream-deep);
+  border: 1px dashed var(--color-line);
   border-radius: var(--radius-md);
   background: var(--color-cream);
 }
@@ -117,7 +117,7 @@
   inline-size: 30px;
   block-size: 30px;
   padding: 0;
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   background: var(--color-white);
   color: var(--stage-ink);

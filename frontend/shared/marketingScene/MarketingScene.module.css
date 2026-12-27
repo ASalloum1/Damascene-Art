@@ -903,6 +903,7 @@
   position: absolute;
   inset-block-end: 6px;
   inset-inline-end: 6px;
+  gap: 5px;
   block-size: 18px;
   padding: 2px 7px;
   border-radius: 9999px;

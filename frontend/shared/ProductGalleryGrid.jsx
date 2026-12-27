@@ -468,7 +468,7 @@ function VariantAEditorialGrid({
                 <small className={styles.aDropMeta}>
                   {isEn
                     ? `JPEG, PNG, WebP · max 5 MB each · ${remaining} of ${maxImages} slots left`
-                    : `JPEG · PNG · WebP · حد أقصى 5 MB · متبقّي ${remaining} من ${maxImages}`}
+                    : `JPEG · PNG · WebP · حد أقصى 5\u00A0MB · متبقّي ${remaining} من ${maxImages}`}
                 </small>
                 {!dropDisabled && (
                   <span className={styles.aDropCta} aria-hidden="true">
