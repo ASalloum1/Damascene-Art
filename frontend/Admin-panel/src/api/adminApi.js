@@ -240,7 +240,7 @@ export function fetchTreasury({ date, store_id, signal }) {
   return request(ENDPOINTS.treasury, { query: { date, store_id }, signal });
 }
 
-/** GET /api/admin/treasury/management → site cash accounts, management balance, and withdrawals. */
+/** GET /api/admin/treasury/management → site cash accounts, management balance, and a page of its movements. */
 export function fetchManagementTreasury(options) {
   return request(ENDPOINTS.managementTreasury, options);
 }

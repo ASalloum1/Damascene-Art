@@ -9,13 +9,13 @@ use App\Http\Requests\Treasury\DailyTreasuryRequest;
 use App\Http\Requests\Treasury\DepositManagementTreasuryRequest;
 use App\Http\Requests\Treasury\FinancialReportRequest;
 use App\Http\Requests\Treasury\ListTreasuryCountsRequest;
+use App\Http\Requests\Treasury\ManagementTreasuryRequest;
 use App\Http\Requests\Treasury\ReverseTreasuryMovementRequest;
 use App\Http\Requests\Treasury\SiteCashFundingRequest;
 use App\Http\Requests\Treasury\SpendManagementTreasuryRequest;
 use App\Http\Requests\Treasury\WithdrawTreasuryRequest;
 use App\Services\treasury\FinancialReportService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class FinancialReportsController extends Controller
 {
@@ -45,11 +45,11 @@ class FinancialReportsController extends Controller
         }, 'Unable to retrieve daily treasury right now.', 'FinancialReportsController.treasury', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
-    public function managementTreasury(Request $request): JsonResponse
+    public function managementTreasury(ManagementTreasuryRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
             'message' => 'Management treasury retrieved successfully.',
-            'data' => $this->service->managementTreasury($request->user()),
+            'data' => $this->service->managementTreasury($request->user(), $request->integer('page', 1), $request->integer('per_page', 25)),
         ]), 'Unable to retrieve management treasury right now.', 'FinancialReportsController.managementTreasury', translateHttpExceptions: true, translateModelNotFound: true);
     }
 

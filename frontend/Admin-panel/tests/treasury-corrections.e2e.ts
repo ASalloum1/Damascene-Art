@@ -79,7 +79,6 @@ function createTreasuryDouble(seed?: (state: any) => void) {
           cash_count_status: countStatus(store.id),
         };
       }),
-      withdrawals: [],
       movements,
       spending_summary: { by_category: { salaries: '0.00', owner_draw: '0.00', general_admin: '0.00', other: '0.00' }, total: '0.00' },
     };

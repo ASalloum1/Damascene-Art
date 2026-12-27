@@ -12,6 +12,7 @@
 
 /* Who asks stands beside what comes back. */
 .request { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; padding: 16px 20px; }
+.more { margin: 0; padding: 12px 20px; border-block-start: 1px solid var(--wb-border-strong); color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
 .request + .request, .promise + .promise { border-block-start: 1px solid var(--wb-border-strong); }
 .who { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 4px 12px; font-variant-numeric: tabular-nums; }
 .who h3 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }

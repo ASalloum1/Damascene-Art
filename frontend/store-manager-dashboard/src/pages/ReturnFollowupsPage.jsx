@@ -220,6 +220,8 @@ export default function ReturnFollowupsPage() {
   const { data, settlementsData, error } = result ?? {};
   const requests = data?.requests ?? [];
   const promises = data?.open_promises ?? [];
+  const requestsTotal = data?.requests_total ?? requests.length;
+  const promisesTotal = data?.open_promises_total ?? promises.length;
   const branches = settlementsData?.branches ?? [];
   const totalAccrued = branches.reduce((sum, branch) => sum + Number(branch.accrued_amount ?? 0), 0);
   const totalOwed = branches.reduce((sum, branch) => sum + branchDueAmount(branch), 0);
@@ -240,8 +242,8 @@ export default function ReturnFollowupsPage() {
       id: 'parcels', label: t('طرود المندوب', 'Courier parcels'), count: refused.loading || refused.error ? '—' : pendingParcels, alert: pendingParcels > 0,
       countLabel: pendingParcels ? t(`${pendingParcels} بانتظار الاستلام`, `${pendingParcels} awaiting`) : undefined,
     },
-    { id: 'requests', label: t('طلبات الإرجاع', 'Return requests'), count: loading ? '—' : requests.length, countLabel: loading ? undefined : words('request', requests.length) },
-    { id: 'promises', label: t('قطع موعودة', 'Promised pieces'), count: loading ? '—' : promises.length, countLabel: loading ? undefined : words('piece', promises.length) },
+    { id: 'requests', label: t('طلبات الإرجاع', 'Return requests'), count: loading ? '—' : requestsTotal, countLabel: loading ? undefined : words('request', requestsTotal) },
+    { id: 'promises', label: t('قطع موعودة', 'Promised pieces'), count: loading ? '—' : promisesTotal, countLabel: loading ? undefined : words('piece', promisesTotal) },
     { id: 'totals', label: t('المبالغ المدفوعة', 'Branch receivables'), count: loading || !totalOwed ? null : `${t('مستحق', 'Owed')} \u2066${money(totalOwed)}\u2069` },
   ];
 
@@ -253,6 +255,10 @@ export default function ReturnFollowupsPage() {
       )}>
         {requests.length ? requests.map((item) => <Request key={item.id} item={item} />)
           : <EmptyState icon={Undo2} title={t('لا توجد طلبات إرجاع بعد', 'No return requests yet')} />}
+        {requestsTotal > requests.length ? <p className={styles.more}>{t(
+          `تظهر أحدث ${requests.length} من ${requestsTotal}. للوصول إلى الأقدم ابحث بمرجع الإرجاع أو رقم الطلب أو الاسم.`,
+          `The latest ${requests.length} of ${requestsTotal} are shown. Search by return, order or name for the older ones.`,
+        )}</p> : null}
       </Panel>
     ),
     promises: (
@@ -262,6 +268,10 @@ export default function ReturnFollowupsPage() {
       )}>
         {promises.length ? promises.map((item) => <PromiseRow key={item.id} item={item} saving={saving} onClose={closePromise} />)
           : <EmptyState icon={PackageOpen} title={t('لا قطع ينتظرها الفرع الآن', 'No promised pieces are awaited now')} />}
+        {promisesTotal > promises.length ? <p className={styles.more}>{t(
+          `تظهر أقدم ${promises.length} من ${promisesTotal}. للوصول إلى الأحدث ابحث بمرجع الإرجاع أو رقم الطلب.`,
+          `The oldest ${promises.length} of ${promisesTotal} are shown. Search by return or order for the newer ones.`,
+        )}</p> : null}
       </Panel>
     ),
     totals: (

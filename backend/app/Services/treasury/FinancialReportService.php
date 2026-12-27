@@ -47,6 +47,7 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\ConcurrencyErrorDetector;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -74,6 +75,15 @@ class FinancialReportService
         'management_treasury_spending' => [ManagementTreasurySpending::class, null],
         'management_treasury_deposit' => [ManagementTreasuryDeposit::class, null],
         'treasury_variance_adjustment' => [TreasuryVarianceAdjustment::class, 'store_id'],
+    ];
+
+    /** What the log of the management treasury reads: the record behind a movement, its store and who recorded it. */
+    private const LEDGER_RECORDS = [
+        'treasury_withdrawal' => ['model' => TreasuryWithdrawal::class, 'store' => 'sourceStore', 'by' => 'withdrawnBy'],
+        'management_treasury_spending' => ['model' => ManagementTreasurySpending::class, 'store' => null, 'by' => 'spentBy'],
+        'management_treasury_deposit' => ['model' => ManagementTreasuryDeposit::class, 'store' => null, 'by' => 'depositedBy'],
+        'site_cash_funding' => ['model' => TreasuryFunding::class, 'store' => 'destinationStore', 'by' => 'fundedBy'],
+        'treasury_movement_reversal' => ['model' => TreasuryMovementReversal::class, 'store' => 'store', 'by' => 'reversedBy'],
     ];
 
     /** @return array<string, mixed> */
@@ -701,8 +711,12 @@ class FinancialReportService
             ?? throw ValidationException::withMessages(['movement_id' => 'This treasury movement type cannot be reversed here.']);
     }
 
-    /** @return array<string, mixed> */
-    public function managementTreasury(User $actor): array
+    /**
+     * Where the cash is, and one page of what moved in the account of the management.
+     *
+     * @return array<string, mixed>
+     */
+    public function managementTreasury(User $actor, int $page = 1, int $perPage = 25): array
     {
         $this->ensureAdmin($actor, 'view the management treasury');
         $management = ManagementTreasury::query()->where('account_key', 'management')->firstOrFail();
@@ -725,11 +739,6 @@ class FinancialReportService
                 'cash_count_status' => $this->buildCashCountStatus($latestCount, $balanceCents),
             ];
         })->all();
-        $movements = TreasuryWithdrawal::query()->with([
-            'sourceStore:id,name,kind,system_key',
-            'withdrawnBy:id,first_name,last_name',
-        ])->where('management_treasury_id', $management->id)
-            ->orderByDesc('posted_at')->orderByDesc('id')->limit(100)->get();
 
         return [
             'management' => [
@@ -740,8 +749,7 @@ class FinancialReportService
             ],
             'sites' => $sites,
             'sites_total' => $this->money($sitesTotalCents),
-            'withdrawals' => $movements->map(fn (TreasuryWithdrawal $withdrawal): array => TreasuryWithdrawalResource::make($withdrawal)->resolve())->all(),
-            'movements' => $this->managementLedger($management->id),
+            ...$this->managementLedger($management->id, $page, $perPage),
             'spending_summary' => $this->managementSpendingSummary($management->id),
         ];
     }
@@ -1167,133 +1175,66 @@ class FinancialReportService
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * The movements of the account, the latest first. Each stands behind its row in `treasury_movements`, which keeps the
+     * order and the sign; its own record says what it was for.
      *
-     * @scramble-return list<array{
-     *     id: int, type: string, source_type: string, reference: string, category?: string, original_reference?: string,
-     *     amount: string, signed_amount: string, direction: string, balance_after: string,
-     *     store: array{id: int, name: string, kind: string, cash_type: string}|null, recorded_by: string, note: string|null, posted_at: string|null,
-     *     movement_id: int|null, reversed_by: string|null,
-     * }>
+     * @return array<string, mixed>
+     *
+     * @scramble-return array{
+     *     movements: list<array{
+     *         id: int, type: string, source_type: string, reference: string, category?: string, original_reference?: string,
+     *         amount: string, signed_amount: string, direction: string, balance_after: string,
+     *         store: array{id: int, name: string, kind: string, cash_type: string}|null, recorded_by: string, note: string|null, posted_at: string|null,
+     *         movement_id: int|null, reversed_by: string|null,
+     *     }>,
+     *     movements_page: array{page: int, per_page: int, total: int},
+     * }
      */
-    private function managementLedger(int $managementTreasuryId): array
+    private function managementLedger(int $managementTreasuryId, int $page, int $perPage): array
     {
-        $withdrawals = TreasuryWithdrawal::query()->with(['sourceStore:id,name,kind,system_key', 'withdrawnBy:id,first_name,last_name'])
-            ->where('management_treasury_id', $managementTreasuryId)
-            ->orderByDesc('posted_at')->orderByDesc('id')->limit(100)->get()
-            ->map(fn (TreasuryWithdrawal $withdrawal): array => [
-                'id' => $withdrawal->id,
-                'type' => 'treasury_withdrawal',
-                'source_type' => 'treasury_withdrawal',
-                'reference' => $withdrawal->reference,
-                'amount' => $this->money($this->cents($withdrawal->amount)),
-                'signed_amount' => $this->money($this->cents($withdrawal->amount)),
-                'direction' => 'incoming',
-                'balance_after' => $this->money($this->cents($withdrawal->management_balance_after)),
-                'store' => $withdrawal->sourceStore ? CashSiteResource::make($withdrawal->sourceStore)->resolve() : null,
-                'recorded_by' => ApiPresenter::fullName($withdrawal->withdrawnBy?->first_name, $withdrawal->withdrawnBy?->last_name),
-                'note' => $withdrawal->note,
-                'posted_at' => $withdrawal->posted_at?->toIso8601String(),
-            ]);
-        $spendings = ManagementTreasurySpending::query()->with('spentBy:id,first_name,last_name')
-            ->where('management_treasury_id', $managementTreasuryId)
-            ->orderByDesc('posted_at')->orderByDesc('id')->limit(100)->get()
-            ->map(fn (ManagementTreasurySpending $spending): array => [
-                'id' => $spending->id,
-                'type' => 'management_treasury_spending',
-                'source_type' => 'management_treasury_spending',
-                'reference' => $spending->reference,
-                'category' => $spending->category,
-                'amount' => $this->money($this->cents($spending->amount)),
-                'signed_amount' => '-'.$this->money($this->cents($spending->amount)),
-                'direction' => 'outgoing',
-                'balance_after' => $this->money($this->cents($spending->management_balance_after)),
-                'store' => null,
-                'recorded_by' => ApiPresenter::fullName($spending->spentBy?->first_name, $spending->spentBy?->last_name),
-                'note' => $spending->note,
-                'posted_at' => $spending->posted_at?->toIso8601String(),
-            ]);
-        $deposits = ManagementTreasuryDeposit::query()->with('depositedBy:id,first_name,last_name')
-            ->where('management_treasury_id', $managementTreasuryId)
-            ->orderByDesc('posted_at')->orderByDesc('id')->limit(100)->get()
-            ->map(fn (ManagementTreasuryDeposit $deposit): array => [
-                'id' => $deposit->id,
-                'type' => 'management_treasury_deposit',
-                'source_type' => 'management_treasury_deposit',
-                'reference' => $deposit->reference,
-                'amount' => $this->money($this->cents($deposit->amount)),
-                'signed_amount' => $this->money($this->cents($deposit->amount)),
-                'direction' => 'incoming',
-                'balance_after' => $this->money($this->cents($deposit->management_balance_after)),
-                'store' => null,
-                'recorded_by' => ApiPresenter::fullName($deposit->depositedBy?->first_name, $deposit->depositedBy?->last_name),
-                'note' => $deposit->note,
-                'posted_at' => $deposit->posted_at?->toIso8601String(),
-            ]);
-        $fundings = TreasuryFunding::query()->with(['destinationStore:id,name,kind,system_key', 'fundedBy:id,first_name,last_name'])
-            ->where('management_treasury_id', $managementTreasuryId)
-            ->orderByDesc('posted_at')->orderByDesc('id')->limit(100)->get()
-            ->map(fn (TreasuryFunding $funding): array => [
-                'id' => $funding->id,
-                'type' => 'site_cash_funding',
-                'source_type' => 'site_cash_funding',
-                'reference' => $funding->reference,
-                'amount' => $this->money($this->cents($funding->amount)),
-                'signed_amount' => '-'.$this->money($this->cents($funding->amount)),
-                'direction' => 'outgoing',
-                'balance_after' => $this->money($this->cents($funding->management_balance_after)),
-                'store' => $funding->destinationStore ? CashSiteResource::make($funding->destinationStore)->resolve() : null,
-                'recorded_by' => ApiPresenter::fullName($funding->fundedBy?->first_name, $funding->fundedBy?->last_name),
-                'note' => $funding->note,
-                'posted_at' => $funding->posted_at?->toIso8601String(),
-            ]);
+        $all = TreasuryMovement::query()->where('management_treasury_id', $managementTreasuryId)->whereIn('source_type', array_keys(self::LEDGER_RECORDS));
+        $shown = $all->clone()->orderByDesc('posted_at')->orderByDesc('id')->forPage($page, $perPage)->get(['id', 'source_type', 'source_id', 'signed_amount', 'posted_at']);
+        $sourcesOf = fn (string $type): Collection => $shown->where('source_type', $type)->pluck('source_id');
+        $records = collect(self::LEDGER_RECORDS)->map(fn (array $record, string $type): EloquentCollection => $sourcesOf($type)->isEmpty()
+            ? new EloquentCollection
+            : $record['model']::query()->with(array_map(
+                fn (string $relation): string => $relation.($relation === $record['by'] ? ':id,first_name,last_name' : ':id,name,kind,system_key'),
+                array_filter([$record['store'], $record['by']]),
+            ))->findMany($sourcesOf($type))->keyBy('id'));
+        $reversedBy = TreasuryMovementReversal::query()
+            ->whereIn('original_source_type', $shown->pluck('source_type')->unique())->whereIn('original_source_id', $shown->pluck('source_id')->unique())
+            ->get(['reference', 'original_source_type', 'original_source_id'])
+            ->keyBy(fn (TreasuryMovementReversal $reversal): string => $reversal->original_source_type.':'.$reversal->original_source_id);
 
-        $reversalSourceIds = $withdrawals->map(fn (array $movement): array => ['treasury_withdrawal', $movement['id']])
-            ->concat($spendings->map(fn (array $movement): array => ['management_treasury_spending', $movement['id']]))
-            ->concat($deposits->map(fn (array $movement): array => ['management_treasury_deposit', $movement['id']]))
-            ->concat($fundings->map(fn (array $movement): array => ['site_cash_funding', $movement['id']]));
-        $reversalRows = $reversalSourceIds->isEmpty() ? collect() : TreasuryMovementReversal::query()
-            ->whereIn('original_source_type', $reversalSourceIds->pluck(0)->unique()->all())
-            ->whereIn('original_source_id', $reversalSourceIds->pluck(1)->unique()->all())
-            ->get()->keyBy(fn (TreasuryMovementReversal $reversal): string => $reversal->original_source_type.':'.$reversal->original_source_id);
-        $managementLegs = TreasuryMovement::query()->where('management_treasury_id', $managementTreasuryId)
-            ->whereIn('source_type', ['treasury_withdrawal', 'management_treasury_spending', 'management_treasury_deposit', 'site_cash_funding'])
-            ->get(['id', 'source_type', 'source_id'])
-            ->keyBy(fn (TreasuryMovement $movement): string => $movement->source_type.':'.$movement->source_id);
-        $withReversalLink = fn (array $movement): array => [
-            ...$movement,
-            'movement_id' => $managementLegs->get($movement['source_type'].':'.$movement['id'])?->id,
-            'reversed_by' => $reversalRows->get($movement['source_type'].':'.$movement['id'])?->reference,
+        return [
+            'movements' => $shown->map(function (TreasuryMovement $movement) use ($records, $reversedBy): array {
+                $type = $movement->source_type;
+                ['store' => $store, 'by' => $by] = self::LEDGER_RECORDS[$type];
+                $record = $records[$type][$movement->source_id];
+                $signedCents = $this->cents($movement->signed_amount);
+                $isReversal = $type === 'treasury_movement_reversal';
+
+                return [
+                    'id' => $record->id,
+                    'type' => $isReversal ? 'movement_reversal' : $type,
+                    'source_type' => $type,
+                    'reference' => $record->reference,
+                    ...($type === 'management_treasury_spending' ? ['category' => $record->category] : []),
+                    ...($isReversal ? ['original_reference' => $record->original_reference] : []),
+                    'amount' => $this->money(abs($signedCents)),
+                    'signed_amount' => $this->money($signedCents),
+                    'direction' => $signedCents >= 0 ? 'incoming' : 'outgoing',
+                    'balance_after' => $this->money($this->cents($record->management_balance_after)),
+                    'store' => $store && $record->{$store} ? CashSiteResource::make($record->{$store})->resolve() : null,
+                    'recorded_by' => ApiPresenter::fullName($record->{$by}?->first_name, $record->{$by}?->last_name),
+                    'note' => $isReversal ? $record->reason : $record->note,
+                    'posted_at' => $movement->posted_at?->toIso8601String(),
+                    'movement_id' => $isReversal ? null : $movement->id,
+                    'reversed_by' => $isReversal ? null : $reversedBy->get($type.':'.$movement->source_id)?->reference,
+                ];
+            })->all(),
+            'movements_page' => ['page' => $page, 'per_page' => $perPage, 'total' => $all->count()],
         ];
-        $reversals = TreasuryMovementReversal::query()->with(['store:id,name,kind,system_key', 'reversedBy:id,first_name,last_name'])
-            ->where('management_treasury_id', $managementTreasuryId)
-            ->orderByDesc('posted_at')->orderByDesc('id')->limit(100)->get()
-            ->map(fn (TreasuryMovementReversal $reversal): array => [
-                'id' => $reversal->id,
-                'type' => 'movement_reversal',
-                'source_type' => 'treasury_movement_reversal',
-                'reference' => $reversal->reference,
-                'movement_id' => null,
-                'reversed_by' => null,
-                'original_reference' => $reversal->original_reference,
-                'amount' => $this->money(abs($this->cents($reversal->management_signed_amount))),
-                'signed_amount' => $this->money($this->cents($reversal->management_signed_amount)),
-                'direction' => $this->cents($reversal->management_signed_amount) >= 0 ? 'incoming' : 'outgoing',
-                'balance_after' => $this->money($this->cents($reversal->management_balance_after)),
-                'store' => $reversal->store ? CashSiteResource::make($reversal->store)->resolve() : null,
-                'recorded_by' => ApiPresenter::fullName($reversal->reversedBy?->first_name, $reversal->reversedBy?->last_name),
-                'note' => $reversal->reason,
-                'posted_at' => $reversal->posted_at?->toIso8601String(),
-            ]);
-
-        $order = fn (array $movement): string => ($movement['posted_at'] ?? '').'|'.$movement['type'].'|'.$movement['id'];
-
-        return $withdrawals->concat($spendings)->concat($deposits)->concat($fundings)->map($withReversalLink)->concat($reversals)
-            ->sortByDesc($order)
-            ->take(100)
-            ->sortBy($order)
-            ->values()
-            ->all();
     }
 
     private function lockManagementTreasury(): ManagementTreasury

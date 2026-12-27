@@ -12,6 +12,7 @@ import TillPanel from '../../../../shared/treasury/TillPanel.jsx';
 import Badge from '../../../../shared/ui/Badge.jsx';
 import Hint from '../../../../shared/ui/Hint.jsx';
 import f from '../../../../shared/ui/figures.module.css';
+import { Pages } from '../../../../shared/ui/DataTable.jsx';
 import t from '../../../../shared/ui/table.module.css';
 import Tabs from '../../components/ui/Tabs.jsx';
 import { treasuryMovementLabel } from '../../../../shared/treasuryMovementLabels.mjs';
@@ -44,7 +45,8 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
   const [data, setData] = useState(null);
   const [loadState, setLoadState] = useState('loading');
   const [loadError, setLoadError] = useState(null);
-  const [loadRevision, setLoadRevision] = useState(0);
+  // What to load: a page of the log beside the balances. Each request is a new object, so the same page loads again too.
+  const [asked, setAsked] = useState({});
   const [successMessage, setSuccessMessage] = useState('');
   const [withdrawRequest, setWithdrawRequest] = useState(null);
   const [operationRequest, setOperationRequest] = useState(null);
@@ -58,7 +60,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchManagementTreasury({ signal: controller.signal }).then((result) => {
+    fetchManagementTreasury({ query: asked, signal: controller.signal }).then((result) => {
       if (!controller.signal.aborted) {
         setData(result);
         setLoadState('ready');
@@ -71,7 +73,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
       }
     });
     return () => controller.abort();
-  }, [loadRevision]);
+  }, [asked]);
 
   // The till's panel is the homes' own, fed by the same dashboard payload. Each press on a till loads it afresh, so a
   // press after a failure tries again (#243).
@@ -105,15 +107,8 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
   const wrongCounts = counts.filter((count) => count.wrong).length;
   const missingCounts = counts.filter((count) => count.state === 'none').length;
   const managementBalance = data?.management.balance;
-  const ledgerMovements = data?.movements ?? (data?.withdrawals || []).map((withdrawal) => ({
-    ...withdrawal,
-    type: 'treasury_withdrawal',
-    amount: withdrawal.amount,
-    signed_amount: withdrawal.amount,
-    balance_after: withdrawal.management_balance_after,
-    store: withdrawal.source_store,
-    recorded_by: withdrawal.withdrawn_by,
-  }));
+  const ledgerMovements = data?.movements ?? [];
+  const ledgerPage = data?.movements_page;
   const spendingSummary = data?.spending_summary || { by_category: {}, total: '0.00' };
   const openTill = statement.status === 'ready' ? statement.sites.find((site) => site.store_id === statement.siteId) : null;
   // ‹ and › in the panel follow the table; the server lists the tills of a day in an order of its own.
@@ -122,7 +117,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
 
   const refresh = () => {
     setLoadState('loading');
-    setLoadRevision((value) => value + 1);
+    setAsked({});
   };
 
   const posted = (message) => {
@@ -268,7 +263,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
               <th scope="col"><span className="visually-hidden">{copy.action}</span></th>
             </tr></thead>
             <tbody>{ledgerMovements.map((movement) => {
-              const signed = cents(movement.signed_amount ?? movement.amount);
+              const signed = cents(movement.signed_amount);
               return <tr key={`${movement.type}-${movement.id}`} data-testid={`ledger-row-${movement.reference}`}>
                 <td className={styles.when}><time dateTime={movement.posted_at}>{formatDateTime(movement.posted_at, english)}</time></td>
                 <th scope="row">
@@ -279,11 +274,11 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
                   </span>
                   <small className={styles.kind}><bdi dir="ltr">{movement.reference}</bdi></small>
                 </th>
-                <td><bdi>{storeDisplayName(movement.store ?? movement.source_store, english) || '—'}</bdi></td>
-                <td className={styles.why} dir={movement.reverses_reference || movement.type === 'movement_reversal' ? undefined : 'auto'}>{movementNote(movement, english)}</td>
-                <td><bdi>{movement.recorded_by || movement.withdrawn_by || '—'}</bdi></td>
+                <td className={styles.name}><bdi>{storeDisplayName(movement.store, english) || '—'}</bdi></td>
+                <td className={styles.why} dir={!movement.note || movement.type === 'movement_reversal' ? undefined : 'auto'}>{movementNote(movement, english)}</td>
+                <td className={styles.name}><bdi>{movement.recorded_by || '—'}</bdi></td>
                 <td><bdi dir="ltr" className={signed < 0 ? styles.amountOut : styles.amountIn}>{signedMoneyCents(signed)}</bdi></td>
-                <td><bdi dir="ltr">{money(movement.balance_after ?? movement.management_balance_after)}</bdi></td>
+                <td><bdi dir="ltr">{money(movement.balance_after)}</bdi></td>
                 <td className={t.edge}>{movement.type !== 'movement_reversal' && !movement.reversed_by && movement.movement_id
                   ? <Button size="sm" variant="ghost" icon={Undo2} onClick={() => setReverseTarget(reversalTarget(movement, 'management'))}>{correctionCopy.reverse}</Button>
                   : null}</td>
@@ -291,6 +286,11 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
             })}</tbody>
           </table>
         </div> : <p className={styles.empty}>{copy.noMovements}</p>) : null}
+        {loadState === 'ready' && tab === 'ledger' && ledgerPage?.total ? <Pages
+          page={ledgerPage.page} pageSize={ledgerPage.per_page} total={ledgerPage.total} english={english}
+          onPageChange={(page) => setAsked({ page, per_page: ledgerPage.per_page })}
+          onPageSizeChange={(size) => setAsked({ per_page: size })}
+        /> : null}
 
         {loadState === 'ready' && tab === 'summary' ? <>
           <table className={t.table} data-num="2">

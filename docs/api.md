@@ -462,7 +462,7 @@ For cash-on-delivery orders only, shipping can be refunded once when every purch
 
 The return lookup keeps the original `order.shipping_fee` separate from `order.agreed_shipping_price`. The original fee takes precedence for refunds. The draft's `merchandise_due_amount` and `shipping_due_amount` add up to `due_amount`. The `shipping_refund_by_reason` object gives the shipping refund if the branch changes all accepted items to the same reason. Missing keys mean zero. Invalid drafts and confirmed visits have no editable amounts. Confirmation rechecks eligibility across visits under the order lock.
 
-Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up (the request's `customer` also carries `no_defect_refusals`, the count described under [Online order outcome](#online-order-outcome-deliver-and-refuse)), confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state.
+Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up (the request's `customer` also carries `no_defect_refusals`, the count described under [Online order outcome](#online-order-outcome-deliver-and-refuse)), confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state. The answer lists at most 100 requests (the latest first) and 100 open promises (the oldest first); `requests_total` and `open_promises_total` count all of them.
 
 ## Auth
 
@@ -5155,7 +5155,7 @@ The opening balance sums signed movements before the local day's start. A curren
 
 ### GET management treasury and POST management operations
 
-`GET /admin/treasury/management` is limited to Admin users. It returns the management balance, active physical stores and the online COD store (never the warehouse), the combined management ledger, and spending totals by category (`salaries`, `owner_draw`, `general_admin`, `other`).
+`GET /admin/treasury/management` is limited to Admin users. It returns the management balance, active physical stores and the online COD store (never the warehouse), the combined management ledger, and spending totals by category (`salaries`, `owner_draw`, `general_admin`, `other`). The ledger comes in pages, the latest movement first: `page` and `per_page` (`10`, `25` by default, or `50`) choose the rows of `movements`, and `movements_page` holds `page`, `per_page` and `total`.
 
 `management.today` summarizes the current business day for the Admin home card: `business_date`, `opening_balance` (the balance carried in from earlier days), `incoming_amount` (cash received today, including store withdrawals and direct deposits) and `outgoing_amount` (spending and store funding paid out today, as a positive amount). A reversal counts on the side its movement falls.
 

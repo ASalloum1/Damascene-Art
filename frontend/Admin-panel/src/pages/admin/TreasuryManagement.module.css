@@ -228,6 +228,7 @@
 .what { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .when { color: var(--wb-ink-muted); white-space: nowrap; }
 .why { max-inline-size: 22rem; }
+@media (min-width: 1280px) { .name { white-space: nowrap; } }
 .narrow { max-inline-size: 36rem; }
 /* On a phone the counted sum and its time wait in the till's own panel. */
 @media (max-width: 640px) { .sites :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; } }

@@ -35,9 +35,9 @@ test('admin records counted cash before withdrawing and can record a zero count 
           { store: branch, balance: transferred ? '20.00' : '100.00' },
           { store: online, balance: '40.00' },
         ],
-        withdrawals: transferred ? [{
-          id: 7, reference: 'TW-00000007', amount: '80.00', source_store: branch,
-          management_balance_after: '80.00', withdrawn_by: 'Admin User', posted_at: '2026-12-03T10:00:00+03:00',
+        movements: transferred ? [{
+          id: 7, type: 'treasury_withdrawal', reference: 'TW-00000007', amount: '80.00', signed_amount: '80.00', store: branch,
+          balance_after: '80.00', recorded_by: 'Admin User', posted_at: '2026-12-03T10:00:00+03:00', movement_id: 9, reversed_by: null,
         }] : [],
       } } });
       return;
@@ -167,7 +167,6 @@ test('admin manages spending, direct deposits, and store funding from the three 
       await route.fulfill({ status: 200, json: { message: 'Management treasury', data: {
         management: { id: 1, name: 'Management treasury', balance: state.managementBalance.toFixed(2) },
         sites: sites.map((store) => ({ store, balance: state.siteBalances.get(store.id).toFixed(2) })),
-        withdrawals: [],
         movements: state.movements,
         spending_summary: {
           by_category: Object.fromEntries(['salaries', 'owner_draw', 'general_admin', 'other'].map((category) => [
@@ -424,7 +423,6 @@ test('the English management ledger names the online store by kind', { session: 
   await browser.route(/\/api\/admin\/treasury\/management(\?|$)/, (route) => route.fulfill({ status: 200, json: { message: 'Management treasury', data: {
     management: { id: 1, name: 'Management treasury', balance: '90.00' },
     sites: [{ store: online, balance: '60.00' }],
-    withdrawals: [],
     movements: [{
       id: 1, reference: 'SF-00000001', type: 'site_cash_funding', amount: '10.00', signed_amount: '-10.00', direction: 'outgoing',
       balance_after: '90.00', store: online, destination_store: online, note: null, recorded_by: 'Admin User', posted_at: '2026-12-03T10:00:00+03:00',
@@ -461,7 +459,7 @@ async function watchWithdrawals(browser) {
       management: { id: 1, name: 'Management treasury', balance: '0.00' },
       sites_total: '140.00',
       sites: [{ store: online, balance: '40.00' }, { store: branch, balance: '100.00' }],
-      withdrawals: [], movements: [], spending_summary: { by_category: {}, total: '0.00' },
+      movements: [], spending_summary: { by_category: {}, total: '0.00' },
     } } });
   });
   return withdrawals;
