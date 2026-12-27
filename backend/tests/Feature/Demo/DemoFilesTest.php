@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Demo;
 
+use Database\Seeders\Demo\CannotBuild;
 use Database\Seeders\Demo\DemoFiles;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -26,6 +27,21 @@ class DemoFilesTest extends TestCase
         File::deleteDirectory($this->folder);
         File::deleteDirectory("{$this->folder}.building");
         parent::tearDown();
+    }
+
+    public function test_a_folder_that_no_build_made_is_never_emptied(): void
+    {
+        foreach ([$this->folder, "{$this->folder}.building"] as $theirs) {
+            File::ensureDirectoryExists($theirs);
+            file_put_contents("{$theirs}/letter.txt", 'mine');
+            try {
+                (new DemoFiles($this->folder))->collect(fn () => null);
+                $this->fail("{$theirs} was taken for a folder of the demo shop.");
+            } catch (CannotBuild) {
+                $this->assertSame('mine', file_get_contents("{$theirs}/letter.txt"));
+            }
+            File::deleteDirectory($theirs);
+        }
     }
 
     public function test_a_build_that_breaks_off_leaves_the_files_of_the_shop_before_it(): void

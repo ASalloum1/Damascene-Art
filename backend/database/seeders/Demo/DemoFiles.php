@@ -24,8 +24,10 @@ final readonly class DemoFiles
     /** @throws CannotBuild when the folder holds anything the demo commands did not make */
     public function refuseUnlessOurs(): void
     {
-        if (file_exists($this->folder) && ! is_file("{$this->folder}/".self::MARK)) {
-            throw new CannotBuild("{$this->folder} was not made by demo:build, so it stays as it is. Give --database another path.");
+        foreach ([$this->folder, $this->unfinished()] as $folder) {
+            if (file_exists($folder) && ! is_file("{$folder}/".self::MARK)) {
+                throw new CannotBuild("{$folder} was not made by demo:build, so it stays as it is. Give --database another path.");
+            }
         }
     }
 
@@ -36,7 +38,7 @@ final readonly class DemoFiles
     public function collect(Closure $work): void
     {
         $this->refuseUnlessOurs();
-        $unfinished = "{$this->folder}.building";
+        $unfinished = $this->unfinished();
         File::deleteDirectory($unfinished);
         File::ensureDirectoryExists($unfinished);
         touch("{$unfinished}/".self::MARK);
@@ -55,6 +57,12 @@ final readonly class DemoFiles
         }
         File::deleteDirectory($this->folder);
         rename($unfinished, $this->folder);
+    }
+
+    /** Where the files stand until the work is done. */
+    private function unfinished(): string
+    {
+        return "{$this->folder}.building";
     }
 
     /** Puts back each file the application's disks do not have, or have with another content. */
