@@ -77,7 +77,7 @@ export function transferList(open, finished, viewer, { q = '', status = 'all' })
   // Somebody else may have finished one that the first answer still holds as open: it stands once.
   const ended = new Set(showsFinished(status) ? finished.rows.map(({ id }) => id) : []);
   const listed = rows.filter((transfer) => !ended.has(transfer.id) && (status === 'all' || (status !== 'done' && GROUPS[status](transfer, viewer)))
-    && holdsWords([transfer.product_name, productCode(transfer.product_id), transfer.reference, transfer.request_number, transfer.from?.name, transfer.to?.name], q));
+    && holdsWords([transfer.product_name, productCode(transfer.product_id), transfer.reference, transfer.request_number, transfer.order_number, transfer.from?.name, transfer.to?.name], q));
   return { listed: showsFinished(status) ? [...listed, ...finished.rows] : listed, counts };
 }
 

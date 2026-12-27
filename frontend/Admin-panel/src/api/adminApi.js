@@ -86,6 +86,7 @@ export const ENDPOINTS = {
   orderStatus: (orderId) => `/api/admin/orders/${orderId}/status`,
   orderFulfillmentTasks: '/api/admin/order-fulfillment-tasks',
   orderFulfillmentHandoff: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/handoff`,
+  orderFulfillmentUndoHandoff: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/undo-handoff`,
   orderFulfillmentShortage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/shortage`,
   orderFulfillmentMessage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/messages`,
   reviews: '/api/admin/reviews',
@@ -604,9 +605,17 @@ export function handoffOrderFulfillmentTask(allocationId) {
   return request(ENDPOINTS.orderFulfillmentHandoff(allocationId), { method: 'POST' });
 }
 
-/** POST /api/admin/order-fulfillment-tasks/{id}/shortage → { task } */
-export function reportOrderFulfillmentShortage(allocationId, note) {
-  return request(ENDPOINTS.orderFulfillmentShortage(allocationId), { method: 'POST', body: { note } });
+/** POST /api/admin/order-fulfillment-tasks/{id}/undo-handoff → { task }, while the online store has not received it */
+export function undoOrderFulfillmentHandoff(allocationId) {
+  return request(ENDPOINTS.orderFulfillmentUndoHandoff(allocationId), { method: 'POST' });
+}
+
+/**
+ * POST /api/admin/order-fulfillment-tasks/{id}/shortage → { task }
+ * `part` is { quantity, idempotency_key } when only some of the pieces are missing.
+ */
+export function reportOrderFulfillmentShortage(allocationId, note, part) {
+  return request(ENDPOINTS.orderFulfillmentShortage(allocationId), { method: 'POST', body: { note, ...part } });
 }
 
 /** POST /api/admin/order-fulfillment-tasks/{id}/messages → { message_item } */

@@ -60,6 +60,12 @@ test('what waits for the reader stands first and the oldest of it on top, and wh
   assert.deepEqual(transferFilters({ status: 'low', q: 'x' }), { q: 'x', status: 'all' }, 'the status of another tab is no filter here');
 });
 
+test('a transfer that follows up the missing pieces of an order is found by the number of that order', () => {
+  const follow = transfer('shortage', downtown, coast, { order_number: 'DA-1042' });
+  const list = transferList([follow, transfer('shortage', downtown, coast)], { rows: [] }, admin, { q: '1042' });
+  assert.deepEqual(list.listed.map(({ id: found }) => found), [follow.id]);
+});
+
 test('what became of the pieces is said only where some are missing, found or lost', () => {
   assert.deepEqual(transferParts(transfer('in_transit', downtown, coast)), []);
   assert.deepEqual(transferParts(transfer('received', downtown, coast, { received_quantity: 6, outstanding_quantity: 0 })), []);

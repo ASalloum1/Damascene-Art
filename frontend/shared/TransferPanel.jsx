@@ -36,6 +36,7 @@ export default function TransferPanel({ transfer, list, viewer, english, busy, s
         <>
           <bdi dir="ltr">{transfer.reference}</bdi>
           {transfer.request_number ? <> · {tx('طلب', 'Request')} <bdi dir="ltr">{transfer.request_number}</bdi></> : null}
+          {transfer.order_number ? <> · {tx('طلب العميل', 'Customer order')} <bdi dir="ltr">{transfer.order_number}</bdi></> : null}
           {transfer.creator_name ? <> · {tx('أنشأه', 'By')} <bdi>{transfer.creator_name}</bdi></> : null}
         </>
       )}

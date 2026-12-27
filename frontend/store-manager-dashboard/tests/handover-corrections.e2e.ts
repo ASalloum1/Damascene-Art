@@ -1,0 +1,158 @@
+import { chromium, type Page } from 'playwright-core';
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+import { placeOrder, portalApi } from '../../tests/support/portalApi.mjs';
+
+// ADR 0064: a hand-over between a branch and the online store can be put right. The branch takes it back until the
+// online store has counted the pieces, reports how many are missing, and the online store says how many arrived.
+// The branch works in the test's own page and the online store in a second browser, on orders from the checkout.
+
+const PRODUCT = 'Mosaic Mirror';
+const customer = { email: 'customer1@example.com', password: 'password123' };
+
+/** A second person's page, signed in through the form. */
+async function openPeer(origin: string, user: { username: string }) {
+  const browser = await chromium.launch({ headless: true });
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await page.goto(`${origin}/staff/login`);
+  await page.getByLabel('البريد الإلكتروني').fill(user.username);
+  await page.getByLabel('كلمة المرور').fill('password123');
+  await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
+  await page.waitForURL(/\/store\/$/, { timeout: 15_000 });
+  return { page, close: () => browser.close() };
+}
+
+/** Coming back to a tab refreshes its home at once, not after its half minute. */
+const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+const TASKS = /\/api\/store-manager\/order-fulfillment-tasks(\?.*)?$/;
+
+test('a hand-over is taken back, part of it is reported missing, and fewer pieces arrive than were sent', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const origin = new URL(app.baseUrl!).origin;
+  const number = await placeOrder(origin, customer, PRODUCT, 3);
+  const main = screen.getByRole('main');
+  const toasts = screen.getByRole('region', 'الإشعارات');
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/');
+  const row = main.getByTestId('dashboard-task-order_allocations_awaiting_handoff').filter({ hasText: number });
+  await expect(row).toContainText('3 قطع', { timeout: 15_000 });
+
+  const order = main.getByRole('article', `تفاصيل الطلب ${number}`);
+  let opened = '';
+
+  const peer = await openPeer(origin, credentials.user('online'));
+  try {
+    const incoming = peer.page.getByTestId('dashboard-task-incoming_allocations_awaiting_receipt').filter({ hasText: number });
+    await peer.page.getByTestId('daily-workbench').waitFor();
+    expect(await incoming.count()).toBe(0);
+
+    // One press hands over. The row stays, says so, and takes it back.
+    const undo = row.getByRole('button', /^تراجع/);
+    const handOver = row.getByRole('button', /^تأكيد التسليم/);
+    await handOver.tap();
+    await expect(row).toContainText('سُلّم للأونلاين', { timeout: 10_000 });
+    await expect(undo).toBeFocused();
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+    await comeBack(peer.page);
+    await incoming.waitFor({ timeout: 10_000 });
+    await undo.tap();
+    await expect(handOver).toBeFocused({ timeout: 10_000 });
+    await expect(row).not.toContainText('سُلّم للأونلاين');
+    await expect(toasts).toContainText('تم التراجع، والقطع بانتظار التجهيز من جديد.');
+    await comeBack(peer.page);
+    await incoming.waitFor({ state: 'detached', timeout: 10_000 });
+
+    // One of the three is not in the shop: the other two go on.
+    await row.getByTestId(/^open-task-detail-/).tap();
+    await expect(order).toBeVisible({ timeout: 10_000 });
+    opened = await browser.url();
+    await order.getByRole('button', 'تبليغ نقص').tap();
+    const missing = order.getByLabel('كم ينقص؟ (المطلوب 3)');
+    const report = order.getByRole('button', 'إرسال البلاغ');
+    await expect(missing).toBeFocused();
+    await expect(report).toBeDisabled();
+    await missing.fill('4');
+    await expect(order).toContainText('أدخل عدداً صحيحاً بين 1 و3.');
+    await expect(report).toBeDisabled();
+    await missing.fill('1');
+    await expect(order).toContainText('يبقى للتسليم: قطعتان.');
+    await order.getByLabel('ملاحظة النقص (اختيارية)').fill('كُسرت على الرف');
+    await report.tap();
+    await expect(order).toContainText('كُسرت على الرف', { timeout: 10_000 });
+    await expect(missing).toHaveCount(0);
+
+    // Handed over from the order's page, taken back there, and handed over again.
+    const confirm = order.getByRole('button', 'تأكيد التسليم للنقل');
+    const takeBack = order.getByRole('button', 'تراجع عن التسليم');
+    await expect(confirm).toHaveCount(1);
+    await confirm.tap();
+    await expect(takeBack).toBeVisible({ timeout: 10_000 });
+    await takeBack.tap();
+    await expect(confirm).toBeFocused({ timeout: 10_000 });
+    await confirm.tap();
+    await expect(takeBack).toBeVisible({ timeout: 10_000 });
+
+    // The branch's page stays as it is from here on: its next press comes too late.
+    const asNow = await browser.evaluate(async () => (await fetch('/api/store-manager/order-fulfillment-tasks', { headers: { Accept: 'application/json' } })).json());
+    await browser.route(TASKS, (route) => route.fulfill({ json: asNow }));
+
+    // Two were sent and one arrives.
+    await peer.page.goto(`${origin}/store/orders?tab=orders`);
+    await peer.page.getByRole('main').getByRole('button', { name: `فتح ${number}` }).click();
+    const sent = peer.page.getByRole('region', { name: `${PRODUCT} من Damascene Art Downtown` }).filter({ hasText: 'بالطريق إلى الأونلاين' });
+    await sent.getByRole('button', { name: 'وصل أقل' }).click();
+    const arrived = sent.getByLabel('كم وصل؟ (أُرسل 2)');
+    await arrived.fill('0');
+    await sent.getByText('إن لم يصل شيء فلا تؤكّد الاستلام').waitFor();
+    expect(await sent.getByRole('button', { name: 'تأكيد الاستلام', exact: true }).isDisabled()).toBe(true);
+    await arrived.fill('1');
+    await sent.getByText('ناقص قطعة واحدة: يُبلَّغ المرسل ومدير المتاجر').waitFor();
+    await sent.getByRole('button', { name: 'تأكيد الاستلام', exact: true }).click();
+    const lost = peer.page.getByRole('region', { name: `${PRODUCT} من Damascene Art Downtown` }).filter({ hasText: 'لم تصل مع البقية' });
+    await lost.waitFor({ timeout: 10_000 });
+
+    await takeBack.tap();
+    await expect(toasts).toContainText('أكّد المتجر الإلكتروني استلام هذه القطع قبل قليل، فلا يمكن التراجع عن تسليمها.', { timeout: 10_000 });
+
+    // It turns up a day later: the online store confirms it on the record of the missing piece, and it goes to the order.
+    await lost.getByRole('button', { name: /^TR-\d+$/ }).click();
+    const record = peer.page.getByRole('dialog').filter({ hasText: number });
+    await record.getByRole('spinbutton').fill('1');
+    await record.getByRole('button', { name: 'تأكيد استلام الكمية' }).click();
+    await peer.page.getByRole('region', { name: 'الإشعارات' }).getByText(`استلمنا قطعة واحدة للطلب ${number}.`).waitFor({ timeout: 10_000 });
+    const { orders } = await (await portalApi(origin, 'staff', credentials.user('online').username, 'password123'))('/api/online-manager/orders');
+    const pieces = orders.find((item) => item.order_number === number).items[0].allocations.map(({ status, quantity }) => `${status} ${quantity}`).sort();
+    expect(pieces).toEqual(['received 1', 'received 1', 'shortage 1']);
+  } finally {
+    await peer.close();
+    await browser.unroute(TASKS);
+  }
+
+  // The page reads on: both came, and nothing is left to take back.
+  await app.open(opened);
+  await expect(order).toContainText('مستلم لدى الأونلاين', { timeout: 15_000 });
+  await expect(order.getByRole('button', 'تراجع عن التسليم')).toHaveCount(0);
+});
+
+test('the online home counts an order\'s pieces, and says who looks for those that are missing', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const origin = new URL(app.baseUrl!).origin;
+  const number = await placeOrder(origin, customer, PRODUCT, 3);
+  const coast = await portalApi(origin, 'staff', credentials.user('manager2').username, 'password123');
+  const { tasks } = await coast('/api/store-manager/order-fulfillment-tasks');
+  await coast(`/api/store-manager/order-fulfillment-tasks/${tasks.find((task) => task.order_number === number).id}/handoff`, 'POST');
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/');
+  const row = screen.getByRole('main').getByTestId('dashboard-task-incoming_allocations_awaiting_receipt').filter({ hasText: number });
+  await row.getByRole('button', /^عدّ واستلام/).tap({ timeout: 15_000 });
+  const confirm = row.getByRole('button', 'تأكيد الاستلام');
+  await expect(confirm).toBeEnabled();
+  const count = row.getByLabel('كم وصل؟ (أُرسل 3)');
+  await count.fill('2');
+  await expect(row).toContainText('ناقص قطعة واحدة: يُبلَّغ المرسل ومدير المتاجر، والطلب ينتظر وصول الباقي أو بديلاً عنه.');
+  await app.screenshot('online-home-fewer-arrived');
+  await confirm.tap();
+  await expect(screen.getByRole('region', 'الإشعارات')).toContainText('سُجّل استلام قطعتين، ولم تصل قطعة واحدة. أُبلغ المرسل ومدير المتاجر.', { timeout: 10_000 });
+  const shortage = screen.getByRole('main').getByTestId('dashboard-task-order_shortages_awaiting_decision').filter({ hasText: number });
+  await expect(shortage).toContainText('ناقص قطعة واحدة', { timeout: 10_000 });
+});

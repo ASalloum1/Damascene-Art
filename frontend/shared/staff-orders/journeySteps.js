@@ -49,8 +49,10 @@ export function journeySteps(t, order, money, english) {
     placed: () => ({ title: t('وصل الطلب', 'Order placed'), by: contact(order).name }),
     own_stock: ({ pieces }) => ({ title: t(`${pieces} من رصيد المتجر الإلكتروني`, `${pieces} from the online store's own stock`) }),
     shortage: ({ from }) => ({ title: t(`بلاغ نقص من ${from}`, `${from} reported a shortage`), state: 'stopped' }),
+    missing: ({ from, pieces }) => ({ title: t(`لم تصل ${pieces} من ${from}`, `${pieces} from ${from} did not arrive`), state: 'stopped' }),
     replaced: ({ from, step }) => ({ title: t(`مصدر بديل: ${place(step.to)} بدلاً من ${from}`, `Other source: ${place(step.to)} instead of ${from}`) }),
     handed_off: ({ from, pieces }) => ({ title: t(`خرجت ${pieces} من ${from}`, `${pieces} handed over by ${from}`) }),
+    handoff_undone: ({ from, pieces }) => ({ title: t(`تراجع ${from} عن التسليم، وبقيت ${pieces} عنده`, `${from} undid the handoff and kept ${pieces}`) }),
     received: ({ from, pieces }) => ({ title: t(`وصلت ${pieces} من ${from}`, `${pieces} received from ${from}`) }),
     shipped: ({ step }) => ({
       title: t('استلمت شركة الشحن الطرد', 'Handed to the carrier'),
@@ -78,7 +80,9 @@ export function journeySteps(t, order, money, english) {
 
   const ahead = [];
   if (['new', 'processing'].includes(order.status) && piecesOf(order).length) {
-    if (placesOf(order, 'shortage').length) ahead.push(t('مصدر بديل، أو إلغاء الطلب', 'Another source, or cancelling the order'));
+    const mayCome = piecesOf(order).some((piece) => piece.status === 'shortage' && piece.missing_transfer?.waiting);
+    if (mayCome) ahead.push(t('وصول القطع الناقصة، أو مصدر بديل، أو إلغاء الطلب', 'The missing pieces arrive, or another source, or cancelling the order'));
+    else if (placesOf(order, 'shortage').length) ahead.push(t('مصدر بديل، أو إلغاء الطلب', 'Another source, or cancelling the order'));
     for (const name of placesOf(order, 'reserved')) ahead.push(t(`التجهيز في ${place(name)}`, `Preparing at ${place(name)}`));
     if (piecesOf(order).some((piece) => ['reserved', 'in_transit', 'shortage'].includes(piece.status))) {
       ahead.push(t('وصول القطع إلى المتجر الإلكتروني', 'Pieces reach the online store'));

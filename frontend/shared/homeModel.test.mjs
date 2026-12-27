@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ageOf, blocksOf, countedRight, hourText, oldestSince, paceLine, paceOf, storeRows, sumOf, thingsIn, tillSum, totalOf, workGroups } from './home/homeModel.mjs';
+import { ageOf, blocksOf, countedRight, hourText, oldestSince, paceLine, paceOf, storeRows, sumOf, thingsIn, tillSum, totalOf, withFinished, workGroups } from './home/homeModel.mjs';
 
 const sum = (lines) => lines.reduce((total, line) => total + line.cents, 0);
 
@@ -80,6 +80,37 @@ test('one order is one thing to do, however many of its products wait', () => {
   assert.deepEqual(blocksOf({ ...group, rows }).map((block) => [block.id, block.rows.map((row) => row.task.id)]), [['ORD-1', ['a', 'c']], ['ORD-2', ['b']]]);
   const requests = { ...workGroups('admin', null).find(({ key }) => key === 'product_requests_awaiting_review'), rows };
   assert.equal(blocksOf(requests).length, 3, 'other work stands by itself');
+});
+
+test('a hand-over keeps its place and its way back for as long as the server names it, and other finished work leaves', () => {
+  const task = (id) => ({ id: `task-${id}`, item_id: id, key: 'allocations_awaiting_handoff' });
+  const group = (...ids) => ({ key: 'allocations_awaiting_handoff', tasks: ids.map(task) });
+  const said = (rows) => rows.map(({ task: { item_id: id }, done, kept, canUndo }) => [id, done ? 'done' : 'waits', ...(kept ? [canUndo ? 'undo' : 'gone'] : [])]);
+  const before = { handed_over: [] };
+  const handed = { task: task(2), at: 1, seen: before, released: false, kept: true };
+
+  // Pressed, and the next answer is not there yet: the row that the server still lists is the one that was handed over.
+  assert.deepEqual(said(withFinished(group(1, 2, 3), before, [handed])), [[1, 'waits'], [2, 'done', 'undo'], [3, 'waits']]);
+  const after = { handed_over: [2] };
+  assert.deepEqual(said(withFinished(group(1, 3), after, [handed])), [[1, 'waits'], [2, 'done', 'undo'], [3, 'waits']]);
+  assert.deepEqual(said(withFinished(group(1, 3), after, [{ ...handed, released: true }]))[1], [2, 'done', 'undo'], 'the pointer has left the list');
+  // The online store counted it: the row still says that it went, without a way back.
+  assert.deepEqual(said(withFinished(group(1, 3), { handed_over: [] }, [handed]))[1], [2, 'done', 'gone']);
+
+  // Taken back: it waits where it stood, once, before and after the server lists it again.
+  const undone = { ...handed, undoneIn: after };
+  assert.deepEqual(said(withFinished(group(1, 3), after, [undone])), [[1, 'waits'], [2, 'waits'], [3, 'waits']]);
+  assert.deepEqual(said(withFinished(group(1, 2, 3), { handed_over: [] }, [undone])), [[1, 'waits'], [2, 'waits'], [3, 'waits']]);
+  // Somebody else took it back.
+  assert.deepEqual(said(withFinished(group(1, 2, 3), { handed_over: [] }, [handed]))[1], [2, 'waits']);
+
+  // Two in a row, the later one pressed first: both stand where they stood.
+  const both = [{ ...handed, task: task(3), at: 2 }, { ...handed, task: task(1), at: 0 }];
+  assert.deepEqual(said(withFinished(group(2), { handed_over: [1, 3] }, both)).map(([id]) => id), [1, 2, 3]);
+
+  const received = { ...handed, kept: false };
+  assert.deepEqual(said(withFinished(group(1, 3), {}, [received]))[1], [2, 'done']);
+  assert.deepEqual(said(withFinished(group(1, 3), {}, [{ ...received, released: true }])), [[1, 'waits'], [3, 'waits']]);
 });
 
 test('how long something waits, in words', () => {

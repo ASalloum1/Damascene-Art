@@ -17,6 +17,10 @@ export function transferSuccess(english, action, transfer, amount, admin = false
   if (action === 'receipt') {
     const received = transferQty(amount, english, { afterPreposition: true });
     const missing = transferQty(transfer.outstanding_quantity, english);
+    // The missing pieces of a customer's order go to the order that waits for them, not into the stock (ADR 0064).
+    if (transfer.events?.at(-1)?.type === 'receipt_for_order') {
+      return english ? `Received ${received} for order ${transfer.order_number}.` : `استلمنا ${received} للطلب ${transfer.order_number}.`;
+    }
     return transfer.status === 'shortage'
       ? (english
         ? `Received ${received} for ${reference}. Remaining ${missing} ${transfer.outstanding_quantity === 1 ? 'stays' : 'stay'} reserved under verification.`

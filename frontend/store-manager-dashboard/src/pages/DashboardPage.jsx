@@ -42,7 +42,8 @@ export default function DashboardPage({ onNavigate = () => {} }) {
       generateIdempotencyKey('wb-trecv'),
     ),
     handoffAllocation: (allocationId) => request('handoffFulfillmentTask', allocationId),
-    receiveAllocation: (orderId, allocationId) => request('receiveOrderAllocation', orderId, allocationId),
+    undoHandoff: (allocationId) => request('undoFulfillmentHandoff', allocationId),
+    receiveAllocation: (orderId, allocationId, quantity) => request('receiveOrderAllocation', orderId, allocationId, quantity),
     shipOrder: (orderId, price) => request('shipOrder', orderId, price),
     sendSettlement: (branchStoreId, amount) => request('sendSettlement', {
       branch_store_id: branchStoreId,

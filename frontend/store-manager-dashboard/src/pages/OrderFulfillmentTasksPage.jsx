@@ -50,7 +50,7 @@ function ManagerOrders({ user }) {
   );
 }
 
-export default function OrderFulfillmentTasksPage({ navigationOptions: query, onFilterChange, draftGuard }) {
+export default function OrderFulfillmentTasksPage({ navigationOptions: query, onNavigate, onFilterChange, draftGuard }) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const catalog = useStoreResource('products');
@@ -60,7 +60,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions: query, on
       query={query}
       variant="D"
       change={onFilterChange}
-      kit={{ products: catalog.data?.products, showToast, Button, money, date, shortageFirst: true }}
+      kit={{ products: catalog.data?.products, showToast, Button, money, date, onNavigate, shortageFirst: true }}
     >
       <ProductsFailure catalog={catalog} />
       <ManagerOrders user={user} />

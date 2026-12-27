@@ -39,7 +39,14 @@ export function turnOf(t, row, role) {
   if (short.length) {
     // Only the online manager's rows know whether another source has the pieces, so the admin reads both ways out.
     if (!online) return turn(false, store, t(`حلّ النقص في ${named(short)}: مصدر بديل، أو الاتفاق مع العميل`, `settle the shortage at ${named(short)}: another source, or an agreement with the customer`), preparing);
-    const stuck = piecesOf(row).some((piece) => piece.status === 'shortage' && !piece.alternatives?.length);
+    const missing = piecesOf(row).filter((piece) => piece.status === 'shortage');
+    const stuck = missing.some((piece) => !piece.alternatives?.length);
+    // They were handed over and nobody counted them: they may still arrive.
+    if (missing.every((piece) => piece.missing_transfer?.waiting)) {
+      return turn(true, store, stuck
+        ? t(`انتظار ما لم يصل من ${named(short)}. لا مصدر آخر يملك الكمية، فإن لم يصل فاتفق مع العميل أو ألغِ الطلب`, `wait for what did not arrive from ${named(short)}. No other source has the pieces, so if it stays missing, agree with the customer or cancel the order`)
+        : t(`انتظار ما لم يصل من ${named(short)}، أو اختيار مصدر بديل`, `wait for what did not arrive from ${named(short)}, or choose another source`), preparing);
+    }
     return turn(true, store, stuck
       ? t('لا مصدر آخر يملك الكمية. اتفق مع العميل أو ألغِ الطلب', 'no other source has the pieces. Agree with the customer or cancel the order')
       : t(`اختيار مصدر بديل بعد نقص في ${named(short)}`, `choose another source, ${named(short)} is short`), preparing);

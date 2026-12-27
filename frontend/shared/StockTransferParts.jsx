@@ -119,6 +119,7 @@ export function transferEventText(event, english = false) {
   switch (event.type) {
     case 'shipped': return english ? 'Confirmed dispatch' : 'أكد الإرسال';
     case 'receipt': return english ? `Confirmed receipt of ${qty}` : `أكد استلام ${qty}`;
+    case 'receipt_for_order': return english ? `Confirmed receipt of ${qty} for the customer's order` : `أكد استلام ${qty} لطلب العميل`;
     case 'found_reported': return english ? `Reported ${qty} as found` : `أبلغ عن العثور على ${qty}`;
     case 'found_released': return english ? `Released ${qty}` : `اعتمد فك ${qty}`;
     case 'lost': return english ? <>Recorded a loss: <bdi>{event.reason || ''}</bdi></> : <>سجل فاقدًا: <bdi>{event.reason || ''}</bdi></>;

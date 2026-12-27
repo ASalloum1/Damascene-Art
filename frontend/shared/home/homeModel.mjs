@@ -53,6 +53,31 @@ export function workGroups(role, workbench) {
   });
 }
 
+/**
+ * The rows of a group with what was finished here, each in the place where it stood. `finished` items are those of
+ * `useHomeWork`; an item that the server lists again is one of its rows like the others.
+ *
+ * @returns {Array<{ task: object, at: number, done?: true, kept?: boolean, canUndo?: boolean }>}
+ */
+export function withFinished(group, workbench, finished) {
+  const rows = group.tasks.map((task) => ({ task }));
+  const mine = finished.filter(({ task }) => task.key === group.key).sort((a, b) => a.at - b.at);
+  for (const { task, at, seen, released, kept, undoneIn } of mine) {
+    const listed = rows.findIndex((row) => row.task.id === task.id);
+    const put = (row) => rows.splice(Math.min(at, rows.length), 0, { task, ...row });
+    if (undoneIn) {
+      // It waits again. Until the server's next answer lists it, its row stays where it is.
+      if (listed < 0 && undoneIn === workbench) put({});
+      continue;
+    }
+    if (listed >= 0 && seen !== workbench) continue; // something is left to do
+    if (listed >= 0) rows.splice(listed, 1);
+    if (kept) put({ done: true, kept, canUndo: seen === workbench || (workbench.handed_over ?? []).includes(task.item_id) });
+    else if (!released) put({ done: true });
+  }
+  return rows.map((row, at) => ({ ...row, at }));
+}
+
 /** The rows of a group as they are drawn: the products of one order together, every other row alone. */
 export function blocksOf(group) {
   const thing = thingOf(group);

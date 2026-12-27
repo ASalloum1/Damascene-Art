@@ -12,6 +12,7 @@ import {
   fetchDashboard,
   fetchManagementTreasury,
   handoffOrderFulfillmentTask,
+  undoOrderFulfillmentHandoff,
   receiveBranchSettlement,
   releaseBranchSettlementShortfall,
 } from '../../api/adminApi.js';
@@ -156,6 +157,7 @@ export default function DashboardPage({ onNavigate = () => {} }) {
       });
     },
     handoffWarehouseAllocation: (allocationId) => handoffOrderFulfillmentTask(allocationId),
+    undoHandoff: (allocationId) => undoOrderFulfillmentHandoff(allocationId),
   }), []);
 
   return (

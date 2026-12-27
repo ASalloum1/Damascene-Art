@@ -122,7 +122,7 @@ export default function TransferList({
                               <Thumb src={imageFor(transfer.product_image)} />
                               <div>
                                 <button type="button" className={table.open} data-transfer={id} aria-haspopup="dialog" onClick={() => onOpen(transfer)}><bdi>{transfer.product_name}</bdi></button>
-                                <small><bdi dir="ltr">{reference}</bdi>{transfer.request_number ? <> · {tx('طلب', 'Request')} <bdi dir="ltr">{transfer.request_number}</bdi></> : null}</small>
+                                <small><bdi dir="ltr">{reference}</bdi>{transfer.request_number ? <> · {tx('طلب', 'Request')} <bdi dir="ltr">{transfer.request_number}</bdi></> : null}{transfer.order_number ? <> · {tx('طلب العميل', 'Customer order')} <bdi dir="ltr">{transfer.order_number}</bdi></> : null}</small>
                               </div>
                             </div>
                           </th>

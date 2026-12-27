@@ -16,6 +16,7 @@ import { contact, isInState, label, locationLabel, matchesDateFilter, matchesSea
 import OrderDetails, { TaskOrder } from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
+import { handoverErrors } from '../handoverErrors.mjs';
 import look from '../tabLook.module.css';
 import './orders.css';
 import './variants.css';
@@ -475,7 +476,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
       }
       notify({
         type: 'error',
-        message: apiErrorMessage(error, { lang: english ? 'en' : 'ar' }),
+        message: apiErrorMessage(error, { lang: english ? 'en' : 'ar', byCode: handoverErrors(english) }),
       });
       if (error.status === 409) refresh();
       return false;

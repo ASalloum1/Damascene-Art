@@ -7,7 +7,7 @@ import look from '../tabLook.module.css';
 import Button from '../ui/Button.jsx';
 import Thumb from '../ui/Thumb.jsx';
 import { useHome } from './homeContext.js';
-import { ageOf, blocksOf, oldestSince, orderOf, thingsIn, totalOf } from './homeModel.mjs';
+import { ageOf, blocksOf, oldestSince, orderOf, thingsIn, totalOf, withFinished } from './homeModel.mjs';
 import TaskForm from './TaskForm.jsx';
 import { taskText } from './taskText.jsx';
 import s from './Home.module.css';
@@ -59,6 +59,8 @@ export function KindFilter({ groups, value, onChange }) {
 export function WorkGroup({ group, first, work }) {
   const { lang, t, open } = useHome();
   const id = useId();
+  const blocks = blocksOf(group);
+  const leading = blocks.findIndex(({ rows }) => rows.some(waits));
   return (
     <section className={s.group} aria-labelledby={id} data-urgent={group.urgent}>
       <h3 id={id} className={s.groupHead}>
@@ -66,9 +68,9 @@ export function WorkGroup({ group, first, work }) {
         <span className={`${s.count} centred-digits`}>{formatNum(group.total)}</span>
       </h3>
       <ul className={s.rows}>
-        {blocksOf(group).map(({ id: thing, rows }, index) => {
+        {blocks.map(({ id: thing, rows }, index) => {
           const Block = group.orders ? OrderRows : WorkRow;
-          return <Block key={thing} rows={rows} lead={first && index === 0} work={work} />;
+          return <Block key={thing} rows={rows} lead={first && index === leading} work={work} />;
         })}
       </ul>
       {group.more > 0 ? (
@@ -89,9 +91,9 @@ function OrderRows({ rows, lead, work }) {
   const { lang, now } = useHome();
   const id = useId();
   const tasks = rows.map((row) => row.task);
-  const age = ageOf(oldestSince([{ tasks }]), now, lang);
+  const age = ageOf(oldestSince([{ tasks: rows.filter(waits).map((row) => row.task) }]), now, lang);
   const several = rows.length > 1;
-  const next = rows.findIndex((row) => !row.done);
+  const next = rows.findIndex(waits);
   return (
     <li className={s.order} data-several={several || undefined} data-testid="home-order">
       {several ? (
@@ -111,7 +113,7 @@ function OrderRows({ rows, lead, work }) {
 }
 
 /** @param inOrder — the row stands under its order's number, which says the number and the age for all of its rows */
-function WorkRow({ rows: [{ task, done }], lead, work, inOrder = false }) {
+function WorkRow({ rows: [{ task, at, done, kept, canUndo }], lead, work, inOrder = false }) {
   const { imageUrl, lang, now, open, t } = useHome();
   const formId = useId();
   const text = taskText(task, lang);
@@ -121,7 +123,7 @@ function WorkRow({ rows: [{ task, done }], lead, work, inOrder = false }) {
   const openRecord = () => open(task.destination, task.options);
   const button = useRef(null);
   const wasExpanded = useRef(false);
-  const label = done ? text.done : expanded ? t('إغلاق', 'Close') : text.action;
+  const label = kept ? t('تراجع', 'Undo') : done ? text.done : expanded ? t('إغلاق', 'Close') : text.action;
 
   useEffect(() => {
     // The fields went away with the focus in them, sent or closed: the row's button takes it, and hands it to the next row.
@@ -129,15 +131,18 @@ function WorkRow({ rows: [{ task, done }], lead, work, inOrder = false }) {
     wasExpanded.current = expanded;
   }, [expanded]);
 
-  function act() {
-    if (text.how === 'press') work.act(task, task.action_payload);
+  function act(event) {
+    // The second press of a double press must not take back what the first one did.
+    if (event.detail > 1 && (kept || text.how === 'press')) return;
+    if (kept) work.undo(task);
+    else if (text.how === 'press') work.act(task, task.action_payload, at);
     else if (text.how === 'form') work.toggle(task.id);
     else if (text.how === 'audit') work.audit(task.action_payload.store_id);
     else openRecord();
   }
 
   return (
-    <li className={s.row} data-done={done || undefined} data-row={task.id} data-testid={`dashboard-task-${task.key}`}>
+    <li className={s.row} data-done={done || undefined} data-kept={kept || undefined} data-row={task.id} data-testid={`dashboard-task-${task.key}`}>
       <Thumb className={s.photo} src={task.image && imageUrl(task.image)} glyph={text.glyph} />
       <div className={s.what}>
         <button type="button" className={s.title} data-testid={`open-task-detail-${task.item_id}`} onClick={openRecord}><bdi>{text.title}</bdi></button>
@@ -147,44 +152,49 @@ function WorkRow({ rows: [{ task, done }], lead, work, inOrder = false }) {
           {text.reference && !inOrder ? <span><bdi dir="ltr" translate="no">{text.reference}</bdi></span> : null}
         </p>
       </div>
-      {age && !inOrder ? <span className={s.age} data-late={age.late || undefined}>{age.text}</span> : null}
-      <Button
-        size="sm"
-        variant={lead && !done && !work.openId ? 'primary' : 'outline'}
-        className={s.act}
-        icon={done ? Check : undefined}
-        loading={busy && !expanded}
-        aria-disabled={done || undefined}
-        aria-expanded={text.how === 'form' && !done ? expanded : undefined}
-        aria-controls={expanded ? formId : undefined}
-        // Many rows have the same button: a screen reader hears whose it is.
-        aria-label={[label, text.title, text.reference].filter(Boolean).join(t('، ', ', '))}
-        ref={button}
-        data-act=""
-        data-testid={`dashboard-task-item-${task.item_id}`}
-        onClick={done ? undefined : act}
-      >
-        {label}
-      </Button>
-      {expanded ? <TaskForm id={formId} task={task} onClose={() => work.toggle(task.id)} drafts={work.drafts} onType={work.type} busy={busy} onAction={work.act} /> : null}
+      {kept ? <span className={s.handed}><Check size={16} aria-hidden="true" />{text.done}</span>
+        : age && !inOrder ? <span className={s.age} data-late={age.late || undefined}>{age.text}</span> : null}
+      {kept && !canUndo ? null : (
+        <Button
+          size="sm"
+          variant={lead && !done && !work.openId ? 'primary' : 'outline'}
+          className={s.act}
+          icon={done && !kept ? Check : undefined}
+          loading={busy && !expanded}
+          aria-disabled={(done && !kept) || undefined}
+          aria-expanded={text.how === 'form' && !done ? expanded : undefined}
+          aria-controls={expanded ? formId : undefined}
+          // Many rows have the same button: a screen reader hears whose it is.
+          aria-label={[label, text.title, text.reference].filter(Boolean).join(t('، ', ', '))}
+          ref={button}
+          data-act=""
+          data-testid={`dashboard-task-item-${task.item_id}`}
+          onClick={done && !kept ? undefined : act}
+        >
+          {label}
+        </Button>
+      )}
+      {expanded ? <TaskForm id={formId} task={task} onClose={() => work.toggle(task.id)} drafts={work.drafts} onType={work.type} busy={busy} onAction={(sent, payload) => work.act(sent, payload, at)} /> : null}
     </li>
   );
 }
 
 const HOLD_MS = 4000;
+const waits = (row) => !row.done;
 
 /**
  * The rows of every group, with finished rows left in their place for a moment: the list never moves under a pointer
- * that is about to press again. They go after four seconds, or once the pointer has left the list.
+ * that is about to press again. They go after four seconds, or once the pointer has left the list. A hand-over stays as
+ * long as the page is open: its row says that it went, and takes it back while `handed_over` still names it (ADR 0064).
  */
 export function useWorkRows(groups, workbench, finished, release) {
   const box = useRef(null);
   const inside = useRef(false);
-  const waiting = finished.some((item) => !item.released);
+  const waiting = finished.some((item) => !item.released && !item.kept);
 
   const letGo = useCallback(() => {
     // The keyboard goes on with the next row, not from the top of the page.
-    const held = document.activeElement?.closest('[data-done]');
+    const held = document.activeElement?.closest('[data-done]:not([data-kept])');
     if (held) {
       const left = [...box.current.querySelectorAll('[data-row]:not([data-done]) [data-act]')];
       (left.find((button) => held.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING) ?? left.at(-1))?.focus({ preventScroll: true });
@@ -199,15 +209,9 @@ export function useWorkRows(groups, workbench, finished, release) {
   }, [waiting, letGo]);
 
   const shown = groups.map((group) => {
-    const rows = group.tasks.map((task) => ({ task }));
-    for (const item of finished.filter(({ task }) => task.key === group.key)) {
-      const at = rows.findIndex(({ task }) => task.id === item.task.id);
-      if (at >= 0 && item.seen !== workbench) continue; // the server still lists it: something is left to do
-      if (at >= 0) rows.splice(at, 1);
-      if (!item.released) rows.splice(Math.min(item.index, rows.length), 0, { task: item.task, done: true });
-    }
+    const rows = withFinished(group, workbench, finished);
     // An order is done once none of its products waits.
-    return { ...group, rows, total: group.more + thingsIn(group, rows.filter((row) => !row.done).map((row) => row.task)) };
+    return { ...group, rows, total: group.more + thingsIn(group, rows.filter(waits).map((row) => row.task)) };
   });
   return {
     groups: shown.filter((group) => group.total > 0 || group.rows.length > 0),

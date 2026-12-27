@@ -86,13 +86,14 @@ function WorkCard({ role, groups, boxProps, work, edited }) {
   }
   const shown = groups.some((group) => group.key === kind) ? kind : 'all';
   const visible = shown === 'all' ? groups : groups.filter((group) => group.key === shown);
+  const leading = visible.findIndex((group) => group.rows.some((row) => !row.done));
   return (
     <section className={t.card} aria-labelledby="home-work" data-edited={edited}>
       <div className={s.workHead}>
         <Verdict role={role} groups={groups} />
         <KindFilter groups={groups} value={shown} onChange={choose} />
       </div>
-      <div {...boxProps}>{visible.map((group, i) => <WorkGroup key={group.key} group={group} first={i === 0} work={work} />)}</div>
+      <div {...boxProps}>{visible.map((group, i) => <WorkGroup key={group.key} group={group} first={i === leading} work={work} />)}</div>
     </section>
   );
 }

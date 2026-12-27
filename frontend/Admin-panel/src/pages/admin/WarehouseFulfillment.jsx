@@ -3,12 +3,14 @@ import {
   handoffOrderFulfillmentTask,
   reportOrderFulfillmentShortage,
   sendOrderFulfillmentMessage,
+  undoOrderFulfillmentHandoff,
 } from '../../api/adminApi.js';
 import { useDesk } from '../../../../shared/staff-orders/deskContext.js';
 import Orders from '../../../../shared/staff-orders/Orders.jsx';
 
 const actions = {
   handoffFulfillmentTask: handoffOrderFulfillmentTask,
+  undoFulfillmentHandoff: undoOrderFulfillmentHandoff,
   reportFulfillmentShortage: reportOrderFulfillmentShortage,
   sendFulfillmentMessage: sendOrderFulfillmentMessage,
 };

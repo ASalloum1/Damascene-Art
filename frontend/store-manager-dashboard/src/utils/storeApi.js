@@ -129,7 +129,9 @@ export const storeApi = {
   orders: (token, signal) => apiFetch(`${BASE}/orders`, { token, signal }),
   orderFulfillmentTasks: (token, signal) => apiFetch(`${BASE}/order-fulfillment-tasks`, { token, signal }),
   handoffFulfillmentTask: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/handoff`, { method: 'POST', token }),
-  reportFulfillmentShortage: (token, allocationId, note) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/shortage`, { method: 'POST', body: { note }, token }),
+  undoFulfillmentHandoff: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/undo-handoff`, { method: 'POST', token }),
+  // `part` is { quantity, idempotency_key } when only some of the pieces are missing.
+  reportFulfillmentShortage: (token, allocationId, note, part) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/shortage`, { method: 'POST', body: { note, ...part }, token }),
   sendFulfillmentMessage: (token, allocationId, body) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
   updateOrderStatus: (token, orderId, status) =>
     apiFetch(`${BASE}/orders/${orderId}/status`, { method: 'POST', body: { status }, token }),
@@ -183,7 +185,8 @@ export const onlineManagerApi = {
   closeReturnFollowup: (token, itemId, note) => apiFetch(`${ONLINE_BASE}/return-followups/${itemId}/close`, { method: 'POST', body: { note }, token }),
   orders: (token, signal) => apiFetch(`${ONLINE_BASE}/orders`, { token, signal }),
   order: (token, orderId, signal) => apiFetch(`${ONLINE_BASE}/orders/${orderId}`, { token, signal }),
-  receiveOrderAllocation: (token, orderId, allocationId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/receive`, { method: 'POST', token }),
+  // `quantity` only when fewer arrived than were handed over.
+  receiveOrderAllocation: (token, orderId, allocationId, quantity) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/receive`, { method: 'POST', body: quantity === undefined ? undefined : { quantity }, token }),
   replaceOrderAllocation: (token, orderId, allocationId, sourceStoreId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/replace`, { method: 'POST', body: { source_store_id: sourceStoreId }, token }),
   sendFulfillmentMessage: (token, orderId, allocationId, body) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
   cancelOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/cancel`, { method: 'POST', token }),

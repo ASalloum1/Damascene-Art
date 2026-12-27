@@ -18,7 +18,8 @@ import {
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { countryName } from '../countries.mjs';
-import { formatNum } from '../dailyWorkbenchHelpers.mjs';
+import { countWords } from '../countWords.mjs';
+import { formatNum, generateIdempotencyKey } from '../dailyWorkbenchHelpers.mjs';
 import { Dialog } from './Desk.jsx';
 import ShippingPriceField from '../ShippingPriceField.jsx';
 import { useUnsavedChanges } from '../unsavedChanges.js';
@@ -85,11 +86,13 @@ export function PieceRoute({ piece }) {
 
   if (!trackable) return null;
   const stops = ['reserved', 'in_transit', 'received'];
-  const current = piece.status === 'shortage' ? 'reserved' : piece.status;
+  // What the place did not have never left it; what it handed over and nobody counted went missing on the way (ADR 0064).
+  const short = piece.missing_transfer ? 'in_transit' : 'reserved';
+  const current = piece.status === 'shortage' ? short : piece.status;
   const currentIndex = stops.indexOf(current);
   // A task knows when its pieces reached each stop. An order says it in its journey instead.
-  const reachedAt = [piece.shortage_reported_at ?? piece.reserved_at, piece.handed_off_at, piece.received_at];
-  const progress = piece.status === 'received' ? 1 : piece.status === 'in_transit' ? 0.5 : 0;
+  const reachedAt = [(short === 'reserved' && piece.shortage_reported_at) || piece.reserved_at, piece.handed_off_at, piece.received_at];
+  const progress = currentIndex / 2;
 
   return (
     <div className="op-polished op-route-inline" ref={rootRef}>
@@ -139,7 +142,7 @@ export function PieceRoute({ piece }) {
                             : t('الأونلاين', 'Online Store')}
                       </bdi>
                     </strong>
-                    <span>{label(t, n === 0 && piece.status === 'shortage' ? 'shortage' : s)}</span>
+                    <span>{label(t, current === s ? piece.status : s)}</span>
                     {currentIndex >= n && reachedAt[n] ? (
                       <time dateTime={reachedAt[n]}><bdi>{dateTimeText(reachedAt[n], english)}</bdi></time>
                     ) : null}
@@ -161,36 +164,65 @@ export function PieceRoute({ piece }) {
  */
 export function PieceActions({ piece, order, run, pending, next, quiet = false, onDone }) {
   const { t, Button, shortageFirst = false, query } = useDesk();
-  const [shortage, setShortage] = useState(false);
+  // Which question stands open under the piece: «تبليغ نقص» or «وصل أقل».
+  const [asking, setAsking] = useState(null);
+  const [typed, setTyped] = useState('');
   const [messagesOpen, setMessagesOpen] = useState(false);
   const [source, setSource] = useState('');
   const [draft, setDraft] = useState('');
   const [note, setNote] = useState('');
 
-  const { id, status, messages = [] } = piece;
+  const { id, status, quantity, messages = [] } = piece;
   const online = Boolean(order);
   // Once the parcel is on its way, «هنا الآن: الأونلاين» is no longer true. The journey says where it went.
   const gone = online && status === 'received' && !['new', 'processing'].includes(order.status);
   // After a hand-over or a shortage the pressed button is gone. The way to the next order takes its place and the focus;
   // the next order does not open by itself, or a double press would hand over a second one unseen.
+  // Taking the hand-over back brings its button back, and the focus to it.
   const nextButton = useRef(null);
-  const acted = useRef(false);
+  const handoff = useRef(null);
+  const actedIn = useRef(null);
   useEffect(() => {
-    if (!acted.current || status === 'reserved') return;
-    acted.current = false;
-    if (nextButton.current) nextButton.current.focus();
+    if (!actedIn.current || actedIn.current === status) return;
+    actedIn.current = null;
+    const button = status === 'reserved' ? handoff.current : nextButton.current;
+    if (button) button.focus();
     else onDone?.();
   }, [status, onDone]);
 
   async function runWithFlip(endpoint, ...args) {
     captureRouteFlip();
-    acted.current = !online;
+    actedIn.current = online ? null : status;
     const done = await run(endpoint, ...args);
-    if (done !== true) acted.current = false;
+    if (done !== true) actedIn.current = null;
     return done;
   }
+
+  function ask(question) {
+    setAsking((open) => (open === question ? null : question));
+    setTyped('');
+    setNote('');
+  }
+
+  // Only several pieces have a part of them. The good ones stay in this row, and the others get a row of their own.
+  const several = quantity > 1;
+  const count = /^\d+$/.test(typed) ? Number(typed) : null;
+  const counted = !several || (count >= 1 && count <= quantity);
+  const rest = several && counted ? quantity - count : 0;
+
+  async function report({ key }) {
+    if (!counted) return;
+    const part = rest > 0 ? { quantity: count, idempotency_key: key } : undefined;
+    const done = await (part ? run : runWithFlip)('reportFulfillmentShortage', id, note.trim(), part);
+    if (done !== true) return;
+    ask(null);
+    if (part) handoff.current?.focus();
+  }
+  async function receiveLess() {
+    if (counted && await runWithFlip('receiveOrderAllocation', order.id, id, count) === true) ask(null);
+  }
   const handoffButton = (
-    <Button variant={quiet ? 'outline' : 'primary'} disabled={pending} onClick={(event) => once(event, () => runWithFlip('handoffFulfillmentTask', id))}>
+    <Button ref={handoff} variant={quiet ? 'outline' : 'primary'} disabled={pending} onClick={(event) => once(event, () => runWithFlip('handoffFulfillmentTask', id))}>
       {t('تأكيد التسليم للنقل', 'Confirm handoff')}
     </Button>
   );
@@ -239,12 +271,13 @@ export function PieceActions({ piece, order, run, pending, next, quiet = false, 
           {t('بدلاً من', 'Replaces')} <bdi>{locationLabel(t, piece.replacement_for.source_name)}</bdi>
         </p>
       )}
+      <MissingOnTheWay piece={piece} online={online} />
       {online && status === 'shortage' && order.can_cancel && !piece.alternatives.length && (
         <p className="piece-hint">{t('لا يوجد مصدر يملك الكمية المطلوبة.', 'No source has enough stock.')}</p>
       )}
       <footer
         className="piece-actions"
-        data-edited={!online && Boolean(draft.trim() || (shortage && status === 'reserved' && note.trim()))}
+        data-edited={!online && Boolean(draft.trim())}
       >
         <button
           type="button"
@@ -270,11 +303,18 @@ export function PieceActions({ piece, order, run, pending, next, quiet = false, 
           </p>
         )}
 
-        {!online && next && status !== 'reserved' ? (
+        {!online && (status === 'in_transit' || (next && status !== 'reserved')) ? (
           <div className="od-actions piece-cta">
-            <Button ref={nextButton} onClick={next.open} icon={ChevronLeft} iconPosition="end">
-              {t('التالي:', 'Next:')} <bdi dir="ltr">{next.name}</bdi>
-            </Button>
+            {status === 'in_transit' ? (
+              <Button variant="outline" disabled={pending} onClick={(event) => once(event, () => runWithFlip('undoFulfillmentHandoff', id))}>
+                {t('تراجع عن التسليم', 'Undo handoff')}
+              </Button>
+            ) : null}
+            {next ? (
+              <Button ref={nextButton} onClick={next.open} icon={ChevronLeft} iconPosition="end">
+                {t('التالي:', 'Next:')} <bdi dir="ltr">{next.name}</bdi>
+              </Button>
+            ) : null}
           </div>
         ) : null}
 
@@ -288,6 +328,11 @@ export function PieceActions({ piece, order, run, pending, next, quiet = false, 
                   )
                 : t('عند وصول القطع، عدّها ثم أكّد الاستلام.', 'Count the pieces before confirming receipt.')}
             </span>
+            {several ? (
+              <Button variant="outline" disabled={pending} aria-expanded={asking === 'less'} onClick={() => ask('less')}>
+                {t('وصل أقل', 'Fewer arrived')}
+              </Button>
+            ) : null}
             <Button disabled={pending} onClick={(event) => once(event, () => runWithFlip('receiveOrderAllocation', order.id, id))}>
               {t('تأكيد الاستلام بعد العدّ', 'Confirm counted receipt')}
             </Button>
@@ -298,7 +343,7 @@ export function PieceActions({ piece, order, run, pending, next, quiet = false, 
           <div className="od-actions piece-cta">
             {/* The branch desk puts «تبليغ نقص» first (owner); the Admin warehouse desk keeps handoff first. */}
             {shortageFirst ? null : handoffButton}
-            <Button variant="outline" disabled={pending} onClick={() => setShortage(!shortage)}>
+            <Button variant="outline" disabled={pending} aria-expanded={asking === 'shortage'} onClick={() => ask('shortage')}>
               {t('تبليغ نقص', 'Report shortage')}
             </Button>
             {shortageFirst ? handoffButton : null}
@@ -363,41 +408,134 @@ export function PieceActions({ piece, order, run, pending, next, quiet = false, 
         </div>
       ) : null}
 
-      {!online && status === 'reserved' && !piece.order_cancelled && shortage && (
-        <form
-          className="od-stack piece-shortage-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            runWithFlip('reportFulfillmentShortage', id, note.trim());
-          }}
-        >
-          <label className="od-field">
-            {t('ملاحظة النقص (اختيارية)', 'Shortage note (optional)')}
-            <textarea
-              // He pressed «تبليغ نقص» to write here.
-              autoFocus
-              className="growing-note"
-              autoComplete="off"
-              name="shortage"
-              dir="auto"
-              placeholder=" "
-              rows={1}
-              maxLength={1000}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </label>
-          <div className="od-actions piece-cta">
-            <Button variant="outline" type="button" onClick={() => setShortage(false)}>
-              {t('تراجع', 'Cancel')}
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {t('إرسال البلاغ', 'Send report')}
-            </Button>
-          </div>
-        </form>
-      )}
+      {asking === 'shortage' && !online && status === 'reserved' && !piece.order_cancelled ? (
+        <PieceQuestion
+          label={t(`كم ينقص؟ (المطلوب ${formatNum(quantity)})`, `How many are missing? (${formatNum(quantity)} needed)`)}
+          maximum={several ? quantity : null}
+          typed={typed}
+          onType={setTyped}
+          result={rest > 0 ? t(`يبقى للتسليم: ${countWords('piece', rest, 'ar')}.`, `Still to hand over: ${countWords('piece', rest, 'en')}.`) : null}
+          note={note}
+          onNote={setNote}
+          submit={t('إرسال البلاغ', 'Send report')}
+          ready={counted}
+          pending={pending}
+          onSubmit={report}
+          onClose={() => ask(null)}
+        />
+      ) : null}
+      {asking === 'less' && online && status === 'in_transit' ? (
+        <PieceQuestion
+          label={t(`كم وصل؟ (أُرسل ${formatNum(quantity)})`, `How many arrived? (${formatNum(quantity)} sent)`)}
+          maximum={quantity}
+          typed={typed}
+          onType={setTyped}
+          result={count === 0
+            ? t('إن لم يصل شيء فلا تؤكّد الاستلام، فالمرسل يستطيع التراجع عن التسليم.', 'If nothing arrived, do not confirm: the sender can undo the handoff.')
+            : rest > 0
+              ? t(`ناقص ${countWords('piece', rest, 'ar')}: يُبلَّغ المرسل ومدير المتاجر، والطلب ينتظر وصول الباقي أو بديلاً عنه.`, `${countWords('piece', rest, 'en')} short: the sender and the stores manager are told, and the order waits for the rest or for another source.`)
+              : null}
+          submit={t('تأكيد الاستلام', 'Confirm receipt')}
+          ready={counted}
+          pending={pending}
+          onSubmit={receiveLess}
+          onClose={() => ask(null)}
+        />
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * The question under a piece whose number is not the whole row's: how many are missing, or how many arrived. The product,
+ * its photo and its number stand above it.
+ *
+ * @param {number | null} maximum — null asks for no number: the row is one piece
+ * @param {string | null} result — what the number leads to
+ * @param {string} [note] — with `onNote`, a second field for a few words
+ * @param {function} onSubmit — takes `{ key }`, the same for every try of this question, so a second try changes nothing twice
+ */
+function PieceQuestion({ label: question, maximum, typed, onType, result, note, onNote, submit, ready, pending, onSubmit, onClose }) {
+  const { t, Button } = useDesk();
+  const [key] = useState(() => generateIdempotencyKey('piece'));
+  return (
+    <form
+      className="od-stack piece-question"
+      data-edited={Boolean(typed || note?.trim())}
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit({ key });
+      }}
+    >
+      {maximum ? (
+        <label className="od-field piece-count">
+          {question}
+          <input
+            // He pressed a button to write here.
+            autoFocus
+            type="number"
+            name="quantity"
+            inputMode="numeric"
+            autoComplete="off"
+            min="1"
+            max={maximum}
+            dir="ltr"
+            className={look.field}
+            value={typed}
+            disabled={pending}
+            aria-invalid={Boolean(typed) && !ready}
+            onChange={(event) => onType(event.target.value)}
+          />
+        </label>
+      ) : null}
+      <p className="piece-result" role="status">
+        {typed && !ready && Number(typed) !== 0 ? t(`أدخل عدداً صحيحاً بين 1 و${formatNum(maximum)}.`, `Enter a whole number between 1 and ${formatNum(maximum)}.`) : result}
+      </p>
+      {onNote ? (
+        <label className="od-field">
+          {t('ملاحظة النقص (اختيارية)', 'Shortage note (optional)')}
+          <textarea
+            autoFocus={!maximum}
+            className="growing-note"
+            autoComplete="off"
+            name="note"
+            dir="auto"
+            rows={1}
+            maxLength={1000}
+            value={note}
+            onChange={(event) => onNote(event.target.value)}
+          />
+        </label>
+      ) : null}
+      <div className="od-actions piece-cta">
+        <Button variant="outline" onClick={onClose}>
+          {t('إغلاق', 'Close')}
+        </Button>
+        <Button type="submit" disabled={pending || !ready}>
+          {submit}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Pieces that were handed over and not counted: the record on which the sender looks for them, or confirms them late. */
+function MissingOnTheWay({ piece, online }) {
+  const { t, onNavigate } = useDesk();
+  const { missing_transfer: transfer, status } = piece;
+  if (!transfer || !['shortage', 'cancelled_shortage'].includes(status)) return null;
+  return (
+    <p className="piece-hint">
+      {transfer.waiting === 0
+        ? t('لم تصل، وانتهت متابعتها في التحويل', 'Did not arrive. The follow-up is closed in transfer')
+        : online
+          ? t('لم تصل مع البقية. إن وصلت لاحقاً فأكّد استلامها في التحويل', 'Did not arrive with the rest. Confirm a later arrival in transfer')
+          : t('لم تصل إلى المتجر الإلكتروني. إن وجدتها عندك فأبلغ عنها في التحويل', 'Did not reach the online store. Report what you find in transfer')}{' '}
+      <button type="button" className="piece-link" onClick={() => onNavigate('stock-transfers', { transferId: transfer.id })}>
+        <bdi dir="ltr">{transfer.reference}</bdi>
+      </button>
+    </p>
   );
 }
 

@@ -476,11 +476,35 @@
   margin-inline-start: auto;
   justify-content: flex-end;
 }
-.piece-shortage-form {
+.piece-question {
   padding: 14px 16px;
   border-radius: 10px;
   background: var(--wash);
   border: 1px solid var(--rule);
+}
+.piece-count {
+  justify-items: start;
+}
+.piece-count input {
+  inline-size: 128px;
+}
+.piece-result {
+  color: var(--quiet);
+  font-size: var(--od-fs-meta);
+  line-height: 1.45;
+}
+.piece-result:empty {
+  display: none;
+}
+.piece-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .op-messages-toggle {
   display: inline-flex;

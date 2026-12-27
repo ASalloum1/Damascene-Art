@@ -51,7 +51,14 @@ const TEXTS = {
     amount: (task, t, lang) => [countWords('product', task.quantity, lang), formatMoney(task.action_payload.order_total)].join(t('، ', ', ')),
     done: ['شُحن', 'Shipped'],
   },
-  incoming_allocations_awaiting_receipt: { glyph: PackageCheck, press: ['تأكيد الاستلام', 'Confirm receipt'], from: true, done: ['سُجّل الاستلام', 'Received'] },
+  incoming_allocations_awaiting_receipt: {
+    glyph: PackageCheck,
+    // One piece came or did not. Of several, fewer may have come (ADR 0064).
+    form: ({ quantity }) => (quantity > 1 ? ['عدّ واستلام', 'Count & receive'] : null),
+    press: ['تأكيد الاستلام', 'Confirm receipt'],
+    from: true,
+    done: ['سُجّل الاستلام', 'Received'],
+  },
   product_requests_awaiting_review: {
     glyph: ClipboardCheck,
     open: ['مراجعة', 'Review'],
@@ -69,7 +76,8 @@ export function taskText(task, lang) {
   const t = (ar, en) => (lang === 'en' ? en : ar);
   const kind = TEXTS[task.key] ?? { glyph: ClipboardCheck, open: [task.ar.cta, task.en.cta] };
   const copy = task[lang] ?? task.ar;
-  const how = ['press', 'form', 'open', 'audit'].find((name) => kind[name]);
+  const wordsOf = (name) => (typeof kind[name] === 'function' ? kind[name](task) : kind[name]);
+  const how = ['form', 'press', 'open', 'audit'].find(wordsOf);
   const about = kind.sentence ? copy.subtitle : kind.about ? kind.about(task, t) : kind.from ? copy.counterparty : null;
   return {
     glyph: kind.glyph,
@@ -79,7 +87,7 @@ export function taskText(task, lang) {
     about: isolateMoney(about),
     reference: kind.noRef ? null : orderOf(task),
     how,
-    action: (typeof kind[how] === 'function' ? kind[how](task) : kind[how])[lang === 'en' ? 1 : 0],
+    action: wordsOf(how)[lang === 'en' ? 1 : 0],
     done: kind.done?.[lang === 'en' ? 1 : 0],
   };
 }

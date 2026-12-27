@@ -119,6 +119,12 @@ test('the turn names one actor, by the role that reads it', () => {
   // The admin's rows do not know the other sources, so neither way out is promised.
   assert.match(turnOf(ar, short(undefined), 'admin').act, /مصدر بديل، أو الاتفاق مع العميل/);
 
+  // Handed over and not counted: they may still arrive, and that is said before the other ways out (ADR 0064).
+  const lost = (waiting, alternatives) => order('processing', [piece('shortage', 'فرع حلب', 'physical', { alternatives, missing_transfer: { id: 3, reference: 'TR-000003', waiting } })]);
+  assert.match(turnOf(ar, lost(1, [{ store_id: 1 }]), 'online').act, /^انتظار ما لم يصل من فرع حلب، أو اختيار مصدر بديل$/);
+  assert.match(turnOf(ar, lost(1, []), 'online').act, /^انتظار ما لم يصل من فرع حلب\. لا مصدر آخر/);
+  assert.match(turnOf(ar, lost(0, []), 'online').act, /^لا مصدر آخر/, 'nothing is waited for once the follow-up is closed');
+
   assert.equal(mine(order('processing', [piece('received')], { can_ship: true, can_cancel: true }), 'online'), true);
   assert.equal(turnOf(ar, order('shipped', [], { can_deliver: true }), 'admin').who, 'شركة الشحن');
   // Only who can record a refusal is asked for the whole outcome.
@@ -193,6 +199,25 @@ test('the journey joins two products that one person moved together, and names t
   const whole = order.journey.map((step) => ({ ...step, at: '2026-12-01T08:00:05Z' }));
   assert.deepEqual(said({ ...order, journey: whole }), [['3 pieces handed over by A', undefined]]);
   assert.deepEqual(said({ ...order, items: order.items.slice(0, 1), journey: order.journey.slice(0, 1) }), [['1 piece handed over by A', undefined]]);
+});
+
+test('the journey says what did not arrive and what was taken back, and waits for the missing pieces only while they are looked for', () => {
+  const en = (_, english) => english;
+  const by = { id: 7, name: 'Sami' };
+  const row = (waiting) => ({
+    status: 'processing', customer: 'Lina', items: [{ allocations: [{ status: 'shortage', source: { name: 'A' }, missing_transfer: { waiting } }] }],
+    journey: [
+      { step: 'handed_off', at: '2026-12-01T08:00:00Z', by, place: 'A', quantity: 2, piece: 1 },
+      { step: 'handoff_undone', at: '2026-12-01T08:05:00Z', by, place: 'A', quantity: 2, piece: 1 },
+      { step: 'missing', at: '2026-12-01T09:00:00Z', by: { id: 9, name: 'Rana' }, place: 'A', quantity: 1, piece: 2 },
+    ],
+  });
+  const steps = journeySteps(en, row(1), String, true);
+  assert.deepEqual(steps.slice(0, 4).map(({ title, state }) => [title, state]), [
+    ['2 pieces handed over by A', 'done'], ['A undid the handoff and kept 2 pieces', 'done'], ['1 piece from A did not arrive', 'stopped'],
+    ['The missing pieces arrive, or another source, or cancelling the order', 'next'],
+  ]);
+  assert.equal(journeySteps(en, row(0), String, true)[3].title, 'Another source, or cancelling the order');
 });
 
 test('allocation links select the owning online order or the source task, even with string IDs', () => {
