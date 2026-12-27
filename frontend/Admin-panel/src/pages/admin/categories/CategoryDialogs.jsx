@@ -12,10 +12,21 @@ import ConfirmModal from '../../../components/ui/ConfirmModal.jsx';
 import InputField from '../../../components/ui/InputField.jsx';
 import Modal from '../../../components/ui/Modal.jsx';
 import SelectField from '../../../components/ui/SelectField.jsx';
-import { extractCategoryFieldErrors, moveEffect, productCountLabel } from './categoryHelpers.js';
+import { extractCategoryFieldErrors, hidingEffect, moveEffect, productCountLabel } from './categoryHelpers.js';
 import s from '../CategoriesManagement.module.css';
 
 const FIELD = { name: 'name', name_en: 'nameEn' };
+
+/** Hiding a category takes its products out of the store, so it asks first: from its switch and from its window. */
+export function HideCategoryQuestion({ category, english, hiding, onClose, onConfirm }) {
+  return (
+    <ConfirmModal
+      isOpen onClose={onClose} onConfirm={onConfirm} loading={hiding}
+      title={<>{english ? 'Hide Category' : 'إخفاء التصنيف'} <bdi>{displayCategoryName(category, english)}</bdi></>} message={hidingEffect(category, english)}
+      confirmLabel={english ? 'Hide Category' : 'إخفاء التصنيف'} cancelLabel={english ? 'Cancel' : 'إلغاء'}
+    />
+  );
+}
 
 /**
  * The window that adds a category or changes one.
@@ -30,6 +41,7 @@ export function CategoryForm({ category, english, onClose, onSave }) {
   const [form, setForm] = useState(start);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [asking, setAsking] = useState(false);
   const element = useRef(null);
   const edited = draftChanged(form, start);
   const changes = useUnsavedChanges(edited, onClose);
@@ -40,7 +52,7 @@ export function CategoryForm({ category, english, onClose, onSave }) {
     setErrors((current) => ({ ...current, [field]: undefined, form: undefined }));
   }
 
-  async function save(event) {
+  function submit(event) {
     event.preventDefault();
     const name = form.name.trim();
     if (name.length < 2) {
@@ -48,14 +60,20 @@ export function CategoryForm({ category, english, onClose, onSave }) {
       focusFirstInvalid(element);
       return;
     }
+    if (start.active && !form.active && !isNew) setAsking(true);
+    else save();
+  }
+
+  async function save() {
     setSaving(true);
     try {
-      await onSave(category, { name, name_en: form.nameEn.trim() || null, is_active: form.active });
+      await onSave(category, { name: form.name.trim(), name_en: form.nameEn.trim() || null, is_active: form.active });
     } catch (error) {
       console.error(`CategoryForm.save: ${isNew ? 'create' : `update ${category.id}`} failed`, { status: error?.status, message: error?.message });
       const refused = Object.entries(extractCategoryFieldErrors(error, english)).filter(([field]) => FIELD[field]).map(([field, text]) => [FIELD[field], text]);
       setErrors(refused.length ? Object.fromEntries(refused) : { form: tx('تعذّر حفظ التصنيف الآن. أعد المحاولة.', 'Could not save the category right now. Please try again.') });
       setSaving(false);
+      setAsking(false);
       focusFirstInvalid(element);
     }
   }
@@ -67,36 +85,39 @@ export function CategoryForm({ category, english, onClose, onSave }) {
       ? tx('بعد الحفظ يرى العملاء هذا التصنيف وما يتوفر من منتجاته.', 'After saving, customers see this category and its available products.')
       : tx(`بعد الحفظ يختفي التصنيف عن العملاء مع كل منتجاته: ${countWords('product', count, 'ar')}.`, `After saving, the category is hidden from customers with its products: ${countWords('product', count, 'en')}.`);
   }
-  const status = tx('مفعّل (يظهر هو ومنتجاته في المتجر)', 'Active (it and its products show in the store)');
+  const status = form.active ? tx('ظاهر للعملاء مع منتجاته', 'Shown to customers with its products') : tx('مخفي عن العملاء مع منتجاته', 'Hidden from customers with its products');
 
   return (
-    <Modal
-      isOpen size="sm" onClose={saving ? undefined : changes.requestClose} closeLabel={tx('إغلاق النافذة', 'Close dialog')} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}
-      title={isNew ? tx('إضافة تصنيف جديد', 'Add New Category') : tx('تعديل التصنيف', 'Edit Category')}
-      footer={(
-        <>
-          <Button variant="ghost" onClick={changes.requestClose} disabled={saving}>{tx('إلغاء', 'Cancel')}</Button>
-          <Button type="submit" form="category-form" loading={saving}>{isNew ? tx('إضافة التصنيف', 'Add Category') : tx('حفظ التعديلات', 'Save changes')}</Button>
-        </>
-      )}
-    >
-      <form ref={element} id="category-form" className={s.form} data-edited={edited} onSubmit={save} noValidate>
-        <InputField
-          label={tx('الاسم بالعربية', 'Arabic Name')} name="name" required maxLength={100} autoComplete="off" value={form.name} error={errors.name} disabled={saving}
-          onChange={(event) => update('name', event.target.value)}
-        />
-        <InputField
-          label={tx('الاسم بالإنجليزية (اختياري)', 'English Name (optional)')} name="name_en" dir="ltr" lang="en" maxLength={100} autoComplete="off" value={form.nameEn} error={errors.nameEn} disabled={saving}
-          hint={tx('إن تركته فارغاً، يُترجم الاسم العربي تلقائياً في الموقع الإنجليزي.', 'If you leave it empty, the English site translates the Arabic name by itself.')}
-          onChange={(event) => update('nameEn', event.target.value)}
-        />
-        <div>
-          <VisibilitySwitch english={english} label={status} name={status} checked={form.active} busy={saving} onChange={() => update('active', !form.active)} />
-          {effect ? <p className={s.effect} role="status">{effect}</p> : null}
-        </div>
-        {errors.form ? <p role="alert" className={s.wrong}>{errors.form}</p> : null}
-      </form>
-    </Modal>
+    <>
+      <Modal
+        isOpen suspended={asking} size="sm" onClose={saving ? undefined : changes.requestClose} closeLabel={tx('إغلاق النافذة', 'Close dialog')} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}
+        title={isNew ? tx('إضافة تصنيف جديد', 'Add New Category') : tx('تعديل التصنيف', 'Edit Category')}
+        footer={(
+          <>
+            <Button variant="ghost" onClick={changes.requestClose} disabled={saving}>{tx('إلغاء', 'Cancel')}</Button>
+            <Button type="submit" form="category-form" loading={saving}>{isNew ? tx('إضافة التصنيف', 'Add Category') : tx('حفظ التعديلات', 'Save changes')}</Button>
+          </>
+        )}
+      >
+        <form ref={element} id="category-form" className={s.form} data-edited={edited} onSubmit={submit} noValidate>
+          <InputField
+            label={tx('الاسم بالعربية', 'Arabic Name')} name="name" required maxLength={100} autoComplete="off" value={form.name} error={errors.name} disabled={saving}
+            onChange={(event) => update('name', event.target.value)}
+          />
+          <InputField
+            label={tx('الاسم بالإنجليزية (اختياري)', 'English Name (optional)')} name="name_en" dir="ltr" lang="en" maxLength={100} autoComplete="off" value={form.nameEn} error={errors.nameEn} disabled={saving}
+            hint={tx('إن تركته فارغاً، يُترجم الاسم العربي تلقائياً في الموقع الإنجليزي.', 'If you leave it empty, the English site translates the Arabic name by itself.')}
+            onChange={(event) => update('nameEn', event.target.value)}
+          />
+          <div>
+            <VisibilitySwitch english={english} label={status} name={tx('ظهور التصنيف ومنتجاته للعملاء', 'Show the category and its products to customers')} checked={form.active} busy={saving} onChange={() => update('active', !form.active)} />
+            {effect ? <p className={s.effect} role="status">{effect}</p> : null}
+          </div>
+          {errors.form ? <p role="alert" className={s.wrong}>{errors.form}</p> : null}
+        </form>
+      </Modal>
+      {asking ? <HideCategoryQuestion category={category} english={english} hiding={saving} onClose={() => setAsking(false)} onConfirm={save} /> : null}
+    </>
   );
 }
 
@@ -136,7 +157,7 @@ export function DeleteCategoryQuestion({ category, others, english, onClose, onC
           onChange={(event) => setTargetId(event.target.value)} warning={moveEffect(category, target, english)}
           options={[
             { value: '', label: tx('غير مصنف (افتراضي)', 'Uncategorized (default)') },
-            // Staff pickers mark an inactive category and keep it selectable (#324).
+            // Staff pickers mark a hidden category and keep it selectable (#324).
             ...others.map((item) => ({ value: String(item.id), label: `${displayCategoryName(item, english)}${item.is_active ? '' : ` ${inactiveCategoryLabel(english)}`} (${toLatinNum(item.products_count)})` })),
           ]}
         />

@@ -1,17 +1,18 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { choosePreference } from './support/account.ts';
+import { pressInRowMenu } from './support/rowMenu.ts';
 
 // Seeded by backend/database/seeders/E2ECategoriesSeeder.php, in saved order:
 // شناتي جلد (2 products), نحاسيات (3), صناديق موزاييك (2), أقمشة دامسكو
-// (inactive, 2), تحف صدفية (1), إكسسوارات تراثية (empty), then the catalog
+// (hidden, 2), تحف صدفية (1), إكسسوارات تراثية (empty), then the catalog
 // seed's categories; two products have no category («غير مصنف»).
 // #278 and spec #320 set what the page does; #404 shows it as one table in the order customers see.
 const UNSAVED = 'تغييرات غير محفوظة';
 const rowsOf = (main) => main.getByTestId(/^category-row-/);
 const placeOf = (row) => row.getByRole('cell').first();
 const editFrom = async (screen, row) => {
-  await row.getByRole('button', /^تعديل /).tap();
+  await pressInRowMenu(screen, row, 'تعديل');
   return screen.getByRole('dialog', 'تعديل التصنيف');
 };
 
@@ -35,7 +36,7 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   await expect(browser).toHaveURL(/\/categories$/);
   await expect(main.getByRole('heading', 'إدارة التصنيفات', { level: 1 })).toBeVisible({ timeout: 15_000 });
 
-  // Rows follow the saved order with 1, 2… and count every product, the inactive category's too.
+  // Rows follow the saved order with 1, 2… and count every product, the hidden category's too.
   await expect(cards.first()).toContainText('شناتي جلد');
   await expect(placeOf(cards.first())).toHaveText('1');
   await expect(placeOf(card('نحاسيات'))).toHaveText('2');
@@ -53,7 +54,7 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   await expect(strip).toContainText(/منتج/);
   const uncategorized = await stripCount();
   expect(uncategorized).toBeGreaterThanOrEqual(2);
-  await expect(strip.getByRole('button', /تعديل|حذف/)).toHaveCount(0);
+  await expect(strip.getByRole('button', /خيارات/)).toHaveCount(0);
   await expect(strip.getByRole('switch')).toHaveCount(0);
 
   // Add: «غير مصنف» and an existing name are refused with clear messages, then a new category is added last.
@@ -113,7 +114,7 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   await expect(placeOf(card('شناتي جلد'))).toHaveText('2');
 
   // Delete with a move to another category: one confirmation moves the products, then deletes.
-  await card('صناديق موزاييك').getByRole('button', /^حذف /).tap();
+  await pressInRowMenu(screen, card('صناديق موزاييك'), 'حذف');
   const remove = screen.getByRole('dialog', /^حذف التصنيف /);
   await expect(remove).toContainText('يحتوي هذا التصنيف على منتجين. لا يُحذف أي منتج');
   await remove.getByLabel('نقل المنتجات (2) إلى').selectOption({ label: 'تحف صدفية (1)' });
@@ -121,11 +122,11 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   await expect(remove).toHaveCount(0);
   await expect(card('صناديق موزاييك')).toHaveCount(0);
   // The keyboard goes on at the row beside the one that went.
-  await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')).toMatch(/^تعديل /);
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')).toMatch(/^خيارات /);
   await expect(card('تحف صدفية')).toContainText('3 منتجات');
 
   // Delete with the default move to «غير مصنف»: the strip's count grows by the moved products.
-  await card('تحف صدفية').getByRole('button', /^حذف /).tap();
+  await pressInRowMenu(screen, card('تحف صدفية'), 'حذف');
   await expect(remove.getByLabel('نقل المنتجات (3) إلى')).toHaveValue('');
   await remove.getByRole('button', 'نقل المنتجات وحذف التصنيف').tap();
   await expect(remove).toHaveCount(0);
@@ -133,7 +134,7 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   await expect.poll(stripCount).toBe(uncategorized + 3);
 
   // An empty category deletes with a simple confirmation.
-  await card('فخاريات دمشقية').getByRole('button', /^حذف /).tap();
+  await pressInRowMenu(screen, card('فخاريات دمشقية'), 'حذف');
   await expect(remove).toContainText('هذا التصنيف فارغ');
   await remove.getByRole('button', 'حذف التصنيف').tap();
   await expect(card('فخاريات دمشقية')).toHaveCount(0);
@@ -156,16 +157,17 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   await choosePreference(screen, 'Language', 'العربية');
 });
 
-// #324: the status switch. On a row it saves at once and reverts with an error toast when the save
-// fails; in the add and edit window it is the same switch, wide and titled, saved with the form.
+// #324: the status switch. On a row it shows a category at once, asks before it hides one (owner, 2026-12-27) and
+// reverts with an error toast when the save fails; in the window it is the same switch, wide and titled, saved with the form.
 // It stays readable in light and dark without hover. Uses categories the test above keeps.
-test('an admin turns a category on and off from its row and its window', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('an admin shows and hides a category from its row and its window', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const cards = rowsOf(main);
   const card = (name: string) => cards.filter({ hasText: name });
   const cardSwitch = (name: string) => card(name).getByRole('switch', `ظهور ${name} في المتجر`);
   const toast = (text: string | RegExp) => screen.getByRole('alert').filter({ hasText: text });
-  const STATUS = 'مفعّل (يظهر هو ومنتجاته في المتجر)';
+  const STATUS = 'ظهور التصنيف ومنتجاته للعملاء';
+  const hide = screen.getByRole('dialog', /^إخفاء التصنيف /);
   // Contrast of the wide switch's title and of a card switch's icon against their own background,
   // read while the pointer rests elsewhere (no hover).
   const contrasts = () => browser.evaluate(async () => {
@@ -199,8 +201,8 @@ test('an admin turns a category on and off from its row and its window', { sessi
       return (a + 0.05) / (b + 0.05);
     };
     const switches = [...document.querySelectorAll<HTMLElement>('[role="switch"]')];
-    const wide = switches.find((item) => item.getAttribute('aria-label') === 'مفعّل (يظهر هو ومنتجاته في المتجر)');
-    const icons = switches.filter((item) => item.getAttribute('aria-label')?.startsWith('ظهور '));
+    const wide = switches.find((item) => item.getAttribute('aria-label') === 'ظهور التصنيف ومنتجاته للعملاء');
+    const icons = switches.filter((item) => item.getAttribute('aria-label')?.endsWith(' في المتجر'));
     // The words of the wide switch, and the knob of a card switch on its track.
     const words = wide?.querySelector('span:not([aria-hidden])');
     const knob = (item: HTMLElement) => {
@@ -228,18 +230,18 @@ test('an admin turns a category on and off from its row and its window', { sessi
   });
   expect(await cardSwitchBox()).toEqual([38, 32]);
 
-  // Staff pickers keep an inactive category selectable and mark it «موقف»: the delete dialog's move list.
-  await card('شناتي جلد').getByRole('button', /^حذف /).tap();
+  // Staff pickers keep a hidden category selectable and mark it «مخفي»: the delete dialog's move list.
+  await pressInRowMenu(screen, card('شناتي جلد'), 'حذف');
   const remove = screen.getByRole('dialog', /^حذف التصنيف /);
-  await expect(remove.getByLabel('نقل المنتجات (2) إلى')).toContainText('أقمشة دامسكو (موقف) (2)');
+  await expect(remove.getByLabel('نقل المنتجات (2) إلى')).toContainText('أقمشة دامسكو (مخفي) (2)');
   // Where the products go can hide them: that is said before it is confirmed (#404).
-  await expect(remove).not.toContainText('مخفي');
-  await remove.getByLabel('نقل المنتجات (2) إلى').selectOption({ label: 'أقمشة دامسكو (موقف) (2)' });
+  await expect(remove.getByRole('status')).toHaveCount(0);
+  await remove.getByLabel('نقل المنتجات (2) إلى').selectOption({ label: 'أقمشة دامسكو (مخفي) (2)' });
   await expect(remove.getByRole('status')).toHaveText('هذا التصنيف مخفي، فلن يرى العملاء هذه المنتجات بعد النقل.');
   await remove.getByRole('button', 'إلغاء').tap();
   await expect(remove).toHaveCount(0);
-  await card('أقمشة دامسكو').getByRole('button', /^حذف /).tap();
-  await expect(remove.getByRole('status')).toHaveText('هذه المنتجات مخفية الآن مع تصنيفها. بعد النقل يرى العملاء المتوفر منها.');
+  await pressInRowMenu(screen, card('أقمشة دامسكو'), 'حذف');
+  await expect(remove.getByRole('status')).toHaveText('هذه المنتجات مخفية الآن مع تصنيفها، وتبقى مخفية عن العملاء بعد النقل. يمكنك إظهار أي منتج منها من صفحة المنتجات.');
   await remove.getByRole('button', 'إلغاء').tap();
   await expect(remove).toHaveCount(0);
 
@@ -250,7 +252,15 @@ test('an admin turns a category on and off from its row and its window', { sessi
   await expect(cardSwitch('أقمشة دامسكو')).toHaveAttribute('aria-checked', 'true');
   await browser.reload();
   await expect(cardSwitch('أقمشة دامسكو')).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
+  // Hiding asks first, with the number of products that leave the store; the safe answer changes nothing.
   await cardSwitch('أقمشة دامسكو').tap();
+  await expect(hide).toContainText('مع كل منتجاته: منتجان.');
+  await hide.getByRole('button', 'إلغاء').tap();
+  await expect(hide).toHaveCount(0);
+  await expect(cardSwitch('أقمشة دامسكو')).toHaveAttribute('aria-checked', 'true');
+  await cardSwitch('أقمشة دامسكو').tap();
+  await hide.getByRole('button', 'إخفاء التصنيف').tap();
+  await expect(hide).toHaveCount(0);
   await expect(cardSwitch('أقمشة دامسكو')).toHaveAttribute('aria-checked', 'false');
   await expect(toast('أُخفي «أقمشة دامسكو» عن العملاء مع كل منتجاته: منتجان.')).toBeVisible();
 
@@ -266,6 +276,7 @@ test('an admin turns a category on and off from its row and its window', { sessi
     await route.fulfill({ status: 500, json: { message: 'Unable to update category right now.' } });
   });
   await cardSwitch('شناتي جلد').tap();
+  await hide.getByRole('button', 'إخفاء التصنيف').tap();
   const failure = toast('تعذّر تحديث ظهور التصنيف.');
   await expect(failure).toBeVisible();
   await expect(failure.getByRole('button')).toHaveCount(1);
@@ -279,10 +290,11 @@ test('an admin turns a category on and off from its row and its window', { sessi
   await main.getByRole('button', 'إضافة تصنيف').tap();
   const add = screen.getByRole('dialog', 'إضافة تصنيف جديد');
   const addStatus = add.getByRole('switch', STATUS);
-  await expect(addStatus).toHaveText(STATUS);
+  await expect(addStatus).toHaveText('ظاهر للعملاء مع منتجاته');
   await expect(addStatus).toHaveAttribute('aria-checked', 'true');
   expect((await contrasts()).wide).toBeGreaterThanOrEqual(4.5);
   await addStatus.tap();
+  await expect(addStatus).toHaveText('مخفي عن العملاء مع منتجاته');
   await add.getByLabel('الاسم بالعربية').fill('زجاجيات معشّقة');
   await expect(addStatus).toHaveAttribute('aria-checked', 'false');
   expect((await contrasts()).wide).toBeGreaterThanOrEqual(4.5);
@@ -310,6 +322,29 @@ test('an admin turns a category on and off from its row and its window', { sessi
   await browser.reload();
   await expect(cardSwitch('زجاجيات معشّقة')).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
 
+  // Hiding it in the window asks the same question when it is saved. The safe answer goes back to the form as it was,
+  // and what the server refuses is said there, at its field.
+  await editFrom(screen, glass);
+  await edit.getByLabel('الاسم بالعربية').fill('شناتي جلد');
+  await editStatus.tap();
+  await edit.getByRole('button', 'حفظ التعديلات').tap();
+  await expect(hide).toContainText('هو فارغ، فلا يخرج معه أي منتج من المتجر.');
+  await hide.getByRole('button', 'إلغاء').tap();
+  await expect(edit.getByLabel('الاسم بالعربية')).toHaveValue('شناتي جلد');
+  await edit.getByRole('button', 'حفظ التعديلات').tap();
+  await hide.getByRole('button', 'إخفاء التصنيف').tap();
+  await expect(edit.getByRole('alert')).toHaveText('يوجد تصنيف بهذا الاسم مسبقاً.');
+  await expect(edit.getByLabel('الاسم بالعربية')).toBeFocused();
+  await edit.getByLabel('الاسم بالعربية').fill('زجاجيات معشّقة');
+  await edit.getByRole('button', 'حفظ التعديلات').tap();
+  await hide.getByRole('button', 'إخفاء التصنيف').tap();
+  await expect(edit).toHaveCount(0);
+  await expect(hide).toHaveCount(0);
+  await expect(toast('أُخفي «زجاجيات معشّقة» عن العملاء.')).toBeVisible();
+  await cardSwitch('زجاجيات معشّقة').tap();
+  await expect(toast('أصبح «زجاجيات معشّقة» ظاهراً، لكن العملاء لا يرونه حتى يتوفر فيه منتج.')).toBeVisible();
+  await expect(cardSwitch('زجاجيات معشّقة')).toHaveAttribute('aria-checked', 'true');
+
   // Dark: the wide switch and the card switches stay readable without hover, on and off.
   const pageTheme = () => browser.evaluate(() => document.documentElement.dataset.colorMode);
   await choosePreference(screen, 'المظهر', 'داكن');
@@ -330,7 +365,7 @@ test('an admin turns a category on and off from its row and its window', { sessi
   expect((await contrasts()).icon).toBeGreaterThanOrEqual(3);
 
   // Leave the seed as it was.
-  await glass.getByRole('button', /^حذف /).tap();
+  await pressInRowMenu(screen, glass, 'حذف');
   await remove.getByRole('button', 'حذف التصنيف').tap();
   await expect(card('زجاجيات معشّقة')).toHaveCount(0);
 });
@@ -350,7 +385,7 @@ test('#179 the add dialog takes the keyboard, and asks before it drops typed tex
 
   // Tab goes round the dialog's six controls and never reaches the page behind it.
   await openByKeyboard();
-  for (const next of ['إغلاق النافذة', null, null, /^مفعّل/, 'إلغاء', 'إضافة التصنيف', 'إغلاق النافذة']) {
+  for (const next of ['إغلاق النافذة', null, null, /^ظهور التصنيف/, 'إلغاء', 'إضافة التصنيف', 'إغلاق النافذة']) {
     await browser.keyboard.press('Tab');
     if (next) await expect(add.getByRole(next instanceof RegExp ? 'switch' : 'button', next)).toBeFocused();
   }

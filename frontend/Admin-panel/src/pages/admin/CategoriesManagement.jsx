@@ -14,7 +14,7 @@ import {
   updateAdminCategory,
 } from '../../api/adminApi.js';
 import CategoryBoard from './categories/CategoryBoard.jsx';
-import { CategoryForm, DeleteCategoryQuestion } from './categories/CategoryDialogs.jsx';
+import { CategoryForm, DeleteCategoryQuestion, HideCategoryQuestion } from './categories/CategoryDialogs.jsx';
 import { REORDER_RESULT, deletedText, extractCategoryFieldErrors, visibilityText } from './categories/categoryHelpers.js';
 
 const failed = (name, error, extra) => console.error(`CategoriesManagementPage.${name} failed`, { ...extra, status: error?.status, message: error?.message });
@@ -33,6 +33,7 @@ export default function CategoriesManagementPage({ onNavigate }) {
   // null: no window; { category: null } adds one.
   const [form, setForm] = useState(null);
   const [toDelete, setToDelete] = useState(null);
+  const [toHide, setToHide] = useState(null);
 
   const reload = useCallback(() => setReloadTick((value) => value + 1), []);
 
@@ -57,7 +58,7 @@ export default function CategoriesManagementPage({ onNavigate }) {
     if (besides.current === null) return;
     const next = besides.current;
     besides.current = null;
-    if (focusWasLost()) document.querySelector(`[data-edit="${next}"]`)?.focus();
+    if (focusWasLost()) document.querySelector(`[data-testid="category-row-${next}"] [aria-haspopup="menu"]`)?.focus();
   }, [list]);
 
   async function update(category, payload) {
@@ -121,7 +122,7 @@ export default function CategoriesManagementPage({ onNavigate }) {
     setToDelete(null);
     const at = list.categories.findIndex((item) => item.id === category.id);
     besides.current = (list.categories[at + 1] ?? list.categories[at - 1])?.id ?? null;
-    showToast({ type: 'success', message: deletedText(category, Number(result?.moved_products_count ?? 0), target, english) });
+    showToast({ type: 'success', message: deletedText(category, Number(result?.moved_products_count ?? 0), target, Boolean(result?.products_stay_hidden), english) });
     reload();
   }
 
@@ -134,12 +135,18 @@ export default function CategoriesManagementPage({ onNavigate }) {
         <CategoryBoard
           list={list} english={english} savingOrder={savingOrder} switching={switching}
           onAdd={() => setForm({ category: null })} onEdit={(category) => setForm({ category })} onDelete={setToDelete}
-          onToggle={toggle} onReorder={saveOrder}
+          onToggle={(category) => (category.is_active ? setToHide(category) : toggle(category))} onReorder={saveOrder}
           onOpenProducts={(category) => onNavigate?.('products', { tab: 'catalog', category })}
         />
       )}
 
       {form ? <CategoryForm category={form.category} english={english} onClose={() => setForm(null)} onSave={save} /> : null}
+      {toHide ? (
+        <HideCategoryQuestion
+          category={toHide} english={english} hiding={switching[toHide.id] !== undefined}
+          onClose={() => setToHide(null)} onConfirm={() => toggle(toHide).then(() => setToHide(null))}
+        />
+      ) : null}
       {toDelete ? (
         <DeleteCategoryQuestion
           category={toDelete} others={list.categories.filter((item) => item.id !== toDelete.id)} english={english}

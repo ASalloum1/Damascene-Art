@@ -4,13 +4,13 @@
 
 **Category**
 
-A named group of related **Products** for the whole catalog, such as copperware: every branch and the online store share it, and a **Product** belongs to at most one. A category is active or inactive; an inactive one hides itself and its **Products** from customers, not from branch sales. The Arabic interface calls it التصنيف.
+A named group of related **Products** for the whole catalog, such as copperware: every branch and the online store share it, and a **Product** belongs to at most one. A category is shown or hidden; a hidden one hides itself and its **Products** from customers, not from branch sales. The Arabic interface calls it التصنيف.
 _Avoid_: الصنف (the old name of a **Product**), branch category
 
 **Category status**
 
-Whether customers see a **Category**: active or inactive. An inactive category and its **Products** leave the online store until it is active again; saved wishlists, cart lines and online stock choices stay for its return, and branches still sell its **Products**. The Arabic interface calls the states مفعّل and موقف.
-_Avoid_: Disabled, archived, hidden category
+Whether customers see a **Category**: shown or hidden. A hidden category and its **Products** leave the online store until it is shown again; saved wishlists, cart lines and online stock choices stay for its return, and branches still sell its **Products**. Deleting a hidden category into **Uncategorized** leaves its **Products** hidden from customers. The Arabic interface calls the states ظاهر and مخفي; the API and the database say active and inactive.
+_Avoid_: Active, inactive, disabled, archived, مفعّل and موقف (they stay the words for users, branches and coupons)
 
 **Uncategorized**
 
@@ -335,7 +335,7 @@ The online store's own stock plus the stock of enabled, product-visible sources.
 
 **Currently unavailable** (غير متوفر حالياً)
 
-A product customers can see whose **Available online stock** is zero: its category is active and it is not hidden online. The shop lists it only on request and never with a price. Its page offers a custom order for one like it.
+A product customers can see whose **Available online stock** is zero: its category is shown and it is not hidden online. The shop lists it only on request and never with a price. Its page offers a custom order for one like it.
 _Avoid_: Hidden product, deleted product
 
 **Damaged inventory**

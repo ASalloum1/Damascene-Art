@@ -79,9 +79,9 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   // The approved searchable category picker (#278) opens its list outside the window.
   await intake.getByLabel('التصنيف (اختياري)').tap();
   const categoryList = screen.getByRole('listbox');
-  // It lists the staff categories (#325): «غير مصنف» first, and an inactive one marked «موقف», still selectable.
+  // It lists the staff categories (#325): «غير مصنف» first, and a hidden one marked «مخفي», still selectable.
   await expect(categoryList.getByRole('option').first()).toContainText('غير مصنف');
-  await expect(categoryList.getByRole('option', /^أقمشة دامسكو \(موقف\)/)).toBeEnabled();
+  await expect(categoryList.getByRole('option', /^أقمشة دامسكو \(مخفي\)/)).toBeEnabled();
   await categoryList.getByRole('option', new RegExp(`^${SEED.category}`)).tap();
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(productRow()).toBeVisible({ timeout: 10_000 });

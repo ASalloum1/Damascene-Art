@@ -44,10 +44,10 @@ test('an admin changes a branch request category during review and the new card 
   await expect(reviewDialog()).toContainText('اقتراح الفرع: إكسسوارات تراثية');
   await reviewDialog().getByRole('button', 'إغلاق').tap();
 
-  // A new card starts from the branch suggestion, marked inactive.
+  // A new card starts from the branch suggestion, marked as hidden.
   await main.getByRole('row').filter({ hasText: 'PR-000007' }).getByRole('button', /مراجعة الطلب/).tap();
   await expect(picker()).toContainText(SUGGESTED);
-  await expect(picker()).toContainText('موقف');
+  await expect(picker()).toContainText('مخفي');
   const restore = () => reviewDialog().getByRole('button', 'استعادة اقتراح الفرع');
   await expect(restore()).toHaveCount(0);
 
