@@ -116,3 +116,10 @@ staff portal.
   things. The photo of the place is neither stored nor logged; the request is
   synchronous, so it waits nowhere. The two images together stay below
   Google's 100 MB for one request with inline data.
+  A trial of 7 pictures on the same day (6 to 13 s each) kept the shape, the
+  pattern and the writing of the product every time. Its size, its spot and
+  the room were wrong in five of them: a product far too large, a longer
+  table, a closer camera, a box in the air. The prompt now gives usual sizes
+  and forbids those faults; its last wording is untried. Whether to try
+  `high` or a larger model is the owner's decision. Google's price page gives
+  0.0336 USD per 1K image of this model today, twice the figure above.
