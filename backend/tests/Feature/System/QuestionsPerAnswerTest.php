@@ -43,6 +43,14 @@ class QuestionsPerAnswerTest extends TestCase
         'api/admin/dashboard' => 12, 'api/admin/treasury' => 12, 'api/admin/reports/financial' => 7, 'api/admin/treasury/management' => 8, 'api/online-manager/dashboard' => 7,
     ];
 
+    /**
+     * Tables that may be read from start to end for every row of another. There are a dozen categories, and a customer's
+     * own orders are few. Everywhere else that costs rows times rows: with 16 times the demo year, a page took 40 seconds.
+     */
+    private const READ_WHOLE_FOR_EACH = [
+        'api/admin/categories' => 'products', 'api/customers/store-feedback/pending' => 'rate_feedbacks',
+    ];
+
     /** The lines of what an opened page shows. */
     private const LINES = [
         'conversation_messages', 'order_fulfillment_messages', 'order_item_allocation_events', 'order_item_allocations', 'product_carts',
@@ -67,7 +75,7 @@ class QuestionsPerAnswerTest extends TestCase
         $more->of(self::LINES);
         $many = $this->questions($addresses);
 
-        $faults = [];
+        $faults = $this->readWholeForEach($few);
         foreach ($few as $address => $before) {
             $after = $many[$address];
             if ($before['status'] !== 200 || $after['status'] !== 200) {
@@ -146,14 +154,16 @@ class QuestionsPerAnswerTest extends TestCase
 
     /**
      * @param  list<array{string, string}>  $addresses
-     * @return array<string, array{status: int, asked: list<string>}>
+     * @return array<string, array{status: int, asked: list<string>, queries: list<QueryExecuted>}>
      */
     private function questions(array $addresses): array
     {
         $asked = null;
-        DB::listen(function (QueryExecuted $query) use (&$asked): void {
+        $queries = [];
+        DB::listen(function (QueryExecuted $query) use (&$asked, &$queries): void {
             if ($asked !== null) {
                 $asked[] = preg_replace('/ in \([^()]*\)/', ' in (…)', $query->sql);
+                $queries[] = $query;
             }
         });
         $answers = [];
@@ -162,14 +172,38 @@ class QuestionsPerAnswerTest extends TestCase
             foreach ($ofThisPerson as [, $address]) {
                 // Asked once before, so that what a process keeps for its next answers is not counted as a difference.
                 $this->getJson($address);
-                $asked = [];
+                [$asked, $queries] = [[], []];
                 $status = $this->getJson($address)->getStatusCode();
-                $answers["{$address} ({$email})"] = ['status' => $status, 'asked' => $asked];
+                $answers["{$address} ({$email})"] = ['status' => $status, 'asked' => $asked, 'queries' => $queries];
                 $asked = null;
             }
         }
 
         return $answers;
+    }
+
+    /**
+     * SQLite's own plan of each question: a search inside a search that has no index to look into.
+     *
+     * @param  array<string, array{queries: list<QueryExecuted>}>  $answers
+     * @return list<string>
+     */
+    private function readWholeForEach(array $answers): array
+    {
+        $faults = [];
+        foreach ($answers as $address => $answer) {
+            foreach (collect($answer['queries'])->unique('sql')->filter(fn (QueryExecuted $query): bool => str_contains($query->sql, '(select ')) as $query) {
+                $inside = [];
+                foreach (DB::select("explain query plan {$query->sql}", $query->bindings) as $step) {
+                    $inside[$step->id] = str_starts_with($step->detail, 'CORRELATED') || ($inside[$step->parent] ?? false);
+                    if ($inside[$step->id] && preg_match('/^SCAN (\w+)$/', $step->detail, $table) && (self::READ_WHOLE_FOR_EACH[strtok($address, ' ')] ?? null) !== $table[1]) {
+                        $faults[] = "{$address} reads the whole of {$table[1]} for every row, it needs an index: {$query->sql}";
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($faults));
     }
 
     /**
