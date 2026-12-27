@@ -144,6 +144,9 @@ export function staffProfileCopy(english) {
   return english ? EN : AR;
 }
 
+/** Each word's own name, for a form that keeps what went wrong and says it in the language of the moment. */
+export const COPY_KEYS = Object.freeze(Object.fromEntries(Object.keys(AR).map((key) => [key, key])));
+
 export const EMPTY_PROFILE_FORM = Object.freeze({ firstName: '', lastName: '', email: '', phone: '', address: '' });
 export const EMPTY_PASSWORD_FORM = Object.freeze({ current: '', newPass: '', confirm: '' });
 

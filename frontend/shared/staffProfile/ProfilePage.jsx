@@ -1,6 +1,6 @@
 // «الملف الشخصي» of the three staff roles (#404): who I am here, my password, and where my account is open.
 // Before, each app had a page of its own with the same logic (#91); the band of facts is #96's variant B.
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import LoadFailure from '../LoadFailure.jsx';
@@ -24,12 +24,18 @@ export default function ProfilePage({ role, onProfile, notify, imageUrl }) {
   const english = useAuthPreferences().preferences.language === 'en';
   const copy = staffProfileCopy(english);
   const [found, setFound] = useState({ profile: null, error: null });
+  // What was saved last: a photo and a name can be on their way at the same time.
+  const latest = useRef(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     readProfile(role, controller.signal)
-      .then((profile) => { if (!controller.signal.aborted) setFound({ profile, error: null }); })
+      .then((profile) => {
+        if (controller.signal.aborted) return;
+        latest.current = profile;
+        setFound({ profile, error: null });
+      })
       .catch((error) => {
         if (controller.signal.aborted) return;
         console.error('ProfilePage: the profile did not load', { role, status: error?.status, message: error?.serverMessage });
@@ -38,10 +44,11 @@ export default function ProfilePage({ role, onProfile, notify, imageUrl }) {
     return () => controller.abort();
   }, [role, attempt]);
 
-  const keep = useCallback((profile) => {
-    setFound({ profile, error: null });
-    onProfile(profile);
-  }, [onProfile]);
+  function keep(saved) {
+    latest.current = { ...latest.current, ...saved };
+    setFound({ profile: latest.current, error: null });
+    onProfile(latest.current);
+  }
 
   const { profile, error } = found;
   if (!profile) {
@@ -64,7 +71,7 @@ export default function ProfilePage({ role, onProfile, notify, imageUrl }) {
     <div className={s.page}>
       <PageHead />
       <section className={s.identity} aria-labelledby="profile-name">
-        <ProfilePhoto profile={profile} imageUrl={imageUrl} copy={copy} notify={notify} onPhoto={(url) => keep({ ...profile, profile_photo_url: url })}>
+        <ProfilePhoto profile={profile} imageUrl={imageUrl} copy={copy} notify={notify} onPhoto={(url) => keep({ profile_photo_url: url })}>
           <h2 id="profile-name"><bdi>{profileDisplayName(profile)}</bdi></h2>
         </ProfilePhoto>
         <dl className={s.facts}>

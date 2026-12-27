@@ -17,7 +17,7 @@ export default function Devices({ copy, english, notify }) {
   const [attempt, setAttempt] = useState(0);
   const [all, setAll] = useState(false);
   const [ending, setEnding] = useState(false);
-  const [failed, setFailed] = useState('');
+  const [failed, setFailed] = useState(false);
   const list = useRef(null);
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export default function Devices({ copy, english, notify }) {
 
   async function endOthers() {
     setEnding(true);
-    setFailed('');
+    setFailed(false);
     try {
       const ended = await endOtherDevices();
       setFound(({ devices }) => ({ devices: devices.filter((device) => device.current), error: null }));
@@ -43,7 +43,7 @@ export default function Devices({ copy, english, notify }) {
       list.current?.focus();
     } catch (error) {
       console.error('Devices.endOthers: the other devices stayed', { status: error?.status, message: error?.serverMessage });
-      setFailed(copy.endOthersFailed);
+      setFailed(true);
     } finally {
       setEnding(false);
     }
@@ -80,7 +80,7 @@ export default function Devices({ copy, english, notify }) {
       </ul>
       {others > 0 ? (
         <>
-          {failed ? <p className={s.failed} role="alert">{failed}</p> : null}
+          {failed ? <p className={s.failed} role="alert">{copy.endOthersFailed}</p> : null}
           <div className={s.actions}>
             <Button variant="outline" loading={ending} onClick={endOthers} aria-describedby="end-others-note">{copy.endOthers}</Button>
             {devices.length > SHOWN && !all ? <Button variant="ghost" onClick={() => { setAll(true); list.current.focus(); }}>{copy.allDevices(devices.length)}</Button> : null}
