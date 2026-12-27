@@ -404,7 +404,7 @@ export default function ProductRequestReviewDialog({
     <div className={`${styles.footer} ${styles.rejectFooter}`} dir={footerDir}>
       <div className={styles.footerActions}>
         <button type="button" className={styles.dangerButton} onClick={() => decide('reject')} disabled={busy || !reason || (reason === OTHER_REASON && !note.trim())}>{english ? 'Confirm Rejection' : 'تأكيد الرفض'}</button>
-        <button type="button" className={styles.secondaryButton} onClick={() => setRejecting(false)} disabled={busy}>{english ? 'Cancel' : 'رجوع'}</button>
+        <button type="button" className={ui.ghost} onClick={() => setRejecting(false)} disabled={busy}>{english ? 'Cancel' : 'رجوع'}</button>
       </div>
     </div>
   ) : (
@@ -480,7 +480,7 @@ export default function ProductRequestReviewDialog({
               ? (english ? 'Remove a photo above to make room, then add the scene to the gallery.' : 'احذف صورة من المعرض أعلاه لإفساح مكان، ثم أضف المشهد إليه.')
               : (english ? 'Add the scene to the proposed gallery to approve it with the photos; it never becomes primary on its own.' : 'أضف المشهد إلى المعرض المقترح ليُعتمد مع الصور، ولن يصبح أساسياً تلقائياً.')}</p>
             {sceneError ? <p className={styles.error} role="alert">{sceneError}</p> : null}
-            <button type="button" className={styles.secondaryButton} disabled={busy || sceneAdding || galleryFull || !onAddSceneToGallery} onClick={addSceneToGallery}>
+            <button type="button" className={styles.sceneButton} disabled={busy || sceneAdding || galleryFull || !onAddSceneToGallery} onClick={addSceneToGallery}>
               <ImagePlus size={14} aria-hidden="true" />{sceneAdding ? (english ? 'Adding…' : 'جارٍ الإضافة…') : (english ? 'Add to gallery' : 'إضافة إلى المعرض')}
             </button>
           </div>
@@ -501,7 +501,7 @@ export default function ProductRequestReviewDialog({
               <input type="checkbox" aria-label={`${english ? 'Approve the scene and add it to the product gallery' : 'اعتماد المشهد وإضافته إلى معرض المنتج'} ${item.number}`} checked={approveScene} onChange={(event) => setApproveScene(event.target.checked)} />
               {english ? 'Approve the scene and add it to the product gallery' : 'اعتماد المشهد وإضافته إلى معرض المنتج'}
             </label> : null}
-            {!readOnly && publicationPending && onRetryScene ? <button type="button" className={styles.secondaryButton} disabled={busy} onClick={onRetryScene}><RefreshCw size={14} aria-hidden="true" />{english ? 'Retry scene publishing' : 'إكمال نشر المشهد'}</button> : null}
+            {!readOnly && publicationPending && onRetryScene ? <button type="button" className={styles.sceneButton} disabled={busy} onClick={onRetryScene}><RefreshCw size={14} aria-hidden="true" />{english ? 'Retry scene publishing' : 'إكمال نشر المشهد'}</button> : null}
           </div>
           {sceneImage ? <img src={imageFor(sceneImage)} alt={`${english ? 'Marketing scene for request' : 'المشهد التسويقي للطلب'} ${item.number}`} /> : null}
         </section> : null}

@@ -90,7 +90,7 @@
 .pendingNote { display: flex; align-items: flex-start; gap: var(--space-3); }
 .actionButtons { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 .dangerButton { composes: danger from './ui/controls.module.css'; }
-.sceneAttachment .secondaryButton { margin-block-start: var(--space-3); }
+.sceneButton { composes: outline sm from './ui/controls.module.css'; margin-block-start: var(--space-3); }
 .rejectionForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; gap: var(--space-3); }
 .rejectionForm .actionButtons { grid-column: 1 / -1; }
 .resolutionPanel { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); color: var(--good); background: var(--good-soft); border-radius: var(--radius-md); }
