@@ -7,8 +7,8 @@ import { wordsOf } from './words';
 
 const SEEN = 'damascene.chatbot.seenFab';
 const seen = () => { try { return Boolean(localStorage.getItem(SEEN)); } catch { return true; } };
-/** Nothing may stand in the way of paying. */
-const PAYING = new Set(['/checkout', '/confirmation']);
+/** Nothing may stand in the way of paying, or over a request that is being written. The way in words, in the footer, is on these pages too. */
+const AWAY = new Set(['/checkout', '/confirmation', '/custom-order', '/repair']);
 
 /**
  * The way to the assistant, on every page. Its window and the conversation load when somebody first asks for them: `load`
@@ -37,8 +37,8 @@ export function useAssistant(load: () => Promise<ComponentType>) {
     loading: open && !Window,
     Window: open ? Window : null,
     toggle: () => { setMet(true); openAssistant(!open); },
-    /** False while somebody pays: the way to the assistant is not offered there. */
-    offered: !PAYING.has(pathname),
+    /** False on the pages the button stays away from. */
+    offered: !AWAY.has(pathname),
     /** Nobody has opened the assistant in this browser yet. */
     unknown: !met && !open,
   };

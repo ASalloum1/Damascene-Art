@@ -6,6 +6,11 @@ const AR = {
   open: 'المساعد الذكي، Damascene Art',
   /** The same way in, where there is room to say it. */
   ask: 'اسأل المساعد في الموقع',
+  askAbout: 'اسأل المساعد عن هذا المنتج',
+  about: (product: string) => `عندي سؤال عن «${product}»: `,
+  /** Heard before each message, where the two sides cannot be seen. */
+  mine: 'سؤالك:',
+  its: 'المساعد:',
   label: 'نافذة المساعد الذكي',
   title: 'المساعد الذكي',
   clear: 'مسح المحادثة',
@@ -44,6 +49,10 @@ const AR = {
 const EN = {
   open: 'Smart assistant, Damascene Art',
   ask: 'Ask the assistant on this site',
+  askAbout: 'Ask the assistant about this product',
+  about: (product: string) => `I have a question about “${product}”: `,
+  mine: 'Your question:',
+  its: 'The assistant:',
   label: 'Smart assistant window',
   title: 'Smart assistant',
   clear: 'Clear conversation',

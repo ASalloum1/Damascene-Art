@@ -1,8 +1,10 @@
-import { Minus, Plus, ShoppingBag, Star } from 'lucide-react';
+import { MessageCircleQuestionMark, Minus, Plus, ShoppingBag, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { countWords } from '@shared/countWords.mjs';
 import { Heart } from '../account/Heart';
+import { openAssistant } from '../assistant/open';
+import { wordsOf } from '../assistant/words';
 import { NotFound } from '../edges/NotFound';
 import { ApiError, shop, type Piece } from '../lib/api';
 import { errorText } from '../lib/answer';
@@ -97,6 +99,12 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
   );
 }
 
+/** The assistant opens with the name of the product in the question. */
+function AskAbout({ piece }: { piece: Piece }) {
+  const { lang } = useLang();
+  return <button type="button" className="link buy-ask" onClick={() => openAssistant(true, nameOf(piece, lang))}><MessageCircleQuestionMark aria-hidden /> {wordsOf(lang).askAbout}</button>;
+}
+
 function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
   const { t, lang } = useLang();
   const { add: addToCart } = useSession();
@@ -115,6 +123,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
         <p ref={news} tabIndex={-1}><strong>{t('غير متوفر حالياً', 'Not available right now')}</strong></p>
         <p>{t('نصنع لك مثله حسب الطلب، وقد يستغرق ذلك حتى شهر.', 'We can make one like it for you, and that can take up to a month.')}</p>
         <div className="buy-row"><Link className="solid" to={`/custom-order?product=${piece.id}`}>{t('اطلبه كطلب مخصص', 'Ask for it as a custom order')}</Link><Heart piece={piece} className="buy-heart" word /></div>
+        <AskAbout piece={piece} />
       </div>
     );
   }
@@ -164,6 +173,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
                 : count > 1 ? <>{t('مجموع المنتجات', 'Subtotal')}: <strong><Money amount={Math.round(piece.price * 100) * count / 100} /></strong>{count === most && <>. <LimitHint product={piece.id} limit={most} /></>}</>
                   : t('الدفع عند الاستلام.', 'You pay when it arrives.')}
       </p>
+      <AskAbout piece={piece} />
     </div>
   );
 }

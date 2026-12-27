@@ -6,6 +6,8 @@
   --gutter: max(clamp(16px, 4vw, 64px), env(safe-area-inset-left), env(safe-area-inset-right));
   color-scheme: light;
 }
+/* On a laptop the margin is wide enough for the assistant's button, which stands in it: it never lies over a name or a price. */
+@media (min-width: 60em) { :root { --gutter: max(clamp(53px, 5.1vw, 75px), env(safe-area-inset-left), env(safe-area-inset-right)); } }
 [data-theme='dark'] { --h: 36; --c: 0.054; --tile: url('/surface/plaster.webp'); color-scheme: dark; scrollbar-color: oklch(0.5 0.03 30) oklch(0.24 0.03 18) !important; }
 .ground, body {
   --ground: oklch(var(--l) var(--c) var(--h)); --raised: oklch(min(0.985, var(--l) + 0.07) calc(var(--c) * 0.8) var(--h)); --ink: oklch(0.245 0.055 var(--ink-h)); --soft: oklch(0.345 0.05 var(--ink-h));

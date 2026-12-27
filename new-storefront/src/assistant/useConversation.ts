@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type UIEvent } from 'react';
 import { useLang } from '../lib/lang';
 import { useToast } from '../lib/toast';
-import { clear, MOST, resend, send, setDraft, stop, useChat } from './chat';
-import { closeAssistant } from './open';
+import { beginDraft, clear, MOST, resend, send, setDraft, stop, useChat } from './chat';
+import { closeAssistant, useAskedProduct } from './open';
 import { wordsOf } from './words';
 
 /** The id of the control that opens the assistant. The focus goes back to it when nothing else is left to go to. */
@@ -28,8 +28,15 @@ export function useConversation({ covers }: { covers: boolean }) {
   const box = useRef<HTMLElement>(null), field = useRef<HTMLTextAreaElement>(null), thread = useRef<HTMLDivElement>(null), atEnd = useRef(true);
   const waiting = status === 'sending', writing = status === 'writing' ? messages.at(-1)?.id : undefined, busy = waiting || writing !== undefined;
   const slow = useSlow(waiting ? messages.at(-1)!.id : null);
+  const product = useAskedProduct();
   useKeyboard(box, field, covers);
   useCover(box, covers);
+  // From the page of a product the question begins with its name, so the assistant knows which one is meant.
+  useEffect(() => {
+    if (!product) return;
+    field.current?.focus({ preventScroll: true });
+    return beginDraft(words.about(product));
+  }, [product, words]);
 
   const last = messages.at(-1), failed = status === 'error' || status === 'down' ? last?.error?.kind : undefined;
   useNotice(!failed ? null : status === 'down' ? words.state.down : words.errors[failed] ?? words.errors.other, 'error', failed ? last!.id : null);

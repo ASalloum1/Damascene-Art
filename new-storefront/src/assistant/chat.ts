@@ -149,6 +149,13 @@ export function setDraft(draft: string) {
   change({ draft });
 }
 
+/** Begins a question for the customer, unless something is typed already. What comes back takes it away again if nothing was added to it. */
+export function beginDraft(words: string) {
+  if (state.draft) return undefined;
+  setDraft(words);
+  return () => { if (state.draft === words) setDraft(''); };
+}
+
 /** Sends the draft, or one of the suggested questions. */
 export function send(suggested?: string) {
   const words = (suggested ?? state.draft).trim();

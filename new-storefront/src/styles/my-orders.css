@@ -92,6 +92,9 @@
 .mo-way { position: relative; display: grid; grid-template: 1fr auto / minmax(0, 1fr); }
 .mo-way .mo-pieces { block-size: clamp(380px, 62svh, 620px); }
 .mo-way-words { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; padding: clamp(18px, 2vw, 30px) clamp(16px, 3vw, 48px) clamp(28px, 3vw, 48px); font-size: 1.1875rem; }
+/* The strips go to both edges of the screen. Their words keep to the margin of the page, where the assistant's button has its place. */
+@media (min-width: 60em) { .mo-way:first-child > .mo-way-words, :is([data-count='5'], [data-count='6']) > .mo-way:nth-child(4) > .mo-way-words { padding-inline-start: var(--gutter); } .mo-way:last-child > .mo-way-words { padding-inline-end: var(--gutter); } }
+@media (min-width: 60em) and (max-width: 80em) { .mo-way > .mo-way-words { padding-left: var(--gutter); } }
 .mo-way h2 { font-size: clamp(min(2.875rem, 13vw), 4.4vw, 5rem); padding-block-end: 0.1em; }
 .mo-which { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .mo-way-words > a { justify-self: start; margin-block-start: 8px; }

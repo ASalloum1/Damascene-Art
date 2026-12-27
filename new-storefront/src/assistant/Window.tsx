@@ -6,7 +6,7 @@ import { whatsappFor } from '../parts/Help';
 import { Answer, Question } from './Said';
 import { useConversation, type Said } from './useConversation';
 
-/** The assistant is a piece of the wall that slides in. What the customer asks is carved in it, and takes its ink when the answer stands under it. */
+/** The assistant is a piece of the wall that slides in from the left. The customer stands on its right side and the assistant on its left, in both languages. */
 export function Window() {
   const covers = useMedia('(max-width: 83.75em)'), id = useId();
   const { box, thread, field, follow, words, question, said, busy, fresh, waiting, slow, offline, down, lang, dir, ask, close, startOver } = useConversation({ covers });
@@ -20,14 +20,16 @@ export function Window() {
         <div ref={thread} className="as-thread" {...follow}>
           {fresh ? (
             <div className="as-fresh">
-              <p>{words.purpose}</p>
-              <h3>{words.greeting}</h3>
+              <div className="as-hello">
+                <div><p>{words.purpose}</p><h3>{words.greeting}</h3></div>
+                <img src="/mirror/mirror-whole.webp" width={640} height={885} alt="" />
+              </div>
               <ul>{words.suggestions.map((one) => <li key={one}><button type="button" onClick={() => ask(one)}>{one}</button></li>)}</ul>
               <Person words={words} />
             </div>
           ) : (
             <>
-              {said.map((one, i) => <One key={one.id} one={one} asking={one.by === 'customer' && (Boolean(one.again) || (waiting && i === said.length - 1))} words={words} busy={busy} />)}
+              {said.map((one) => <One key={one.id} one={one} words={words} busy={busy} />)}
               {waiting && <p className="as-wait" role="status"><span>{slow ? words.slow : words.typing}</span></p>}
               {down && <Person words={words} />}
               {!busy && <p className="as-clear"><button type="button" className="link" onClick={startOver}>{words.clear}</button></p>}
@@ -49,11 +51,12 @@ export function Window() {
 
 type Words = ReturnType<typeof useConversation>['words'];
 
-function One({ one, asking, words, busy }: { one: Said; asking: boolean; words: Words; busy: boolean }) {
-  if (one.by !== 'customer') return <div className={one.by === 'shop' ? 'as-answer as-shop' : 'as-answer'} aria-busy={one.writing || undefined}><Answer>{one.text}</Answer></div>;
+function One({ one, words, busy }: { one: Said; words: Words; busy: boolean }) {
+  if (one.by === 'shop') return <div className="as-shop"><Answer>{one.text}</Answer></div>;
+  if (one.by === 'assistant') return <div className="as-answer" aria-busy={one.writing || undefined}><span className="sr">{words.its}</span><Answer>{one.text}</Answer></div>;
   return (
-    <div className="as-question" data-asking={asking || undefined} data-long={one.text.length > 90 || undefined}>
-      <Question>{one.text}</Question>
+    <div className="as-question">
+      <div className="as-mine"><span className="sr">{words.mine}</span><Question>{one.text}</Question></div>
       {one.again && !busy && <button type="button" className="outline" onClick={one.again} aria-label={words.resendLabel(one.text)}>{words.notSent}</button>}
     </div>
   );

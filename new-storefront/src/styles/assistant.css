@@ -1,30 +1,34 @@
-/* The assistant: a mother-of-pearl button in the margin of every page, and the piece of wall that slides in from there. Both stand where the lines of a text end: on the left in Arabic, on the right in English. */
+/* The assistant: the jasmine of the store's logo in the corner of every page, and the piece of wall that slides in from there. Both stand on the left in both languages. */
 .ask-button {
-  /* It keeps to the empty margin of the page, so it never lies over a word or a button. Where the margin is too narrow, the menu and the footer have it in words. */
-  --pearl: min(60px, calc(var(--gutter) - 4px));
-  position: fixed; z-index: 30; inset-inline-end: calc((var(--gutter) - var(--pearl)) / 2); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); inline-size: var(--pearl); block-size: var(--pearl); display: grid; place-items: center; border-radius: 50%;
-  color: oklch(0.27 0.07 20); background: url('/shell-box/thumb.webp') center / 100% no-repeat; filter: drop-shadow(0 6px 10px oklch(0.16 0.04 20 / 0.45)); transition: transform 180ms var(--ease-out);
+  --jasmine: 72px;
+  position: fixed; z-index: 30; left: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); inline-size: var(--jasmine); block-size: var(--jasmine); border-radius: 50%;
+  transition: transform 180ms var(--ease-out); -webkit-tap-highlight-color: transparent;
 }
-.ask-button svg { inline-size: 45%; block-size: 45%; stroke-width: 2; }
-.ask-button:active { transform: scale(0.95); }
-.ask-button[data-fresh]::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--ink); opacity: 0; animation: ask-greet 1.6s var(--ease-out) 1.2s 3; }
-@media (max-width: 83.75em) { .ask-button { display: none; } }
-@keyframes ask-greet { from { opacity: 0.55; transform: none; } to { opacity: 0; transform: scale(1.55); } }
+/* On a laptop it keeps to the empty margin of the page (`--gutter` leaves it the room), so it never lies over a name or a price. */
+@media (min-width: 60em) { .ask-button { --jasmine: clamp(50px, var(--gutter) - 3px, 72px); left: 3px; } }
+.ask-button img { inline-size: 100%; block-size: 100%; max-inline-size: none; filter: drop-shadow(0 5px 9px oklch(0.24 0.09 15 / 0.38)); }
+[data-theme='dark'] .ask-button img { filter: drop-shadow(1px 0 0 #f3e6d2) drop-shadow(-1px 0 0 #f3e6d2) drop-shadow(0 1px 0 #f3e6d2) drop-shadow(0 -1px 0 #f3e6d2) drop-shadow(0 5px 8px oklch(0.05 0.02 20 / 0.6)); }
+@media (hover: hover) and (pointer: fine) { .ask-button:hover { transform: scale(1.05); } }
+.ask-button:focus-visible { outline-offset: 0; }
+.ask-button:active { transform: scale(0.94); }
+.ask-button[data-fresh] img { animation: ask-greet 900ms var(--ease-in-out) 1.4s 2; }
+@keyframes ask-greet { 40% { transform: rotate(-9deg) scale(1.07); } 75% { transform: rotate(5deg); } }
+/* At its end the page leaves room under the footer, so its last line is free. */
+body:has(.ask-button) .foot { padding-block-end: calc(104px + env(safe-area-inset-bottom, 0px)); }
 
 .as { --wall: color-mix(in oklab, var(--raised) 55%, var(--ground)); --side: clamp(18px, 5cqi, 34px);
-  --away: 104%;
-  position: fixed; z-index: 40; inset-inline-end: 0; top: var(--from, 0px); inline-size: min(100vw, 35rem); block-size: var(--seen, 100dvh); container-type: size; color: var(--ink); overscroll-behavior: contain;
+  --mine: var(--fill); --on-mine: var(--on-fill);
+  position: fixed; z-index: 40; left: 0; top: var(--from, 0px); inline-size: min(100vw, 35rem); block-size: var(--seen, 100dvh); container-type: size; color: var(--ink); overscroll-behavior: contain;
   display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); transition: transform 420ms var(--ease-drawer); }
-[dir='rtl'].as { --away: -104%; }
-@starting-style { .as { transform: translateX(var(--away)); } }
+/* Wine with light words on dark too, a little lighter than the wall. */
+[data-theme='dark'] .as { --mine: oklch(0.42 0.115 14); --on-mine: oklch(0.965 0.012 60); }
+@starting-style { .as { transform: translateX(-104%); } }
 .as-behind { position: fixed; inset: 0; z-index: 39; background: oklch(0.15 0.03 25 / 0.5); transition: opacity 300ms ease; }
 @starting-style { .as-behind { opacity: 0; } }
 /* The wall itself, with the cut edge of the shop where it meets the page. */
-.as-wall { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(-6px 0 14px oklch(0.15 0.04 25 / 0.42)); }
-.as-wall::before { content: ''; position: absolute; inset: 0 0 0 -16px; background: var(--tile) 0 0 / 984px 563px var(--wall); background-blend-mode: soft-light; mask: conic-gradient(from 45deg at left, #0000, #000 1deg 89deg, #0000 90deg) left / 100% 32px repeat-y; }
-[dir='rtl'].as .as-wall { filter: drop-shadow(6px 0 14px oklch(0.15 0.04 25 / 0.42)); }
-[dir='rtl'].as .as-wall::before { inset: 0 -16px 0 0; mask: conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg) right / 100% 32px repeat-y; }
-@media (max-width: 35rem) { .as .as-wall::before, [dir='rtl'].as .as-wall::before { inset: 0; mask: none; } }
+.as-wall { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(6px 0 14px oklch(0.15 0.04 25 / 0.42)); }
+.as-wall::before { content: ''; position: absolute; inset: 0 -16px 0 0; background: var(--tile) 0 0 / 984px 563px var(--wall); background-blend-mode: soft-light; mask: conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg) right / 100% 32px repeat-y; }
+@media (max-width: 35rem) { .as-wall::before { inset: 0; mask: none; } }
 
 .as-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(14px, env(safe-area-inset-top)) var(--side) 12px; border-block-end: 1px solid var(--line); }
 .as-head h2 { font-size: min(1.625rem, 8cqi); white-space: nowrap; }
@@ -34,8 +38,14 @@
 
 /* Nothing asked yet: the questions themselves are what one sees. */
 .as-fresh { display: grid; gap: 18px; font-size: 1.125rem; }
-.as-fresh h3 { font: 700 1.125rem/1.6 var(--text); letter-spacing: 0; margin-block-start: 6px; }
-.as-fresh ul { margin-block: -12px 6px; }
+.as-hello { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.as-hello > div { display: grid; gap: 14px; }
+/* The store's hand mirror. It is there to be looked at, so it does not grow with the letters, and where there is little room it goes first. */
+.as-hello img { block-size: 158px; inline-size: auto; filter: drop-shadow(0 8px 10px oklch(0.16 0.04 20 / 0.4)); }
+@container (min-width: 32rem) { .as-hello { gap: 26px; } .as-hello img { block-size: 190px; } }
+@container (max-width: 19rem) or (max-height: 30rem) { .as-hello { grid-template-columns: minmax(0, 1fr); } .as-hello img { display: none; } }
+.as-fresh h3 { font: 700 1.125rem/1.6 var(--text); letter-spacing: 0; }
+.as-fresh ul { margin-block: -6px 6px; }
 .as-fresh li + li { border-block-start: 1px solid var(--line); }
 .as-fresh li button { display: block; inline-size: 100%; padding-block: 14px 12px; min-block-size: 3.5rem; text-align: start; font: 700 clamp(1.5rem, 7.4cqi, 2.125rem)/1.45 var(--display); text-wrap: balance; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.26em; }
 :lang(en) .as-fresh li button { line-height: 1.2; }
@@ -45,29 +55,31 @@
 .as-person .link { margin: 0; }
 .as-person bdi { white-space: nowrap; }
 
-/* The question is carved while it waits. With its answer it has its ink. */
-.as-question { display: grid; gap: 10px; justify-items: start; }
-.as-question > p { font: 700 clamp(1.5rem, 7.4cqi, 2.125rem)/1.45 var(--display); text-wrap: balance; white-space: pre-line; overflow-wrap: anywhere; inline-size: 100%; transition: color 800ms ease; }
-:lang(en) .as-question > p { line-height: 1.2; }
-.as-question > p:dir(ltr) { line-height: 1.2; }
-.as-question[data-long] > p { font: 650 1.25rem/1.65 var(--text); text-wrap: pretty; }
-.as-question[data-asking] > p { color: oklch(from var(--wall) calc(l * 0.45) calc(c * 1.6) h); text-shadow: 0.014em 0.022em 0 oklch(from var(--wall) min(1, calc(l * 1.14)) c h); }
-[data-theme='dark'] .as-question[data-asking] > p { color: oklch(from var(--wall) calc(l * 2.75) c h); text-shadow: 0.012em 0.02em 0 oklch(from var(--wall) calc(l * 0.3) c h); }
-/* A line stands between the name of the window and the first question, and between one question and the next. */
-:is(.as-answer, .as-question) + .as-question { margin-block-start: 32px; padding-block-start: 26px; border-block-start: 1px solid var(--line); }
-.as-answer { margin-block-start: 16px; font-size: 1.125rem; line-height: 1.85; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow-wrap: anywhere; }
+/* The conversation: the customer on the right in wine, the assistant on the left on light paper, in both languages. The corner beside the one who speaks is the pointed one. */
+.as-thread:not(:has(.as-fresh)) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; }
+.as-question { display: grid; gap: 8px; justify-items: end; justify-self: right; max-inline-size: 82%; }
+.as-question:dir(ltr) { justify-items: end; } .as-question:dir(rtl) { justify-items: start; }
+.as-mine { padding: 10px 16px; border-radius: 18px 18px 4px 18px; background: var(--mine); color: var(--on-mine); font-size: 1.125rem; line-height: 1.7; overflow-wrap: anywhere; }
+.as-mine > p { white-space: pre-line; text-wrap: pretty; }
+.as-mine ::selection { background: var(--on-mine); color: var(--mine); }
+:is(.as-answer, .as-wait) { position: relative; justify-self: left; margin-left: 40px; max-inline-size: calc(92% - 40px); padding: 10px 16px; border: 1px solid var(--line); border-radius: 18px 18px 18px 4px; background: var(--raised); font-size: 1.125rem; line-height: 1.8; overflow-wrap: anywhere; }
+:is(.as-answer, .as-wait)::before { content: ''; position: absolute; left: -43px; bottom: -5px; inline-size: 36px; block-size: 36px; background: url('/assistant/jasmine.svg') center / contain no-repeat; }
+[data-theme='dark'] :is(.as-answer, .as-wait)::before { filter: drop-shadow(0.6px 0 0 #f3e6d2) drop-shadow(-0.6px 0 0 #f3e6d2) drop-shadow(0 0.6px 0 #f3e6d2) drop-shadow(0 -0.6px 0 #f3e6d2); }
+.as-answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .as-answer :is(h3, h4) { font: 700 1.1875rem/1.6 var(--text); letter-spacing: 0; margin-block-start: 4px; }
-.as-answer :is(ul, ol) { display: grid; gap: 6px; padding-inline-start: 1.4em; }
+.as-answer :is(ul, ol) { display: grid; gap: 6px; padding-inline-start: 1.3em; }
 .as-answer ul { list-style: disc; }
 .as-answer a { font-weight: 650; }
 .as-answer code { font-family: inherit; font-weight: 650; }
-.as-shop { color: var(--soft); }
-.as-wait { margin-block-start: 12px; font-weight: 600; }
-.as-wait::after { content: ''; display: block; block-size: 12px; margin-block-start: 12px; background: var(--ink); mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 24px 12px repeat-x; animation: as-cut 1.8s var(--ease-in-out) infinite; }
+.as-shop { color: var(--soft); text-align: center; }
+.as-wait { font-weight: 600; }
+.as-wait::after { content: ''; display: block; inline-size: 144px; max-inline-size: 100%; block-size: 12px; margin-block: 6px 4px; background: var(--ink); mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 24px 12px repeat-x; animation: as-cut 1.8s var(--ease-in-out) infinite; }
 @keyframes as-cut { from { clip-path: inset(0 0 0 100%); } 55% { clip-path: inset(0); } to { clip-path: inset(0 100% 0 0); } }
 .as:dir(ltr) .as-wait::after { animation-direction: reverse; }
-.as-clear { margin-block-start: 30px; }
-.as-thread > .as-person { margin-block-start: 28px; }
+.as-clear { margin-block-start: 12px; text-align: center; }
+.as-thread > .as-person { margin-block-start: 14px; }
+/* Very large letters on a phone: the words take the whole width, and the flower stands under them. */
+@container (max-width: 17rem) { .as-question { max-inline-size: 100%; } :is(.as-answer, .as-wait) { margin: 0 0 34px; max-inline-size: 100%; } :is(.as-answer, .as-wait)::before { left: -4px; bottom: -40px; } }
 
 /* The place to write: carved, like everything that is still missing. */
 .as-ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px 12px; padding: 12px var(--side) max(16px, env(safe-area-inset-bottom)); border-block-start: 1px solid var(--line); }
@@ -87,7 +99,7 @@
 
 /* A message of the site takes its own room on a phone: it never lies over the conversation. */
 @media (max-width: 767px) { body:has(.toast) .as-thread { margin-block-start: 5.75rem; } }
-@media (min-width: 768px) { body:has(.as) .toasts { margin: 0; inset-block: 88px auto; inset-inline: 24px auto; inline-size: min(100vw - 37rem - 48px, 440px); } }
+@media (min-width: 768px) { body:has(.as) .toasts { margin: 0; inset: 88px 24px auto auto; inline-size: min(100vw - 37rem - 48px, 440px); } }
 @media (min-width: 768px) and (max-width: 1000px) { body:has(.as) .toasts { inset: 88px auto auto 50%; translate: -50% 0; inline-size: 440px; } }
-@media (prefers-reduced-motion: reduce) { .ask-button[data-fresh]::after { animation: none; } .as-wait::after { animation: none; } .as { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ask-button[data-fresh] img { animation: none; } .as-wait::after { animation: none; } .as { transition: none; } }
 @media print { .ask-button, .as, .as-behind { display: none; } }
