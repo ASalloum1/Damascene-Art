@@ -15,7 +15,7 @@ export const NEWS: Record<Lang, Partial<Record<Repair['status'], string>>> = {
   en: { ready: 'The picture of your box is ready. You find it on the page “Repair”.', corners: 'We did not find the corners of the lid. Open the page “Repair” to show them to us.', refused: 'We could not restore your box in the picture. The page “Repair” says why.', failed: 'Your picture failed on our side. The photo is kept on the page “Repair”.' },
 };
 
-const PHOTOS = { one: 'صورة واحدة', two: 'صورتين', few: 'صور', many: 'صورة' };
+const PHOTOS = { one: 'صورة واحدة', two: 'صورتين', few: 'صور', many: 'صورة', other: 'صورة' };
 /** That the day's photos are used up. How many they are is the server's to say. */
 export const dayIsOver = (limits: Limits | undefined, lang: Lang) => {
   const all = limits && counted(limits.per_day, lang, PHOTOS, ['photo', 'photos']);

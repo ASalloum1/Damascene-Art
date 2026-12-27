@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { countWords } from '@shared/countWords.mjs';
 import { shop, type Review } from '../lib/api';
-import { counted, REVIEWS, STARS } from '../lib/count';
 import { dayOf } from '../lib/date';
 import { useLang } from '../lib/lang';
 import { reload, useLoad } from '../lib/load';
@@ -55,7 +55,7 @@ export function ProductReviews({ product }: { product: number }) {
           <>
             <p className="mark"><bdi>{summary.average}</bdi> <span>{t('من 5', 'out of 5')}</span></p>
             <Stars value={summary.average!} />
-            <p>{counted(summary.count, lang, REVIEWS, ['review', 'reviews'])}</p>
+            <p>{countWords('review', summary.count, lang)}</p>
           </>
         ) : <p>{t('لا تقييمات لهذا المنتج بعد. أول تقييم يكتبه عميل استلم هذا المنتج.', 'No reviews for this product yet. The first review will come from a customer who received this product.')}</p>}
         {summary.count >= BARS_FROM && <ReviewBars summary={summary} chosen={stars} onChoose={setStars} />}
@@ -64,7 +64,7 @@ export function ProductReviews({ product }: { product: number }) {
       </div>
       {rated && (
         <div className="reviews-list" aria-busy={!shown}>
-          <p className="reviews-only" role="status">{stars && <>{t(`تقييمات ${counted(stars, lang, STARS, ['star', 'stars'])} فقط`, `Only ${stars}-star reviews`)} <button className="link" onClick={() => setStars(null)}>{t('كل الآراء', 'All reviews')}</button></>}</p>
+          <p className="reviews-only" role="status">{stars && <>{t(`تقييمات ${countWords('star', stars, lang)} فقط`, `Only ${stars}-star reviews`)} <button className="link" onClick={() => setStars(null)}>{t('كل الآراء', 'All reviews')}</button></>}</p>
           {stars && chosen.failed ? <p role="alert">{t('تعذّر تحميل التقييمات.', 'Could not load the reviews.')} <button className="link" onClick={chosen.retry}>{t('حاول مجدداً', 'Try again')}</button></p>
             : <ReviewSheets key={shown ? stars : 'wait'} reviews={shown ?? reviews} total={stars ? summary.distribution[stars] : summary.count} />}
         </div>

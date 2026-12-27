@@ -1,27 +1,11 @@
 import { errorText } from '../lib/answer';
-import { useLang, type Lang } from '../lib/lang';
-import { orderFacts, type Stage } from '../orders/orderFacts';
-import { CURRENT, type Order, type useOrders } from '../orders/orders';
-import { requestFacts } from '../requests/requestFacts';
-import type { CustomerRequest, useSentRequests } from '../requests/sentRequests';
+import { useLang } from '../lib/lang';
+import { ofOrder, ofRequest, type Item } from '../my-orders/items';
+import type { useOrders } from '../orders/orders';
+import type { useSentRequests } from '../requests/sentRequests';
 
-/** An order, or a custom order. `pieces`: its products, with the customer's own words where there is no picture. */
-export type LatestOrder = {
-  key: string; to: string; number: string; custom: boolean; going: boolean; stages: Stage[]; status: { key: string; text: string };
-  /** The day that says the most about it: of its delivery, or else the day it was placed. */
-  day: string; pieces: { key: number; name: string; picture: string | null; wish?: string | null }[];
-};
-const ofOrder = (order: Order, lang: Lang): LatestOrder => {
-  const facts = orderFacts(order, lang);
-  return { key: `o${facts.id}`, to: `/orders/${facts.id}`, number: facts.number, custom: false, going: facts.current, stages: facts.stages, status: facts.status, day: facts.over.day, pieces: facts.products.map(({ id, name, picture }) => ({ key: id, name, picture })) };
-};
-const ofRequest = (request: CustomerRequest, lang: Lang): LatestOrder => {
-  const facts = requestFacts(request, lang), { key } = facts.status;
-  return { key: `r${facts.id}`, to: `/orders?request=${facts.id}`, number: `#${facts.id}`, custom: true, going: key === 'pending' || CURRENT.has(key as 'new'), stages: facts.stages, status: facts.status, day: facts.sentOn,
-    pieces: facts.products.map((one) => ({ key: one.position, name: one.name ?? facts.kindText, picture: one.picture ?? (facts.products.length === 1 ? facts.photo : null), wish: one.wish })) };
-};
-const progress = ({ stages }: LatestOrder) => stages.findIndex(({ here }) => here);
-const newest = (a: LatestOrder, b: LatestOrder) => Date.parse(b.day) - Date.parse(a.day);
+const progress = ({ stages }: Item) => stages.findIndex(({ here }) => here);
+const newest = (a: Item, b: Item) => Date.parse(b.day) - Date.parse(a.day);
 
 /** The order that matters now: of those on their way the one that has come the furthest, or else the last one. Custom orders count too. */
 export function useLatestOrders(orders: ReturnType<typeof useOrders>, requests: ReturnType<typeof useSentRequests>) {

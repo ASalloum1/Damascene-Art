@@ -1,8 +1,8 @@
 import { ChevronDown, MessageCircle, Phone } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { countWords } from '@shared/countWords.mjs';
 import { waysToReach } from '../contact/ways';
-import { counted, PIECES } from '../lib/count';
 import { useLang } from '../lib/lang';
 import { Money } from '../lib/money';
 import type { ToOrder } from '../orders/checkoutFacts';
@@ -14,7 +14,7 @@ type All = ReturnType<typeof useCheckout>;
 /** The bill of the cart. On a phone the sum is one line before the steps, and a press opens the rest. With `last` the order is confirmed in it, where the cart had its button. */
 export function Bill({ facts: { units, before, discount, total }, terms: { courier, payment, abroad }, last }: { facts: ToOrder; terms: All['terms']; last: ReactNode }) {
   const { t, lang } = useLang();
-  const [open, setOpen] = useState(false), rest = useId(), many = counted(units, lang, PIECES, ['product', 'products']);
+  const [open, setOpen] = useState(false), rest = useId(), many = countWords('product', units, lang);
   return (
     <aside className="bill by-bill" aria-label={t('الحساب', 'The bill')} data-last={Boolean(last) || undefined} data-open={open || undefined}>
       {!last && <button type="button" className="by-sum" aria-expanded={open} aria-controls={rest} onClick={() => setOpen(!open)}><span>{t('المجموع', 'Total')} <strong><Money amount={total} /></strong></span><span>{open ? t('أخفِ الحساب', 'Hide the bill') : t('اعرض الحساب', 'Show the bill')} <ChevronDown aria-hidden /></span></button>}

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router';
+import { countWords } from '@shared/countWords.mjs';
 import { shop } from '../lib/api';
-import { counted, PIECES } from '../lib/count';
 import { useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { Hero } from '../mirror/Hero';
@@ -46,7 +46,7 @@ function Shelf() {
         <KindMenu categories={categories!} total={pieces!.length} to={(id) => (id ? `/shop?category=${id}` : '/shop')} />
       </div>
       <ul className="grid">{shelf.map((piece) => <PieceItem key={piece.id} piece={piece} />)}</ul>
-      <Link className="outline" to="/shop">{t(`اعرض كل المتجر: ${counted(pieces!.length, lang, PIECES, ['product', 'products'])}`, `See the whole shop: ${pieces!.length} products`)}</Link>
+      <Link className="outline" to="/shop">{`${t('اعرض كل المتجر', 'See the whole shop')}: ${countWords('product', pieces!.length, lang)}`}</Link>
     </section>
   );
 }

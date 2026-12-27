@@ -1,15 +1,15 @@
-/** A number with its noun, as Arabic counts: one, two, 3-10, 11 and more. */
-export function counted(n: number, lang: 'ar' | 'en', ar: { one: string; two: string; few: string; many: string }, en: [string, string]) {
-  if (lang === 'en') return `${n} ${n === 1 ? en[0] : en[1]}`;
+/** The forms of an Arabic noun after its number: 1, 2, then 3-10, 11-99, and 100, 101, 102, 200. They start again at each hundred. */
+type Forms = { one: string; two: string; few: string; many: string; other: string };
+const arabic = new Intl.PluralRules('ar-u-nu-latn');
+
+/** A number with its noun, for the nouns that only this site counts. All others are in `countWords` (frontend/shared), with the same rules. */
+export function counted(n: number, lang: 'ar' | 'en', ar: Forms, en: [string, string]) {
+  const number = n.toLocaleString('en-US');
+  if (lang === 'en') return `${number} ${n === 1 ? en[0] : en[1]}`;
   if (n === 1) return ar.one;
   if (n === 2) return ar.two;
-  const last = n % 100;
-  return `${n} ${last >= 3 && last <= 10 ? ar.few : ar.many}`;
+  return `${number} ${ar[arabic.select(n) as keyof Forms] ?? ar.other}`;
 }
-export const CUPS = { one: 'فنجان واحد', two: 'فنجانان', few: 'فناجين', many: 'فنجاناً' };
-export const PIECES = { one: 'منتج واحد', two: 'منتجان', few: 'منتجات', many: 'منتجاً' };
-export const STONES = { one: 'حجر واحد', two: 'حجران', few: 'أحجار', many: 'حجراً' };
-export const REVIEWS = { one: 'تقييم واحد', two: 'تقييمان', few: 'تقييمات', many: 'تقييماً' };
-export const STARS = { one: 'نجمة واحدة', two: 'نجمتان', few: 'نجوم', many: 'نجمة' };
-export const COUNTRIES = { one: 'بلد واحد', two: 'بلدان', few: 'بلدان', many: 'بلداً' };
-export const ORDERS = { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلباً' };
+export const CUPS = { one: 'فنجان واحد', two: 'فنجانان', few: 'فناجين', many: 'فنجاناً', other: 'فنجان' };
+export const STONES = { one: 'حجر واحد', two: 'حجران', few: 'أحجار', many: 'حجراً', other: 'حجر' };
+export const COUNTRIES = { one: 'بلد واحد', two: 'بلدان', few: 'بلدان', many: 'بلداً', other: 'بلد' };

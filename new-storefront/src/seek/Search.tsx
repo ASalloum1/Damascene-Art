@@ -1,10 +1,10 @@
 import { ImageUp, Search as Glass } from 'lucide-react';
 import { useId, type CSSProperties } from 'react';
 import { Link } from 'react-router';
+import { countWords } from '@shared/countWords.mjs';
 import { useSearch } from '../find/useSearch';
 import { SEARCH } from '../find/words/search';
 import { shop } from '../lib/api';
-import { counted, PIECES } from '../lib/count';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { Help } from '../parts/Help';
@@ -53,7 +53,7 @@ export function KindsList({ title, but }: { title: string; but?: string }) {
   return (
     <nav className="sk-kinds" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
-      <ul>{kinds.map((one) => <li key={one.id}><Link to={`/categories/${one.id}`}><strong>{nameOf(one, lang)}</strong>{one.products_count ? <span>{counted(one.products_count, lang, PIECES, ['product', 'products'])}</span> : null}</Link></li>)}</ul>
+      <ul>{kinds.map((one) => <li key={one.id}><Link to={`/categories/${one.id}`}><strong>{nameOf(one, lang)}</strong>{one.products_count ? <span>{countWords('product', one.products_count, lang)}</span> : null}</Link></li>)}</ul>
     </nav>
   );
 }

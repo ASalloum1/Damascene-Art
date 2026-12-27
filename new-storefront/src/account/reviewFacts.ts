@@ -1,5 +1,5 @@
+import { countWords } from '@shared/countWords.mjs';
 import type { MyReview, ReviewRules } from '../lib/api';
-import { counted, STARS } from '../lib/count';
 import { dayOf } from '../lib/date';
 import type { Lang } from '../lib/lang';
 import type { ProductReview, StoreReview } from './reviews';
@@ -25,7 +25,7 @@ export function reviewNote({ status, hidden_reason }: Pick<MyReview, 'status' | 
 /** «4 نجوم، جيد جداً» */
 export const starsText = (stars: number, lang: Lang) => {
   const word = STAR_WORDS[stars as keyof typeof STAR_WORDS]?.[at(lang)];
-  return `${counted(stars, lang, STARS, ['star', 'stars'])}${word ? `${lang === 'ar' ? '، ' : ', '}${word}` : ''}`;
+  return `${countWords('star', stars, lang)}${word ? `${lang === 'ar' ? '، ' : ', '}${word}` : ''}`;
 };
 
 export type ReviewFacts = {
