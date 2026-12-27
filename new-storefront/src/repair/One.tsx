@@ -31,7 +31,7 @@ export function One() {
   );
 }
 
-/** `large`: so much of the lid is broken that the picture is less certain. */
+/** `large`: so much of the lid is broken that a picture is less certain. The engine can give up on a smaller place too. */
 function Come({ one, large }: { one: Repair; large: boolean }) {
   const { t, lang } = useLang(), go = useNavigate(), head = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState(0), [busy, setBusy] = useState(false), [failed, setFailed] = useState<'busy' | 'corners' | 'failed' | null>(null), [close, setClose] = useState(false), [middle, setMiddle] = useState<{ by: number; x: number; y: number } | null>(null);
@@ -92,7 +92,7 @@ function Come({ one, large }: { one: Repair; large: boolean }) {
       return (
         <Screen head={head} title={ours ? t('تعطّل التحضير عندنا', 'It failed on our side') : t('لم نستطع ترميمه بالصورة', 'We could not restore it in the picture')} stage={photo}
           foot={<>{one.request_id ? <p className="rp-do"><Link className="solid" to={`/orders?request=${one.request_id}`}>{t('تابع طلبك', 'Follow your request')}</Link></p> : <p className="rp-do">{ours ? <><button type="button" className="solid" aria-disabled={busy || undefined} onClick={() => run(repairs.retry(one.id))}>{busy ? t('جارٍ الإرسال…', 'Sending…') : t('حضّر الصورة مرة ثانية', 'Prepare the photo again')}</button>{toStore('outline')}</> : <>{toStore('solid')}{another('outline')}</>}</p>}{trouble}{remove}</>}>
-          <p>{ours ? t('صورتك ومكان الكسر محفوظان، ولا تحتاج أن تبدأ من جديد.', 'Your photo and the broken place are kept. You do not have to start again.') : one.reason === 'place' ? t('الجزء السليم من الغطاء صغير، فلا نعرف كيف كانت الزخرفة.', 'Too little of the lid is whole, so we cannot tell how the pattern was.') : t('لم نستطع أن نميّز الزخرفة في هذه الصورة. تساعدنا صورة من فوق، في ضوء أفضل.', 'We could not make out the pattern in this photo. A photo from above, in better light, helps.')}</p>
+          <p>{ours ? t('صورتك ومكان الكسر محفوظان، ولا تحتاج أن تبدأ من جديد.', 'Your photo and the broken place are kept. You do not have to start again.') : one.reason === 'place' ? large ? t('الجزء السليم من الغطاء صغير، فلا نعرف كيف كانت الزخرفة.', 'Too little of the lid is whole, so we cannot tell how the pattern was.') : t('المكان المكسور أكبر من أن نكمل زخرفته بالصورة.', 'The broken place is larger than we can complete in a picture.') : t('لم نستطع أن نميّز الزخرفة في هذه الصورة. تساعدنا صورة من فوق، في ضوء أفضل.', 'We could not make out the pattern in this photo. A photo from above, in better light, helps.')}</p>
           {!ours && !one.request_id && <p>{t('المتجر يستطيع أن يراه بنفسه ويخبرك بالسعر.', 'The store can look at it and tell you the price.')}</p>}
         </Screen>
       );
