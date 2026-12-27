@@ -18,13 +18,20 @@ export default function PosCouponPanel({ ref, english: isEn, appliedCoupon, onCh
   const [couponError, setCouponError] = useState('');
   const [busy, setBusy] = useState(false);
   const panel = useRef(null);
+  const running = useRef(null);
   const invalid = isEn ? 'Invalid or unavailable coupon.' : 'رمز الكوبون غير صالح أو غير متاح.';
   const description = appliedCoupon?.type
     ? (isEn ? `${formatCouponValue(appliedCoupon)} off total` : isolateMoney(`حسم ${formatCouponValue(appliedCoupon)} على الإجمالي`))
     : (isEn ? 'Coupon applied' : 'تم تطبيق الكوبون');
 
-  async function submit(code) {
-    if (busy || disabled) return false;
+  // Pressing the payment while a coupon is on its way waits for that answer.
+  function submit(code) {
+    running.current ??= change(code).finally(() => { running.current = null; });
+    return running.current;
+  }
+
+  async function change(code) {
+    if (disabled) return false;
     if (code === '') { setCouponError(invalid); focusFirstInvalid(panel); return false; }
     setBusy(true);
     setCouponError('');
@@ -44,7 +51,7 @@ export default function PosCouponPanel({ ref, english: isEn, appliedCoupon, onCh
     }
   }
 
-  useImperativeHandle(ref, () => ({ applyTyped: async () => !couponCode.trim() || submit(normalizeCouponCode(couponCode)) }));
+  useImperativeHandle(ref, () => ({ applyTyped: async () => running.current ?? (!couponCode.trim() || submit(normalizeCouponCode(couponCode))) }));
 
   const field = (
     <input
