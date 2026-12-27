@@ -227,12 +227,7 @@ class SceneController extends Controller
 
         // The private original stays (16.16): the scene remains viewable through its preview and can
         // return to the gallery after its gallery copy is deleted.
-        DB::transaction(function () use ($scene): void {
-            $locked = MarketingSceneDraft::query()->whereKey($scene->id)->lockForUpdate()->firstOrFail();
-            if ($locked->published_at === null) {
-                $locked->forceFill(['published_at' => now()])->save();
-            }
-        });
+        MarketingSceneDraft::query()->whereKey($scene->id)->whereNull('published_at')->update(['published_at' => now()]);
         if ($firstPublication && $scene->gallery_index !== null) {
             // A direct addition's retried scene returns to its arranged place (it is never made primary here).
             app(ProductImageGalleryService::class)->moveImage(Product::query()->findOrFail((int) $scene->product_id), (int) $image->id, $scene->gallery_index);

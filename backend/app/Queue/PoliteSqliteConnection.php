@@ -8,8 +8,8 @@ use PDOException;
 
 /**
  * SQLite only: the queue worker's connection (ADR 0060). While the worker holds or waits for a lock, SQLite
- * refuses the first write of every request that has already read, and staff requests read first and write
- * last. So a transaction here starts in a moment when nobody else reads or writes: it takes the whole
+ * refuses the first write of every request that has already read, such as the session renewal of a page.
+ * So a transaction here starts in a moment when nobody else reads or writes: it takes the whole
  * file at once or nothing, and tries again a little later. Whoever comes meanwhile waits, readers too, but
  * only for `busy_timeout`: a transaction of the worker has to be short.
  *

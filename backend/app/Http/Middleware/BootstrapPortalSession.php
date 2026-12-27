@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class BootstrapPortalSession
 {
-    /** Requests that change nothing, although their method could. */
+    /** Requests that change nothing, although their method could. Each list names routes as `route:list` does. */
     private const ONLY_READ = [
         'api/customers/checkout/quote',
         'api/customers/password-reset/check',
@@ -41,28 +41,24 @@ class BootstrapPortalSession
     private const COMMITS_ITSELF = [
         'api/customers/scene/customer-edit',
         'api/staff/scene/marketing',
-        'api/store-manager/product-requests/*/scene',
+        'api/store-manager/product-requests/{productRequest}/scene',
         'api/customers/restorations',
         'api/customers/restoration-requests',
         'api/customers/google/verify',
         'api/customers/profile/photo/google',
-        'api/staff/scene/marketing/*/save',
-        'api/admin/product-requests/*/review',
-        'api/online-manager/product-requests/*/review',
+        'api/staff/scene/marketing/{draft}/save',
+        'api/admin/product-requests/{productRequest}/review',
+        'api/online-manager/product-requests/{productRequest}/review',
     ];
 
-    /**
-     * SQLite only: staff requests that take the write lock too. Two places press on the same pieces of an order, and the second has to
-     * read what the first did instead of being refused (ADR 0064). Name a new one here once it does the same.
-     */
-    private const STAFF_LOCKS_FIRST = [
-        'api/*/order-fulfillment-tasks/*/handoff',
-        'api/*/order-fulfillment-tasks/*/undo-handoff',
-        'api/*/order-fulfillment-tasks/*/shortage',
-        'api/online-manager/orders/*/allocations/*/receive',
-        'api/online-manager/orders/*/allocations/*/replace',
-        'api/online-manager/orders/*/cancel',
-        'api/*/transfers/*/*',
+    /** SQLite only: pages that also save something while they answer, such as the first notices of a new branch. */
+    private const PAGES_THAT_WRITE = [
+        'api/admin/notifications',
+        'api/store-manager/notifications',
+        'api/admin/products/{product}/images',
+        'api/online-manager/products/{product}/images',
+        'api/store-manager/products/{product}/images',
+        'api/store-manager/return-orders',
     ];
 
     public function handle(Request $request, Closure $next, string $scope): Response
@@ -92,13 +88,15 @@ class BootstrapPortalSession
         Auth::forgetGuards();
         $store = $manager->store($scope);
         $bootstrap = $request->routeIs('customers.csrf-cookie', 'staff.csrf-cookie');
-        $commitsItself = $request->isMethod('POST') && $request->is(self::COMMITS_ITSELF) || $request->isMethodSafe() && $request->is(self::WAITS_FOR_A_SERVICE);
-        $onlyReads = $request->isMethodSafe() || $request->is(self::ONLY_READ);
-        // SQLite only: every other request reads its session before it writes, and SQLite refuses such a write at once while
-        // anybody else, such as the queue worker, is writing (ADR 0054). So a customer's request that writes takes
-        // the write lock before the first read and waits for it. A new one does too, unless it is named above.
-        $locksFirst = $bootstrap || $request->isMethod('POST') && $request->is('api/staff/login', ...self::STAFF_LOCKS_FIRST)
-            || $scope === 'customer' && ! $onlyReads && ! $commitsItself;
+        $route = $request->route()->uri();
+        $commitsItself = $request->isMethod('POST') && in_array($route, self::COMMITS_ITSELF, true)
+            || $request->isMethodSafe() && in_array($route, self::WAITS_FOR_A_SERVICE, true);
+        $onlyReads = in_array($route, self::ONLY_READ, true)
+            || $request->isMethodSafe() && ! $bootstrap && ! in_array($route, self::PAGES_THAT_WRITE, true);
+        // SQLite only: a request reads its session before it writes, and SQLite refuses such a write at once while anybody
+        // else, such as the queue worker, is writing. So every request that writes, a new one too, takes the write lock
+        // before its first read and waits for it (ADR 0054). It keeps everybody else waiting until it commits.
+        $locksFirst = ! $onlyReads && ! $commitsItself;
         $startingLevel = $connection->transactionLevel();
         try {
             $execute = function () use ($request, $next, $scope, $store, $bootstrap, $locksFirst, $onlyReads, $connection, $commitsItself): array {

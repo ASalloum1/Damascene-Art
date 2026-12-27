@@ -25,7 +25,7 @@ A branch hands the pieces of an order over with one press, and the online store 
 
 **The same press twice changes nothing twice.** A shortage with a number carries an `idempotency_key`, because a second row could come from a second press. A receipt needs none: the row that was counted is no longer on its way.
 
-**The second person waits instead of being refused.** The staff requests of these steps and of transfers take SQLite's write lock before their first read, like a customer's request ([ADR 0054](0054-store-emails-through-gmail.md)). They are named in `BootstrapPortalSession::STAFF_LOCKS_FIRST`; a new step of a hand-over belongs there.
+**The second person waits instead of being refused.** Every request that saves something, a customer's or a staff member's, takes SQLite's write lock before its first read ([ADR 0054](0054-store-emails-through-gmail.md), SQLite only). These steps and those of transfers were the first of the staff's to do so. A new step needs nothing of its own.
 
 ## Alternatives
 

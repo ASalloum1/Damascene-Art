@@ -14,12 +14,10 @@ use App\Models\WishList;
 use App\Services\Auth\PasswordResetLink;
 use Closure;
 use Illuminate\Broadcasting\Broadcasters\NullBroadcaster;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Events\BroadcastNotificationCreated;
 use Illuminate\Support\Facades\Broadcast;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
@@ -29,7 +27,6 @@ use Illuminate\Testing\TestResponse;
 use PDO;
 use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\GoogleSignInSteps;
 use Tests\Concerns\PlacesOnlineOrders;
@@ -228,22 +225,6 @@ class CustomerWritesOnSqliteTest extends TestCase
         $this->write($route, $body, $id)->assertStatus($status);
 
         $this->assertSame(self::ANNOUNCES[$route] ?? [], $network->heard);
-    }
-
-    /** Signing out is one route for both scopes. Staff actions other than signing in stay as they are (ADR 0054). */
-    #[TestWith(['customers', 'update'])]
-    #[TestWith(['staff', 'select'])]
-    public function test_only_the_customers_sign_out_takes_the_lock_before_it_reads(string $scope, string $first): void
-    {
-        $this->signInPortal($scope === 'staff' ? $this->createAdmin() : $this->createCustomer()[0]);
-        $statements = [];
-        DB::listen(function (QueryExecuted $query) use (&$statements): void {
-            $statements[] = $query->sql;
-        });
-
-        $this->postJson("/api/{$scope}/logout")->assertNoContent();
-
-        $this->assertStringStartsWith($first, $statements[0]);
     }
 
     /** @return array<string, array{string, int, Closure(self): array{0?: array<string, mixed>, 1?: int}}> */
