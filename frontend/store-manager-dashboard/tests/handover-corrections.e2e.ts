@@ -71,6 +71,12 @@ test('a hand-over is taken back, part of it is reported missing, and fewer piece
     const report = order.getByRole('button', 'إرسال البلاغ');
     await expect(missing).toBeFocused();
     await expect(report).toBeDisabled();
+    // Whoever says how many are missing cannot hand over all three past the question.
+    const confirm = order.getByRole('button', 'تأكيد التسليم للنقل');
+    await expect(confirm).toBeDisabled();
+    await order.getByRole('button', 'إغلاق').tap();
+    await expect(confirm).toBeEnabled();
+    await order.getByRole('button', 'تبليغ نقص').tap();
     await missing.fill('4');
     await expect(order).toContainText('أدخل عدداً صحيحاً بين 1 و3.');
     await expect(report).toBeDisabled();
@@ -80,9 +86,9 @@ test('a hand-over is taken back, part of it is reported missing, and fewer piece
     await report.tap();
     await expect(order).toContainText('كُسرت على الرف', { timeout: 10_000 });
     await expect(missing).toHaveCount(0);
+    await expect(confirm).toBeFocused();
 
     // Handed over from the order's page, taken back there, and handed over again.
-    const confirm = order.getByRole('button', 'تأكيد التسليم للنقل');
     const takeBack = order.getByRole('button', 'تراجع عن التسليم');
     await expect(confirm).toHaveCount(1);
     await confirm.tap();
@@ -102,6 +108,12 @@ test('a hand-over is taken back, part of it is reported missing, and fewer piece
     const sent = peer.page.getByRole('region', { name: `${PRODUCT} من Damascene Art Downtown` }).filter({ hasText: 'بالطريق إلى الأونلاين' });
     await sent.getByRole('button', { name: 'وصل أقل' }).click();
     const arrived = sent.getByLabel('كم وصل؟ (أُرسل 2)');
+    // Only the question confirms while it is open: the button above it would record both.
+    const all = sent.getByRole('button', { name: 'تأكيد الاستلام بعد العدّ' });
+    expect(await all.isDisabled()).toBe(true);
+    await sent.getByRole('button', { name: 'إغلاق' }).click();
+    expect(await all.isDisabled()).toBe(false);
+    await sent.getByRole('button', { name: 'وصل أقل' }).click();
     await arrived.fill('0');
     await sent.getByText('إن لم يصل شيء فلا تؤكّد الاستلام').waitFor();
     expect(await sent.getByRole('button', { name: 'تأكيد الاستلام', exact: true }).isDisabled()).toBe(true);

@@ -198,6 +198,15 @@ export function PieceActions({ piece, order, run, pending, next, quiet = false, 
     return done;
   }
 
+  // Reported missing in part, the good pieces still wait for their hand-over, whose button is off until the question is gone.
+  const reported = useRef(false);
+  useEffect(() => {
+    if (asking || !reported.current) return;
+    reported.current = false;
+    handoff.current?.focus();
+  }, [asking]);
+
+  // While a question is open only its own button saves. The one beside it is about all of the pieces.
   function ask(question) {
     setAsking((open) => (open === question ? null : question));
     setTyped('');
@@ -215,14 +224,14 @@ export function PieceActions({ piece, order, run, pending, next, quiet = false, 
     const part = rest > 0 ? { quantity: count, idempotency_key: key } : undefined;
     const done = await (part ? run : runWithFlip)('reportFulfillmentShortage', id, note.trim(), part);
     if (done !== true) return;
+    reported.current = Boolean(part);
     ask(null);
-    if (part) handoff.current?.focus();
   }
   async function receiveLess() {
     if (counted && await runWithFlip('receiveOrderAllocation', order.id, id, count) === true) ask(null);
   }
   const handoffButton = (
-    <Button ref={handoff} variant={quiet ? 'outline' : 'primary'} disabled={pending} onClick={(event) => once(event, () => runWithFlip('handoffFulfillmentTask', id))}>
+    <Button ref={handoff} variant={quiet ? 'outline' : 'primary'} disabled={pending || Boolean(asking)} onClick={(event) => once(event, () => runWithFlip('handoffFulfillmentTask', id))}>
       {t('تأكيد التسليم للنقل', 'Confirm handoff')}
     </Button>
   );
@@ -333,7 +342,7 @@ export function PieceActions({ piece, order, run, pending, next, quiet = false, 
                 {t('وصل أقل', 'Fewer arrived')}
               </Button>
             ) : null}
-            <Button disabled={pending} onClick={(event) => once(event, () => runWithFlip('receiveOrderAllocation', order.id, id, quantity))}>
+            <Button disabled={pending || Boolean(asking)} onClick={(event) => once(event, () => runWithFlip('receiveOrderAllocation', order.id, id, quantity))}>
               {t('تأكيد الاستلام بعد العدّ', 'Confirm counted receipt')}
             </Button>
           </div>
