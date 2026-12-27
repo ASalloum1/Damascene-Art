@@ -17,12 +17,12 @@
 }
 @media (min-width: 901px) { .st-tag { --aside: calc(28px + env(safe-area-inset-right, 0px)); } }
 /* Somebody who reads with very large letters on a phone: beside the jasmine a line would hold one word, so the tag stands above it. */
-@media (max-width: 19em) { :root { --over: 86px; } .st-tag { --flower: 10px; } .st-tag[data-risen] { --over: 0px; } }
+@media (max-width: 19em) { :root { --over: 86px; } .st-tag { --flower: 10px; } }
 @starting-style { .st-tag { opacity: 0; translate: 0 20px; rotate: 3deg; } }
 [data-theme='dark'] .st-tag { --kraft: oklch(0.82 0.05 70); --raised: oklch(0.91 0.03 74); filter: drop-shadow(0 1px 1px oklch(0.1 0.03 30 / 0.5)) drop-shadow(0 12px 18px oklch(0.08 0.03 30 / 0.6)); }
-/* Out of sight with what was typed: at once behind the open assistant, and while the site asks who is signed in only if that takes long. */
+/* Out of sight with what was typed: at once behind the open assistant and over the home page's first scene, and while the site asks who is signed in only if that takes long. */
 .st-tag[inert] { opacity: 0; transition: opacity 160ms ease 500ms; }
-.st-tag[data-behind] { transition-delay: 0s; }
+.st-tag[data-at-once] { translate: 0 20px; transition: opacity 160ms ease, translate 160ms ease; }
 
 .st-paper { position: relative; padding: 9px 46px 8px 16px; }
 @media (max-width: 374px) { .st-paper { padding-right: 40px; padding-left: 10px; } }
@@ -66,6 +66,8 @@
 .st-foot button { position: relative; flex: none; font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 /* As large as a finger without making the tag larger: it reaches below the paper's edge. */
 .st-foot button::after { content: ''; position: absolute; inset: 0 -12px -18px; }
+/* On the narrowest phones the jasmine is right beside it. */
+@media (max-width: 374px) { .st-foot button::after { inset-inline: -12px 0; } }
 @media (hover: hover) and (pointer: fine) { .st-foot button:hover { text-decoration-thickness: 2px; } }
 
 /* A low window, very large letters or an open keyboard: the tag keeps inside the window and scrolls in itself. */
@@ -77,6 +79,6 @@
 
 /* The tag covers nothing for good: the end of the page scrolls out from under it. Twice `.foot`, because the jasmine asks for less room there. */
 body:has(.st-tag) .foot.foot { padding-block-end: max(104px, calc(var(--tag-room, 7rem) + var(--tag-below) + var(--over, 0px) + 20px)); }
-@media (prefers-reduced-motion: reduce) { .st-tag, .st-tag * { transition: none; } .st-more { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .st-tag, .st-tag * { transition: none; } .st-tag[data-at-once] { translate: none; transition: none; } .st-more { animation: none; } }
 @media (forced-colors: active) { .st-tag { border: 1px solid; } .st-stars label[data-lit] svg { fill: Highlight; } }
 @media print { .st-tag { display: none; } }

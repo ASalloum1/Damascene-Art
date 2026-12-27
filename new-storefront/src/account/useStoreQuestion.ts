@@ -55,6 +55,9 @@ export function useStoreAnswer({ order, opened, rated }: StoreQuestion) {
   };
 }
 
+type Draft = { stars: number; text: string };
+const draftOf = (order: number) => `store-rating.${order}`;
+
 /** What the tag says instead of the window's longer sentences, and the order's number as it fits there. `whole` is for a reader. */
 export function useTagWords({ order_number: whole }: StoreQuestion['order']) {
   const { t } = useLang();
@@ -86,6 +89,24 @@ export function useOwnKeys(box: RefObject<HTMLElement | null>, close: () => void
       onKeyDown: (event: KeyboardEvent) => { if (event.key !== 'Escape' || event.defaultPrevented) return; event.preventDefault(); leave(); },
     },
   };
+}
+
+/**
+ * Whether the tag waits on the home page: the buttons of the first scene stand where it floats, so it comes once that scene has left the
+ * window and goes again with it. Not while the focus is in the tag, a star is chosen or it says thanks: somebody is answering.
+ */
+export function useWaitsForScene({ order, rated }: StoreQuestion) {
+  const home = useLocation().pathname === '/';
+  const [left, setLeft] = useState(false), [inside, setInside] = useState(false);
+  useEffect(() => {
+    if (!home) return;
+    const watch = new IntersectionObserver(([entry]) => setLeft(!entry.isIntersecting));
+    // An element that is on no page counts as out of sight: without the scene the tag does not wait.
+    watch.observe(document.querySelector('.hero') ?? document.createElement('i'));
+    return () => { watch.disconnect(); setLeft(false); };
+  }, [home]);
+  const answering = inside || rated !== null || Boolean(keptDraft<Draft>(draftOf(order.id))?.stars);
+  return { waits: home && !left && !answering, watchFocus: { onFocusCapture: () => setInside(true), onBlurCapture: (event: FocusEvent<HTMLElement>) => { if (!event.currentTarget.contains(event.relatedTarget)) setInside(false); } } };
 }
 
 type Seen = { offsetTop: number; height: number; scale: number };
@@ -126,11 +147,10 @@ export function useBottomPlace(box: RefObject<HTMLElement | null>) {
   }, [box]);
 }
 
-type Draft = { stars: number; text: string };
 /** The stars, a few words, and sending them. What was chosen stays after «ليس الآن», another page or a reload. `sendGone`: the button that sends goes away with the focus on it. */
 export function useStoreRatingForm({ order, most }: StoreQuestion, sendGone: () => void) {
   const { t } = useLang();
-  const name = `store-rating.${order.id}`;
+  const name = draftOf(order.id);
   const [{ stars, text }, setDraft] = useState(() => keptDraft<Draft>(name) ?? { stars: 0, text: '' });
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<'fields' | 'closed' | 'failed' | null>(null);

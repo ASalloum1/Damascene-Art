@@ -1,6 +1,6 @@
 import { CircleAlert, Star } from 'lucide-react';
 import { useEffect, useRef, type MouseEvent } from 'react';
-import { useBottomPlace, useOwnKeys, useStoreAnswer, useStoreRatingForm, useTagWords, type StoreQuestion as Question } from '../account/useStoreQuestion';
+import { useBottomPlace, useOwnKeys, useStoreAnswer, useStoreRatingForm, useTagWords, useWaitsForScene, type StoreQuestion as Question } from '../account/useStoreQuestion';
 import { Dialog } from '../parts/Dialog';
 import { Field } from '../parts/Field';
 import '../styles/said.css';
@@ -38,11 +38,12 @@ function Form({ question, sendGone, close, closeControl, closeLabel }: { questio
 function Tag({ question }: { question: Question }) {
   const { box, name, state, text, close, closeControl, closeLabel, sendGone } = useStoreAnswer(question);
   const { question: asks, order } = useTagWords(question.order);
-  const { leave, around } = useOwnKeys(box, close, question.hidden);
+  const { waits, watchFocus } = useWaitsForScene(question), hidden = question.hidden || waits;
+  const { leave, around } = useOwnKeys(box, close, hidden);
   useBottomPlace(box);
   const thanks = state === 'thanks';
   return (
-    <aside ref={box} aria-label={name} inert={question.hidden} data-behind={question.talking || undefined} className="st-tag" {...around}>
+    <aside ref={box} aria-label={name} inert={hidden} data-at-once={question.talking || waits || undefined} className="st-tag" {...around} {...watchFocus}>
       <svg className="st-thread" viewBox="0 0 60 60" aria-hidden="true"><path d="M39 52C44 40 52 34 57 18S50 -2 60 -14" /><path d="M39 52C48 46 58 40 61 26S58 6 66 -8" /></svg>
       <i className="st-hole" aria-hidden="true" />
       <div className="st-paper">
