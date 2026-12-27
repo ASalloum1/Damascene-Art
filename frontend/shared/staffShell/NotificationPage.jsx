@@ -29,7 +29,8 @@ export default function NotificationPage({ ui }) {
   const category = Object.hasOwn(KINDS, query.category) ? query.category : 'all';
   const onlyUnread = query.unread === '1';
   const kind = category === 'all' ? {} : { category };
-  const pages = useRowPages(feed.load, [{ ...kind, read: 0 }, ...(onlyUnread ? [] : [{ ...kind, read: 1 }])]);
+  // After «تحديد الكل كمقروء» nothing waits any more, on the pages that are not here either.
+  const pages = useRowPages(feed.load, [{ ...kind, read: 0 }, ...(onlyUnread ? [] : [{ ...kind, read: 1 }])], feed.allReadAt);
   const clear = () => changeQuery({ unread: null, category: null });
 
   return (
@@ -74,17 +75,18 @@ function Lists({ ui, pages, category, onlyUnread, onClear }) {
   const { t, feed, formatNumber } = ui;
   const [waiting, seen] = pages.lists;
   // What arrives while the page stands open is in the bell's list first.
-  const news = feed.notifications.filter((row) => !row.read && (category === 'all' || kindOf(row) === category));
+  const read = new Map(seen?.rows.map((row) => [row.id, row.timestamp]));
+  const news = feed.notifications.filter((row) => !row.read && read.get(row.id) !== row.timestamp && (category === 'all' || kindOf(row) === category));
   const first = mergeRows(news, waiting.rows).filter((row) => !onlyUnread || !feed.isRead(row));
   const rest = (seen?.rows ?? []).filter((row) => !first.some(({ id }) => id === row.id));
-  if (!first.length && !rest.length) {
+  if (!first.length && !rest.length && !waiting.page.next_cursor) {
     return (
       <EmptyList icon={BellOff} english={t(false, true)} filtered={onlyUnread || category !== 'all'} onClear={onClear}
         noMatch={t('لا توجد إشعارات تطابق التصفية.', 'No notifications match these filters.')}
         none={t('لا توجد إشعارات بعد. ستظهر التحديثات هنا.', 'No notifications yet. Updates will appear here.')} />
     );
   }
-  const left = first.filter((row) => !feed.isRead(row)).length + waiting.page.total - waiting.rows.length;
+  const left = first.filter((row) => !feed.isRead(row)).length + waiting.page.remaining;
   return (
     <div className={s.lists} aria-busy={pages.busy || undefined}>
       {first.length ? <Group ui={ui} title={left ? <>{t('غير مقروءة', 'Unread')} <b>{formatNumber(left)}</b></> : t('قرأتها الآن', 'Just read')} rows={first} timeOf={(row) => ageOf(row.timestamp, new Date(), t('ar', 'en'))?.text} /> : null}

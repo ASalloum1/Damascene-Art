@@ -18,7 +18,7 @@ class FinishedTransferIndex
     /**
      * @param  Builder<StockTransfer>  $visible  every finished transfer that the reader may see
      * @param  array{per_page?: int|string, cursor?: int|string, q?: string|null, transfer?: int|string}  $filters
-     * @return array{ids: list<int>, page: array{per_page: int, total: int, next_cursor: int|null}}
+     * @return array{ids: list<int>, page: array{per_page: int, remaining: int, next_cursor: int|null}}
      */
     public function page(Builder $visible, array $filters): array
     {
@@ -36,13 +36,14 @@ class FinishedTransferIndex
         $last = isset($filters['cursor']) ? array_search((int) $filters['cursor'], $found, true) : null;
         $from = $last === null ? 0 : ($last === false ? count($found) : $last + 1);
         $ids = array_slice($found, $from, $perPage);
+        $remaining = count($found) - $from - count($ids);
 
         return [
             'ids' => $ids,
             'page' => [
                 'per_page' => $perPage,
-                'total' => count($found),
-                'next_cursor' => $from + $perPage < count($found) ? end($ids) : null,
+                'remaining' => $remaining,
+                'next_cursor' => $remaining > 0 ? end($ids) : null,
             ],
         ];
     }

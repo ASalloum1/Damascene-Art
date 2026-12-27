@@ -174,3 +174,61 @@ test('the unread ones stand first, a row that is read keeps its place, and the r
   await expect(main.getByRole('button', /^عرض المزيد/)).toHaveCount(0);
   expect(asked.every((query) => Number(new URLSearchParams(query).get('per_page')) <= 25)).toBe(true);
 });
+
+test('reading some of a long list keeps its count and its next page, and reading all of them empties it', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const row = (id: number, type: string, read: boolean) => ({
+    id, read, type, type_label: '', title: `إشعار رقم ${id}`, description: 'تفاصيل.', link: '/admin/orders', timestamp: new Date(Date.now() - (200 - id) * 60_000).toISOString(),
+  });
+  const notifications = [...Array.from({ length: 32 }, (_, i) => row(132 - i, 'order', false)), row(100, 'alert', false)];
+  let slow: Promise<void> | null = null;
+  await browser.route(endpoint, async (route) => {
+    const json = notificationsAnswer(route.request.url, notifications);
+    if (new URL(route.request.url).searchParams.has('category')) await slow;
+    await route.fulfill({ json });
+  });
+  await browser.route('**/api/admin/notifications/*/read', async (route) => {
+    const id = Number(route.request.url.split('/').at(-2));
+    notifications.find((item) => item.id === id)!.read = true;
+    await route.fulfill({ json: { data: { notification: {} } } });
+  });
+  await browser.route('**/api/admin/notifications/read-all', async (route) => {
+    for (const item of notifications) item.read = true;
+    await route.fulfill({ json: { data: { updated: 31 } } });
+  });
+  await app.open('/notifications');
+  const main = screen.getByRole('main');
+  const lists = main.getByRole('list');
+  const headings = main.getByRole('heading', { level: 2 });
+  const shown = () => browser.evaluate(() => Array.from(document.querySelectorAll('main li strong')).map((title) => title.textContent));
+  await expect(headings).toHaveText(['غير مقروءة 33']);
+  await expect(lists.first().getByRole('listitem')).toHaveCount(25);
+  for (const id of [132, 131]) {
+    await lists.first().getByRole('listitem').filter({ hasText: `إشعار رقم ${id}` }).getByRole('button', 'تحديد كمقروء').tap();
+  }
+  await expect(headings).toHaveText(['غير مقروءة 31']);
+
+  // 25 of 33 stand here, two of them read since: eight follow, not six.
+  await main.getByRole('button', 'عرض المزيد (بقي 8)').tap();
+  await expect(lists.first().getByRole('listitem')).toHaveCount(33);
+  await expect(main.getByRole('button', /^عرض المزيد/)).toHaveCount(0);
+  expect(new Set(await shown()).size).toBe(33);
+
+  // While the answer to another filter is on its way, the old list cannot be continued under it.
+  await browser.reload();
+  await expect(headings).toHaveText(['غير مقروءة 31', /./]);
+  let arrive = () => {};
+  slow = new Promise((resolve) => { arrive = resolve; });
+  await main.getByRole('combobox', 'نوع الإشعار').selectOption({ label: 'الطلبات' });
+  await expect(main.getByRole('button', /^عرض المزيد/)).toBeDisabled();
+  arrive();
+  await expect(main.getByRole('button', 'عرض المزيد (بقي 5)')).toBeEnabled();
+
+  await main.getByRole('button', 'تحديد الكل كمقروء').tap();
+  await expect(main.getByRole('button', 'تحديد كمقروء', { exact: true })).toHaveCount(0);
+  await expect(main.getByRole('button', 'تحديد الكل كمقروء')).toBeDisabled();
+  await expect(main.getByRole('heading', { name: /غير مقروءة/ })).toHaveCount(0);
+  await main.getByRole('combobox', 'نوع الإشعار').selectOption({ label: 'كل الأنواع' });
+  await expect(lists.first().getByRole('listitem').first()).toContainText('إشعار رقم 132');
+  const all = await shown();
+  expect(new Set(all).size).toBe(all.length);
+});

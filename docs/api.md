@@ -407,7 +407,7 @@ Managers can read balances only for their assigned location. Admins can read bal
 
 `GET …/transfers?open=1` leaves the finished transfers (`received`, `resolved`, `cancelled`) out of `transfers`; the pages that show stock and the transfers tab ask for it that way, because a year of work holds hundreds of finished ones. `finished_count` says how many there are. Without `open` the answer holds every transfer.
 
-`GET …/transfers/finished?per_page=25&cursor=&q=&transfer=` returns `transfers`, the latest finished first, and `page` with `per_page`, `total` and `next_cursor`. `per_page` is 1 to 50 and 25 when it is left out. `cursor` is `next_cursor` of the page before. `q` searches in the product, its code, the numbers of the transfer and of its request, and the two places: every word must stand somewhere in them. `transfer` gives only the finished transfer with that id, for a link to one.
+`GET …/transfers/finished?per_page=25&cursor=&q=&transfer=` returns `transfers`, the latest finished first, and `page` with `per_page`, `remaining` (how many follow this page) and `next_cursor`. `per_page` is 1 to 50 and 25 when it is left out. `cursor` is `next_cursor` of the page before. `q` searches in the product, its code, the numbers of the transfer and of its request, and the two places: every word must stand somewhere in them. `transfer` gives only the finished transfer with that id, for a link to one.
 
 `POST …/transfers/{transfer}/cancel` (body: `idempotency_key`) cancels a transfer still in `awaiting_sender` (#243). Nothing was reserved yet, so no stock moves: the transfer becomes `cancelled` with `completed_at` set and a `cancelled` event, its quantity stops counting against the sender's transfer planning capacity, and it no longer blocks deleting its product. The admin cancels any such transfer; a branch or Online-store manager cancels only a transfer its own location created as the sender, not one an admin directed (`403`). The other locations on the transfer get an «إلغاء التحويل TR-…» notice. A transfer that already left its sender returns `409` with `error_code: "transfer.not_cancellable"`. An unknown transfer returns `404` on every transfer action.
 
@@ -4276,14 +4276,14 @@ Success shape:
     "page": {
       "per_page": 8,
       "unread_count": 30,
-      "total": 1240,
+      "remaining": 1232,
       "next_cursor": "1777972800_3"
     }
   }
 }
 ```
 
-`unread_count` counts every notification that waits to be read, whatever the filters are; `total` counts the ones that fit the filters. `next_cursor` is `null` on the last page.
+`unread_count` counts every notification that waits to be read, whatever the filters are; `remaining` counts the ones that fit the filters and follow this page. `next_cursor` is `null` on the last page.
 
 The newest `timestamp` comes first. A stock transfer has one notification per location and title: each later step writes over it, marks it unread and gives it the time of that step.
 

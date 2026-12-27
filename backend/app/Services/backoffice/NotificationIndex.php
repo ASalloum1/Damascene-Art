@@ -23,7 +23,7 @@ class NotificationIndex
     /**
      * @param  Builder<SystemNotification>  $visible  every notification that the reader may see
      * @param  array{per_page?: int|string, cursor?: string, read?: bool|int|string, category?: string}  $filters
-     * @return array{notifications: list<array<string, mixed>>, page: array{per_page: int, unread_count: int, total: int, next_cursor: string|null}}
+     * @return array{notifications: list<array<string, mixed>>, page: array{per_page: int, unread_count: int, remaining: int, next_cursor: string|null}}
      */
     public function page(Builder $visible, array $filters): array
     {
@@ -33,20 +33,19 @@ class NotificationIndex
                 ? $query->whereNotIn('type', self::CATEGORIES)
                 : $query->where('type', $category));
         $perPage = (int) ($filters['per_page'] ?? self::PER_PAGE);
-        $found = (clone $rows)
-            ->when($filters['cursor'] ?? null, fn (Builder $query, string $cursor) => $this->after($query, $cursor))
-            ->latest()->latest('id')
-            ->limit($perPage + 1)
-            ->get();
-        $listed = $found->take($perPage);
+        if (isset($filters['cursor'])) {
+            $this->after($rows, $filters['cursor']);
+        }
+        $listed = (clone $rows)->latest()->latest('id')->limit($perPage)->get();
+        $remaining = $rows->count() - $listed->count();
 
         return [
             'notifications' => $listed->map(fn (SystemNotification $row): array => StaffNotificationResource::make($row)->resolve())->values()->all(),
             'page' => [
                 'per_page' => $perPage,
                 'unread_count' => (clone $visible)->where('is_read', false)->count(),
-                'total' => $rows->count(),
-                'next_cursor' => $found->count() > $perPage ? $listed->last()->created_at->getTimestamp().'_'.$listed->last()->id : null,
+                'remaining' => $remaining,
+                'next_cursor' => $remaining > 0 ? $listed->last()->created_at->getTimestamp().'_'.$listed->last()->id : null,
             ],
         ];
     }

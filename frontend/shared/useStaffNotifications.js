@@ -101,6 +101,8 @@ export function useStaffNotifications({
     notifications: answer.rows,
     isRead: (row) => isRead(reads, row),
     unreadCount: unreadLeft(reads, answer),
+    // Another number after each «تحديد الكل كمقروء».
+    allReadAt: reads.all,
     loading,
     error,
     refresh,

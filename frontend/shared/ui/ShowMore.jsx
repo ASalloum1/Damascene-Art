@@ -13,7 +13,7 @@ export default function ShowMore({ pages, index = 0, english }) {
   const tx = (ar, en) => (english ? en : ar);
   const { rows, page } = pages.lists[index];
   if (!page.next_cursor) return null;
-  const left = toLatinNum(page.total - rows.length);
+  const left = toLatinNum(page.remaining);
 
   async function show() {
     const last = String(rows.at(-1).id);
@@ -29,7 +29,7 @@ export default function ShowMore({ pages, index = 0, english }) {
   return (
     <div className={s.more}>
       {pages.stuck === index ? <p role="alert">{tx('تعذّر تحميل المزيد. أعد المحاولة.', 'Could not load more. Try again.')}</p> : null}
-      <Button variant="outline" loading={pages.turning === index} onClick={show}>{tx(`عرض المزيد (بقي ${left})`, `Show more (${left} left)`)}</Button>
+      <Button variant="outline" loading={pages.turning === index} disabled={pages.busy} onClick={show}>{tx(`عرض المزيد (بقي ${left})`, `Show more (${left} left)`)}</Button>
     </div>
   );
 }

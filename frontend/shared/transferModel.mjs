@@ -74,7 +74,9 @@ export function transferList(open, finished, viewer, { q = '', status = 'all' })
   const counts = { all: rows.length + finished.count };
   for (const [key, belongs] of Object.entries(GROUPS)) counts[key] = rows.filter((transfer) => belongs(transfer, viewer)).length;
   counts.done = finished.count;
-  const listed = rows.filter((transfer) => (status === 'all' || (status !== 'done' && GROUPS[status](transfer, viewer)))
+  // Somebody else may have finished one that the first answer still holds as open: it stands once.
+  const ended = new Set(showsFinished(status) ? finished.rows.map(({ id }) => id) : []);
+  const listed = rows.filter((transfer) => !ended.has(transfer.id) && (status === 'all' || (status !== 'done' && GROUPS[status](transfer, viewer)))
     && holdsWords([transfer.product_name, productCode(transfer.product_id), transfer.reference, transfer.request_number, transfer.from?.name, transfer.to?.name], q));
   return { listed: showsFinished(status) ? [...listed, ...finished.rows] : listed, counts };
 }

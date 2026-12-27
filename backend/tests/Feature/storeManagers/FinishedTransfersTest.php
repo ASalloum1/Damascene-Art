@@ -76,11 +76,11 @@ class FinishedTransfersTest extends TestCase
 
         $this->signInPortal($this->northManager);
         $list = '/api/store-manager/transfers/finished?per_page=2';
-        $first = $this->getJson($list)->assertOk()->assertJsonPath('data.page.total', 5);
+        $first = $this->getJson($list)->assertOk()->assertJsonPath('data.page.remaining', 3);
         // What finishes between two pages neither hides a row nor brings one twice.
         $this->transfer('cancelled', $this->north, $this->south, daysAgo: 0);
-        $second = $this->getJson("{$list}&cursor={$first->json('data.page.next_cursor')}")->assertOk();
-        $third = $this->getJson("{$list}&cursor={$second->json('data.page.next_cursor')}")->assertOk()->assertJsonPath('data.page.next_cursor', null);
+        $second = $this->getJson("{$list}&cursor={$first->json('data.page.next_cursor')}")->assertOk()->assertJsonPath('data.page.remaining', 1);
+        $third = $this->getJson("{$list}&cursor={$second->json('data.page.next_cursor')}")->assertOk()->assertJsonPath('data.page.next_cursor', null)->assertJsonPath('data.page.remaining', 0);
 
         $this->assertSame($latestFirst, [...$first->json('data.transfers.*.id'), ...$second->json('data.transfers.*.id'), ...$third->json('data.transfers.*.id')]);
         $this->getJson('/api/store-manager/transfers/finished?per_page=51')->assertUnprocessable();

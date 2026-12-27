@@ -34,14 +34,14 @@ class NotificationPagesTest extends TestCase
 
         $list = "/api/{$role}/notifications";
         $first = $this->getJson("{$list}?per_page=3")->assertOk()
-            ->assertJsonPath('data.page.total', 7)->assertJsonPath('data.page.unread_count', 7);
+            ->assertJsonPath('data.page.remaining', 4)->assertJsonPath('data.page.unread_count', 7);
         // What is read, or arrives, between two pages neither hides a row nor brings one twice.
         $this->postJson("{$list}/{$first->json('data.notifications.0.id')}/read")->assertOk();
         $this->notify($role);
         $second = $this->getJson("{$list}?per_page=3&cursor={$first->json('data.page.next_cursor')}")->assertOk()
-            ->assertJsonPath('data.page.unread_count', 7);
+            ->assertJsonPath('data.page.unread_count', 7)->assertJsonPath('data.page.remaining', 1);
         $third = $this->getJson("{$list}?per_page=3&cursor={$second->json('data.page.next_cursor')}")->assertOk()
-            ->assertJsonPath('data.page.next_cursor', null);
+            ->assertJsonPath('data.page.next_cursor', null)->assertJsonPath('data.page.remaining', 0);
 
         $this->assertSame(array_reverse($ids), [
             ...$first->json('data.notifications.*.id'), ...$second->json('data.notifications.*.id'), ...$third->json('data.notifications.*.id'),
@@ -49,6 +49,21 @@ class NotificationPagesTest extends TestCase
 
         // Without a filter the answer is the whole list, as before.
         $this->getJson($list)->assertOk()->assertJsonCount(8, 'data.notifications')->assertJsonPath('data.page', null);
+    }
+
+    public function test_reading_the_shown_ones_does_not_lower_how_many_unread_ones_follow(): void
+    {
+        $this->signInAs('admin');
+        $ids = array_map(fn (int $minutes): int => $this->notify('admin', minutes: $minutes)->id, [50, 40, 30, 20, 10]);
+
+        $list = '/api/admin/notifications?read=0&per_page=2';
+        $first = $this->getJson($list)->assertOk()->assertJsonPath('data.page.remaining', 3);
+        foreach ($first->json('data.notifications.*.id') as $id) {
+            $this->postJson("/api/admin/notifications/{$id}/read")->assertOk();
+        }
+
+        $this->getJson("{$list}&cursor={$first->json('data.page.next_cursor')}")->assertOk()
+            ->assertJsonPath('data.notifications.*.id', [$ids[2], $ids[1]])->assertJsonPath('data.page.remaining', 1);
     }
 
     public function test_the_filters_narrow_the_rows_and_the_unread_number_stays_whole(): void
@@ -69,7 +84,7 @@ class NotificationPagesTest extends TestCase
             'category=message' => [],
         ] as $query => $expected) {
             $answer = $this->getJson("/api/admin/notifications?{$query}")->assertOk()
-                ->assertJsonPath('data.page.unread_count', 3)->assertJsonPath('data.page.total', count($expected));
+                ->assertJsonPath('data.page.unread_count', 3)->assertJsonPath('data.page.remaining', 0);
             $this->assertSame($expected, $answer->json('data.notifications.*.id'), $query);
         }
     }

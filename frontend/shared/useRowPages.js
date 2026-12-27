@@ -5,9 +5,9 @@ const NONE = { asked: null, lists: null, failed: false };
 
 /**
  * Rows that come a page at a time, in one list or more, each of them loaded further as the reader goes on (#404).
- * After other filters the last lists stay until the new ones are here (`busy`).
+ * After other filters the last lists, or the failure, stay until the new answer is here (`busy`).
  *
- * @param {(query: object, signal?: AbortSignal) => Promise<{ rows, page: { total, next_cursor } }>} load — stays the same between renders
+ * @param {(query: object, signal?: AbortSignal) => Promise<{ rows, page: { remaining, next_cursor } }>} load — stays the same between renders
  * @param {Array<object>} queries — the filters of each list
  * @param {string | number} [revision] — another one asks for all of them again
  */
@@ -38,7 +38,8 @@ export default function useRowPages(load, queries, revision = 0) {
 
   async function more(index) {
     const list = found.lists[index];
-    if (turning !== null || !list.page.next_cursor) return;
+    // Under other filters the old list's cursor would leave rows out.
+    if (turning !== null || found.asked !== asked || !list.page.next_cursor) return;
     setTurning(index);
     setStuck(null);
     try {
@@ -55,5 +56,5 @@ export default function useRowPages(load, queries, revision = 0) {
   }
 
   const retry = useCallback(() => setVersion((current) => current + 1), []);
-  return { lists: found.lists, failed: found.failed && found.asked === asked, busy: found.asked !== asked, more, turning, stuck, retry };
+  return { lists: found.lists, failed: found.failed, busy: found.asked !== asked, more, turning, stuck, retry };
 }
