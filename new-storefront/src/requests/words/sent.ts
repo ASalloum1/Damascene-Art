@@ -1,6 +1,6 @@
 import type { Lang } from '../../lib/lang';
 
-// The wording of the current site (sentRequestsModel.js), unchanged.
+// A new request is called here what "My orders" calls it: the customer never reads "awaiting approval" (owner, 27 Dec 2026).
 export const SENT_COPY = {
   ar: {
     title: 'الطلبات المخصصة وطلبات الجملة',
@@ -15,7 +15,7 @@ export const SENT_COPY = {
     cancelEnd: '',
     types: { custom: 'طلب مخصص', wholesale: 'طلب جملة', repair: 'ترميم' },
     box: 'صندوق موزاييك',
-    statuses: { pending: 'بانتظار الموافقة', processing: 'قيد التجهيز', shipped: 'تم الشحن', completed: 'تم التسليم', cancelled: 'ملغي', rejected: 'مرفوض', closed: 'مغلق' },
+    statuses: { pending: 'وصلنا طلبك', processing: 'قيد التجهيز', shipped: 'تم الشحن', completed: 'تم التسليم', cancelled: 'ملغي', rejected: 'مرفوض', closed: 'مغلق' },
   },
   en: {
     title: 'Custom orders and wholesale requests',
@@ -30,6 +30,6 @@ export const SENT_COPY = {
     cancelEnd: '.',
     types: { custom: 'Custom order', wholesale: 'Wholesale request', repair: 'Repair' },
     box: 'Mosaic box',
-    statuses: { pending: 'Awaiting approval', processing: 'Preparing', shipped: 'Shipped', completed: 'Delivered', cancelled: 'Cancelled', rejected: 'Rejected', closed: 'Closed' },
+    statuses: { pending: 'We have your request', processing: 'Preparing', shipped: 'Shipped', completed: 'Delivered', cancelled: 'Cancelled', rejected: 'Rejected', closed: 'Closed' },
   },
 } satisfies Record<Lang, unknown>;

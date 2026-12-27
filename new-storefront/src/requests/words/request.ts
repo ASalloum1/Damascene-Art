@@ -64,8 +64,6 @@ export const REQUEST_COPY = {
     sending: 'جارٍ الإرسال…',
     // A failed send is a Toast (ADR 0034); «إرسال الطلب» sends the kept form again (owner, 13 Dec 2026).
     sendError: 'تعذّر إرسال الطلب. ما كتبته محفوظ في النموذج. تحقق من اتصالك بالإنترنت، ثم أعد المحاولة.',
-    sentCustomTitle: 'أُرسل طلبك المخصص',
-    sentWholesaleTitle: 'أُرسل طلب الجملة',
     requestNumber: 'رقم الطلب',
     newRequest: 'إرسال طلب آخر',
     keepShopping: 'متابعة التسوق',
@@ -130,11 +128,8 @@ export const REQUEST_COPY = {
     alreadyChosen: (n: number) => `تم اختياره (المنتج ${n})`,
     chosenNow: 'المختار',
 
-    sendAsAccount: 'يُرسل الطلب من حسابك، ويظهر بعد الإرسال في «طلباتي» بحالة «بانتظار الموافقة».',
-    sentStatus: 'الحالة',
-    statusPending: 'بانتظار الموافقة',
-    sentInOrders: 'يظهر طلبك الآن في «طلباتي» بحالة «بانتظار الموافقة». يتواصل معك الفريق عبر رسائل الموقع أو على رقم هاتفك للاتفاق على التفاصيل، ثم يقبل الطلب أو يعتذر عنه.',
-    goToOrders: 'عرض طلباتي',
+    sendAsAccount: 'يُرسل الطلب من حسابك، ويظهر بعد الإرسال في «طلباتي».',
+    sentInOrders: 'نتواصل معك عبر رسائل الموقع أو على رقم هاتفك للاتفاق على التفاصيل. ترى أين وصل طلبك في أي وقت من «طلباتي».',
   },
   en: {
     required: 'Required',
@@ -195,8 +190,6 @@ export const REQUEST_COPY = {
     sendWholesale: 'Send wholesale request',
     sending: 'Sending…',
     sendError: 'The request could not be sent. What you entered is kept in the form. Check your internet connection, then try again.',
-    sentCustomTitle: 'Your custom order was sent',
-    sentWholesaleTitle: 'Your wholesale request was sent',
     requestNumber: 'Request number',
     newRequest: 'Send another request',
     keepShopping: 'Continue shopping',
@@ -261,11 +254,8 @@ export const REQUEST_COPY = {
     alreadyChosen: (n: number) => `Already selected (Product ${n})`,
     chosenNow: 'Chosen',
 
-    sendAsAccount: 'The request is sent from your account and appears in My Orders as Awaiting approval.',
-    sentStatus: 'Status',
-    statusPending: 'Awaiting approval',
-    sentInOrders: 'Your request now appears in My Orders as Awaiting approval. The team will contact you through site messages or by phone to agree the details, then accept or decline the request.',
-    goToOrders: 'View my orders',
+    sendAsAccount: 'The request is sent from your account, and you find it in My orders afterwards.',
+    sentInOrders: 'We contact you through messages on this site or on your phone number to agree on the details. You can see where your request is at any time in My orders.',
   },
 } satisfies Record<Lang, unknown>;
 export type RequestWords = (typeof REQUEST_COPY)[Lang];
