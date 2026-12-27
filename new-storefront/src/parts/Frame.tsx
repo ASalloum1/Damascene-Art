@@ -103,7 +103,8 @@ export function Frame() {
       <Footer />
       <Assistant />
       <RepairNews />
-      <ScrollRestoration getKey={(place) => (place.pathname === '/shop' ? place.pathname : `${place.pathname}${place.hash} ${place.key}`)} />
+      {/* Back returns to the place; a link to the shop opens it at its top, whatever was read there before. */}
+      <ScrollRestoration />
     </>
   );
 }
