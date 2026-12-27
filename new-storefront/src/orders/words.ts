@@ -10,7 +10,7 @@ export const SHIPPING = {
     notice: 'تدفع تكلفة الشحن للمندوب عند الاستلام، منفصلة عن ثمن المنتجات.',
     label: 'تكلفة الشحن',
     payment: 'تُدفع للمندوب عند الاستلام',
-    abroad: 'سنتواصل معك لتحديد تكلفة الشحن وطريقة الدفع.',
+    abroad: 'نتواصل معك لتحديد آلية الشحن وتكلفته وطريقة الدفع.',
   },
   en: {
     method: 'Shipping method',
@@ -18,7 +18,7 @@ export const SHIPPING = {
     notice: 'Pay the courier for shipping on delivery, separately from the price of the products.',
     label: 'Shipping',
     payment: 'Pay the courier on delivery',
-    abroad: 'We will contact you to set the shipping cost and payment method.',
+    abroad: 'We contact you to agree on how it ships, what that costs and how you pay.',
   },
 } satisfies Record<Lang, unknown>;
 

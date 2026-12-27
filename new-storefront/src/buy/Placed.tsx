@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useLang } from '../lib/lang';
 import { Money } from '../lib/money';
+import { photoProps } from '../lib/picture';
 import { usePageSurface, useSurface } from '../lib/surface';
 import { Pieces } from '../my-orders/Pieces';
 import { nextOf, WORDS } from '../my-orders/words';
@@ -47,7 +48,14 @@ export function Placed() {
         <h2 id="by-after">{t('ماذا يحدث بعد ذلك؟', 'What happens after that?')}</h2>
         <ol>{next.map(([name, line]) => <li key={name}><p className="carved">{name}</p><p>{line}</p></li>)}</ol>
         <dl>
-          <div><dt>{abroad ? t('ثمن المنتجات', 'The price of the products') : t('تدفعه عند الاستلام', 'You pay when it arrives')}</dt><dd><Money amount={amounts.total} />{payment && !abroad && <small>{payment}</small>}{!abroad && <small>{t('وأجرة التوصيل للمندوب: لا نعرف مبلغها قبل ذلك.', 'And the delivery, to the courier: the amount is not known before.')}</small>}{abroad && <small>{payment}</small>}</dd></div>
+          <div><dt>{t('طلبت', 'You ordered')}</dt><dd><ul className="by-bought">{products.map((one) => (
+            <li key={one.id}>{one.picture ? <img {...photoProps(one.picture, '56px')} alt="" width={112} height={128} loading="lazy" /> : <span />}<span><bdi>{one.name}</bdi>{one.quantity > 1 && <> <b><bdi dir="ltr">× {one.quantity}</bdi></b></>}</span><Money amount={one.sum} /></li>
+          ))}</ul></dd></div>
+          <div className="by-sums">
+            {amounts.discount && <div><dt>{words.discount}</dt><dd><Money amount={-amounts.discount} /></dd></div>}
+            <div className="by-total"><dt>{words.total}</dt><dd><Money amount={amounts.total} /></dd></div>
+            <dd className="by-pays">{abroad ? payment : t('تدفعه عند الاستلام، بالإضافة إلى أجرة توصيل المندوب.', "You pay it when it arrives, plus the courier's delivery fee.")}</dd>
+          </div>
           {address && <div><dt>{t('يصل إلى', 'It goes to')}</dt><dd><bdi>{address}</bdi></dd></div>}
           {invoice && <div><dt>{t('الفاتورة', 'The invoice')}</dt><dd className="by-letter">{invoice.split(/(\S+@\S+)/).map((part, at) => (at % 2 ? <bdi key={at} dir="ltr">{part}</bdi> : part))}</dd></div>}
         </dl>
