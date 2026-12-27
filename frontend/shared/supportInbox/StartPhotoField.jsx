@@ -33,7 +33,7 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
     <>
       <textarea
         dir="auto"
-        className="im-textarea"
+        className={`${ui.field} ${styles.message}`}
         rows={2}
         value={body}
         onChange={(event) => onBodyChange(event.target.value)}
@@ -69,7 +69,7 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
           ref={inputRef}
           type="file"
           accept={START_PHOTO_ACCEPT}
-          className="im-file-input"
+          className={styles.fileInput}
           aria-label={english ? 'First message photo' : 'صورة الرسالة الأولى'}
           disabled={submitting}
           onChange={(event) => photo.choose(event.target.files?.[0] ?? null)}
@@ -124,7 +124,7 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
 /** The form's buttons, in the popup's footer band below its body (owner review, 2026-12-20). */
 export function StartActions({ english, submitting, onCancel }) {
   return (
-    <div className={`im-thread-actions ${styles.actions}`} data-staff-dialog-footer="">
+    <div className={styles.actions} data-staff-dialog-footer="">
       <button type="button" className={`${ui.outline} ${ui.sm}`} onClick={onCancel} disabled={submitting}>
         {english ? 'Cancel' : 'إلغاء'}
       </button>

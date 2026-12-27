@@ -2,11 +2,16 @@
    a file row when filled. Uses only the Messages workspace's --im-* tokens, so light
    and dark follow it. */
 
+.message { max-block-size: 140px; resize: vertical; }
+
 .field {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
+
+/* The drop zone and the row of the chosen file open it. */
+.fileInput { display: none; }
 
 .fieldLabel {
   display: inline-flex;
@@ -152,7 +157,7 @@
   margin: 0;
   padding: 8px 10px;
   border-radius: 8px;
-  background: var(--im-danger-bg);
+  background: var(--color-red-bg);
   color: var(--im-danger);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
@@ -160,7 +165,9 @@
 }
 
 /* A band out to the popup's edges under its body; colours: staffDialogHeader.css. */
-.actions:global(.im-thread-actions) {
+.actions {
+  display: flex;
+  gap: 8px;
   justify-content: flex-end;
   padding: 14px 20px;
 }

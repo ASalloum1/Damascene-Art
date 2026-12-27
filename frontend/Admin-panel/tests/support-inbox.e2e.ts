@@ -63,6 +63,20 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   await expect(startDialog).toBeVisible();
   await chooseStartCustomer(startDialog, browser, customerEmail);
   await startDialog.getByLabel('موضوع الدعم').fill('Proactive Order Check 2026');
+  // The window's fields share one look, its photo opens from the drop zone alone, and its buttons stand at one end.
+  expect.soft(await browser.evaluate(() => {
+    const dialog = document.querySelector('dialog[open], [role="dialog"]')!;
+    const look = (element: Element) => { const { borderTopWidth, borderTopColor, borderTopLeftRadius, backgroundColor } = getComputedStyle(element); return [borderTopWidth, borderTopColor, borderTopLeftRadius, backgroundColor].join(' '); };
+    const message = dialog.querySelector('textarea')!;
+    const subject = [...dialog.querySelectorAll('input:not([type="file"])')].at(-1)!;
+    const [cancel, start] = dialog.querySelectorAll('[data-staff-dialog-footer] button');
+    return {
+      sameLook: look(message) === look(subject),
+      fullWidth: message.getBoundingClientRect().width === subject.getBoundingClientRect().width,
+      fileInput: getComputedStyle(dialog.querySelector('input[type="file"]')!).display,
+      gap: Math.round(cancel.getBoundingClientRect().left - start.getBoundingClientRect().right),
+    };
+  })).toEqual({ sameLook: true, fullWidth: true, fileInput: 'none', gap: 8 });
   await startDialog.getByLabel('الرسالة الأولى للدعم').fill('Hello from Stores Director support.');
 
   // A failed start explains itself in Arabic as the app's toast (an operation error, 17.3 and Q52),
