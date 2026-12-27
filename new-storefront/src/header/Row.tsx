@@ -1,4 +1,4 @@
-import { ChevronDown, Globe, Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router';
 import '../styles/header-row.css';
 import { shop } from '../lib/api';
@@ -38,7 +38,7 @@ function Words() {
 }
 
 /**
- * E: one row over the double line. Three words at its start, the seal and the name exactly in the middle of
+ * One row over the double line. Three words at its start, the seal and the name exactly in the middle of
  * the page, the tools at its end. On a phone the menu takes the place of the words, and the row goes away while one
  * reads on and comes back as soon as one scrolls up.
  */
@@ -58,7 +58,7 @@ export function RowHeader() {
           <Tools />
         </div>
       </header>
-      <MenuSheet dialog={dialog} className="hr-sheet">
+      <MenuSheet dialog={dialog}>
         <div className="hr-row">
           <div className="hr-start"><button type="button" className="icon hr-menu" onClick={close} aria-label={t('إغلاق', 'Close')}><X aria-hidden /></button></div>
           <House onPress={close} />
@@ -70,7 +70,7 @@ export function RowHeader() {
           <MenuAccount onPress={close} />
           <MenuKinds onPress={close} />
           <MenuHelp />
-          <Settings sign={Globe} />
+          <Settings />
         </div>
       </MenuSheet>
     </>

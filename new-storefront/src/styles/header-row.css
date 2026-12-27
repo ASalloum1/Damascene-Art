@@ -1,5 +1,5 @@
-/* E: one row over the double line. The sections, the seal with the name exactly in the middle of the page, the tools. */
-:root[data-header='e'] {
+/* The header: one row over the double line. The sections, the seal with the name exactly in the middle of the page, the tools. */
+:root {
   --head: 5.25rem; --low: 4.375rem; --seal: 3.875rem; --name: 2rem; --stuck: var(--low);
   scroll-padding-top: calc(var(--low) + 24px);
 }
@@ -43,8 +43,8 @@
 .hr-tools :is(.icon, .hr-account > button):focus-visible { outline: none; }
 .hr-tools :is(.icon, .hr-account > button):focus-visible::after { opacity: 1; outline: 2.5px solid var(--ink); outline-offset: 0; }
 /* The number stands after the bag and lies on its upper outer corner. It takes room of its own, so with three digits it is still inside the frame and the bag stays readable. */
-:root[data-header='e'] .hr-tools .hd-bag { align-items: flex-start; }
-:root[data-header='e'] .hr-tools .hd-bag b { position: static; min-inline-size: 1.0625rem; block-size: 1.0625rem; margin-inline-start: -7px; margin-block-start: -8px; padding-inline: 0.25rem; border-radius: 0.55rem; font-size: 0.6875rem; line-height: 1.0625rem; font-variant-numeric: lining-nums tabular-nums; }
+:root .hr-tools .hd-bag { align-items: flex-start; }
+:root .hr-tools .hd-bag b { position: static; min-inline-size: 1.0625rem; block-size: 1.0625rem; margin-inline-start: -7px; margin-block-start: -8px; padding-inline: 0.25rem; border-radius: 0.55rem; font-size: 0.6875rem; line-height: 1.0625rem; font-variant-numeric: lining-nums tabular-nums; }
 .hr-tools .cart-link:has(b) { padding-inline: 15px 8px; }
 .hr-tools .cart-link:has(b)::after { inset-inline: 7px auto; }
 
@@ -103,21 +103,21 @@
 @media (hover: hover) and (pointer: fine) { .hr-start .hr-menu:hover { background: none; } }
 
 /* The pages under it. The home page begins behind the header, as it does today; the first letters of its Arabic title reach more than half their size above their line. */
-:root[data-header='e'] main:not(:has(.hero)) { padding-block-start: 8px; }
-:root[data-header='e'] .hero { margin-block-start: calc(var(--head) * -1); }
+:root main:not(:has(.hero)) { padding-block-start: 8px; }
+:root .hero { margin-block-start: calc(var(--head) * -1); }
 @media (min-width: 901px) {
-  :root[data-header='e'] .hero { padding-block-start: calc(var(--head) + 34px + 0.56 * clamp(3.5rem, 8.4vw, 8.5rem)); }
-  :root[data-header='e']:lang(en) .hero { padding-block-start: calc(var(--head) + 48px); }
-  :root[data-header='e'] .mirror-slot { inset-block-start: calc(3.2svh + 66px); }
+  :root .hero { padding-block-start: calc(var(--head) + 34px + 0.56 * clamp(3.5rem, 8.4vw, 8.5rem)); }
+  :root:lang(en) .hero { padding-block-start: calc(var(--head) + 48px); }
+  :root .mirror-slot { inset-block-start: calc(3.2svh + 66px); }
 }
-@media (max-width: 900px) { :root[data-header='e'] .hero { padding-block-start: calc(96px + min(74vw, 380px)); } :root[data-header='e'] .mirror-slot { inset-block-start: 56px; } }
-:root[data-header='e'] .eg-says { inset-block-start: var(--low); }
+@media (max-width: 900px) { :root .hero { padding-block-start: calc(96px + min(74vw, 380px)); } :root .mirror-slot { inset-block-start: 56px; } }
+:root .eg-says { inset-block-start: var(--low); }
 
 /* A small laptop: the name a little smaller, so the three words keep their size. */
-@media (max-width: 67.99em) { :root[data-header='e'] { --seal: 3.375rem; --name: 1.75rem; } .hr-row { column-gap: 16px; } .hr-nav { --gap: 22px; } .hr-house { gap: 9px; } }
+@media (max-width: 67.99em) { :root { --seal: 3.375rem; --name: 1.75rem; } .hr-row { column-gap: 16px; } .hr-nav { --gap: 22px; } .hr-house { gap: 9px; } }
 /* A phone, and a tablet held upright. */
 @media (max-width: 59.99em) {
-  :root[data-header='e'] { --head: 4.5rem; --low: 4.5rem; --stuck: 0px; }
+  :root { --head: 4.5rem; --low: 4.5rem; --stuck: 0px; }
   .hr { transition: transform 300ms var(--ease-drawer); }
   .hr[data-away]:not(:has(:focus-visible)) { transform: translateY(-110%); }
   .hr-nav, .hr-row .hr-tools > .hr-lang { display: none; }
@@ -125,7 +125,7 @@
   .hr-tools > .hr-search::before { content: none; }
   .hr-menu { display: inline-flex; margin-inline-start: -13px; }
   .hr[data-stuck] .hr-house img { inline-size: var(--seal); block-size: var(--seal); }
-  :root[data-header='e'] .eg-says { inset-block-start: 0; }
+  :root .eg-says { inset-block-start: 0; }
 }
 /* The cart alone, without the frame: on a phone, and on a small tablet that has no room for the frame beside the name. */
 @media (max-width: 45.99em) {
@@ -138,7 +138,7 @@
 @media (max-width: 37.49em) {
   .hr-tools { margin-inline: 0; }
   .hr-row .hr-tools .cart-link:has(b) { padding-inline: 10px 0; }
-  :root[data-header='e'] { --head: 4.125rem; --low: 4.125rem; --seal: min(2.75rem, 11.3vw); --name: min(1.42rem, 5.8vw); }
+  :root { --head: 4.125rem; --low: 4.125rem; --seal: min(2.75rem, 11.3vw); --name: min(1.42rem, 5.8vw); }
   .hr-row { column-gap: 4px; padding-inline: 8px; }
   .hr-house { gap: 8px; }
   .hr-menu { margin-inline: 0; }

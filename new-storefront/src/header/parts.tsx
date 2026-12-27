@@ -1,10 +1,9 @@
 import '../styles/header-parts.css';
-import { Camera, Languages, LogOut, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User, X, type LucideIcon } from 'lucide-react';
+import { Camera, Globe, LogOut, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { photo, shop } from '../lib/api';
 import { STORE_CONTACT } from '../lib/contact';
-import { useDropDown } from '../lib/dropdown';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { wayIn } from '../lib/places';
@@ -21,25 +20,13 @@ export function Logo({ size, on }: { size: 48 | 64 | 96; on?: 'dark' }) {
 
 export const Name = () => <span lang="en" dir="ltr" translate="no">Damascene Art</span>;
 
-export function Theme() {
-  const { t } = useLang();
-  const dark = useDark();
-  return <button className="icon" onClick={swapTheme} aria-label={dark ? t('الوضع الفاتح', 'Light theme') : t('الوضع الداكن', 'Dark theme')}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />}</button>;
-}
-
-/** The other language, in its own letters. */
-export function Language() {
-  const { lang, swap } = useLang();
-  return <button className="icon word" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}>{lang === 'ar' ? <><span aria-hidden="true">EN</span><span className="sr">English</span></> : <><span aria-hidden="true">ع</span><span className="sr">العربية</span></>}</button>;
-}
-
-/** Language and theme with their words, for a menu. `sign`: the drawing beside the language. */
-export function Settings({ sign: Sign = Languages }: { sign?: LucideIcon }) {
+/** Language and theme with their words, for the menu. */
+export function Settings() {
   const { lang, swap, t } = useLang();
   const dark = useDark();
   return (
     <div className="hd-settings">
-      <button type="button" className="quiet" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}><Sign aria-hidden /> {lang === 'ar' ? 'English' : 'العربية'}</button>
+      <button type="button" className="quiet" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}><Globe aria-hidden /> {lang === 'ar' ? 'English' : 'العربية'}</button>
       <button type="button" className="quiet" onClick={swapTheme}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />} {dark ? t('الوضع الفاتح', 'Light theme') : t('الوضع الداكن', 'Dark theme')}</button>
     </div>
   );
@@ -62,44 +49,20 @@ export const useAccountLinks = () => {
   ];
 };
 
-function SignOut({ onPress, className }: { onPress: () => void; className?: string }) {
+function SignOut({ onPress }: { onPress: () => void }) {
   const { t } = useLang();
   const { signingOut } = useSession();
   const signOut = useSignOut();
-  return <button type="button" className={className} onClick={() => { onPress(); void signOut(); }} disabled={signingOut}><LogOut aria-hidden /> {signingOut ? t('جارٍ تسجيل الخروج…', 'Signing out…') : t('تسجيل الخروج', 'Sign out')}</button>;
+  return <button type="button" className="hd-out" onClick={() => { onPress(); void signOut(); }} disabled={signingOut}><LogOut aria-hidden /> {signingOut ? t('جارٍ تسجيل الخروج…', 'Signing out…') : t('تسجيل الخروج', 'Sign out')}</button>;
 }
 
-/** Sign in, or the customer's own menu. With `word` it says in letters what it is. */
-export function Account({ className = 'icon', word }: { className?: string; word?: boolean }) {
-  const { t } = useLang();
-  const { state, user } = useSession();
-  const place = useLocation();
-  const { box, open, setOpen } = useDropDown<HTMLDivElement>();
-  const links = useAccountLinks();
-  if (state !== 'in' || !user) return <Link className={className} to="/login" state={wayIn(place)} aria-label={t('تسجيل الدخول', 'Sign in')}><User aria-hidden />{word && <small>{t('دخول', 'Sign in')}</small>}</Link>;
-  const close = () => setOpen(false);
-  return (
-    <div className="account" ref={box}>
-      <button className={`${className} named`} aria-expanded={open} aria-controls="account-menu" aria-label={t(`حسابي: ${user.first_name}`, `My account: ${user.first_name}`)} onClick={() => setOpen((was) => !was)}>
-        <Face url={user.profile_photo_url} /> {word ? <small><bdi>{user.first_name}</bdi></small> : <bdi>{user.first_name}</bdi>}
-      </button>
-      {open && (
-        <div className="account-menu" id="account-menu">
-          {links.map((link) => <Link key={link.to} to={link.to} onClick={close}>{link.text}</Link>)}
-          <SignOut onPress={close} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function CartLink({ className = 'icon', word }: { className?: string; word?: boolean }) {
+export function CartLink() {
   const { t } = useLang();
   const { cart } = useSession();
   const count = cart?.items_count ?? 0;
   return (
-    <Link className={`${className} cart-link`} to="/cart" aria-label={count ? t(`السلة، فيها ${count}`, `Cart, ${count} in it`) : t('السلة', 'Cart')}>
-      <span className="hd-bag"><ShoppingBag aria-hidden />{count > 0 && <b key={count} aria-hidden="true">{count}</b>}</span>{word && <small>{t('السلة', 'Cart')}</small>}
+    <Link className="icon cart-link" to="/cart" aria-label={count ? t(`السلة، فيها ${count}`, `Cart, ${count} in it`) : t('السلة', 'Cart')}>
+      <span className="hd-bag"><ShoppingBag aria-hidden />{count > 0 && <b key={count} aria-hidden="true">{count}</b>}</span>
     </Link>
   );
 }
@@ -147,14 +110,9 @@ export function useMenu() {
   return { dialog, open, close: () => dialog.current?.close() };
 }
 
-export function MenuSheet({ dialog, className, children }: { dialog: RefObject<HTMLDialogElement | null>; className: string; children: ReactNode }) {
+export function MenuSheet({ dialog, children }: { dialog: RefObject<HTMLDialogElement | null>; children: ReactNode }) {
   const { t } = useLang();
-  return <dialog ref={dialog} tabIndex={-1} className={`hd-sheet ${className}`} aria-label={t('القائمة', 'Menu')} onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>{children}</dialog>;
-}
-
-export function CloseMenu({ onPress }: { onPress: () => void }) {
-  const { t } = useLang();
-  return <button type="button" className="icon word hd-close" onClick={onPress}><X aria-hidden /> {t('إغلاق', 'Close')}</button>;
+  return <dialog ref={dialog} tabIndex={-1} className="hd-sheet hr-sheet" aria-label={t('القائمة', 'Menu')} onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>{children}</dialog>;
 }
 
 /** A heading in the middle, with a line at both sides. */
@@ -172,7 +130,7 @@ export function MenuAccount({ onPress }: { onPress: () => void }) {
   return (
     <Part title={t(`أهلاً ${user.first_name}`, `Hello ${user.first_name}`)}>
       <div className="hd-mine">{links.map((link) => <Link key={link.to} className="quiet" to={link.to} onClick={onPress}>{link.text}</Link>)}</div>
-      <SignOut className="hd-out" onPress={onPress} />
+      <SignOut onPress={onPress} />
     </Part>
   );
 }

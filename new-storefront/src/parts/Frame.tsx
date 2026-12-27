@@ -1,83 +1,17 @@
-import { Mail, Menu, MessageCircle, MessagesSquare, Phone, Search, X } from 'lucide-react';
-import { useEffect, useRef, type SyntheticEvent } from 'react';
-import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
+import { Mail, MessageCircle, MessagesSquare, Phone } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { Assistant } from '../assistant/Assistant';
 import { RepairNews } from '../repair/News';
 import { openAssistant } from '../assistant/open';
 import { SiteSays } from '../edges/SiteSays';
-import { choice } from '../header/choice';
-import { LidHeader } from '../header/Lid';
-import { Account, CartLink, Language, Logo, Theme, useLinks } from '../header/parts';
+import { Logo } from '../header/parts';
 import { RowHeader } from '../header/Row';
-import { SealHeader } from '../header/Seal';
-import { ShelfHeader } from '../header/Shelf';
 import { shop } from '../lib/api';
 import { STORE_CONTACT } from '../lib/contact';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
-import { useSession } from '../lib/session';
 import { StoreAsks } from '../said/StoreAsks';
-
-const HEADERS = { a: SealHeader, b: LidHeader, c: ShelfHeader, e: RowHeader, now: TodayHeader };
-const Header = HEADERS[choice];
-
-function PhoneMenu() {
-  const { t, lang } = useLang();
-  const links = useLinks();
-  const go = useNavigate();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const { data: categories } = useLoad('categories', shop.categories);
-  const { state } = useSession();
-  const close = () => dialog.current?.close();
-  const find = (event: SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const words = String(new FormData(event.currentTarget).get('q')).trim();
-    close();
-    void go(words ? `/search?q=${encodeURIComponent(words)}` : '/search');
-  };
-  return (
-    <>
-      <button className="icon menu-open" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog"><Menu aria-hidden /> <span>{t('القائمة', 'Menu')}</span></button>
-      <dialog ref={dialog} className="menu" aria-label={t('القائمة', 'Menu')} onClick={(event) => { if (event.target === dialog.current) close(); }}>
-        <div className="menu-in">
-          <div className="menu-top"><Theme /><button className="icon word" onClick={close}><X aria-hidden /> {t('إغلاق', 'Close')}</button></div>
-          <form className="find" role="search" onSubmit={find}><Search aria-hidden /><label className="sr" htmlFor="menu-find">{t('ابحث في المنتجات', 'Search products')}</label><input id="menu-find" name="q" type="search" enterKeyHint="search" placeholder={t('ابحث في المنتجات', 'Search products')} /></form>
-          <nav aria-label={t('أقسام الموقع', 'Site')}>
-            {links.map((link) => <Link key={link.to} className="menu-big" to={link.to} onClick={close}>{link.text}</Link>)}
-            <div className="menu-kinds">{categories?.map((one) => <Link key={one.id} to={`/shop?category=${one.id}`} onClick={close}>{nameOf(one, lang)}</Link>)}</div>
-            <div className="menu-help">
-              <a className="outline" href={STORE_CONTACT.whatsapp.href} target="_blank" rel="noreferrer"><MessageCircle aria-hidden /> {t('راسلنا على واتساب', 'Message us on WhatsApp')}</a>
-              <a className="outline" href={STORE_CONTACT.phone.href}><Phone aria-hidden /> {t('اتصل بنا', 'Call us')} <bdi dir="ltr">{STORE_CONTACT.phone.text}</bdi></a>
-              <button type="button" className="outline" onClick={() => { close(); openAssistant(); }}><MessagesSquare aria-hidden /> {t('اسأل المساعد في الموقع', 'Ask the assistant on this site')}</button>
-            </div>
-            {state !== 'in' && <div className="menu-in-out"><Link className="solid" to="/login" onClick={close}>{t('تسجيل الدخول', 'Sign in')}</Link> <Link className="outline" to="/register" onClick={close}>{t('إنشاء حساب', 'Create account')}</Link></div>}
-          </nav>
-        </div>
-      </dialog>
-    </>
-  );
-}
-
-/** The header as it is without a choice. */
-function TodayHeader() {
-  const { t } = useLang();
-  const links = useLinks();
-  const { pathname } = useLocation();
-  return (
-    <header className="top" data-home={pathname === '/' || undefined}>
-      <Link className="brand" to="/" aria-label="Damascene Art"><Logo size={48} /><span lang="en" dir="ltr" translate="no">Damascene Art</span></Link>
-      <nav className="wide-only" aria-label={t('أقسام الموقع', 'Site')}>{links.map((link) => <NavLink key={link.to} to={link.to}>{link.text}</NavLink>)}</nav>
-      <div className="tools">
-        <Link className="icon wide-only" to="/search" aria-label={t('البحث', 'Search')}><Search aria-hidden /></Link>
-        <span className="wide-only tools-theme"><Theme /></span>
-        <Language />
-        <Account />
-        <CartLink />
-        <PhoneMenu />
-      </div>
-    </header>
-  );
-}
 
 /** Without scrolling: a plain focus moves the page. */
 const focusMain = () => document.getElementById('main')?.focus({ preventScroll: true });
@@ -96,7 +30,7 @@ export function Frame() {
     <>
       {/* The address stays the page's own: the part after # of an emailed link is its token. */}
       <a className="skip" href="#main" onClick={(event) => { event.preventDefault(); scrollTo({ top: 0, behavior: 'instant' }); focusMain(); }}>{t('انتقل إلى المحتوى', 'Skip to content')}</a>
-      <Header />
+      <RowHeader />
       <SiteSays />
       <main id="main" tabIndex={-1} aria-label={t('محتوى الصفحة', 'Page content')}><Outlet /></main>
       <StoreAsks />

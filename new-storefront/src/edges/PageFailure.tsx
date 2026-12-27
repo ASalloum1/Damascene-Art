@@ -2,18 +2,19 @@ import { MessageCircle, Phone } from 'lucide-react';
 import { STORE_CONTACT } from '../lib/contact';
 import { useLang } from '../lib/lang';
 import { Help, whatsappFor } from '../parts/Help';
-import { Brand, Opening } from './PageOpening';
+import { RowStill } from '../header/Row';
+import { Opening } from './PageOpening';
 import { Place } from './Place';
 import { usePageFailure } from './usePageFailure';
 
 /** For the `errorElement` of a route: a page that did not arrive, or that broke. `bare`: the site around it is gone too, so nothing here may need it. */
 export function PageFailure({ bare }: { bare?: boolean }) {
   const { t } = useLang(), { state, title, line, words, head, retry } = usePageFailure();
-  if (state === 'again') return <>{bare && <Brand />}<div className="eg-open"><h1 ref={head} tabIndex={-1}><Opening>{title}</Opening></h1></div></>;
+  if (state === 'again') return <>{bare && <RowStill />}<div className="eg-open"><h1 ref={head} tabIndex={-1}><Opening>{title}</Opening></h1></div></>;
   const about = t(`مرحباً، لا تُفتح معي هذه الصفحة: ${location.origin}${location.pathname}`, `Hello, this page does not open for me: ${location.origin}${location.pathname}`);
   return (
     <div className="easy" data-page={state}>
-      {bare && <Brand />}
+      {bare && <RowStill />}
       <Place title={title} head={head}>
         <p>{line}</p>
         <button type="button" className="solid" onClick={retry}>{words.retry}</button>

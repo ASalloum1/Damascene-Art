@@ -26,8 +26,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.18; t
 :lang(en) :is(h1, h2, h3) { line-height: 1.05; letter-spacing: -0.01em; }
 /* Safari draws a text that stands over a live scene in a layer as big as its lines, and the letters of Aref Ruqaa reach outside them.
    An empty box around the text makes that layer big enough. It takes no room and no clicks. */
-:where(h1, h2, h3, .brand, .menu-big, .foot-brand p:nth-of-type(1), .auth legend, .film-band > p) { position: relative; }
-:is(h1, h2, h3, .brand, .menu-big, .foot-brand p:nth-of-type(1), .auth legend, .film-band > p)::before { content: ''; position: absolute; inset: -0.6em 0; pointer-events: none; }
+:where(h1, h2, h3, .foot-brand p:nth-of-type(1), .auth legend, .film-band > p) { position: relative; }
+:is(h1, h2, h3, .foot-brand p:nth-of-type(1), .auth legend, .film-band > p)::before { content: ''; position: absolute; inset: -0.6em 0; pointer-events: none; }
 p { text-wrap: pretty; }
 img, video, canvas { display: block; max-width: 100%; }
 [hidden] { display: none !important; }
@@ -76,5 +76,4 @@ main:focus { outline: none; }
 .skip { position: fixed; inset-block-start: 8px; inset-inline-start: 8px; z-index: 60; padding: 10px 18px; background: var(--fill); color: var(--on-fill); border-radius: 8px; transform: translateY(-160%); }
 .skip:focus { transform: none; }
 @media (min-width: 901px) { .phone-only { display: none !important; } }
-@media (max-width: 900px) { .wide-only { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-property: opacity, color, background-color !important; scroll-behavior: auto !important; } }
