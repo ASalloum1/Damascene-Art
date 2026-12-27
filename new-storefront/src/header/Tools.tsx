@@ -1,6 +1,7 @@
 import { Globe, LogIn, LogOut, Moon, Search, Sun, UserPlus } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useLang } from '../lib/lang';
+import { wayIn } from '../lib/places';
 import { useSession } from '../lib/session';
 import { useSignOut } from '../lib/sign-out';
 import { swapTheme, useDark } from '../lib/theme';
@@ -24,10 +25,10 @@ function Theme() {
 function Account() {
   const { t } = useLang();
   const { state, user, signingOut } = useSession();
-  const { pathname, search } = useLocation();
+  const place = useLocation();
   const links = useAccountLinks(), signOut = useSignOut();
   if (state !== 'in' || !user) {
-    const from = { from: `${pathname}${search}` };
+    const from = wayIn(place);
     return (
       <Drop className="hr-account" button={<Face url={null} />} label={t('الحساب', 'Account')}>
         <Link to="/login" state={from}><LogIn aria-hidden /> {t('تسجيل الدخول', 'Sign in')}</Link>

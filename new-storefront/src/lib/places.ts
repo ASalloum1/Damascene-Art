@@ -14,6 +14,11 @@ function safeWay(way: unknown): WayBack {
   return { ...(place && { from: place }), ...(product > 0 && count > 0 && { add: { product, count } }) };
 }
 
+/** The pages of signing in themselves: from them a customer goes on to where they were going before, not back to an emailed link. */
+const ENTRY = new Set(['/login', '/login/google', '/register', '/check-email', '/activate', '/forgot-password', '/reset-password', '/confirm-email']);
+/** What a link to sign-in takes along from the page it stands on. */
+export const wayIn = ({ pathname, search, state }: { pathname: string; search: string; state?: unknown }): WayBack => (ENTRY.has(pathname.replace(/\/+$/, '')) ? safeWay(state) : { from: `${pathname}${search}` });
+
 /** The page that asked for sign-in, for the pages on the way there: give `state` to every link between those pages. `to` is where the customer goes once signed in. */
 export function useWayBack() {
   const state = safeWay(useLocation().state);

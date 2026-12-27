@@ -7,6 +7,7 @@ import { STORE_CONTACT } from '../lib/contact';
 import { useDropDown } from '../lib/dropdown';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
+import { wayIn } from '../lib/places';
 import { useSession } from '../lib/session';
 import { useSignOut } from '../lib/sign-out';
 import { swapTheme, useDark } from '../lib/theme';
@@ -72,10 +73,10 @@ function SignOut({ onPress, className }: { onPress: () => void; className?: stri
 export function Account({ className = 'icon', word }: { className?: string; word?: boolean }) {
   const { t } = useLang();
   const { state, user } = useSession();
-  const { pathname, search } = useLocation();
+  const place = useLocation();
   const { box, open, setOpen } = useDropDown<HTMLDivElement>();
   const links = useAccountLinks();
-  if (state !== 'in' || !user) return <Link className={className} to="/login" state={{ from: `${pathname}${search}` }} aria-label={t('تسجيل الدخول', 'Sign in')}><User aria-hidden />{word && <small>{t('دخول', 'Sign in')}</small>}</Link>;
+  if (state !== 'in' || !user) return <Link className={className} to="/login" state={wayIn(place)} aria-label={t('تسجيل الدخول', 'Sign in')}><User aria-hidden />{word && <small>{t('دخول', 'Sign in')}</small>}</Link>;
   const close = () => setOpen(false);
   return (
     <div className="account" ref={box}>
@@ -162,10 +163,10 @@ export const Part = ({ title, children }: { title: string; children: ReactNode }
 export function MenuAccount({ onPress }: { onPress: () => void }) {
   const { t } = useLang();
   const { state, user } = useSession();
-  const { pathname, search } = useLocation();
+  const place = useLocation();
   const links = useAccountLinks();
   if (state !== 'in' || !user) {
-    const from = { from: `${pathname}${search}` };
+    const from = wayIn(place);
     return <div className="hd-in-out"><Link className="solid" to="/login" state={from} onClick={onPress}>{t('تسجيل الدخول', 'Sign in')}</Link><Link className="outline" to="/register" state={from} onClick={onPress}>{t('إنشاء حساب', 'Create account')}</Link></div>;
   }
   return (
