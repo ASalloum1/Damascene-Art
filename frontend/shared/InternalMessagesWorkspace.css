@@ -68,6 +68,7 @@
   font-weight: var(--font-weight-semibold);
   text-align: start;
 }
+.im-group-waiting { margin-inline-start: auto; color: var(--wb-warning); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums; }
 button.im-group-head { padding-block: 12px; cursor: pointer; }
 button.im-group-head:disabled { cursor: default; }
 button.im-group-head:disabled .im-chevron { visibility: hidden; }
@@ -110,6 +111,7 @@ button.im-group-head[aria-expanded='true'] .im-chevron { transform: rotate(180de
 .im-conv-second { display: flex; gap: 6px; min-inline-size: 0; overflow: hidden; font-size: var(--font-size-sm); white-space: nowrap; }
 .im-conv-preview { display: flex; flex: 1; gap: 4px; min-inline-size: 0; overflow: hidden; color: var(--im-text-muted); font-size: var(--font-size-sm); white-space: nowrap; }
 .im-conv-speaker { flex: none; }
+.im-conv-mark { flex: none; color: var(--wb-warning); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
 
 .im-badge {
   display: inline-flex;

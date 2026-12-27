@@ -16,10 +16,11 @@ import { exactTimeText, lastWords, rowTimeText, talkByDay } from './messageText.
  * @param {React.ReactNode} [second] — the line under it
  * @param {string} [at] — when the last message came
  * @param {boolean} [waits] — the last word is the other side's: how long it waits stands in place of the time
+ * @param {string} [mark] — what the conversation asks of the reader, at the end of the row
  * @param {object} [last] — the last message
  * @param {React.ReactNode} [speaker] — who said it, when it was not the other side
  */
-export function ConversationRow({ english, name, second, at, waits = false, last, speaker, unread = 0, open, onOpen }) {
+export function ConversationRow({ english, name, second, at, waits = false, mark = null, last, speaker, unread = 0, open, onOpen }) {
   const age = waits ? ageOf(at, new Date(), english ? 'en' : 'ar') : null;
   return (
     <div role="listitem">
@@ -38,6 +39,7 @@ export function ConversationRow({ english, name, second, at, waits = false, last
             {speaker ? <span className="im-conv-speaker">{speaker}:</span> : null}
             <TruncatedValue>{lastWords(last, english)}</TruncatedValue>
           </span>
+          {mark ? <span className="im-conv-mark">{mark}</span> : null}
           {unread > 0 ? <span className="im-badge centred-digits">{unread}</span> : null}
         </span>
       </button>

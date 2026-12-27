@@ -17,7 +17,7 @@ import Button from '../ui/Button.jsx';
 import EmptyState from '../ui/EmptyState.jsx';
 import { ListStatus, ReplyBanner, SupportReplyComposer, StartFields, StartMessageAndPhoto } from './SupportInboxParts.jsx';
 import { StartActions } from './StartPhotoField.jsx';
-import { linkedRecordLabel, supportGroups, waitForAnswer, waitsForUs } from './supportInboxText.js';
+import { linkedRecordLabel, supportGroups, waitForAnswer, waitsForMe, waitsForUs } from './supportInboxText.js';
 import s from './SupportInboxLayout.module.css';
 
 const isOurs = (message) => message.sender_role === 'support_team';
@@ -72,6 +72,8 @@ export default function SupportInboxLayout({ inbox, photoInputRef, startFormRef 
               // What a search found among the closed ones is shown, not only counted.
               const collapsed = group.collapsible && !closedOpen && !searching;
               const title = group.title[english ? 1 : 0];
+              // Where only some of a group wait, its head says how many: with the other groups they add up to the page's number.
+              const waiting = group.items.filter((conv) => waitsForMe(conv, inbox.currentUserId)).length;
               return (
                 <section key={group.key} className="im-group" aria-label={title}>
                   {group.collapsible ? (
@@ -84,6 +86,7 @@ export default function SupportInboxLayout({ inbox, photoInputRef, startFormRef 
                     <h2 className="im-group-head">
                       <span>{title}</span>
                       <span className="im-group-count">{group.items.length}</span>
+                      {waiting > 0 && waiting < group.items.length ? <span className="im-group-waiting">{english ? `${waiting} waiting for a reply` : `${waiting} بانتظار الردّ`}</span> : null}
                     </h2>
                   )}
                   {collapsed ? null : group.items.length === 0 ? (
@@ -105,6 +108,7 @@ export default function SupportInboxLayout({ inbox, photoInputRef, startFormRef 
                           )}
                           at={conv.last_message_at}
                           waits={waitsForUs(conv)}
+                          mark={waitsForMe(conv, inbox.currentUserId) ? (english ? 'Waiting for a reply' : 'بانتظار الردّ') : null}
                           last={conv.last_message}
                           speaker={speakerOf(conv.last_message, inbox.currentUserId, english)}
                           unread={conv.unread_count}

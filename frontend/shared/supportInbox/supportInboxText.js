@@ -32,9 +32,12 @@ const saidAt = (conv) => Date.parse(conv.last_message_at ?? '') || 0;
 // Who waits comes first, the longest on top; the answered ones follow, the newest on top.
 const inTurn = (a, b) => waitsForUs(b) - waitsForUs(a) || (waitsForUs(a) ? saidAt(a) - saidAt(b) : saidAt(b) - saidAt(a)) || a.id - b.id;
 
-/** The conversations whose customer waits for this person: nobody's yet, or claimed by them. The longest wait first. */
+/** A customer waits for this person's answer: the conversation is nobody's yet, or claimed by them. */
+export const waitsForMe = (conv, currentUserId) => waitsForUs(conv) && (!conv.claimed_by || Number(conv.claimed_by.id) === Number(currentUserId));
+
+/** The conversations whose customer waits for this person, the longest wait first. */
 export function waitForAnswer(items, currentUserId) {
-  return items.filter((conv) => waitsForUs(conv) && (!conv.claimed_by || Number(conv.claimed_by.id) === Number(currentUserId))).sort(inTurn);
+  return items.filter((conv) => waitsForMe(conv, currentUserId)).sort(inTurn);
 }
 
 /** Whether the typed words, or a phone number, are in the conversation as the list knows it. */
