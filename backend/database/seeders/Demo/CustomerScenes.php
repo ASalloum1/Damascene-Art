@@ -103,7 +103,7 @@ final readonly class CustomerScenes
         $this->order(1, ['hand-mirror' => 1], ordered: 6, arrived: 4, shipped: 4, next: fn (Cart $order) => $this->floor->onDay(2, 0.7, fn () => $this->orders->refuse($order, 'hamidiyah', false, new Dice('refused at the door'), comesBack: false)));
         $this->order(2, ['branch-box' => 1], ordered: 4, next: function (Cart $order): void {
             foreach ($this->orders->parts($order, 'reserved') as $part) {
-                $this->floor->atPlace($this->floor->placeOf($part->store_id), 1, 0.4, fn () => $this->orders->reportShortage($part, 'القطعة الأخيرة على الرف عليها أثر لصق، ولا أنصح بإرسالها.'));
+                $this->floor->atPlace($this->floor->placeOf($part->store_id), 1, 0.4, fn () => $this->orders->reportShortage($part, 'القطع عندي عليها أثر من لصاقة السعر، ولا أنصح بإرسالها قبل تنظيفها.'));
             }
         });
         // The first part is with the online store, and the second still at its branch.

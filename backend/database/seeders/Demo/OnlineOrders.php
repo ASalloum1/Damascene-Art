@@ -116,7 +116,7 @@ final readonly class OnlineOrders
             }
             $this->floor->timeline->at($leaves, function () use ($order, $part, $customer, $fate, $dice, $lacking): void {
                 if ($lacking && $this->stockRooms->anotherSource($part) !== null) {
-                    $this->reportShortage($part, 'القطعة المعروضة فيها خدش، ولا يوجد غيرها على الرف.');
+                    $this->reportShortage($part, 'نقشة القطع عندي مختلفة عن صورة الموقع، والأفضل أن تُرسل من مكان آخر.');
                     $this->floor->timeline->at($this->officeTime($this->now(), 0.7), fn () => $this->replaceOrCancel($order, $part, $customer, $fate, $dice));
                 } else {
                     $this->handOver($order, $part, $customer, $fate, $dice);

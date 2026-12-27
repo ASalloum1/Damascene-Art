@@ -31,7 +31,7 @@ final readonly class BranchPapers
             foreach ($this->floor->calendar->months() as $index => $month) {
                 $dice = new Dice("papers {$branch} {$month->format('Y-m')}");
                 $this->planExpenses($branch, $month, $dice);
-                $this->planInvoices($branch, 3 * $number + 2 * $index, $index, $month, $dice);
+                $this->planInvoices($branch, $index, $month, $dice);
             }
         }
         foreach ($this->floor->calendar->months() as $index => $month) {
@@ -84,15 +84,24 @@ final readonly class BranchPapers
         ]));
     }
 
-    /** @param int $turn whose turn it is among the vendors at the start of this month */
-    private function planInvoices(string $branch, int $turn, int $index, CarbonImmutable $month, Dice $dice): void
+    private function planInvoices(string $branch, int $index, CarbonImmutable $month, Dice $dice): void
     {
         $purchases = intdiv($this->floor->demand->sales[$branch][$index] + $dice->between(0, self::SALES_PER_PURCHASE - 1), self::SALES_PER_PURCHASE);
         foreach (range(1, $purchases + $dice->between(1, 2)) as $number) {
             $day = $this->floor->workingDay($branch, $month->addDays($dice->between(1, 26)));
             $invoice = new Dice("invoice {$branch} {$month->format('Y-m')} {$number}");
-            $this->at($branch, $day, 0.1 + 0.3 * $invoice->share(), fn () => ($number <= $purchases && $this->buyPieces($branch, $day, $invoice)) || $this->buyFrom($this->turnOf('vendors', $turn + $number), $branch, $day, $invoice));
+            $this->at($branch, $day, 0.1 + 0.3 * $invoice->share(), fn () => ($number <= $purchases && $this->buyPieces($branch, $day, $invoice)) || $this->buyFrom($this->nextVendor($branch, $index, max(0, $number - $purchases - 1)), $branch, $day, $invoice));
         }
+    }
+
+    /**
+     * Each branch buys from two of the shops in a month at most, and starts at another one.
+     *
+     * @return array{string, string, int, int}
+     */
+    public function nextVendor(string $branch, int $month, int $number = 0): array
+    {
+        return $this->turnOf('vendors', 3 * array_search($branch, $this->floor->branches(), true) + 2 * $month + $number);
     }
 
     /** @return array{string, string, int, int} the shop whose turn it is in this list of the file */
@@ -105,7 +114,7 @@ final readonly class BranchPapers
     private function buyFrom(array $vendor, string $place, CarbonImmutable $day, Dice $dice): bool
     {
         [$name, $received, $least, $most] = $vendor;
-        $this->receiveInvoice($place, $day, $name, $received, intdiv($dice->between($least, $most), 5) * 5, $dice);
+        $this->receiveInvoice($place, $day, 'vendors', $name, $received, intdiv($dice->between($least, $most), 5) * 5, $dice);
 
         return true;
     }
@@ -148,12 +157,14 @@ final readonly class BranchPapers
     private function receivePieces(string $branch, string $workshop, array $card, int $pieces, Dice $dice): void
     {
         $total = max(20, (int) round($card['price'] * StockRooms::COST * $pieces / 5) * 5);
-        $this->receiveInvoice($branch, $this->floor->calendar->dayPlayed(), $workshop, "{$pieces} قطع: {$card['name']}.", $total, $dice);
+        $this->receiveInvoice($branch, $this->floor->calendar->dayPlayed(), 'workshops', $workshop, "{$pieces} قطع: {$card['name']}.", $total, $dice);
     }
 
-    private function receiveInvoice(string $branch, CarbonImmutable $day, string $vendor, string $received, int $total, Dice $dice): void
+    /** @param 'workshops'|'vendors' $kind */
+    private function receiveInvoice(string $branch, CarbonImmutable $day, string $kind, string $vendor, string $received, int $total, Dice $dice): void
     {
         $papers = app(ExpensesVendorsService::class);
+        $words = $this->papers['invoice_words'][$kind];
         $store = $this->floor->place($branch);
         $manager = $this->floor->keeperOf($branch);
         if ($branch === ShopFloor::ONLINE) {
@@ -167,7 +178,7 @@ final readonly class BranchPapers
         if ($dice->happens(30)) {
             $discount = max(5, intdiv($total, 20));
             $total -= $discount;
-            $reason = $dice->pick($this->papers['invoice_discounts']);
+            $reason = $dice->pick($words['discounts']);
             $isWrong = $dice->happens(12);
             $this->after($branch, $day, 0, 0.55, function () use ($papers, $store, $manager, $invoice, $dice, $discount, $reason, $isWrong): void {
                 $written = $papers->createVendorDiscount($store, $invoice, $manager, ['request_key' => $dice->uuid(), 'amount' => (string) ($isWrong ? $discount + 5 : $discount), 'reason' => $reason])['discount']['id'];
@@ -176,8 +187,9 @@ final readonly class BranchPapers
                 }
             });
         }
+        $first = $total < 80 || $dice->happens(35) ? $total : intdiv($total, 10) * 5;
         if ($dice->happens(40)) {
-            $note = $dice->pick($this->papers['invoice_notes']);
+            $note = $dice->pick($first < $total ? $words['rest'] : $words['notes']);
             $isExplained = $dice->happens(12);
             $this->after($branch, $day, 1, 0.4, function () use ($papers, $store, $manager, $invoice, $dice, $note, $isExplained): void {
                 $written = $papers->createVendorNote($store, $invoice, $manager, ['request_key' => $dice->uuid(), 'body' => $note])['note']['id'];
@@ -189,11 +201,10 @@ final readonly class BranchPapers
         $wait = 0;
         if ($dice->happens(12)) {
             $wait = $dice->between(4, 8);
-            $reason = $dice->pick($this->papers['invoice_holds']);
+            $reason = $dice->pick($words['holds']);
             $this->after($branch, $day, 1, 0.6, fn () => $papers->updateInvoiceStatus($store, $invoice, $manager, ['status' => 'on_hold', 'hold_reason' => $reason]));
             $this->after($branch, $day, 1 + $wait, 0.3, fn () => $papers->updateInvoiceStatus($store, $invoice, $manager, ['status' => 'open']));
         }
-        $first = $total < 80 || $dice->happens(35) ? $total : intdiv($total, 10) * 5;
         $parts = array_values(array_filter([[$wait + 2, $first], [$wait + $dice->between(12, 24), $total - $first]], fn (array $part): bool => $part[1] > 0));
         $this->payInvoice($branch, $invoice, $day, $parts, $dice);
     }

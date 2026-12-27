@@ -30,7 +30,7 @@ return [
     ],
 
     'waiting' => [
-        ['product' => 'handle-bag', 'by' => 'salihiyah', 'days_ago' => 1, 'asked' => ['price' => 205]],
+        ['product' => 'handle-bag', 'by' => 'salihiyah', 'days_ago' => 5, 'asked' => ['price' => 205]],
     ],
 
     /*

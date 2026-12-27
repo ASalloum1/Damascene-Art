@@ -3,6 +3,7 @@
 namespace Database\Seeders\Demo;
 
 use App\Models\Cart;
+use App\Models\ManagementTreasuryDeposit;
 use App\Models\TreasuryMovement;
 use App\Services\backoffice\ExpensesVendorsService;
 use App\Services\treasury\FinancialReportService;
@@ -33,6 +34,8 @@ final readonly class Management
     private const RESERVE = 3_000_00;
 
     private const LEAST_OWNER_DRAW = 500_00;
+
+    private const MORE_CAPITAL = 'زيادة رأس المال لتغطية المصاريف والمشتريات.';
 
     /** The courier brings what the customers paid, and the workshops get their money, on these days of a month. */
     private const PAYING_DAYS = [10, 24];
@@ -171,6 +174,10 @@ final readonly class Management
 
     private function payOwner(Dice $dice): void
     {
+        if (ManagementTreasuryDeposit::query()->where('note', self::MORE_CAPITAL)->where('posted_at', '>=', now()->subDays(40))->exists()) {
+            // The shop needed the owner's money a short time ago.
+            return;
+        }
         $left = max(0, $this->balance() - self::RESERVE - $this->stockRooms->owedToWorkshops);
         // Half of it, in whole hundreds.
         $share = intdiv($left, 200_00) * 100_00;
@@ -183,7 +190,7 @@ final readonly class Management
     {
         $lacking = $cents - $this->balance();
         if ($lacking > 0) {
-            $this->deposit((int) ceil($lacking / self::DEPOSIT_STEP) * self::DEPOSIT_STEP, 'زيادة رأس المال لتغطية المصاريف والمشتريات.', "{$key}-deposit");
+            $this->deposit((int) ceil($lacking / self::DEPOSIT_STEP) * self::DEPOSIT_STEP, self::MORE_CAPITAL, "{$key}-deposit");
         }
     }
 

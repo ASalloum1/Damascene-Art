@@ -36,6 +36,10 @@ $metal = [
     'accidents' => [['handling_damage', 'انثنى المقبض حين سقطت.'], $scratched],
     'repaired' => ['عدّلت الورشة المقبض ولمّعت النحاس.', $likeNew],
 ];
+$furniture = [
+    ...$shell,
+    'accidents' => [$scratched, $faded, ['in_store_damage', 'حلقة كوب ساخن على الوجه.']],
+];
 $small = [
     'arrived' => ['وصلت والحلقة مكسورة.'],
     'unlike' => 'أصغر من المتوقع.',
@@ -44,7 +48,7 @@ $small = [
 ];
 
 return [
-    'shell-boxes' => $shell, 'shell-trays' => $shell, 'bags' => $shell, 'backgammon' => $shell, 'tables' => $shell, 'mirrors' => $shell,
+    'shell-boxes' => $shell, 'shell-trays' => $shell, 'bags' => $shell, 'backgammon' => $shell, 'tables' => $furniture, 'mirrors' => $shell,
     'mosaic-boxes' => $wood, 'mosaic-trays' => $wood,
     'vases' => $ceramic, 'cups' => $ceramic,
     'brass' => $metal,

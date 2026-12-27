@@ -260,8 +260,16 @@ final class StockRooms
     private function askForMore(string $place, CarbonImmutable $day): void
     {
         $dice = new Dice("restock {$place} {$day->toDateString()}");
+        $onTheWay = StockTransfer::query()->where('to_store_id', $this->floor->place($place)->id)->whereIn('status', ['awaiting_sender', 'in_transit'])
+            ->selectRaw('product_id, SUM(quantity) AS pieces')->groupBy('product_id')->pluck('pieces', 'product_id');
+        $arrivals = $this->floor->plan->arrivals();
         $items = [];
-        foreach ($this->floor->stock($place) as $product => $quantity) {
+        foreach ($this->floor->stock($place) as $product => $onShelf) {
+            if (isset($arrivals[$product]) && $day < $this->floor->calendar->daysAgo($arrivals[$product])) {
+                // Another branch has it already, and the first goods for everybody come in some days.
+                continue;
+            }
+            $quantity = $onShelf + (int) $onTheWay->get($this->floor->productId($product));
             $full = $this->wantedShelf($place, $product);
             if ($full > 0 && $quantity <= min(self::LOW, ceil($full / 2)) && ! $this->isEnding($product, $day) && ! in_array([$place, $product], $this->waiting, true)) {
                 // Now and then the manager leaves the quantity to the admin.

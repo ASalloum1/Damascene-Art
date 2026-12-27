@@ -13,13 +13,7 @@ use Closure;
 /** What the branches and the office wrote down today, and their papers and requests that still wait for somebody. */
 final readonly class BranchScenes
 {
-    /** @var list<array{string, string, int, int}> */
-    private array $vendors;
-
-    public function __construct(private ShopFloor $floor, private Returns $returns, private Management $management)
-    {
-        $this->vendors = (require database_path('demo/papers.php'))['vendors'];
-    }
+    public function __construct(private ShopFloor $floor, private Returns $returns, private Management $management, private BranchPapers $papers) {}
 
     public function plan(): void
     {
@@ -54,8 +48,8 @@ final readonly class BranchScenes
         $this->invoice('salihiyah', 8, 'ورشة بردى للقيشاني', 360, '6 فازات، منها واحدة مكسورة.', fn (int $invoice) => $this->floor->atPlace('salihiyah', 6, 0.4, fn () => $papers->updateInvoiceStatus($this->floor->place('salihiyah'), $invoice, $this->floor->keeperOf('salihiyah'), [
             'status' => 'on_hold', 'hold_reason' => 'ننتظر من الورشة بديلاً عن الفازة المكسورة.',
         ])));
-        [$giftBoxes, $boxes] = $this->vendors[0];
-        $this->invoice('bab-sharqi', 5, $giftBoxes, 180, $boxes, fn (int $invoice) => $this->floor->atPlace('bab-sharqi', 3, 0.6, fn () => $papers->createVendorPayment($this->floor->place('bab-sharqi'), $invoice, $this->floor->keeperOf('bab-sharqi'), [
+        [$vendor, $received, , $most] = $this->papers->nextVendor('bab-sharqi', ShopCalendar::FULL_MONTHS + 1);
+        $this->invoice('bab-sharqi', 5, $vendor, max(140, $most), $received, fn (int $invoice) => $this->floor->atPlace('bab-sharqi', 3, 0.6, fn () => $papers->createVendorPayment($this->floor->place('bab-sharqi'), $invoice, $this->floor->keeperOf('bab-sharqi'), [
             'request_key' => (new Dice('first part of the open invoice'))->uuid(), 'amount' => '80',
         ])));
     }
@@ -64,16 +58,16 @@ final readonly class BranchScenes
     {
         $papers = app(ExpensesVendorsService::class);
         $branch = $this->floor->openOn(0, 'salihiyah');
-        [$carpenter, $shelves] = $this->vendors[2];
-        $this->invoice($branch, 0, $carpenter, 140, $shelves, fn (int $invoice) => $this->floor->atPlace($branch, 0, 0.5, function () use ($papers, $branch, $invoice): void {
-            $this->management->cover($branch, 50_00, 'لدفعة نجارة أبو كرم.');
+        [$vendor, $received, , $most] = $this->papers->nextVendor($branch, ShopCalendar::FULL_MONTHS + 1, 1);
+        $this->invoice($branch, 0, $vendor, max(90, $most), $received, fn (int $invoice) => $this->floor->atPlace($branch, 0, 0.5, function () use ($papers, $branch, $invoice): void {
+            $this->management->cover($branch, 50_00, 'لدفعة أولى من فاتورة تاجر.');
             $papers->createVendorPayment($this->floor->place($branch), $invoice, $this->floor->keeperOf($branch), ['request_key' => (new Dice('first part of the invoice of today'))->uuid(), 'amount' => '50']);
         }));
         $branch = $this->floor->openOn(0, 'hamidiyah');
         $this->floor->atPlace($branch, 0, 0.35, function () use ($papers, $branch): void {
             $this->management->cover($branch, 12_00, 'لمصاريف الفرع.');
             $papers->createExpense($this->floor->place($branch), $this->floor->keeperOf($branch), [
-                'request_key' => (new Dice('expense of today'))->uuid(), 'category' => 'staff', 'description' => 'ضيافة الموظفين: شاي وقهوة', 'amount' => '12',
+                'request_key' => (new Dice('expense of today'))->uuid(), 'category' => 'staff', 'description' => 'ماء وقهوة لزوار الفرع', 'amount' => '12',
             ]);
         });
         $this->floor->onDay(0, 0.45, fn () => $this->management->spend('general_admin', 28_00, 'فاتورة هاتف الإدارة.', (new Dice('spending of today'))->uuid()));
