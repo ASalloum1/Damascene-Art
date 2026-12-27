@@ -96,7 +96,8 @@ export function SuggestField({ label, suggestions, value, onChange, error, hint,
   return (
     <div className={c.group}>
       <label htmlFor={id} className={c.label}>{label}{required ? <span className={c.required} aria-hidden="true"> *</span> : null}</label>
-      <Autocomplete.Root items={suggestions} value={value} onValueChange={onChange} locale={english ? 'en' : 'ar'} openOnInputClick>
+      {/* Escape closes the list. On a closed one the library would empty the field. */}
+      <Autocomplete.Root items={suggestions} value={value} onValueChange={(text, { reason }) => { if (reason !== 'escape-key') onChange(text); }} locale={english ? 'en' : 'ar'} openOnInputClick>
         <Autocomplete.Input id={id} dir="auto" autoComplete="off" className={c.field} required={required} aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined} {...input} />
         <Autocomplete.Portal>

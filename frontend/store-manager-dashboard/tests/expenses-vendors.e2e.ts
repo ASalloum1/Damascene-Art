@@ -41,7 +41,14 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
 
   await main.getByRole('button', 'فاتورة تاجر جديدة').first().tap();
   const invoiceDialog = screen.getByRole('dialog');
-  await invoiceDialog.getByLabel('اسم التاجر').fill(supplier);
+  const vendorName = invoiceDialog.getByLabel('اسم التاجر');
+  await vendorName.fill(supplier);
+  // Escape closes the list of known vendors. The next one asks about the typed text, and neither empties the field.
+  await vendorName.press('Escape');
+  await expect(vendorName).toHaveValue(supplier);
+  await vendorName.press('Escape');
+  await screen.getByRole('button', 'متابعة التعديل').tap();
+  await expect(vendorName).toHaveValue(supplier);
   await invoiceDialog.getByLabel('إجمالي الفاتورة').fill('1000000');
   await invoiceDialog.getByLabel('ملاحظة الاستلام').fill('استلام نصف البضاعة');
   await invoiceDialog.getByRole('button', 'حفظ الفاتورة').tap();
