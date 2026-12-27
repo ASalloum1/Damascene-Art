@@ -1,4 +1,5 @@
 import { countWords } from '../../../../../shared/countWords.mjs';
+import { displayCategoryName } from '../../../../../shared/displayCategoryName.mjs';
 
 export const UNCATEGORIZED_FILTER_KEY = '__uncategorized__';
 
@@ -15,6 +16,42 @@ export const REORDER_RESULT = { saved: 'saved', stale: 'stale', failed: 'failed'
 export function productCountLabel(count, english, options) {
   if (!english && !Number(count)) return 'لا توجد منتجات';
   return countWords('product', count, english ? 'en' : 'ar', options);
+}
+
+/** What customers see after the switch of a category changed; `category` is the server's answer. */
+export function visibilityText(category, english) {
+  const name = displayCategoryName(category, english);
+  const all = Number(category.products_count);
+  const seen = Number(category.shop_products_count);
+  if (!category.is_active) {
+    if (!all) return english ? `"${name}" is hidden from customers.` : `أُخفي «${name}» عن العملاء.`;
+    return english ? `"${name}" is hidden from customers with its products: ${productCountLabel(all, true)}.` : `أُخفي «${name}» عن العملاء مع كل منتجاته: ${productCountLabel(all, false)}.`;
+  }
+  if (!seen) return english ? `"${name}" is on, but customers will not see it until one of its products is available.` : `فُعّل «${name}»، لكنه لا يظهر للعملاء حتى يتوفر فيه منتج.`;
+  return english ? `"${name}" is back in the store with ${productCountLabel(seen, true)}.` : `عاد «${name}» إلى المتجر، ويرى العملاء فيه الآن ${productCountLabel(seen, false)}.`;
+}
+
+/**
+ * What moving the products of a deleted category changes for customers: a hidden category hides its products, and
+ * «غير مصنف» hides nothing. Null when nothing changes.
+ *
+ * @param {object|null} target — null is «غير مصنف»
+ */
+export function moveEffect(category, target, english) {
+  const willShow = !target || target.is_active;
+  if (!Number(category.products_count) || willShow === category.is_active) return null;
+  if (willShow) return english ? 'These products are hidden now with their category. After the move customers will see the available ones.' : 'هذه المنتجات مخفية الآن مع تصنيفها. بعد النقل يرى العملاء المتوفر منها.';
+  return english ? 'That category is hidden, so customers will no longer see these products.' : 'هذا التصنيف مخفي، فلن يرى العملاء هذه المنتجات بعد النقل.';
+}
+
+/** @param {object|null} target — null is «غير مصنف» */
+export function deletedText(category, moved, target, english) {
+  const name = displayCategoryName(category, english);
+  if (!moved) return english ? `Category "${name}" was deleted.` : `حُذف التصنيف «${name}».`;
+  const place = displayCategoryName(target, english);
+  return english
+    ? `Category "${name}" was deleted. ${productCountLabel(moved, true)} moved to ${place}.`
+    : `حُذف التصنيف «${name}»، ونُقل إلى «${place}» ${productCountLabel(moved, false)}.`;
 }
 
 export function moveItemByOffset(items, index, delta) {

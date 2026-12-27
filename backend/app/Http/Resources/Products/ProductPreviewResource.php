@@ -7,7 +7,7 @@ use App\Models\Product;
 use Illuminate\Http\Request;
 
 /**
- * A product on a category's card.
+ * A product in a category's row.
  *
  * @mixin Product
  */
@@ -21,6 +21,8 @@ class ProductPreviewResource extends ApiResource
             'name_en' => $this->name_en,
             'price' => (float) ($this->new_price ?? 0),
             'status' => $this->status,
+            /** @var string|null */
+            'image' => $this->image,
         ];
     }
 }

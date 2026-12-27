@@ -252,7 +252,7 @@ for (const { kind, page, open, field, back } of FORM_DIALOGS) {
 test('#179 a return to the window gives back the focus and the scrolling', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1280, height: 500 });
   await app.open('/categories');
-  const edit = screen.getByRole('main').getByRole('button', 'تعديل').last();
+  const edit = screen.getByRole('main').getByRole('button', /^تعديل /).last();
   await edit.focus();
   await expect(edit).toBeFocused();
   const scrolled = () => browser.evaluate(() => document.querySelector('[data-page-body]')!.scrollTop);

@@ -11,6 +11,7 @@ use App\Http\Resources\Products\ProductPreviewResource;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\backoffice\CategoryCreator;
+use App\Services\customers\CategoryService;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ class CategoryController extends Controller
 {
     public function __construct(
         private readonly CategoryCreator $categoryCreator,
+        private readonly CategoryService $categoryService,
     ) {}
 
     public function index(): JsonResponse
@@ -55,7 +57,8 @@ class CategoryController extends Controller
         return $this->handleRequestFailure(function () use ($request, $category): JsonResponse {
             $category->fill($request->validated())->save();
 
-            $category->loadCount('products')->load($this->previewProducts());
+            $category->loadCount('products')->load($this->previewProducts())
+                ->setAttribute('shop_products_count', $this->categoryService->shopCounts()[$category->id] ?? 0);
 
             return response()->json([
                 'message' => 'Category updated successfully.',
@@ -143,11 +146,13 @@ class CategoryController extends Controller
             ->orderBy('position')
             ->orderBy('id')
             ->get();
+        $shopCounts = $this->categoryService->shopCounts();
+        $categories->each(fn (Category $category) => $category->setAttribute('shop_products_count', $shopCounts[$category->id] ?? 0));
 
         $uncategorizedCount = Product::query()->whereNull('category_id')->count();
         $uncategorizedPreview = Product::query()
             ->whereNull('category_id')
-            ->select('id', 'name', 'name_en', 'new_price', 'status')
+            ->select('id', 'name', 'name_en', 'new_price', 'status', 'image')
             ->orderBy('id')
             ->limit(4)
             ->get()
@@ -158,6 +163,7 @@ class CategoryController extends Controller
         return [
             'categories' => $categories->map(fn (Category $category): array => StaffCategoryResource::make($category)->resolve())->values()->all(),
             'uncategorized_count' => $uncategorizedCount,
+            'uncategorized_shop_count' => (int) ($shopCounts[0] ?? 0),
             'uncategorized_preview_products' => $uncategorizedPreview,
             'total_products_count' => Product::query()->count(),
         ];
@@ -176,14 +182,14 @@ class CategoryController extends Controller
     }
 
     /**
-     * The eager load behind a category card's preview products.
+     * The eager load behind a category's preview products.
      *
      * @return array<string, Closure>
      */
     private function previewProducts(): array
     {
         return ['products' => fn ($query) => $query
-            ->select('id', 'category_id', 'name', 'name_en', 'new_price', 'status')
+            ->select('id', 'category_id', 'name', 'name_en', 'new_price', 'status', 'image')
             ->orderBy('id')];
     }
 }

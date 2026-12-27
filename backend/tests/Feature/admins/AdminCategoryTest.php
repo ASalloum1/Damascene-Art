@@ -365,6 +365,44 @@ class AdminCategoryTest extends TestCase
         $this->postJson('/api/customers/products/by-category', ['category_id' => $category->id])->assertOk();
     }
 
+    public function test_the_staff_list_says_what_customers_find_in_each_category(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $copper = Category::create(['name' => 'نحاسيات', 'position' => 1]);
+        $glass = Category::create(['name' => 'زجاجيات', 'position' => 2, 'is_active' => false]);
+        $product = fn (?Category $category, array $values = []): Product => Product::create($values + [
+            'category_id' => $category?->id, 'name' => 'صينية', 'old_price' => 50, 'new_price' => 40, 'amount' => 3, 'status' => 'active',
+        ]);
+        $product($copper, ['image' => 'products/tray.jpg']);
+        $product($copper, ['amount' => 0]);
+        $product($copper, ['online_hidden' => true]);
+        $product($glass);
+        $product(null);
+
+        $this->getJson('/api/admin/categories')->assertOk()
+            ->assertJsonPath('data.categories.0.products_count', 3)
+            ->assertJsonPath('data.categories.0.shop_products_count', 1)
+            ->assertJsonPath('data.categories.0.preview_products.0.image', 'products/tray.jpg')
+            ->assertJsonPath('data.categories.1.products_count', 1)
+            ->assertJsonPath('data.categories.1.shop_products_count', 0)
+            ->assertJsonPath('data.uncategorized_shop_count', 1);
+
+        // The switch answers with the count after it, so the page can say what customers find now.
+        $this->putJson("/api/admin/categories/{$copper->id}", ['name' => 'نحاسيات', 'is_active' => false])
+            ->assertOk()->assertJsonPath('data.category.shop_products_count', 0);
+        $this->putJson("/api/admin/categories/{$copper->id}", ['name' => 'نحاسيات', 'is_active' => true])
+            ->assertOk()->assertJsonPath('data.category.shop_products_count', 1);
+
+        // Without a category nothing hides them: the products of a deleted hidden category come back to the shop,
+        // and those moved into a hidden one leave it. The delete window says both.
+        $this->deleteJson("/api/admin/categories/{$glass->id}")->assertOk();
+        $this->getJson('/api/admin/categories')->assertOk()->assertJsonPath('data.uncategorized_shop_count', 2);
+        $this->getJson('/api/customers/search')->assertOk()->assertJsonCount(3, 'data.products');
+        $hidden = Category::create(['name' => 'فضيات', 'position' => 2, 'is_active' => false]);
+        $this->deleteJson("/api/admin/categories/{$copper->id}", ['target_category_id' => $hidden->id])->assertOk();
+        $this->getJson('/api/customers/search')->assertOk()->assertJsonCount(2, 'data.products');
+    }
+
     public static function onlineVisibilityChanges(): array
     {
         return [

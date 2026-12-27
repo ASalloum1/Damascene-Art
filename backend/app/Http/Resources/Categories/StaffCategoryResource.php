@@ -22,6 +22,8 @@ class StaffCategoryResource extends ApiResource
             'is_active' => $this->is_active,
             'position' => (int) $this->position,
             'products_count' => (int) ($this->products_count ?? $products->count()),
+            // What customers find in it now; without the controller's count, a category that was just added.
+            'shop_products_count' => (int) ($this->shop_products_count ?? 0),
             /** @var list<ProductPreviewResource> */
             'preview_products' => $products->take(4)->map(fn (Product $product): array => ProductPreviewResource::make($product)->resolve())->values()->all(),
             'created_at' => $this->created_at?->toISOString(),
