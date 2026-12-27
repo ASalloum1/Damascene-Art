@@ -36,6 +36,7 @@ use App\Http\Requests\ProductRequests\ReviewProductRequest;
 use App\Http\Requests\Settlements\ReceiveSettlementRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
 use App\Models\Store;
+use App\Services\backoffice\AccountDisableImpact;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
 use App\Services\backoffice\DashboardService;
@@ -138,6 +139,13 @@ class PortalController extends Controller
         return $this->respond(fn (): array => [
             'user' => $this->backofficeService->showUser($user),
         ], 'User retrieved successfully.', 'Unable to retrieve user right now.');
+    }
+
+    public function userDisableImpact(AccountDisableImpact $impact, int $user): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'impact' => $impact->of($user),
+        ], 'Impact retrieved successfully.', 'Unable to retrieve the impact right now.');
     }
 
     public function updateUser(UpdateUserRequest $request, int $user): JsonResponse

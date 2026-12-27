@@ -50,6 +50,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::get('users', [PortalController::class, 'users']);
     Route::post('users', [PortalController::class, 'storeUser']);
     Route::get('users/{user}', [PortalController::class, 'showUser']);
+    Route::get('users/{user}/disable-impact', [PortalController::class, 'userDisableImpact'])->whereNumber('user');
     Route::put('users/{user}', [PortalController::class, 'updateUser']);
     Route::post('users/{user}/status', [PortalController::class, 'updateUserStatus']);
     Route::post('users/{user}/reset-password', [PortalController::class, 'resetUserPassword']);

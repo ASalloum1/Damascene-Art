@@ -167,6 +167,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/users` | Admin user management list with search and filters. |
 | `POST` | `/admin/users` | Admin create-user modal or full user creation form. |
 | `GET` | `/admin/users/{user}` | Admin user details drawer or edit page. |
+| `GET` | `/admin/users/{user}/disable-impact` | The question before an account is disabled. |
 | `PUT` | `/admin/users/{user}` | Admin user edit form submit. |
 | `POST` | `/admin/users/{user}/status` | Admin quick activate/disable action in user tables. |
 | `POST` | `/admin/users/{user}/reset-password` | Admin reset-password action for support cases. |
@@ -3456,6 +3457,7 @@ Routes:
 - `GET /admin/users`
 - `POST /admin/users`
 - `GET /admin/users/{user}`
+- `GET /admin/users/{user}/disable-impact`
 - `PUT /admin/users/{user}`
 - `POST /admin/users/{user}/status`
 - `POST /admin/users/{user}/reset-password`
@@ -3510,6 +3512,8 @@ Status body for `POST /admin/users/{user}/status`:
   "status": "disabled"
 }
 ```
+
+Disabling an account, a new password from the admin and a change of role all end every session of the account, cut its paired phones off and cancel its unused password-reset and e-mail-change links. Enabling it again brings none of them back. A manager who is disabled keeps the store, and its work stays where it is. `GET /admin/users/{user}/disable-impact` says it beforehand, in `data.impact`: `open_sessions`, `paired_phones`, and `waiting`, the counts of the manager's own home page (`workbench.counts`), or `null` for other roles and for a manager without an active store.
 
 Reset password body for `POST /admin/users/{user}/reset-password`:
 

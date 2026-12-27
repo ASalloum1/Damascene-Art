@@ -151,6 +151,7 @@ return [
             'GET api/admin/users' => 'List the users',
             'POST api/admin/users' => 'Create a user',
             'GET api/admin/users/{user}' => 'Show a user',
+            'GET api/admin/users/{user}/disable-impact' => 'Show what disabling a user ends and leaves waiting',
             'PUT api/admin/users/{user}' => 'Change a user',
             'POST api/admin/users/{user}/status' => 'Enable or disable a user',
             'POST api/admin/users/{user}/reset-password' => 'Set a new password for a user',
