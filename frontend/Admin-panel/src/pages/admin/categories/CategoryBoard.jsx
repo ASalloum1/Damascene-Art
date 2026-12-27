@@ -5,6 +5,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities';
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, CircleAlert, FolderTree, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { displayCategoryName } from '../../../../../shared/displayCategoryName.mjs';
+import { focusWasLost } from '../../../../../shared/focusWasLost.js';
 import { pressedRow } from '../../../../../shared/pressedRow.mjs';
 import Button from '../../../../../shared/ui/Button.jsx';
 import c from '../../../../../shared/ui/controls.module.css';
@@ -73,8 +74,8 @@ function Row({ category, index, total, english, ordering, switching, onMove, onE
       <td className={s.count}><Products count={count} name={name} english={english} onOpen={() => onOpenProducts(category.name)} /></td>
       <td className={s.seen}>
         {!category.is_active ? <span className={s.quiet}>—</span>
-          : seen > 0 ? <><span className={s.word}>{tx('يراها العملاء الآن: ', 'Customers see now: ')}</span>{toLatinNum(seen)}</>
-            : <span className={s.warns}><CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" />{tx('لا يظهر: لا منتج متوفراً فيه', 'Not shown: nothing available in it')}</span>}
+          : seen > 0 ? <><span className={s.word}>{tx('المعروض للعملاء الآن: ', 'On show to customers now: ')}</span>{productCountLabel(seen, english)}</>
+            : <span className={s.warns}><CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" />{tx('ينتظر منتجاً متوفراً ليظهر', 'Waits for an available product to show')}</span>}
       </td>
       <td className={s.shown}>
         {ordering ? <span className={s.quiet}>{category.is_active ? tx('ظاهر', 'Shown') : tx('مخفي', 'Hidden')}</span> : (
@@ -96,7 +97,7 @@ function Row({ category, index, total, english, ordering, switching, onMove, onE
         ) : (
           <span className={t.actions}>
             <Tip text={tx('تعديل', 'Edit')}>
-              <button type="button" className={c.icon} disabled={saving} aria-label={tx(`تعديل ${name}`, `Edit ${name}`)} onClick={() => onEdit(category)}><Pencil size={18} strokeWidth={1.75} aria-hidden="true" /></button>
+              <button type="button" className={c.icon} data-edit={category.id} disabled={saving} aria-label={tx(`تعديل ${name}`, `Edit ${name}`)} onClick={() => onEdit(category)}><Pencil size={18} strokeWidth={1.75} aria-hidden="true" /></button>
             </Tip>
             <Tip text={tx('حذف', 'Delete')}>
               <button type="button" className={c.icon} disabled={saving} aria-label={tx(`حذف ${name}`, `Delete ${name}`)} onClick={() => onDelete(category)}><Trash2 size={18} strokeWidth={1.75} aria-hidden="true" /></button>
@@ -123,6 +124,8 @@ export default function CategoryBoard({ list, english, savingOrder, switching, o
   const [said, setSaid] = useState('');
   const body = useRef(null);
   const moved = useRef(null);
+  const reorder = useRef(null);
+  const wasOrdering = useRef(false);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   const categories = useMemo(() => list?.categories ?? [], [list]);
@@ -142,6 +145,14 @@ export default function CategoryBoard({ list, english, savingOrder, switching, o
     const buttons = [...(body.current?.querySelectorAll(`[data-testid="category-row-${id}"] [data-move]`) ?? [])];
     (buttons.find((button) => button.dataset.move === String(step) && !button.disabled) ?? buttons.find((button) => !button.disabled))?.focus();
   }, [draft]);
+
+  // Starting and ending the order take away the button that was pressed.
+  useEffect(() => {
+    if (wasOrdering.current === ordering) return;
+    wasOrdering.current = ordering;
+    if (!focusWasLost()) return;
+    (ordering ? body.current?.querySelector('[data-move]:not(:disabled)') : reorder.current)?.focus();
+  }, [ordering]);
 
   function move(category, index, step) {
     moved.current = { id: category.id, step };
@@ -177,7 +188,7 @@ export default function CategoryBoard({ list, english, savingOrder, switching, o
             <SearchInput name="category_search" lang={lang} label={tx('ابحث في التصنيفات', 'Search categories')} placeholder={tx('ابحث في التصنيفات…', 'Search categories…')} value={search} onChange={setSearch} />
           </div>
           <PageActions>
-            <Button variant="outline" icon={ArrowUpDown} disabled={categories.length < 2} onClick={() => { setSearch(''); setSaid(''); setDraft(categories); }}>{tx('وضع إعادة الترتيب', 'Reorder Categories')}</Button>
+            <Button ref={reorder} variant="outline" icon={ArrowUpDown} disabled={categories.length < 2} onClick={() => { setSearch(''); setSaid(''); setDraft(categories); }}>{tx('وضع إعادة الترتيب', 'Reorder Categories')}</Button>
             <Button icon={Plus} data-testid="add-category-btn" disabled={!list} onClick={onAdd}>{tx('إضافة تصنيف', 'Add Category')}</Button>
           </PageActions>
         </div>
@@ -193,7 +204,7 @@ export default function CategoryBoard({ list, english, savingOrder, switching, o
                     <th scope="col">{tx('الترتيب', 'Order')}</th>
                     <th scope="col">{tx('التصنيف', 'Category')}</th>
                     <th scope="col">{tx('المنتجات', 'Products')}</th>
-                    <th scope="col"><span className={s.head}>{tx('يراها العملاء الآن', 'Customers see now')}
+                    <th scope="col"><span className={s.head}>{tx('المعروض للعملاء الآن', 'On show to customers now')}
                       <Hint label={tx('ماذا يعدّ هذا الرقم', 'What this number counts')}>{tx('منتجات التصنيف الظاهرة والمتوفرة للشراء. لا يُعدّ ما أُخفي منها أو نفد. وتصنيف ليس فيه منتج متوفر لا يظهر للعملاء أبداً.', 'The products of the category that are shown and available to buy, without the hidden and the sold-out ones. Customers never see a category with nothing available in it.')}</Hint>
                     </span></th>
                     <th scope="col"><span className={s.head}>{tx('الظهور', 'Visibility')}
@@ -228,7 +239,7 @@ export default function CategoryBoard({ list, english, savingOrder, switching, o
                       <td className={s.place} />
                       <td className={s.who}><Name products={list.uncategorized_preview_products} name={looseName} quiet under={tx('منتجات بلا تصنيف، يجدها العملاء في «كل المنتجات» وفي البحث', 'Products without a category: customers find them in “All products” and in the search')} /></td>
                       <td className={s.count}><Products count={loose.count} name={looseName} english={english} onOpen={() => onOpenProducts(UNCATEGORIZED_FILTER_KEY)} /></td>
-                      <td className={s.seen}><span className={s.word}>{tx('يراها العملاء الآن: ', 'Customers see now: ')}</span>{toLatinNum(loose.seen)}</td>
+                      <td className={s.seen}><span className={s.word}>{tx('المعروض للعملاء الآن: ', 'On show to customers now: ')}</span>{productCountLabel(loose.seen, english)}</td>
                       <td className={s.shown} />
                       <td className={s.does} />
                     </tr>

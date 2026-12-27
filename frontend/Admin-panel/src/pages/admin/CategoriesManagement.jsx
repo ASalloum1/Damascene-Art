@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { displayCategoryName } from '../../../../shared/displayCategoryName.mjs';
+import { focusWasLost } from '../../../../shared/focusWasLost.js';
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
 import PageHead from '../../../../shared/staffShell/PageHead.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
@@ -49,6 +50,15 @@ export default function CategoriesManagementPage({ onNavigate }) {
       });
     return () => controller.abort();
   }, [reloadTick]);
+
+  // A deleted category takes the focus with it: the one that stands in its place gets it.
+  const besides = useRef(null);
+  useEffect(() => {
+    if (besides.current === null) return;
+    const next = besides.current;
+    besides.current = null;
+    if (focusWasLost()) document.querySelector(`[data-edit="${next}"]`)?.focus();
+  }, [list]);
 
   async function update(category, payload) {
     const { category: saved } = await updateAdminCategory(category.id, payload);
@@ -109,6 +119,8 @@ export default function CategoriesManagementPage({ onNavigate }) {
   async function remove(category, target) {
     const result = await deleteAdminCategory(category.id, { target_category_id: target?.id ?? null });
     setToDelete(null);
+    const at = list.categories.findIndex((item) => item.id === category.id);
+    besides.current = (list.categories[at + 1] ?? list.categories[at - 1])?.id ?? null;
     showToast({ type: 'success', message: deletedText(category, Number(result?.moved_products_count ?? 0), target, english) });
     reload();
   }

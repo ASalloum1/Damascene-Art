@@ -45,9 +45,9 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   await expect(card('تحف صدفية')).toContainText('بدون اسم إنجليزي');
   await expect(card('إكسسوارات تراثية')).toContainText('لا توجد منتجات');
   // Beside them stands how many customers find now: none of a hidden category, and an empty one is not shown at all.
-  await expect(card('نحاسيات').getByRole('cell').nth(3)).toHaveText(/(^|: )[1-3]$/);
+  await expect(card('نحاسيات').getByRole('cell').nth(3)).toHaveText(/(^|: )(منتج واحد|منتجان|3 منتجات)$/);
   await expect(card('أقمشة دامسكو').getByRole('cell').nth(3)).toHaveText('—');
-  await expect(card('إكسسوارات تراثية').getByRole('cell').nth(3)).toHaveText('لا يظهر: لا منتج متوفراً فيه');
+  await expect(card('إكسسوارات تراثية').getByRole('cell').nth(3)).toHaveText('ينتظر منتجاً متوفراً ليظهر');
   // «غير مصنف» is a fixed row with its count: it has no edit, delete, switch or reorder control.
   await expect(strip).toContainText('غير مصنف');
   await expect(strip).toContainText(/منتج/);
@@ -89,12 +89,15 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   const enterReorder = () => main.getByRole('button', 'وضع إعادة الترتيب').tap();
   const reorder = main.getByRole('region', 'وضع إعادة الترتيب');
   await enterReorder();
+  // The button that started it is gone, so the keyboard goes on at the first row that can move, and back to it at the end.
+  await expect(reorder.getByRole('button', 'تحريك شناتي جلد للأسفل')).toBeFocused();
   await reorder.getByRole('button', 'تحريك نحاسيات للأعلى').tap();
   await expect(cards.first()).toContainText('نحاسيات');
   // The keyboard stays on the row that moved, and a screen reader hears its new place.
   await expect(reorder.getByRole('button', 'تحريك نحاسيات للأسفل')).toBeFocused();
   await expect(reorder.getByText(/^نحاسيات: المرتبة 1 من \d+$/)).toHaveCount(1);
   await reorder.getByRole('button', 'إلغاء').tap();
+  await expect(main.getByRole('button', 'وضع إعادة الترتيب')).toBeFocused();
   await expect(cards.first()).toContainText('شناتي جلد');
   await browser.reload();
   await expect(cards.first()).toContainText('شناتي جلد', { timeout: 15_000 });
@@ -117,6 +120,8 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   await remove.getByRole('button', 'نقل المنتجات وحذف التصنيف').tap();
   await expect(remove).toHaveCount(0);
   await expect(card('صناديق موزاييك')).toHaveCount(0);
+  // The keyboard goes on at the row beside the one that went.
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')).toMatch(/^تعديل /);
   await expect(card('تحف صدفية')).toContainText('3 منتجات');
 
   // Delete with the default move to «غير مصنف»: the strip's count grows by the moved products.
