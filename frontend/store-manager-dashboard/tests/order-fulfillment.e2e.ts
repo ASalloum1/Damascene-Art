@@ -353,3 +353,33 @@ test('a link to an allocation on a later order focuses that allocation', { sessi
   await expect(screen.getByRole('main').getByRole('article', 'تفاصيل الطلب DA-E2E-70-001')).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => browser.evaluate(() => document.activeElement?.id ?? ''), { timeout: 10_000 }).toBe(`dashboard-allocation-${allocationId}`);
 });
+
+// #404: one order with several products is confirmed product by product from the keyboard.
+test('confirming a product moves to the next one, and after the last one to the order itself', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  type Task = { id: number; status: string; product_name: string; order_number: string };
+  let tasks: Task[] | null = null;
+  await browser.route('**/api/store-manager/order-fulfillment-tasks**', async (route) => {
+    const handed = route.request.url.match(/order-fulfillment-tasks\/(\d+)\/handoff$/);
+    if (handed) {
+      tasks = tasks!.map((task) => (task.id === Number(handed[1]) ? { ...task, status: 'in_transit', handed_off_at: new Date().toISOString() } : task));
+      await route.fulfill({ json: { message: 'ok', data: { task: tasks.find((task) => task.id === Number(handed[1])) } } });
+      return;
+    }
+    const answer = await route.fetch();
+    const body = await answer.json();
+    if (!tasks) {
+      const seeded: Task = body.data.tasks.find((task: Task) => task.order_number === 'DA-E2E-70-001');
+      const waiting = { ...seeded, status: 'reserved', handed_off_at: null, received_at: null, order_cancelled: false };
+      tasks = [waiting, { ...waiting, id: seeded.id + 100_000, product_name: 'Second Bowl' }];
+    }
+    await route.fulfill({ json: { ...body, data: { ...body.data, tasks } } });
+  });
+  await app.open('/store/fulfillment-tasks');
+  const order = screen.getByRole('main').getByRole('article', 'تفاصيل الطلب DA-E2E-70-001');
+  const confirm = (product: string) => order.getByRole('region', product).getByRole('button', 'تأكيد التسليم للنقل');
+  await confirm('Fulfillment Test Bowl').press('Enter', { timeout: 15_000 });
+  await expect(order.getByRole('region', 'Second Bowl')).toBeFocused();
+  await confirm('Second Bowl').press('Enter');
+  await expect(confirm('Second Bowl')).toHaveCount(0);
+  await expect(order).toBeFocused();
+});

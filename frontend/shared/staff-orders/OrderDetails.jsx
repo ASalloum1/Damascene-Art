@@ -607,7 +607,8 @@ export function TaskOrder({ tasks, run, pending, next }) {
   const lead = tasks.find(waits);
   const left = tasks.filter(waits).length;
   const sheet = useRef(null);
-  const toNextProduct = useCallback(() => sheet.current?.querySelector('[data-waits]')?.focus(), []);
+  // After the last one the order itself has the focus, so Tab goes on inside it.
+  const toNextProduct = useCallback(() => (sheet.current?.querySelector('[data-waits]') ?? sheet.current)?.focus(), []);
   return (
     <article
       ref={sheet}
