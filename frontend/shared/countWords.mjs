@@ -40,6 +40,7 @@ const WORDS = {
   review: { one: 'تقييم واحد', two: 'تقييمان', few: 'تقييمات', many: 'تقييماً', other: 'تقييم', en: ['review', 'reviews'] },
   reviewToDecide: { one: 'تقييم واحد ينتظر قراراً', two: 'تقييمان ينتظران قراراً', few: 'تقييمات تنتظر قراراً', many: 'تقييماً ينتظر قراراً', other: 'تقييم ينتظر قراراً', en: ['review needs a decision', 'reviews need a decision'] },
   connectedPhone: { one: 'هاتف واحد متصل', two: 'هاتفان متصلان', few: 'هواتف متصلة', many: 'هاتفاً متصلاً', other: 'هاتف متصل', en: ['phone connected', 'phones connected'] },
+  device: { one: 'جهاز واحد', two: 'جهازان', few: 'أجهزة', many: 'جهازاً', other: 'جهاز', en: ['device', 'devices'] },
   second: { one: 'ثانية واحدة', two: 'ثانيتان', few: 'ثوانٍ', many: 'ثانية', other: 'ثانية', en: ['second', 'seconds'] },
   minute: { one: 'دقيقة واحدة', two: 'دقيقتان', few: 'دقائق', many: 'دقيقة', other: 'دقيقة', en: ['minute', 'minutes'] },
   hour: { one: 'ساعة واحدة', two: 'ساعتان', few: 'ساعات', many: 'ساعة', other: 'ساعة', en: ['hour', 'hours'] },

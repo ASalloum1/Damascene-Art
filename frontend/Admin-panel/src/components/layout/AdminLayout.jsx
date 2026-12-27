@@ -57,6 +57,7 @@ export default function AdminLayout({
   onSelectNotification,
   adminName,
   adminId,
+  adminPhoto,
   broadcastChannelKey,
   onLogout,
   navigationKey = '',
@@ -187,7 +188,7 @@ export default function AdminLayout({
         navigationKey={navigationKey}
         items={NAV_ITEMS}
         badges={{ messages: messagesUnreadCount, specialRequests: specialRequestsCount }}
-        identity={{ role: 'admin', id: adminId, name: adminName }}
+        identity={{ role: 'admin', id: adminId, name: adminName, photo: resolveImageUrl(adminPhoto) }}
         logout={onLogout}
         formatNumber={formatNumber}
         showToast={showToast}

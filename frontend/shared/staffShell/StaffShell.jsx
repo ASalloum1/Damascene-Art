@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { Bell, Check, ChevronDown, ChevronLeft, Languages, LogOut, Menu, Monitor, Moon, Search, Sun, UserRound, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { profileInitials } from '../staffProfile.mjs';
+import Avatar from '../staffProfile/Avatar.jsx';
 import useSteadyNumbers from '../useSteadyNumbers.js';
 import { hasDraft } from '../staff-orders/useDraftNavigation.js';
 import { StoreName } from '../StoreBrand.jsx';
@@ -114,7 +115,7 @@ function Account({ ui }) {
   return (
     <>
       <button type="button" className={s.account} popoverTarget="staff-account" aria-label={t('قائمة الحساب', 'Account menu')}>
-        <b><bdi>{profileInitials({ first_name: name, last_name: name.trim().split(/\s+/)[1] })}</bdi></b>
+        <Avatar url={identity.photo} initials={profileInitials({ first_name: name, last_name: name.trim().split(/\s+/)[1] })} />
         <span><bdi>{name}</bdi><small>{branch ? <bdi>{branch}</bdi> : role}</small></span><ChevronDown size={16} />
       </button>
       <div id="staff-account" ref={panel} popover="auto" className={s.accountPanel} role="group" aria-label={t('قائمة الحساب', 'Account menu')}

@@ -139,7 +139,9 @@
 .account span { display: block; overflow: hidden; max-inline-size: 11rem; text-overflow: ellipsis; white-space: nowrap; }
 .account b {
   display: grid;
+  flex: none;
   place-items: center;
+  overflow: hidden;
   block-size: 2.25rem;
   inline-size: 2.25rem;
   border-radius: 50%;
@@ -148,6 +150,7 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
+.account b img { block-size: 100%; inline-size: 100%; object-fit: cover; }
 .bell { position: relative; }
 .bell b {
   position: absolute;

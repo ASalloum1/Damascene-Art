@@ -358,6 +358,7 @@ function Dashboard() {
             role,
             id: user?.id,
             name: user?.fullName,
+            photo: user?.avatarPath,
             store: storeDisplayName({ name: user?.storeName, kind: role === 'online-manager' ? 'online' : 'branch' }, english),
           }}
           logout={() => leave(logout)}

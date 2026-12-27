@@ -176,19 +176,6 @@ export function fetchProfile(options) {
   return request(ENDPOINTS.profile, options);
 }
 
-/** PUT /api/admin/profile { first_name, last_name, email, phone, address } → { profile } */
-export function updateProfile(fields) {
-  return request(ENDPOINTS.profile, { method: 'PUT', body: fields });
-}
-
-/**
- * PUT /api/admin/profile/password { current_password, password, password_confirmation }.
- * Success revokes every session of the account (#91), this one included.
- */
-export function updatePassword(fields) {
-  return request(`${ENDPOINTS.profile}/password`, { method: 'PUT', body: fields });
-}
-
 // ── Coupons ────────────────────────────────────────────────────────────
 
 /** GET /api/admin/coupons → { coupons } (public and VIP) */

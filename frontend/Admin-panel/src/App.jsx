@@ -220,6 +220,7 @@ function AdminShell() {
         onSelectNotification={handleSelectNotification}
         adminName={profile?.full_name || (english ? 'Stores Manager' : 'مدير المتاجر')}
         adminId={profile?.id ?? null}
+        adminPhoto={profile?.profile_photo_url}
         broadcastChannelKey={broadcastChannelKey}
         onLogout={() => leave(logout)}
         navigationKey={navigationKey}

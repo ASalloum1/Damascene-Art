@@ -8,6 +8,7 @@ import StandaloneMain from '../components/StandaloneMain.jsx';
 import SessionScreen from '../pages/SessionScreen.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { disconnectStaffEcho } from '../utils/staffEcho.js';
+import { resolveImageUrl } from '../utils/imageUrl.js';
 import {
   isOnlineManager,
   isStoreManager,
@@ -42,7 +43,7 @@ function toUser(profile) {
     role: profile.role || 'store-manager',
     storeId: profile.store ? profile.store.id : null,
     storeName: profile.store ? profile.store.name : '',
-    avatarPath: null,
+    avatarPath: resolveImageUrl(profile.profile_photo_url),
   };
 }
 
