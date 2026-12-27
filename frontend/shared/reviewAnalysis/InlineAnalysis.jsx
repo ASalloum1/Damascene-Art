@@ -6,7 +6,7 @@
 // the state's filter, and the state counts follow the emotion filter, so each count is what a press shows. While the
 // analysis service is down, stored results stay and the filter keeps working on them (owner's rule 3).
 
-import { useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Flag } from 'lucide-react';
 import { countWords } from '../countWords.mjs';
 import ReviewEmailReplyModal from '../reviewModeration/ReviewEmailReplyModal.jsx';
@@ -56,6 +56,22 @@ export default function InlineAnalysis({
   const rating = RATINGS.includes(chosen.rating) ? chosen.rating : '';
   const search = chosen.q ?? '';
   const ready = status === 'ready';
+
+  // A link can name a review that was written after the list loaded, or one that is gone: the list loads once more, and
+  // when that does not bring it, the page says so instead of opening nothing.
+  const missing = ready && chosen.review && !reviews.some((review) => reviewKey(review) === chosen.review) ? chosen.review : null;
+  const looked = useRef({});
+  const lookFor = useEffectEvent((key) => {
+    if (looked.current.key !== key) {
+      looked.current = { key, reviews };
+      onRetry();
+    } else if (looked.current.reviews !== reviews) {
+      looked.current = {};
+      notify({ type: 'error', message: words.reviewGone });
+      onChoose({ review: null });
+    }
+  });
+  useEffect(() => { if (missing) lookFor(missing); }, [missing, reviews]);
 
   const waiting = useMemo(() => Object.fromEntries(REVIEW_SOURCES.map((key) => [
     key, reviews.filter((review) => review.source === key && matchesQueueFilter(review, 'decide', now)).length,

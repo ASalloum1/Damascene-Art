@@ -4,6 +4,8 @@
 // server with the review list (reviewRulesContext.js).
 
 import { countWords } from '../countWords.mjs';
+import { ageOf } from '../home/homeModel.mjs';
+import { holdsWords } from '../searchText.mjs';
 import { STORE_NAME } from '../storeBrand.mjs';
 import { dateTimeText } from '../staffDateTime.mjs';
 
@@ -107,6 +109,7 @@ const COPY = {
     noMatch: 'لا تقييمات تطابق هذا العرض',
     noneWaiting: 'لا تقييم ينتظر قرارك الآن',
     noneHere: 'لا تقييمات في هذا العرض',
+    reviewGone: 'لم يعد هذا التقييم موجوداً.',
     showAll: 'عرض كل التقييمات',
     noText: 'تقييم بلا نص',
     written: (when) => `كُتب ${when}`,
@@ -197,6 +200,7 @@ const COPY = {
     noMatch: 'No reviews match this view',
     noneWaiting: 'No review waits for your decision',
     noneHere: 'No reviews in this view',
+    reviewGone: 'This review is no longer there.',
     showAll: 'Show all reviews',
     noText: 'Rating without text',
     written: (when) => `Written ${when}`,
@@ -225,19 +229,8 @@ export const moderationCopy = (english) => COPY[english ? 'en' : 'ar'];
 
 export const reviewKey = (review) => `${review.source}-${review.id}`;
 
-// Arabic uses Western digits 0-9 like English (ADR 0037); `-u-nu-latn` keeps Intl from
-// switching to the locale's default Eastern Arabic digits.
-const ARABIC_LOCALE = 'ar-SY-u-nu-latn';
-
 /** Text for a count or rating; both languages show 0-9 (ADR 0037). */
 export const localDigits = (value) => String(value);
-
-const relativeFormatters = {};
-function relativeFormatter(english) {
-  const locale = english ? 'en' : ARABIC_LOCALE;
-  if (!relativeFormatters[locale]) relativeFormatters[locale] = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-  return relativeFormatters[locale];
-}
 
 /** The reviewer's name; a review without a customer account has none. */
 export function customerName(review, english) {
@@ -261,13 +254,9 @@ export function formatDateTime(iso, english) {
   return iso ? dateTimeText(iso, english) : '';
 }
 
-/** «قبل 3 ساعات» / «3 hours ago». */
+/** «منذ 3 ساعات» / «3 hours ago», as everywhere on the staff pages. */
 export function timeAgo(iso, english, now = Date.now()) {
-  if (!iso) return '';
-  const hours = (new Date(iso).getTime() - now) / HOUR;
-  if (Math.abs(hours) < 1) return relativeFormatter(english).format(Math.round(hours * 60), 'minute');
-  if (Math.abs(hours) < 48) return relativeFormatter(english).format(Math.round(hours), 'hour');
-  return relativeFormatter(english).format(Math.round(hours / 24), 'day');
+  return ageOf(iso, now, english ? 'en' : 'ar')?.text ?? '';
 }
 
 /** A duration such as «12 ساعة» / «12 h» or «4 أيام» / «4 days». */
@@ -341,8 +330,7 @@ export function matchesQueueFilter(review, filter, now = Date.now()) {
 
 /** The search looks at the customer, the product and what was written. */
 export function matchesReviewSearch(review, search) {
-  const words = search.trim().toLowerCase();
-  return !words || [review.customer, review.product, review.text].some((value) => (value ?? '').toLowerCase().includes(words));
+  return !search.trim() || holdsWords([review.customer, review.product, review.text], search);
 }
 
 export function queueCounts(reviews, now = Date.now()) {

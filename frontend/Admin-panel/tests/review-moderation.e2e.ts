@@ -377,3 +377,11 @@ test('the reply limits and the auto-publish period come from the review list', {
   await contact.getByLabel('الرسالة').fill('شكراً لتقييمك، هل تحب أن نتواصل معك بخصوص طلبك؟');
   await expect(contact.getByLabel('الرسالة')).toHaveValue('شكراً لتقييمك، هل تحب أن نتواص');
 });
+
+test('an address that names a review which is gone says so and leaves the list', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/reviews?review=product-999999');
+  await expect(screen.getByRole('alert').filter({ hasText: 'لم يعد هذا التقييم موجوداً.' }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(browser).toHaveURL(/\/reviews$/);
+  await expect(screen.getByRole('main').getByRole('region', 'قائمة المراجعة')).toBeVisible();
+  await expect(screen.getByTestId('review-panel')).toHaveCount(0);
+});

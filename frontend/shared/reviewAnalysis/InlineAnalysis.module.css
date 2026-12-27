@@ -3,5 +3,14 @@
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
 .flag { color: var(--color-red); }
-/* On a phone every choice wraps in one flow, so the last state and «تحتاج متابعة» share a line. */
-@media (max-width: 760px) { .tools { gap: 8px 6px; } .end, .tools > [role='group'] { display: contents; } }
+/* On a phone the choices take two lines, so the reviews begin in the upper half: the states go sideways, the rest shares one. */
+@media (max-width: 760px) {
+  .tools { gap: 8px; }
+  .tools > [role='group'] { flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .end { flex: 0 0 100%; flex-wrap: nowrap; }
+  .end { gap: 6px; }
+  .end > button { padding-inline: 10px; }
+  .flag { display: none; }
+  .end > div { flex: 1 1 auto; min-inline-size: 0; }
+  .end select { padding-inline: 10px; gap: 2px; white-space: nowrap; overflow: hidden; }
+}
