@@ -78,6 +78,4 @@
   .rm-guest { grid-template-columns: minmax(0, 1fr); }
   .rm-guest-piece { grid-column: 1; grid-row: auto; }
 }
-/* Until the margin has room for it (60em, assistant.css), the assistant's jasmine stands over the left edge of the page, in both languages. The main buttons end beside it, so they are never covered, wherever the page is scrolled to. */
-@media not (min-width: 60em) { .rm-go > .solid, .rm .rm-ways { margin-left: calc(90px - var(--gutter)); } }
 @media (prefers-reduced-motion: reduce) { .rm-coming::after { display: none; } .rm-answer figure > img { animation: none; } }
