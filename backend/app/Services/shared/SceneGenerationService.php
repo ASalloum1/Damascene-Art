@@ -2,8 +2,10 @@
 
 namespace App\Services\shared;
 
+use App\Exceptions\UnreadableGalleryImageException;
 use App\Models\Customer;
 use App\Models\CustomerSceneEdit;
+use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
@@ -13,6 +15,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
@@ -47,7 +51,13 @@ class SceneGenerationService
         'image/webp' => 'webp',
     ];
 
-    public function __construct(private readonly ProductImageGalleryService $galleryService) {}
+    /** The scene service's detail for a photo of a place that nobody can open (its app/main.py). */
+    private const UNREADABLE_PLACE = 'unreadable place photo';
+
+    public function __construct(
+        private readonly ProductImageGalleryService $galleryService,
+        private readonly GalleryImageReader $galleryImageReader,
+    ) {}
 
     /**
      * @return array<int, array{id: string, name_en: string, name_ar: string}>|null
@@ -111,21 +121,76 @@ class SceneGenerationService
     ): ?CustomerSceneEdit {
         $request = $this->request((int) config('services.scene.timeout'));
 
+        return $request === null ? null : $this->drawCustomerEdit(
+            $this->attachUpload($request, 'image', $image, 'source'),
+            $customer,
+            ['prompt' => $prompt],
+            $sourceType,
+            $sourceProductId,
+        );
+    }
+
+    /**
+     * Send a product's own photo and the customer's photo of a place to the service, which puts the one into the
+     * other. The photo of the place only passes through: it is not stored and stands in no log and no row.
+     *
+     * @throws ValidationException when the customer has to choose another product or another photo
+     */
+    public function placeProduct(Customer $customer, int $productId, UploadedFile $place, string $wish): ?CustomerSceneEdit
+    {
+        $request = $this->request((int) config('services.scene.timeout'));
+
         if ($request === null) {
             return null;
         }
 
+        $product = Product::query()->with('productImages')->findOrFail($productId);
+        // The first of the gallery, as the customer sees it (Product::getImagesAttribute), in the size it was uploaded.
+        $main = $product->productImages->sortBy([['is_primary', 'desc'], ['sort_order', 'asc'], ['id', 'asc']])->first();
+
         try {
-            $response = $request
-                ->attach(
-                    'image',
-                    (string) file_get_contents($image->getRealPath()),
-                    'source.'.($image->guessExtension() ?: 'jpg'),
-                    ['Content-Type' => (string) $image->getMimeType()],
-                )
-                ->post('/customer-edit', ['prompt' => $prompt]);
+            $photo = $main ? $this->galleryImageReader->read($main) : throw new UnreadableGalleryImageException('The product has no photo.');
+        } catch (UnreadableGalleryImageException $exception) {
+            Log::warning('SceneGenerationService::placeProduct has no usable photo of the product.', ['product_id' => $productId, 'reason' => $exception->getMessage()]);
+
+            throw ValidationException::withMessages(['source_product_id' => 'لا تتوفر صورة لهذا المنتج الآن. اختر منتجاً آخر.']);
+        } catch (RuntimeException $exception) {
+            Log::warning('SceneGenerationService::placeProduct could not fetch the photo of the product.', ['product_id' => $productId, 'reason' => $exception->getMessage()]);
+
+            return null;
+        }
+
+        return $this->drawCustomerEdit(
+            $this->attachUpload($request, 'place', $place, 'place')
+                ->attach('image', $photo['bytes'], 'product.'.$photo['extension'], ['Content-Type' => $photo['mime']]),
+            $customer,
+            ['prompt' => $wish, 'product_name' => $product->name],
+            'catalog',
+            $productId,
+        );
+    }
+
+    private function attachUpload(PendingRequest $request, string $field, UploadedFile $photo, string $name): PendingRequest
+    {
+        return $request->attach(
+            $field,
+            (string) file_get_contents($photo->getRealPath()),
+            $name.'.'.($photo->guessExtension() ?: 'jpg'),
+            ['Content-Type' => (string) $photo->getMimeType()],
+        );
+    }
+
+    /**
+     * @param  array<string, string>  $fields
+     *
+     * @throws ValidationException when the service cannot open the photo of the place
+     */
+    private function drawCustomerEdit(PendingRequest $request, Customer $customer, array $fields, string $sourceType, ?int $sourceProductId): ?CustomerSceneEdit
+    {
+        try {
+            $response = $request->post('/customer-edit', $fields);
         } catch (ConnectionException $exception) {
-            Log::warning('SceneGenerationService::createCustomerEdit could not reach the scene service.', [
+            Log::warning('SceneGenerationService::drawCustomerEdit could not reach the scene service.', [
                 'customer_id' => $customer->id,
                 'exception' => $exception::class,
             ]);
@@ -133,9 +198,13 @@ class SceneGenerationService
             return null;
         }
 
+        if ($response->status() === 422 && $response->json('detail') === self::UNREADABLE_PLACE) {
+            throw ValidationException::withMessages(['place' => 'تعذّرت قراءة صورة المكان. اختر صورة أخرى.']);
+        }
+
         if ($response->failed()) {
             // Status only: the upstream body can echo the model's error text.
-            Log::error('SceneGenerationService::createCustomerEdit got an error from the scene service.', [
+            Log::error('SceneGenerationService::drawCustomerEdit got an error from the scene service.', [
                 'customer_id' => $customer->id,
                 'status' => $response->status(),
             ]);
@@ -151,7 +220,7 @@ class SceneGenerationService
             : false;
 
         if (! is_string($bytes) || ! isset(self::IMAGE_EXTENSIONS[$mime])) {
-            Log::error('SceneGenerationService::createCustomerEdit got a response without a usable image.', [
+            Log::error('SceneGenerationService::drawCustomerEdit got a response without a usable image.', [
                 'customer_id' => $customer->id,
                 'status' => $response->status(),
             ]);
@@ -160,7 +229,7 @@ class SceneGenerationService
         }
 
         if (strlen($bytes) > self::CUSTOMER_EDIT_MAX_BYTES) {
-            Log::error('SceneGenerationService::createCustomerEdit got an image above the customer-edit output cap.', [
+            Log::error('SceneGenerationService::drawCustomerEdit got an image above the customer-edit output cap.', [
                 'customer_id' => $customer->id,
                 'bytes' => strlen($bytes),
             ]);
@@ -171,7 +240,7 @@ class SceneGenerationService
         $path = self::STORAGE_DIRECTORY.'/'.Str::uuid().'.'.self::IMAGE_EXTENSIONS[$mime];
 
         if (! Storage::disk('public')->put($path, $bytes)) {
-            Log::error('SceneGenerationService::createCustomerEdit could not store the generated image.', [
+            Log::error('SceneGenerationService::drawCustomerEdit could not store the generated image.', [
                 'customer_id' => $customer->id,
             ]);
 
@@ -181,7 +250,7 @@ class SceneGenerationService
         return CustomerSceneEdit::query()->create([
             'customer_id' => $customer->id,
             'image_path' => $path,
-            'prompt' => $prompt,
+            'prompt' => $fields['prompt'],
             'source_type' => $sourceType,
             'source_product_id' => $sourceProductId,
             'model' => is_string($response->json('model')) ? $response->json('model') : null,

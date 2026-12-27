@@ -99,3 +99,20 @@ staff portal.
   colour and pattern. These calls took 11.4 to 17.0 s, not 5 to 6 s, so the
   gain from `minimal` varies with Gemini's load. The fix that removes the
   wait, a queued job that answers `202`, is #227.
+- **Update 2026-12-28 (#402):** on the new customer site a customer chooses a
+  product of the shop and uploads a photo of the place; the text is optional.
+  `POST /customer-edit` of the service takes that photo as a second image,
+  `place`, with a prompt of its own, on the same model, thinking level, limits
+  and 2 MB output cap. Until now nothing set the format of a picture: with one
+  image the model keeps the format of that image. Google does not say which of
+  two images it follows, so with `place` the service asks for the format
+  itself (`image_config.aspect_ratio`): the nearest to the photo of the place
+  among the ten that every image model of Gemini lists. A photo in another
+  format, such as a 20:9 phone screen, comes back slightly wider or narrower.
+  The service first turns the photo upright, because a phone stores it on its
+  side, makes it at most 2048 px long and drops its metadata, such as the
+  position where it was taken. Laravel reads the product's own photo by its
+  number and sends its name too, since a catalogue photo can show other
+  things. The photo of the place is neither stored nor logged; the request is
+  synchronous, so it waits nowhere. The two images together stay below
+  Google's 100 MB for one request with inline data.

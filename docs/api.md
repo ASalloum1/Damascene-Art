@@ -868,7 +868,10 @@ Possible errors: `401`, `429`, `503`.
 
 ### POST `/customers/scene/customer-edit`
 
-Edit a product photo from a free-text prompt (Gemini image model behind the service). The scene editor is a login-only page in the storefront, so this route is for signed-in customers.
+Make a picture with the Gemini image model behind the service, in one of two ways. Both are for signed-in customers, share the limits below and wait for the picture (nothing is queued).
+
+- **A photo and a text** (`image`, `prompt`): the text says how to change the photo. The scene editor of `frontend/customer-guest` uses it.
+- **A product in the customer's own place** (`place`, `source_type=catalog`, `source_product_id`, optional `prompt`): the server puts the product into the photo of the place and leaves the room as it is. The new customer site uses it.
 
 Auth: customer cookie session
 
@@ -878,12 +881,15 @@ Body: `multipart/form-data`
 
 | Field | Rules |
 | --- | --- |
-| `image` | required file, JPEG, PNG or WebP (checked by extension and content), max 10 MB |
-| `prompt` | required string, 1 to 1000 characters |
-| `source_type` | required, `upload` or `catalog` |
+| `image` | required without `place`: file, JPEG, PNG or WebP (checked by content), max 10 MB. Not used with `place` |
+| `prompt` | required without `place`: string, 1 to 1000 characters. With `place` it only says where the product should stand; without it the model takes the most natural spot |
+| `place` | optional file, the photo of the customer's place: JPEG, PNG or WebP (checked by content), max 10 MB |
+| `source_type` | required, `upload` or `catalog`; always `catalog` with `place` |
 | `source_product_id` | required when `source_type` is `catalog`; must be a product customers can see (not hidden online, not in an inactive category), else `422` «المنتج المختار غير موجود.» |
 
-The catalog flow still sends the image itself: the editor downloads the product photo and uploads it. `source_product_id` is only recorded.
+Without `place`, the catalog flow still sends the image itself: the editor downloads the product photo and uploads it, and `source_product_id` is only recorded.
+
+With `place`, the server reads the product's main gallery photo itself, as it was uploaded. A product without a usable photo is `422` at `source_product_id`, and a photo of a place that the service cannot open is `422` at `place`. The picture has the format (sides) of the photo of the place. That photo only passes through: it is not stored, not logged and not part of the saved edit. A picture made without a text is saved with an empty `prompt`, which the list below returns as `""`.
 
 Success `200` (exactly these two fields):
 

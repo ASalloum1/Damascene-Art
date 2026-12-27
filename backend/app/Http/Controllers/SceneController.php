@@ -87,14 +87,23 @@ class SceneController extends Controller
     public function storeCustomerEdit(StoreCustomerSceneEditRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $customer = $request->user()->customer;
+        $place = $request->file('place');
 
-        $sceneEdit = $this->sceneService->createCustomerEdit(
-            $request->user()->customer,
-            $request->file('image'),
-            $validated['prompt'],
-            $validated['source_type'],
-            $validated['source_type'] === 'catalog' ? (int) $validated['source_product_id'] : null,
-        );
+        try {
+            $sceneEdit = $place !== null
+                ? $this->sceneService->placeProduct($customer, (int) $validated['source_product_id'], $place, $validated['prompt'] ?? '')
+                : $this->sceneService->createCustomerEdit(
+                    $customer,
+                    $request->file('image'),
+                    $validated['prompt'],
+                    $validated['source_type'],
+                    $validated['source_type'] === 'catalog' ? (int) $validated['source_product_id'] : null,
+                );
+        } catch (ValidationException $refusal) {
+            // The same shape as StoreCustomerSceneEditRequest::failedValidation().
+            return response()->json(['error_code' => 'validation', 'message' => $refusal->getMessage(), 'errors' => $refusal->errors()], 422);
+        }
 
         if ($sceneEdit === null) {
             return $this->unavailable();
