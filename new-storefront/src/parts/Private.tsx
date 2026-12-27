@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { rememberPlace, restorePlace } from '@shared/pagePlace.mjs';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { checkCustomerSession, customerSession, onCustomerSession } from '../lib/customer';
+import { useSessionEnded } from '../edges/useSessionCheck';
 import { useLang } from '../lib/lang';
 import { useWayBack } from '../lib/places';
 import { useSession } from '../lib/session';
@@ -10,13 +11,20 @@ import { useSession } from '../lib/session';
 export function Private({ guest }: { guest: ReactNode }) {
   const { user, status } = useSession();
   const { pathname } = useLocation();
-  if (!user) return status === 'ready' ? guest : <SessionNotice />;
+  if (!user) return status === 'ready' ? <SignedOut>{guest}</SignedOut> : <SessionNotice />;
   return (
     <>
       <PrivatePage key={user.id} hidden={status !== 'ready'} page={pathname}><Outlet /></PrivatePage>
       {status !== 'ready' && <SessionNotice over />}
     </>
   );
+}
+
+/** When the session ended while the page was open, the page is gone and its focus with it: the reason takes the focus, so a screen reader says it. */
+function SignedOut({ children }: { children: ReactNode }) {
+  const ended = useSessionEnded(), said = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (document.activeElement === document.body) said.current?.focus(); }, []);
+  return <>{ended && <p ref={said} className="session-over" tabIndex={-1}>{ended}</p>}{children}</>;
 }
 
 /** Sign-in and register: a customer who is already signed in goes on to where they were going. */

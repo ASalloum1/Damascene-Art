@@ -70,6 +70,7 @@
 
 /* A private page while the server is asked who is signed in */
 .private[data-hidden] { visibility: hidden; }
+.session-over { margin: 24px var(--gutter) 0; padding: 16px 20px; border-radius: 10px; background: var(--raised); font-size: 1.1875rem; font-weight: 650; }
 .session-notice { display: grid; place-items: center; min-block-size: 60svh; padding: 48px var(--gutter); font-size: 1.1875rem; text-align: center; }
 .session-notice[data-over] { position: fixed; inset: 0; z-index: 10; min-block-size: 0; pointer-events: none; animation: late 1ms 500ms both; }
 .session-notice[data-over] > * { pointer-events: auto; }
