@@ -11,6 +11,7 @@ use App\Models\Store;
 use App\Models\User;
 use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
@@ -99,22 +100,24 @@ class FulfillmentMessageService
     }
 
     /**
-     * Tells the task's staff that a message arrived. A broadcast failure never undoes the saved
+     * Tells the task's staff that a message arrived, once it is saved. A broadcast failure never undoes the saved
      * message: the thread still shows it on the next load.
      */
     public function announce(int $allocationId, int $messageId): void
     {
-        try {
-            broadcast(new FulfillmentMessageSent($allocationId, $messageId));
-        } catch (Throwable $exception) {
-            Log::error('FulfillmentMessageService.announce: failed to broadcast fulfillment message event', [
-                'allocation_id' => $allocationId,
-                'message_id' => $messageId,
-                'exception_class' => $exception::class,
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-        }
+        DB::afterCommit(function () use ($allocationId, $messageId): void {
+            try {
+                broadcast(new FulfillmentMessageSent($allocationId, $messageId));
+            } catch (Throwable $exception) {
+                Log::error('FulfillmentMessageService.announce: failed to broadcast fulfillment message event', [
+                    'allocation_id' => $allocationId,
+                    'message_id' => $messageId,
+                    'exception_class' => $exception::class,
+                    'file' => $exception->getFile(),
+                    'line' => $exception->getLine(),
+                ]);
+            }
+        });
     }
 
     private function scopedAllocationsQuery(User $actor): Builder

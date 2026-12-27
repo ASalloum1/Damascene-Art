@@ -350,7 +350,8 @@ class ProductRequestService
         }
 
         try {
-            return app(EnsurePortalGrant::class)->save(request(), function () use ($actor, $requestId, $themeId, $scenePath, $store): array {
+            /** @var ProductRequest $saved */
+            $saved = app(EnsurePortalGrant::class)->save(request(), function () use ($actor, $requestId, $themeId, $scenePath, $store): ProductRequest {
                 $locked = ProductRequest::query()
                     ->whereKey($requestId)
                     ->where('status', 'pending')
@@ -399,12 +400,14 @@ class ProductRequestService
                     $this->cleanupService->queue([$previousPath]);
                 }
 
-                return $this->answerOf($locked->fresh(['store', 'product', 'resolvedProduct']));
+                return $locked;
             });
         } catch (Throwable $exception) {
             $this->cleanupService->queue([$scenePath]);
             throw $exception;
         }
+
+        return $this->answerOf($saved->fresh(['store', 'product', 'resolvedProduct']));
     }
 
     /** @return array<string,mixed> */

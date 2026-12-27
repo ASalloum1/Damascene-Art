@@ -150,6 +150,7 @@ class SceneController extends Controller
         }
 
         return response()->json([
+            /** @var string */
             'id' => $draft->id,
             'image_url' => URL::temporarySignedRoute(
                 'scene.marketing-draft.preview',

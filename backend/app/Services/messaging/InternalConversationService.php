@@ -294,42 +294,44 @@ class InternalConversationService
         $presentedConversation = $this->conversationFor($savedConversation, $actor);
 
         // Broadcast after commit; never fail an already-committed message on broadcast outage.
-        try {
-            broadcast(new InternalMessageSent($savedConversation->id, $presentedMessage));
-        } catch (Throwable $exception) {
-            Log::error('InternalConversationService.sendMessage: failed to broadcast message event', [
-                'conversation_id' => $savedConversation->id,
-                'message_id' => $savedMessage->id,
-                'exception_class' => $exception::class,
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-        }
-
-        if ($recipient && $notification) {
+        DB::afterCommit(function () use ($savedConversation, $savedMessage, $presentedMessage, $recipient, $notification, $actor): void {
             try {
-                $recipient->notify(new InternalMessageReceivedNotification([
-                    'notification_id' => $notification->id,
-                    'conversation_id' => $savedConversation->id,
-                    'message_id' => $savedMessage->id,
-                    'sender_id' => $actor->id,
-                    'sender_name' => $actor->nameOrEmail(),
-                    'title' => $notification->title,
-                    'description' => $notification->description,
-                    'link' => $notification->link,
-                    'created_at' => $savedMessage->created_at?->toISOString(),
-                ]));
+                broadcast(new InternalMessageSent($savedConversation->id, $presentedMessage));
             } catch (Throwable $exception) {
-                Log::error('InternalConversationService.sendMessage: failed to broadcast recipient notification', [
+                Log::error('InternalConversationService.sendMessage: failed to broadcast message event', [
                     'conversation_id' => $savedConversation->id,
                     'message_id' => $savedMessage->id,
-                    'recipient_user_id' => $recipient->id,
                     'exception_class' => $exception::class,
                     'file' => $exception->getFile(),
                     'line' => $exception->getLine(),
                 ]);
             }
-        }
+
+            if ($recipient && $notification) {
+                try {
+                    $recipient->notify(new InternalMessageReceivedNotification([
+                        'notification_id' => $notification->id,
+                        'conversation_id' => $savedConversation->id,
+                        'message_id' => $savedMessage->id,
+                        'sender_id' => $actor->id,
+                        'sender_name' => $actor->nameOrEmail(),
+                        'title' => $notification->title,
+                        'description' => $notification->description,
+                        'link' => $notification->link,
+                        'created_at' => $savedMessage->created_at?->toISOString(),
+                    ]));
+                } catch (Throwable $exception) {
+                    Log::error('InternalConversationService.sendMessage: failed to broadcast recipient notification', [
+                        'conversation_id' => $savedConversation->id,
+                        'message_id' => $savedMessage->id,
+                        'recipient_user_id' => $recipient->id,
+                        'exception_class' => $exception::class,
+                        'file' => $exception->getFile(),
+                        'line' => $exception->getLine(),
+                    ]);
+                }
+            }
+        });
 
         return [
             'conversation' => $presentedConversation,

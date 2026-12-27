@@ -3,17 +3,71 @@
 namespace Tests;
 
 use App\Models\User;
+use Closure;
+use Illuminate\Broadcasting\Broadcasters\NullBroadcaster;
+use Illuminate\Broadcasting\BroadcastEvent;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Http\Client\Events\RequestSending;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 abstract class TestCase extends BaseTestCase
 {
     private int $portalDevice = 0;
+
+    /** @var list<string> each call to another server that was made with a transaction open */
+    private array $callsInsideTransactions = [];
 
     protected function setUp(): void
     {
         parent::setUp();
         // Sent emails are marked in the file cache, which would otherwise write into the checkout.
         config(['cache.stores.file' => ['driver' => 'array']]);
+        $this->noticeCallsInsideTransactions();
+    }
+
+    /** Another server can take half a minute to answer, and an open transaction holds everybody else that long (ADR 0054). */
+    protected function assertPostConditions(): void
+    {
+        parent::assertPostConditions();
+        $this->assertSame([], $this->callsInsideTransactions, 'These wait for another server with a transaction open. Queue them, or use DB::afterCommit.');
+    }
+
+    private function noticeCallsInsideTransactions(): void
+    {
+        $outside = [DB::transactionLevel()];
+        $notice = function (string $call) use (&$outside): void {
+            if (DB::transactionLevel() > end($outside)) {
+                $this->callsInsideTransactions[] = request()->method().' '.request()->path().': '.$call;
+            }
+        };
+        Event::listen(RequestSending::class, fn (RequestSending $sending) => $notice($sending->request->url()));
+        Broadcast::extend('noticed', fn () => new class($notice) extends NullBroadcaster
+        {
+            public function __construct(private readonly Closure $notice) {}
+
+            public function broadcast(array $channels, $event, array $payload = []): void
+            {
+                ($this->notice)('live notice '.$event);
+            }
+        });
+        config(['broadcasting.default' => 'noticed', 'broadcasting.connections.noticed' => ['driver' => 'noticed']]);
+        // The tests run a job where it is queued. In the shop the worker runs it, after the commit and with nothing open.
+        $isAJob = fn (JobProcessing|JobProcessed|JobExceptionOccurred $event): bool => $event->job->resolveName() !== BroadcastEvent::class;
+        Event::listen(JobProcessing::class, function (JobProcessing $event) use (&$outside, $isAJob): void {
+            if ($isAJob($event)) {
+                $outside[] = DB::transactionLevel();
+            }
+        });
+        Event::listen([JobProcessed::class, JobExceptionOccurred::class], function (JobProcessed|JobExceptionOccurred $event) use (&$outside, $isAJob): void {
+            if ($isAJob($event)) {
+                array_pop($outside);
+            }
+        });
     }
 
     protected function bootstrapCustomerCsrf(): void
