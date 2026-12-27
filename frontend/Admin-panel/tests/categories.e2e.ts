@@ -481,3 +481,30 @@ test('#179 a refused name is read with its field, which takes the focus', { sess
   expect(await browser.evaluate(() => document.activeElement!.getAttribute('aria-describedby')!
     .split(' ').map((id) => document.getElementById(id)!.textContent).join(' '))).toContain('محجوز للمنتجات بلا تصنيف');
 });
+
+test('a list that could not be read again after a change says so above the old one', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const address = /\/api\/admin\/categories(\?|$)/;
+  let saved = false;
+  await browser.route(address, async (route) => {
+    if (route.request.method === 'POST') {
+      saved = true;
+      await route.fulfill({ status: 201, json: { data: { category: { id: 99_001, name: 'E2E علب', is_active: true, products_count: 0 } } } });
+    } else if (saved) await route.fulfill({ status: 503, json: {} });
+    else await route.continue();
+  });
+  await app.open('/categories');
+  await expect(rowsOf(main).first()).toBeVisible({ timeout: 15_000 });
+  const rows = await rowsOf(main).count();
+  await main.getByRole('button', 'إضافة تصنيف').tap();
+  const add = screen.getByRole('dialog', 'إضافة تصنيف جديد');
+  await add.getByLabel('الاسم بالعربية').fill('E2E علب');
+  await add.getByRole('button', 'إضافة التصنيف').tap();
+
+  const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل التصنيفات' });
+  await expect(failure).toBeVisible({ timeout: 10_000 });
+  await expect(rowsOf(main)).toHaveCount(rows);
+  await browser.unroute(address);
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(failure).toHaveCount(0);
+});

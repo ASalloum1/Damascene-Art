@@ -129,9 +129,8 @@ export default function CategoriesManagementPage({ onNavigate }) {
   return (
     <div dir={english ? 'ltr' : 'rtl'} lang={lang}>
       <PageHead />
-      {loadError && !list ? (
-        <LoadFailure title={tx('تعذّر تحميل التصنيفات', 'Could not load categories')} cause={apiErrorMessage(loadError, { lang })} onRetry={reload} />
-      ) : (
+      {loadError ? <LoadFailure compact={Boolean(list)} title={tx('تعذّر تحميل التصنيفات', 'Could not load categories')} cause={apiErrorMessage(loadError, { lang })} onRetry={reload} /> : null}
+      {loadError && !list ? null : (
         <CategoryBoard
           list={list} english={english} savingOrder={savingOrder} switching={switching}
           onAdd={() => setForm({ category: null })} onEdit={(category) => setForm({ category })} onDelete={setToDelete}
