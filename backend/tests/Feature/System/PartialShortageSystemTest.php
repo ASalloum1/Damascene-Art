@@ -9,6 +9,7 @@ use App\Models\OrderItemAllocation;
 use App\Models\OrderItemAllocationEvent;
 use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\HandsOverOrderPieces;
 use Tests\TestCase;
@@ -63,6 +64,21 @@ class PartialShortageSystemTest extends TestCase
 
         $this->assertSame([['reserved', 1], ['shortage', 1], ['shortage', 1]], $this->rows());
         $this->assertSame([1, 1], OrderItemAllocationEvent::query()->where('event_type', 'shortage')->pluck('quantity')->all());
+    }
+
+    /** The page of a colleague still shows three: the same missing piece would be counted twice. */
+    public function test_a_report_from_a_page_that_shows_another_number_is_told(): void
+    {
+        $piece = $this->orderOf(3);
+        $report = fn (string $key, int $outOf): TestResponse => $this->branchDoes('shortage', $piece, ['quantity' => 1, 'out_of' => $outOf, 'idempotency_key' => $key]);
+        $report('first', 3)->assertOk();
+        $report('first', 3)->assertOk();
+        $report('second', 3)->assertStatus(409)->assertJsonPath('error_code', 'handover.already_reported');
+        $this->assertSame([['reserved', 2], ['shortage', 1]], $this->rows());
+
+        // After a look at the new number it is really one more.
+        $report('second', 2)->assertOk();
+        $this->assertSame([['reserved', 1], ['shortage', 1], ['shortage', 1]], $this->rows());
     }
 
     public function test_all_pieces_missing_is_the_whole_task_as_before(): void

@@ -176,12 +176,13 @@ class OnlineOrderFulfillmentService
      *
      * @param  ?int  $quantity  how many are missing; all of them when it is left out
      * @param  ?string  $key  the press; the same one again changes nothing
+     * @param  ?int  $outOf  how many the page showed: two people who miss the same piece report it once
      * @return array<string, mixed>
      */
-    public function reportShortage(Store $source, int $allocationId, User $actor, ?string $note, ?int $quantity = null, ?string $key = null): array
+    public function reportShortage(Store $source, int $allocationId, User $actor, ?string $note, ?int $quantity = null, ?string $key = null, ?int $outOf = null): array
     {
         $changedOrderId = 0;
-        $result = DB::transaction(function () use ($source, $allocationId, $actor, $note, $quantity, $key, &$changedOrderId): array {
+        $result = DB::transaction(function () use ($source, $allocationId, $actor, $note, $quantity, $key, $outOf, &$changedOrderId): array {
             [$cart, $allocation] = $this->lockSourceAllocation($source, $allocationId);
             $changedOrderId = (int) $cart->id;
             if ($allocation->fulfillment_status === 'shortage' || $this->isRepeated($allocation, $key)) {
@@ -192,6 +193,9 @@ class OnlineOrderFulfillmentService
                 throw new HttpException(409, 'لا يمكن الإبلاغ عن نقص بعد تسليم الحصة للنقل.');
             }
 
+            if ($outOf !== null && $outOf !== $allocation->quantity) {
+                $this->refuse('handover.already_reported', 'Someone else has reported some of these pieces missing.');
+            }
             $this->assertWithin($allocation, $quantity);
             $missing = $this->pieces->splitOff($allocation, $quantity ?? $allocation->quantity);
             $missing->forceFill([

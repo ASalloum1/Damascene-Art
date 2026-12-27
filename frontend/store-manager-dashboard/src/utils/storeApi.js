@@ -130,7 +130,7 @@ export const storeApi = {
   orderFulfillmentTasks: (token, signal) => apiFetch(`${BASE}/order-fulfillment-tasks`, { token, signal }),
   handoffFulfillmentTask: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/handoff`, { method: 'POST', token }),
   undoFulfillmentHandoff: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/undo-handoff`, { method: 'POST', token }),
-  // `part` is { quantity, idempotency_key } when only some of the pieces are missing.
+  // `part` is { quantity, out_of, idempotency_key } when only some of the pieces are missing.
   reportFulfillmentShortage: (token, allocationId, note, part) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/shortage`, { method: 'POST', body: { note, ...part }, token }),
   sendFulfillmentMessage: (token, allocationId, body) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
   updateOrderStatus: (token, orderId, status) =>

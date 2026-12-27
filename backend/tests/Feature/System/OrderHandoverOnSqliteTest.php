@@ -179,6 +179,25 @@ class OrderHandoverOnSqliteTest extends TestCase
         }
     }
 
+    /** Both see three pieces and say that one is not there: one is missing, and the second person is told to look again. */
+    public function test_two_reports_of_one_piece_of_three_at_the_same_moment_are_one(): void
+    {
+        $piece = $this->orderOf(3);
+        $sessions = [$this->sessionOf($this->branchManager), $this->sessionOf($this->branchManager)];
+
+        for ($round = 0; $round < 5; $round++) {
+            $this->undoShortages($piece);
+            $answers = $this->atOnce(array_map(fn (int $person): array => [
+                "/api/store-manager/order-fulfillment-tasks/{$piece->id}/shortage", $sessions[$person],
+                ['quantity' => 1, 'out_of' => 3, 'idempotency_key' => $person.'-'.$round],
+            ], [0, 1]), $round % 2 === 1);
+
+            $said = json_encode($answers, JSON_UNESCAPED_UNICODE);
+            $this->assertEqualsCanonicalizing([200, 409], array_column($answers, 'status'), $said);
+            $this->assertSame([[['reserved', 2], ['shortage', 1]], 1], [$this->rows(), StockTransfer::query()->count()], $said);
+        }
+    }
+
     /** The admin approves what was found while the online store chooses another source: it goes to the order or into the stock. */
     public function test_an_approval_and_a_replacement_at_the_same_moment_use_the_found_piece_once(): void
     {

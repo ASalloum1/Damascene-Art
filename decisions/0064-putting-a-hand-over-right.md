@@ -33,7 +33,7 @@ A branch hands the pieces of an order over with one press, and the online store 
 
 **Every step leaves a row** in `order_item_allocation_events`: what, how many, who and when. The order's journey reads it.
 
-**The same press twice changes nothing twice.** A shortage with a number carries an `idempotency_key`, because a second row could come from a second press. A receipt needs none: the row that was counted is no longer on its way.
+**The same press twice changes nothing twice.** A shortage with a number carries an `idempotency_key`, because a second row could come from a second press. It also carries how many pieces the page showed: when two people miss the same piece, the second is told that one is reported already. A receipt needs none: the row that was counted is no longer on its way.
 
 **The second person waits instead of being refused.** Every request that saves something, a customer's or a staff member's, takes SQLite's write lock before its first read ([ADR 0054](0054-store-emails-through-gmail.md), SQLite only). These steps and those of transfers were the first of the staff's to do so. A new step needs nothing of its own.
 

@@ -222,7 +222,7 @@ export function PieceActions({ piece, order, run, pending, next, quiet = false, 
 
   async function report({ key }) {
     if (!counted) return;
-    const part = rest > 0 ? { quantity: count, idempotency_key: key } : undefined;
+    const part = rest > 0 ? { quantity: count, out_of: quantity, idempotency_key: key } : undefined;
     const done = await (part ? run : runWithFlip)('reportFulfillmentShortage', id, note.trim(), part);
     if (done !== true) return;
     reported.current = Boolean(part);

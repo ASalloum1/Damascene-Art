@@ -612,7 +612,7 @@ export function undoOrderFulfillmentHandoff(allocationId) {
 
 /**
  * POST /api/admin/order-fulfillment-tasks/{id}/shortage → { task }
- * `part` is { quantity, idempotency_key } when only some of the pieces are missing.
+ * `part` is { quantity, out_of, idempotency_key } when only some of the pieces are missing.
  */
 export function reportOrderFulfillmentShortage(allocationId, note, part) {
   return request(ENDPOINTS.orderFulfillmentShortage(allocationId), { method: 'POST', body: { note, ...part } });
