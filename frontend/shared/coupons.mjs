@@ -1,5 +1,6 @@
 // Coupon form rules and copy shared by the admin and online-manager coupon
 // screens (#59: both roles hold the same coupon rights).
+import { isMoneyAmount } from './moneyAmount.mjs';
 import { holdsWords } from './searchText.mjs';
 import { formatCurrency } from './staffCurrency.mjs';
 
@@ -51,8 +52,8 @@ const COPY = {
       codeFormat: 'استعمل أحرفاً إنجليزية كبيرة وأرقاماً والشرطة السفلية (_) والشرطة (-)، من 3 إلى 20 حرفاً',
       codeTaken: 'هذا الرمز مستخدم لكوبون آخر',
       valueRequired: 'القيمة مطلوبة ويجب أن تكون رقماً',
-      valuePositive: 'يجب أن تكون القيمة أكبر من صفر',
-      percentageMax: 'النسبة المئوية لا تتجاوز 100٪',
+      valuePositive: 'أدخل قيمة أكبر من صفر، بمنزلتين عشريتين كحد أقصى',
+      percentageRange: 'أدخل نسبة من 1 إلى 100',
       customerRequired: 'اختر العميل الذي يحصل على الكوبون',
       form: 'تعذّر حفظ الكوبون. راجع الحقول ثم أعد المحاولة.',
     },
@@ -120,8 +121,8 @@ const COPY = {
       codeFormat: 'Use capital English letters, digits, _ or - (3 to 20 characters)',
       codeTaken: 'Another coupon already uses this code',
       valueRequired: 'Enter the discount as a number',
-      valuePositive: 'The discount must be greater than zero',
-      percentageMax: 'A percentage cannot exceed 100%',
+      valuePositive: 'Enter more than zero, with up to two decimal places',
+      percentageRange: 'Enter a percentage from 1 to 100',
       customerRequired: 'Choose the customer who gets this coupon',
       form: 'Could not save the coupon. Check the fields and try again.',
     },
@@ -192,8 +193,8 @@ export function validateCouponForm(form, copy) {
 
   const value = Number(form.value);
   if (String(form.value).trim() === '' || Number.isNaN(value)) errors.value = copy.errors.valueRequired;
-  else if (value <= 0) errors.value = copy.errors.valuePositive;
-  else if (form.type === 'percentage' && value > 100) errors.value = copy.errors.percentageMax;
+  else if (form.type === 'percentage' && (value < 1 || value > 100)) errors.value = copy.errors.percentageRange;
+  else if (!isMoneyAmount(form.value)) errors.value = copy.errors.valuePositive;
 
   if (form.audience === 'vip' && !form.customerId) errors.customerId = copy.errors.customerRequired;
   return errors;
@@ -225,7 +226,7 @@ export function couponSaveErrors(error, copy) {
     const field = SERVER_FIELDS[key];
     if (!field || fields[field]) continue;
     if (field === 'code') fields.code = copy.errors.codeTaken;
-    else if (field === 'value') fields.value = copy.errors.valuePositive;
+    else if (field === 'value') fields.value = copy.errors.valueRequired;
     else if (field === 'customerId') fields.customerId = copy.errors.customerRequired;
     else fields.name = copy.errors.nameRequired;
   }

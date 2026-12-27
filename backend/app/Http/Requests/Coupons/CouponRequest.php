@@ -14,7 +14,7 @@ abstract class CouponRequest extends ApiFormRequest
      */
     protected function valueRules(mixed $type): array
     {
-        return ['required', 'numeric', 'gt:0', Rule::when($type === 'percentage', ['max:100'])];
+        return ['required', 'numeric', 'gt:0', Rule::when($type === 'percentage', ['min:1', 'max:100'])];
     }
 
     /**

@@ -32,30 +32,33 @@ export default function useCouponsWorkspace({ api, english, notify }) {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const customersRequested = useRef(false);
+  const listing = useRef(null);
   const formRef = useRef(null);
   const edited = formOpen && draftChanged(form, openedForm);
   const { requestClose } = useUnsavedChanges(edited, () => setFormOpen(false));
 
-  const loadCoupons = useCallback(async (signal) => {
+  // A newer request replaces the one before it: a list asked for before a save would bring the old state back.
+  const loadCoupons = useCallback(async () => {
+    listing.current?.abort();
+    const { signal } = (listing.current = new AbortController());
     setLoading(true);
     try {
       const data = await api.list(signal);
-      if (signal?.aborted) return;
+      if (signal.aborted) return;
       setCoupons((before) => couponRows(data?.coupons ?? [], before));
       setLoadError(null);
     } catch (error) {
-      if (error?.name === 'AbortError' || signal?.aborted) return;
+      if (error?.name === 'AbortError' || signal.aborted) return;
       console.error('useCouponsWorkspace.loadCoupons: failed', { status: error?.status });
       setLoadError(error);
     } finally {
-      if (!signal?.aborted) setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [api]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    loadCoupons(controller.signal);
-    return () => controller.abort();
+    loadCoupons();
+    return () => listing.current?.abort();
   }, [loadCoupons]);
 
   const loadCustomers = useCallback(async () => {
@@ -126,6 +129,7 @@ export default function useCouponsWorkspace({ api, english, notify }) {
   async function toggleStatus(coupon) {
     try {
       await api.update(coupon.audience, coupon.resourceId, { is_active: !coupon.is_active });
+      setCoupons((current) => current.map((item) => (item.id === coupon.id ? { ...item, is_active: !coupon.is_active } : item)));
       await loadCoupons();
     } catch (error) {
       console.error('useCouponsWorkspace.toggleStatus: failed', { couponId: coupon.id, status: error?.status });

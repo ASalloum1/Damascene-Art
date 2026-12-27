@@ -116,3 +116,55 @@ test('the list finds a coupon by its code or its customer, says what it did, and
   await expect(screen.getByText('نُسخ الرمز WELCOME10')).toBeVisible();
   expect(await browser.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual(['WELCOME10']);
 });
+
+test('two coupons switched one after the other both stay as they were set, and the keyboard stays on the switch', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/coupons');
+  const one = couponRow(main, 'SPRING15').getByRole('switch');
+  const two = couponRow(main, 'WELCOME10').getByRole('switch');
+  await expect(one).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
+  // The list asked for after the first switch is taken now and comes last, with the second coupon as it was before.
+  let lists = 0;
+  await browser.route('**/api/admin/coupons', async (route) => {
+    lists += 1;
+    const late = lists === 1;
+    const response = await route.fetch();
+    const body = await response.text();
+    if (late) await new Promise((resolve) => setTimeout(resolve, 2500));
+    await route.fulfill({ status: response.status, json: JSON.parse(body) });
+  });
+  try {
+    await one.focus();
+    await browser.keyboard.press('Space');
+    await expect.poll(() => lists).toBe(1);
+    await expect(one).toBeFocused();
+    await two.tap();
+    await expect(two).toHaveAttribute('aria-checked', 'false');
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await expect(one).toHaveAttribute('aria-checked', 'false');
+    await expect(two).toHaveAttribute('aria-checked', 'false');
+    await expect(two).toBeFocused();
+  } finally {
+    for (const status of [one, two]) {
+      if (await status.getAttribute('aria-checked') === 'false') await status.tap();
+      await expect(status).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
+    }
+  }
+});
+
+test('the discount takes the digits of an Arabic keyboard, and a percentage under one is refused', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/coupons');
+  await screen.getByRole('main').getByRole('button', 'إضافة كوبون جديد').tap({ timeout: 15_000 });
+  const dialog = screen.getByRole('dialog');
+  const value = dialog.getByLabel('قيمة الخصم');
+  await value.fill('');
+  await value.focus();
+  await browser.keyboard.type('١٢٫٥');
+  await expect(value).toHaveValue('12.5');
+  await value.fill('0.5');
+  await dialog.getByLabel('اسم الكوبون').fill('Half a percent');
+  await dialog.getByLabel('رمز الكوبون').fill('HALFPERCENT');
+  await dialog.getByRole('button', 'إضافة الكوبون').tap();
+  await expect(dialog.getByText('أدخل نسبة من 1 إلى 100')).toBeVisible();
+  await expect(value).toBeFocused();
+});

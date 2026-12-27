@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { couponFormFromCoupon, couponPayload, couponRows, formatCouponValue, matchesCoupon } from './coupons.mjs';
+import { EMPTY_COUPON_FORM, couponCopy, couponFormFromCoupon, couponPayload, couponRows, formatCouponValue, matchesCoupon, validateCouponForm } from './coupons.mjs';
 
 test('a fixed discount reads like every other staff amount', () => {
   assert.equal(formatCouponValue({ type: 'fixed', value: 5 }), '$5');
@@ -40,4 +40,14 @@ test('the search reads the code, the name and the customer', () => {
   const vip = { ...coupon(1, 'LAYAN15', true, '2026-01-01', 'vip'), name: 'هدية لعميلة دائمة', customers: [{ id: 3, name: 'ليان الحسيني' }] };
   for (const typed of ['layan', 'هديه', 'الحسيني', '  ']) assert.equal(matchesCoupon(vip, typed), true, typed);
   assert.equal(matchesCoupon(vip, 'EID'), false);
+});
+
+test('a percentage is from 1 to 100, and a fixed discount is an amount of money', () => {
+  const copy = couponCopy(false);
+  const wrong = (type, value) => validateCouponForm({ ...EMPTY_COUPON_FORM, name: 'خصم', code: 'EID', type, value }, copy).value;
+  for (const value of ['1', '12.5', '100']) assert.equal(wrong('percentage', value), undefined, value);
+  for (const value of ['0', '0.5', '100.5']) assert.equal(wrong('percentage', value), copy.errors.percentageRange, value);
+  assert.equal(wrong('fixed', '0.5'), undefined);
+  for (const value of ['0', '-3', '5.555']) assert.equal(wrong('fixed', value), copy.errors.valuePositive, value);
+  assert.equal(wrong('fixed', ''), copy.errors.valueRequired);
 });

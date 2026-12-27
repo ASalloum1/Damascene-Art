@@ -138,7 +138,7 @@ function CouponForm({ state }) {
             ))}
           </div>
         </fieldset>
-        <InputField label={copy.valueLabel} type="number" min="0.01" step="0.01" max={form.type === 'percentage' ? '100' : undefined} value={form.value}
+        <InputField label={copy.valueLabel} type="number" min={form.type === 'percentage' ? '1' : '0.01'} step="0.01" max={form.type === 'percentage' ? '100' : undefined} value={form.value}
           onChange={(event) => updateField('value', event.target.value)} error={errors.value} hint={copy.valueHint[form.type]} required />
       </div>
 

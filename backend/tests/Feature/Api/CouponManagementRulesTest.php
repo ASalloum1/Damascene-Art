@@ -99,7 +99,7 @@ class CouponManagementRulesTest extends TestCase
     }
 
     #[DataProvider('couponManagers')]
-    public function test_a_coupon_discount_is_positive_and_a_percentage_is_at_most_100(string $prefix): void
+    public function test_a_coupon_discount_is_positive_and_a_percentage_is_from_1_to_100(string $prefix): void
     {
         $this->signInPortal($this->couponManager($prefix));
 
@@ -107,6 +107,10 @@ class CouponManagementRulesTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('value');
         $this->postJson("/api/{$prefix}/coupons", [...$this->publicCoupon('NOTHING'), 'type' => 'fixed', 'value' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('value');
+
+        $this->postJson("/api/{$prefix}/coupons", [...$this->publicCoupon('LESSTHAN1'), 'value' => 0.5])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('value');
 
