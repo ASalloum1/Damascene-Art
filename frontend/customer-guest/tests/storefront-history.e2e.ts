@@ -363,6 +363,16 @@ test('404 keeps the storefront shell and offers one way home in Arabic/light and
       buttons: await main.getByRole('button').allTextContents(),
       footer: await screen.getByRole('contentinfo').isVisible(),
     }).toEqual({ header: true, heading: true, description: true, buttons: [action], footer: true });
+    // A framed card with the shop's gold button. The staff panels have a page of their own.
+    expect.soft(await browser.evaluate(() => {
+      const button = document.querySelector('main [data-route-status="404"] button')!;
+      const card = getComputedStyle(button.parentElement!);
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.backgroundColor = 'var(--color-gold)';
+      const gold = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return { frame: card.borderTopWidth, surface: card.backgroundColor !== 'rgba(0, 0, 0, 0)', goldButton: getComputedStyle(button).backgroundColor === gold };
+    })).toEqual({ frame: '1px', surface: true, goldButton: true });
   }
 
   // Arabic + Light desktop
