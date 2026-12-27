@@ -1,5 +1,5 @@
 // ProductIntakeDialogPrototype (R-IMG e13c4f18) and the R-QR fc183b12 inline toggle.
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useId, useLayoutEffect, useRef, useState } from 'react';
 import { GalleryModeContext } from './galleryModeContext.js';
 import { ArrowLeft, ArrowRight, Package, QrCode } from 'lucide-react';
 import CategoryPickerField from './CategoryPickerField.jsx';
@@ -8,7 +8,7 @@ import LoadFailure from './LoadFailure.jsx';
 import { productCode } from './productCode.mjs';
 import { moneyText } from './productRequestLabels.js';
 import { storeDisplayName } from './storeDisplayName.mjs';
-import { useUnsavedChanges } from './unsavedChanges.js';
+import { UnsavedChangesContext, unkeptScene, useUnsavedChanges } from './unsavedChanges.js';
 import { useMediaQuery } from './useMediaQuery.js';
 import useProductDraftCheck from './useProductDraftCheck.js';
 import Switch from './ui/Switch.jsx';
@@ -70,6 +70,7 @@ const BESIDE = '(min-width: 960px)';
 export function ProductForm({ id, className, english, Tabs, gallery, branch, edited, check, children, onSubmit }) {
   const [active, setActive] = useState('product-photos');
   const beside = useMediaQuery(BESIDE);
+  const guard = useContext(UnsavedChangesContext);
   const form = useRef(null);
   const pictures = useRef(null);
   const [submissionErrors, setSubmissionErrors] = useState(null);
@@ -81,7 +82,11 @@ export function ProductForm({ id, className, english, Tabs, gallery, branch, edi
   async function submit(event) {
     event.preventDefault();
     const problems = check();
-    const invalid = Object.keys(problems).length ? problems : await onSubmit(event);
+    const wrong = Object.keys(problems).length > 0;
+    // Saving closes the window, and a scene that was not added to the photos goes with it.
+    const scene = unkeptScene();
+    if (!wrong && guard && scene && !await guard.confirmDiscard(scene)) return;
+    const invalid = wrong ? problems : await onSubmit(event);
     if (!invalid || !Object.keys(invalid).length) return;
     setActive(invalid.photos ? 'product-photos' : 'product-info');
     setSubmissionErrors(invalid);
@@ -275,7 +280,7 @@ export default function ProductIntakeDialog({
   const { Button, Modal, QrCodePreview } = ui;
   const admin = Boolean(locations);
   const formId = admin ? 'admin-direct-add' : 'intake-form';
-  const { requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose, unkeptScene);
   const { errors, check } = useProductDraftCheck(draft, refusals, {
     english,
     fields: [...(selected ? [] : ['name', 'details', 'price']), 'quantity', ...(admin ? ['store_id'] : [])],

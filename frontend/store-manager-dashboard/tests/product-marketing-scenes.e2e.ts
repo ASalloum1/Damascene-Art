@@ -114,7 +114,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   await openFromRail(screen, 'توليد المشهد التسويقي');
   await expect(main.getByRole('heading', 'توليد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await screen.getByLabel('طلب المنتج').selectOption({ value: String(requestId) });
+  await screen.getByLabel('طلبك لإضافة منتج أو تعديل صورته').selectOption({ value: String(requestId) });
   const sourceImageAlt = 'صورة المنتج المرفقة بالطلب';
   await expect(screen.getByRole('img', sourceImageAlt)).toBeVisible();
   await expectImageLoaded(sourceImageAlt);
@@ -146,7 +146,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await screen.getByRole('radio', `اختيار النمط: ${THEME.name_ar}`).tap();
   await screen.getByRole('button', 'توليد المشهد وإرفاقه بالطلب').tap();
   await waitForDeferred(staleErrorStarted, 'branch scene request');
-  await screen.getByLabel('طلب المنتج').selectOption({ value: String(secondRequest.data.request.id) });
+  await screen.getByLabel('طلبك لإضافة منتج أو تعديل صورته').selectOption({ value: String(secondRequest.data.request.id) });
   releaseStaleError.resolve();
   await waitForDeferred(staleErrorHandled, 'branch stale-error response release');
   const requestTheme = screen.getByRole('radio', `اختيار النمط: ${THEME.name_ar}`);
@@ -156,7 +156,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   await screen.getByRole('button', 'توليد المشهد وإرفاقه بالطلب').tap();
   await waitForDeferred(staleSuccessReady, 'branch persisted scene response');
-  await screen.getByLabel('طلب المنتج').selectOption({ value: String(requestId) });
+  await screen.getByLabel('طلبك لإضافة منتج أو تعديل صورته').selectOption({ value: String(requestId) });
   releaseStaleSuccess.resolve();
   await waitForDeferred(staleSuccessHandled, 'branch stale-success response release');
   await requestTheme.tap();

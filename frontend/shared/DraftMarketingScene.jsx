@@ -66,6 +66,7 @@ export default function DraftMarketingScene({ images = [], onAddScene, api, engl
       onAddSceneToGallery={addToGallery}
       sceneAdded={sceneAdded}
       allowance={allowance}
+      unkept={generating ? 'generating' : scene && !sceneAdded ? 'picture' : null}
       english={english}
     />
   );

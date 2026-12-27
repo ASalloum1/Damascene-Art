@@ -1,7 +1,7 @@
 // R-IMG Hub e13c4f18, edit form. Direct galleries persist independently of the card fields.
 import SendIcon from './SendIcon.jsx';
 import { ProductFields, ProductForm } from './ProductIntakeDialog.jsx';
-import { useUnsavedChanges } from './unsavedChanges.js';
+import { unkeptScene, useUnsavedChanges } from './unsavedChanges.js';
 import useProductDraftCheck from './useProductDraftCheck.js';
 import styles from './ProductForm.module.css';
 
@@ -10,7 +10,7 @@ export default function ProductEditDialog({
   draft, change, errors: refusals, edited, onSubmit, onClose, busy, disabled, metadata, withEnglish = false, categories, children, Tabs,
 }) {
   const { Button, Modal } = ui;
-  const { requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose, unkeptScene);
   const { errors, check } = useProductDraftCheck(draft, refusals, { english, fields: ['name', 'price', ...(metadata ? [] : ['details'])] });
   return (
     <Modal

@@ -132,6 +132,7 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
         onAddSceneToGallery={addSceneToGallery}
         sceneAdded={sceneInGallery}
         allowance={allowance}
+        unkept={generating ? 'generating' : scene && !sceneInGallery ? 'picture' : null}
         addLabel={publicationPending ? (english ? 'Retry scene publishing' : 'إكمال نشر المشهد') : ''}
         english={english}
       />

@@ -45,7 +45,8 @@ export function useMarketingSceneWorkspace({
   const [uploadedFile, setUploadedFile] = useState(null);
   const [uploadedPreviewUrl, setUploadedPreviewUrl] = useState(null);
   const [useUploadedSource, setUseUploadedSource] = useState(false);
-  const [fileError, setFileError] = useState('');
+  // What is wrong with the photo, as `(t) => sentence`, so another language says it too.
+  const [fileError, setFileError] = useState(null);
 
   // Themes from GET /api/staff/scene/themes
   const [themes, setThemes] = useState([]);
@@ -58,7 +59,7 @@ export function useMarketingSceneWorkspace({
   // When the running generation began; null while none runs.
   const [startedAt, setStartedAt] = useState(null);
   const generating = startedAt !== null;
-  // Why the last try to generate or to save failed: { message, retry, saving }. It stays until the next one.
+  // Why the last try to generate or to save failed: { say(english), retry, saving }. It stays until the next one.
   const [failure, setFailure] = useState(null);
   const [saving, setSaving] = useState(false);
   const [currentResult, setCurrentResult] = useState(null);
@@ -106,7 +107,7 @@ export function useMarketingSceneWorkspace({
   const activeSourceUrl = useUploadedSource && uploadedFile ? uploadedPreviewUrl : gallerySource?.url ?? null;
   const hasSource = Boolean((useUploadedSource && uploadedFile) || gallerySource?.url);
   const spent = isSpent(allowance);
-  const canGenerate = hasSource && Boolean(selectedThemeId) && !generating && throttleRemaining === 0 && !spent;
+  const canGenerate = hasSource && Boolean(selectedThemeId) && !generating && !saving && throttleRemaining === 0 && !spent;
   // Paid for, and gone with the page: neither in the gallery nor downloaded.
   const unkept = Boolean(currentResult) && !currentResult.saved && !currentResult.downloaded;
 
@@ -179,11 +180,11 @@ export function useMarketingSceneWorkspace({
     const okMime = ACCEPTED_MIMES.includes(file.type);
     const okExt = ACCEPTED_EXT_RX.test(file.name || '');
     if (!okMime && !okExt) {
-      setFileError(t.wrongType);
+      setFileError(() => (words) => words.wrongType);
       return;
     }
     if (file.size > MAX_AI_PHOTO_BYTES) {
-      setFileError(t.tooLarge(formatBytes(file.size)));
+      setFileError(() => (words) => words.tooLarge(formatBytes(file.size)));
       return;
     }
     const blob = URL.createObjectURL(file);
@@ -192,13 +193,13 @@ export function useMarketingSceneWorkspace({
     setUploadedFile(file);
     setUseUploadedSource(true);
     setSourceImageId(null);
-    setFileError('');
+    setFileError(null);
   }, [t]);
 
   // Pick a product photo from the catalog popup (sets source AND links that product)
   const pickCatalogPhoto = useCallback((product, photoEntry) => {
     clearUpload();
-    setFileError('');
+    setFileError(null);
     setSelectedProductId(product.id);
     setSourceImageId(null);
     setCatalogPhoto(
@@ -213,7 +214,7 @@ export function useMarketingSceneWorkspace({
   // Select a specific photo from the linked product's loaded gallery (keeps uploaded source switchable)
   const selectGalleryImage = useCallback((imageId) => {
     setUseUploadedSource(false);
-    setFileError('');
+    setFileError(null);
     setSourceImageId(imageId);
     setCatalogPhoto(null);
   }, []);
@@ -222,12 +223,12 @@ export function useMarketingSceneWorkspace({
   const selectUploadedSource = useCallback(() => {
     if (!uploadedFile) return;
     setUseUploadedSource(true);
-    setFileError('');
+    setFileError(null);
   }, [uploadedFile]);
 
   // Clear the active source photo box
   const clearSourcePhoto = useCallback(() => {
-    setFileError('');
+    setFileError(null);
     if (useUploadedSource && uploadedFile) {
       clearUpload();
       return;
@@ -241,14 +242,15 @@ export function useMarketingSceneWorkspace({
   // Generate marketing scene (with OR without product!)
   const handleGenerate = useCallback(async () => {
     if (!hasSource) {
-      setFileError(t.needImage);
+      setFileError(() => (words) => words.needImage);
       return;
     }
     if (!selectedThemeId) {
       notify?.({ type: 'warning', message: t.needTheme });
       return;
     }
-    if (generating) return;
+    // A scene that is being saved stays until its answer is here.
+    if (generating || saving) return;
 
     const now = Date.now();
     const elapsed = now - lastSubmitAtRef.current;
@@ -262,10 +264,6 @@ export function useMarketingSceneWorkspace({
     setThrottleRemaining(Math.ceil(SUBMIT_THROTTLE_MS / 1000));
 
     const op = ++operationRef.current;
-    if (abortRef.current) {
-      abortRef.current.abort();
-      setSaving(false);
-    }
     const controller = new AbortController();
     abortRef.current = controller;
 
@@ -277,7 +275,7 @@ export function useMarketingSceneWorkspace({
 
     setStartedAt(now);
     setFailure(null);
-    setFileError('');
+    setFileError(null);
 
     let sent = false;
     try {
@@ -328,7 +326,7 @@ export function useMarketingSceneWorkspace({
         });
         lastSubmitAtRef.current = 0;
         setThrottleRemaining(0);
-        setFileError(t.sourceFetchFailed);
+        setFileError(() => (words) => words.sourceFetchFailed);
         return;
       }
       if (err?.status === 403 && err?.errorCode === 'forbidden_actor') {
@@ -343,8 +341,8 @@ export function useMarketingSceneWorkspace({
       const left = err?.status === 429 ? await refreshAllowance() : null;
       if (!ownsOp()) return;
       setFailure(isSpent(left)
-        ? { message: spentText(left, english), retry: false }
-        : { message: sceneErrorMessage(err, 'generate', english), retry: canRetry(err), counted: err?.status !== 429 });
+        ? { say: (en) => spentText(left, en), retry: false }
+        : { say: (en) => sceneErrorMessage(err, 'generate', en), retry: canRetry(err), counted: typeof err?.status === 'number' && err.status !== 429 });
     } finally {
       const stillOwned = ownsOp();
       if (abortRef.current === controller) abortRef.current = null;
@@ -356,6 +354,7 @@ export function useMarketingSceneWorkspace({
     hasSource,
     selectedThemeId,
     generating,
+    saving,
     selectedProduct,
     selectedProductId,
     activeSourceUrl,
@@ -372,7 +371,7 @@ export function useMarketingSceneWorkspace({
 
   // Save to product gallery — ONLY when a product is linked (productId != null)
   const handleSave = useCallback(async () => {
-    if (!currentResult?.id || currentResult.productId == null || currentResult.saved || saving) return;
+    if (!currentResult?.id || currentResult.productId == null || currentResult.saved || saving || generating) return;
 
     const op = ++saveOpRef.current;
     const controller = new AbortController();
@@ -396,13 +395,13 @@ export function useMarketingSceneWorkspace({
         setPublicationPending(true);
         return;
       }
-      setFailure({ message: sceneErrorMessage(err, 'save', english), retry: false, saving: true });
+      setFailure({ say: (en) => sceneErrorMessage(err, 'save', en), retry: false, saving: true });
     } finally {
       const stillOwned = ownsSave();
       if (abortRef.current === controller) abortRef.current = null;
       if (stillOwned) setSaving(false);
     }
-  }, [currentResult, saving, api, notify, english, t]);
+  }, [currentResult, saving, generating, api, notify, t]);
 
   const handleDownload = useCallback(async () => {
     if (!currentResult?.imageUrl) return;
@@ -462,7 +461,7 @@ export function useMarketingSceneWorkspace({
     useUploadedSource,
     activeSourceUrl,
     hasSource,
-    fileError,
+    fileError: fileError?.(t),
     themes,
     themesLoading,
     themesError: themesError ? sceneErrorMessage(themesError, 'themes', english) : null,
@@ -472,7 +471,7 @@ export function useMarketingSceneWorkspace({
     reloadThemes,
     generating,
     startedAt,
-    failure,
+    failure: failure && { ...failure, message: failure.say(english) },
     saving,
     throttleRemaining,
     canGenerate,

@@ -22,9 +22,9 @@ const AR = {
   previewEmpty: 'سيظهر المشهد المُولَّد هنا',
   needTheme: 'يرجى اختيار نمط',
   requestTitle: 'إرفاق مشهد تسويقي بطلب المنتج',
-  requestSub: 'اختر طلب إضافة أو تعديل صورة، أنشئ معاينة، ثم أرسلها للمراجعة. لا يظهر المشهد للعملاء قبل اعتماده.',
+  requestSub: 'اختر طلباً أرسلته لإضافة منتج أو تعديل صورته، ثم ولّد مشهداً يُرفق به في الحال. لا يظهر المشهد للعملاء قبل اعتماد الطلب.',
   stepRequest: 'اختر طلباً وصورة',
-  requestLabel: 'طلب المنتج',
+  requestLabel: 'طلبك لإضافة منتج أو تعديل صورته',
   requestPlaceholder: 'اختر طلباً بانتظار المراجعة',
   needRequest: 'يرجى اختيار طلب أولاً',
   requestFallbackName: 'بطاقة منتج',
@@ -59,9 +59,9 @@ const EN = {
   previewEmpty: 'The generated scene will appear here',
   needTheme: 'Choose a theme',
   requestTitle: 'Attach a Marketing Scene to a Product Request',
-  requestSub: 'Choose an addition or photo-change request, create a preview, then send it for review. Customers do not see the scene before it is approved.',
+  requestSub: 'Choose a request you sent to add a product or change its photo, then generate a scene that is attached to it at once. Customers do not see the scene before the request is approved.',
   stepRequest: 'Choose a request and photo',
-  requestLabel: 'Product request',
+  requestLabel: 'Your request to add a product or change its photo',
   requestPlaceholder: 'Choose a request awaiting review',
   needRequest: 'Choose a request first',
   requestFallbackName: 'Product card',
@@ -96,6 +96,7 @@ const ERRORS = {
   busy: ['الخدمة مشغولة الآن، يرجى إعادة المحاولة بعد لحظات', 'The service is busy. Try again in a moment.'],
   rateLimited: ['وُلّدت عدة مشاهد في دقيقة واحدة. انتظر دقيقة ثم حاول من جديد.', 'Several scenes were generated within a minute. Wait a minute, then try again.'],
   offline: ['انقطع الاتصال قبل وصول المشهد. تحقق من الإنترنت ثم حاول من جديد.', 'The connection broke before the scene arrived. Check the internet, then try again.'],
+  unreachable: ['تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم حاول من جديد.', 'The server could not be reached. Check the internet, then try again.'],
   galleryFull: ['اكتمل المعرض بخمس صور. احذف صورة ثم احفظ المشهد.', 'The gallery already has 5 photos. Delete one, then save the scene.'],
   invalidData: ['يوجد خطأ في البيانات المُرسلة', 'Some of the submitted details are not valid.'],
   unavailable: ['خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل.', 'Scene generation is unavailable right now. Try again shortly.'],
@@ -109,7 +110,7 @@ const ERRORS = {
  */
 export function sceneErrorMessage(error, context, english) {
   const pick = (key) => ERRORS[key][english ? 1 : 0];
-  if (error instanceof TypeError) return pick('offline');
+  if (error instanceof TypeError) return pick(context === 'generate' ? 'offline' : 'unreachable');
   if (!error || typeof error.status !== 'number') return pick('unexpected');
   const { status, errorCode } = error;
 

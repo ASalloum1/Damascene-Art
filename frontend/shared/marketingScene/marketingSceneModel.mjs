@@ -127,7 +127,7 @@ export async function downloadSceneImage(url, id) {
 const AR = {
   pageSubtitle: 'ارفع صورة المنتج مباشرة أو اخترها من الكتالوج، ثم اختر النمط لتوليد مشهد جاهز للنشر أو التنزيل.',
   sourceTitle: 'مصدر الصورة',
-  sourceHint: 'ارفع صورة من جهازك للتوليد السريع، أو اختر من الكتالوج لربط النتيجة بمنتج.',
+  sourceHint: 'اختر منتجاً من الكتالوج ليُحفظ المشهد في معرضه. المشهد من صورة ترفعها من جهازك يُحمَّل فقط.',
   dropTitle: 'اسحب صورة المنتج هنا أو انقر للاختيار',
   dropHere: 'أفلت الصورة هنا',
   dropFormats: 'JPEG، PNG، WebP، حتى 10 ميغابايت',
@@ -216,7 +216,7 @@ const AR = {
 const EN = {
   pageSubtitle: 'Upload a product photo directly or pick one from the catalog, then choose a style to generate a scene ready to publish or download.',
   sourceTitle: 'Source Photo',
-  sourceHint: 'Upload a photo from your device for quick generation, or choose from the catalog to link a product.',
+  sourceHint: 'Choose a catalog product to save the scene to its gallery. A scene from a photo of your device can only be downloaded.',
   dropTitle: 'Drag a photo here or click to choose',
   dropHere: 'Drop the photo here',
   dropFormats: 'JPEG, PNG, WebP, up to 10 MB',

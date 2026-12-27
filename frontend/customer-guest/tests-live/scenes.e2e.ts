@@ -225,7 +225,7 @@ test('path A: a branch attaches a generated scene to its product request for cen
 
   await navigation.getByRole('button', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'إرفاق مشهد تسويقي بطلب المنتج', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await screen.getByLabel('طلب المنتج').selectOption({ value: String(request.id) });
+  await screen.getByLabel('طلبك لإضافة منتج أو تعديل صورته').selectOption({ value: String(request.id) });
   await expect.poll(() => imageLoaded(browser, 'صورة المنتج المرفقة بالطلب')).toBe(true);
   await screen.getByRole('button', `اختيار النمط: ${THEME}`).tap();
   const [sceneResponse] = await Promise.all([

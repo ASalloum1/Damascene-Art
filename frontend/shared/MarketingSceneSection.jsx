@@ -33,6 +33,7 @@ import styles from './MarketingSceneSection.module.css';
  * @param sceneAdded overrides detection (by URL) of whether the scene is already in the gallery
  * @param addLabel overrides the add button's text, e.g. «إكمال نشر المشهد» when an approved
  *   scene still awaits publication (ADR 0011) and the same action retries it
+ * @param {'generating' | 'picture' | null} unkept what would be lost with the window: a scene in the making, or one that is not in the gallery
  * @param allowance how many paid pictures are left (useSceneAllowance), said before the press
  */
 export default function MarketingSceneSection({
@@ -51,6 +52,7 @@ export default function MarketingSceneSection({
   english = false,
   addLabel = '',
   allowance = null,
+  unkept = null,
 }) {
   const titleId = useId();
   const lang = english ? 'en' : 'ar';
@@ -80,7 +82,7 @@ export default function MarketingSceneSection({
 
   return (
     <>
-      <section className={styles.scene} data-approved-theme="" dir={english ? 'ltr' : 'rtl'} lang={lang} aria-labelledby={titleId}>
+      <section className={styles.scene} data-edited={unkept !== null} data-edited-kind={unkept ?? undefined} data-approved-theme="" dir={english ? 'ltr' : 'rtl'} lang={lang} aria-labelledby={titleId}>
         <div className={styles.heading}>
           <div className={styles.headingIntro}>
             <span className={styles.headingIcon}><Sparkles size={18} aria-hidden="true" /></span>

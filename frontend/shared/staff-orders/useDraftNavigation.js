@@ -33,7 +33,8 @@ export default function useDraftNavigation(routeState, setLocationTick) {
   const [kind, setKind] = useState(null);
   const [revision, setRevision] = useState(0);
 
-  const confirmDiscard = useCallback(() => new Promise((resolve) => {
+  /** `lost` names what the question speaks of, where only a part of what is not saved would go. */
+  const confirmDiscard = useCallback((lost) => new Promise((resolve) => {
     if (pending.current) return resolve(false);
     // History navigation can also start inside the mobile drawer or a header menu.
     document.querySelector('header dialog:modal')?.close();
@@ -42,7 +43,8 @@ export default function useDraftNavigation(routeState, setLocationTick) {
     // Staff confirmations use a portal below the browser's top-layer menus.
     document.querySelector('header [popover]:popover-open')?.hidePopover();
     pending.current = resolve;
-    setKind(document.querySelector('[data-edited=true]')?.dataset.editedKind ?? null);
+    const kinds = [...document.querySelectorAll('[data-edited=true]')].map((part) => part.dataset.editedKind);
+    setKind(lost ?? (kinds.includes(undefined) ? null : kinds[0]) ?? null);
     setConfirming(true);
   }), []);
 

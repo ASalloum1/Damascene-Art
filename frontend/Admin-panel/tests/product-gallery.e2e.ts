@@ -736,6 +736,18 @@ test('an admin adds a generated scene to a new card in the direct-add window', {
   await scene.getByRole('button', 'توليد المشهد').tap();
   await expect(scene.getByRole('img', 'معاينة المشهد التسويقي المقترح')).toBeVisible({ timeout: 15_000 });
   await expect(draft.getByRole('article')).toHaveCount(4);
+  // The scene is paid for: neither saving the product nor closing the window loses it without a question (#404).
+  const unkept = screen.getByRole('dialog', 'المشهد غير محفوظ');
+  let sent = 0;
+  await browser.route('**/api/admin/product-requests/direct-add', async (route) => { sent += 1; await route.continue(); });
+  await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
+  await expect(unkept).toContainText('إن تركته ضاع');
+  await unkept.getByRole('button', 'العودة إلى المشهد').tap();
+  await intake.getByRole('button', 'إلغاء').tap();
+  await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'متابعة التعديل').tap();
+  await expect(scene.getByRole('img', 'معاينة المشهد التسويقي المقترح')).toBeVisible();
+  expect(sent).toBe(0);
+  await browser.unroute('**/api/admin/product-requests/direct-add');
   await scene.getByRole('button', 'إضافة إلى المعرض').tap();
   await expect(scene.getByRole('button', 'مضافة إلى المعرض')).toBeDisabled();
   await expect(draft.getByRole('article')).toHaveCount(5);
