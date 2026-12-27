@@ -100,11 +100,27 @@ export function requestList(requests, { q, type, status, sort }, types = REQUEST
   const counts = { all: pool.length };
   for (const key of types) counts[key] = pool.filter((item) => item.type === key).length;
   const newest = (a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''));
-  const items = pool.filter((item) => (type === 'all' || item.type === type) && matchesRequest(item, q)).toSorted(sort === 'oldest' ? (a, b) => newest(b, a) : newest);
-  if (sort !== 'name') return { rows: items.map((item) => ({ key: String(item.id), item, line: null })), items, counts };
+  const ofType = pool.filter((item) => type === 'all' || item.type === type).toSorted(sort === 'oldest' ? (a, b) => newest(b, a) : newest);
+  if (sort !== 'name') {
+    const items = ofType.filter((item) => matchesRequest(item, q));
+    return { rows: items.map((item) => ({ key: String(item.id), item, line: null })), items, counts };
+  }
   const nameOf = ({ item, line }) => line?.product?.name ?? requestTitle(item, lang === 'en');
-  const rows = items
+  // The search looks at the product of the row, not at the others of its request.
+  const rows = ofType
     .flatMap((item) => (item.type === 'restock' && item.lines?.length ? item.lines : [null]).map((line) => ({ key: `${item.id}:${line?.id ?? ''}`, item, line })))
+    .filter(({ item, line }) => matchesRequest(line ? { ...item, lines: [line] } : item, q))
     .toSorted((a, b) => nameOf(a).localeCompare(nameOf(b), lang));
   return { rows, items: [...new Set(rows.map((row) => row.item))], counts };
+}
+
+/** The rows of one page as the server put them in order, in the shape of `requestList`. */
+export function requestPage(answer) {
+  const items = new Map((answer?.requests ?? []).map((item) => [String(item.id), item]));
+  const rows = (answer?.page?.rows ?? []).flatMap(({ request_id: id, line_id: lineId }) => {
+    const item = items.get(String(id));
+    if (!item) return [];
+    return [{ key: lineId === null ? String(id) : `${id}:${lineId}`, item, line: item.lines?.find((line) => line.id === lineId) ?? null }];
+  });
+  return { rows, items: [...new Set(rows.map((row) => row.item))], counts: answer?.page?.counts ?? {} };
 }

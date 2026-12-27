@@ -30,6 +30,7 @@ use App\Http\Requests\Online\SourceStatusRequest;
 use App\Http\Requests\Orders\OrderStatusRequest;
 use App\Http\Requests\Orders\ReportShortageRequest;
 use App\Http\Requests\Orders\SendOrderFulfillmentMessageRequest;
+use App\Http\Requests\ProductRequests\ListProductRequestsRequest;
 use App\Http\Requests\ProductRequests\ReviewProductRequest;
 use App\Http\Requests\Settlements\ReceiveSettlementRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
@@ -327,11 +328,9 @@ class PortalController extends Controller
         ], 'Product status updated successfully.', 'Unable to update product status right now.');
     }
 
-    public function productRequests(Request $request): JsonResponse
+    public function productRequests(ListProductRequestsRequest $request): JsonResponse
     {
-        return $this->respond(fn (): array => [
-            'requests' => $this->productRequestService->requests($request->query()),
-        ], 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
+        return $this->respond(fn (): array => $this->productRequestService->requests($request->validated()), 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
     }
 
     public function productRequestLocations(): JsonResponse

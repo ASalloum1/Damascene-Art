@@ -173,7 +173,7 @@ test('a failed catalog request does not report an empty catalog', { session: 'st
 });
 
 test('a failed request list shows one failure card with a retry and no empty queue', { session: 'store-manager' }, async ({ app, browser, screen }) => {
-  const endpoint = '**/api/store-manager/product-requests';
+  const endpoint = '**/api/store-manager/product-requests*';
   await browser.route(endpoint, (route) => route.fulfill({ status: 503, json: {} }));
   await app.open('/store/?page=products&tab=requests');
   const main = screen.getByRole('main');

@@ -7,7 +7,7 @@ import { focusWasLost } from './focusWasLost.js';
 import { ageOf } from './home/homeModel.mjs';
 import { pressedRow } from './pressedRow.mjs';
 import { moneyText, qtyText, requestDateText, requestImage, requestTitle } from './productRequestLabels.js';
-import { lineNeedsDecision, lineState, needsDecision, REQUEST_TYPES, requestFilters, requestList, requestProgress } from './requestModel.mjs';
+import { lineNeedsDecision, lineState, needsDecision, REQUEST_TYPES, requestProgress } from './requestModel.mjs';
 import { changedFieldsText, lineStateBadge, requestStateBadge, TYPE_WORDS, waitingFor } from './requestWords.mjs';
 import { fullDateText } from './staffDateTime.mjs';
 import StockSearch from './StockSearch.jsx';
@@ -15,6 +15,7 @@ import { storeDisplayName } from './storeDisplayName.mjs';
 import look from './tabLook.module.css';
 import Badge from './ui/Badge.jsx';
 import Button from './ui/Button.jsx';
+import { Pages } from './ui/DataTable.jsx';
 import SelectField from './ui/SelectField.jsx';
 import Thumb from './ui/Thumb.jsx';
 import c from './ui/controls.module.css';
@@ -35,20 +36,19 @@ function Asked({ item, line, english }) {
 }
 
 /**
- * @param {Array} requests — as the server lists them
- * @param {object} query — the page's address query; `onFilterChange` writes the search, type, state and order back
+ * @param {object} list — what `useProductRequests` brings; `onFilterChange` writes the search, type, state and order into
+ *   the address it reads
  * @param {string[]} types — the kinds this reader sees
  * @param {boolean} readOnly — the reader's own requests: no place, and the button only opens
  * @param {string|number|null} openId — the request that is open beside the list
  */
 export default function ProductRequestQueue({
-  requests = [], lang = 'ar', types = REQUEST_TYPES, query = {}, onFilterChange, readOnly = false, openId = null, onOpen, imageFor = (image) => image || '', fallbackStoreName = '',
+  list, lang = 'ar', types = REQUEST_TYPES, onFilterChange, readOnly = false, openId = null, onOpen, imageFor = (image) => image || '', fallbackStoreName = '',
 }) {
   const [now] = useState(() => Date.now());
   const english = lang === 'en';
   const tx = (ar, en) => (english ? en : ar);
-  const filters = requestFilters(query, types);
-  const { rows, counts } = requestList(requests, filters, types, lang);
+  const { rows, counts, filters } = list;
   // A decided request leaves the open ones and takes the focus with it: the one in its place gets it.
   const body = useRef(null);
   const place = useRef(null);
@@ -57,7 +57,7 @@ export default function ProductRequestQueue({
     const names = [...(body.current?.querySelectorAll('[data-request]') ?? [])];
     names[Math.min(place.current, names.length - 1)]?.focus();
     place.current = null;
-  }, [requests, openId]);
+  }, [rows, openId]);
   const heading = readOnly ? tx('طلباتي المرسلة', 'My Submitted Requests') : tx('الطلبات الواردة للمراجعة', 'Incoming Requests for Review');
   const storeName = (item) => storeDisplayName(item.store ?? item.requester?.store, english) || fallbackStoreName;
   const filtered = Boolean(filters.q.trim()) || filters.type !== 'all';
@@ -71,9 +71,10 @@ export default function ProductRequestQueue({
         <div className={styles.chips} role="group" aria-label={readOnly ? tx('نوع طلباتي', 'My request types') : tx('نوع الطلب', 'Request type')}>
           {['all', ...types].map((type) => {
             const name = type === 'all' ? tx('الكل', 'All') : tx(...TYPE_WORDS[type].many);
+            const count = counts[type] ?? '—';
             return (
-              <button key={type} type="button" className={look.chip} aria-pressed={filters.type === type} aria-label={`${name} ${counts[type]}`} onClick={() => onFilterChange({ type: type === 'all' ? undefined : type })}>
-                {name} <span className={look.chipCount}>{counts[type]}</span>
+              <button key={type} type="button" className={look.chip} aria-pressed={filters.type === type} aria-label={`${name} ${count}`} onClick={() => onFilterChange({ type: type === 'all' ? undefined : type })}>
+                {name} <span className={look.chipCount}>{count}</span>
               </button>
             );
           })}
@@ -94,7 +95,7 @@ export default function ProductRequestQueue({
       {rows.length ? (
         <div className={table.card}>
           <div className={table.scroll}>
-            <table className={`${table.table} ${table.sticky} ${table.opens} ${styles.list}`} aria-label={heading} data-own={readOnly || undefined}>
+            <table className={`${table.table} ${table.sticky} ${table.opens} ${styles.list}`} aria-label={heading} aria-busy={list.busy} data-own={readOnly || undefined}>
               <thead>
                 <tr>
                   <th scope="col">{tx('المنتج', 'Product')}</th>
@@ -144,14 +145,20 @@ export default function ProductRequestQueue({
               </tbody>
             </table>
           </div>
+          {list.pagination ? <Pages {...list.pagination} english={english} /> : null}
         </div>
+      ) : list.waiting ? (
+        <div className={styles.empty} role="status">{tx('جارٍ تحميل الطلبات…', 'Loading requests…')}</div>
       ) : (
         <div className={styles.empty} role="status">
           <Inbox size={28} strokeWidth={1.5} aria-hidden="true" />
           <strong>{filtered ? tx('لا توجد طلبات مطابقة للفلاتر الحالية.', 'No requests match the current filters.')
             : filters.status === 'open' ? (readOnly ? tx('لا طلبات مفتوحة لك الآن.', 'You have no open requests.') : tx('لا طلبات تنتظر الآن.', 'No requests wait now.')) : tx('لا توجد طلبات بعد.', 'No requests yet.')}</strong>
-          {filtered ? <Button size="sm" variant="outline" onClick={() => onFilterChange({ q: undefined, type: undefined })}>{tx('مسح الفلاتر', 'Clear filters')}</Button>
-            : filters.status === 'open' && requests.some((item) => types.includes(item.type)) ? <Button size="sm" variant="outline" onClick={() => onFilterChange({ status: 'all' })}>{tx('عرض كل الحالات', 'Show all statuses')}</Button> : null}
+          <div className={styles.ways}>
+            {/* The search looks through the open requests only, until the reader asks for all. */}
+            {filters.status === 'open' ? <Button size="sm" variant="outline" onClick={() => onFilterChange({ status: 'all' })}>{filtered ? tx('البحث في كل الحالات', 'Search all statuses') : tx('عرض كل الحالات', 'Show all statuses')}</Button> : null}
+            {filtered ? <Button size="sm" variant="ghost" onClick={() => onFilterChange({ q: undefined, type: undefined })}>{tx('مسح الفلاتر', 'Clear filters')}</Button> : null}
+          </div>
         </div>
       )}
     </section>

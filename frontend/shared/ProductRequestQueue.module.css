@@ -12,6 +12,7 @@
 .asked { max-inline-size: 260px; }
 .list td:nth-last-child(2) { white-space: nowrap; }
 .empty { display: grid; justify-items: center; gap: 12px; padding: 40px 16px; color: var(--wb-ink-muted); text-align: center; }
+.ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .empty strong { color: var(--wb-ink); font-weight: var(--font-weight-medium); }
 
 @media (max-width: 1100px) { .product .name { max-inline-size: 220px; } }

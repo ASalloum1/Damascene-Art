@@ -14,8 +14,8 @@ import { draftChanged } from '../../../shared/draftChanged.mjs';
 import { openRestocks } from '../../../shared/openRestock.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
 import { catalogFilters, catalogList, NO_PRODUCT_FILTERS } from '../../../shared/productFilters.mjs';
-import { openedRequest, requestFilters, requestList } from '../../../shared/requestModel.mjs';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
+import useProductRequests from '../../../shared/useProductRequests.js';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -68,14 +68,16 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const onlineManager = user?.role === 'online-manager';
   const { request } = useStoreManager();
   const productsResource = useStoreResource('products');
-  const requestsResource = useStoreResource(onlineManager ? 'myProductRequests' : 'productRequests');
+  const myRequests = onlineManager ? 'myProductRequests' : 'productRequests';
+  const loadRequests = useCallback((query, signal) => request(myRequests, query, signal), [request, myRequests]);
   const products = useMemo(() => (productsResource.data?.products ?? []).map((product) => ({
     ...product,
     stock: product.stock ?? product.own_stock ?? 0,
   })), [productsResource.data]);
-  const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
 
   const [tab, setTab] = useState(() => ['transfers', 'requests'].includes(navigationOptions.tab) ? navigationOptions.tab : 'catalog');
+  // On the other tabs the address speaks of products, and only the open requests matter.
+  const requests = useProductRequests(loadRequests, { query: tab === 'requests' ? navigationOptions : undefined, lang: english ? 'en' : 'ar' });
   useEffect(() => {
     if (navigationOptions.tab === 'transfers' || navigationOptions.tab === 'requests') setTab(navigationOptions.tab);
   }, [navigationOptions.tab]);
@@ -121,7 +123,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const { rows: catalogRows, sources: storeSources } = useCatalogRows(productsResource.data, { onlineManager, storeName });
   const filters = catalogFilters(navigationOptions, catalogRows, { publishes: onlineManager });
   const listed = catalogList(catalogRows, filters);
-  const requested = useMemo(() => openRestocks(requests), [requests]);
+  const requested = useMemo(() => openRestocks(requests.open), [requests.open]);
   const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources, onError: (message) => showToast({ message, type: 'error' }) });
   // The address names the opened product, so Back closes it and a link opens it (#404).
   const openId = tab === 'catalog' ? navigationOptions.productId ?? null : null;
@@ -156,9 +158,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   ];
 
   // The address names the opened request, so Back closes it.
-  const detailRequest = tab === 'requests' ? openedRequest(requests, navigationOptions) : null;
+  const detailRequest = tab === 'requests' ? requests.opened : null;
   const openDetail = (item) => onFilterChange({ requestId: item?.id, request: undefined });
-  const myRefills = detailRequest ? requestList(requests, requestFilters(navigationOptions), undefined, english ? 'en' : 'ar').items.filter((item) => item.type === 'restock') : [];
 
   // Every window opens and closes with an empty gallery state (draft, proposal and its saved base).
   function resetImages() {
@@ -299,7 +300,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     resetImages();
     setQrEnabled(true);
     productsResource.refresh();
-    requestsResource.refresh();
+    requests.refresh();
   }
 
   // The gallery editors report only what was changed, so a draft of theirs is unsaved work too.
@@ -414,7 +415,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       {!embedded ? <nav className={styles.tabs} aria-label={english ? 'Product management' : 'إدارة المنتجات'}>
         <button type="button" aria-current={tab === 'catalog' ? 'page' : undefined} onClick={() => setTab('catalog')}><Package size={17} />{english ? 'Products' : 'المنتجات'}</button>
         <button type="button" aria-current={tab === 'intake' ? 'page' : undefined} onClick={() => setTab('intake')}><Boxes size={17} />{english ? 'Add stock' : 'إضافة البضاعة'}</button>
-        <button type="button" aria-current={tab === 'requests' ? 'page' : undefined} onClick={() => setTab('requests')}><ClipboardList size={17} />{english ? 'My requests' : 'طلباتي'}<span>{displayNumber(requests.length, english)}</span></button>
+        <button type="button" aria-current={tab === 'requests' ? 'page' : undefined} onClick={() => setTab('requests')}><ClipboardList size={17} />{english ? 'My requests' : 'طلباتي'}<span>{displayNumber(requests.open.length, english)}</span></button>
         <button type="button" aria-current={tab === 'transfers' ? 'page' : undefined} onClick={() => setTab('transfers')}><Truck size={17} />{english ? 'Stock transfers' : 'تحويلات البضاعة'}</button>
       </nav> : null}
 
@@ -472,13 +473,12 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         </Suspense>
       ) : (
         <div>
-          {requestsResource.error ? <ProductLoadFailure title={english ? 'Could not load your requests' : 'تعذّر تحميل طلباتك'} compact={Boolean(requestsResource.data)} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} /> : null}
-          {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
-          {requestsResource.data ? <ProductRequestQueue
+          {requests.error ? <ProductLoadFailure title={english ? 'Could not load your requests' : 'تعذّر تحميل طلباتك'} compact={requests.loaded} error={requests.error} onRetry={requests.refresh} english={english} /> : null}
+          {!requests.loaded && !requests.error ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
+          {requests.loaded ? <ProductRequestQueue
             readOnly
-            requests={requests}
+            list={requests}
             lang={english ? 'en' : 'ar'}
-            query={navigationOptions}
             onFilterChange={onFilterChange}
             openId={detailRequest?.id}
             onOpen={openDetail}
@@ -500,7 +500,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       /> : null}
 
       {detailRequest?.type === 'restock' ? (
-        <RestockPanel readOnly request={detailRequest} list={myRefills} english={english} fallbackStoreName={storeName} onSelect={openDetail} onClose={() => openDetail(null)}>
+        <RestockPanel readOnly request={detailRequest} list={requests.items.filter((item) => item.type === 'restock')} english={english} fallbackStoreName={storeName} onSelect={openDetail} onClose={() => openDetail(null)}>
           {detailRequest.lines?.map((line) => (
             <RestockLineSummary key={line.id} own line={line} english={english} imageSrc={resolveImageUrl(line.product?.image)}
               onOpenTransfer={(id) => onFilterChange({ ...NO_PRODUCT_FILTERS, tab: 'transfers', transfer: id })} />

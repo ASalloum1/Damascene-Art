@@ -54,7 +54,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   const { showToast } = useToast();
   const productsResource = useStoreResource('products');
   const transfersResource = useStoreResource('transfers');
-  const requestsResource = useStoreResource(onlineManager ? 'myProductRequests' : 'productRequests');
+  const requestsResource = useStoreResource(onlineManager ? 'myOpenProductRequests' : 'openProductRequests');
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const [selectedIds, setSelectedIds] = useState(() => new Set(initialProductId ? [initialProductId] : []));
   const [quantities, setQuantities] = useState({});

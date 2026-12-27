@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { matchesRequest, needsDecision, openedRequest, requestChanges, requestFilters, requestList, requestProgress } from './requestModel.mjs';
+import { matchesRequest, needsDecision, openedRequest, requestChanges, requestFilters, requestList, requestPage, requestProgress } from './requestModel.mjs';
 
 const line = (id, name, status, rest = {}) => ({ id, status, quantity: 6, remaining_quantity: 6, product: { id, name }, ...rest });
 const refill = (id, at, lines) => ({ id: `restock-${id}`, number: `RR-00000${id}`, type: 'restock', status: 'mixed', created_at: at, store: { id: 1, name: 'Coast' }, lines });
@@ -69,6 +69,7 @@ test('by name, every product that is asked for has a row beside the others of it
   const { rows, items } = requestList(requests, requestFilters({ sort: 'name' }));
   assert.deepEqual(rows.map((row) => row.key), ['restock-3:1', 'restock-1:1', 'restock-3:2']);
   assert.deepEqual(items.map((item) => item.id), ['restock-3', 'restock-1']);
+  assert.deepEqual(requestList(requests, requestFilters({ sort: 'name', q: 'علبة' })).rows.map((row) => row.key), ['restock-3:2']);
 });
 
 test('the search finds a number, a product of a line, a code with or without QR, and a place', () => {
@@ -83,4 +84,23 @@ test('the address opens a request by the link of the bell and by the link of a h
   assert.equal(openedRequest([asked, change({})], { requestId: 5 }).id, 5);
   assert.equal(openedRequest([asked], { requestId: '7' }), null);
   assert.equal(openedRequest([asked], {}), null);
+});
+
+test('a page of the server keeps the order of its rows, also when one request stands in several', () => {
+  const refill = { id: 'restock-12', type: 'restock', lines: [{ id: 5 }, { id: 6 }] };
+  const card = { id: 34, type: 'addition' };
+  const counts = { all: 90, restock: 80, addition: 9, modification: 1 };
+  const answer = {
+    requests: [refill, card],
+    page: { counts, rows: [{ request_id: 'restock-12', line_id: 6 }, { request_id: 34, line_id: null }, { request_id: 'restock-12', line_id: 5 }] },
+  };
+  const list = requestPage(answer);
+  assert.deepEqual(list.rows, [
+    { key: 'restock-12:6', item: refill, line: { id: 6 } },
+    { key: '34', item: card, line: null },
+    { key: 'restock-12:5', item: refill, line: { id: 5 } },
+  ]);
+  assert.deepEqual(list.items, [refill, card]);
+  assert.deepEqual(list.counts, counts);
+  assert.deepEqual(requestPage(null), { rows: [], items: [], counts: {} });
 });

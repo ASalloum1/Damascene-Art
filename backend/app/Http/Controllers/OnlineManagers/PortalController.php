@@ -20,6 +20,7 @@ use App\Http\Requests\OnlineManagers\SendSettlementRequest;
 use App\Http\Requests\OnlineManagers\ShipOrderRequest;
 use App\Http\Requests\OnlineManagers\UpdateProductRequest;
 use App\Http\Requests\Orders\SendOrderFulfillmentMessageRequest;
+use App\Http\Requests\ProductRequests\ListProductRequestsRequest;
 use App\Http\Requests\ProductRequests\ReviewProductRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
@@ -177,20 +178,18 @@ class PortalController extends Controller
         ], 'Products retrieved successfully.', 'Unable to retrieve products right now.');
     }
 
-    public function productRequests(Request $request): JsonResponse
+    public function productRequests(ListProductRequestsRequest $request): JsonResponse
     {
-        return $this->respond(fn (): array => [
-            'requests' => $this->productRequestService->withoutWarehouseStock(
-                $this->productRequestService->requests($request->query(), includeRestock: false),
-            ),
-        ], 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
+        return $this->respond(function () use ($request): array {
+            $list = $this->productRequestService->requests($request->validated(), includeRestock: false);
+
+            return ['requests' => $this->productRequestService->withoutWarehouseStock($list['requests']), 'page' => $list['page']];
+        }, 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
     }
 
-    public function myProductRequests(Request $request): JsonResponse
+    public function myProductRequests(ListProductRequestsRequest $request): JsonResponse
     {
-        return $this->respond(fn (): array => [
-            'requests' => $this->productRequestService->requests($request->query(), includeRestock: true, requester: $request->user()),
-        ], 'Your product requests retrieved successfully.', 'Unable to retrieve your product requests right now.');
+        return $this->respond(fn (): array => $this->productRequestService->requests($request->validated(), requester: $request->user()), 'Your product requests retrieved successfully.', 'Unable to retrieve your product requests right now.');
     }
 
     public function storeRestockRequest(CreateRestockRequest $request): JsonResponse

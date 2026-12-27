@@ -7,7 +7,7 @@ export default function useOpenRestocks(reloadKey) {
   const [requested, setRequested] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
-    fetchProductRequests({ signal: controller.signal })
+    fetchProductRequests({ state: 'open' }, controller.signal)
       .then((data) => setRequested(openRestocks(data?.requests)))
       .catch((error) => {
         if (!controller.signal.aborted) console.error('useOpenRestocks: product requests failed', { status: error?.status, message: error?.message });

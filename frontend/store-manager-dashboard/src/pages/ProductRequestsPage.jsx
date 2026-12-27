@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -11,9 +11,9 @@ import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDial
 import { onlineLocationRows } from '../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
-import { openedRequest } from '../../../shared/requestModel.mjs';
 import { decisionText } from '../../../shared/requestWords.mjs';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
+import useProductRequests from '../../../shared/useProductRequests.js';
 
 const REVIEW_TYPES = ['addition', 'modification'];
 
@@ -22,15 +22,15 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
   const english = preferences.language === 'en';
   const { request } = useStoreManager();
   const { showToast } = useToast();
-  const requestsResource = useStoreResource('productRequests');
   const productsResource = useStoreResource('products');
-  const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const categories = useMemo(() => productsResource.data?.categories ?? [], [productsResource.data]);
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
   // The address names the opened request, so Back closes it, and the bell and the work list of the home link to it.
-  const opened = openedRequest(requests.filter((item) => REVIEW_TYPES.includes(item.type)), navigationOptions);
+  const loadRequests = useCallback((query, signal) => request('productRequests', query, signal), [request]);
+  const list = useProductRequests(loadRequests, { query: navigationOptions, types: REVIEW_TYPES, lang: english ? 'en' : 'ar' });
+  const { opened } = list;
   const openRequest = (item) => {
     setActionError('');
     onFilterChange({ requestId: item?.id, request: undefined });
@@ -49,7 +49,7 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
         type: 'success',
       });
       closeSaved();
-      requestsResource.refresh();
+      list.refresh();
       productsResource.refresh();
     } catch (error) {
       const invalid = productFieldErrors(error, english);
@@ -73,7 +73,7 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
   // The reviewer adds a request scene into the proposed gallery before deciding.
   async function addSceneToGallery(item) {
     await request('addProductRequestSceneToGallery', item.id);
-    await requestsResource.refresh();
+    list.refresh();
   }
 
   async function retryScenePublication(item) {
@@ -90,7 +90,7 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
         type: stillPending ? 'warning' : 'success',
       });
       closeSaved();
-      requestsResource.refresh();
+      list.refresh();
       productsResource.refresh();
     } catch (error) {
       console.error('ProductRequestsPage.retryScenePublication: retry failed', {
@@ -105,19 +105,18 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      {requestsResource.error ? (
-        <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} compact={Boolean(requestsResource.data)} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} />
+      {list.error ? (
+        <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} compact={list.loaded} error={list.error} onRetry={list.refresh} english={english} />
       ) : null}
       {productsResource.error ? (
         <ProductLoadFailure title={english ? 'Could not load product cards' : 'تعذّر تحميل بطاقات المنتجات'} compact error={productsResource.error} onRetry={productsResource.refresh} english={english} />
       ) : null}
       {actionError && !opened ? <p className={styles.error} role="alert">{actionError}</p> : null}
-      {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
-      {requestsResource.data ? <ProductRequestQueue
-        requests={requests}
+      {!list.loaded && !list.error ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
+      {list.loaded ? <ProductRequestQueue
+        list={list}
         types={REVIEW_TYPES}
         lang={english ? 'en' : 'ar'}
-        query={navigationOptions}
         onFilterChange={onFilterChange}
         openId={opened?.id}
         onOpen={openRequest}

@@ -61,7 +61,7 @@ function RequestMarketingScenePage() {
   const english = preferences.language === 'en';
   const t = marketingSceneCopy(english);
   const { request } = useStoreManager();
-  const requestsResource = useStoreResource('productRequests');
+  const requestsResource = useStoreResource('openProductRequests');
   const requests = requestsResource.data?.requests ?? [];
   const attachableRequests = requests.filter((item) => item.status === 'pending' && item.proposal?.image);
   const [requestId, setRequestId] = useState('');

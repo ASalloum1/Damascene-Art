@@ -11,11 +11,12 @@ import { adminLocationRows } from '../../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { NO_PRODUCT_FILTERS } from '../../../../shared/productFilters.mjs';
-import { lineNeedsDecision, openedRequest, requestFilters, requestList } from '../../../../shared/requestModel.mjs';
+import { lineNeedsDecision } from '../../../../shared/requestModel.mjs';
 import { decisionText } from '../../../../shared/requestWords.mjs';
 import { hasDraft } from '../../../../shared/staff-orders/useDraftNavigation.js';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
+import useProductRequests from '../../../../shared/useProductRequests.js';
 import {
   addProductRequestSceneToGallery,
   describeApiError,
@@ -32,18 +33,16 @@ export default function ProductRequestsManagementPage({ navigationOptions = {}, 
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
-  const [requests, setRequests] = useState([]);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [hasLoaded, setHasLoaded] = useState(false);
   const [busyId, setBusyId] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
   // The error itself is kept, so its text follows the language without reloading.
-  const [loadError, setLoadError] = useState(null);
+  const [productsError, setProductsError] = useState(null);
   const [actionError, setActionError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   // The address names the opened request, so Back closes it, and the bell and the work list of the home link to it.
-  const opened = openedRequest(requests, navigationOptions);
+  const list = useProductRequests(fetchProductRequests, { query: navigationOptions, lang: english ? 'en' : 'ar' });
+  const { opened, refresh } = list;
   const openRequest = (item) => {
     setActionError('');
     onFilterChange({ requestId: item?.id, request: undefined });
@@ -62,28 +61,24 @@ export default function ProductRequestsManagementPage({ navigationOptions = {}, 
       if (!controller.signal.aborted) console.error('ProductRequestsManagementPage.load: categories failed', { status: error?.status });
       return null;
     });
-    Promise.all([fetchProductRequests(options), fetchProducts(options), categoryRequest])
-      .then(([requestData, productData, categoryData]) => {
-        setRequests(requestData?.requests ?? []);
+    Promise.all([fetchProducts(options), categoryRequest])
+      .then(([productData, categoryData]) => {
         setProducts(productData?.products ?? []);
         setCategories(categoryData?.categories ?? []);
-        setHasLoaded(true);
-        setLoadError(null);
+        setProductsError(null);
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
-        console.error('ProductRequestsManagementPage.load: reviewer data failed', { status: error?.status, message: error?.message });
-        setLoadError(error);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsLoading(false);
+        console.error('ProductRequestsManagementPage.load: product cards failed', { status: error?.status, message: error?.message });
+        setProductsError(error);
       });
     return () => controller.abort();
   }, [reloadKey]);
 
   const reload = useCallback(() => {
+    refresh();
     setReloadKey((key) => key + 1);
-  }, []);
+  }, [refresh]);
 
   async function decide(item, payload) {
     setBusyId(item.id);
@@ -114,9 +109,8 @@ export default function ProductRequestsManagementPage({ navigationOptions = {}, 
   // The reviewer adds a request scene into the proposed gallery before deciding; the dialog then
   // shows it from the refreshed request.
   async function addSceneToGallery(item) {
-    const result = await addProductRequestSceneToGallery(item.id);
-    if (result?.request) setRequests((current) => current.map((request) => (request.id === item.id ? result.request : request)));
-    else reload();
+    await addProductRequestSceneToGallery(item.id);
+    refresh();
   }
 
   async function retryScenePublication(item) {
@@ -146,19 +140,18 @@ export default function ProductRequestsManagementPage({ navigationOptions = {}, 
   }
 
   const lang = english ? 'en' : 'ar';
-  const refills = requestList(requests, requestFilters(navigationOptions), undefined, lang).items.filter((item) => item.type === 'restock');
   // The product to decide about next stands with its comparison open.
   const nextLine = opened?.lines?.find((line) => lineNeedsDecision(line) && line.status !== 'awaiting_purchase');
 
   return (
     <div className={styles.page} lang={lang} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      {loadError ? <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} compact={hasLoaded} error={loadError} onRetry={reload} english={english} /> : null}
+      {list.error ? <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} compact={list.loaded} error={list.error} onRetry={refresh} english={english} /> : null}
+      {productsError ? <ProductLoadFailure title={english ? 'Could not load product cards' : 'تعذّر تحميل بطاقات المنتجات'} compact error={productsError} onRetry={reload} english={english} /> : null}
       {actionError && !opened ? <p className={styles.error} role="alert">{actionError}</p> : null}
-      {isLoading && !loadError && !hasLoaded ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
-      {hasLoaded ? <ProductRequestQueue
-        requests={requests}
+      {!list.loaded && !list.error ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
+      {list.loaded ? <ProductRequestQueue
+        list={list}
         lang={lang}
-        query={navigationOptions}
         onFilterChange={onFilterChange}
         openId={opened?.id}
         onOpen={openRequest}
@@ -166,7 +159,7 @@ export default function ProductRequestsManagementPage({ navigationOptions = {}, 
       /> : null}
 
       {opened?.type === 'restock' ? (
-        <RestockPanel request={opened} list={refills} english={english} onSelect={openRequest} onClose={closeRestock}>
+        <RestockPanel request={opened} list={list.items.filter((item) => item.type === 'restock')} english={english} onSelect={openRequest} onClose={closeRestock}>
           {opened.lines?.map((line) => (
             <RestockReviewLine key={line.id} line={line} requesterName={storeDisplayName(opened.store, english)} english={english} startsOpen={line === nextLine}
               onReload={reload} onOpenTransfer={showTransfer} showToast={showToast} />

@@ -131,7 +131,8 @@ export default function DataTable({
   );
 }
 
-function Pages({ page, pageSize, total, onPageChange, onPageSizeChange, english }) {
+/** The foot of a list that comes in pages; also under a list that draws its own rows. */
+export function Pages({ page, pageSize, total, onPageChange, onPageSizeChange, english }) {
   const last = Math.max(1, Math.ceil(total / pageSize));
   const from = Math.min((page - 1) * pageSize + 1, total);
   const to = Math.min(page * pageSize, total);

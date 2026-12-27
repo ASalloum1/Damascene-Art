@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StoreManagers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Requests\DailyLogRequest;
+use App\Http\Requests\ProductRequests\ListProductRequestsRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Http\Requests\Settlements\ReceiveSettlementRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
@@ -231,11 +232,9 @@ class PortalController extends Controller
         ], 'Marketing scene attached to product request.', 'Unable to generate a scene for this request.');
     }
 
-    public function productRequests(Request $request): JsonResponse
+    public function productRequests(ListProductRequestsRequest $request): JsonResponse
     {
-        return $this->respond($request, fn (Store $store): array => [
-            'requests' => $this->productRequestService->requests($request->query(), $store),
-        ], 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
+        return $this->respond($request, fn (Store $store): array => $this->productRequestService->requests($request->validated(), $store), 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
     }
 
     public function showProduct(Request $request, int $product): JsonResponse

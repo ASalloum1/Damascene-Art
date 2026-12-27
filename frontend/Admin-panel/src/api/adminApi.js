@@ -344,9 +344,9 @@ export function updateProductOnlineVisibility(productId, visible) {
   return request(`/api/admin/products/${productId}/online-visibility`, { method: 'PUT', body: { visible } });
 }
 
-/** GET /api/admin/product-requests → { requests } */
-export function fetchProductRequests(options) {
-  return request(ENDPOINTS.productRequests, options);
+/** GET /api/admin/product-requests → { requests, page }: the open ones, one by its id, or a page of all of them. */
+export function fetchProductRequests(query, signal) {
+  return request(ENDPOINTS.productRequests, { query, signal });
 }
 
 /** GET /api/admin/product-requests/locations → { locations } */

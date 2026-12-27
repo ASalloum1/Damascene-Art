@@ -86,7 +86,9 @@ export const storeApi = {
   recordTreasuryCount: (token, body) => apiFetch(`${BASE}/treasury/counts`, { method: 'POST', body, token }),
   products: (token, signal) => apiFetch(`${BASE}/products`, { token, signal }),
   productImages: (token, productId, signal) => apiFetch(`${BASE}/products/${productId}/images`, { token, signal }),
-  productRequests: (token, signal) => apiFetch(`${BASE}/product-requests`, { token, signal }),
+  // { requests, page }: the open ones, one by its id, or a page of all of them.
+  productRequests: (token, query, signal) => apiFetch(`${BASE}/product-requests`, { query, token, signal }),
+  openProductRequests: (token, signal) => apiFetch(`${BASE}/product-requests`, { query: { state: 'open' }, token, signal }),
   submitProductRequest: (token, body) =>
     apiFetch(`${BASE}/product-requests`, { method: 'POST', body, token }),
   generateProductRequestScene: (token, requestId, body) =>
@@ -200,8 +202,9 @@ export const onlineManagerApi = {
   receiveRefusedParcel: (token, refusalId, body) => apiFetch(`${ONLINE_BASE}/refused-parcels/${refusalId}/receive`, { method: 'POST', body, token }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
   productImages: (token, productId, signal) => apiFetch(`${ONLINE_BASE}/products/${productId}/images`, { token, signal }),
-  productRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { token, signal }),
-  myProductRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests/mine`, { token, signal }),
+  productRequests: (token, query, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { query, token, signal }),
+  myProductRequests: (token, query, signal) => apiFetch(`${ONLINE_BASE}/product-requests/mine`, { query, token, signal }),
+  myOpenProductRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests/mine`, { query: { state: 'open' }, token, signal }),
   submitRestockRequest: (token, body) => apiFetch(`${ONLINE_BASE}/product-requests/restock`, { method: 'POST', body, token }),
   reviews: (token, signal) => apiFetch(`${ONLINE_BASE}/reviews`, { token, signal }),
   updateReviewStatus: (token, source, reviewId, { status, reason }) =>

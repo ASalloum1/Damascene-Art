@@ -309,7 +309,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/store-manager/treasury/counts` | Save an actual cash count against the current calculated balance; mismatch notices administrators without creating a movement. |
 | `GET` | `/store-manager/products` | Store manager products list page. |
 | `GET` | `/store-manager/products/{product}` | Store manager product details page. |
-| `GET` | `/store-manager/product-requests` | Assigned branch's submitted addition, card-edit, and grouped restock request history; accepts optional `type` and `status` filters. |
+| `GET` | `/store-manager/product-requests` | Assigned branch's submitted addition, card-edit, and grouped restock request history; the open ones, or page by page. |
 | `POST` | `/store-manager/product-requests` | Submit a new product request or a multi-item restock request for the assigned branch. |
 | `GET` | `/store-manager/pos/products` | Branch POS catalog with optional product-name search. |
 | `GET` | `/store-manager/expenses-vendors` | Branch ledger for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
@@ -4450,7 +4450,20 @@ Success shape:
 
 Every branch request sends a staff notification after commit (`type: alert`) to its reviewers: Admin for all three types, linking to `/admin/products?tab=requests&request=<id>`, and the online manager for `addition` and `modification`, linking to `/store/products?tab=review-requests&request=<id>`. The titles are «طلب إضافة جديد», «طلب تعديل جديد» and «طلب تعبئة جديد». Their `translation` key is `product_request` (see [Admin notifications](#admin-notifications)). An online manager's own restock request notifies no one.
 
-`GET /store-manager/product-requests` returns requests belonging to the authenticated manager's assigned branch. Optional `type` values are `addition`, `modification`, and `restock`; optional `status` filters a request status. Restocks are grouped into a parent request with stable `id`/`number` and `lines`, each containing a product, line status, optional requested quantity, and current branch balance. Restock lines also include allocated, actually received, outstanding, remaining, and closed quantities; linked transfers and their receipt/shortage events; reviewer decisions, actor, time, and any closure reason. This history is read-only for branch managers.
+The four lists of product requests (`GET /admin/product-requests`, `/store-manager/product-requests`, `/online-manager/product-requests` and `/online-manager/product-requests/mine`) take the same optional filters. Without one, the answer holds every request with `page: null`.
+
+| Filter | Values |
+| --- | --- |
+| `state` | `open`: only requests that still wait (`pending`, `processing`, `partially_fulfilled`, `awaiting_purchase`). A restock is open while one of its lines waits. |
+| `request` | One request in any state, by its `id`: `34`, or `restock-12` for a restock. An unknown one gives an empty list. |
+| `page`, `per_page` | One page of the whole list, `10`, `25` (default) or `50` rows. |
+| `q` | With `page`: every typed word stands in the number, the product names, the QR code, the location or the requester. Letters are folded as in the shop's search. |
+| `sort` | With `page`: `newest` (default), `oldest`, or `name` (one row for each product asked for, so what two places ask for stands together; `q` then looks at that product alone). |
+| `type`, `status` | `restock`, `addition` or `modification`; one request status (without `page` only). |
+
+With `page`, `data.page` holds `page`, `per_page`, `total` (rows that match), `counts` (`all`, `restock`, `addition`, `modification`, before the search and the type) and `rows` in their order (`request_id`, and `line_id` when the row is one line of a restock). `data.requests` holds only the requests of these rows.
+
+`GET /store-manager/product-requests` returns requests belonging to the authenticated manager's assigned branch. Restocks are grouped into a parent request with stable `id`/`number` and `lines`, each containing a product, line status, optional requested quantity, and current branch balance. Restock lines also include allocated, actually received, outstanding, remaining, and closed quantities; linked transfers and their receipt/shortage events; reviewer decisions, actor, time, and any closure reason. This history is read-only for branch managers.
 
 Submit a multi-item restock with `POST /store-manager/product-requests`:
 
