@@ -38,7 +38,8 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   await create(expenses, { description: 'Labels', category: 'supplies', amount: '0.20' });
   await create(expenses, { description: 'Taxi', category: 'transport', amount: '1.05' });
   await app.open(`/store/daily-log${query}&store_id=${expense.store.id}`);
-  await expect(main.getByText('Damascene Art Coast')).toBeVisible();
+  // The account button at the top says which branch this is (#404).
+  await expect(screen.getByRole('button', 'قائمة الحساب')).toContainText('Damascene Art Coast');
   await expect(total('1.35')).toBeVisible();
   await expect(table).not.toContainText('Packaging');
 
@@ -57,7 +58,7 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   await expect(main.getByText('المرتجعات $0')).toBeVisible();
   await app.screenshot('online-log-paid-courier');
   await app.open(`/store/daily-log${query}&store_id=${expense.store.id}`);
-  await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
+  await expect(screen.getByRole('button', 'قائمة الحساب')).toContainText('مدير متجر إلكتروني');
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).toContainText('أجرة المندوب');
   await expect(total('2.45')).toBeVisible();

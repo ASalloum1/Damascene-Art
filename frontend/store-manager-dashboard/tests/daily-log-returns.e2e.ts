@@ -140,7 +140,7 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
 
   await switchStaff({ app, browser, screen }, credentials.user('online'));
   await app.open('/store/daily-log?store_id=' + log.store.id);
-  await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
+  await expect(screen.getByRole('button', 'قائمة الحساب')).toContainText('مدير متجر إلكتروني');
   await search.fill(paidRef);
   await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة');
   await switchStaff({ app, browser, screen }, credentials.user('admin'));

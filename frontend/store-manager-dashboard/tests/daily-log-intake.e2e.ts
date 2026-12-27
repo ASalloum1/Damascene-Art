@@ -123,7 +123,7 @@ test('daily intake counts outside additions separately from a counted transfer r
   });
   expect(online.status).toBe(201);
   await app.open(`/store/daily-log?section=intake&store_id=${warehouse.id}`);
-  await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
+  await expect(screen.getByRole('button', 'قائمة الحساب')).toContainText('مدير متجر إلكتروني');
   await expect(main.getByText('المجموع 6 قطع')).toBeVisible();
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).toContainText(online.payload.data.request.number);
