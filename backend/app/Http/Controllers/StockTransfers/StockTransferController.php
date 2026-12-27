@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers\StockTransfers;
 
-use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StockTransfers\ConfirmTransferStepRequest;
+use App\Http\Requests\StockTransfers\ResolveLostTransferRequest;
+use App\Http\Requests\StockTransfers\StoreBranchTransferRequest;
+use App\Http\Requests\StockTransfers\StoreTransferRequest;
+use App\Http\Requests\StockTransfers\TransferQuantityRequest;
 use App\Services\inventory\StockTransferService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class StockTransferController extends Controller
 {
-    use ValidatesApiRequests;
-
     public function __construct(private readonly StockTransferService $stockTransferService) {}
 
     public function managerIndex(Request $request): JsonResponse
@@ -24,108 +26,64 @@ class StockTransferController extends Controller
         return $this->respond($request, fn (): array => $this->stockTransferService->adminIndex($request->user()), 'Transfers retrieved successfully.', 'Unable to retrieve transfers right now.');
     }
 
-    public function managerStore(Request $request): JsonResponse
+    public function managerStore(StoreBranchTransferRequest $request): JsonResponse
     {
-        return $this->respond($request, function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'to_store_id' => ['required', 'integer', 'exists:stores,id'],
-                'product_id' => ['required', 'integer', 'exists:products,id'],
-                'quantity' => ['required', 'integer', 'min:1'],
-            ]);
-
-            return ['transfer' => $this->stockTransferService->createForManager($request->user(), $data)];
-        }, 'Transfer created successfully.', 'Unable to create transfer right now.', 201);
+        return $this->respond($request, fn (): array => [
+            'transfer' => $this->stockTransferService->createForManager($request->user(), $request->validated()),
+        ], 'Transfer created successfully.', 'Unable to create transfer right now.', 201);
     }
 
-    public function adminStore(Request $request): JsonResponse
+    public function adminStore(StoreTransferRequest $request): JsonResponse
     {
-        return $this->respond($request, function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'from_store_id' => ['required', 'integer', 'exists:stores,id'],
-                'to_store_id' => ['required', 'integer', 'exists:stores,id'],
-                'product_id' => ['required', 'integer', 'exists:products,id'],
-                'quantity' => ['required', 'integer', 'min:1'],
-            ]);
-
-            return ['transfer' => $this->stockTransferService->createForAdmin($request->user(), $data)];
-        }, 'Transfer created successfully.', 'Unable to create transfer right now.', 201);
+        return $this->respond($request, fn (): array => [
+            'transfer' => $this->stockTransferService->createForAdmin($request->user(), $request->validated()),
+        ], 'Transfer created successfully.', 'Unable to create transfer right now.', 201);
     }
 
-    public function ship(Request $request, int $transfer): JsonResponse
+    public function ship(ConfirmTransferStepRequest $request, int $transfer): JsonResponse
     {
-        return $this->respond($request, function () use ($request, $transfer): array {
-            $data = $this->validateApiRequest($request, [
-                'idempotency_key' => ['required', 'string', 'max:120'],
-            ]);
-
-            return ['transfer' => $this->stockTransferService->ship($request->user(), $transfer, $data['idempotency_key'])];
-        }, 'Transfer shipment confirmed successfully.', 'Unable to confirm transfer shipment right now.');
+        return $this->respond($request, fn (): array => [
+            'transfer' => $this->stockTransferService->ship($request->user(), $transfer, $request->validated('idempotency_key')),
+        ], 'Transfer shipment confirmed successfully.', 'Unable to confirm transfer shipment right now.');
     }
 
-    public function receive(Request $request, int $transfer): JsonResponse
+    public function receive(TransferQuantityRequest $request, int $transfer): JsonResponse
     {
-        return $this->respond($request, function () use ($request, $transfer): array {
-            $data = $this->validateApiRequest($request, [
-                'quantity' => ['required', 'integer', 'min:1'],
-                'idempotency_key' => ['required', 'string', 'max:120'],
-            ]);
-
-            return ['transfer' => $this->stockTransferService->receive($request->user(), $transfer, (int) $data['quantity'], $data['idempotency_key'])];
-        }, 'Transfer receipt confirmed successfully.', 'Unable to confirm transfer receipt right now.');
+        return $this->respond($request, fn (): array => [
+            'transfer' => $this->stockTransferService->receive($request->user(), $transfer, (int) $request->validated('quantity'), $request->validated('idempotency_key')),
+        ], 'Transfer receipt confirmed successfully.', 'Unable to confirm transfer receipt right now.');
     }
 
-    public function reportFound(Request $request, int $transfer): JsonResponse
+    public function reportFound(TransferQuantityRequest $request, int $transfer): JsonResponse
     {
-        return $this->respond($request, function () use ($request, $transfer): array {
-            $data = $this->validateApiRequest($request, [
-                'quantity' => ['required', 'integer', 'min:1'],
-                'idempotency_key' => ['required', 'string', 'max:120'],
-            ]);
-
-            return ['transfer' => $this->stockTransferService->reportFound($request->user(), $transfer, (int) $data['quantity'], $data['idempotency_key'])];
-        }, 'Found stock reported successfully.', 'Unable to report found stock right now.');
+        return $this->respond($request, fn (): array => [
+            'transfer' => $this->stockTransferService->reportFound($request->user(), $transfer, (int) $request->validated('quantity'), $request->validated('idempotency_key')),
+        ], 'Found stock reported successfully.', 'Unable to report found stock right now.');
     }
 
-    public function resolveFound(Request $request, int $transfer): JsonResponse
+    public function resolveFound(TransferQuantityRequest $request, int $transfer): JsonResponse
     {
-        return $this->respond($request, function () use ($request, $transfer): array {
-            $data = $this->validateApiRequest($request, [
-                'quantity' => ['required', 'integer', 'min:1'],
-                'idempotency_key' => ['required', 'string', 'max:120'],
-            ]);
-
-            return ['transfer' => $this->stockTransferService->resolveFound($request->user(), $transfer, (int) $data['quantity'], $data['idempotency_key'])];
-        }, 'Found stock resolved successfully.', 'Unable to resolve found stock right now.');
+        return $this->respond($request, fn (): array => [
+            'transfer' => $this->stockTransferService->resolveFound($request->user(), $transfer, (int) $request->validated('quantity'), $request->validated('idempotency_key')),
+        ], 'Found stock resolved successfully.', 'Unable to resolve found stock right now.');
     }
 
-    public function resolveLost(Request $request, int $transfer): JsonResponse
+    public function resolveLost(ResolveLostTransferRequest $request, int $transfer): JsonResponse
     {
-        return $this->respond($request, function () use ($request, $transfer): array {
-            $data = $this->validateApiRequest($request, [
-                'quantity' => ['required', 'integer', 'min:1'],
-                'reason' => ['required', 'string', 'max:2000'],
-                'idempotency_key' => ['required', 'string', 'max:120'],
-            ]);
-
-            return ['transfer' => $this->stockTransferService->resolveLost(
-                $request->user(),
-                $transfer,
-                (int) $data['quantity'],
-                $data['reason'],
-                $data['idempotency_key'],
-            )];
-        }, 'Lost stock resolved successfully.', 'Unable to resolve lost stock right now.');
+        return $this->respond($request, fn (): array => ['transfer' => $this->stockTransferService->resolveLost(
+            $request->user(),
+            $transfer,
+            (int) $request->validated('quantity'),
+            $request->validated('reason'),
+            $request->validated('idempotency_key'),
+        )], 'Lost stock resolved successfully.', 'Unable to resolve lost stock right now.');
     }
 
-    public function cancel(Request $request, int $transfer): JsonResponse
+    public function cancel(ConfirmTransferStepRequest $request, int $transfer): JsonResponse
     {
-        return $this->respond($request, function () use ($request, $transfer): array {
-            $data = $this->validateApiRequest($request, [
-                'idempotency_key' => ['required', 'string', 'max:120'],
-            ]);
-
-            return ['transfer' => $this->stockTransferService->cancel($request->user(), $transfer, $data['idempotency_key'])];
-        }, 'Transfer cancelled successfully.', 'Unable to cancel the transfer right now.');
+        return $this->respond($request, fn (): array => [
+            'transfer' => $this->stockTransferService->cancel($request->user(), $transfer, $request->validated('idempotency_key')),
+        ], 'Transfer cancelled successfully.', 'Unable to cancel the transfer right now.');
     }
 
     private function respond(

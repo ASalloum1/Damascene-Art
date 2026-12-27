@@ -5,6 +5,7 @@ Laravel 13 API that serves the customer site, the admin panel, and the physical 
 ## Requirements
 
 - PHP 8.4 or newer, such as 8.5. `composer.json` requires `^8.4`, which matches the Symfony 8 packages pinned in `composer.lock`.
+- PHP's `gd` extension with JPEG, PNG and WebP, and `exif`: they turn and shrink the photos that customers send for a restoration ([ADR 0060](../decisions/0060-restorations-one-line-in-the-queue.md)).
 - Composer
 
 ## Setup
@@ -24,7 +25,7 @@ node ../tools/dev/serve-backend.mjs   # http://127.0.0.1:8000, serving storage/a
 
 `migrate --seed` also loads local demo data: an admin, two physical store managers, customers, a catalog, and coupons. The catalog's product images are synthetic placeholders from `database/seeders/catalog-images/`, copied into `storage/app/public` when missing. The demo accounts are listed in `database/seeders/UserRoleSeeder.php`; all use the password `password123`. They are for local development only, and demo quantities are not production opening balances. Admins create online-manager accounts through user management; `DatabaseSeeder` does not create one. E2E stack scripts seed stock fixtures with `E2EOnlineInventorySeeder`; only the store-manager dashboard E2E stack creates the online-manager login with `E2EOnlineManagerSeeder`. Neither fixture seeder is part of normal application seeding.
 
-The optional AI gateway in `ai-services/serve_all.py` listens on port 8100, so it runs beside Laravel on 8000. The API calls the AI services directly on ports 18001 to 18003. Browser requests remain relative to the app origin through the Vite proxy.
+The optional AI gateway in `ai-services/serve_all.py` listens on port 8100, so it runs beside Laravel on 8000. The API calls the AI services directly on ports 18001 to 18004. Browser requests remain relative to the app origin through the Vite proxy.
 
 PHP's default upload limits (2 MB per file, 8 MB per request) reject the 10 MB photos that visual search and the scene editor accept, and full product forms (five images of 5 MB each). `php/uploads.ini` raises them. `php -d` flags do not reach the server process that `artisan serve` starts, so `tools/dev/php-server.mjs` loads `php/uploads.ini` through PHP's scan directory (`PHP_INI_SCAN_DIR`), checks the effective limits with PHP itself, and refuses to start when they are lower. It is the only place that starts `php artisan serve`: `node ../tools/dev/serve-backend.mjs`, `composer dev`, `npm run dev` and the three E2E stacks all go through it, and `tools/dev/tests/artisan-serve-sites.test.mjs` fails on any other. CI's servers are the E2E stacks', so the workflow keeps no copy of the limits.
 
@@ -59,6 +60,19 @@ php artisan reverb:start --host=127.0.0.1 --port=8080
 
 The frontend E2E stacks use a per-database file-cache directory shared by PHP and Reverb. `CACHE_FILE_PATH` overrides both the file store's data and lock paths; without it, their existing storage paths remain unchanged. This keeps Reverb's periodic restart-cache reads independent of locked business SQLite transactions while preserving cross-process cache and login-throttle state. Queue configuration is unchanged.
 
+### Product search
+
+`GET /api/customers/search` asks the search engine for the products that the typed words name, and reads the database when there is no engine or it does not answer ([ADR 0062](../decisions/0062-product-search-with-meilisearch.md)). Install it with `npm run search:install` at the repository root. `MEILISEARCH_URL` and `MEILISEARCH_KEY` are in `backend/.env`; an empty key turns it off.
+
+The index follows every save by itself, through the queue worker. Two commands are for the rest:
+
+```bash
+php artisan products:sync-search                  # send what differs, for example after db:seed
+php artisan products:sync-search --from-scratch   # delete the index and build it again
+```
+
+On a server the scheduler runs the first one every hour. Words that customers use for the same product («شنطة», «شنتة») are in `config/product_search.php`; run the first command after changing them.
+
 ### Emails
 
 Every email extends `App\Mail\StoreMail` and leaves through the queue ([ADR 0054](../decisions/0054-store-emails-through-gmail.md)). `MAIL_MAILER` in `backend/.env` decides where it goes:
@@ -91,7 +105,7 @@ php artisan queue:retry all       # send them again; this also retries other kin
 php artisan queue:retry <id>      # or one of them
 ```
 
-To start a worker by hand, use `php artisan queue:listen --tries=1 --timeout=0`, as `npm run dev` does. A `queue:work` that keeps running stops sending until it is restarted if SQLite ever refuses one of its commits.
+To start a worker by hand, use `php artisan queue:listen --tries=1 --timeout=0`, as `npm run dev` does. A `queue:work` that keeps running ends when a job takes longer than its `$timeout`, and waiting for a customer's scene counts ([ADR 0060](../decisions/0060-restorations-one-line-in-the-queue.md)), so something would have to start it again.
 
 Queued emails are encrypted with `APP_KEY`, so changing the key makes the waiting ones unreadable.
 
@@ -102,6 +116,16 @@ php artisan tinker --execute='file_put_contents("/tmp/email.html", (new App\Mail
 ```
 
 **Links in emails** open `STOREFRONT_URL`, or `APP_URL` when it is empty.
+
+### Restorations
+
+A customer's photo of a broken mosaic box waits in one line for the restoration service ([ADR 0060](../decisions/0060-restorations-one-line-in-the-queue.md), [API](../docs/api.md#restorations)). It needs three things:
+
+- the service, with the same `MOSAIC_SERVICE_API_KEY` on both sides ([its README](../ai-services/mosaic-restore/README.md)). While it is down, new pictures end as `failed` and their owners can repeat them;
+- the queue worker, the same one that sends emails. Without it every picture stays `queued`;
+- on a server, Laravel's scheduler. It runs `php artisan restorations:tidy`, which starts the line again if it stopped and deletes picture folders older than an hour that belong to no restoration and no request, as a crash leaves them. `npm run dev` runs no scheduler: it runs the command once at each start, and later the line starts again when an owner opens a waiting picture. To run it by hand: `cd backend && php artisan restorations:tidy`.
+
+The pictures are under `storage/app/private/`: the attempts' in `restorations/`, and the copies that belong to requests in `restoration-requests/`. They are customers' private photos: never copy them out or commit them.
 
 ### Sign in with Google
 
@@ -186,6 +210,8 @@ php artisan test
 
 Tests run against an in-memory SQLite database (see `phpunit.xml`), so they need no developer database or migration. Laravel still boots application configuration, so provide `backend/.env` and a non-empty `APP_KEY` before running tests; the setup commands above create the file only when missing and generate a key only when empty. [TESTING.md](TESTING.md) describes the unit, API, and whole-system test layers.
 
+The product search is tested against a stand-in for its engine. `npm run test:search` at the repository root runs the same shop through the real one; run it after changing `app/Services/search/`, `config/product_search.php` or the engine's version.
+
 ## Layout
 
 | Path | What it holds |
@@ -193,7 +219,8 @@ Tests run against an in-memory SQLite database (see `phpunit.xml`), so they need
 | `routes/Api.php` | Mounts the route groups: `/api/admin`, `/api/customers`, `/api/store-manager`, `/api/online-manager` |
 | `routes/Admin.php`, `routes/Customers.php`, `routes/StoreManager.php`, `routes/OnlineManager.php` | Routes for each actor; online-manager access requires an account assigned to the unique Online store |
 | `app/Http/Controllers/` | Controllers, grouped by actor |
-| `app/Http/Requests/` | Form request validation |
+| `app/Http/Requests/` | The fields each route takes, with their rules |
+| `app/Http/Resources/` | The fields each route answers with, one class for each kind of record |
 | `app/Services/` | Business logic, grouped by actor plus `shared` and `backoffice` |
 | `app/Support/` | Helpers such as the API presenter |
 | `database/migrations/`, `database/seeders/` | Schema and demo data |
@@ -201,4 +228,27 @@ Tests run against an in-memory SQLite database (see `phpunit.xml`), so they need
 
 ## API reference
 
-Every endpoint, with request and response examples, is documented in [docs/api.md](../docs/api.md).
+[docs/api.md](../docs/api.md) explains the rules of each endpoint, with request and response examples.
+
+### API reference page
+
+`/docs/api` on the backend's own port, such as `http://127.0.0.1:8000/docs/api`, lists every route by role and topic, with who may call it, its fields, answers and refusals. It is made from the code (`app/ApiDocs/`, with [Scramble](https://scramble.dedoc.co/)), so it changes with it ([ADR 0063](../decisions/0063-api-reference-made-from-the-code.md)). The first opening after a change to the code takes about 15 seconds. The page works without internet. It opens only when `APP_ENV` is `local`; anywhere else, and with no `APP_ENV`, the page and its file answer `404`.
+
+Write the OpenAPI file, and print the number of routes for each role and topic:
+
+```bash
+php artisan api-docs:export storage/app/openapi.json --counts
+```
+
+`ApiReferenceTest` checks the file against the official OpenAPI 3.1 schema. To check it with a second tool, which needs internet:
+
+```bash
+npx --yes @redocly/cli@2.99.0 lint storage/app/openapi.json
+```
+
+- **A new route** needs one line in `app/ApiDocs/contents.php`, under the role that calls it; `ApiReferenceTest` fails without it.
+- **A field that is needed only in some cases** says so itself when the rule names the case (`required_if:type,custom`). When the case is written in PHP, a PHPDoc comment above the rule says it.
+- **A check written as a function** needs a PHPDoc comment on the function that says what it wants. A rule that `app/ApiDocs/FieldRules.php` has no words for stops the page.
+- **The fields of a route** are the rules of its form request in `app/Http/Requests/`. A controller or service that checks the request itself stops the page.
+- **An answer about a record** is a resource in `app/Http/Resources/`, resolved where the record is read: `XResource::make($record)->resolve()`. A field that Scramble cannot work out gets a `/** @var type */` above its key; a list put together in a service gets `@scramble-return` on the method. `ApiReferenceTest` names each part that nothing describes.
+- **The main routes** (`app/ApiDocs/main-routes.php`) also have a sentence and an example. `MainRoutesTest` calls them and fails when an answer changes; write the examples again with `WRITE_API_EXAMPLES=1 php artisan test tests/Feature/ApiDocs/MainRoutesTest.php`.

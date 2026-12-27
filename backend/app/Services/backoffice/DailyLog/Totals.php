@@ -28,6 +28,7 @@ final class Totals
         ];
     }
 
+    /** @return list<array{type: string, amount: string}> */
     private static function kinds(Collection $entries, string $key): array
     {
         return $entries->groupBy($key)

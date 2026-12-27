@@ -1,0 +1,12 @@
+# Python 3.12, on the processor alone: the engine uses no graphics card.
+#   python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+-r requirements-api.txt
+
+# The versions the engine was delivered and tested with.
+numpy==1.26.4
+opencv-python-headless==4.11.0.86
+scipy==1.17.1
+
+# From this index pip takes the CPU build (2.15.0+cpu). PyPI's torch brings 3 GB of CUDA packages.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0

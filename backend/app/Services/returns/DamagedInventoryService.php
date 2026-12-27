@@ -2,12 +2,12 @@
 
 namespace App\Services\returns;
 
+use App\Http\Resources\Returns\DamagedUnitResource;
 use App\Models\DamagedInventoryUnit;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
-use App\Support\ApiPresenter;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -22,7 +22,7 @@ class DamagedInventoryService
             ->orderBy('created_at')
             ->get();
 
-        return ['items' => $items->map(fn (DamagedInventoryUnit $item): array => $this->mapItem($item))->all()];
+        return ['items' => $items->map(fn (DamagedInventoryUnit $item): array => DamagedUnitResource::make($item)->resolve())->all()];
     }
 
     /** @return array{items: array<int, array<string, mixed>>} */
@@ -69,7 +69,7 @@ class DamagedInventoryService
                 ]);
             }
 
-            return ['items' => collect($items)->map(fn (DamagedInventoryUnit $item): array => $this->mapItem($item->load(['classifiedBy', 'classifiedStore', 'currentStore'])))->all()];
+            return ['items' => collect($items)->map(fn (DamagedInventoryUnit $item): array => DamagedUnitResource::make($item->load(['classifiedBy', 'classifiedStore', 'currentStore']))->resolve())->all()];
         });
     }
 
@@ -83,7 +83,7 @@ class DamagedInventoryService
             }
 
             if ($item->status === 'released') {
-                return ['item' => $this->mapItem($item->load(['classifiedBy', 'classifiedStore', 'currentStore', 'repairReceivedBy', 'repairReceivedStore']))];
+                return ['item' => DamagedUnitResource::make($item->load(['classifiedBy', 'classifiedStore', 'currentStore', 'repairReceivedBy', 'repairReceivedStore']))->resolve()];
             }
 
             if ($item->status !== 'damaged') {
@@ -115,36 +115,7 @@ class DamagedInventoryService
                 'released_to_stock_at' => $now,
             ])->save();
 
-            return ['item' => $this->mapItem($item->fresh(['classifiedBy', 'classifiedStore', 'currentStore', 'repairReceivedBy', 'repairReceivedStore']))];
+            return ['item' => DamagedUnitResource::make($item->fresh(['classifiedBy', 'classifiedStore', 'currentStore', 'repairReceivedBy', 'repairReceivedStore']))->resolve()];
         });
-    }
-
-    /** @return array<string, mixed> */
-    private function mapItem(DamagedInventoryUnit $item): array
-    {
-        return [
-            'id' => (int) $item->id,
-            'product_id' => $item->product_id === null ? null : (int) $item->product_id,
-            'product_name' => $item->product_name,
-            'product_image' => $item->product_image,
-            'unit_amount' => (float) $item->unit_amount,
-            'classification_reason' => $item->classification_reason,
-            'status' => $item->status,
-            'classified_by' => $this->mapUser($item->classifiedBy),
-            'classified_store' => ApiPresenter::storeRef($item->classifiedStore),
-            'current_store' => ApiPresenter::storeRef($item->currentStore),
-            'repair_received_by' => $this->mapUser($item->repairReceivedBy),
-            'repair_received_store' => ApiPresenter::storeRef($item->repairReceivedStore),
-            'repair_received_at' => $item->repair_received_at?->toISOString(),
-            'repair_note' => $item->repair_note,
-            'released_to_stock_at' => $item->released_to_stock_at?->toISOString(),
-            'created_at' => $item->created_at?->toISOString(),
-        ];
-    }
-
-    /** @return array{id: int, name: string}|null */
-    private function mapUser(?User $user): ?array
-    {
-        return $user ? ['id' => (int) $user->id, 'name' => trim($user->first_name.' '.$user->last_name)] : null;
     }
 }

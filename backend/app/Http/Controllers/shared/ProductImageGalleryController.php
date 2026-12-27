@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\shared;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ProductImages\DeleteImageRequest;
+use App\Http\Requests\ProductImages\ReorderImagesRequest;
+use App\Http\Requests\ProductImages\UploadImagesRequest;
 use App\Models\Product;
 use App\Services\shared\ProductImageGalleryService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ProductImageGalleryController extends Controller
@@ -33,32 +35,20 @@ class ProductImageGalleryController extends Controller
         );
     }
 
-    public function store(Request $request, int $product): JsonResponse
+    public function store(UploadImagesRequest $request, int $product): JsonResponse
     {
-        return $this->respond(function () use ($request, $product): array {
-            $data = $request->validate([
-                'images' => ['required', 'array', 'min:1', 'max:5'],
-                'images.*' => ['required', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
-            ]);
-
-            return ['images' => $this->galleryService->upload(
-                Product::query()->findOrFail($product),
-                $data['images'],
-                $request->user(),
-            )];
-        }, 'Product images uploaded successfully.', 'Unable to upload product images right now.', 'ProductImageGalleryController@store', 201);
+        return $this->respond(fn (): array => ['images' => $this->galleryService->upload(
+            Product::query()->findOrFail($product),
+            $request->validated('images'),
+            $request->user(),
+        )], 'Product images uploaded successfully.', 'Unable to upload product images right now.', 'ProductImageGalleryController@store', 201);
     }
 
-    public function reorder(Request $request, int $product): JsonResponse
+    public function reorder(ReorderImagesRequest $request, int $product): JsonResponse
     {
-        return $this->respond(function () use ($request, $product): array {
-            $data = $request->validate([
-                'order' => ['required', 'array', 'min:1', 'max:5'],
-                'order.*' => ['required', 'integer', 'distinct'],
-            ]);
-
-            return ['images' => $this->galleryService->reorder(Product::query()->findOrFail($product), $data['order'])];
-        }, 'Product images reordered successfully.', 'Unable to reorder product images right now.', 'ProductImageGalleryController@reorder');
+        return $this->respond(fn (): array => [
+            'images' => $this->galleryService->reorder(Product::query()->findOrFail($product), $request->validated('order')),
+        ], 'Product images reordered successfully.', 'Unable to reorder product images right now.', 'ProductImageGalleryController@reorder');
     }
 
     public function setPrimary(int $product, int $image): JsonResponse
@@ -71,12 +61,10 @@ class ProductImageGalleryController extends Controller
         );
     }
 
-    public function destroy(Request $request, int $product, int $image): JsonResponse
+    public function destroy(DeleteImageRequest $request, int $product, int $image): JsonResponse
     {
         return $this->respond(function () use ($request, $product, $image): array {
-            $data = $request->validate([
-                'replacement_image_id' => ['nullable', 'integer', 'min:1'],
-            ]);
+            $data = $request->validated();
 
             return ['images' => $this->galleryService->delete(
                 Product::query()->findOrFail($product),

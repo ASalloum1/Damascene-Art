@@ -1,0 +1,14 @@
+{
+  "working_side": 800,
+  "min_match": 0.69,
+  "min_inliers": 10,
+  "min_checks": 4,
+  "min_spread": 0.055,
+  "min_ring_correlation": 0.16,
+  "min_ring_pixels": 100,
+  "max_ring_mae": 70,
+  "max_donors": 4,
+  "neutral": 127,
+  "min_native_correlation": 0.12,
+  "max_outline_error": 0.065
+}

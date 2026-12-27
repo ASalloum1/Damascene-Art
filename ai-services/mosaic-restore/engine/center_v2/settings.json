@@ -1,0 +1,13 @@
+{
+  "min_template_ncc": 0.39,
+  "min_agreeing_sectors": 3,
+  "min_half_diagonal_px": 12,
+  "max_phase_fraction": 0.19,
+  "max_ornament_radius": 1.28,
+  "min_visible_palette": 175,
+  "min_luminance_span": 45,
+  "min_ray_spacing_px": 12,
+  "small_ray_spacing_px": 23,
+  "seed": 17018,
+  "color_strength": 0.82
+}

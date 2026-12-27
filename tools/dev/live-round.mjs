@@ -15,7 +15,6 @@ import { spawn } from 'node:child_process';
 import { copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { healthOf, buildParts } from './parts.mjs';
 import { hasExited, isTreeRunning, signalTree, terminate } from './process-tree.mjs';
 import { createLayout } from './layout.mjs';
 import { formatHealth, waitForHealth } from './health.mjs';
@@ -24,7 +23,7 @@ import { partRunning, readState, runningLauncher, stopRecorded } from './state.m
 import { sleep } from './wait.mjs';
 import { datasetEnv, liveLayout, prepareRound, stopIndexing, syncVisualSearch } from './live/dataset.mjs';
 import { HELD_OUT_PHOTOS, SCENE_INPUTS } from './live/inputs.mjs';
-import { resumeAll } from './live/services.mjs';
+import { resumeAll, startedParts } from './live/services.mjs';
 import { collectRound, serveOutput, serviceHealth } from './live/collect.mjs';
 
 const E2E_LOCK = path.join(homedir(), '.cache/damascene-art/e2e.lock');
@@ -129,7 +128,7 @@ async function waitForParts(layout) {
   const jobs = () => readState(layout.stateDir)?.jobs ?? [];
   const alive = (name) => jobs().some((job) => job.name === name && partRunning(job));
   // Models load into the GPU and the chatbot reads its index, so allow a few minutes.
-  const rows = await waitForHealth(healthOf(buildParts(layout)), {
+  const rows = await waitForHealth(startedParts(layout.stateDir), {
     deadlineMs: 300_000,
     intervalMs: 2000,
     isRunning: alive,

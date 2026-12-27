@@ -32,7 +32,31 @@ class SalesOverviewService
     /** Past this it is only its totals: nobody reads that many bars, and a mistyped year would ask for thousands. */
     private const MOST_WEEKS = 106;
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     *
+     * @scramble-return array{
+     *     step: 'hour'|'day'|'week', sales_amount: string, refunds_amount: string, net_amount: string, sales_count: int,
+     *     average_amount: string|null, refund_percent: float|null,
+     *     before: array{
+     *         rule: 'weekday'|'month'|'days', from: string, to: string, until: string|null, recorded_from: string|null,
+     *         sales_amount: string, refunds_amount: string, net_amount: string, sales_count: int,
+     *         average_amount: string|null, refund_percent: float|null,
+     *     }|null,
+     *     change: array{amount: string, percent: int|null}|null,
+     *     points: list<array{
+     *         key: string|null, sales_amount: string|null, refunds_amount: string|null, net_amount: string|null, sales_count: int,
+     *         before_key: string|null, before_sales_amount: string|null, before_net_amount: string|null,
+     *         change: array{amount: string, percent: int|null}|null,
+     *     }>,
+     *     sites?: list<array{
+     *         store: array{id: int, name: string, kind: string}, sales_amount: string, refunds_amount: string, net_amount: string,
+     *         sales_count: int, average_amount: string|null, refund_percent: float|null, share_percent: int|null,
+     *         before_net_amount: string|null, change: array{amount: string, percent: int|null}|null,
+     *         points: list<array{key: string|null, sales_amount: string|null, before_key: string|null, before_sales_amount: string|null}>,
+     *     }>,
+     * }
+     */
     public function between(string $from, string $to, CarbonImmutable $now, ?Store $online, ?Store $selected, bool $withOnline, bool $withBranches, bool $bySite): array
     {
         $first = BusinessDay::fromDate($from)->start;

@@ -16,7 +16,14 @@ use DateTimeInterface;
  */
 class OrderJourney
 {
-    /** @return array<int, array<string, mixed>> */
+    /**
+     * @return array<int, array<string, mixed>>
+     *
+     * @scramble-return list<array{
+     *     step: string, at: string|null, by: array{id: int, name: string}|null, place?: string|null, place_kind?: string|null,
+     *     quantity?: int, piece?: int, to?: string|null, amount?: float|null, shipping?: float,
+     * }>
+     */
     public static function of(Cart $cart): array
     {
         $cart->loadMissing([

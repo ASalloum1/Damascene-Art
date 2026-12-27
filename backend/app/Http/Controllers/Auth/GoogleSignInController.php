@@ -127,7 +127,11 @@ class GoogleSignInController extends Controller
         }, 'GoogleSignInController.login');
     }
 
-    /** Asks for the account's password, or answers that it is wrong. The same for every account, so it tells nothing about it. */
+    /**
+     * Asks for the account's password, or answers that it is wrong. The same for every account, so it tells nothing about it.
+     *
+     * @scramble-return JsonResponse<array{message: string, code: string}, 401>|JsonResponse<array{message: string, code: string, email: string|null}, 409> Without the null, which no answer gives
+     */
     private function passwordProblem(Request $request, GoogleSignInAttempt $attempt, User $account): ?JsonResponse
     {
         $isSent = $request->has('password');

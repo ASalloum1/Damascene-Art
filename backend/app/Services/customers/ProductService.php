@@ -173,6 +173,8 @@ class ProductService
      *
      * @param  Collection<int, Product>  $products
      * @return Collection<int, Product>
+     *
+     * @scramble-return Collection<int, Product>
      */
     public function forShop(Collection $products, bool $soldOut = false): Collection
     {

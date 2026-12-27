@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\customers;
 
-use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\customers\ListProductReviewsRequest;
+use App\Http\Requests\customers\SubmitProductReviewRequest;
+use App\Http\Requests\customers\SubmitStoreFeedbackRequest;
 use App\Services\customers\CustomerReviewService;
 use App\Support\ReviewRules;
 use Illuminate\Http\JsonResponse;
@@ -11,18 +13,14 @@ use Illuminate\Http\Request;
 
 class ReviewController extends Controller
 {
-    use ValidatesApiRequests;
-
     public function __construct(
         private readonly CustomerReviewService $reviews,
     ) {}
 
-    public function productReviews(Request $request, int $product): JsonResponse
+    public function productReviews(ListProductReviewsRequest $request, int $product): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $product): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'rating' => ['nullable', 'integer', 'between:1,5'],
-            ]);
+            $data = $request->validated();
             $rating = isset($data['rating']) ? (int) $data['rating'] : null;
 
             return response()->json([
@@ -40,14 +38,10 @@ class ReviewController extends Controller
         ]), 'Unable to retrieve your review right now.', 'Customers.ReviewController.myProductReview', translateHttpExceptions: true);
     }
 
-    public function submitProductReview(Request $request, int $product): JsonResponse
+    public function submitProductReview(SubmitProductReviewRequest $request, int $product): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $product): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'rating' => ['required', 'integer', 'between:1,5'],
-                'text' => ['nullable', 'string', 'max:'.ReviewRules::PRODUCT_TEXT_MAX],
-            ]);
-            $result = $this->reviews->submitProductReview($request->user()->customer, $product, $data);
+            $result = $this->reviews->submitProductReview($request->user()->customer, $product, $request->validated());
 
             return response()->json([
                 'message' => $result['created'] ? 'Review submitted for moderation.' : 'Review updated and sent back for moderation.',
@@ -64,20 +58,12 @@ class ReviewController extends Controller
         ]), 'Unable to retrieve the pending store rating right now.', 'Customers.ReviewController.pendingStoreFeedback');
     }
 
-    public function submitStoreFeedback(Request $request): JsonResponse
+    public function submitStoreFeedback(SubmitStoreFeedbackRequest $request): JsonResponse
     {
-        return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'order_id' => ['required', 'integer'],
-                'rating' => ['required', 'integer', 'between:1,5'],
-                'text' => ['nullable', 'string', 'max:'.ReviewRules::STORE_TEXT_MAX],
-            ]);
-
-            return response()->json([
-                'message' => 'Store rating submitted for moderation.',
-                'data' => ['review' => $this->reviews->submitStoreFeedback($request->user()->customer, $data)],
-            ], 201);
-        }, 'Unable to save your store rating right now.', 'Customers.ReviewController.submitStoreFeedback');
+        return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
+            'message' => 'Store rating submitted for moderation.',
+            'data' => ['review' => $this->reviews->submitStoreFeedback($request->user()->customer, $request->validated())],
+        ], 201), 'Unable to save your store rating right now.', 'Customers.ReviewController.submitStoreFeedback');
     }
 
     public function storeHighlights(): JsonResponse

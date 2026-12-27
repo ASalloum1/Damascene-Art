@@ -8,6 +8,12 @@ use App\Support\SpecialOrderStatus;
 
 final class Requests
 {
+    /**
+     * @scramble-return list<array{
+     *     id: string, type: 'wholesale'|'custom', store_id: null, occurred_at: string, reference: string, status: string,
+     *     description: string|null, lines: list<array{name: string|null, quantity: int}>,
+     * }>
+     */
     public function entries(BusinessDay $day): array
     {
         $rows = [];
@@ -16,8 +22,8 @@ final class Requests
             ->where('created_at', '<', $day->endUtc())
             ->get();
         foreach ($requests as $request) {
-            $type = $request->isWholesale() ? 'wholesale' : 'custom';
-            $description = $request->description ?? $request->organization_name ?? $request->category;
+            $type = $request->kind();
+            $description = $request->isRestoration() ? $request->notes : $request->description ?? $request->organization_name ?? $request->category;
             $details = $description === null ? [] : [$description];
             $lines = [];
             foreach ($request->lines as $line) {

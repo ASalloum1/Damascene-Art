@@ -4,15 +4,26 @@ namespace App\Http\Controllers\OnlineManagers;
 
 use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ManagesReviews;
-use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\CustomerAccountRequest;
+use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Requests\DailyLogRequest;
+use App\Http\Requests\Messaging\MessageStatusRequest;
+use App\Http\Requests\Online\OnlineVisibilityRequest;
+use App\Http\Requests\Online\SourceOrderRequest;
+use App\Http\Requests\Online\SourceStatusRequest;
+use App\Http\Requests\OnlineManagers\AddStockRequest;
+use App\Http\Requests\OnlineManagers\CloseReturnFollowupRequest;
+use App\Http\Requests\OnlineManagers\CreateRestockRequest;
+use App\Http\Requests\OnlineManagers\RefuseOrderRequest;
+use App\Http\Requests\OnlineManagers\ReplaceAllocationRequest;
+use App\Http\Requests\OnlineManagers\SendSettlementRequest;
+use App\Http\Requests\OnlineManagers\ShipOrderRequest;
+use App\Http\Requests\OnlineManagers\UpdateProductRequest;
+use App\Http\Requests\Orders\SendOrderFulfillmentMessageRequest;
+use App\Http\Requests\ProductRequests\ReviewProductRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
-use App\Models\OrderRefusal;
-use App\Models\Shipping;
+use App\Http\Requests\Staff\UpdateProfileRequest;
 use App\Models\Store;
-use App\Rules\UniqueEmail;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
 use App\Services\backoffice\DashboardService;
@@ -22,17 +33,14 @@ use App\Services\online\OnlineOrderFulfillmentService;
 use App\Services\online\OrderRefusalService;
 use App\Services\online\RefusedParcelService;
 use App\Services\returns\CustomerReturnRequestService;
-use App\Services\shared\ProductNameTranslator;
 use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class PortalController extends Controller
 {
     use ManagesCoupons;
     use ManagesReviews;
-    use ValidatesApiRequests;
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
@@ -73,20 +81,13 @@ class PortalController extends Controller
         ], 'Messages retrieved successfully.', 'Unable to retrieve messages right now.');
     }
 
-    public function updateMessageStatus(Request $request, string $kind, int $message): JsonResponse
+    public function updateMessageStatus(MessageStatusRequest $request, string $kind, int $message): JsonResponse
     {
         $store = $request->user()->storeManager?->store;
 
-        return $this->respond(function () use ($request, $kind, $message, $store): array {
-            $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'max:255'],
-                'reply' => ['nullable', 'string'],
-            ]);
-
-            return [
-                'message_item' => $this->backofficeService->updateMessageStatus($kind, $message, $data, $store),
-            ];
-        }, 'Message updated successfully.', 'Unable to update message right now.');
+        return $this->respond(fn (): array => [
+            'message_item' => $this->backofficeService->updateMessageStatus($kind, $message, $request->validated(), $store),
+        ], 'Message updated successfully.', 'Unable to update message right now.');
     }
 
     public function settlements(Request $request): JsonResponse
@@ -121,15 +122,10 @@ class PortalController extends Controller
         }, 'All notifications marked as read successfully.', 'Unable to update notifications right now.');
     }
 
-    public function sendSettlement(Request $request): JsonResponse
+    public function sendSettlement(SendSettlementRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'branch_store_id' => ['required', 'integer', 'min:1', 'exists:stores,id'],
-                'amount' => ['required', 'numeric', 'min:0.01', 'decimal:0,2'],
-                'idempotency_key' => ['required', 'string', 'max:120'],
-            ]);
-            $result = $this->branchSettlementService->send($request->user(), $data);
+            $result = $this->branchSettlementService->send($request->user(), $request->validated());
 
             return response()->json([
                 'message' => 'Branch settlement sent successfully.',
@@ -145,32 +141,18 @@ class PortalController extends Controller
         ], 'Profile retrieved successfully.', 'Unable to retrieve profile right now.');
     }
 
-    public function updateProfile(Request $request): JsonResponse
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
     {
-        return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'first_name' => ['sometimes', 'string', 'max:255'],
-                'last_name' => ['sometimes', 'string', 'max:255'],
-                'email' => ['sometimes', 'email', 'max:255', new UniqueEmail($request->user()->id)],
-                'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
-                'address' => ['sometimes', 'nullable', 'string'],
-            ]);
-
-            return ['profile' => $this->backofficeService->updateProfile($request->user(), $data)];
-        }, 'Profile updated successfully.', 'Unable to update profile right now.');
+        return $this->respond(fn (): array => [
+            'profile' => $this->backofficeService->updateProfile($request->user(), $request->validated()),
+        ], 'Profile updated successfully.', 'Unable to update profile right now.');
     }
 
-    public function updatePassword(Request $request): JsonResponse
+    public function updatePassword(UpdatePasswordRequest $request): JsonResponse
     {
         return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'current_password' => ['required', 'string'],
-                'password' => CustomerAccountRequest::NEW_PASSWORD,
-            ]);
-            $this->backofficeService->updatePassword($request->user(), $data['current_password'], $data['password']);
-            if ($request->attributes->has('portal.scope')) {
-                $request->attributes->set('portal.ended', true);
-            }
+            $this->backofficeService->updatePassword($request->user(), $request->validated('current_password'), $request->validated('password'));
+            $request->endPortalSession();
 
             return [];
         }, 'Password updated successfully.', 'Unable to update password right now.');
@@ -181,15 +163,9 @@ class PortalController extends Controller
         return $this->respond(fn (): array => $this->returnRequestService->managerIndex($request->query('q')), 'Return follow-ups retrieved successfully.', 'Unable to retrieve return follow-ups right now.');
     }
 
-    public function closeReturnFollowup(Request $request, int $visitItem): JsonResponse
+    public function closeReturnFollowup(CloseReturnFollowupRequest $request, int $visitItem): JsonResponse
     {
-        return $this->respond(function () use ($request, $visitItem): array {
-            $data = $this->validateApiRequest($request, [
-                'note' => ['nullable', 'string', 'max:1000'],
-            ]);
-
-            return $this->returnRequestService->closePromise($request->user(), $visitItem, $data['note'] ?? null);
-        }, 'Return follow-up closed successfully.', 'Unable to close return follow-up right now.');
+        return $this->respond(fn (): array => $this->returnRequestService->closePromise($request->user(), $visitItem, $request->validated('note')), 'Return follow-up closed successfully.', 'Unable to close return follow-up right now.');
     }
 
     public function products(): JsonResponse
@@ -217,18 +193,13 @@ class PortalController extends Controller
         ], 'Your product requests retrieved successfully.', 'Unable to retrieve your product requests right now.');
     }
 
-    public function storeRestockRequest(Request $request): JsonResponse
+    public function storeRestockRequest(CreateRestockRequest $request): JsonResponse
     {
         return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'items' => ['required', 'array', 'min:1', 'max:100'],
-                'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
-                'items.*.quantity' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            ]);
             $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
             return [
-                'request' => $this->productRequestService->submitRestock($request->user(), $store, $data['items']),
+                'request' => $this->productRequestService->submitRestock($request->user(), $store, $request->validated('items')),
             ];
         }, 'Restock request submitted successfully.', 'Unable to submit restock request right now.', 201);
     }
@@ -249,25 +220,10 @@ class PortalController extends Controller
         ], 'Marketing scene added to the proposed gallery.', 'Unable to add the marketing scene right now.');
     }
 
-    public function reviewProductRequest(Request $request, int $productRequest): JsonResponse
+    public function reviewProductRequest(ReviewProductRequest $request, int $productRequest): JsonResponse
     {
         return $this->respond(function () use ($request, $productRequest): array {
-            $data = $this->validateApiRequest($request, [
-                'decision' => ['required', 'in:approve,edit,link,reject'],
-                'linked_product_id' => ['nullable', 'required_if:decision,link', 'integer', 'exists:products,id'],
-                'rejection_reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:2000'],
-                'name_en' => ['exclude_if:decision,reject', ...ProductNameTranslator::englishNameRules()],
-                'max_quantity_per_order' => ['exclude_if:decision,reject', ...BackofficeService::orderLimitRules()],
-                'name' => ['sometimes', 'string', 'max:255'],
-                'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
-                'price' => ['sometimes', 'numeric', 'min:0'],
-                'gallery' => ['nullable', 'string'],
-                'images' => ['sometimes', 'array', 'max:5'],
-                'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-                'image' => ['prohibited'],
-                'approve_scene' => ['sometimes', 'boolean'],
-                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
-            ]);
+            $data = $request->validated();
 
             $images = $request->file('images', []);
             $images = is_array($images) ? $images : [];
@@ -280,21 +236,10 @@ class PortalController extends Controller
         }, 'Product request reviewed successfully.', 'Unable to review product request right now.');
     }
 
-    public function directAddProductRequest(Request $request): JsonResponse
+    public function directAddProductRequest(AddStockRequest $request): JsonResponse
     {
         return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'product_id' => ['nullable', 'integer', 'exists:products,id'],
-                'quantity' => ['required', 'integer', 'min:1'],
-                'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
-                'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
-                'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
-                'name_en' => [...ProductNameTranslator::englishNameRules(), 'prohibits:product_id'],
-                'max_quantity_per_order' => [...BackofficeService::orderLimitRules(), 'prohibits:product_id'],
-                // A new card's catalog-wide category from the staff list; inactive ones too (#325).
-                'category_id' => ['nullable', 'integer', 'exists:categories,id', 'prohibits:product_id'],
-                'qr_enabled' => ['nullable', 'boolean'],
-            ] + ProductRequestService::directAddImageRules());
+            $data = $request->validated();
             $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
             // ADR 0006: online responses never carry warehouse stock snapshots.
@@ -306,74 +251,39 @@ class PortalController extends Controller
         }, 'Stock added successfully.', 'Unable to add stock right now.', 201);
     }
 
-    public function updateSourceStatus(Request $request, int $store): JsonResponse
+    public function updateSourceStatus(SourceStatusRequest $request, int $store): JsonResponse
     {
-        return $this->respond(function () use ($request, $store): array {
-            $data = $this->validateApiRequest($request, [
-                'enabled' => ['required', 'boolean'],
-            ]);
-
-            return [
-                'source' => $this->onlineInventoryService->setSourceEnabled($store, (bool) $data['enabled']),
-            ];
-        }, 'Source status updated successfully.', 'Unable to update source status right now.');
+        return $this->respond(fn (): array => [
+            'source' => $this->onlineInventoryService->setSourceEnabled($store, (bool) $request->validated('enabled')),
+        ], 'Source status updated successfully.', 'Unable to update source status right now.');
     }
 
-    public function updateSourceOrder(Request $request): JsonResponse
+    public function updateSourceOrder(SourceOrderRequest $request): JsonResponse
     {
-        return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'store_ids' => ['required', 'array', 'min:1'],
-                'store_ids.*' => ['required', 'integer', 'distinct', 'exists:stores,id'],
-            ]);
-
-            return [
-                'sources' => $this->onlineInventoryService->setSourceOrder($data['store_ids']),
-            ];
-        }, 'Source order updated successfully.', 'Unable to update source order right now.');
+        return $this->respond(fn (): array => [
+            'sources' => $this->onlineInventoryService->setSourceOrder($request->validated('store_ids')),
+        ], 'Source order updated successfully.', 'Unable to update source order right now.');
     }
 
-    public function updateProduct(Request $request, int $product): JsonResponse
+    public function updateProduct(UpdateProductRequest $request, int $product): JsonResponse
     {
-        return $this->respond(function () use ($request, $product): array {
-            $data = $this->validateApiRequest($request, [
-                'name' => ['sometimes', 'string', 'max:255'],
-                'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
-                'price' => ['sometimes', 'numeric', 'min:0'],
-                'name_en' => ['sometimes', ...ProductNameTranslator::englishNameRules()],
-                'max_quantity_per_order' => BackofficeService::orderLimitRules($product),
-                // The same picker as the add form (#325): an inactive category is allowed, null is «غير مصنف».
-                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
-            ]);
-
-            return ['product' => $this->backofficeService->updateCard($product, $data)];
-        }, 'Product updated successfully.', 'Unable to update the product right now.');
+        return $this->respond(fn (): array => [
+            'product' => $this->backofficeService->updateCard($product, $request->validated()),
+        ], 'Product updated successfully.', 'Unable to update the product right now.');
     }
 
-    public function updateProductOnlineVisibility(Request $request, int $product): JsonResponse
+    public function updateProductOnlineVisibility(OnlineVisibilityRequest $request, int $product): JsonResponse
     {
-        return $this->respond(function () use ($request, $product): array {
-            $data = $this->validateApiRequest($request, [
-                'visible' => ['required', 'boolean'],
-            ]);
-
-            return [
-                'product' => $this->onlineInventoryService->setProductOnlineVisible($product, (bool) $data['visible']),
-            ];
-        }, 'Product online visibility updated successfully.', 'Unable to update product visibility right now.');
+        return $this->respond(fn (): array => [
+            'product' => $this->onlineInventoryService->setProductOnlineVisible($product, (bool) $request->validated('visible')),
+        ], 'Product online visibility updated successfully.', 'Unable to update product visibility right now.');
     }
 
-    public function updateProductSource(Request $request, int $product, int $store): JsonResponse
+    public function updateProductSource(OnlineVisibilityRequest $request, int $product, int $store): JsonResponse
     {
-        return $this->respond(function () use ($request, $product, $store): array {
-            $data = $this->validateApiRequest($request, [
-                'visible' => ['required', 'boolean'],
-            ]);
-
-            return [
-                'source' => $this->onlineInventoryService->setProductSourceVisible($product, $store, (bool) $data['visible']),
-            ];
-        }, 'Product source updated successfully.', 'Unable to update product source right now.');
+        return $this->respond(fn (): array => [
+            'source' => $this->onlineInventoryService->setProductSourceVisible($product, $store, (bool) $request->validated('visible')),
+        ], 'Product source updated successfully.', 'Unable to update product source right now.');
     }
 
     public function orders(): JsonResponse
@@ -397,30 +307,18 @@ class PortalController extends Controller
         ], 'Order allocation received successfully.', 'Unable to receive order allocation right now.');
     }
 
-    public function replaceOrderAllocation(Request $request, int $order, int $allocation): JsonResponse
+    public function replaceOrderAllocation(ReplaceAllocationRequest $request, int $order, int $allocation): JsonResponse
     {
-        return $this->respond(function () use ($request, $order, $allocation): array {
-            $data = $this->validateApiRequest($request, [
-                'source_store_id' => ['required', 'integer', 'min:1'],
-            ]);
-
-            return [
-                'allocation' => $this->orderFulfillmentService->replaceShortage($order, $allocation, (int) $data['source_store_id'], $request->user()),
-            ];
-        }, 'Order allocation replaced successfully.', 'Unable to replace order allocation right now.');
+        return $this->respond(fn (): array => [
+            'allocation' => $this->orderFulfillmentService->replaceShortage($order, $allocation, (int) $request->validated('source_store_id'), $request->user()),
+        ], 'Order allocation replaced successfully.', 'Unable to replace order allocation right now.');
     }
 
-    public function addOrderFulfillmentMessage(Request $request, int $order, int $allocation): JsonResponse
+    public function addOrderFulfillmentMessage(SendOrderFulfillmentMessageRequest $request, int $order, int $allocation): JsonResponse
     {
-        return $this->respond(function () use ($request, $order, $allocation): array {
-            $data = $this->validateApiRequest($request, [
-                'body' => ['required', 'string', 'max:2000'],
-            ]);
-
-            return [
-                'message_item' => $this->orderFulfillmentService->onlineMessage($order, $allocation, $request->user(), $data['body']),
-            ];
-        }, 'Fulfillment message sent successfully.', 'Unable to send fulfillment message right now.');
+        return $this->respond(fn (): array => [
+            'message_item' => $this->orderFulfillmentService->onlineMessage($order, $allocation, $request->user(), $request->validated('body')),
+        ], 'Fulfillment message sent successfully.', 'Unable to send fulfillment message right now.');
     }
 
     public function cancelOrder(Request $request, int $order): JsonResponse
@@ -430,15 +328,9 @@ class PortalController extends Controller
         ], 'Order cancelled successfully.', 'Unable to cancel order right now.');
     }
 
-    public function shipOrder(Request $request, int $order): JsonResponse
+    public function shipOrder(ShipOrderRequest $request, int $order): JsonResponse
     {
-        return $this->respond(function () use ($request, $order): array {
-            $data = $this->validateApiRequest($request, [
-                'agreed_shipping_price' => ['bail', 'required', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.Shipping::MAX_AGREED_SHIPPING_PRICE],
-            ]);
-
-            return $this->orderFulfillmentService->shipOrder($order, $request->user(), (float) $data['agreed_shipping_price']);
-        }, 'Order shipped successfully.', 'Unable to ship order right now.');
+        return $this->respond(fn (): array => $this->orderFulfillmentService->shipOrder($order, $request->user(), (float) $request->validated('agreed_shipping_price')), 'Order shipped successfully.', 'Unable to ship order right now.');
     }
 
     public function deliverOrder(Request $request, int $order): JsonResponse
@@ -449,15 +341,10 @@ class PortalController extends Controller
             operation: 'OnlineManagers\\PortalController.deliverOrder', context: ['order_id' => $order, 'user_id' => $request->user()?->id]);
     }
 
-    public function refuseOrder(Request $request, int $order): JsonResponse
+    public function refuseOrder(RefuseOrderRequest $request, int $order): JsonResponse
     {
         return $this->respond(function () use ($request, $order): array {
-            $data = $this->validateApiRequest($request, [
-                'reason' => ['required', 'string', Rule::in(OrderRefusal::REASONS)],
-                'note' => ['nullable', 'string', 'max:1000'],
-                'destination_store_id' => ['required', 'integer'],
-            ]);
-            $this->orderRefusalService->refuse($order, $request->user(), $data);
+            $this->orderRefusalService->refuse($order, $request->user(), $request->validated());
 
             return ['order' => $this->orderFulfillmentService->onlineOrder($order)];
         }, 'Order refusal recorded successfully.', 'Unable to record the refusal right now.',

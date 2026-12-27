@@ -38,10 +38,12 @@ class SalesPaceService
 
         return [
             'today_amount' => $this->money(end($now)),
+            /** @var list<string> */
             'today_hours' => array_map($this->money(...), array_slice($now, 0, $clock->hour + 1)),
             'last_week_date' => $lastWeek->date(),
             'last_week_same_time' => $this->money($this->until($then, $sameTime)),
             'last_week_amount' => $this->money(end($thenHours)),
+            /** @var list<string> */
             'last_week_hours' => array_map($this->money(...), $thenHours),
         ];
     }

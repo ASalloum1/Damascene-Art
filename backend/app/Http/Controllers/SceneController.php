@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\customers\StoreCustomerSceneEditRequest;
+use App\Http\Requests\MarketingSceneDraftRequest;
 use App\Models\CustomerSceneEdit;
 use App\Models\MarketingSceneDraft;
 use App\Models\Product;
@@ -11,14 +12,12 @@ use App\Models\ProductRequest;
 use App\Services\Auth\EnsurePortalGrant;
 use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\SceneGenerationService;
-use App\Support\AiPhoto;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -40,16 +39,6 @@ class SceneController extends Controller
 
     /** ADR 0011: the approval is saved; only the copy to the public gallery must be retried. */
     public const PUBLICATION_PENDING_MESSAGE = 'اعتُمد المشهد، لكن تعذّر نشره في معرض المنتج الآن. أعد محاولة النشر بعد قليل.';
-
-    /** Staff `/marketing` image errors, with the codes MarketingScenePage maps to its own copy. */
-    private const IMAGE_ERRORS = [
-        'required' => ['scene.image_format_invalid', 'يرجى اختيار صورة.'],
-        'file' => ['scene.image_format_invalid', 'تعذّر رفع الصورة. تأكد أن حجمها لا يتجاوز 10 ميجابايت.'],
-        'uploaded' => ['scene.image_too_large', 'تعذّر رفع الصورة. تأكد أن حجمها لا يتجاوز 10 ميجابايت.'],
-        'mimes' => ['scene.image_format_invalid', 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP.'],
-        'mimetypes' => ['scene.image_format_invalid', 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP.'],
-        'max' => ['scene.image_too_large', 'حجم الصورة يتجاوز 10 ميجابايت.'],
-    ];
 
     public const NOT_FOUND_MESSAGE = 'لم يتم العثور على هذا المشهد.';
 
@@ -122,27 +111,9 @@ class SceneController extends Controller
      * window, without one. Store managers draft only product-less scenes, which reach the gallery
      * through a product request that references them (ADR 0011: the reviewer approves them).
      */
-    public function storeMarketingDraft(Request $request): JsonResponse
+    public function storeMarketingDraft(MarketingSceneDraftRequest $request): JsonResponse
     {
-        $type = $request->user()?->type;
-        abort_unless(in_array($type, ['admin', 'online-manager', 'store-manager'], true), 403);
-        abort_if($type === 'store-manager' && $request->filled('product_id'), 403);
-
-        $validator = Validator::make($request->all(), [
-            'product_id' => ['nullable', 'integer', 'exists:products,id'],
-            'theme_id' => ['required', 'string', 'max:100'],
-            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.AiPhoto::MAX_KILOBYTES],
-        ], collect(self::IMAGE_ERRORS)->mapWithKeys(fn (array $error, string $rule): array => ['image.'.$rule => $error[1]])->all());
-        if ($validator->fails()) {
-            $imageRule = strtolower((string) array_key_first($validator->failed()['image'] ?? []));
-
-            return response()->json([
-                'message' => $validator->errors()->first(),
-                'error_code' => self::IMAGE_ERRORS[$imageRule][0] ?? 'validation_failed',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
-        $data = $validator->validated();
+        $data = $request->validated();
 
         $image = $request->file('image');
         $bytes = file_get_contents($image->getRealPath());

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\DeleteAddressRequest;
 use App\Http\Requests\customers\StoreAddressRequest;
 use App\Http\Requests\customers\UpdateAddressRequest;
+use App\Http\Resources\Accounts\AddressResource;
+use App\Models\Address;
 use App\Models\Customer;
 use App\Services\customers\AddressService;
 use Illuminate\Http\JsonResponse;
@@ -26,7 +28,8 @@ class AddressController extends Controller
             return response()->json([
                 'message' => 'Addresses retrieved successfully.',
                 'data' => [
-                    'addresses' => $this->addressService->index($customer),
+                    'addresses' => $this->addressService->index($customer)
+                        ->map(fn (Address $address): array => AddressResource::make($address)->resolve())->all(),
                 ],
             ]);
         }, 'Unable to retrieve addresses right now.', 'Address index failed.');
@@ -43,7 +46,7 @@ class AddressController extends Controller
             return response()->json([
                 'message' => 'Address created successfully.',
                 'data' => [
-                    'address' => $address,
+                    'address' => AddressResource::make($address)->resolve(),
                 ],
             ], 201);
         }, 'Unable to create address right now.', 'Address store failed.');
@@ -67,7 +70,7 @@ class AddressController extends Controller
             return response()->json([
                 'message' => 'Address updated successfully.',
                 'data' => [
-                    'address' => $updated,
+                    'address' => AddressResource::make($updated)->resolve(),
                 ],
             ]);
         }, 'Unable to update address right now.', 'Address update failed.');
@@ -90,7 +93,7 @@ class AddressController extends Controller
             return response()->json([
                 'message' => 'Address deleted successfully.',
                 'data' => [
-                    'address' => $address,
+                    'address' => AddressResource::make($address)->resolve(),
                 ],
             ]);
         }, 'Unable to delete address right now.', 'Address delete failed.');

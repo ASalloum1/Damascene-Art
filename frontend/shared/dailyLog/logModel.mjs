@@ -22,6 +22,7 @@ export const KINDS = {
   transfer_out: ['تحويل صادر', 'Transfer out'],
   stock_intake: ['توريد مخزون', 'Stock intake'],
   custom: ['طلب مخصص', 'Custom order'],
+  restoration: ['طلب ترميم', 'Restoration request'],
   wholesale: ['طلب جملة', 'Wholesale request'],
   supplies: ['مستلزمات', 'Supplies'],
   transport: ['نقل', 'Transport'],
@@ -37,7 +38,8 @@ export const SIDES = {
 };
 
 const SECTION_OF = {
-  expense: 'expenses', custom: 'requests', wholesale: 'requests',
+  // A restoration is counted with the custom orders, under its own name (#415).
+  expense: 'expenses', custom: 'requests', restoration: 'requests', wholesale: 'requests',
   transfer_in: 'transfers', transfer_out: 'transfers', stock_intake: 'intake',
 };
 const IN = new Set(['pos_sale', 'online_sale', 'transfer_in', 'stock_intake']);

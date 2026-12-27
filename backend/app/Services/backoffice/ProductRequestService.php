@@ -2,15 +2,15 @@
 
 namespace App\Services\backoffice;
 
+use App\Http\Resources\ProductRequests\ProductRequestResource;
+use App\Http\Resources\ProductRequests\RestockLineResource;
+use App\Http\Resources\ProductRequests\RestockRequestResource;
 use App\Models\Category;
 use App\Models\MarketingSceneDraft;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductRequest;
 use App\Models\RestockRequest;
-use App\Models\RestockRequestAllocation;
-use App\Models\RestockRequestEvent;
-use App\Models\StockTransferEvent;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
@@ -18,9 +18,7 @@ use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageCleanupService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\SceneGenerationService;
-use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
-use App\Support\RestockProgress;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -146,7 +144,7 @@ class ProductRequestService
 
         $this->notificationService->notifyNewProductRequest($request);
 
-        return $this->map($request);
+        return $this->answerOf($request);
     }
 
     /**
@@ -213,12 +211,14 @@ class ProductRequestService
             $this->notificationService->notifyNewProductRequest($restockRequest);
         }
 
-        return $this->mapRestock($restockRequest);
+        return $this->restockAnswerOf($restockRequest);
     }
 
     /**
      * @param  array<string, mixed>  $filters
      * @return array<int, array<string, mixed>>
+     *
+     * @scramble-return list<ProductRequestResource|RestockRequestResource>
      */
     public function requests(array $filters = [], ?Store $store = null, bool $includeRestock = true, ?User $requester = null): array
     {
@@ -231,7 +231,7 @@ class ProductRequestService
             ->when($filters['type'] ?? null, fn ($query, string $type) => $query->where('type', $type))
             ->latest('id')
             ->get()
-            ->map(fn (ProductRequest $request): array => $this->map($request))
+            ->map(fn (ProductRequest $request): array => $this->answerOf($request))
             ->values()
             ->toBase();
 
@@ -242,7 +242,7 @@ class ProductRequestService
                 ->when($requester, fn ($query) => $query->where('requester_id', $requester->id))
                 ->latest('id')
                 ->get()
-                ->map(fn (RestockRequest $request): array => $this->mapRestock($request))
+                ->map(fn (RestockRequest $request): array => $this->restockAnswerOf($request))
                 ->filter(fn (array $request): bool => ! isset($filters['status'])
                     || $filters['status'] === $request['status']
                     || collect($request['lines'])->contains(fn (array $line): bool => $line['status'] === $filters['status']));
@@ -258,6 +258,8 @@ class ProductRequestService
      *
      * @param  array<int, array<string, mixed>>  $requests
      * @return array<int, array<string, mixed>>
+     *
+     * @scramble-return list<ProductRequestResource>
      */
     public function withoutWarehouseStock(array $requests): array
     {
@@ -358,7 +360,7 @@ class ProductRequestService
                     $this->cleanupService->queue([$previousPath]);
                 }
 
-                return $this->map($locked->fresh(['store', 'product', 'resolvedProduct']));
+                return $this->answerOf($locked->fresh(['store', 'product', 'resolvedProduct']));
             });
         } catch (Throwable $exception) {
             $this->cleanupService->queue([$scenePath]);
@@ -376,7 +378,7 @@ class ProductRequestService
             $proposal = $this->requestGalleryService->addMarketingScene($request, $actor, $proposal);
             $request->forceFill(['proposal' => $proposal])->save();
 
-            return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
+            return $this->answerOf($request->fresh(['store', 'product', 'resolvedProduct']));
         });
     }
 
@@ -406,7 +408,7 @@ class ProductRequestService
                 if ($claimed === 0) {
                     $existing = ProductRequest::query()->with(['store', 'product', 'resolvedProduct'])->findOrFail($requestId);
 
-                    return $this->map($existing);
+                    return $this->answerOf($existing);
                 }
 
                 $request = ProductRequest::query()->with(['store', 'product', 'resolvedProduct'])->findOrFail($requestId);
@@ -425,7 +427,7 @@ class ProductRequestService
                         'proposal' => $proposal,
                     ])->save();
 
-                    return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
+                    return $this->answerOf($request->fresh(['store', 'product', 'resolvedProduct']));
                 }
 
                 if ($decision === 'link' || $request->type !== 'addition' || $request->product_id !== null) {
@@ -481,7 +483,7 @@ class ProductRequestService
                         'impact_after' => $this->impact($request->store, $after),
                     ])->save();
 
-                    return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
+                    return $this->answerOf($request->fresh(['store', 'product', 'resolvedProduct']));
                 }
 
                 $proposal = $this->withoutDeletedCategory($this->finalProposal($proposal, $data), $request->type);
@@ -615,7 +617,7 @@ class ProductRequestService
                     'impact_after' => $after === null ? null : $this->impact($request->store, $after),
                 ])->save();
 
-                return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
+                return $this->answerOf($request->fresh(['store', 'product', 'resolvedProduct']));
             });
         } catch (Throwable $exception) {
             $this->cleanupService->queue($storedPaths);
@@ -626,7 +628,7 @@ class ProductRequestService
             $existing = ProductRequest::query()->findOrFail($requestId);
             if ($existing->decision === $decision
                 && ($existing->proposal['gallery_publication']['status'] ?? null) === 'pending') {
-                return $this->map($this->requestGalleryService->publish($requestId, $reviewer));
+                return $this->answerOf($this->requestGalleryService->publish($requestId, $reviewer));
             }
         }
 
@@ -765,8 +767,7 @@ class ProductRequestService
             }
         }
 
-        return $this->map($request->fresh(['store', 'product', 'resolvedProduct']))
-            + ($scenePending ? ['scene_publication_pending' => true] : []);
+        return $this->answerOf($request->fresh(['store', 'product', 'resolvedProduct']), scenePublicationPending: $scenePending);
     }
 
     /**
@@ -969,25 +970,28 @@ class ProductRequestService
         return str_starts_with($path, '/storage/') ? $path : '/storage/'.ltrim($path, '/');
     }
 
-    /** @return array{id:int,name:string,name_en:?string,is_active:bool}|null */
-    private function categorySummary(mixed $categoryId): ?array
+    private function category(mixed $categoryId): ?Category
     {
         if ($categoryId === null) {
             return null;
         }
         $this->categoryLookup ??= Category::query()->get(['id', 'name', 'name_en', 'is_active'])->keyBy('id');
-        $category = $this->categoryLookup->get((int) $categoryId);
 
-        return $category ? [
-            'id' => $category->id,
-            'name' => $category->name,
-            'name_en' => $category->name_en,
-            'is_active' => (bool) $category->is_active,
-        ] : null;
+        return $this->categoryLookup->get((int) $categoryId);
     }
 
     /** @return array<string, mixed> */
-    private function map(ProductRequest $request): array
+    private function answerOf(ProductRequest $request, bool $scenePublicationPending = false): array
+    {
+        return ProductRequestResource::make($request, ...$this->partsOf($request), scenePublicationPending: $scenePublicationPending)->resolve();
+    }
+
+    /**
+     * What an answer about a request needs beside the request itself.
+     *
+     * @return array{proposal: array<string, mixed>, productCategory: ?Category, proposedCategory: ?Category, previewQuantity: ?int}
+     */
+    private function partsOf(ProductRequest $request): array
     {
         $request->loadMissing(['store', 'product', 'resolvedProduct']);
         $proposal = $request->proposal ?? [];
@@ -997,58 +1001,17 @@ class ProductRequestService
         $proposal = $this->requestGalleryService->serializeProposal($request, $proposal);
 
         return [
-            'id' => $request->id,
-            'number' => $request->request_number,
-            'type' => $request->type,
-            'status' => $request->status,
-            'requester' => [
-                'id' => $request->requester_id,
-                'name' => $request->requester_name,
-            ],
-            'store' => [
-                'id' => $request->store->id,
-                'name' => $request->store->name,
-                'kind' => $request->store->kind,
-            ],
-            'product' => $request->product ? [
-                'id' => $request->product->id,
-                'name' => $request->product->name,
-                'image' => $request->product->image,
-                'details' => $request->product->details,
-                'price' => (float) ($request->product->new_price ?? $request->product->old_price ?? 0),
-                'category' => $this->categorySummary($request->product->category_id),
-            ] : null,
-            'resolved_product' => $request->resolvedProduct ? [
-                'id' => $request->resolvedProduct->id,
-                'name' => $request->resolvedProduct->name,
-                'image' => $request->resolvedProduct->image,
-                'details' => $request->resolvedProduct->details,
-                'price' => (float) ($request->resolvedProduct->new_price ?? $request->resolvedProduct->old_price ?? 0),
-            ] : null,
-            'quantity' => $request->quantity === null ? null : (int) $request->quantity,
             'proposal' => $proposal,
-            // The suggested (or, once approved, final) category; null is «غير مصنف» or one deleted since.
-            'proposed_category' => $this->categorySummary($proposal['category_id'] ?? null),
-            'decision' => $request->decision,
-            'reviewer' => $request->reviewer_id ? [
-                'id' => $request->reviewer_id,
-                'name' => $request->reviewer_name,
-            ] : null,
-            'rejection_reason' => $request->rejection_reason,
-            'preview_quantity' => $request->status === 'pending' && $request->type === 'addition'
+            'productCategory' => $request->product ? $this->category($request->product->category_id) : null,
+            'proposedCategory' => $this->category($proposal['category_id'] ?? null),
+            'previewQuantity' => $request->status === 'pending' && $request->type === 'addition'
                 ? ($request->product ? $this->balanceQuantity($request->product->id, $request->store_id) : 0)
                 : null,
-            'impact' => $request->impact_before !== null || $request->impact_after !== null ? [
-                'before' => $request->impact_before,
-                'after' => $request->impact_after,
-            ] : null,
-            'created_at' => $request->created_at,
-            'updated_at' => $request->updated_at,
         ];
     }
 
     /** @return array<string, mixed> */
-    private function mapRestock(RestockRequest $request): array
+    private function restockAnswerOf(RestockRequest $request): array
     {
         $request->loadMissing([
             'store',
@@ -1060,64 +1023,12 @@ class ProductRequestService
             'lines.restockAllocations.transfer.events.actor',
             'lines.restockEvents.actor',
         ]);
-        $lines = $request->lines->map(function (ProductRequest $line): array {
-            $mapped = $this->map($line);
-            $mapped['current_balance'] = $line->product ? $this->balanceQuantity($line->product->id, $line->store_id) : 0;
-            $mapped['close_reason'] = $line->restock_close_reason;
-            $mapped['closed_quantity'] = $line->restock_closed_quantity === null ? null : (int) $line->restock_closed_quantity;
-            $mapped['allocations'] = $line->restockAllocations->map(function (RestockRequestAllocation $allocation): array {
-                $transfer = $allocation->transfer;
 
-                return [
-                    'id' => (int) $allocation->id,
-                    'quantity' => (int) $allocation->quantity,
-                    'source' => ApiPresenter::storeRef($allocation->source),
-                    'transfer' => [
-                        'id' => (int) $transfer->id,
-                        'reference' => $transfer->reference(),
-                        'status' => $transfer->status,
-                        'quantity' => (int) $transfer->quantity,
-                        'received_quantity' => (int) $transfer->received_quantity,
-                        'outstanding_quantity' => $transfer->outstandingQuantity(),
-                        'events' => $transfer->events->map(fn (StockTransferEvent $event): array => [
-                            'type' => $event->event_type,
-                            'quantity' => $event->quantity,
-                            'reason' => $event->reason,
-                            'actor_name' => ApiPresenter::fullName($event->actor?->first_name, $event->actor?->last_name),
-                            'at' => $event->created_at?->toIso8601String(),
-                        ])->values()->all(),
-                    ],
-                ];
-            })->values()->all();
-            $mapped['events'] = $line->restockEvents->map(fn (RestockRequestEvent $event): array => [
-                'action' => $event->action,
-                'actor_name' => $event->actor_name,
-                'reason' => $event->reason,
-                'at' => $event->created_at?->toIso8601String(),
-            ])->values()->all();
-            $progress = RestockProgress::fromAllocations($line->restockAllocations);
-            $mapped['transferred_quantity'] = $progress['transferred'];
-            $mapped['received_quantity'] = $progress['received'];
-            $mapped['outstanding_quantity'] = $progress['outstanding'];
-            $mapped['remaining_quantity'] = $line->quantity === null
-                ? null
-                : max(0, (int) $line->quantity - $mapped['received_quantity'] - $mapped['outstanding_quantity'] - (int) ($mapped['closed_quantity'] ?? 0));
-
-            return $mapped;
-        })->values();
-        $statuses = $lines->pluck('status')->unique();
-
-        return [
-            'id' => 'restock-'.$request->id,
-            'number' => $request->request_number,
-            'type' => 'restock',
-            'status' => $statuses->count() === 1 ? $statuses->first() : 'mixed',
-            'requester' => ['id' => $request->requester_id, 'name' => $request->requester_name],
-            'store' => ['id' => $request->store->id, 'name' => $request->store->name, 'kind' => $request->store->kind],
-            'lines' => $lines->all(),
-            'created_at' => $request->created_at,
-            'updated_at' => $request->updated_at,
-        ];
+        return RestockRequestResource::make($request, $request->lines->map(fn (ProductRequest $line): array => RestockLineResource::make(
+            $line,
+            ...$this->partsOf($line),
+            currentBalance: $line->product ? $this->balanceQuantity($line->product->id, $line->store_id) : 0,
+        )->resolve())->values()->all())->resolve();
     }
 
     /** @param array<string, mixed> $proposal @return array<string, mixed> */

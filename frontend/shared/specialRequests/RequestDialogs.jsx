@@ -15,7 +15,7 @@ import StaffDialogClose from '../StaffDialogClose.jsx';
 import { focusFirstInvalid } from '../focusFirstInvalid.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
 import { useUnsavedChanges } from '../unsavedChanges.js';
-import { formatMoney, quoteMessage, requestReference } from './requestsModel.js';
+import { formatMoney, quoteMessage, requestKind, requestReference } from './requestsModel.js';
 import { budgetText } from './RequestParts.jsx';
 import p from './RequestParts.module.css';
 import s from './RequestDialogs.module.css';
@@ -180,11 +180,13 @@ function OpenDialog({ kind, request, english, actions, onClose, onSaved }) {
     hint = budgetText(request, english)
       ? t([`ميزانية العميل: ${budgetText(request, false)}`, `Customer’s budget: ${budgetText(request, true)}`])
       : t(['لم يحدد العميل ميزانية.', 'The customer gave no budget.']);
+    // A restoration never asks for a budget, so its dialog does not say that one is missing.
+    if (requestKind(request) === 'restoration') hint = null;
     if (kind === 'accept' && request.quote) {
       hint = t([
-        `السعر المرسل: ${formatMoney(request.quote.price, false)}. ${hint}`,
-        `Price sent: ${formatMoney(request.quote.price, true)}. ${hint}`,
-      ]);
+        `السعر المرسل: ${formatMoney(request.quote.price, false)}.`,
+        `Price sent: ${formatMoney(request.quote.price, true)}.`,
+      ]) + (hint ? ` ${hint}` : '');
     }
   } else if (kind === 'deliver') {
     hint = t([
@@ -225,7 +227,7 @@ function OpenDialog({ kind, request, english, actions, onClose, onSaved }) {
               value={value}
               onChange={(event) => changeAmount(event.target.value)}
               aria-invalid={error ? 'true' : undefined}
-              aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
+              aria-describedby={[hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined}
               placeholder="0"
               autoFocus
             />

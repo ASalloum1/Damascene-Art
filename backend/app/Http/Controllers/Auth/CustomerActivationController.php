@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Concerns\AnswersForEmailedLinks;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\EmailedLinkRequest;
 use App\Models\OneTimeLink;
 use App\Services\Auth\CustomerActivationService;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +16,7 @@ class CustomerActivationController extends Controller
 
     public function __construct(private readonly CustomerActivationService $activation) {}
 
-    public function requestLink(Request $request): JsonResponse
+    public function requestLink(EmailedLinkRequest $request): JsonResponse
     {
         return $this->sendLink($request, $this->activation->requestLink(...), 'CustomerActivationController.requestLink');
     }
@@ -29,7 +30,10 @@ class CustomerActivationController extends Controller
             return match ($status) {
                 OneTimeLink::EXPIRED => self::linkRefused($status, 'This link has expired.'),
                 OneTimeLink::INVALID => self::linkRefused($status, 'This link does not work.'),
-                default => response()->json(['data' => ['status' => $status]]),
+                default => response()->json(['data' => [
+                    /** @var 'activated'|'already_active' */
+                    'status' => $status,
+                ]]),
             };
         }, 'Unable to activate the account right now.', 'CustomerActivationController.activate');
     }

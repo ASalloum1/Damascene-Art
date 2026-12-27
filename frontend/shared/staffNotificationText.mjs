@@ -16,7 +16,7 @@ const typedNote = note => (note === null ? '' : ` ${name(note)}`);
 // The Arabic text names as many (NotificationService::NAMED_PRODUCTS).
 const NAMED_PRODUCTS = 3;
 const PRODUCT_REQUESTS = { addition: 'Addition', modification: 'Edit', restock: 'Restock' };
-const SPECIAL_REQUESTS = { custom: 'New custom order', wholesale: 'New wholesale request' };
+const SPECIAL_REQUESTS = { custom: 'New custom order', wholesale: 'New wholesale request', restoration: 'New restoration request' };
 const SUPPORT_EVENTS = {
   created: 'New support conversation from',
   reopened: 'Support conversation reopened by',

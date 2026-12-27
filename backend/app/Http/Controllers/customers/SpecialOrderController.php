@@ -5,14 +5,17 @@ namespace App\Http\Controllers\customers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\StoreSpecialOrderRequest;
 use App\Services\customers\SpecialOrderService;
+use App\Services\restorations\RestorationRequestPictures;
 use App\Support\SpecialOrderPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class SpecialOrderController extends Controller
 {
     public function __construct(
         private readonly SpecialOrderService $specialOrderService,
+        private readonly RestorationRequestPictures $pictures,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -41,6 +44,12 @@ class SpecialOrderController extends Controller
                 ],
             ]);
         }, 'Unable to retrieve special order right now.', 'Customer special order retrieval failed.', translateHttpExceptions: true);
+    }
+
+    /** A picture of the customer's own restoration request (#415), through this session; there is no public address. */
+    public function picture(Request $request, int $specialOrder, string $kind): Response
+    {
+        return $this->pictures->response($this->specialOrderService->findFor($request->user()->customer, $specialOrder), $kind);
     }
 
     public function store(StoreSpecialOrderRequest $request): JsonResponse

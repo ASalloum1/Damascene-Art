@@ -2,6 +2,10 @@
 
 namespace App\Services\online;
 
+use App\Http\Resources\Orders\AllocationMessageResource;
+use App\Http\Resources\Orders\FulfillmentTaskResource;
+use App\Http\Resources\Orders\OnlineOrderResource;
+use App\Http\Resources\Orders\OrderAllocationResource;
 use App\Mail\OrderCancelledMail;
 use App\Mail\StoreRatingMail;
 use App\Models\Cart;
@@ -9,18 +13,15 @@ use App\Models\OnlineWarehouseAllowance;
 use App\Models\OrderFulfillmentMessage;
 use App\Models\OrderItemAllocation;
 use App\Models\Product;
-use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
 use App\Services\customers\OrderStockAllocator;
-use App\Services\customers\OrderTotals;
 use App\Services\messaging\FulfillmentMessageService;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
-use App\Support\DomesticDelivery;
 use App\Support\OrderJourney;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -47,7 +48,7 @@ class OnlineOrderFulfillmentService
         $noDefectRefusals = NoDefectRefusalCounts::forCustomers($orders->pluck('customer_id'));
 
         return $orders
-            ->map(fn (Cart $cart): array => $this->mapOrder($cart, $noDefectRefusals))
+            ->map(fn (Cart $cart): array => $this->present($cart, $noDefectRefusals))
             ->values()
             ->all();
     }
@@ -57,7 +58,7 @@ class OnlineOrderFulfillmentService
     {
         $cart = $this->findOnlineOrder($orderId);
 
-        return [...$this->mapOrder($cart), 'journey' => OrderJourney::of($cart)];
+        return $this->present($cart) + ['journey' => OrderJourney::of($cart)];
     }
 
     /** @return list<array<string, mixed>> */
@@ -74,7 +75,7 @@ class OnlineOrderFulfillmentService
             ->with(['store', 'productCart.product', 'productCart.cart', 'messages'])
             ->oldest('id')
             ->get()
-            ->map(fn (OrderItemAllocation $allocation): array => $this->mapTask($allocation, $destination))
+            ->map(fn (OrderItemAllocation $allocation): array => FulfillmentTaskResource::make($allocation, $destination)->resolve())
             ->values()
             ->all();
     }
@@ -89,7 +90,7 @@ class OnlineOrderFulfillmentService
             $status = $allocation->fulfillment_status;
 
             if ($status === 'in_transit') {
-                return $this->mapTask($allocation, $this->onlineStore());
+                return FulfillmentTaskResource::make($allocation, $this->onlineStore())->resolve();
             }
             $this->assertBeforeShipment($cart);
             if ($status !== 'reserved') {
@@ -102,7 +103,7 @@ class OnlineOrderFulfillmentService
                 'handed_off_at' => now(),
             ])->save();
 
-            return $this->mapTask($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore());
+            return FulfillmentTaskResource::make($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore())->resolve();
         }, attempts: 3);
 
         $this->announceStatus($changedOrderId);
@@ -118,7 +119,7 @@ class OnlineOrderFulfillmentService
             [$cart, $allocation] = $this->lockSourceAllocation($source, $allocationId);
             $changedOrderId = (int) $cart->id;
             if ($allocation->fulfillment_status === 'shortage') {
-                return $this->mapTask($allocation, $this->onlineStore());
+                return FulfillmentTaskResource::make($allocation, $this->onlineStore())->resolve();
             }
             $this->assertBeforeShipment($cart);
             if ($allocation->fulfillment_status !== 'reserved') {
@@ -139,7 +140,7 @@ class OnlineOrderFulfillmentService
                 );
             }
 
-            return $this->mapTask($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore());
+            return FulfillmentTaskResource::make($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore())->resolve();
         }, attempts: 3);
 
         $this->announceStatus($changedOrderId);
@@ -156,7 +157,7 @@ class OnlineOrderFulfillmentService
             $status = $allocation->fulfillment_status;
 
             if (in_array($status, ['received', 'cancelled_received'], true)) {
-                return $this->mapAllocation($allocation);
+                return OrderAllocationResource::make($allocation)->resolve();
             }
             if ($status !== 'in_transit') {
                 throw new HttpException(409, 'لا يمكن تأكيد استلام هذه الحصة في حالتها الحالية.');
@@ -181,7 +182,7 @@ class OnlineOrderFulfillmentService
                 }
             }
 
-            return $this->mapAllocation($allocation->fresh(['store', 'messages', 'replacedBy.store']));
+            return OrderAllocationResource::make($allocation->fresh(['store', 'messages', 'replacedBy.store']))->resolve();
         }, attempts: 3);
 
         $this->announceStatus($orderId);
@@ -249,7 +250,7 @@ class OnlineOrderFulfillmentService
                 'replaced_at' => now(),
             ])->save();
 
-            return $this->mapAllocation($replacement->load(['store', 'messages', 'replacedBy.store']));
+            return OrderAllocationResource::make($replacement->load(['store', 'messages', 'replacedBy.store']))->resolve();
         }, attempts: 3);
 
         // The replacement is a task assigned to its source after checkout (16.15).
@@ -266,7 +267,7 @@ class OnlineOrderFulfillmentService
             $cart = $this->findOnlineOrder($orderId, lock: true);
             $status = ApiPresenter::normalizeOrderStatus($cart->status);
             if ($status === 'cancelled') {
-                return $this->mapOrder($this->findOnlineOrder($orderId));
+                return $this->present($this->findOnlineOrder($orderId));
             }
             if (in_array($status, ['shipped', 'completed', 'returned', 'refused'], true)) {
                 throw new HttpException(409, 'لا يمكن إلغاء الطلب بعد تسليمه للشحن.');
@@ -297,7 +298,7 @@ class OnlineOrderFulfillmentService
             ])->save();
             Mail::send(new OrderCancelledMail($cart));
 
-            return $this->mapOrder($this->findOnlineOrder($orderId));
+            return $this->present($this->findOnlineOrder($orderId));
         }, attempts: 3);
 
         $this->announceStatus($orderId);
@@ -312,7 +313,7 @@ class OnlineOrderFulfillmentService
             $cart = $this->findOnlineOrder($orderId, lock: true);
             $status = ApiPresenter::normalizeOrderStatus($cart->status);
             if ($status === 'shipped') {
-                return ['order' => $this->mapOrder($cart), 'parcel_count' => 1];
+                return ['order' => $this->present($cart), 'parcel_count' => 1];
             }
             $this->assertBeforeShipment($cart);
 
@@ -338,7 +339,7 @@ class OnlineOrderFulfillmentService
             ])->save();
             DB::afterCommit(fn () => $this->announceStatus($orderId));
 
-            return ['order' => $this->mapOrder($this->findOnlineOrder($orderId)), 'parcel_count' => 1];
+            return ['order' => $this->present($this->findOnlineOrder($orderId)), 'parcel_count' => 1];
         }, attempts: 3);
     }
 
@@ -348,7 +349,7 @@ class OnlineOrderFulfillmentService
         $result = DB::transaction(function () use ($orderId, $actor): array {
             $this->markDelivered($this->findOnlineOrder($orderId, lock: true), $actor);
 
-            return $this->mapOrder($this->findOnlineOrder($orderId));
+            return $this->present($this->findOnlineOrder($orderId));
         }, attempts: 3);
 
         $this->announceStatus($orderId);
@@ -415,7 +416,7 @@ class OnlineOrderFulfillmentService
         ]);
         $this->fulfillmentMessages->announce((int) $allocation->id, (int) $message->id);
 
-        return $this->mapMessage($message);
+        return AllocationMessageResource::make($message)->resolve();
     }
 
     private function onlineOrderQuery(): Builder
@@ -498,13 +499,13 @@ class OnlineOrderFulfillmentService
 
     private function assertBeforeShipment(Cart $cart): void
     {
-        if ($this->isPastPreparation($cart)) {
+        if (self::isPastPreparation($cart)) {
             throw new HttpException(409, 'لم يعد هذا الطلب قابلاً للتجهيز.');
         }
     }
 
     /** Cancelled, shipped or final: the order can no longer be prepared, cancelled or shipped. */
-    private function isPastPreparation(Cart $cart): bool
+    public static function isPastPreparation(Cart $cart): bool
     {
         return in_array(ApiPresenter::normalizeOrderStatus($cart->status), self::PAST_PREPARATION, true);
     }
@@ -623,160 +624,9 @@ class OnlineOrderFulfillmentService
      * @param  array<int, int>|null  $noDefectRefusals  a list's preloaded counts (#303)
      * @return array<string, mixed>
      */
-    private function mapOrder(Cart $cart, ?array $noDefectRefusals = null): array
+    private function present(Cart $cart, ?array $noDefectRefusals = null): array
     {
-        $shippingFee = (float) ($cart->shipping?->shipping_fee ?? 0);
-        $shipping = ApiPresenter::mapShipping($cart->shipping);
-        $itemsTotal = (float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? $cart->productCarts->sum('sum_price'));
-        $wrappingFee = OrderTotals::legacyWrappingCost($cart->shipping?->wrapping_type);
-
-        // Deliver and refuse both end a shipped parcel (#297).
-        $shippedParcel = ApiPresenter::normalizeOrderStatus($cart->status) === 'shipped' && $cart->shipped_at !== null;
-        $domestic = DomesticDelivery::includes($cart);
-
-        return [
-            'id' => $cart->id,
-            'order_number' => ApiPresenter::orderNumber($cart),
-            'status' => ApiPresenter::normalizeOrderStatus($cart->status),
-            'status_label' => ApiPresenter::orderStatusLabel($cart->status),
-            'customer' => [
-                'name' => ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name),
-                'email' => $cart->customer?->user?->email,
-                'phone' => $cart->shipping?->recipient_phone ?? $cart->customer?->user?->phone,
-            ],
-            ...ApiPresenter::paymentMethod($cart->payment_method),
-            'item_total' => round($itemsTotal, 2),
-            'shipping_fee' => round($shippingFee, 2),
-            'wrapping_fee' => $wrappingFee,
-            'total' => round($itemsTotal + $shippingFee + $wrappingFee, 2),
-            'shipping' => $shipping,
-            'max_agreed_shipping_price' => Shipping::MAX_AGREED_SHIPPING_PRICE,
-            'placed_at' => $cart->placed_at ?? $cart->created_at,
-            'shipped_at' => $cart->shipped_at,
-            'cancelled_at' => $cart->cancelled_at,
-            'parcel_count' => $cart->shipped_at ? 1 : 0,
-            'delivered_at' => $cart->completed_at,
-            'delivered_by' => OrderRefusalService::person($cart->deliveredBy),
-            'refusal' => $this->refusals->mapRefusal($cart->refusal),
-            'is_domestic' => $domestic,
-            'can_deliver' => $shippedParcel,
-            'can_refuse' => $shippedParcel && $domestic,
-            'refusal_destinations' => $this->refusals->destinations(),
-            'customer_no_defect_refusals' => NoDefectRefusalCounts::of($cart->customer_id, $noDefectRefusals),
-            'can_cancel' => ! $this->isPastPreparation($cart),
-            'can_ship' => in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['new', 'processing'], true)
-                && $cart->productCarts->flatMap->allocations->every(fn (OrderItemAllocation $allocation): bool => in_array($allocation->fulfillment_status, ['received', 'replaced'], true)),
-            'items' => $cart->productCarts->map(function ($line) use ($cart): array {
-                $snapshot = $line->product_snapshot ?? [];
-                $allocations = $line->allocations->map(fn (OrderItemAllocation $allocation): array => $this->mapAllocation($allocation, $cart))
-                    ->values()
-                    ->all();
-
-                return [
-                    'id' => $line->id,
-                    'product_id' => $line->product_id,
-                    'product_name' => $snapshot['name'] ?? $line->product?->name ?? 'منتج غير متاح',
-                    'quantity' => (int) $line->count,
-                    'returned_ordinals' => $line->returnedOrdinals(),
-                    'unit_price' => $this->unitPrice($line),
-                    'line_total' => (float) ($line->sum_price ?? 0),
-                    'allocations' => $allocations,
-                ];
-            })->values()->all(),
-        ];
-    }
-
-    private function unitPrice(ProductCart $line): float
-    {
-        return (int) $line->count > 0 ? round((float) $line->sum_price / (int) $line->count, 2) : 0;
-    }
-
-    /** @return array<string, mixed> */
-    private function mapTask(OrderItemAllocation $allocation, Store $destination): array
-    {
-        $order = $allocation->productCart->cart;
-
-        return [
-            'id' => $allocation->id,
-            'order_number' => ApiPresenter::orderNumber($order),
-            'order_status' => ApiPresenter::normalizeOrderStatus($order->status),
-            'order_cancelled' => ApiPresenter::normalizeOrderStatus($order->status) === 'cancelled',
-            'product_name' => $allocation->productCart->product_snapshot['name'] ?? $allocation->productCart->product?->name ?? 'منتج غير متاح',
-            'unit_price' => $this->unitPrice($allocation->productCart),
-            'quantity' => (int) $allocation->quantity,
-            'source_name' => $allocation->store?->name,
-            'destination' => ['name' => $destination->name],
-            'status' => $allocation->fulfillment_status,
-            'status_label' => $this->statusLabel($allocation->fulfillment_status),
-            // When the piece reached each stop of its way, and since when it waits for the shop.
-            'reserved_at' => $allocation->created_at,
-            'handed_off_at' => $allocation->handed_off_at,
-            'received_at' => $allocation->received_at,
-            'shortage_reported_at' => $allocation->shortage_reported_at,
-            'shortage_note' => $allocation->shortage_note,
-            'messages' => $allocation->messages->map(fn (OrderFulfillmentMessage $message): array => $this->mapMessage($message))->values()->all(),
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function mapAllocation(OrderItemAllocation $allocation, ?Cart $cart = null): array
-    {
-        $allocation->loadMissing(['store', 'messages', 'replacedBy.store', 'replacementFor.store', 'productCart.cart']);
-        $cart ??= $allocation->productCart?->cart;
-
-        return [
-            'id' => $allocation->id,
-            'source' => [
-                'id' => $allocation->store?->id,
-                'name' => $allocation->store?->name,
-                'kind' => $allocation->store?->kind,
-            ],
-            'destination' => ['name' => $this->onlineStore()->name],
-            'quantity' => (int) $allocation->quantity,
-            'stock_type' => $allocation->stock_type,
-            'status' => $allocation->fulfillment_status,
-            'status_label' => $this->statusLabel($allocation->fulfillment_status),
-            'order_cancelled' => $cart && ApiPresenter::normalizeOrderStatus($cart->status) === 'cancelled',
-            'shortage_note' => $allocation->shortage_note,
-            'replacement_for' => $allocation->replacementFor ? [
-                'allocation_id' => $allocation->replacementFor->id,
-                'source_name' => $allocation->replacementFor->store?->name,
-            ] : null,
-            'replacement' => $allocation->replacedBy ? [
-                'allocation_id' => $allocation->replacedBy->id,
-                'source_name' => $allocation->replacedBy->store?->name,
-            ] : null,
-            'alternatives' => $allocation->fulfillment_status === 'shortage'
-                ? $this->stockAllocator->suggestedAlternativeSources($allocation)
-                : [],
-            'messages' => $allocation->messages->map(fn (OrderFulfillmentMessage $message): array => $this->mapMessage($message))->values()->all(),
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function mapMessage(OrderFulfillmentMessage $message): array
-    {
-        return [
-            'id' => $message->id,
-            'sender' => $message->actor_name,
-            'body' => $message->body,
-            'created_at' => $message->created_at,
-        ];
-    }
-
-    private function statusLabel(string $status): string
-    {
-        return match ($status) {
-            'reserved' => 'للتجهيز',
-            'in_transit' => 'بالطريق إلى الأونلاين',
-            'received' => 'مستلم لدى الأونلاين',
-            'shortage' => 'نقص قيد التحقق',
-            'replaced' => 'استُبدلت بمصدر آخر',
-            'cancelled_at_source' => 'أُلغي وأعيد إلى المصدر',
-            'cancelled_received' => 'أُلغي وأعيد إلى رصيد الأونلاين',
-            'cancelled_shortage' => 'أُلغي بعد الإبلاغ عن النقص',
-            default => $status,
-        };
+        return OnlineOrderResource::make($cart, $this->refusals->destinations(), $noDefectRefusals)->resolve();
     }
 
     private function onlineStore(): Store

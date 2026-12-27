@@ -3,8 +3,8 @@
 namespace App\Services\customers;
 
 use App\Exceptions\VisualSearchUnavailableException;
+use App\Http\Resources\Products\VisualSearchMatchResource;
 use App\Models\ProductImage;
-use App\Support\ProductImagePath;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -28,18 +28,12 @@ class CustomerVisualSearchService
         );
         $total = count($results);
         $totalPages = max(1, (int) ceil($total / $perPage));
-        $offset = ($page - 1) * $perPage;
-        $pageResults = array_slice($results, $offset, $perPage);
-
-        foreach ($pageResults as $index => &$result) {
-            $result['rank'] = $offset + $index + 1;
-        }
-        unset($result);
 
         return [
             'query_id' => random_int(1, 2_147_483_647),
             'service_available' => true,
-            'results' => $pageResults,
+            /** @var list<VisualSearchMatchResource> */
+            'results' => array_slice($results, ($page - 1) * $perPage, $perPage),
             'pagination' => [
                 'page' => $page,
                 'per_page' => $perPage,
@@ -54,7 +48,7 @@ class CustomerVisualSearchService
      * product at its best-matching image, most similar first. The service has
      * already left out hits below its similarity threshold.
      *
-     * @return array<int, array<string, mixed>>
+     * @return list<array<string, mixed>>
      *
      * @throws VisualSearchUnavailableException
      */
@@ -92,7 +86,7 @@ class CustomerVisualSearchService
         return $this->groupHits($response->json('results'));
     }
 
-    /** @param array<int, mixed> $hits @return array<int, array<string, mixed>> */
+    /** @param array<int, mixed> $hits @return list<array<string, mixed>> */
     private function groupHits(array $hits): array
     {
         $normalizedHits = collect($hits)
@@ -130,40 +124,23 @@ class CustomerVisualSearchService
                 continue;
             }
 
-            $productId = (int) $product->id;
-            $matchedImageId = (int) $image->id;
-            $existing = $bestMatches[$productId] ?? null;
-            if ($existing && ($existing['similarity_score'] > $hit['score']
-                || ($existing['similarity_score'] === $hit['score'] && $existing['product_image_id'] < $matchedImageId))) {
+            $existing = $bestMatches[$product->id] ?? null;
+            if ($existing && ($existing['score'] > $hit['score']
+                || ($existing['score'] === $hit['score'] && $existing['image']->id < $image->id))) {
                 continue;
             }
 
-            $imagesForProduct = $product->images;
-            $bestMatches[$productId] = [
-                'product' => [
-                    'id' => $productId,
-                    'name' => $product->name,
-                    'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
-                    'currency' => 'USD',
-                    'in_stock' => $product->in_stock,
-                    'thumbnail_url' => $imagesForProduct[0] ?? ProductImagePath::url((string) $product->image),
-                    'category' => $product->category ? [
-                        'id' => (int) $product->category->id,
-                        'name' => $product->category->name,
-                        'english_name' => $product->category->english_name,
-                    ] : null,
-                ],
-                'product_image_id' => $matchedImageId,
-                'matched_image_url' => ProductImagePath::url($image->image_path),
-                'similarity_score' => $hit['score'],
-                'rank' => 0,
-            ];
+            $bestMatches[$product->id] = ['product' => $product, 'image' => $image, 'score' => $hit['score']];
         }
 
         $results = array_values($bestMatches);
-        usort($results, fn (array $left, array $right): int => $right['similarity_score'] <=> $left['similarity_score']
-            ?: $left['product']['id'] <=> $right['product']['id']);
+        usort($results, fn (array $left, array $right): int => $right['score'] <=> $left['score']
+            ?: $left['product']->id <=> $right['product']->id);
 
-        return $results;
+        return array_map(
+            fn (array $match, int $index): array => VisualSearchMatchResource::make($match['product'], $match['image'], $match['score'], $index + 1)->resolve(),
+            $results,
+            array_keys($results),
+        );
     }
 }

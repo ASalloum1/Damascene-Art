@@ -26,6 +26,8 @@
   --rq-special-bg: var(--wb-gold-bg);
   --rq-wholesale-text: var(--wb-info);
   --rq-wholesale-bg: var(--wb-info-bg);
+  --rq-restoration-text: var(--color-purple);
+  --rq-restoration-bg: var(--color-purple-bg);
   --rq-info-text: var(--wb-info);
   --rq-info-bg: var(--wb-info-bg);
   --rq-warning-text: var(--wb-warning);
@@ -78,6 +80,7 @@
 
 .typeTag[data-type='special_order'] { background: var(--rq-special-bg); color: var(--rq-special-text); }
 .typeTag[data-type='wholesale'] { background: var(--rq-wholesale-bg); color: var(--rq-wholesale-text); }
+.typeTag[data-type='restoration'] { background: var(--rq-restoration-bg); color: var(--rq-restoration-text); }
 
 .statusPill[data-status='new'] { background: var(--rq-info-bg); color: var(--rq-info-text); }
 .statusPill[data-status='in_progress'] { background: var(--rq-warning-bg); color: var(--rq-warning-text); }

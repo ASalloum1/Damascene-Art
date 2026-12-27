@@ -151,7 +151,8 @@
 
 .cardOpen:focus-visible { outline: 2px solid var(--rq-focus); outline-offset: -2px; border-radius: 12px; }
 
-.cardTop { display: flex; align-items: center; gap: 6px; font-size: var(--font-size-xs); }
+/* Wraps: "Restoration request" and the age share no line in the narrowest of the board's three columns. */
+.cardTop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--font-size-xs); }
 .cardRef { color: var(--rq-muted); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 .cardAge { margin-inline-start: auto; color: var(--rq-muted); white-space: nowrap; }
 

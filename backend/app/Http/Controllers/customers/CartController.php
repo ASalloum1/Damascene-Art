@@ -5,6 +5,8 @@ namespace App\Http\Controllers\customers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\ApplyCouponRequest;
 use App\Http\Requests\customers\GetLatestOrdersRequest;
+use App\Http\Resources\Carts\CartLineResource;
+use App\Http\Resources\Carts\CartResource;
 use App\Models\Customer;
 use App\Services\customers\CartService;
 use Illuminate\Http\JsonResponse;
@@ -23,15 +25,16 @@ class CartController extends Controller
             $customer = $request->user()->customer;
 
             $cart = $this->cartService->inProgressCart($customer);
-            $productCarts = $cart?->productCarts ?? collect();
+            $shown = $cart ? CartResource::make($cart)->resolve() : null;
 
             return response()->json([
                 'message' => $cart
                     ? 'In progress cart retrieved successfully.'
                     : 'No in progress cart found.',
                 'data' => [
-                    'cart' => $cart,
-                    'product_carts' => $productCarts,
+                    'cart' => $shown,
+                    /** @var list<CartLineResource> */
+                    'product_carts' => $shown['product_carts'] ?? [],
                 ],
             ]);
         }, 'Unable to retrieve in progress cart right now.', 'In progress cart retrieval failed.');
@@ -76,11 +79,13 @@ class CartController extends Controller
                 ], 404);
             }
 
+            $shown = CartResource::make($cart)->resolve();
+
             return response()->json([
                 'message' => 'Coupon applied successfully.',
                 'data' => [
-                    'cart' => $cart,
-                    'product_carts' => $cart->productCarts,
+                    'cart' => $shown,
+                    'product_carts' => $shown['product_carts'],
                 ],
             ]);
         }, 'Unable to apply coupon right now.', 'Cart coupon apply failed.', translateHttpExceptions: true);
@@ -100,11 +105,13 @@ class CartController extends Controller
                 ], 404);
             }
 
+            $shown = CartResource::make($cart)->resolve();
+
             return response()->json([
                 'message' => 'Coupon removed successfully.',
                 'data' => [
-                    'cart' => $cart,
-                    'product_carts' => $cart->productCarts,
+                    'cart' => $shown,
+                    'product_carts' => $shown['product_carts'],
                 ],
             ]);
         }, 'Unable to remove coupon right now.', 'Cart coupon removal failed.');

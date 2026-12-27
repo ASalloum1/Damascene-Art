@@ -21,7 +21,7 @@ import RequestDialog from './RequestDialogs.jsx';
 import RequestPage from './RequestPage.jsx';
 import {
   LANES, LANE_META, countRequests, filterRequests, formatAge, formatMoney, formatNumber, laneLabel,
-  laneRequests, mainAction, onBoard, totalQuantity,
+  laneRequests, mainAction, onBoard, requestKind, totalQuantity,
 } from './requestsModel.js';
 import s from './RequestsBoard.module.css';
 import SearchInput from '../ui/SearchInput.jsx';
@@ -85,7 +85,7 @@ export default function RequestsBoard({
   function moved(request, saved, kind) {
     if (!saved) return;
     if (kind === 'deliver') {
-      setDeparted((list) => [{ key: request.key, id: request.id, type: request.type }, ...list.filter((d) => d.key !== request.key)]);
+      setDeparted((list) => [{ key: request.key, id: request.id, kind: requestKind(request) }, ...list.filter((d) => d.key !== request.key)]);
     } else {
       setMovedKey(request.key);
       window.setTimeout(() => setMovedKey((key) => (key === request.key ? null : key)), 2400);
@@ -214,9 +214,15 @@ export default function RequestsBoard({
   );
 }
 
+const DEPARTED_NAMES = {
+  custom: ['الطلب المخصص', 'Custom order'],
+  wholesale: ['طلب الجملة', 'Wholesale request'],
+  restoration: ['طلب الترميم', 'Restoration request'],
+};
+
 /** A request that left the board from here: where it went, and the way there. */
 function DepartedNotice({ gone, english, onShowLog, onDismiss }) {
-  const reference = gone.type === 'wholesale' ? pick(english, 'طلب الجملة', 'Wholesale request') : pick(english, 'الطلب المخصص', 'Custom order');
+  const reference = pick(english, ...DEPARTED_NAMES[gone.kind]);
   return (
     <div className={s.notice} role="status">
       <History size={18} aria-hidden="true" />
@@ -238,6 +244,7 @@ function DepartedNotice({ gone, english, onShowLog, onDismiss }) {
 }
 
 function RequestCard({ request, english, actions, justMoved, onDialog, onStep, onOpen }) {
+  const kind = requestKind(request);
   const step = nextStep(request);
   const pending = actions.busyKey === `status:${request.key}`;
   const failed = actions.errorKey === request.key;
@@ -254,7 +261,7 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
     <article className={s.card} data-unread={request.unread ? '' : undefined} data-just-moved={justMoved ? '' : undefined}>
       <button type="button" className={s.cardOpen} onClick={() => onOpen(request.id)}>
         <span className={s.cardTop}>
-          <TypeTag type={request.type} english={english} compact />
+          <TypeTag type={kind} english={english} compact />
           <span className={s.cardRef}>#{request.id}</span>
           {request.unread ? <UnreadDot english={english} /> : null}
           <span className={s.cardAge}>{formatAge(request.date, english)}</span>
@@ -267,7 +274,7 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
             <span className={s.cardMoney}>{isolateMoney(t(`السعر المرسل ${formatMoney(request.quote.price, false)}`, `Price sent ${formatMoney(request.quote.price, true)}`))}</span>
           ) : request.decision?.kind === 'accepted' ? (
             <span className={s.cardMoney}>{isolateMoney(t(`المتفق عليه ${formatMoney(request.decision.price, false)}`, `Agreed ${formatMoney(request.decision.price, true)}`))}</span>
-          ) : (
+          ) : kind === 'restoration' ? null : (
             <span>
               {t(`الكمية ${formatNumber(quantity, false)}`, countWords('piece', quantity, 'en'))}
               {budgetText(request, english) ? isolateMoney(` · ${t(`الميزانية ${budgetText(request, false)}`, `budget ${budgetText(request, true)}`)}`) : ''}

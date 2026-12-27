@@ -3,7 +3,7 @@
 // server owns which rows a period lists and its totals (SpecialRequestLogService); a period's
 // «المقبوض في الفترة» is the sum of its rows (decision 57).
 
-import { fromApi } from '../requestsModel.js';
+import { fromApi, requestKind } from '../requestsModel.js';
 import { byDay, dayLabel, periodLabel, rowAmount, rowKind } from '../requestsLog.js';
 
 export { byDay, dayLabel, periodLabel };
@@ -11,10 +11,13 @@ export { byDay, dayLabel, periodLabel };
 /** Round 3 asked the period itself; the server says which period is the current one. */
 export const isCurrent = (period) => Boolean(period.current);
 
+/** Round 3's type names, by a request's kind. */
+const TYPE_KEYS = { custom: 'special_order', wholesale: 'wholesale', restoration: 'restoration' };
+
 /** One API row as a round-3 event: `{ key, kind, at, amount, reason, request }`. */
 function toEvent(row, timeZone) {
   const base = fromApi(row.request);
-  const request = { ...base, type_key: base.type === 'wholesale' ? 'wholesale' : 'special_order' };
+  const request = { ...base, type_key: TYPE_KEYS[requestKind(base)] };
   const kind = rowKind(row);
   const reason = kind === 'cancelled' ? request.cancellation?.reason : request.decision?.reason;
   return { key: `${row.event}:${request.id}:${row.at}`, kind, at: row.at, businessDate: row.business_date, timeZone, amount: rowAmount(row), reason: reason ?? null, request };

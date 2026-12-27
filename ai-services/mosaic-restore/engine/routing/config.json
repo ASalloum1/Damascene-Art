@@ -1,0 +1,16 @@
+{
+  "version": "1.26",
+  "wood_chroma": [14, 28, 40],
+  "min_face_support": 0.62,
+  "min_visible": 0.35,
+  "min_front_correlation": 0.50,
+  "min_front_fraction": 0.60,
+  "min_front_matches": 16,
+  "min_front_checks": 120,
+  "min_lid_iou": 0.60,
+  "min_outline_votes": 2,
+  "tie_margin": 0.035,
+  "coverage_weight": 0.62,
+  "edge_weight": 0.25,
+  "tone_weight": 0.13
+}
