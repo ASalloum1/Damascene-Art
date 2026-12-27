@@ -29,8 +29,9 @@ import styles from './PosSalesPage.module.css';
 
 const leaseReleaseKey = 'damascene-pos-lease-release';
 const CATALOG_PAGE = 50; // the products of one answer
-const NOTHING_FOUND = { term: '', products: [], total: 0 };
-const foundOf = (term, data) => ({ term, products: data?.products ?? [], total: data?.total ?? data?.products?.length ?? 0 });
+// `page` is the last page asked for: a product that moved between two answers must not make the same page come again.
+const NOTHING_FOUND = { term: '', page: 1, products: [], total: 0 };
+const foundOf = (term, data, page = 1) => ({ term, page, products: data?.products ?? [], total: data?.total ?? data?.products?.length ?? 0 });
 const DOUBLE_PRESS = 300; // ms: two Enters closer than this are one
 
 function notifyLeaseRelease() {
@@ -317,7 +318,8 @@ export default function PosSalesPage({ onNavigate }) {
   async function showMore() {
     setIsAdding(true);
     try {
-      const next = foundOf(typedTerm, await request('posProducts', { search: typedTerm, page: Math.floor(answered.products.length / CATALOG_PAGE) + 1 }));
+      const page = answered.page + 1;
+      const next = foundOf(typedTerm, await request('posProducts', { search: typedTerm, page }), page);
       const grow = (current) => (current.term === typedTerm
         ? { ...next, products: [...current.products, ...next.products.filter(({ id }) => !current.products.some((product) => product.id === id))] }
         : current);
@@ -371,8 +373,8 @@ export default function PosSalesPage({ onNavigate }) {
   const backToSearch = () => (withKeyboard() && searchField.current) || true;
   const editing = !sale && !reviewOpen;
   // Only when nothing else has it: while the till was loading, somebody may have gone to the menu. The button that
-  // was pressed can go with its line, or turn off with the last piece.
-  useEffect(() => { if (editing && focusWasLost()) focusSearch(); }, [cart, editing, focusSearch]);
+  // was pressed can go with its line, or turn off with the last piece. A window over the till keeps its own.
+  useEffect(() => { if (editing && focusWasLost() && !document.activeElement?.closest('[role="dialog"]')) focusSearch(); }, [cart, editing, focusSearch]);
 
   /** Why the product cannot join the invoice, as a sentence, or null when it can. */
   function whyNot(product) {
@@ -660,8 +662,9 @@ export default function PosSalesPage({ onNavigate }) {
       {sale ? (
         <SaleReceipt sale={sale} cash={cash} onCash={setCash} onNewSale={startNewSale} onReturn={() => onNavigate('returns', { receipt: sale.sale_number })} keyboard={withKeyboard()} english={english} />
       ) : (
-        // A press on a button leaves the typing where it is, so a name can be typed right after.
-        <div className={styles.till} onMouseDown={(event) => { if (event.target.closest('button')) event.preventDefault(); }}>
+        // A press on a button leaves the typing where it is, so a name can be typed right after. A window opened from here
+        // hears its presses through React too, but there a pressed button takes the focus as everywhere.
+        <div className={styles.till} onMouseDown={(event) => { if (event.currentTarget.contains(event.target) && event.target.closest('button')) event.preventDefault(); }}>
           <section className={styles.products} aria-labelledby="pos-catalog-title">
             <div className={styles.heading}>
               <h2 id="pos-catalog-title">{english ? 'Branch Products' : 'منتجات الفرع'}</h2>

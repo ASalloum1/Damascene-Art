@@ -603,3 +603,24 @@ test('the POS explains a draft held elsewhere and shows failed review, sale and 
   await main.getByRole('button', 'بيع جديد').tap();
   await expect(main.getByText('الفاتورة فارغة')).toBeVisible({ timeout: 10_000 });
 });
+
+test('«عرض … أيضاً» asks for the next page also when a product moved between two answers', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const pages: number[] = [];
+  const product = (id: number) => ({ id, name: `Tray ${id}`, sku: `T-${id}`, price: '10.00', available_quantity: 3, images: [], image: null });
+  await browser.route('**/api/store-manager/pos/products**', async (route) => {
+    const page = Number(new URL(route.request.url).searchParams.get('page') ?? 1);
+    pages.push(page);
+    // Page 2 begins with the last product of page 1, and page 3 has the rest.
+    const [from, to] = [[1, 50], [50, 99], [100, 120]][page - 1];
+    await route.fulfill({ json: { message: 'Products', data: { products: Array.from({ length: to - from + 1 }, (_, index) => product(from + index)), total: 120 } } });
+  });
+  await app.open('/store/pos');
+  const main = screen.getByRole('main');
+  const more = main.getByRole('button', /^عرض .* أيضاً$/);
+  await more.tap({ timeout: 15_000 });
+  await expect(main.getByText('Tray 99', { exact: true })).toBeVisible();
+  await more.tap();
+  await expect(main.getByText('Tray 120', { exact: true })).toBeVisible();
+  await expect(more).toHaveCount(0);
+  expect(Math.max(...pages)).toBe(3);
+});
