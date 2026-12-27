@@ -193,6 +193,9 @@ test('inventory details reopen «تعديل البطاقة» on every click and 
   await expect(transfer.getByRole('button', /تغيير المنتج/).getByText(product!, { exact: true })).toBeVisible();
   await expect(transfer.getByRole('button', 'إنشاء تحويل')).toBeEnabled();
   await transfer.getByRole('button', 'إغلاق').first().tap();
+  // The window opened over the product, so closing it comes back to the product (#404).
+  await expect(transfer).toHaveCount(0);
+  await details.getByRole('button', 'إغلاق').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 
   // The transfer window does not reopen by itself either.

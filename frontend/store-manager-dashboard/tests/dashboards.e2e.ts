@@ -148,9 +148,9 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
   // The server's business date can differ from the viewer's day around midnight, so open the custom dates to read it.
-  await main.getByRole('group', 'الفترة').getByRole('button', 'فترة أخرى').tap();
-  await expect(main.getByLabel('من', { exact: true })).toHaveValue(businessDate);
-  await expect(main.getByLabel('إلى', { exact: true })).toHaveValue(businessDate);
+  await main.getByRole('button', 'فترة أخرى').tap();
+  await expect(screen.getByLabel('من', { exact: true })).toHaveValue(businessDate);
+  await expect(screen.getByLabel('إلى', { exact: true })).toHaveValue(businessDate);
 });
 
 test('online dashboard renders 3-section treasury, separate receivables, and incoming allocation flow', { session: 'online-manager' }, async ({ app, browser, screen }) => {
@@ -226,9 +226,9 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
   // The server's business date can differ from the viewer's day around midnight, so open the custom dates to read it.
-  await main.getByRole('group', 'الفترة').getByRole('button', 'فترة أخرى').tap();
-  await expect(main.getByLabel('من', { exact: true })).toHaveValue(businessDate);
-  await expect(main.getByLabel('إلى', { exact: true })).toHaveValue(businessDate);
+  await main.getByRole('button', 'فترة أخرى').tap();
+  await expect(screen.getByLabel('من', { exact: true })).toHaveValue(businessDate);
+  await expect(screen.getByLabel('إلى', { exact: true })).toHaveValue(businessDate);
 });
 
 test('open online workbench automatically updates balance and stale count status after external expense without manual refresh', { session: 'online-manager' }, async ({ app, browser, screen }) => {

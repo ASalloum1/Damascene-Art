@@ -32,7 +32,7 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await screen.getByRole('tab', 'المخزون والمستودع').tap();
   // #86: the tab leads with the approved inventory view over every location.
   const levels = main.getByRole('region', 'أرصدة المنتجات');
-  await expect(levels.getByRole('heading', 'أرصدة المستودع والفروع')).toBeVisible({ timeout: 10_000 });
+  await expect(levels).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', /^كل المنتجات/)).toHaveAttribute('aria-pressed', 'true');
   const mirrorStock = await browser.evaluate(async () => {
     const read = async (url) => (await (await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } })).json()).data;

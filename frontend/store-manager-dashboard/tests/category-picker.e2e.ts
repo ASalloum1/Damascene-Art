@@ -37,7 +37,7 @@ test('an online manager adds a card in a category chosen from the searchable lis
   await picker.tap();
   const list = screen.getByRole('listbox');
   await expect(list.getByRole('option', /^غير مصنف/)).toBeVisible();
-  await screen.getByLabel('ابحث في التصنيفات').fill('Traditional');
+  await screen.getByRole('combobox', 'ابحث في التصنيفات').fill('Traditional');
   await expect(list.getByRole('option')).toHaveCount(1);
   await list.getByRole('option', new RegExp(`^${CATEGORY}`)).tap();
   await expect(picker).toContainText(CATEGORY);
@@ -98,7 +98,7 @@ test('an online manager changes a card category in the edit window', { session: 
   await expect(limit).toBeFocused();
   await limit.fill('1');
   await picker.tap();
-  await screen.getByLabel('ابحث في التصنيفات').fill(CATEGORY);
+  await screen.getByRole('combobox', 'ابحث في التصنيفات').fill(CATEGORY);
   await screen.getByRole('listbox').getByRole('option', new RegExp(`^${CATEGORY}`)).tap();
   await expect(picker).toContainText(CATEGORY);
 

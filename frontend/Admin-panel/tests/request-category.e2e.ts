@@ -53,7 +53,7 @@ test('an admin changes a branch request category during review and the new card 
 
   const choose = async (name: string) => {
     await picker().tap();
-    await screen.getByLabel('ابحث في التصنيفات').fill(name);
+    await screen.getByRole('combobox', 'ابحث في التصنيفات').fill(name);
     await screen.getByRole('listbox').getByRole('option', new RegExp(`^${name}`)).tap();
     await expect(picker()).toContainText(name);
   };

@@ -85,12 +85,14 @@ test('the refunds behind their figure follow the English preference, and Back cl
   await choosePreference(screen, 'Language', 'العربية');
 });
 
-test('admin sees all four site treasuries without selecting a branch', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('admin sees the treasury of every place that sells without selecting a branch', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/reports?tab=treasury');
   const main = screen.getByRole('main');
-  for (const name of ['المستودع المركزي', 'المتجر الإلكتروني', 'Damascene Art Downtown', 'Damascene Art Coast']) {
+  for (const name of ['المتجر الإلكتروني', 'Damascene Art Downtown', 'Damascene Art Coast']) {
     await expect(main.getByRole('region', `خزينة ${name}`, { exact: true })).toBeVisible();
   }
+  // The warehouse sells nothing and has no treasury (#404).
+  await expect(main.getByRole('region', 'خزينة المستودع المركزي', { exact: true })).toHaveCount(0);
   // The seeded Downtown balance is negative. In Arabic its minus is still drawn before the $, on the
   // left (ADR 0037), measured on screen rather than read from the text.
   const [balance] = await browser.evaluate(signedMoney, 'section[aria-label="خزينة Damascene Art Downtown"] strong');
@@ -286,7 +288,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
           message: 'Sites',
           data: {
             stores: [
-              { id: 1, name: 'Damascene Art Downtown', status: 'active' },
+              { id: 3, name: 'Damascene Art Downtown', status: 'active' },
               { id: 2, name: 'Online Store', status: 'active' },
             ],
           },

@@ -43,7 +43,7 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(showBalances).toBeFocused();
   await app.screenshot('stock-transfers-branch-desktop');
 
-  await main.getByRole('button', 'نقل بضاعة').tap();
+  await main.getByRole('button', 'نقل بضاعة').first().tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
   await expect(dialog.getByRole('region', 'أرصدة المنتج المختار')).toHaveCount(0);
   await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
@@ -165,7 +165,7 @@ test('online transfers omit the managed location row and pick from online stock'
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 15_000 });
   await expect(main).not.toContainText('الموقع الذي تديره');
   await expect(main).not.toContainText('ما بتشوف إلا رصيد موقعك');
-  await main.getByRole('button', 'نقل بضاعة').tap();
+  await main.getByRole('button', 'نقل بضاعة').first().tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
   await expect(dialog.getByRole('region', 'أرصدة المنتج المختار')).toHaveCount(0);
   await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
@@ -198,7 +198,7 @@ test('online transfers omit the managed location row and pick from online stock'
   await product.press('Escape');
   await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'تجاهل التغييرات').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
-  await main.getByRole('button', 'نقل بضاعة').tap();
+  await main.getByRole('button', 'نقل بضاعة').first().tap();
   await expect(product).toContainText('اختر المنتج');
   await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
 });
@@ -240,7 +240,7 @@ test('a branch manager cancels a transfer its branch created before sending it',
   await app.open('/store/?page=products&tab=transfers');
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 15_000 });
 
-  await main.getByRole('button', 'نقل بضاعة').tap();
+  await main.getByRole('button', 'نقل بضاعة').first().tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
   await dialog.getByRole('button', /المنتج/).tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');

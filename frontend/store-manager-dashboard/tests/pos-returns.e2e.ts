@@ -172,8 +172,12 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await expect(field).toHaveValue('');
   await expect(saleRow).toContainText('أُرجع كله');
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await main.getByRole('tab', /^المبالغ المردودة/).tap();
-  await expect(main.getByRole('row').filter({ hasText: invoice })).toContainText('$12.50');
+  // What was given back opens beside the report, from its line in the summary (#404).
+  await main.getByRole('region', 'ملخص الفترة').getByRole('button', /^ردّ بيع الفرع/).tap();
+  const refunds = screen.getByRole('dialog', 'المبالغ المردودة');
+  await expect(refunds.getByRole('row').filter({ hasText: invoice })).toContainText('$12.50');
+  await refunds.getByRole('button', 'إغلاق').tap();
+  await expect(refunds).toHaveCount(0);
   await main.getByRole('tab', 'الخزينة').tap();
   const treasury = main.getByRole('region', 'حركات الخزينة').getByRole('row').filter({ hasText: 'ردّ بيع الفرع' });
   await expect(treasury).toContainText('إرجاع بيع الفرع');

@@ -32,7 +32,7 @@ test('a branch manager sends a new product request with a suggested category', {
   const picker = dialog.getByLabel('التصنيف (اختياري)');
   await expect(picker).toContainText('غير مصنف');
   await picker.tap();
-  await screen.getByLabel('ابحث في التصنيفات').fill(CATEGORY);
+  await screen.getByRole('combobox', 'ابحث في التصنيفات').fill(CATEGORY);
   await screen.getByRole('listbox').getByRole('option', new RegExp(`^${CATEGORY}`)).tap();
   await expect(picker).toContainText(CATEGORY);
 
@@ -86,7 +86,7 @@ test('a branch manager suggests a new category in an edit request without changi
   // The seeded card has no details, which the form requires.
   await dialog.getByLabel('المادة والمواصفات').fill('صندوق خشب جوز محفور يدوياً');
   await picker.tap();
-  await screen.getByLabel('ابحث في التصنيفات').fill(CATEGORY);
+  await screen.getByRole('combobox', 'ابحث في التصنيفات').fill(CATEGORY);
   await screen.getByRole('listbox').getByRole('option', new RegExp(`^${CATEGORY}`)).tap();
   await expect(picker).toContainText(CATEGORY);
 

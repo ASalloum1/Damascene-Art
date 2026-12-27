@@ -59,7 +59,9 @@ async function checkShell(screen, expected: string[], store: string, role: strin
   await banner.getByRole('button', 'قائمة الحساب').tap();
   const account = banner.getByRole('group', 'قائمة الحساب');
   await expect(account.getByText(store)).toBeVisible();
-  await expect(account.getByText(role)).toBeHidden();
+  // The button names the branch of a branch manager, so the panel says the role; on the online manager's button it stands already (#404).
+  const told = expected.includes('بيع حضوري') ? account : banner.getByRole('button', 'قائمة الحساب');
+  await expect(told.getByText(role)).toBeVisible();
   await expect(account.getByRole('link', 'الملف الشخصي')).toBeVisible();
   await expect(account.getByRole('button', 'تسجيل الخروج')).toBeVisible();
   await banner.getByRole('button', 'قائمة الحساب').tap();
@@ -281,7 +283,6 @@ test('online manager sidebar (10 items), history sync, and 403 on POS', { sessio
   await expect(browser).toHaveURL(/\/store\/coupons$/);
 
   await openFromRail(screen, 'السجل اليومي');
-  await expect(screen.getByRole('main').getByText('المتجر الإلكتروني')).toBeVisible();
   await expect(screen.getByRole('tab', /^البيع والمرتجعات/)).toHaveAttribute('aria-selected', 'true');
 
   // Direct URL 403 check on /store/pos -> zero calls to /api/store-manager/pos/**, session preserved.

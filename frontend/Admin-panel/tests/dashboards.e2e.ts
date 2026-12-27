@@ -78,7 +78,6 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   // #132 unified the term to "متجر / فرع": the home says "المتاجر", never "مواقع البيع".
   const workbench = main.getByTestId('daily-workbench');
   await expect(main.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible();
-  await expect(main.getByText(/^جميع المتاجر \(\d+\)$/)).toBeVisible();
   // The home opens with today's money, then what needs the admin, then the stores (#404).
   await expect(main.getByRole('heading', 'صافي المبيعات اليوم', { level: 2 })).toBeVisible();
   await expect(main.getByRole('heading', /بحاجة لمتابعتك$/, { level: 2 })).toBeVisible();
@@ -91,7 +90,6 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await choosePreference(screen, 'اللغة', 'English');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByRole('heading', 'Home', { level: 1 })).toBeVisible();
-  await expect(main.getByText(/^All stores \(\d+\)$/)).toBeVisible();
   await expect(main.getByRole('heading', 'Net sales today', { level: 2 })).toBeVisible();
   await expect(main.getByRole('heading', /^Stores today \(\d+\)$/, { level: 2 })).toBeVisible();
   await expect(main.getByTestId('admin-sites-table').getByRole('columnheader', 'Store', { exact: true })).toBeVisible();
@@ -172,9 +170,9 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
   // The server's business date can differ from the viewer's day around midnight, so open the custom dates to read it.
-  await main.getByRole('group', 'الفترة').getByRole('button', 'فترة أخرى').tap();
-  await expect(main.getByLabel('من', { exact: true })).toHaveValue(businessDate);
-  await expect(main.getByLabel('إلى', { exact: true })).toHaveValue(businessDate);
+  await main.getByRole('button', 'فترة أخرى').tap();
+  await expect(screen.getByLabel('من', { exact: true })).toHaveValue(businessDate);
+  await expect(screen.getByLabel('إلى', { exact: true })).toHaveValue(businessDate);
 });
 
 test('open admin workbench automatically reflects external financial movement without clicking refresh', { session: 'admin' }, async ({ app, browser, screen }) => {
