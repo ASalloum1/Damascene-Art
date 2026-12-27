@@ -56,6 +56,7 @@ export default function ProductRequestQueue({
     if (place.current === null || openId !== null || !focusWasLost()) return;
     const names = [...(body.current?.querySelectorAll('[data-request]') ?? [])];
     names[Math.min(place.current, names.length - 1)]?.focus();
+    place.current = null;
   }, [requests, openId]);
   const heading = readOnly ? tx('طلباتي المرسلة', 'My Submitted Requests') : tx('الطلبات الواردة للمراجعة', 'Incoming Requests for Review');
   const storeName = (item) => storeDisplayName(item.store ?? item.requester?.store, english) || fallbackStoreName;
