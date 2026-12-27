@@ -47,8 +47,7 @@ test('closing the withdrawal asks before a typed amount is lost', { session: 'ad
 test('a treasury amount with three decimals is refused under its field', { session: 'admin' }, async ({ app, screen }) => {
   const dialog = screen.getByRole('dialog');
   await openTreasury(app, screen);
-  await screen.getByRole('main').getByRole('button', 'عمليات أخرى').tap();
-  await screen.getByRole('menuitem', 'صرف').tap();
+  await screen.getByRole('main').getByRole('button', 'صرف', { exact: true }).tap();
   const amount = dialog.getByLabel('المبلغ', { exact: true });
   await amount.fill('1.234');
 
@@ -61,8 +60,7 @@ test('a treasury amount with three decimals is refused under its field', { sessi
 test('scrolling over a typed amount never changes it', { session: 'admin' }, async ({ app, browser, screen }) => {
   const dialog = screen.getByRole('dialog');
   await openTreasury(app, screen);
-  await screen.getByRole('main').getByRole('button', 'عمليات أخرى').tap();
-  await screen.getByRole('menuitem', 'صرف').tap();
+  await screen.getByRole('main').getByRole('button', 'صرف', { exact: true }).tap();
   const amount = dialog.getByLabel('المبلغ', { exact: true });
   await amount.fill('50');
   await amount.hover();

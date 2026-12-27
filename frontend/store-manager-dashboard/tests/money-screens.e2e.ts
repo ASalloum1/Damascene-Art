@@ -216,7 +216,8 @@ test('the expense sections follow the arrow keys and stay in the address', { ses
 test('an empty invoice says under each field what is missing, and closing asks before typed text is lost', { session: 'store-manager' }, async ({ app, screen }) => {
   const main = screen.getByRole('main');
   const dialog = screen.getByRole('dialog');
-  const opener = main.getByRole('button', 'فاتورة تاجر جديدة');
+  // The first one stands over the list; the empty list has another.
+  const opener = main.getByRole('button', 'فاتورة تاجر جديدة').first();
   await app.open('/store/expenses-vendors');
   await opener.tap({ timeout: 15_000 });
   await dialog.getByRole('button', 'حفظ الفاتورة').tap();

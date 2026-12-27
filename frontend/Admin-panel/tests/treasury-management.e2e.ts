@@ -10,10 +10,9 @@ const pageGround = (browser) => browser.evaluate(() => {
   return node ? getComputedStyle(node).backgroundColor : 'none';
 });
 
-/** The page's lesser operations wait in a menu beside its one main button (#404). */
-async function openOperation(screen, name, menu = 'عمليات أخرى') {
-  await screen.getByRole('main').getByRole('button', menu).tap();
-  await screen.getByRole('menuitem', name).tap();
+/** Each operation is a button beside the balance that it changes (#404). */
+async function openOperation(screen, name) {
+  await screen.getByRole('main').getByRole('button', name, { exact: true }).tap();
 }
 
 test('admin records counted cash before withdrawing and can record a zero count without a transfer', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
@@ -404,7 +403,7 @@ test('the English treasury page names the online store by kind', { session: 'adm
     await expect.soft(sitesTable.getByRole('rowheader').getByRole('button', 'Online Store')).toHaveCount(1);
     await expect.soft(sitesTable).not.toContainText('المتجر الإلكتروني');
 
-    await openOperation(screen, 'Fund Store', 'More operations');
+    await openOperation(screen, 'Fund Store');
     const funding = screen.getByRole('dialog');
     await expect(funding).toBeVisible();
     const options = await browser.evaluate(() => [...document.querySelectorAll('[role="dialog"] select option')].map((option) => option.textContent ?? ''));

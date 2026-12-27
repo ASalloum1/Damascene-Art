@@ -96,6 +96,7 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   await expect(reviewPanel.getByText('منشور', { exact: true })).toBeVisible({ timeout: 10_000 });
   await hide(screen, reviewPanel, 'تقييم مزيف');
   await expect(reviewPanel.getByText('مخفي: تقييم مزيف', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await reviewPanel.getByRole('button', 'إغلاق').tap();
 
   // The generation waits until the test lets it through to the scene-generation stand-in.
   const generationStarted = deferred();

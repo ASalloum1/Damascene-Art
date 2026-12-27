@@ -204,8 +204,9 @@ test('online manager claims shared support thread reflected to admin, while bran
     // Internal tab badge MUST show 1 unread (NOT auto-marked read while hidden on Support tab)!
     await expect(screen.getByRole('tab', /المحادثات الداخلية/).getByText('1')).toBeVisible({ timeout: 15_000 });
 
-    // Switch back to Internal tab -> message is now displayed and marked read!
+    // The internal tab lists the message, and opening its conversation marks it read.
     await screen.getByRole('tab', /المحادثات الداخلية/).tap();
+    await screen.getByRole('main').getByRole('button').filter({ hasText: hiddenDirectText }).tap();
     await expect(screen.getByText(hiddenDirectText).first()).toBeVisible({ timeout: 10_000 });
     await expect(screen.getByRole('tab', /المحادثات الداخلية/).getByText('1')).not.toBeVisible({ timeout: 10_000 });
 
@@ -246,7 +247,7 @@ test('online manager claims shared support thread reflected to admin, while bran
       const instances = (window as unknown as { Pusher?: { instances?: Array<{ disconnect: () => void }> } }).Pusher?.instances ?? [];
       for (const inst of instances) inst.disconnect();
     });
-    await expect(screen.getByText('جارٍ الاتصال…')).toBeVisible({ timeout: 10_000 });
+    await expect(screen.getByText('الاتصال المباشر منقطع. حدّث الصفحة لترى الجديد.')).toBeVisible({ timeout: 15_000 });
 
     const offlineMissedText = 'Offline-Missed-Message-2026';
     const sendOfflineStatus = await branchApiPage.evaluate(async ({ convId, body }) => {
@@ -329,8 +330,8 @@ test('online manager claims shared support thread reflected to admin, while bran
   } finally {
     await takeoverBrowser.close();
   }
+  // The address keeps the open conversation.
   await browser.reload();
-  await screen.getByRole('region', 'With a colleague').getByRole('button', new RegExp(subject)).tap();
   await expect(screen.getByText(/^This conversation is claimed by .+\. Replies are locked to prevent conflicts\.$/)).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByLabel('Support reply text')).toHaveCount(0);
   await expect(screen.getByRole('button', 'Claim conversation')).toHaveCount(0);
