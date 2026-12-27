@@ -12,7 +12,7 @@ use Throwable;
 
 class EnsurePortalGrant
 {
-    /** How long `save` goes on trying while SQLite is busy with others. */
+    /** SQLite only: how long `save` goes on trying while it is busy with others. */
     private const PATIENCE_SECONDS = 5;
 
     /**
@@ -61,7 +61,7 @@ class EnsurePortalGrant
         try {
             $users = DB::table('users')->where('id', $user->id)->where('session_version', $user->session_version)
                 ->whereRaw('LOWER(TRIM(status)) IN (?, ?, ?, ?)', PortalActorAccess::ACTIVE_STATUSES);
-            if (DB::connection()->getDriverName() === 'sqlite') {
+            if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                 $valid = $users->update(['session_version' => DB::raw('session_version')]) === 1;
             } else {
                 $valid = $users->lockForUpdate()->first() !== null;

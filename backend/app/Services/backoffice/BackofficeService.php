@@ -589,7 +589,7 @@ class BackofficeService
         unset($data['image']);
 
         DB::transaction(function () use ($productId, $data, $categoryId, $price, $quantity, $requestedStatus, $images, $actor): void {
-            if (DB::connection()->getDriverName() === 'sqlite') {
+            if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                 DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);
             }
             $lockedProduct = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
@@ -630,7 +630,7 @@ class BackofficeService
         $product = $this->resolveProduct($productId, $store);
 
         DB::transaction(function () use ($product): void {
-            if (DB::connection()->getDriverName() === 'sqlite') {
+            if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                 DB::table('products')->where('id', $product->id)->update(['image' => DB::raw('image')]);
             }
             $lockedProduct = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();

@@ -42,8 +42,8 @@ return [
             'queue' => env('DB_QUEUE', 'default'),
             'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
             'after_commit' => false,
-            // Seconds the worker waits for a moment when nobody else uses SQLite, before it insists. Not set:
-            // longer than the longest scene request (PoliteSqliteConnection).
+            // SQLite only: seconds the worker waits for a moment when nobody else uses the file, before it insists.
+            // Not set: PoliteSqliteConnection::patience.
             'patience' => env('DB_QUEUE_PATIENCE'),
         ],
 

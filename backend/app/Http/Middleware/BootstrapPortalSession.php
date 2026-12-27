@@ -53,7 +53,7 @@ class BootstrapPortalSession
     ];
 
     /**
-     * Staff requests that take the write lock too. Two places press on the same pieces of an order, and the second has to
+     * SQLite only: staff requests that take the write lock too. Two places press on the same pieces of an order, and the second has to
      * read what the first did instead of being refused (ADR 0064). Name a new one here once it does the same.
      */
     private const STAFF_LOCKS_FIRST = [
@@ -95,7 +95,7 @@ class BootstrapPortalSession
         $bootstrap = $request->routeIs('customers.csrf-cookie', 'staff.csrf-cookie');
         $commitsItself = $request->isMethod('POST') && $request->is(self::COMMITS_ITSELF) || $request->isMethodSafe() && $request->is(self::WAITS_FOR_A_SERVICE);
         $onlyReads = $request->isMethodSafe() || $request->is(self::ONLY_READ);
-        // Every other request reads its session before it writes, and SQLite refuses such a write at once while
+        // SQLite only: every other request reads its session before it writes, and SQLite refuses such a write at once while
         // anybody else, such as the queue worker, is writing (ADR 0054). So a customer's request that writes takes
         // the write lock before the first read and waits for it. A new one does too, unless it is named above.
         $locksFirst = $bootstrap || $request->isMethod('POST') && $request->is('api/staff/login', ...self::STAFF_LOCKS_FIRST)
@@ -105,7 +105,7 @@ class BootstrapPortalSession
         while (true) {
             try {
                 $execute = function () use ($request, $next, $scope, $store, $bootstrap, $locksFirst, $onlyReads, $connection, $commitsItself): array {
-                    if ($locksFirst && $connection->getDriverName() === 'sqlite') {
+                    if ($locksFirst && $connection->getDriverName() === 'sqlite') { // SQLite only
                         try {
                             $connection->table(config('session.table'))->where('id', $request->cookies->get($store->getName()))
                                 ->where('scope', $scope)->whereNull('user_id')->update(['last_activity' => DB::raw('last_activity')]);
@@ -143,7 +143,7 @@ class BootstrapPortalSession
                         try {
                             $store->save();
                         } catch (\Throwable $exception) {
-                            if ($activity && $onlyReads && $connection->getDriverName() === 'sqlite'
+                            if ($activity && $onlyReads && $connection->getDriverName() === 'sqlite' // SQLite only
                                 && (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)) {
                                 throw new PortalRenewalBusy($response);
                             }
@@ -218,7 +218,7 @@ class BootstrapPortalSession
     }
 
     /**
-     * Now that nothing is read before it, this write waits for the other writer (`busy_timeout`).
+     * SQLite only: now that nothing is read before it, this write waits for the other writer (`busy_timeout`).
      *
      * @return ?bool false when the session has ended, null when SQLite is still busy
      */

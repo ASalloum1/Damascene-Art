@@ -24,13 +24,13 @@ class PhoneScanController extends Controller
     private function lockDevice(object $device): void
     {
         $ownerLock = DB::table('users')->where('id', $device->user_id);
-        if (DB::connection()->getDriverName() === 'sqlite') {
+        if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
             $ownerLock->update(['session_version' => DB::raw('session_version')]);
         } else {
             $ownerLock->lockForUpdate()->first();
         }
         $store = DB::table('stores')->where('id', $device->store_id);
-        if (DB::connection()->getDriverName() === 'sqlite') {
+        if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
             $store->update(['id' => DB::raw('id')]);
         } else {
             $store->lockForUpdate()->first();

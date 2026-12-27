@@ -153,7 +153,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Laravel's database queue reads the next job and then updates it, in one transaction. SQLite refuses
+     * SQLite only. Laravel's database queue reads the next job and then updates it, in one transaction. SQLite refuses
      * that update at once while a request is writing, and Laravel then fails the job before its first
      * attempt (ADR 0054). So a worker with a job takes the write lock first and waits for it, and does so
      * without refusing anybody who has read and is about to write (PoliteSqliteConnection). Not

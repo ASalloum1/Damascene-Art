@@ -746,7 +746,7 @@ class ProductRequestService
                 // This helps only a caller that owns the outermost transaction (a direct service call). Over
                 // HTTP the staff session middleware's transaction has already read the session, so the request
                 // still fails behind another writer, as before this check.
-                if (DB::connection()->getDriverName() === 'sqlite') {
+                if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                     DB::table('stores')->where('id', $store->id)->update(['id' => DB::raw('id')]);
                 }
                 // A shared lock is enough: it only has to hold off a status change until this add commits.

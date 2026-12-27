@@ -288,7 +288,7 @@ class CustomerPortalService
                     ->whereIn('id', array_keys($shapeRanks))
                     // A product with no category shares none, so it skips this step (ADR 0032).
                     ->when($product->category_id !== null, fn ($query) => $query->orWhere('category_id', $product->category_id))
-                    // Connection::bindValues binds floats as PDO::PARAM_STR, and in SQLite a COALESCE() result has no
+                    // SQLite only: Connection::bindValues binds floats as PDO::PARAM_STR, and a COALESCE() result has no
                     // affinity to turn that text back into a number before comparing (sqlite.org/datatype3.html, 4.2).
                     ->orWhereRaw('COALESCE(new_price, old_price, 0) BETWEEN CAST(? AS DECIMAL(12, 2)) AND CAST(? AS DECIMAL(12, 2))', [$low, $high]);
             })
@@ -357,7 +357,7 @@ class CustomerPortalService
         }
 
         $cart = DB::transaction(function () use ($customer, $data, $cartId): Cart {
-            if (DB::connection()->getDriverName() === 'sqlite') {
+            if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                 DB::table('carts')
                     ->where('id', $cartId)
                     ->update(['updated_at' => DB::raw('updated_at')]);

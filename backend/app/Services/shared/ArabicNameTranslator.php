@@ -61,7 +61,7 @@ class ArabicNameTranslator
             return;
         }
 
-        // A transaction for one write, so that the worker leaves staff requests alone (PoliteSqliteConnection).
+        // SQLite only: a transaction for one write, so that the worker leaves staff requests alone (PoliteSqliteConnection).
         DB::transaction(fn () => DB::table($record->getTable())
             ->where($record->getKeyName(), $record->getKey())
             ->where('name', $source)

@@ -469,7 +469,7 @@ class ProductImageGalleryService
 
     private function lockProduct(int $productId, ?int $allowedRequestId = null): Product
     {
-        if (DB::connection()->getDriverName() === 'sqlite') {
+        if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
             // SQLite ignores SELECT ... FOR UPDATE. A no-op update obtains the
             // write reservation before we inspect gallery capacity or rows.
             DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);

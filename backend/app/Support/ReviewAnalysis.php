@@ -85,8 +85,8 @@ final class ReviewAnalysis
      */
     public static function pause(): void
     {
-        // The cache is a table too (CACHE_STORE), and only in a transaction does the worker leave staff requests alone
-        // (PoliteSqliteConnection).
+        // SQLite only: the cache is a table too (CACHE_STORE), and only in a transaction does the worker leave staff
+        // requests alone (PoliteSqliteConnection).
         DB::transaction(fn () => Cache::put(self::PAUSED, true, now()->addMinute()));
     }
 

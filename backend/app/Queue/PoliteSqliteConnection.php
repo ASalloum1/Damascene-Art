@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Log;
 use PDOException;
 
 /**
- * The queue worker's connection to SQLite (ADR 0060). While the worker holds or waits for a lock, SQLite
+ * SQLite only: the queue worker's connection (ADR 0060). While the worker holds or waits for a lock, SQLite
  * refuses the first write of every request that has already read, and staff requests read first and write
  * last. So a transaction here starts in a moment when nobody else reads or writes: it takes the whole
  * file at once or nothing, and tries again a little later. Whoever comes meanwhile waits, readers too, but

@@ -296,7 +296,7 @@ class PosDraftController extends Controller
     private function lockStore(int $storeId): void
     {
         $store = DB::table('stores')->where('id', $storeId);
-        if (DB::connection()->getDriverName() === 'sqlite') {
+        if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
             $store->update(['id' => DB::raw('id')]);
         } else {
             $store->lockForUpdate()->first();

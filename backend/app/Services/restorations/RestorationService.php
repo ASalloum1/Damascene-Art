@@ -166,7 +166,7 @@ class RestorationService
         DB::afterCommit(fn () => $this->pictures->delete($restoration->folder));
     }
 
-    /** After the page's own transaction, which only reads: SQLite refuses a write after a read at once. */
+    /** SQLite only: after the page's own transaction, which only reads, because a write after a read is refused at once. */
     private function keepLineMoving(): void
     {
         DB::afterCommit(fn () => rescue(fn () => $this->line->startIfStopped()));

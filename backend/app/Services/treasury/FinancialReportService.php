@@ -1236,7 +1236,7 @@ class FinancialReportService
 
     private function lockManagementTreasury(): ManagementTreasury
     {
-        if (DB::connection()->getDriverName() === 'sqlite') {
+        if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
             DB::table('management_treasuries')
                 ->where('account_key', 'management')
                 ->update(['updated_at' => DB::raw('updated_at')]);
@@ -2221,7 +2221,7 @@ class FinancialReportService
         $storeIds = array_values(array_unique(array_map('intval', $storeIds)));
         sort($storeIds, SORT_NUMERIC);
 
-        if (DB::connection()->getDriverName() === 'sqlite') {
+        if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
             // SQLite ignores FOR UPDATE. Reserve its database-wide writer lock
             // before any transactional read to prevent a read-to-write race.
             foreach ($storeIds as $storeId) {

@@ -89,7 +89,7 @@ class GoogleSignInAttempt extends Model
             ->where('browser_hash', self::hash($browser))->where('expires_at', '>', now());
     }
 
-    /** Google answers once, so a write around that answer tries again while SQLite is busy with another (ADR 0054). */
+    /** SQLite only: Google answers once, so a write around that answer tries again while SQLite is busy with another (ADR 0054). */
     private static function patiently(callable $write): mixed
     {
         return retry(3, $write, 100, fn (Throwable $exception): bool => (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception));

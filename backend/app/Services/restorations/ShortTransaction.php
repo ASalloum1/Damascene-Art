@@ -16,7 +16,7 @@ use Throwable;
 class ShortTransaction
 {
     /**
-     * Repeated while SQLite is busy with another writer.
+     * SQLite only: repeated while it is busy with another writer.
      *
      * @template T
      *
