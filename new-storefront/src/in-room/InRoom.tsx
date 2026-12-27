@@ -1,11 +1,12 @@
-import { ImagePlus } from 'lucide-react';
-import { useId, useRef } from 'react';
-import { Link } from 'react-router';
-import { useLang } from '../lib/lang';
+import { Camera, CircleAlert, ImagePlus, LayoutGrid } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { nameOf, useLang } from '../lib/lang';
+import { useMedia } from '../lib/media';
+import { calm } from '../lib/near';
+import { hideBroken, photoProps } from '../lib/picture';
 import { usePageSurface, useSurface } from '../lib/surface';
 import { Words } from '../parts/Field';
 import { Help } from '../parts/Help';
-import { Relief } from '../parts/Relief';
 import { useScene } from '../room/useScene';
 import { SCENE } from '../room/words';
 import { useAddress } from '../wish/Photo';
@@ -13,59 +14,48 @@ import '../styles/in-room.css';
 import { Answer, Last } from './Answer';
 import { Choose } from './Choose';
 import { Question } from './Question';
+import { Slot } from './Slot';
 
-const PLACES: [ar: string, en: string][] = [
-  ['على طاولة السفرة قرب النافذة', 'on the dining table by the window'],
-  ['على رفّ خشب في غرفة الجلوس', 'on a wooden shelf in the living room'],
-  ['في مدخل البيت على طاولة صغيرة', 'on a small table in the hallway'],
-];
-
-/** A product in the customer's own place: a question that fills itself, and a picture that answers it. */
+/** A product of the shop in the customer's own place: a question that fills itself, and a picture that answers it. */
 export function InRoom() {
-  const { t, lang } = useLang(), words = SCENE[lang], id = useId();
-  const { chooser, field, place, ...making } = useScene();
-  const { source, busy, problems, description } = making;
-  const piece = source && 'piece' in source ? source.piece : null, own = useAddress(source && 'file' in source ? source.file : null);
-  const picture = piece ? piece.images[0] : own, device = useRef<HTMLInputElement>(null);
+  const { lang } = useLang(), words = SCENE[lang], touch = useMedia('(pointer: coarse)');
+  const { chooser, taker, field, answer, ...making } = useScene();
+  const { piece, place, busy, problems, description, failure } = making;
+  const room = useAddress(place), device = useRef<HTMLInputElement>(null), camera = useRef<HTMLInputElement>(null);
+  /** The shape of the photo of the place, which is the shape of the picture too. */
+  const [shape, setShape] = useState(4 / 3);
   usePageSurface(useSurface(piece?.images[0]));
-  const suggestions = PLACES.map((one) => one[lang === 'ar' ? 0 : 1]), suggested = !description.trim() || suggestions.includes(description);
+  // It stands under the button, which can be the last thing on the screen.
+  const failed = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (failure) failed.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }, [failure]);
+  const open = (input: HTMLInputElement | null) => { if (!busy) input?.click(); };
   return (
     <div className="easy">
       <div className="rm">
-        <Question name={!source ? null : piece ? making.sourceName : t('المنتج الذي في صورتك', 'the product in your photo')} place={description} />
+        <Question name={piece && nameOf(piece, lang)} place={description} placed={place !== null} />
         <div className="rm-make">
-          <section className="rm-from" aria-label={words.photoChosen} data-full={source ? true : undefined} data-over={making.over || undefined} {...making.drop}>
-            {source && <Relief src={picture} shown={1} words={making.sourceName} ratio={0.8} small eager />}
-            {/* One place for the buttons with a product and without one: the focus stays on them. */}
-            <div className="rm-from-words">
-              {source ? (
-                <div>
-                  <p><strong><bdi>{making.sourceName}</bdi></strong></p>
-                  <p className="rm-from-links">{piece && <Link className="link" to={`/products/${piece.id}`}>{t('افتح صفحة المنتج', 'Open the product')}</Link>}<button type="button" className="link" aria-disabled={busy} onClick={making.removeSource}>{piece ? t('أزل المنتج', 'Remove the product') : words.photoRemove}</button></p>
-                </div>
-              ) : <p className="rm-lead">{t('اختر منتجاً، واكتب أين تريد أن تراه. نصنع لك صورة له في ذلك المكان.', 'Choose a product and write where you want to see it. We make you a picture of it in that place.')}</p>}
-              <div className="rm-ways">
-                <button type="button" ref={chooser} className={source ? 'outline' : 'solid'} aria-disabled={busy} onClick={making.choose} aria-describedby={problems.photo ? `${id}-photo` : undefined}>{piece ? t('اختر منتجاً آخر', 'Choose another product') : words.fromShop}</button>
-                <button type="button" className="outline" aria-disabled={busy} onClick={() => { if (!busy) device.current?.click(); }}><ImagePlus aria-hidden /> {source && !piece ? words.photoChange : words.photo}</button>
-              </div>
-              {!source && <p className="field-hint">{words.photoRule}</p>}
-            </div>
-            {problems.photo && <p className="field-error" id={`${id}-photo`} role="alert">{problems.photo}</p>}
-            <input ref={device} className="sr" tabIndex={-1} aria-hidden="true" {...making.fileInput} />
-          </section>
+          <Slot title={words.product} control={chooser} onPress={making.choose} off={busy || making.bringing} error={problems.product}
+            picture={piece && (piece.images[0] ? <img key={piece.id} {...photoProps(piece.images[0], '(max-width: 900px) 50vw, 32vw', hideBroken)} alt="" /> : <span />)} name={piece ? nameOf(piece, lang) : undefined}
+            ask={<><LayoutGrid aria-hidden />{making.bringing ? words.productsLoading : words.productAsk}</>} change={words.productChange} />
+          <Slot title={words.place} control={taker} onPress={() => open(device.current)} off={busy} error={problems.place} data-over={making.over || undefined} {...making.drop}
+            picture={place && (room ? <img src={room} alt={words.placeShown} onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => setShape(naturalWidth / naturalHeight)} onError={making.placeBroken} /> : <span />)}
+            ask={<><ImagePlus aria-hidden />{words.placeAsk}</>} change={words.placeChange}
+            beside={<>
+              {touch && <button type="button" className="link" aria-disabled={busy || undefined} onClick={() => open(camera.current)}><Camera aria-hidden /> {words.placeCamera}</button>}
+              <input ref={device} hidden {...making.fileInput} /><input ref={camera} hidden capture="environment" {...making.fileInput} />
+            </>}
+            hint={place ? undefined : <>{making.placeLost && <strong>{words.placeLost} </strong>}{words.placeHint}</>} />
           <section className="rm-where" aria-label={words.description}>
-            <Words ref={field} label={words.description} rows={3} value={description} readOnly={busy} maxLength={making.atMost} error={problems.description}
-              hint={making.used > making.most - 100 ? <bdi dir="ltr">{making.used} / {making.most}</bdi> : t('اكتب كما تتكلم. كلما وصفت المكان أكثر، اقتربت الصورة منه.', 'Write as you speak. The more you say about the place, the closer the picture comes.')}
-              onChange={(event) => making.describe(event.target.value)} />
-            {suggested && <div className="rm-places"><p id={`${id}-places`}>{t('أو ابدأ من مكان جاهز:', 'Or start from one of these:')}</p><ul aria-labelledby={`${id}-places`}>{suggestions.map((one) => <li key={one}><button type="button" className="quiet" aria-pressed={one === description} onClick={() => making.describe(one)}>{one}</button></li>)}</ul></div>}
+            <Words ref={field} label={words.description} optional rows={2} placeholder={words.descriptionExample} value={description} readOnly={busy} maxLength={making.atMost} error={problems.description}
+              hint={making.used > making.most - 100 ? <bdi dir="ltr">{making.used} / {making.most}</bdi> : words.descriptionHint} onChange={(event) => making.describe(event.target.value)} />
             <div className="rm-go">
-              <button type="button" className={source ? 'solid' : 'outline'} aria-disabled={busy || making.wait > 0} onClick={making.make}>{busy ? words.making : words.make}</button>
+              <button type="button" className="solid" aria-disabled={busy || making.wait > 0 || undefined} onClick={making.make}>{busy ? words.making : words.make}</button>
               <p>{making.wait > 0 ? words.wait(making.wait) : words.howLong}</p>
             </div>
-            {making.failure && <p className="field-error" role="alert">{making.failure}</p>}
+            {failure && <p ref={failed} className="field-error" role="alert"><CircleAlert aria-hidden /> {failure}</p>}
           </section>
         </div>
-        <Answer making={making} place={place} picture={picture ?? null} again={() => { field.current?.focus(); }} />
+        <Answer making={making} place={answer} picture={room} shape={shape} again={() => { taker.current?.focus(); }} />
         <Last making={making} />
       </div>
       {making.choosing && <Choose chosen={piece?.id ?? null} {...making.choosing} />}

@@ -23,8 +23,13 @@ export function useShopProducts(chosen: number | null): ShopProducts {
   const { data, failed, retry } = useLoad('scene-products', catalogue);
   const [query, setQuery] = useState('');
   const wanted = plain(useDeferredValue(query)), start = useRef<HTMLButtonElement>(null);
-  // A frame later: a <dialog> that opens around it takes the focus first.
-  useEffect(() => { const frame = requestAnimationFrame(() => start.current?.focus()); return () => cancelAnimationFrame(frame); }, []);
+  const here = data !== undefined;
+  // A frame later: a <dialog> that opens around it takes the focus first. Not away from the search, if the products come after it was begun.
+  useEffect(() => {
+    if (!here) return;
+    const frame = requestAnimationFrame(() => { if (!(document.activeElement instanceof HTMLInputElement)) start.current?.focus(); });
+    return () => cancelAnimationFrame(frame);
+  }, [here]);
   const found = (data ?? []).filter((one) => !wanted || plain(one.name).includes(wanted) || plain(one.english_name).includes(wanted));
   return {
     state: data ? 'ready' : failed ? 'failed' : 'loading', retry, search: { value: query, onChange: (event) => setQuery(event.target.value) },

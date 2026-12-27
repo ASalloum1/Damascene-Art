@@ -1,14 +1,16 @@
 import { MAX_AI_PHOTO_BYTES } from '@shared/aiPhoto.mjs';
 import { ApiError, refusedField } from '../lib/answer';
-import { api, photo, toPiece, type Piece } from '../lib/api';
+import { api, toPiece, type Piece } from '../lib/api';
 import { customerKeepalive } from '../lib/customer';
 import type { Lang } from '../lib/lang';
-import { SCENE, SCENE_ERRORS } from './words';
+import type { Draft } from './draft';
+import { SCENE, SCENE_ERRORS, type SceneWords } from './words';
 
 /** A scene the server made for this customer. `address` is signed, so its query stays. */
 export type Scene = { id: number; address: string; prompt: string };
-/** The photo the scene is made from: a file of the customer, or a product of the shop. */
-export type Source = { file: File } | { piece: Piece };
+/** What is wrong with each of the three things a scene is made from: the name of its words, so that it follows a change of language. */
+export type Wrong = { [slot in 'product' | 'place' | 'description']?: Sentence };
+type Sentence = { [name in keyof SceneWords]: SceneWords[name] extends string ? name : never }[keyof SceneWords];
 
 export const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
 /** The most characters of a description. */
@@ -16,11 +18,16 @@ export const MOST = 1000;
 /** The characters of a description as the server counts them: without the empty space around it, and a new line as two. */
 export const lengthOf = (text: string) => text.trim().replace(/\n/g, '  ').length;
 
-/** What is wrong with a photo, before it is sent. The server has the same rules. */
+/** What is wrong with a photo of the place, before it is sent. The server has the same rules. */
 export function photoProblem(file: File): 'photoType' | 'photoSize' | null {
   if (!PHOTO_TYPES.split(',').includes(file.type)) return 'photoType';
   return file.size > MAX_AI_PHOTO_BYTES ? 'photoSize' : null;
 }
+
+/** What must be there or be changed before a scene can be made: a product and a photo of the place. The text may be empty. */
+export const missing = ({ piece, place, description }: Draft): Wrong => ({
+  ...(!piece && { product: 'productMissing' }), ...(!place && { place: 'placeMissing' }), ...(lengthOf(description) > MOST && { description: 'descriptionTooLong' }),
+});
 
 const here = (address: string) => { const { pathname, search } = new URL(address, location.origin); return `${pathname}${search}`; };
 
@@ -31,26 +38,20 @@ export const catalogue = () => api<{ data: { products: Parameters<typeof toPiece
 export const lastScenes = () => api<{ edits?: { id: number; image_url: string | null; prompt: string | null }[] }>('/customers/scene/customer-edits')
   .then(({ edits = [] }) => edits.flatMap(({ id, image_url, prompt }): Scene[] => (image_url ? [{ id, address: here(image_url), prompt: prompt ?? '' }] : [])));
 
-/** The first photo of a product, as the file the server wants. */
-export async function pieceImage(id: number, signal: AbortSignal): Promise<Blob> {
-  const { data: { product } } = await api<{ data: { product: { image?: string | null; images?: string[] } } }>('/customers/products/details', { method: 'POST', body: { product_id: id }, signal });
-  const address = product.images?.[0] ?? product.image;
-  if (!address) throw new Error('The product has no photo.');
-  const answer = await fetch(photo(address), { signal });
-  if (!answer.ok) throw new Error(`The photo of the product answered ${answer.status}.`);
-  return answer.blob();
-}
-
-export async function makeScene(source: Source, image: Blob, prompt: string, signal: AbortSignal): Promise<Scene> {
-  const form = new FormData();
-  form.append('image', image);
+/** The server takes the product's own photo by its number. The photo of the place goes with the request and is kept nowhere. */
+export async function makeScene({ id: product }: Pick<Piece, 'id'>, place: File, description: string, signal: AbortSignal): Promise<Scene> {
+  const form = new FormData(), prompt = description.trim();
+  form.append('source_type', 'catalog');
+  form.append('source_product_id', String(product));
+  form.append('place', place);
   form.append('prompt', prompt);
-  form.append('source_type', 'piece' in source ? 'catalog' : 'upload');
-  if ('piece' in source) form.append('source_product_id', String(source.piece.id));
   const { id, image_url } = await api<{ id: number; image_url?: string }>('/customers/scene/customer-edit', { method: 'POST', form, signal });
   if (!image_url) throw new Error('The answer has no scene.');
   return { id, address: here(image_url), prompt };
 }
+
+/** A scene is called by the customer's words. Without any it has a name of its own. */
+export const sceneName = ({ prompt }: Pick<Scene, 'prompt'>, lang: Lang) => prompt.trim() || SCENE[lang].scene;
 
 /** Tells the server that the scene goes into an order. It is sent while the page changes, so nobody waits for its answer. */
 export const markUsed = ({ id }: Scene) => { customerKeepalive(`/api/customers/scene/customer-edit/${id}/used-in-order`)?.catch(() => { /* only a count for the shop */ }); };
@@ -69,7 +70,14 @@ export async function saveScene({ id, address }: Scene) {
   setTimeout(() => URL.revokeObjectURL(file), 1500);
 }
 
-const BY_STATUS: Record<number, string> = { 401: 'unauthenticated', 403: 'forbidden_actor', 413: 'payload_too_large', 422: 'validation', 429: 'rate_limited' };
+/** The slot that a refused request is about, and what is said there. Null when it is about none of them: `sceneError` words it. */
+export function refusedAt(error: unknown): Wrong | null {
+  if (error instanceof ApiError && error.status === 413) return { place: 'photoSize' };
+  const field = refusedField(error, ['source_product_id', 'place', 'prompt']);
+  return field === 'source_product_id' ? { product: 'productRefused' } : field === 'place' ? { place: 'placeRefused' } : field ? { description: 'descriptionTooLong' } : null;
+}
+
+const BY_STATUS: Record<number, string> = { 401: 'unauthenticated', 403: 'forbidden_actor', 422: 'validation', 429: 'rate_limited' };
 
 /** Why a scene could not be made, in the customer's language. */
 export function sceneError(error: unknown, lang: Lang): string {
@@ -77,7 +85,5 @@ export function sceneError(error: unknown, lang: Lang): string {
   if (!(error instanceof ApiError)) return says('unknown');
   const code = error.code && error.code in SCENE_ERRORS ? error.code : BY_STATUS[error.status] ?? 'unknown';
   // Both limits, 5 a minute and 30 a day, answer with the same code. Only the time to wait tells them apart.
-  if (code === 'rate_limited') return says((error.wait ?? 0) > 3600 ? 'today_used_up' : code);
-  const field = refusedField(error, ['image', 'prompt', 'source_product_id']);
-  return field === 'image' ? says('photo_refused') : field === 'prompt' ? SCENE[lang].descriptionMissing : field ? SCENE[lang].productGone : says(code);
+  return says(code === 'rate_limited' && (error.wait ?? 0) > 3600 ? 'today_used_up' : code);
 }

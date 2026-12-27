@@ -9,8 +9,8 @@ const beginning = (text: string) => {
 /** How small its letters must be: by the length of the whole question, and by its longest word. */
 const rootOf = (words: string) => Math.max(Math.sqrt(words.length), Math.max(...words.split(' ').map((one) => one.length)) * 0.62).toFixed(2);
 
-/** The page's title is the customer's own question. What is not chosen yet is only carved, and takes its ink with the choice. */
-export function Question({ name, place }: { name: string | null; place: string }) {
+/** The page's title is the customer's own question. What is not chosen yet is only carved, and takes its ink with the choice. `place`: the customer's words for it; `placed`: its photo is here. */
+export function Question({ name, place, placed = false }: { name: string | null; place: string; placed?: boolean }) {
   const { t, lang } = useLang(), where = beginning(place);
   const product = name ?? t('المنتج', 'the product'), room = where || t('في بيتك', 'in your home');
   // The verb agrees with the product: صينية، علبة، فازة.
@@ -20,7 +20,7 @@ export function Question({ name, place }: { name: string | null; place: string }
     <div className="rm-ask" style={{ '--root': rootOf(`${t(looks, 'How would look')} ${quoted} ${room}?`) } as CSSProperties}>
       <h1>
         <span>{t(looks, 'How would')} <bdi className={name ? undefined : 'carved'}>{quoted}</bdi>{lang === 'en' && ' look'}</span>{' '}
-        <span><bdi className={where ? undefined : 'carved'} dir={where ? 'auto' : undefined}>{room}</bdi>{t('؟', '?')}</span>
+        <span><bdi className={where || placed ? undefined : 'carved'} dir={where ? 'auto' : undefined}>{room}</bdi>{t('؟', '?')}</span>
       </h1>
     </div>
   );
