@@ -1,5 +1,5 @@
 import '../styles/header-parts.css';
-import { Camera, Languages, LogOut, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User, X } from 'lucide-react';
+import { Camera, Languages, LogOut, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { photo, shop } from '../lib/api';
@@ -32,13 +32,13 @@ export function Language() {
   return <button className="icon word" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}>{lang === 'ar' ? <><span aria-hidden="true">EN</span><span className="sr">English</span></> : <><span aria-hidden="true">ع</span><span className="sr">العربية</span></>}</button>;
 }
 
-/** Language and theme with their words, for a menu. */
-export function Settings() {
+/** Language and theme with their words, for a menu. `sign`: the drawing beside the language. */
+export function Settings({ sign: Sign = Languages }: { sign?: LucideIcon }) {
   const { lang, swap, t } = useLang();
   const dark = useDark();
   return (
     <div className="hd-settings">
-      <button type="button" className="quiet" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}><Languages aria-hidden /> {lang === 'ar' ? 'English' : 'العربية'}</button>
+      <button type="button" className="quiet" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}><Sign aria-hidden /> {lang === 'ar' ? 'English' : 'العربية'}</button>
       <button type="button" className="quiet" onClick={swapTheme}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />} {dark ? t('الوضع الفاتح', 'Light theme') : t('الوضع الداكن', 'Dark theme')}</button>
     </div>
   );
@@ -51,7 +51,7 @@ export function Face({ url }: { url: string | null | undefined }) {
   return <img className="face" src={photo(url)} alt="" width={30} height={30} onError={() => setBroken(url)} />;
 }
 
-const useAccountLinks = () => {
+export const useAccountLinks = () => {
   const { t } = useLang();
   return [
     { to: '/account', text: t('حسابي', 'My account') },

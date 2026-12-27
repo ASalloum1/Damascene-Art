@@ -1,5 +1,6 @@
 import { choice } from '../header/choice';
 import { LidStill } from '../header/Lid';
+import { RowStill } from '../header/Row';
 import { SealStill } from '../header/Seal';
 import { ShelfStill } from '../header/Shelf';
 import { useDark } from '../lib/theme';
@@ -11,7 +12,7 @@ export function Brand() {
   const Still = STILL[choice];
   return <Still />;
 }
-const STILL = { a: SealStill, b: LidStill, c: ShelfStill, now: TodayStill };
+const STILL = { a: SealStill, b: LidStill, c: ShelfStill, e: RowStill, now: TodayStill };
 function TodayStill() {
   const kind = useDark() ? 'dark' : 'plain';
   return <header className="top"><a className="brand" href="/" aria-label="Damascene Art"><img src={`/logo/${kind}-48@1x.png`} srcSet={[1, 2, 3].map((x) => `/logo/${kind}-48@${x}x.png ${x}x`).join(', ')} width={53} height={53} alt="" /><span lang="en" dir="ltr" translate="no">Damascene Art</span></a></header>;

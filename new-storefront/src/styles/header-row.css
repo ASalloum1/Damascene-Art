@@ -1,0 +1,119 @@
+/* E: one row over the double line. The sections, the seal with the name exactly in the middle of the page, the tools. */
+:root[data-header='e'] {
+  --head: 5.25rem; --low: 4.375rem; --seal: 3.875rem; --name: 2rem; --stuck: var(--low);
+  scroll-padding-top: calc(var(--low) + 24px);
+}
+/* The header keeps its room in the page when its row gets lower, so nothing below it moves. */
+.hr { position: sticky; inset-block-start: 0; z-index: 20; block-size: var(--head); pointer-events: none; }
+.hr-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 24px; block-size: var(--head); padding-inline: var(--gutter); pointer-events: auto; transition: block-size 260ms var(--ease-out); }
+.hr-row > .hr-house { grid-column: 2; }
+/* The wall comes along once the page moves under the row. */
+.hr-row::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--tile) 0 0 / 984px 563px var(--ground); background-blend-mode: soft-light; opacity: 0; transition: opacity 200ms ease; }
+/* The double line, as the thin strips of wood that frame an inlay. */
+.hr-row::after { content: ''; position: absolute; inset: auto 0 0; block-size: 6px; border-block: 1px solid color-mix(in oklab, var(--ink) 46%, transparent); pointer-events: none; }
+.hr[data-stuck] .hr-row { block-size: var(--low); }
+.hr[data-stuck] .hr-row::before { opacity: 1; }
+.hr-house { display: flex; align-items: center; gap: 12px; min-block-size: 48px; text-decoration: none; }
+.hr-house img { flex: none; inline-size: var(--seal); block-size: var(--seal); max-inline-size: none; filter: drop-shadow(0 4px 5px oklch(0.2 0.05 30 / 0.32)); transition: inline-size 260ms var(--ease-out), block-size 260ms var(--ease-out); }
+/* The letters lie low in the text's box: they go up until the middle of the seal is their middle too. */
+.hr-house span { font: 700 var(--name)/1 var(--display); white-space: nowrap; translate: 0 -0.2em; }
+.hr[data-stuck] .hr-house img { inline-size: calc(var(--seal) * 0.84); block-size: calc(var(--seal) * 0.84); }
+
+.hr-start { grid-column: 1; display: flex; align-items: center; min-inline-size: 0; }
+.hr-nav { flex: none; display: flex; align-items: center; gap: clamp(18px, 2vw, 40px); }
+.hr-nav > a, .hr-nav .hr-drop > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-inline-size: 44px; min-block-size: 48px; font-size: 1.0625rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.hr-nav .hr-drop > button svg { inline-size: 18px; block-size: 18px; stroke-width: 2; transition: rotate 200ms var(--ease-out); }
+.hr-nav .hr-drop > button[aria-expanded='true'] svg { rotate: 180deg; }
+/* The page that is open, also on the word whose list holds it. */
+.hr-nav > a[aria-current], .hr-nav button[aria-current] span { font-weight: 750; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.46em; }
+@media (hover: hover) and (pointer: fine) { .hr-nav > a:not([aria-current]):hover, .hr-nav button:not([aria-current]):hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.46em; } }
+/* The tools, all in one frame that ends where the text of the page ends. */
+.hr-tools { --edge: color-mix(in oklab, var(--ink) 38%, transparent); --part: color-mix(in oklab, var(--ink) 25%, transparent); position: relative; grid-column: 3; justify-self: end; display: flex; align-items: center; block-size: 2.875rem; padding-inline: 5px; border: 1px solid var(--edge); border-radius: 1.4375rem; background: color-mix(in oklab, var(--ink) 3%, transparent); }
+.hr-tools :is(.icon, .hr-account > button) { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: auto; min-inline-size: 50px; block-size: 2.75rem; min-block-size: 44px; padding: 0; background: none; transform: none; }
+.hr-tools :is(svg, .face) { inline-size: 20px; block-size: 20px; }
+/* A short thin line before every cell but the first. */
+.hr-tools > * + *::before { content: ''; position: absolute; inset-block: 0; margin-block: auto; block-size: 20px; inline-size: 1px; background: var(--part); }
+.hr-tools > .hr-account::before { position: static; margin: 0; flex: none; }
+.hr-tools > .icon::before { inset-inline-start: 0; }
+/* Under the pointer, open, or reached with the keyboard: a soft round spot inside the cell. Nothing changes its size. */
+.hr-tools :is(.icon, .hr-account > button)::after { content: ''; position: absolute; inset: 0; margin: auto; inline-size: 36px; block-size: 36px; border-radius: 18px; background: color-mix(in oklab, var(--ink) 13%, transparent); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+.hr-tools button[aria-expanded='true']::after { opacity: 1; }
+@media (hover: hover) and (pointer: fine) { .hr-tools :is(.icon, .hr-account > button):hover::after { opacity: 1; } .hr-tools .icon:hover { background: none; } }
+.hr-tools :is(.icon, .hr-account > button):focus-visible { outline: none; }
+.hr-tools :is(.icon, .hr-account > button):focus-visible::after { opacity: 1; outline: 2.5px solid var(--ink); outline-offset: 0; }
+/* The number stands after the bag and lies on its upper outer corner. It takes room of its own, so with three digits it is still inside the frame and the bag stays readable. */
+:root[data-header='e'] .hr-tools .hd-bag { align-items: flex-start; }
+:root[data-header='e'] .hr-tools .hd-bag b { position: static; min-inline-size: 1.0625rem; block-size: 1.0625rem; margin-inline-start: -7px; margin-block-start: -8px; padding-inline: 0.25rem; border-radius: 0.55rem; font-size: 0.6875rem; line-height: 1.0625rem; font-variant-numeric: lining-nums tabular-nums; }
+.hr-tools .cart-link:has(b) { padding-inline: 15px 8px; }
+.hr-tools .cart-link:has(b)::after { inset-inline: 7px auto; }
+
+/* The lists: under their own word, with a line between the entries. */
+.hr-drop { --tall: 48px; --row: var(--head); position: relative; }
+.hr[data-stuck] .hr-drop { --row: var(--low); }
+.hr-list { position: absolute; z-index: 3; inset-block-start: calc((var(--row) + var(--tall)) / 2 + 6px); inset-inline-start: -22px; display: grid; inline-size: max-content; min-inline-size: 13.5rem; max-inline-size: 20rem; max-block-size: calc(100dvh - var(--head) - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 22px; border-radius: 10px; background: var(--raised); box-shadow: 0 20px 44px -14px oklch(0.15 0.04 20 / 0.55), 0 0 0 1px var(--line); transform-origin: top; transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+@starting-style { .hr-list { opacity: 0; transform: translateY(-6px); } }
+/* The account's list hangs from the frame and ends with it. */
+.hr-account { --tall: 2.75rem; position: static; display: flex; align-items: center; }
+.hr-account .hr-list { inset-inline: auto -1px; }
+/* With little room the last word stands close to the name: its list keeps to its own side, away from the name. */
+@media (max-width: 79.99em) { .hr-nav > :last-child .hr-list { inset-inline: auto -14px; } }
+.hr-list :is(a, button, p) { display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 50px; font-size: 1.0625rem; font-weight: 600; text-align: start; text-decoration: none; overflow-wrap: anywhere; }
+.hr-list > * + * { border-block-start: 1px solid var(--line); }
+.hr-list p { gap: 0.35em; font-weight: 500; color: var(--soft); }
+.hr-list bdi { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hr-list [aria-current] { font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.36em; }
+.hr-list :focus-visible { outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .hr-list :is(a, button):not([aria-current]):hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.36em; } }
+/* The menu of the phone */
+.hr-menu { display: none; }
+.hd-sheet.hr-sheet { transform: translateY(-100%); }
+.hd-sheet.hr-sheet[open] { transform: none; }
+@starting-style { .hd-sheet.hr-sheet[open] { transform: translateY(-100%); } }
+.hr-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-inline-size: 34rem; margin-inline: auto; padding: 22px var(--gutter) 40px; }
+.hr-names { display: grid; text-align: center; margin-block: -8px; }
+.hr-names a { display: grid; place-items: center; min-block-size: 58px; font: 700 1.75rem/1.35 var(--display); text-decoration: none; }
+.hr-names a + a { border-block-start: 1px solid var(--line); }
+.hr-names a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+
+/* The pages under it. The home page begins behind the header, as it does today; the first letters of its Arabic title reach more than half their size above their line. */
+:root[data-header='e'] main:not(:has(.hero)) { padding-block-start: 8px; }
+:root[data-header='e'] .hero { margin-block-start: calc(var(--head) * -1); }
+@media (min-width: 901px) {
+  :root[data-header='e'] .hero { padding-block-start: calc(var(--head) + 34px + 0.56 * clamp(3.5rem, 8.4vw, 8.5rem)); }
+  :root[data-header='e']:lang(en) .hero { padding-block-start: calc(var(--head) + 48px); }
+  :root[data-header='e'] .mirror-slot { inset-block-start: calc(3.2svh + 66px); }
+}
+@media (max-width: 900px) { :root[data-header='e'] .hero { padding-block-start: calc(96px + min(74vw, 380px)); } :root[data-header='e'] .mirror-slot { inset-block-start: 56px; } }
+:root[data-header='e'] .eg-says { inset-block-start: var(--low); }
+
+/* A small laptop: the name a little smaller, so the three words keep their size. */
+@media (max-width: 67.99em) { :root[data-header='e'] { --seal: 3.375rem; --name: 1.75rem; } .hr-row { column-gap: 16px; } .hr-nav { gap: 16px; } .hr-house { gap: 9px; } }
+/* A phone, and a tablet held upright. */
+@media (max-width: 59.99em) {
+  :root[data-header='e'] { --head: 4.5rem; --low: 4.5rem; --stuck: 0px; }
+  .hr { transition: transform 300ms var(--ease-drawer); }
+  .hr[data-away]:not(:has(:focus-visible)) { transform: translateY(-110%); }
+  .hr-nav, .hr-row .hr-tools > .hr-lang { display: none; }
+  /* The first cell of the frame is gone, and with it the line before the second. */
+  .hr-tools > .hr-search::before { content: none; }
+  .hr-menu { display: inline-flex; margin-inline-start: -13px; }
+  .hr[data-stuck] .hr-house img { inline-size: var(--seal); block-size: var(--seal); }
+  :root[data-header='e'] .eg-says { inset-block-start: 0; }
+}
+/* The cart alone, without the frame: on a phone, and on a small tablet that has no room for the frame beside the name. */
+@media (max-width: 45.99em) {
+  .hr-row .hr-tools > :is(.hr-search, .hr-account) { display: none; }
+  .hr-tools { block-size: auto; margin-inline-end: -13px; padding: 0; border: 0; background: none; }
+  .hr-row .hr-tools .icon { min-inline-size: 48px; block-size: 48px; }
+  .hr-tools > .icon::before { content: none; }
+  .hr-row .hr-tools svg { inline-size: 22px; block-size: 22px; }
+}
+@media (max-width: 37.49em) {
+  .hr-tools { margin-inline: 0; }
+  .hr-row .hr-tools .cart-link:has(b) { padding-inline: 10px 0; }
+  :root[data-header='e'] { --head: 4.125rem; --low: 4.125rem; --seal: min(2.75rem, 11.3vw); --name: min(1.42rem, 5.8vw); }
+  .hr-row { column-gap: 4px; padding-inline: 8px; }
+  .hr-house { gap: 8px; }
+  .hr-menu { margin-inline: 0; }
+}
+@media print { .hr { display: none !important; } }

@@ -1,0 +1,60 @@
+import { Globe, LogIn, LogOut, Moon, Search, Sun, UserPlus } from 'lucide-react';
+import { Link, NavLink, useLocation } from 'react-router';
+import { useLang } from '../lib/lang';
+import { useSession } from '../lib/session';
+import { useSignOut } from '../lib/sign-out';
+import { swapTheme, useDark } from '../lib/theme';
+import { Drop } from './Drop';
+import { CartLink, Face, useAccountLinks } from './parts';
+
+/** There are two languages, so one press changes to the other. Its name is in its own letters. */
+function Language() {
+  const { lang, swap } = useLang();
+  const [name, code] = lang === 'ar' ? ['English', 'en'] : ['العربية', 'ar'];
+  return <button type="button" className="icon hr-lang" onClick={swap} lang={code} aria-label={name} title={name}><Globe aria-hidden /></button>;
+}
+
+function Theme() {
+  const { t } = useLang();
+  const dark = useDark();
+  return <button type="button" onClick={swapTheme}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />} {dark ? t('الوضع الفاتح', 'Light theme') : t('الوضع الداكن', 'Dark theme')}</button>;
+}
+
+/** The customer's own list, or the ways in for a guest. The theme is in both. */
+function Account() {
+  const { t } = useLang();
+  const { state, user, signingOut } = useSession();
+  const { pathname, search } = useLocation();
+  const links = useAccountLinks(), signOut = useSignOut();
+  if (state !== 'in' || !user) {
+    const from = { from: `${pathname}${search}` };
+    return (
+      <Drop className="hr-account" button={<Face url={null} />} label={t('الحساب', 'Account')}>
+        <Link to="/login" state={from}><LogIn aria-hidden /> {t('تسجيل الدخول', 'Sign in')}</Link>
+        <Link to="/register" state={from}><UserPlus aria-hidden /> {t('إنشاء حساب', 'Create account')}</Link>
+        <Theme />
+      </Drop>
+    );
+  }
+  return (
+    <Drop className="hr-account" button={<Face url={user.profile_photo_url} />} label={t(`حسابي: ${user.first_name}`, `My account: ${user.first_name}`)}>
+      <p>{t('أهلاً', 'Hello')} <bdi>{user.first_name}</bdi></p>
+      {links.map((link) => <NavLink key={link.to} to={link.to}>{link.text}</NavLink>)}
+      <Theme />
+      <button type="button" onClick={() => void signOut()} disabled={signingOut}><LogOut aria-hidden /> {signingOut ? t('جارٍ تسجيل الخروج…', 'Signing out…') : t('تسجيل الخروج', 'Sign out')}</button>
+    </Drop>
+  );
+}
+
+/** The language, the search, the account and the cart, in one frame at the end of the row. */
+export function Tools() {
+  const { t } = useLang();
+  return (
+    <div className="hr-tools">
+      <Language />
+      <Link className="icon hr-search" to="/search" aria-label={t('البحث', 'Search')}><Search aria-hidden /></Link>
+      <Account />
+      <CartLink />
+    </div>
+  );
+}

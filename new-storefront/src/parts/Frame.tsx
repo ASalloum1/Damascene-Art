@@ -8,6 +8,7 @@ import { SiteSays } from '../edges/SiteSays';
 import { choice } from '../header/choice';
 import { LidHeader } from '../header/Lid';
 import { Account, CartLink, Language, Logo, Theme, useLinks } from '../header/parts';
+import { RowHeader } from '../header/Row';
 import { SealHeader } from '../header/Seal';
 import { ShelfHeader } from '../header/Shelf';
 import { shop } from '../lib/api';
@@ -17,7 +18,7 @@ import { useLoad } from '../lib/load';
 import { useSession } from '../lib/session';
 import { StoreAsks } from '../said/StoreAsks';
 
-const HEADERS = { a: SealHeader, b: LidHeader, c: ShelfHeader, now: TodayHeader };
+const HEADERS = { a: SealHeader, b: LidHeader, c: ShelfHeader, e: RowHeader, now: TodayHeader };
 const Header = HEADERS[choice];
 
 function PhoneMenu() {
