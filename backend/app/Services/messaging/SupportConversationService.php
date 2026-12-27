@@ -557,17 +557,14 @@ class SupportConversationService
             ->orderByDesc('id')
             ->get();
 
-        $totalUnread = 0;
-        $presented = $conversations->map(function (Conversation $conversation) use ($staffUser, &$totalUnread): array {
-            $item = $this->conversationForStaff($conversation, $staffUser);
-            $totalUnread += $item['unread_count'];
-
-            return $item;
-        })->values()->all();
+        $unread = $this->unreadForStaff($conversations, $staffUser);
+        $records = $this->linkedRecords($conversations);
 
         return [
-            'conversations' => $presented,
-            'total_unread_count' => $totalUnread,
+            'conversations' => $conversations->map(fn (Conversation $conversation): array => $this->presentForStaff(
+                $conversation, $staffUser, $records[$conversation->id] ?? null, $unread[$conversation->id] ?? 0,
+            ))->values()->all(),
+            'total_unread_count' => array_sum($unread),
         ];
     }
 
@@ -592,7 +589,6 @@ class SupportConversationService
             ->tap(fn ($query) => $this->onlyVisibleTo($query, $staffUser))
             ->where('linked_type', $linkedType)
             ->whereIn('linked_id', $linkedIds)
-            ->with(['participants' => fn ($q) => $q->where('user_id', $staffUser->id)])
             ->get()
             ->sortBy([
                 fn (Conversation $a, Conversation $b): int => ($b->status === 'open') <=> ($a->status === 'open'),
@@ -600,17 +596,17 @@ class SupportConversationService
                 fn (Conversation $a, Conversation $b): int => $b->id <=> $a->id,
             ]);
 
+        $unread = $this->unreadForStaff($conversations, $staffUser);
         $linked = [];
         foreach ($conversations as $conversation) {
             $recordId = (int) $conversation->linked_id;
             if (isset($linked[$recordId])) {
                 continue;
             }
-            $lastReadId = $conversation->participants->first()?->last_read_message_id;
             $linked[$recordId] = [
                 'id' => $conversation->id,
                 'status' => $conversation->status,
-                'unread' => $this->unreadCountForUser($conversation->id, $staffUser->id, $lastReadId),
+                'unread' => $unread[$conversation->id] ?? 0,
                 'last_message_at' => $conversation->last_message_at?->toISOString(),
             ];
         }
@@ -1100,7 +1096,7 @@ class SupportConversationService
         return [
             'conversation_id' => $conversation->id,
             'last_read_message_id' => $cursor,
-            'unread_count' => $this->unreadCountForUser($conversation->id, $staffUser->id, $cursor),
+            'unread_count' => $this->unreadForStaff(collect([$conversation]), $staffUser)[$conversation->id] ?? 0,
             'total_unread_count' => $list['total_unread_count'],
         ];
     }
@@ -1417,6 +1413,28 @@ class SupportConversationService
             ->count();
     }
 
+    /**
+     * The customers' messages that this staff member has not opened. A colleague's answer is no work for the others.
+     *
+     * @param  Collection<int, Conversation>  $conversations
+     * @return array<int, int> by the conversation's id; one without unread messages is absent
+     */
+    private function unreadForStaff(Collection $conversations, User $staffUser): array
+    {
+        return ConversationMessage::query()
+            ->join('conversations', 'conversations.id', '=', 'conversation_messages.conversation_id')
+            ->leftJoin('conversation_participants as reader', fn ($join) => $join
+                ->on('reader.conversation_id', '=', 'conversations.id')
+                ->where('reader.user_id', $staffUser->id))
+            ->whereIn('conversations.id', $conversations->pluck('id'))
+            ->whereColumn('conversation_messages.sender_user_id', 'conversations.customer_user_id')
+            ->whereRaw('conversation_messages.id > COALESCE(reader.last_read_message_id, 0)')
+            ->groupBy('conversations.id')
+            ->selectRaw('conversations.id as conversation, COUNT(*) as unread')
+            ->toBase()->pluck('unread', 'conversation')
+            ->map(fn ($count): int => (int) $count)->all();
+    }
+
     /** «طلب مخصص #12», «طلب جملة #12» or «طلب ترميم #12»: the subject of a conversation about that request. */
     private function specialOrderSubject(int $specialOrderId): string
     {
@@ -1430,30 +1448,41 @@ class SupportConversationService
      */
     private function presentLinkedRecord(Conversation $conversation): ?array
     {
-        if (! $conversation->linked_type || ! $conversation->linked_id) {
-            return null;
-        }
+        return $this->linkedRecords(collect([$conversation]))[$conversation->id] ?? null;
+    }
 
-        $reference = match ($conversation->linked_type) {
-            'order' => ($order = Cart::query()->find($conversation->linked_id)) ? ApiPresenter::orderNumber($order) : '#'.$conversation->linked_id,
-            'return_request' => CustomerReturnRequest::query()->whereKey($conversation->linked_id)->value('reference_code') ?: 'RET-'.$conversation->linked_id,
-            'special_order' => '#'.$conversation->linked_id,
-            'product_review' => RateFeedbackProduct::query()->with('product')->find($conversation->linked_id)?->product?->name ?: '#'.$conversation->linked_id,
-            default => '#'.$conversation->linked_id,
-        };
+    /**
+     * What each conversation is about, read once for all of them.
+     *
+     * @param  Collection<int, Conversation>  $conversations
+     * @return array<int, array{type: string, id: int, reference: string, order_type?: string}> by the conversation's id;
+     *                                                                                          one about nothing is absent
+     */
+    private function linkedRecords(Collection $conversations): array
+    {
+        $linked = $conversations->filter(fn (Conversation $conversation): bool => $conversation->linked_type && $conversation->linked_id);
+        $records = $linked->groupBy('linked_type')->map(function (Collection $about, string $type): Collection {
+            $ids = $about->pluck('linked_id')->unique();
 
-        $record = [
-            'type' => $conversation->linked_type,
-            'id' => (int) $conversation->linked_id,
-            'reference' => $reference,
-        ];
+            return match ($type) {
+                'order' => Cart::query()->findMany($ids)->keyBy('id')->map(fn (Cart $order): string => ApiPresenter::orderNumber($order)),
+                'return_request' => CustomerReturnRequest::query()->whereKey($ids)->pluck('reference_code', 'id'),
+                'product_review' => RateFeedbackProduct::query()->with('product')->findMany($ids)->keyBy('id')
+                    ->map(fn (RateFeedbackProduct $review): ?string => $review->product?->name),
+                // Custom orders, wholesale requests and restorations share the table; the label tells them apart.
+                'special_order' => SpecialOrder::query()->findMany($ids)->keyBy('id')->map(fn (SpecialOrder $order): string => $order->kind()),
+                default => collect(),
+            };
+        });
 
-        // Custom orders, wholesale requests and restorations share the table; the label tells them apart.
-        if ($conversation->linked_type === 'special_order') {
-            $record['order_type'] = SpecialOrder::query()->findOrNew($conversation->linked_id)->kind();
-        }
+        return $linked->mapWithKeys(function (Conversation $conversation) use ($records): array {
+            [$type, $id] = [$conversation->linked_type, (int) $conversation->linked_id];
+            $found = $records[$type][$id] ?? null;
 
-        return $record;
+            return [$conversation->id => $type === 'special_order'
+                ? ['type' => $type, 'id' => $id, 'reference' => "#{$id}", 'order_type' => $found ?? (new SpecialOrder)->kind()]
+                : ['type' => $type, 'id' => $id, 'reference' => $found ?: ($type === 'return_request' ? "RET-{$id}" : "#{$id}")]];
+        })->all();
     }
 
     /**
@@ -1476,14 +1505,20 @@ class SupportConversationService
      */
     private function conversationForStaff(Conversation $conversation, User $staffUser): array
     {
+        $unread = $this->unreadForStaff(collect([$conversation]), $staffUser);
+
+        return $this->presentForStaff($conversation, $staffUser, $this->presentLinkedRecord($conversation), $unread[$conversation->id] ?? 0);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $linkedRecord
+     * @return array<string, mixed>
+     */
+    private function presentForStaff(Conversation $conversation, User $staffUser, ?array $linkedRecord, int $unread): array
+    {
         $lastReadId = $conversation->participants->firstWhere('user_id', $staffUser->id)?->last_read_message_id;
 
-        return StaffSupportConversationResource::make(
-            $conversation,
-            $this->presentLinkedRecord($conversation),
-            $this->unreadCountForUser($conversation->id, $staffUser->id, $lastReadId),
-            $lastReadId,
-        )->resolve();
+        return StaffSupportConversationResource::make($conversation, $linkedRecord, $unread, $lastReadId)->resolve();
     }
 
     /**
