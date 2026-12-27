@@ -77,6 +77,32 @@ test('closing the count popup asks before a typed count is lost', { session: 'st
     .toBe('open-cash-count-popup');
 });
 
+test('a count that fails after its popup was closed says so on the page, not in the next popup', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const address = /\/treasury\/counts$/;
+  let answer = () => {};
+  const closed = new Promise<void>((resolve) => { answer = resolve; });
+  await browser.route(address, async (route) => {
+    await closed;
+    await route.fulfill({ status: 503, json: { message: 'down' } });
+  });
+  await openHome(app, screen);
+  await main.getByTestId('open-cash-count-popup').tap();
+  const count = popupOf(screen).getByRole('spinbutton');
+  await count.fill('12.5');
+  await popupOf(screen).getByRole('button', 'حفظ العدّ الفعلي').tap();
+  await browser.keyboard.press('Escape');
+  await screen.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(popupOf(screen)).toHaveCount(0);
+  answer();
+
+  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert')).toBeVisible({ timeout: 5_000 });
+  await main.getByTestId('open-cash-count-popup').tap();
+  await expect(count).toBeVisible();
+  await expect(popupOf(screen).getByRole('alert')).toHaveCount(0);
+  await browser.unroute(address);
+});
+
 test('the open home asks the server again on return to the tab, not every few seconds', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const requests: string[] = [];
   const address = /\/api\/store-manager\/dashboard$/;

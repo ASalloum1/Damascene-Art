@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiErrorMessage, serverMessageOf } from '../apiErrorMessages.mjs';
 import { countWords } from '../countWords.mjs';
 import { formatMoney } from '../dailyWorkbenchHelpers.mjs';
@@ -66,6 +66,9 @@ export function useHomeWork({ role, english, workbench, actions, onRefresh, noti
   const [finished, setFinished] = useState([]);
   const [modal, setModal] = useState(null);
   const [modalError, setModalError] = useState(null);
+  const shownModal = useRef(null);
+  const showModal = useCallback((next) => { shownModal.current = next; setModal(next); }, []);
+  useEffect(() => () => { shownModal.current = null; }, []);
   const say = (ar, en) => (english ? en : ar);
 
   function failed(error, name, type = 'popup') {
@@ -109,16 +112,20 @@ export function useHomeWork({ role, english, workbench, actions, onRefresh, noti
     }
   }
 
+  // An answer belongs to the popup that asked. When that one is closed meanwhile, the page says what went wrong.
   async function sendFromPopup(send, ar, en, name) {
+    const asked = shownModal.current;
     setPending('popup');
     setModalError(null);
     try {
       await send();
-      setModal(null);
+      if (shownModal.current === asked) showModal(null);
       notify({ type: 'success', message: say(ar, en) });
       onRefresh?.();
     } catch (error) {
-      setModalError(failed(error, name));
+      const message = failed(error, name);
+      if (shownModal.current === asked) setModalError(message);
+      else notify({ type: 'error', message, duration: 8000 });
     } finally {
       setPending(null);
     }
@@ -136,8 +143,8 @@ export function useHomeWork({ role, english, workbench, actions, onRefresh, noti
     release: useCallback(() => setFinished((list) => list.map((item) => ({ ...item, released: true }))), []),
     modal,
     modalError,
-    openModal: (next) => { setModalError(null); setModal(next); },
-    closeModal: useCallback(() => setModal(null), []),
+    openModal: (next) => { setModalError(null); showModal(next); },
+    closeModal: useCallback(() => showModal(null), [showModal]),
     saveCount: (amount, expected) => sendFromPopup(() => actions.saveCashCount?.(amount, expected),
       `تم حفظ العدّ الفعلي (${formatMoney(amount)}) وتحديث حالة الخزينة.`, `Saved physical cash count (${formatMoney(amount)}) and updated treasury status.`, 'saveCount'),
     payBranch: (branchId, amount) => sendFromPopup(() => actions.sendSettlement?.(branchId, amount),
