@@ -8,7 +8,7 @@ import { useToast } from '../lib/toast';
 import { useWish } from './wishlist';
 import { SAVING_WORDS } from './words/wishlist';
 
-/** Runs a change of the wishlist and says how it went. A guest hears why, and goes to sign in and back. */
+/** Runs a change of the wishlist and says how it went. A guest hears why, and goes to sign in and back: what they wanted to save is saved then (useArrival). */
 export function useSaving() {
   const { lang } = useLang();
   const words = SAVING_WORDS[lang];
@@ -18,7 +18,7 @@ export function useSaving() {
     const signIn = () => {
       say({ text: words.signIn });
       // A private page is already on its own way to the sign-in page.
-      if (location.pathname === pathname) void go('/login', { state: { from: `${pathname}${search}` } });
+      if (location.pathname === pathname) void go('/login', { state: { from: `${pathname}${search}`, ...(saves && { save: product }) } });
     };
     if (state !== 'in') { signIn(); return; }
     try {

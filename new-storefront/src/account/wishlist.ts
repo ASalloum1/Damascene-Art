@@ -43,6 +43,12 @@ async function change(key: string, product: number, row: number | undefined) {
   } finally { press(id, null); }
 }
 
+/** Saves a product for the customer who has just signed in: a guest pressed its heart. */
+export async function saveNow(product: number) {
+  const key = mine('wishlist');
+  if (key) await change(key, product, undefined);
+}
+
 /** One product's place in the signed-in customer's wishlist. `toggle` throws when the server refuses. */
 export function useWish(product: number) {
   const key = useKey();

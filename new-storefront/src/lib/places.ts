@@ -1,8 +1,8 @@
 import { useLocation } from 'react-router';
 
 // Where sign-in leads back to. It travels in the state of the history entry, so a reload keeps it and no link can set it.
-// A guest's "add to cart" goes with it: it is done after sign-in, and forgotten when they go elsewhere instead.
-export type WayBack = { from?: string; add?: { product: number; count: number } };
+// A guest's "add to cart" goes with it, and the product whose heart they pressed (`save`): that is done after sign-in, and forgotten when they go elsewhere instead.
+export type WayBack = { from?: string; add?: { product: number; count: number }; save?: number };
 /** A page of this site, or null: never an address somewhere else. */
 export function safePlace(place: unknown): string | null {
   if (typeof place !== 'string' || !place.startsWith('/')) return null;
@@ -10,8 +10,8 @@ export function safePlace(place: unknown): string | null {
 }
 
 function safeWay(way: unknown): WayBack {
-  const { from, add } = (way ?? {}) as { from?: unknown; add?: { product?: unknown; count?: unknown } }, place = safePlace(from), product = Number(add?.product), count = Number(add?.count);
-  return { ...(place && { from: place }), ...(product > 0 && count > 0 && { add: { product, count } }) };
+  const { from, add, save } = (way ?? {}) as { from?: unknown; add?: { product?: unknown; count?: unknown }; save?: unknown }, place = safePlace(from), product = Number(add?.product), count = Number(add?.count), saved = Number(save);
+  return { ...(place && { from: place }), ...(product > 0 && count > 0 && { add: { product, count } }), ...(saved > 0 && { save: saved }) };
 }
 
 /** The pages of signing in themselves: from them a customer goes on to where they were going before, not back to an emailed link. */

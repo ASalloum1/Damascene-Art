@@ -13,6 +13,15 @@ test('signing in from a page of signing in leads on to where the customer was go
   const way = { from: '/products/6', add: { product: 6, count: 2 } };
   assert.deepEqual(wayIn({ pathname: '/check-email', search: '', state: way }), way);
 });
+test('a product that a guest saved goes along to signing in and through the emailed link, and only as a product number', () => {
+  const kept = new Map(), way = { from: '/shop?category=4', save: 6 };
+  assert.deepEqual(wayIn({ pathname: '/register', search: '', state: way }), way);
+  globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
+  keepWay(way, 0);
+  assert.deepEqual(keptWay(1), way);
+  delete globalThis.localStorage;
+  for (const broken of [0, -3, 'x', null, { id: 6 }]) assert.deepEqual(wayIn({ pathname: '/login', search: '', state: { from: '/shop', save: broken } }), { from: '/shop' });
+});
 test('what a guest wanted waits for the emailed link, which opens a new tab, as long as that link is valid', () => {
   const kept = new Map(), way = { from: '/products/6', add: { product: 6, count: 2 } }, hour = 3_600_000;
   globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
