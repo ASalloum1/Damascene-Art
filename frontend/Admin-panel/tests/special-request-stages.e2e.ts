@@ -352,3 +352,78 @@ test('a request marked unread closes and stays unread, and the search says when 
   await main.getByRole('button', 'مسح البحث والتصفية').tap();
   await expect(card).toBeVisible();
 });
+
+test('the customer reads the price that is recorded, also in the admin’s own words', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const id = await sendCustomOrder(app.baseUrl, uniqueText('A shell comb'));
+  await openIn('ar', { app, browser });
+  await requestCard(browser, screen.getByRole('main'), id).getByRole('button', 'أرسل السعر للعميل').tap({ timeout: 15_000 });
+  const dialog = requestDialog(screen);
+  const price = dialog.getByLabel(/^السعر \(\$\)/);
+  const message = dialog.getByLabel(/^الرسالة إلى العميل/);
+  // Two of them were asked for, and the price is for both.
+  await expect(dialog).toContainText('للطلب كله: قطعتان.');
+  await price.fill('1400');
+  await message.fill(`أهلاً. طلبك المخصص #${id} بسعر $1,400 مع التوصيل.`);
+  await price.fill('450');
+  await expect(message).toHaveValue(`أهلاً. طلبك المخصص #${id} بسعر $450 مع التوصيل.`);
+  // A message without the price is not sent.
+  await message.fill('سنجهّزه خلال أسبوع.');
+  await dialog.getByRole('button', 'أرسل السعر').tap();
+  await expect(dialog.getByRole('alert')).toContainText('لا تذكر الرسالة $450');
+  await expect(message).toBeFocused();
+  expect((await onServer(browser, id)).quote).toBe(null);
+  await message.fill('سنجهّزه خلال أسبوع. السعر 450 دولاراً.');
+  await dialog.getByRole('button', 'أرسل السعر').tap();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+  const quoted = await onServer(browser, id);
+  expect(quoted.quote.price).toBe(450);
+  const customerApi = await customerSession(app.baseUrl);
+  const talk = await (await customerApi(`/api/customers/support-conversations/${quoted.support_conversation.id}`)).json();
+  expect(talk.data.messages.map((m: { body: string }) => m.body)).toContain('سنجهّزه خلال أسبوع. السعر 450 دولاراً.');
+});
+
+test('an opened request goes with its address: the arrows, a window over it and a number that does not exist', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const main = screen.getByRole('main');
+  const panel = requestPanel(screen);
+  const word = `Damask rose ${Date.now()}`;
+  const [priced, waiting, ended] = [await sendCustomOrder(app.baseUrl, `${word} one`), await sendCustomOrder(app.baseUrl, `${word} two`), await sendCustomOrder(app.baseUrl, `${word} three`)];
+  await openIn('ar', { app, browser });
+  await moveOnServer(browser, ended, 'close');
+  await moveOnServer(browser, waiting, 'quote', { price: 60, message: 'السعر $60.' });
+  await app.open(`/special-requests?q=${encodeURIComponent(word)}`);
+
+  // Priced from its own panel, closed and opened again in the column it moved to: the arrows are that column's.
+  await openRequest(screen, requestCard(browser, main.getByRole('region', 'بانتظارنا'), priced));
+  await panel.getByRole('button', 'أرسل السعر للعميل').tap();
+  await requestDialog(screen).getByLabel(/^السعر \(\$\)/).fill('75');
+  await requestDialog(screen).getByRole('button', 'أرسل السعر').tap();
+  await expect(requestDialog(screen)).toBeHidden({ timeout: 15_000 });
+  await browser.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await openRequest(screen, requestCard(browser, main.getByRole('region', 'بانتظار العميل'), priced));
+  await expect(panel).toContainText('2 / 2');
+  await panel.getByRole('button', /^الطلب السابق/).tap();
+  await expect(browser).toHaveURL(new RegExp(`request=${waiting}`));
+  await panel.getByRole('button', /^الطلب التالي/).tap();
+  await expect(browser).toHaveURL(new RegExp(`request=${priced}`));
+
+  // The browser's Back closes the window over the request with it.
+  await panel.getByRole('button', 'العميل وافق').tap();
+  await expect(requestDialog(screen)).toBeVisible();
+  await browser.back();
+  await expect(panel).toHaveCount(0);
+  await expect(requestDialog(screen)).toHaveCount(0);
+
+  // What left the board is found under it.
+  const left = main.getByRole('region', 'خرجت من اللوحة');
+  await expect(left.getByRole('article')).toHaveCount(1);
+  await expect(await openRequest(screen, requestCard(browser, left, ended))).toContainText('مغلق');
+  await browser.back();
+  await expect(requestCard(browser, main.getByRole('region', 'بانتظار العميل'), waiting)).toBeVisible();
+
+  await app.open('/special-requests?request=999999');
+  await expect(screen.getByRole('alert').filter({ hasText: 'لا يوجد طلب برقم #999999' }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(browser).toHaveURL(/\/special-requests$/);
+});

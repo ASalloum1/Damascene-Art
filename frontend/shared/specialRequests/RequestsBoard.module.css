@@ -46,6 +46,11 @@
 .skeleton { display: block; block-size: 104px; border-radius: var(--radius-card); background: var(--wb-surface-hover); }
 .lane > .skeleton:first-child { margin-block-start: 40px; }
 
+/* What a search finds outside the board. */
+.left { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.left > h2 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); line-height: var(--line-tight); }
+.leftCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px 16px; }
+
 .phoneLanes { display: none; }
 /* One column at a time where three would be too narrow to read. */
 @media (max-width: 960px) {

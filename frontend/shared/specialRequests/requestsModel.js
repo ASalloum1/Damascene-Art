@@ -1,6 +1,7 @@
 import { formatCurrency } from '../staffCurrency.mjs';
 import { fullDateText, timeText } from '../staffDateTime.mjs';
 import { holdsPhone, holdsWords } from '../searchText.mjs';
+import { toLatinDecimal } from '../toLatinDigits.mjs';
 // The admin's board of custom («طلب مخصص»), wholesale («طلب جملة») and restoration («طلب ترميم»)
 // requests (specs #245, #412).
 // The stage list mirrors backend/app/Support/SpecialOrderStatus.php; `fromApi` maps the admin
@@ -27,16 +28,16 @@ export const LANE_META = {
 /** What the three columns hold, for the «i» of the page: a sentence each. */
 export const BOARD_HELP = {
   ar: [
-    '«بانتظارنا»: طلب جديد، أو نتواصل مع العميل ونسعّر.',
+    '«بانتظارنا»: طلب جديد، أو نتواصل مع العميل ونسعّر. الجديد أولاً، ثم من ينتظر أطول.',
     '«بانتظار العميل»: أرسلنا السعر وننتظر موافقته.',
     '«قيد التنفيذ»: وافق العميل، فنجهّز الطلب ونشحنه ثم نسلّمه.',
-    'ما سُلّم أو رُفض أو أُغلق أو أُلغي يخرج من اللوحة ويظهر في السجلّ.',
+    'ما سُلّم أو رُفض أو أُغلق أو أُلغي يخرج من اللوحة ويظهر في السجلّ، ويجده البحث أيضاً.',
   ],
   en: [
-    '“Our turn”: a new request, or we are talking with the customer and pricing.',
+    '“Our turn”: a new request, or we are talking with the customer and pricing. New ones first, then who waits longest.',
     '“Customer’s turn”: we sent the price and wait for approval.',
     '“Being made”: the customer approved; we prepare, ship, then deliver.',
-    'A request that was delivered, rejected, closed or cancelled leaves the board and shows in the log.',
+    'A request that was delivered, rejected, closed or cancelled leaves the board and shows in the log. The search finds it too.',
   ],
 };
 
@@ -160,6 +161,19 @@ export function quoteMessage(request, price) {
   return `السعر المقترح ل${reference} #${request.id}: ${amount}. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.`;
 }
 
+/** The staff member's own message after the price changed: the old price in it becomes the new one. */
+export function repriceMessage(message, from, to) {
+  if (from === null) return message.replace(': …', () => `: ${formatMoney(to)}`);
+  const old = formatMoney(from).replace(/[$.]/g, '\\$&');
+  return message.replace(new RegExp(`${old}(?!\\d|[.,]\\d)`, 'g'), () => formatMoney(to));
+}
+
+/** Whether a message names this amount, however it is written: «$1,450», «1450.00» or in Arabic digits. The request's own number is no price. */
+export function namesAmount(message, amount) {
+  const numbers = toLatinDecimal(message).replace(/#\s*\d+/g, ' ').replace(/(\d)[,٬](?=\d{3}(?!\d))/g, '$1').match(/\d+(?:\.\d+)?/g) ?? [];
+  return numbers.some((number) => Number(number) === amount);
+}
+
 // A move the request's current stage no longer allows (409 from the server, #260), keyed by its
 // `code`. The board shows this text, never the server's message, and reloads the request.
 const REFUSED_MOVES = {
@@ -253,9 +267,12 @@ export function fromApi(request) {
   };
 }
 
-/** Whether the typed words stand in the request: who sent it, what for, its number or the phone. */
+/** Whether the typed words stand in the request: who sent it, what for, its kind, its number or the phone. */
 export function matchesRequest(request, typed) {
+  const { ar, en } = TYPE_META[requestKind(request)];
   const words = [
+    ar,
+    en,
     request.customer?.name,
     request.customer?.email,
     request.organization?.name,
@@ -303,6 +320,16 @@ export function laneRequests(requests, lane, held = new Set()) {
   const isNew = (request) => lane === 'ours' && (request.status === 'new' || held.has(request.id));
   return requests.filter((request) => laneOf(request) === lane)
     .sort((a, b) => Number(isNew(b)) - Number(isNew(a)) || new Date(laneSince(a)) - new Date(laneSince(b)) || a.id - b.id);
+}
+
+/** When a request left the board: delivered, rejected, closed or cancelled. */
+export const leftAt = (request) => request.cancellation?.at ?? request.collection?.at ?? request.decision?.at ?? request.date;
+
+/** The requests that left the board and match a search, the latest first. */
+export function leftRequests(requests, filters) {
+  if (!filters.search?.trim()) return [];
+  return filterRequests(requests.filter((request) => !onBoard(request)), filters)
+    .sort((a, b) => new Date(leftAt(b)) - new Date(leftAt(a)) || b.id - a.id);
 }
 
 /** «تحتاج انتباهاً»: new or unread requests on the board, for the sidebar badge. */

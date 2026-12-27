@@ -1,7 +1,7 @@
 // The admin's «الطلبات المخصصة والجملة» page (#245, #404): the board by whose turn it is (prototype round 4) and the log, in
 // tabs. The request in `?request=` opens beside either of them, and is marked read on opening.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { countWords } from '../countWords.mjs';
 import PageHead from '../staffShell/PageHead.jsx';
@@ -14,12 +14,11 @@ import { useRequestActions } from './RequestParts.jsx';
 import RequestsBoard from './RequestsBoard.jsx';
 import RequestsLog from './RequestsLog.jsx';
 import {
-  BOARD_HELP, LANES, attentionCount, countRequests, filterRequests, fromApi, isRefusedMove, laneOf, laneRequests, onBoard, requestKind,
+  BOARD_HELP, LANES, attentionCount, countRequests, filterRequests, fromApi, isRefusedMove, laneOf, laneRequests, leftRequests, onBoard, requestKind,
 } from './requestsModel.js';
 import s from './SpecialRequestsPage.module.css';
 
 const MOVED_MS = 2400;
-const NO_ROWS = [];
 
 function announce(requests) {
   window.dispatchEvent(new CustomEvent(SPECIAL_REQUESTS_UPDATED, { detail: { attention: attentionCount(requests) } }));
@@ -60,14 +59,29 @@ export default function SpecialRequestsPage({ api, view = 'board', periodKey = n
   // A notification can name a request sent after the list loaded: that id makes the list load once more.
   const missingId = status === 'ready' && selectedId && !listed ? selectedId : null;
 
+  const reload = useCallback(() => setVersion((key) => key + 1), []);
+  // How many saves were answered so far: a list asked for before one of them holds a request as it was.
+  const saves = useRef(0);
+  const sayMissing = useEffectEvent((id) => {
+    notify?.({ type: 'error', message: english ? `There is no request #${id}.` : `لا يوجد طلب برقم #${id}.` });
+    onChange({ request: null });
+  });
+
   useEffect(() => {
     const controller = new AbortController();
+    const before = saves.current;
     api.list({ signal: controller.signal })
       .then((data) => {
         if (controller.signal.aborted) return;
-        setRequests((data?.requests ?? []).map(fromApi));
+        if (saves.current !== before) {
+          reload();
+          return;
+        }
+        const loaded = (data?.requests ?? []).map(fromApi);
+        setRequests(loaded);
         setNow(Date.now());
         setStatus('ready');
+        if (missingId && !loaded.some(({ id }) => id === missingId)) sayMissing(missingId);
       })
       .catch((error) => {
         if (controller.signal.aborted || error?.name === 'AbortError') return;
@@ -76,9 +90,8 @@ export default function SpecialRequestsPage({ api, view = 'board', periodKey = n
         setStatus('error');
       });
     return () => controller.abort();
-  }, [api, version, missingId]);
+  }, [api, version, missingId, reload]);
 
-  const reload = useCallback(() => setVersion((key) => key + 1), []);
   const retry = useCallback(() => {
     setStatus('loading');
     reload();
@@ -94,6 +107,7 @@ export default function SpecialRequestsPage({ api, view = 'board', periodKey = n
   }, [status, requests]);
 
   const replaceRequest = useCallback((id, data, fallback) => {
+    saves.current += 1;
     const updated = data?.request ? fromApi(data.request) : fallback;
     setRequests((list) => list.map((item) => (item.id === id ? { ...item, ...updated } : item)));
   }, []);
@@ -150,11 +164,14 @@ export default function SpecialRequestsPage({ api, view = 'board', periodKey = n
     return LANES.map((lane) => ({ lane, items: laneRequests(visible, lane, held), empty: counts[lane] === 0 }));
   }, [board, counts, type, search, held]);
 
+  const left = useMemo(() => leftRequests(requests, { type, search }), [requests, type, search]);
+
   // ‹ and › go through the column the request was opened from: once its price is sent, the next one to price follows.
   const [column, setColumn] = useState({ id: null, lane: null });
-  if (active && column.id !== active.id) setColumn({ id: active.id, lane: laneOf(active) });
-  const logRows = useMemo(() => [...new Map((log?.rows ?? []).map((event) => [event.request.id, { id: event.request.id }])).values()], [log]);
-  const rows = inLog ? logRows : lanes.find(({ lane }) => lane === column.lane)?.items ?? NO_ROWS;
+  if (column.id !== (active?.id ?? null)) setColumn({ id: active?.id ?? null, lane: active ? laneOf(active) : null });
+  // In the log they go down its two tables as they stand on the page.
+  const logRows = useMemo(() => [...new Set([...(log?.money ?? []), ...(log?.endings ?? [])].map((event) => event.request.id))].map((id) => ({ id })), [log]);
+  const rows = inLog ? logRows : lanes.find(({ lane }) => lane === column.lane)?.items ?? left;
 
   const open = useCallback((request) => onChange({ request }), [onChange]);
   const showLog = useCallback(() => onChange({ view: 'log', period: null, request: null }, { step: true }), [onChange]);
@@ -181,7 +198,9 @@ export default function SpecialRequestsPage({ api, view = 'board', periodKey = n
     window.setTimeout(() => setMovedId((id) => (id === request.id ? null : id)), MOVED_MS);
   }
 
-  const openDialog = (kind, request) => setDialog({ kind, id: request.id });
+  // A window opened over a request goes with it: the browser's Back closes both.
+  const openDialog = (kind, request) => setDialog({ kind, id: request.id, over: active?.id ?? null });
+  if (dialog?.over && dialog.over !== active?.id) setDialog(null);
   const dialogRequest = dialog ? requests.find(({ id }) => id === dialog.id) ?? active : null;
 
   return (
@@ -202,7 +221,7 @@ export default function SpecialRequestsPage({ api, view = 'board', periodKey = n
           <RequestsLog status={logStatus} error={logError} log={log} selectedId={selectedId} onPeriod={(period) => onChange({ period })} onOpen={open} onRetry={reload} english={english} />
         ) : (
           <RequestsBoard
-            status={status} loadError={loadError} onRetry={retry} lanes={lanes} counts={counts} filters={filters} onFilters={onChange} selectedId={selectedId}
+            status={status} loadError={loadError} onRetry={retry} lanes={lanes} left={left} counts={counts} filters={filters} onFilters={onChange} selectedId={selectedId}
             departed={departed} onDismiss={(gone) => setDeparted((list) => list.filter(({ id }) => id !== gone))} movedId={movedId} now={now}
             actions={actions} onDialog={openDialog} onShip={async (request) => { if (await actions.advance(request, 'shipped')) saved(request, 'ship'); }} onOpen={open} onShowLog={showLog} english={english}
           />

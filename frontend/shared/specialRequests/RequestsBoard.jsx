@@ -21,7 +21,7 @@ import EmptyList from '../ui/EmptyList.jsx';
 import SearchInput from '../ui/SearchInput.jsx';
 import Tabs from '../ui/Tabs.jsx';
 import { DeliveryFlag, KindTag, StatusBadge, UnreadDot, WhatLine, budgetText, useSettledPress } from './RequestParts.jsx';
-import { formatDate, formatMoney, formatNumber, laneLabel, laneOf, laneSince, mainAction, whoSent } from './requestsModel.js';
+import { formatDate, formatMoney, formatNumber, laneLabel, laneOf, laneSince, leftAt, mainAction, whoSent } from './requestsModel.js';
 import s from './RequestsBoard.module.css';
 
 const pick = (english, ar, en) => (english ? en : ar);
@@ -52,6 +52,7 @@ const SINCE = {
  * @param status 'loading' | 'error' | 'ready'
  * @param {Array<{ lane: string, items: Array<object>, empty: boolean }>} lanes — the columns as searched and filtered;
  *   `empty` is a column that has no request at all
+ * @param {Array<object>} left — while searching, the matching requests that left the board
  * @param counts `countRequests` of the whole board
  * @param filters `{ search, type, turn }`: `turn` is the column a phone shows; `onFilters(changed)` puts changed ones in the URL
  * @param selectedId the request open beside the board
@@ -60,7 +61,7 @@ const SINCE = {
  * @param onDialog `(kind, request)`, `onShip(request)`, `onOpen(id)`, `onShowLog()`
  */
 export default function RequestsBoard({
-  status, loadError, onRetry, lanes, counts, filters, onFilters, selectedId, departed, onDismiss, movedId, now, actions, onDialog, onShip, onOpen, onShowLog, english,
+  status, loadError, onRetry, lanes, left, counts, filters, onFilters, selectedId, departed, onDismiss, movedId, now, actions, onDialog, onShip, onOpen, onShowLog, english,
 }) {
   const { search, type, turn: phoneLane } = filters;
   const laneId = useId();
@@ -104,7 +105,7 @@ export default function RequestsBoard({
         </div>
       ) : status === 'error' ? (
         <LoadFailure title={t('تعذّر تحميل الطلبات', 'The requests did not load')} cause={loadError ? apiErrorMessage(loadError, { lang: english ? 'en' : 'ar' }) : undefined} onRetry={onRetry} />
-      ) : !found && (counts.all > 0 || departed.length === 0) ? (
+      ) : !found && left.length === 0 && (counts.all > 0 || departed.length === 0) ? (
         <EmptyList icon={ClipboardList} english={english} filtered={counts.all > 0} noMatch={t('لا طلبات تطابق البحث والتصفية', 'No requests match the search and filters')}
           onClear={() => onFilters({ type: 'all', search: '' })} none={t('لا طلبات على اللوحة الآن', 'No requests on the board right now')}
           hint={t('حين يرسل عميل طلباً مخصصاً أو طلب جملة أو طلب ترميم من الموقع يظهر هنا.', 'A custom, wholesale or restoration request sent from the site appears here.')} />
@@ -132,9 +133,51 @@ export default function RequestsBoard({
               </section>
             ))}
           </div>
+          {left.length ? <LeftTheBoard requests={left} selectedId={selectedId} onOpen={onOpen} english={english} /> : null}
         </>
       )}
     </div>
+  );
+}
+
+/** How many of the requests that left the board a search shows. */
+const LEFT_SHOWN = 12;
+
+/** What the search finds among the requests that left the board. */
+function LeftTheBoard({ requests, selectedId, onOpen, english }) {
+  const t = (ar, en) => pick(english, ar, en);
+  const rest = requests.length - LEFT_SHOWN;
+  return (
+    <section className={s.left} aria-label={t('خرجت من اللوحة', 'Left the board')}>
+      <h2>{t('خرجت من اللوحة', 'Left the board')} <span className={look.count}>{formatNumber(requests.length, english)}</span></h2>
+      <div className={s.leftCards}>
+        {requests.slice(0, LEFT_SHOWN).map((request) => (
+          <article key={request.key} className={s.card} aria-labelledby={`left-${request.id}`} data-selected={selectedId === request.id || undefined} onClick={(event) => { if (pressedRow(event)) onOpen(request.id); }}>
+            <div className={s.cardTop}>
+              <button type="button" id={`left-${request.id}`} className={s.name} data-request={request.id} aria-haspopup="dialog" onClick={() => onOpen(request.id)}><bdi>{whoSent(request)}</bdi></button>
+              <time className={s.age} dateTime={leftAt(request)}>{formatDate(leftAt(request), english)}</time>
+            </div>
+            <WhatOf request={request} english={english} />
+            <div className={s.state}>
+              <StatusBadge status={request.status} english={english} />
+              <span className={s.money}>{moneyLine(request, english)}</span>
+            </div>
+          </article>
+        ))}
+      </div>
+      {rest > 0 ? <p className={s.none}>{t(`و${countWords('request', rest)} غيرها. اكتب كلمة أخرى لتضييق البحث.`, `And ${countWords('request', rest, 'en')} more. Type another word to narrow the search.`)}</p> : null}
+    </section>
+  );
+}
+
+/** The kind, the number and what the customer asks for, in one line of a card. */
+function WhatOf({ request, english }) {
+  return (
+    <p className={s.what}>
+      <KindTag request={request} english={english} />
+      <span className={s.number}>#{request.id}</span>
+      <WhatLine request={request} english={english} />
+    </p>
   );
 }
 
@@ -167,11 +210,7 @@ function RequestCard({ request, english, now, actions, open, moved, onDialog, on
         <button type="button" id={nameId} className={s.name} data-request={request.id} aria-haspopup="dialog" onClick={() => onOpen(request.id)}><bdi>{whoSent(request)}</bdi></button>
         {age ? <time className={s.age} dateTime={laneSince(request)} data-late={(lane === 'ours' && age.late) || undefined} title={`${t(...SINCE[lane])} ${formatDate(laneSince(request), english, true)}`}>{age.text}</time> : null}
       </div>
-      <p className={s.what}>
-        <KindTag request={request} english={english} />
-        <span className={s.number}>#{request.id}</span>
-        <WhatLine request={request} english={english} />
-      </p>
+      <WhatOf request={request} english={english} />
       {unreadMessages ? (
         <p className={s.reply}>
           <MessageSquareText size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -186,7 +225,7 @@ function RequestCard({ request, english, now, actions, open, moved, onDialog, on
           <DeliveryFlag request={request} english={english} />
         </div>
         <Button
-          variant="outline" size="sm" icon={step.icon} loading={actions.busyKey === `status:${request.key}`} disabled={!can}
+          variant="outline" size="sm" icon={step.icon} loading={actions.busy(`status:${request.key}`)} disabled={!can}
           aria-label={step.name ? t(...step.name) : undefined} title={step.title ? t(...step.title) : undefined}
           onClick={() => {
             if (!settled()) return;

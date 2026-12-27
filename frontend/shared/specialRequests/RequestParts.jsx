@@ -255,7 +255,7 @@ export function RequestPhoto({ request, english, onEnlarge }) {
 /** Who sent it and how to reach them about this request. */
 export function ContactBlock({ request, english, actions }) {
   const conversation = request.support_conversation;
-  const busy = actions.busyKey === `contact:${request.key}`;
+  const busy = actions.busy(`contact:${request.key}`);
   const phone = request.contact?.phone ?? request.customer.phone;
   return (
     <div className={s.contact}>
@@ -296,7 +296,7 @@ export function ReplyNote({ request, english }) {
 }
 
 /**
- * Every action on a request, with its busy and error state: `busyKey` is `<kind>:<request key>` while saving, and
+ * Every action on a request, with its busy and error state: `busy('<kind>:<request key>')` while that is saving, and
  * `errorFor(request, place)` the board's own text for that request's last failed save (`saveErrorText`, never the
  * server's), where `place` is 'dialog' for what a dialog saves and 'page' for the button that saves at once.
  * The save actions resolve to true on success, so a dialog knows when to close; each success
@@ -308,11 +308,13 @@ export function ReplyNote({ request, english }) {
  * `startConversation(request)`. `notify` is the host app's toast.
  */
 export function useRequestActions({ handlers = {}, notify, english }) {
-  const [busyKey, setBusyKey] = useState(null);
+  // A set, because one request can still be saving when another one's save starts.
+  const [saving, setSaving] = useState(() => new Set());
   const [failure, setFailure] = useState(null);
 
   const run = useCallback(async (kind, request, save, success, place = 'dialog') => {
-    setBusyKey(`${kind}:${request.key}`);
+    const key = `${kind}:${request.key}`;
+    setSaving((keys) => new Set(keys).add(key));
     setFailure(null);
     try {
       await save();
@@ -325,13 +327,13 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       notify?.({ type: 'error', message: text });
       return false;
     } finally {
-      setBusyKey(null);
+      setSaving((keys) => new Set([...keys].filter((other) => other !== key)));
     }
   }, [notify, english]);
 
   const { quote, accept, reject, close, advance, cancel, openConversation, startConversation } = handlers;
   const actions = {
-    busyKey,
+    busy: (key) => saving.has(key),
     errorFor: (request, place) => (failure?.key === request.key && failure.place === place ? failure.text : null),
   };
   const ref = (request, inEnglish) => requestReference(request, inEnglish);

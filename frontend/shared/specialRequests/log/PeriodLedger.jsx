@@ -139,11 +139,11 @@ function Figures({ log, english }) {
         <dd>{formatMoney(log.collected)}</dd>
         <small>{log.received ? t(`من تسليم ${countWords('request', log.received, 'ar', { afterPreposition: true })}`, `${countWords('request', log.received, 'en')} delivered`) : t('لم يُسلَّم طلب', 'No request delivered')}</small>
       </div>
-      {/* The same in every period: every accepted request not yet delivered or cancelled, as of today (owner, round 5). */}
+      {/* The same in every period: every accepted request not yet delivered or cancelled, as of today (owner, round 5). The note says so. */}
       <div className={figures.figure}>
         <dt>{t('بانتظار القبض', 'Awaiting collection')}</dt>
         <dd>{formatMoney(log.pending)}</dd>
-        <small>{t('يُقبض عند التسليم', 'Collected on delivery')}</small>
+        <small>{t('حتى اليوم، ويُقبض عند التسليم', 'As of today, collected on delivery')}</small>
       </div>
       {counts.map(([label, value]) => (
         <div key={label} className={figures.figure} data-count="" data-quiet={value === 0 || undefined}><dt>{label}</dt><dd>{value}</dd></div>

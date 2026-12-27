@@ -9,6 +9,7 @@
 import { useId, useRef, useState } from 'react';
 import { focusFirstInvalid } from '../focusFirstInvalid.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
+import { countWords } from '../countWords.mjs';
 import { isMoneyAmount } from '../moneyAmount.mjs';
 import { toLatinDecimal } from '../toLatinDigits.mjs';
 import Button from '../ui/Button.jsx';
@@ -18,7 +19,7 @@ import Modal from '../ui/Modal.jsx';
 import TextArea from '../ui/TextArea.jsx';
 import { useUnsavedChanges } from '../unsavedChanges.js';
 import { budgetText } from './RequestParts.jsx';
-import { formatMoney, quoteMessage, requestKind, requestReference, whoSent } from './requestsModel.js';
+import { formatMoney, namesAmount, quoteMessage, repriceMessage, requestKind, requestReference, totalQuantity, whoSent } from './requestsModel.js';
 import s from './RequestDialogs.module.css';
 
 const COPY = {
@@ -73,8 +74,11 @@ const COPY = {
   },
 };
 
-/** What was typed as a plain number: «$1,200» is 1200 too. */
-const plain = (value) => toLatinDecimal(String(value)).replace(/[\s$]|,(?=\d{3}(?!\d))/g, '');
+/** What was typed as a number, or null: «$1,200» is 1200 too. */
+function typedAmount(value) {
+  const plain = toLatinDecimal(String(value)).replace(/[\s$]|,(?=\d{3}(?!\d))/g, '');
+  return isMoneyAmount(plain) ? Number(plain) : null;
+}
 
 /** The amount a window starts from: the price sent, or the agreed price at delivery. */
 function startingAmount(kind, request) {
@@ -82,16 +86,23 @@ function startingAmount(kind, request) {
   return value === null || value === undefined ? '' : String(value);
 }
 
-/** What helps with the amount: the budget, the price sent, or the price agreed on. */
+/** What helps with the amount: what it is for, the price sent, the budget, or the price agreed on. */
 function amountHint(kind, request, english) {
   const t = (ar, en) => (english ? en : ar);
   if (kind === 'deliver') {
     return t(`المتفق عليه ${formatMoney(request.decision?.price)}. غيّره إن قبضت مبلغاً آخر.`, `Agreed ${formatMoney(request.decision?.price)}. Change it if you received a different amount.`);
   }
   const budget = budgetText(request, english);
+  const pieces = totalQuantity(request.items);
   const lines = [];
+  if (pieces > 1) lines.push(t(`للطلب كله: ${countWords('piece', pieces)}.`, `For the whole request: ${countWords('piece', pieces, 'en')}.`));
   if (kind === 'accept' && request.quote) lines.push(t(`السعر المرسل: ${formatMoney(request.quote.price)}.`, `Price sent: ${formatMoney(request.quote.price)}.`));
-  if (budget) lines.push(t(`ميزانية العميل: ${budget}.`, `Customer’s budget: ${budget}.`));
+  if (budget) {
+    const whole = request.budget?.basis === 'unit' && pieces > 1 ? formatMoney(request.budget.amount * pieces) : null;
+    lines.push(whole
+      ? t(`ميزانية العميل: ${budget}، أي ${whole} للطلب كله.`, `Customer’s budget: ${budget}, so ${whole} for the whole request.`)
+      : t(`ميزانية العميل: ${budget}.`, `Customer’s budget: ${budget}.`));
+  }
   // A restoration never asks for a budget, so its window does not say that one is missing.
   else if (requestKind(request) !== 'restoration') lines.push(t('لم يحدد العميل ميزانية.', 'The customer gave no budget.'));
   return lines.join(' ') || null;
@@ -114,42 +125,56 @@ function OpenDialog({ kind, request, english, actions, onClose, onSaved }) {
   const form = useRef(null);
   const field = useRef(null);
   const [value, setValue] = useState(() => startingAmount(kind, request));
-  // The quote's message follows the price until the admin writes their own.
+  // The quote's message follows the price, and the price in the admin's own words does too: the customer agrees to what
+  // the message says.
   const [message, setMessage] = useState(() => (kind === 'quote' ? quoteMessage(request, null) : ''));
   const [messageEdited, setMessageEdited] = useState(false);
+  const [named, setNamed] = useState(null);
   const [error, setError] = useState(null);
-  const busy = actions.busyKey === `${kind === 'deliver' ? 'status' : 'decision'}:${request.key}`;
+  const [messageError, setMessageError] = useState(null);
+  const busy = actions.busy(`${kind === 'deliver' ? 'status' : 'decision'}:${request.key}`);
   const saveError = busy ? null : actions.errorFor(request, 'dialog');
   const edited = messageEdited || value !== startingAmount(kind, request);
   const { requestClose, closeSaved } = useUnsavedChanges(edited, onClose);
 
-  // The button that opened it may have gone with the stage: then the focus goes to the open request, to its card in the
-  // column it moved to, or to the notice that it left.
-  const [opener] = useState(() => document.activeElement);
+  // The button that opened it may have gone with the stage. Then the focus goes to the open request, to its card in the
+  // column it moved to, to the card that took its place, or to the notice that it left.
+  const [opener] = useState(() => {
+    const by = document.activeElement;
+    const card = by?.closest('article');
+    return { by, beside: [card?.nextElementSibling, card?.previousElementSibling].map((other) => other?.querySelector('[data-request]')) };
+  });
   const giveBack = () => {
-    if (opener !== document.body && opener?.isConnected) return opener;
-    for (const place of ['request-open', 'request', 'request-left']) {
-      const found = document.querySelector(`[data-${place}="${request.id}"]`);
-      if (found) return found;
-    }
-    return true;
+    const own = (place) => document.querySelector(`[data-${place}="${request.id}"]`);
+    const places = [opener.by === document.body ? null : opener.by, own('request-open'), own('request'), ...opener.beside, own('request-left')];
+    return places.find((place) => place?.isConnected && place.getClientRects().length > 0) ?? document.getElementById('main-content');
   };
 
   function changeAmount(next) {
     setValue(next);
     setError(null);
-    if (kind === 'quote' && !messageEdited) setMessage(quoteMessage(request, isMoneyAmount(plain(next)) ? Number(plain(next)) : null));
+    if (kind !== 'quote') return;
+    setMessageError(null);
+    const amount = typedAmount(next);
+    if (!messageEdited) setMessage(quoteMessage(request, amount));
+    else if (amount !== null) setMessage(repriceMessage(message, named, amount));
+    if (amount !== null || !messageEdited) setNamed(amount);
   }
 
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
-    if (copy.amount && !isMoneyAmount(plain(value))) {
+    const amount = copy.amount ? typedAmount(value) : null;
+    if (copy.amount && amount === null) {
       setError(t(copy.wrong));
       focusFirstInvalid(form);
       return;
     }
-    const amount = Number(plain(value));
+    if (message.trim() && !namesAmount(message, amount)) {
+      setMessageError(english ? `The message does not say ${formatMoney(amount)}. Write the price in it, so the customer knows what to approve.` : `لا تذكر الرسالة ${formatMoney(amount)}. اكتب السعر فيها ليعرف العميل على ماذا يوافق.`);
+      focusFirstInvalid(form);
+      return;
+    }
     const save = {
       quote: () => actions.quote(request, amount, message.trim() || null),
       accept: () => actions.accept(request, amount),
@@ -186,7 +211,8 @@ function OpenDialog({ kind, request, english, actions, onClose, onSaved }) {
         {kind === 'quote' ? (
           <TextArea
             label={english ? 'Message to the customer' : 'الرسالة إلى العميل'} rows={4} value={message} maxLength={5000}
-            onChange={(event) => { setMessage(event.target.value); setMessageEdited(true); }}
+            onChange={(event) => { setMessage(event.target.value); setMessageEdited(true); setMessageError(null); }}
+            error={isolateMoney(messageError)}
             hint={english ? 'Written in Arabic, the storefront’s language. The price above is what the request records.' : 'السعر أعلاه هو ما يُسجَّل مع الطلب.'}
           />
         ) : null}

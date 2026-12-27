@@ -452,7 +452,7 @@ test('the log shows what the period collected, what is still to collect as of to
   const figures = await logFigures(browser);
   expect(figures['المقبوض في الفترة'].value).toBe(money(api.totals.collected));
   expect(figures['المقبوض في الفترة'].note).toMatch(/^من تسليم /);
-  expect(figures['بانتظار القبض']).toEqual({ value: money(api.pending.amount), note: 'يُقبض عند التسليم' });
+  expect(figures['بانتظار القبض']).toEqual({ value: money(api.pending.amount), note: 'حتى اليوم، ويُقبض عند التسليم' });
   expect(Object.fromEntries(['مقبولة', 'مرفوضة', 'مغلقة', 'ملغاة'].map((name) => [name, figures[name].value]))).toEqual({
     'مقبولة': String(api.totals.accepted), 'مرفوضة': String(api.totals.rejected), 'مغلقة': String(api.totals.closed), 'ملغاة': String(api.totals.cancelled),
   });
@@ -471,12 +471,17 @@ test('the log shows what the period collected, what is still to collect as of to
   await expect(accepted).toContainText('A brass coffee grinder');
   await expect(await openRequest(screen, accepted)).toContainText('قيد التجهيز', { timeout: 15_000 });
   await closeRequest(screen);
+  // The arrows go down the log as it stands: from its first row there is nothing before.
+  await openRequest(screen, log.getByRole('table').first().getByRole('rowheader').first());
+  await expect(requestPanel(screen)).toContainText(/1 \/ \d+/);
+  await expect(requestPanel(screen).getByRole('button', 'الطلب السابق')).toHaveAttribute('aria-disabled', 'true');
+  await closeRequest(screen);
 
   // Another period has its own collected figure and the same figure still to collect.
   const previous = await logApi(browser, api.period.previous);
   await app.open(`/special-requests?view=log&period=${api.period.previous}`);
   await expect.poll(async () => (await logFigures(browser))['المقبوض في الفترة']?.value, { timeout: 15_000 }).toBe(money(previous.totals.collected));
-  expect((await logFigures(browser))['بانتظار القبض']).toEqual({ value: money(api.pending.amount), note: 'يُقبض عند التسليم' });
+  expect((await logFigures(browser))['بانتظار القبض']).toEqual({ value: money(api.pending.amount), note: 'حتى اليوم، ويُقبض عند التسليم' });
   // And so has the current week.
   await app.open('/special-requests?view=log');
   await expect(log.getByRole('term').filter({ hasText: 'بانتظار القبض' })).toBeVisible({ timeout: 15_000 });
@@ -489,7 +494,7 @@ test('the log shows what the period collected, what is still to collect as of to
   const week = await logApi(browser, (await browser.evaluate(() => new URL(location.href).searchParams.get('period'))) ?? undefined);
   expect(week.period.unit).toBe('week');
   await expect.poll(async () => (await logFigures(browser))['المقبوض في الفترة']?.value, { timeout: 15_000 }).toBe(money(week.totals.collected));
-  expect((await logFigures(browser))['بانتظار القبض']).toEqual({ value: money(api.pending.amount), note: 'يُقبض عند التسليم' });
+  expect((await logFigures(browser))['بانتظار القبض']).toEqual({ value: money(api.pending.amount), note: 'حتى اليوم، ويُقبض عند التسليم' });
 });
 
 // The board's type filter (owner, 13 Dec 2026): round 3's segmented look again, where it is

@@ -226,7 +226,7 @@ function Steps({ request, english, actions, onDialog }) {
   const press = (run) => () => {
     if (settled()) run();
   };
-  const saving = actions.busyKey === `status:${request.key}`;
+  const saving = actions.busy(`status:${request.key}`);
   const error = actions.errorFor(request, 'page');
   return (
     <div className={s.steps}>
