@@ -7,6 +7,7 @@ use App\Models\Cart;
 use App\Models\OrderItemAllocation;
 use App\Models\ProductCart;
 use App\Models\Shipping;
+use App\Models\Store;
 use App\Services\customers\OrderTotals;
 use App\Services\online\NoDefectRefusalCounts;
 use App\Services\online\OnlineOrderFulfillmentService;
@@ -23,12 +24,16 @@ use Illuminate\Http\Request;
 class OnlineOrderResource extends ApiResource
 {
     /**
+     * @param  Store  $onlineStore  where the pieces of the order come together
      * @param  list<array{store_id: int, name: string, kind: string}>  $refusalDestinations
+     * @param  array<int, list<array{store_id: int, name: string, kind: string, available_quantity: int, stock_type: string}>>  $alternatives  the other places that could send missing pieces, by the piece's id
      * @param  array<int, int>|null  $noDefectRefusals  a list's preloaded counts (#303)
      */
     public function __construct(
         Cart $order,
+        private readonly Store $onlineStore,
         private readonly array $refusalDestinations,
+        private readonly array $alternatives,
         private readonly ?array $noDefectRefusals = null,
     ) {
         parent::__construct($order);
@@ -87,7 +92,7 @@ class OnlineOrderResource extends ApiResource
                 'unit_price' => $line->unitPrice(),
                 'line_total' => (float) ($line->sum_price ?? 0),
                 'allocations' => $line->allocations
-                    ->map(fn (OrderItemAllocation $allocation): array => OrderAllocationResource::make($allocation, $this->resource)->resolve())
+                    ->map(fn (OrderItemAllocation $allocation): array => OrderAllocationResource::make($allocation, $this->onlineStore, $this->alternatives[$allocation->id] ?? [])->resolve())
                     ->values()
                     ->all(),
             ])->values()->all(),

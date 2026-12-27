@@ -135,7 +135,7 @@ class Cart extends Model
 
     public function productCarts(): HasMany
     {
-        return $this->hasMany(ProductCart::class);
+        return $this->hasMany(ProductCart::class)->chaperone();
     }
 
     public function shipping(): HasOne

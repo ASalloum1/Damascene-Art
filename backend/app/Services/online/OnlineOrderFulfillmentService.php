@@ -24,6 +24,7 @@ use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
 use App\Support\OrderJourney;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -48,9 +49,10 @@ class OnlineOrderFulfillmentService
     {
         $orders = $this->onlineOrderQuery()->get();
         $noDefectRefusals = NoDefectRefusalCounts::forCustomers($orders->pluck('customer_id'));
+        [$onlineStore, $destinations, $alternatives] = [$this->onlineStore(), $this->refusals->destinations(), $this->alternativesIn($orders)];
 
         return $orders
-            ->map(fn (Cart $cart): array => $this->present($cart, $noDefectRefusals))
+            ->map(fn (Cart $cart): array => OnlineOrderResource::make($cart, $onlineStore, $destinations, $alternatives, $noDefectRefusals)->resolve())
             ->values()
             ->all();
     }
@@ -211,7 +213,7 @@ class OnlineOrderFulfillmentService
                     $this->refuse('handover.already_counted', 'Someone else has confirmed another count of these pieces.');
                 }
 
-                return OrderAllocationResource::make($allocation)->resolve();
+                return $this->presentPieces($allocation);
             }
             if (in_array($status, ['reserved', 'cancelled_at_source'], true)) {
                 $this->refuse('handover.taken_back', 'The place took its hand-over back. The pieces are still there.');
@@ -251,7 +253,7 @@ class OnlineOrderFulfillmentService
                 $this->transfers->followUpMissing($missing, $allocation->quantity, $actor);
             }
 
-            return OrderAllocationResource::make($allocation->fresh(['store', 'messages', 'replacedBy.store']))->resolve();
+            return $this->presentPieces($allocation->fresh(['store', 'messages', 'replacedBy.store']));
         }, attempts: 3);
 
         $this->pieces->announceStatus($orderId);
@@ -319,7 +321,7 @@ class OnlineOrderFulfillmentService
                 'replaced_at' => now(),
             ])->save();
 
-            return OrderAllocationResource::make($replacement->load(['store', 'messages', 'replacedBy.store']))->resolve();
+            return $this->presentPieces($replacement->load(['store', 'messages', 'replacedBy.store']));
         }, attempts: 3);
 
         // The replacement is a task assigned to its source after checkout (16.15).
@@ -688,13 +690,31 @@ class OnlineOrderFulfillmentService
         }
     }
 
-    /**
-     * @param  array<int, int>|null  $noDefectRefusals  a list's preloaded counts (#303)
-     * @return array<string, mixed>
-     */
-    private function present(Cart $cart, ?array $noDefectRefusals = null): array
+    /** @return array<string, mixed> */
+    private function present(Cart $cart): array
     {
-        return OnlineOrderResource::make($cart, $this->refusals->destinations(), $noDefectRefusals)->resolve();
+        return OnlineOrderResource::make($cart, $this->onlineStore(), $this->refusals->destinations(), $this->alternativesIn(new Collection([$cart])))->resolve();
+    }
+
+    /** @return array<string, mixed> */
+    private function presentPieces(OrderItemAllocation $allocation): array
+    {
+        $alternatives = $allocation->fulfillment_status === 'shortage' ? $this->stockAllocator->suggestedAlternativeSources($allocation) : [];
+
+        return OrderAllocationResource::make($allocation, $this->onlineStore(), $alternatives)->resolve();
+    }
+
+    /**
+     * The other places that could send the pieces that these orders wait for, by the piece's id.
+     *
+     * @param  Collection<int, Cart>  $orders
+     * @return array<int, list<array{store_id: int, name: string, kind: string, available_quantity: int, stock_type: string}>>
+     */
+    private function alternativesIn(Collection $orders): array
+    {
+        $missing = $orders->flatMap->productCarts->flatMap->allocations->where('fulfillment_status', 'shortage');
+
+        return $this->stockAllocator->alternativesFor(new Collection($missing->values()->all()));
     }
 
     private function onlineStore(): Store

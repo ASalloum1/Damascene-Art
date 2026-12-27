@@ -3,11 +3,9 @@
 namespace App\Http\Resources\Orders;
 
 use App\Http\Resources\ApiResource;
-use App\Models\Cart;
 use App\Models\OrderFulfillmentMessage;
 use App\Models\OrderItemAllocation;
 use App\Models\Store;
-use App\Services\customers\OrderStockAllocator;
 use App\Support\ApiPresenter;
 use Illuminate\Http\Request;
 
@@ -18,8 +16,11 @@ use Illuminate\Http\Request;
  */
 class OrderAllocationResource extends ApiResource
 {
-    /** @param  Cart|null  $order  when it is already read */
-    public function __construct(OrderItemAllocation $allocation, private readonly ?Cart $order = null)
+    /**
+     * @param  Store  $destination  the online store, which prepares every order
+     * @param  list<array{store_id: int, name: string, kind: string, available_quantity: int, stock_type: string}>  $alternatives  the other places that could send missing pieces
+     */
+    public function __construct(OrderItemAllocation $allocation, private readonly Store $destination, private readonly array $alternatives)
     {
         parent::__construct($allocation);
     }
@@ -27,7 +28,7 @@ class OrderAllocationResource extends ApiResource
     public function toArray(Request $request): array
     {
         $this->loadMissing(['store', 'messages', 'replacedBy.store', 'replacementFor.store', 'missingTransfer', 'productCart.cart']);
-        $order = $this->order ?? $this->productCart?->cart;
+        $order = $this->productCart?->cart;
 
         return [
             'id' => $this->id,
@@ -36,7 +37,7 @@ class OrderAllocationResource extends ApiResource
                 'name' => $this->store?->name,
                 'kind' => $this->store?->kind,
             ],
-            'destination' => ['name' => Store::query()->where('system_key', 'online-store')->firstOrFail()->name],
+            'destination' => ['name' => $this->destination->name],
             'quantity' => (int) $this->quantity,
             'stock_type' => $this->stock_type,
             'status' => $this->fulfillment_status,
@@ -53,9 +54,7 @@ class OrderAllocationResource extends ApiResource
                 'source_name' => $this->replacedBy->store?->name,
             ] : null,
             /** @var list<array{store_id: int, name: string, kind: string, available_quantity: int, stock_type: string}> */
-            'alternatives' => $this->fulfillment_status === 'shortage'
-                ? app(OrderStockAllocator::class)->suggestedAlternativeSources($this->resource)
-                : [],
+            'alternatives' => $this->alternatives,
             'messages' => $this->messages->map(fn (OrderFulfillmentMessage $message): array => AllocationMessageResource::make($message)->resolve())->values()->all(),
         ];
     }
