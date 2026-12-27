@@ -13,8 +13,8 @@ const FIRST = 6;
 /** With fewer reviews than this, the customer reads them all at once and bars would say nothing. */
 const BARS_FROM = 5;
 
-/** What customers wrote, each on its own sheet: the stars, the words, then who and when. One look for the shop and for a product. */
-export function ReviewSheets({ reviews, total = reviews.length }: { reviews: Review[]; total?: number }) {
+/** What customers wrote about a product, each on its own sheet: the stars, the words, then who and when. Words about the store hang on the home page (said/Hung.tsx). */
+function ReviewSheets({ reviews, total }: { reviews: Review[]; total: number }) {
   const { t, lang } = useLang();
   const [all, setAll] = useState(false);
   const list = useStack<HTMLUListElement>();

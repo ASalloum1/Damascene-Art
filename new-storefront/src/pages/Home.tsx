@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router';
 import { countWords } from '@shared/countWords.mjs';
 import { shop } from '../lib/api';
@@ -7,9 +7,9 @@ import { useLoad } from '../lib/load';
 import { Hero } from '../mirror/Hero';
 import { KindMenu } from '../parts/KindMenu';
 import { PieceItem } from '../parts/PieceCard';
-import { ReviewSheets } from '../parts/Reviews';
 import { scenesNamed } from '../pieces/products';
 import { Scene } from '../pieces/scenes';
+import { Hung } from '../said/Hung';
 
 export function Home() {
   // The way through the glass must not wait for the code of the next page.
@@ -55,7 +55,7 @@ function Shelf() {
 function Said() {
   const { t } = useLang();
   const { data: said } = useLoad('said', shop.storeReviews);
-  const written = said?.filter((one) => one.text?.trim());
+  const written = useMemo(() => said?.filter((one) => one.text?.trim()), [said]);
   if (!written?.length) return null;
   return (
     <section className="said" aria-labelledby="said">
@@ -63,7 +63,7 @@ function Said() {
         <h2 id="said">{t('آراء عملائنا', 'What our customers say')}</h2>
         <p>{t('عن خدمتنا: التواصل والتغليف والتوصيل.', 'About our service: contact, packing and delivery.')}</p>
       </div>
-      <ReviewSheets reviews={written} />
+      <Hung reviews={written} />
     </section>
   );
 }
