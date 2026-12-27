@@ -12,6 +12,7 @@ use App\Services\Auth\AccountEmailLimit;
 use App\Services\reviews\JevReviewEmotionAnalyser;
 use App\Services\reviews\ReviewEmotionAnalyser;
 use App\Services\reviews\UnavailableReviewEmotionAnalyser;
+use App\Services\shared\SceneAllowance;
 use Closure;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -140,7 +141,7 @@ class AppServiceProvider extends ServiceProvider
             ->by('restorations:'.$request->user()->id)
             ->response(fn (Request $request, array $headers): Response => (new RestorationRefused('rate_limited', 429, headers: $headers))->getResponse()));
         // Staff marketing scenes (direct and branch request routes) share one budget per user.
-        RateLimiter::for('scene-staff', fn (Request $request): array => $this->sceneLimits(
+        RateLimiter::for(SceneAllowance::LIMITER, fn (Request $request): array => $this->sceneLimits(
             $request,
             'staff_per_minute',
             5,

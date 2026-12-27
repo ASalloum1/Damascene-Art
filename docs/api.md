@@ -131,6 +131,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/chat/health` | Readiness probe for operators and monitoring; the customer drawer shows its "service down" banner after three consecutive failed messages without calling it (ADR 0025). |
 | `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
 | `GET` | `/staff/scene/themes` | Marketing scene pages; requires a staff session. |
+| `GET` | `/staff/scene/allowance` | Every page that generates a marketing picture: how many are left of the 24 hours. Requires a staff session. |
 | `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor, and add-window scene drafts (admin, online manager, store manager); requires the staff session and an allowed actor type. |
 | `POST` | `/staff/scene/marketing/{draft}/save` | Approve and publish a marketing draft created by the same admin or online manager. |
 | `POST` | `/customers/scene/customer-edit` | Customer site scene editor (`src/api/sceneEditor.js`, `generateCustomerEdit`). Customer session, rate-limited. |
@@ -873,6 +874,18 @@ Success `200`:
 ```
 
 Possible errors: `401`, `429`, `503`.
+
+### GET `/staff/scene/allowance`
+
+How many paid pictures the signed-in staff member may still generate, read from the limiter of `SCENE_STAFF_PER_DAY`. The scene page and the branch requests spend the same number, and a failed generation counts too. The 24 hours begin with the first picture; `resets_at` is `null` before it.
+
+Auth: staff cookie session
+
+Success `200`:
+
+```json
+{ "daily_limit": 60, "remaining": 57, "resets_at": "2026-12-28T13:26:00.000000Z" }
+```
 
 ### POST `/customers/scene/customer-edit`
 

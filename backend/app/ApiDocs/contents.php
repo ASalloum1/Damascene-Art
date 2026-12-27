@@ -499,6 +499,7 @@ return [
         ],
         'Marketing pictures' => [
             'GET api/staff/scene/themes' => 'List the scene themes',
+            'GET api/staff/scene/allowance' => 'How many pictures I may still generate',
             'POST api/staff/scene/marketing' => 'Generate a marketing picture',
             'POST api/staff/scene/marketing/{draft}/save' => 'Save a generated picture to the product',
             'GET api/scene/marketing-drafts/{draft}/preview' => 'Open the preview of a generated picture',

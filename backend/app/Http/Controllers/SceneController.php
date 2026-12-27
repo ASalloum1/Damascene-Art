@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\customers\StoreCustomerSceneEditRequest;
 use App\Http\Requests\MarketingSceneDraftRequest;
+use App\Http\Resources\Scenes\SceneAllowanceResource;
 use App\Models\CustomerSceneEdit;
 use App\Models\MarketingSceneDraft;
 use App\Models\Product;
@@ -11,6 +12,7 @@ use App\Models\ProductImage;
 use App\Models\ProductRequest;
 use App\Services\Auth\EnsurePortalGrant;
 use App\Services\shared\ProductImageGalleryService;
+use App\Services\shared\SceneAllowance;
 use App\Services\shared\SceneGenerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,6 +60,12 @@ class SceneController extends Controller
         }
 
         return response()->json(['themes' => $themes]);
+    }
+
+    /** Said beside the button before anybody pays for a picture; a refused or failed one counts too. */
+    public function staffAllowance(Request $request, SceneAllowance $allowance): JsonResponse
+    {
+        return response()->json(SceneAllowanceResource::make($allowance->of($request))->resolve());
     }
 
     /**
