@@ -182,10 +182,11 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   await expect(scene.getByRole('button', 'Generate Scene')).toBeEnabled();
   await expectSceneUnderGallery(browser, 'Proposed Product Photos', 'Marketing Scene', 'Product Name');
 
-  // A generated scene that was not added does not survive closing the window.
+  // A generated scene that was not added does not survive closing the window, which asks first (#404).
   await scene.getByRole('button', 'Generate Scene').tap();
   await expect(scene.getByRole('img', 'Proposed marketing scene preview')).toBeVisible({ timeout: 15_000 });
   await dialog.getByRole('button', 'Close').first().tap();
+  await screen.getByRole('dialog', 'The scene is not saved').getByRole('button', 'Let it go').tap();
   await expect(dialog).toHaveCount(0);
   await row.getByRole('button', 'Options').tap();
   await screen.getByRole('menuitem', 'Request Edit').tap();

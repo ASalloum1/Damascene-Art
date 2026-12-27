@@ -743,7 +743,7 @@ test('an admin adds a generated scene to a new card in the direct-add window', {
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(unkept).toContainText('إن تركته ضاع');
   await unkept.getByRole('button', 'العودة إلى المشهد').tap();
-  await intake.getByRole('button', 'إلغاء').tap();
+  await browser.keyboard.press('Escape');
   await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'متابعة التعديل').tap();
   await expect(scene.getByRole('img', 'معاينة المشهد التسويقي المقترح')).toBeVisible();
   expect(sent).toBe(0);
