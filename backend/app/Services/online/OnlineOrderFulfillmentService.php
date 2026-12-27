@@ -204,6 +204,7 @@ class OnlineOrderFulfillmentService
             if ($missing->stock_type === 'location' && $missing->productCart->product) {
                 $this->transfers->followUpAtItsPlace($missing, $actor);
             }
+            $this->notifications->notifyOrderShortage($missing);
 
             return FulfillmentTaskResource::make($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore())->resolve();
         }, attempts: 3);

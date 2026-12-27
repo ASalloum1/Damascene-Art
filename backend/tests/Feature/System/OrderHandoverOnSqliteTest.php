@@ -156,7 +156,7 @@ class OrderHandoverOnSqliteTest extends TestCase
         }
     }
 
-    /** Two people of the branch say at the same moment that the piece is not there: it is followed up once. */
+    /** Two people of the branch say at the same moment that the piece is not there: it is followed up once, and said once. */
     public function test_two_reports_of_the_same_piece_at_the_same_moment_are_one(): void
     {
         $piece = $this->orderOf(2);
@@ -175,6 +175,7 @@ class OrderHandoverOnSqliteTest extends TestCase
             $this->assertContains(200, array_column($answers, 'status'), $said);
             $this->assertNotContains(500, array_column($answers, 'status'), $said);
             $this->assertSame([[['shortage', 2]], [6, 2], 1], [$this->rows(), $this->stockAt($this->branch), StockTransfer::query()->count()], $said);
+            $this->assertSame(1, SystemNotification::query()->where('translation->key', 'order_shortage')->count(), $said);
         }
     }
 

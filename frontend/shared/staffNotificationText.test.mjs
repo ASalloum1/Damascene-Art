@@ -26,6 +26,9 @@ const EXPECTED = {
     [{ order_number: 'DA-2043', with_order: true }, `New order ${c('DA-2043')}`, 'You have a fulfillment task for this order, to send to the Online Store.'],
     [{ order_number: 'DA-2043', with_order: false }, `Fulfillment task for order ${c('DA-2043')}`, 'Assigned to your branch, to send to the Online Store.'],
   ],
+  order_shortage: [
+    [{ order_number: 'DA-2043', source: 'Bab Touma Branch', product: 'Mosaic Mirror', quantity: 2 }, `Shortage on order ${c('DA-2043')}`, `Missing at ${n('Bab Touma Branch')}: 2 pieces of ${n('Mosaic Mirror')}. Choose another source, or agree with the customer.`],
+  ],
   refused_parcel: [
     [{ order_number: 'DA-2043' }, `Parcel refused at delivery ${c('DA-2043')}`, 'The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.'],
   ],

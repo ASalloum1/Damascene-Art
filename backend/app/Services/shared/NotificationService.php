@@ -90,6 +90,40 @@ class NotificationService
     }
 
     /**
+     * Tells the online store that a branch or the warehouse does not have pieces of an order: somebody has to choose another
+     * source while the customer waits (#404). The caller writes one for each report. What the online store counts itself,
+     * «وصل أقل», tells the others only.
+     */
+    public function notifyOrderShortage(OrderItemAllocation $missing): void
+    {
+        $missing->loadMissing('store', 'productCart.product', 'productCart.cart');
+        $line = $missing->productCart;
+        $number = ApiPresenter::orderNumber($line->cart);
+        SystemNotification::record(
+            StaffNotificationKind::OrderShortage,
+            [
+                'order_number' => $number,
+                'source' => $missing->store->englishName(),
+                'product' => $line->product?->english_name ?? $line->soldName(),
+                'quantity' => $missing->quantity,
+            ],
+            [
+                'audience' => 'online-manager',
+                'store_id' => null,
+                'type' => 'order',
+                'title' => 'نقص في الطلب '.StaffText::code($number),
+                'description' => sprintf(
+                    'الناقص %s من %s في %s. اختر مصدراً بديلاً، أو اتفق مع العميل.',
+                    StaffText::count('piece', $missing->quantity),
+                    StaffText::name($line->soldName()),
+                    StaffText::name($missing->store->name),
+                ),
+                'link' => '/store/orders?tab=orders&order='.$line->cart_id,
+            ],
+        );
+    }
+
+    /**
      * Tells the manager of the branch a refused parcel comes back to (#194, #301). A parcel the
      * courier returns to the online store notifies no one: the online manager recorded it.
      */

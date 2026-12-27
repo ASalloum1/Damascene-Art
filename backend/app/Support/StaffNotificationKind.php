@@ -14,6 +14,7 @@ enum StaffNotificationKind: string
 {
     case NewOrder = 'new_order';
     case FulfillmentTask = 'fulfillment_task';
+    case OrderShortage = 'order_shortage';
     case RefusedParcel = 'refused_parcel';
     case ProductRequest = 'product_request';
     case ContactMessage = 'contact_message';
@@ -51,6 +52,7 @@ enum StaffNotificationKind: string
         return match ($this) {
             self::NewOrder => ['order_number', 'customer', 'amount'],
             self::FulfillmentTask => ['order_number', 'with_order'],
+            self::OrderShortage => ['order_number', 'source', 'product', 'quantity'],
             self::RefusedParcel => ['order_number'],
             self::ProductRequest => ['type', 'branch', 'products'],
             self::ContactMessage => ['subject', 'customer'],

@@ -52,6 +52,10 @@ const SENTENCES = {
   fulfillment_task: ({ order_number, with_order }) => (with_order
     ? [`New order ${code(order_number)}`, 'You have a fulfillment task for this order, to send to the Online Store.']
     : [`Fulfillment task for order ${code(order_number)}`, 'Assigned to your branch, to send to the Online Store.']),
+  order_shortage: ({ order_number, source, product, quantity }) => [
+    `Shortage on order ${code(order_number)}`,
+    `Missing at ${name(source)}: ${pieces(quantity)} of ${name(product)}. Choose another source, or agree with the customer.`,
+  ],
   refused_parcel: ({ order_number }) => [
     `Parcel refused at delivery ${code(order_number)}`,
     'The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.',

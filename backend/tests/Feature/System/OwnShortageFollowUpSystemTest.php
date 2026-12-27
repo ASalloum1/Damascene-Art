@@ -57,7 +57,7 @@ class OwnShortageFollowUpSystemTest extends TestCase
     }
 
     /** Both who look for it are told, and the online store, which has to choose another source while the customer waits. */
-    public function test_a_report_tells_the_branch_and_the_admin_once(): void
+    public function test_a_report_tells_the_branch_the_admin_and_the_online_store_once(): void
     {
         $piece = $this->orderOf(3);
         foreach (['shelf', 'shelf'] as $key) {
@@ -69,13 +69,22 @@ class OwnShortageFollowUpSystemTest extends TestCase
         $this->assertSame([
             ['transfer_never_left', 'store-manager', $this->branch->id, 'نقص في تحويل بضاعة '.$transfer->reference(), '/store/?page=products&tab=transfers&transfer='.$transfer->id],
             ['transfer_never_left', 'admin', null, 'متابعة نقص تحويل بضاعة '.$transfer->reference(), '/admin/?page=stock-transfers&transfer='.$transfer->id],
+            ['order_shortage', 'online-manager', null, 'نقص في الطلب DA-1042', '/store/orders?tab=orders&order='.$this->order->id],
         ], $notices->map(fn (SystemNotification $row): array => [$row->translation['key'], $row->audience, $row->store_id, $this->plain($row->title), $row->link])->all());
         $this->assertSame('الناقص قطعتان من صندوق صدف في الحميدية للطلب DA-1042. الكمية محجوزة وقيد التحقق.', $this->plain($notices[0]->description));
+        $this->assertSame('الناقص قطعتان من صندوق صدف في الحميدية. اختر مصدراً بديلاً، أو اتفق مع العميل.', $this->plain($notices[2]->description));
 
         // The bell of each has its own, and nobody has the notice of another.
         $bell = fn (User $who, string $area): array => array_column($this->signInPortal($who)->getJson("/api/{$area}/notifications")->assertOk()->json('data.notifications'), 'title');
-        $this->assertSame([], $bell($this->onlineManager, 'online-manager'));
+        $this->assertSame(['نقص في الطلب DA-1042'], array_map($this->plain(...), $bell($this->onlineManager, 'online-manager')));
         $this->assertSame(['نقص في تحويل بضاعة '.$transfer->reference()], $bell($this->branchManager, 'store-manager'));
+
+        // Another report on the same order is another notice; a hand-over that is taken back is none.
+        $this->branchDoes('handoff', $piece)->assertOk();
+        $this->branchDoes('undo-handoff', $piece)->assertOk();
+        $this->assertSame(3, SystemNotification::query()->count());
+        $this->branchDoes('shortage', $piece)->assertOk();
+        $this->assertSame(2, SystemNotification::query()->where('translation->key', 'order_shortage')->count());
     }
 
     /** The branch finds it, the admin approves, and the order that still waits for it has it to prepare again. */
@@ -263,7 +272,7 @@ class OwnShortageFollowUpSystemTest extends TestCase
         $this->branchDoes('shortage', $piece)->assertOk()->assertJsonPath('data.task.status', 'shortage')->assertJsonPath('data.task.missing_transfer', null);
 
         $this->assertSame([[4, 0], 0], [$this->stockAt($this->branch), StockTransfer::query()->count()]);
-        $this->assertSame(0, SystemNotification::query()->count());
+        $this->assertSame(['order_shortage'], SystemNotification::query()->get()->pluck('translation.key')->all());
     }
 
     private function shortBy(int $missing, int $of, bool $fromWarehouse = false, ?string $note = null): StockTransfer

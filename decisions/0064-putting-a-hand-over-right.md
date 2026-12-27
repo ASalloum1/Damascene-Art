@@ -27,6 +27,7 @@ A branch hands the pieces of an order over with one press, and the online store 
 - What is found goes back to the order while the order still waits for these pieces: the place prepares it like any other piece. Otherwise it returns to the place's own stock.
 - The warehouse's allowance stays used until the pieces stand in the warehouse's stock again. It used to be given back at the report, so the shop could offer pieces that nobody had found.
 - A place can report the same pieces missing again after it found them, so one row of an order can have several such transfers. The last one counts.
+- The online store's manager gets a notice for each report, because they choose the other source while the customer waits. They get none for their own count, for an undo, or when the pieces are found or lost later.
 - A product that is counted without places ([ADR 0043](0043-catalog-wide-categories-stock-location.md)) has no books to hold a piece in. Its shortage only finds another source.
 
 **Every step leaves a row** in `order_item_allocation_events`: what, how many, who and when. The order's journey reads it.

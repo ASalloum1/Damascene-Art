@@ -29,9 +29,13 @@ test('a branch reports two pieces missing, finds one for the order, and the admi
     await order.getByRole('button', 'إرسال البلاغ').tap();
     await expect(order.getByRole('button', 'إرسال البلاغ')).toHaveCount(0, { timeout: 10_000 });
 
-    // The online store sees on the order that its place is looking for them.
-    await online.page.goto(`${origin}/store/orders?tab=orders`);
-    await online.page.getByRole('main').getByRole('button', { name: `فتح ${number}` }).click();
+    // The customer waits, so the online manager hears of it at once, and the notice opens the order.
+    await online.page.getByRole('button', { name: /^الإشعارات/ }).click();
+    // A name and a number stand between marks that keep their direction, so each is looked for alone.
+    const notice = online.page.getByRole('dialog', { name: 'لوحة الإشعارات' }).getByRole('button').filter({ hasText: 'نقص في الطلب' }).filter({ hasText: number });
+    await notice.filter({ hasText: 'الناقص قطعتان من' }).filter({ hasText: PRODUCT }).waitFor({ timeout: 10_000 });
+    expect(await notice.count()).toBe(1);
+    await notice.click();
     const missing = online.page.getByRole('region', { name: `${PRODUCT} من Damascene Art Downtown` }).filter({ hasText: 'ليست على الرف' });
     await missing.getByText('ما زال المصدر يبحث عنها').waitFor({ timeout: 10_000 });
 
