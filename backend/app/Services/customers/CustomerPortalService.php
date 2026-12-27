@@ -24,6 +24,7 @@ use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
+use App\Support\Countries;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -426,15 +427,17 @@ class CustomerPortalService
                 'order_number' => ApiPresenter::orderNumber($cart),
             ])->save();
 
+            $country = isset($data['address_id']) ? $address->country : ($data['country'] ?? $address?->country);
             Shipping::query()->updateOrCreate(
                 ['cart_id' => $cart->id],
                 [
                     'recipient_name' => trim($data['first_name'].' '.$data['last_name']),
                     'recipient_phone' => $data['phone'],
-                    'country' => isset($data['address_id']) ? $address->country : ($data['country'] ?? $address?->country),
+                    'country' => $country,
                     'street' => $data['street'] ?? $address?->street,
                     'city' => $data['city'] ?? $address?->city,
-                    'zip_code' => $data['zip_code'] ?? $address?->zip_code,
+                    // An address typed for this order can leave it out: a saved one's would be wrong then.
+                    'zip_code' => Countries::postalCode($country, $data['zip_code'] ?? (isset($data['street']) ? null : $address?->zip_code)),
                     'shipping_type' => 'standard',
                     'wrapping_type' => null,
                     'shipping_fee' => null,

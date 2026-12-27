@@ -27,7 +27,8 @@ class StoreAddressRequest extends ApiFormRequest
             'country' => Countries::rules(),
             'street' => ['required', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
             'city' => ['required', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
-            'zip_code' => ['required', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
+            /** Not every country has postal codes. In one that has none, the address keeps none. */
+            'zip_code' => ['nullable', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
         ];
     }
 
@@ -40,7 +41,6 @@ class StoreAddressRequest extends ApiFormRequest
             ...Countries::messages($this),
             'street.required' => 'The street field is required.',
             'city.required' => 'The city field is required.',
-            'zip_code.required' => 'The zip code field is required.',
         ];
     }
 }

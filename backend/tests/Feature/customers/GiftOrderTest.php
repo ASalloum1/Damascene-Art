@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\customers;
 
+use App\Models\Address;
 use App\Models\Cart;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
 use Tests\Concerns\ReadsSentEmails;
@@ -62,6 +65,35 @@ class GiftOrderTest extends TestCase
             ['first_name' => 'Rama', 'last_name' => 'Haddad', 'phone' => '0944000222', 'address' => 'Bab Touma Street'],
             $user->fresh()->only(['first_name', 'last_name', 'phone', 'address']),
         );
+    }
+
+    /** @return iterable<string, array{array<string, string>, string|null}> the address of the order, and the postal code it keeps */
+    public static function postalCodes(): iterable
+    {
+        yield 'none in Syria' => [['zip_code' => '10011'] + self::MOTHER, null];
+        yield 'one in Germany' => [['country' => 'DE', 'city' => 'Berlin', 'zip_code' => '12045'] + self::MOTHER, '12045'];
+        yield 'left out, so not the one of a saved address' => [['country' => 'LB', 'city' => 'Beirut'] + self::MOTHER, null];
+    }
+
+    /** @param  array<string, string>  $address */
+    #[DataProvider('postalCodes')]
+    public function test_an_order_keeps_the_postal_code_of_its_own_address(array $address, ?string $kept): void
+    {
+        [$user, $cart] = $this->fillCart('DE');
+        Address::query()->update(['zip_code' => '10115']);
+        $this->signInPortal($user);
+
+        $this->orderFor($address, $cart)->assertCreated()->assertJsonPath('data.order.shipping.zip_code', $kept);
+    }
+
+    #[TestWith(['DE', '10115'])]
+    #[TestWith(['سوريا', null])]
+    public function test_an_order_to_a_saved_address_takes_its_postal_code_where_there_are_some(string $country, ?string $kept): void
+    {
+        [$user, $cart] = $this->fillCart($country);
+        Address::query()->update(['zip_code' => '10115']);
+
+        $this->confirmOrder($user, $cart)->assertCreated()->assertJsonPath('data.order.shipping.zip_code', $kept);
     }
 
     /** @param  array<string, string>  $recipient */

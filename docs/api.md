@@ -1865,16 +1865,18 @@ Create a new address for the logged-in customer.
 
 Send `country` as an uppercase ISO 3166-1 alpha-2 code from the [country list](../backend/resources/countries.json). An invalid value returns `422` with `errors.country`. Existing addresses and order snapshots may still contain free text.
 
+`zip_code` is optional. A country in the list's `withoutPostalCodes`, such as Syria, keeps none, whatever is sent, in an order's address too ([ADR 0050](../decisions/0050-address-country-codes.md)).
+
 Auth: customer cookie session
 
 Body:
 
 ```json
 {
-  "country": "SY",
-  "street": "Baghdad Street",
-  "city": "Damascus",
-  "zip_code": "1000"
+  "country": "DE",
+  "street": "Sonnenallee 112",
+  "city": "Berlin",
+  "zip_code": "12045"
 }
 ```
 
@@ -1891,11 +1893,11 @@ Success `201`:
     "address": {
       "id": 1,
       "customer_id": 1,
-      "country": "SY",
-      "street": "Baghdad Street",
-      "city": "Damascus",
-      "zip_code": "1000",
-      "is_domestic": true
+      "country": "DE",
+      "street": "Sonnenallee 112",
+      "city": "Berlin",
+      "zip_code": "12045",
+      "is_domestic": false
     }
   }
 }
@@ -2066,8 +2068,11 @@ Success `200`:
 
 Add one product to the current cart. If no in-progress cart exists, the service creates one.
 
-`count` defaults to 1. The server prices the new row and checks its quantity plus
-all existing rows for the same product in the active cart against the current
+A product that is already in the cart raises the count of its row, and `product_cart` is that row. A cart from
+before this rule can hold two rows of one product: they become one when it is added again.
+
+`count` defaults to 1. The server checks the added quantity plus what the cart has of the
+same product against the current
 online stock and per-product order limit. Adding does not reserve stock.
 Order confirmation rechecks availability and allocates stock.
 
@@ -3118,6 +3123,8 @@ Send `Accept-Language` (`ar` or `en`) with the site's current language. It is sa
 
 Send a saved `address_id` or an inline address with the same country code rule as `POST /customers/addresses`. A saved address supplies the country unchanged, including legacy text. If also supplied, an inline country must still be a valid code.
 
+`first_name`, `last_name` and `phone` name who receives the order. They change the account only where it has none of its own, so a gift leaves it as it was.
+
 Send the cart summary's `payment_method`. Omitting it or sending any value other than `cash_on_delivery` returns `422` with `errors.payment_method`.
 
 Auth: customer cookie session
@@ -3131,7 +3138,6 @@ Body:
   "country": "SY",
   "street": "Bab Touma Street",
   "city": "Damascus",
-  "zip_code": "10011",
   "phone": "0999555555",
   "shipping_type": "standard",
   "payment_method": "cash_on_delivery",
