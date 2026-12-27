@@ -185,6 +185,7 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
   }
 
   function openAddModal() {
+    touched.current = null;
     setSection('store');
     setEditingStore(null);
     setForm(formOf(null));

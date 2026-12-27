@@ -147,7 +147,7 @@ export default function UserManagementPage({ navigationOptions = {}, onNavigate,
     const failed = results.filter(({ status: end }) => end === 'rejected');
     failed.forEach(({ reason }) => console.error('UserManagementPage.changeStatus: update failed', { status, reason }));
     const single = targets.length === 1 ? targets[0] : null;
-    if (single) touched.current = single.id;
+    touched.current = single?.id ?? null;
     if (failed.length) {
       showToast({
         message: single ? apiErrorMessage(failed[0].reason, { lang })
@@ -211,7 +211,7 @@ export default function UserManagementPage({ navigationOptions = {}, onNavigate,
   const roleOptions = TEAM.map((role) => ({
     value: role, label: `${ROLES[role][Number(en)]} (${unread ? '—' : matching.filter((user) => user.roleKey === role).length})`,
   }));
-  const addAccount = () => setForm({ user: null });
+  const addAccount = () => { touched.current = null; setForm({ user: null }); };
   const filtered = Boolean(search || statusFilter || roleFilter);
   const elsewhere = others.length ? tx(`، والمطابقون في «${tab === 'team' ? 'العملاء' : 'فريق العمل'}»: ${others.length}`, `, but ${others.length} in “${tab === 'team' ? 'Customers' : 'Team'}”`) : '';
   const names = tab === 'team'
