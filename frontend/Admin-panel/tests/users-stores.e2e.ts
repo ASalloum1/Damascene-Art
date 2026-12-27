@@ -369,8 +369,8 @@ test('an admin searches users, filters them with role counts, clears the filters
 
   // A search with no match shows its own state, offers no «add» action, and hides the details.
   await search.fill(`nobody-${stamp}`);
-  await expect(main.getByRole('heading', 'لا توجد نتائج')).toBeVisible();
-  await expect(main.getByText('جرّب اسماً أو بريداً آخر، أو امسح الفلاتر.')).toBeVisible();
+  await expect(main.getByRole('heading', 'لا يوجد مستخدمون مطابقون')).toBeVisible();
+  await expect(main.getByRole('button', 'مسح البحث والتصفية')).toBeVisible();
   await expect(main.getByRole('button', 'إضافة مستخدم')).toHaveCount(0);
   await expect.poll(() => readDetails(browser)).toBeNull();
 });
@@ -521,7 +521,7 @@ test('the users page tells loading, an empty list and a load failure with retry 
     : route.continue()));
   await app.open('/users');
   await expect(main.getByRole('heading', 'لا يوجد مستخدمون بعد')).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByRole('heading', 'لا توجد نتائج')).toHaveCount(0);
+  await expect(main.getByRole('heading', 'لا يوجد مستخدمون مطابقون')).toHaveCount(0);
   expect(await readDetails(browser)).toBeNull();
   await main.getByRole('button', 'إضافة مستخدم').tap();
   const addDialog = screen.getByRole('dialog', 'إضافة مستخدم جديد');

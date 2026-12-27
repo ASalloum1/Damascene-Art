@@ -414,6 +414,12 @@ export default function Orders({ records, role, request, refresh, notify, listEr
       (!admin || matchesDateFilter(row.date ?? row.placed_at, query, defaultMode)) &&
       matchesSearch(row, query.q),
   );
+  // An empty list tells the truth: «no match» only for something that was asked, not for a quiet day.
+  const asked = Boolean(query.q?.trim() || query.status || query.store || query.payment);
+  const nothing = !rows.length
+    ? task ? t('لا طلبات للتجهيز بعد.', 'No orders to prepare yet.') : t('لا توجد طلبات بعد.', 'No orders yet.')
+    : asked ? t('لا توجد طلبات مطابقة.', 'No orders match.')
+      : onlyToday ? t('لا توجد طلبات اليوم.', 'No orders today.') : t('لا توجد طلبات في هذه الفترة.', 'No orders in this period.');
   const value = (row) =>
     sort.key === 'date' ? Date.parse(row.date ?? row.placed_at) : Number(row.amount ?? row.total);
   if (sort.key) results.sort((a, b) => (value(a) - value(b)) * (sort.direction === 'asc' ? 1 : -1));
@@ -604,16 +610,20 @@ export default function Orders({ records, role, request, refresh, notify, listEr
         </p>
       ) : null}
       {!results.length && !(variant === 'G' && windowed && selected) ? (
-        <State
-          empty={t(
-            'لا توجد طلبات مطابقة. جرّب رقماً آخر أو غيّر الفلاتر.',
-            'No matches. Try another number or change your filters.',
-          )}
-        >
+        <State empty={nothing}>
           {/* The admin's tasks are the warehouse's own; a customer's order is in the other tab. */}
           {task && !repeatsHeader && query.q?.trim() ? (
             <Button variant="outline" onClick={() => change({ tab: 'all-orders', status: null })}>
               {t('ابحث في كل الطلبات', 'Search all orders')}
+            </Button>
+          ) : null}
+          {rows.length && asked ? (
+            <Button variant="outline" onClick={() => filter({ q: null, status: null, store: null, payment: null })}>
+              {t('مسح البحث والتصفية', 'Clear search and filters')}
+            </Button>
+          ) : rows.length ? (
+            <Button variant="outline" onClick={() => filter({ dateMode: 'all', dateDay: null, dateMonth: null, dateFrom: null, dateTo: null })}>
+              {t('عرض كل الأيام', 'Show every day')}
             </Button>
           ) : null}
         </State>

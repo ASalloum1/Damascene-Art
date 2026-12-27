@@ -149,7 +149,7 @@ test('a refused parcel after its courier amount is corrected to zero', {
     { vision: 'only', timeout: 120_000 },
   );
   await checkExpense('0');
-  await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة للبحث');
+  await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة');
 
   // The tests above measure what the model cannot see, such as thin lines. It judges only whether the dialog reads well.
   await app.open(`/daily-log?date=${day}`);

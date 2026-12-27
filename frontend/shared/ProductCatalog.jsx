@@ -10,6 +10,7 @@ import { cardState, stockAt } from './productFilters.mjs';
 import { stockLevel } from './stockLevel.mjs';
 import ProductState, { productStateWord } from './ProductState.jsx';
 import StockRequested from './StockRequested.jsx';
+import EmptyList from './ui/EmptyList.jsx';
 import Peek from './ui/Peek.jsx';
 import c from './ui/controls.module.css';
 import t from './ui/table.module.css';
@@ -60,9 +61,10 @@ function RowActions({ product, english, qrSelected, onToggleQr, actions, ui }) {
  * @param stockHead what the stock counts, where that is not simply the pieces on the shelves
  * @param filters what `catalogFilters` read from the address; `onFilterChange({ field: value })` writes it back
  * @param publication roles that manage online visibility: `{ sources, onToggleStore, onMoveStore, onToggleProduct, busyKey }`
+ * @param {() => void} [onAdd] starts the first product, for the role that can
  * @param ui the app's `{ ActionMenu, DataTable, FilterBar }`; `onToggleQr` adds the #129 QR row button
  */
-export default function ProductCatalog({ english, products, listed, openId = null, requested, stockHead, view, filters, onFilterChange, selectedQrIds = [], onToggleQr = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
+export default function ProductCatalog({ english, products, listed, openId = null, requested, stockHead, view, filters, onFilterChange, selectedQrIds = [], onToggleQr = null, actions, onOpenDetails, publication = null, selectionBar = null, onAdd, ui, resolveImage }) {
   const { DataTable, FilterBar } = ui;
   const [selectedId, setSelectedId] = useState(null);
   function cardActions(product) {
@@ -183,7 +185,14 @@ export default function ProductCatalog({ english, products, listed, openId = nul
     onFilterChange(change);
     setPage(1);
   };
+  const resetFilters = () => changeFilters({ q: '', category: '', status: '', price: '', location: '' });
   const filterChange = (field) => (value) => changeFilters({ [field]: value });
+  const emptyState = (
+    <EmptyList icon={Package} english={english} filtered={products.length > 0} onClear={resetFilters}
+      noMatch={english ? 'No products match' : 'لا توجد منتجات مطابقة'} none={english ? 'No products yet' : 'لا توجد منتجات بعد'}
+      hint={english ? 'A product appears here with its photo, price and stock.' : 'يظهر المنتج هنا بصورته وسعره ومخزونه.'}
+      actionLabel={onAdd ? (english ? 'Add Product' : 'إضافة منتج') : undefined} onAction={onAdd} />
+  );
 
   return (
     <>
@@ -222,7 +231,7 @@ export default function ProductCatalog({ english, products, listed, openId = nul
             ],
           },
         ]}
-        onReset={() => changeFilters({ q: '', category: '', status: '', price: '', location: '' })}
+        onReset={resetFilters}
         activeCount={[search, category, status, price, location].filter(Boolean).length}
       />
 

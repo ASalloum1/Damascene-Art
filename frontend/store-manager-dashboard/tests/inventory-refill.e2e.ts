@@ -10,7 +10,7 @@ test('a failed branch inventory load offers retry without an empty-stock message
   const main = screen.getByRole('main');
   const alert = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل أرصدة المخزون' });
   await expect(alert).toBeVisible({ timeout: 15_000 });
-  await expect(main).not.toContainText('لا توجد منتجات متوفرة');
+  await expect(main).not.toContainText('لا توجد منتجات');
   // No count is known yet, so the three indicators say so instead of zero.
   const indicators = main.getByRole('group', 'مؤشرات المخزون');
   await expect(indicators.getByText('—')).toHaveCount(3);

@@ -12,11 +12,12 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ExternalLink, GripVertical, Lock, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ExternalLink, FolderTree, GripVertical, Lock, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { displayCategoryName } from '../../../../../shared/displayCategoryName.mjs';
 import { focusFirstInvalid } from '../../../../../shared/focusFirstInvalid.mjs';
 import { hasDraft } from '../../../../../shared/staff-orders/useDraftNavigation.js';
 import { UnsavedChangesContext, useUnsavedChanges } from '../../../../../shared/unsavedChanges.js';
+import EmptyList from '../../../../../shared/ui/EmptyList.jsx';
 import VisibilitySwitch from '../../../../../shared/VisibilitySwitch.jsx';
 import { formatNumber } from '../../../utils/formatters.js';
 import { CategoryStatusField } from './CategoryDialogs.jsx';
@@ -449,9 +450,10 @@ export default function CategoryBoard({
             })}
           </div>
         ) : (
-          <div className={styles.stateBox}>
-            {english ? 'No categories match the search.' : 'لا توجد تصنيفات تطابق البحث.'}
-          </div>
+          <EmptyList icon={FolderTree} english={english} filtered={categories.length > 0} onClear={() => changeSearch('')}
+            noMatch={english ? 'No categories match' : 'لا توجد تصنيفات مطابقة'} none={english ? 'No categories yet' : 'لا توجد تصنيفات بعد'}
+            hint={english ? 'Products are grouped by category in the store.' : 'تُعرض المنتجات في المتجر حسب تصنيفها.'}
+            actionLabel={english ? 'Add Category' : 'إضافة تصنيف'} onAction={onAdd} />
         )}
 
         <div className={styles.uncategorizedStrip} data-testid="uncategorized-fixed-row">

@@ -28,7 +28,7 @@ import ActionMenu from '../../components/ui/ActionMenu.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import InputField from '../../components/ui/InputField.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
-import EmptyState from '../../components/ui/EmptyState.jsx';
+import EmptyList from '../../../../shared/ui/EmptyList.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   createUser,
@@ -583,21 +583,10 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
       onSelectChange={setSelectedIds}
       loading={isLoading}
       emptyState={
-        users.length === 0 ? (
-          <EmptyState
-            icon={Users}
-            title={en ? 'No users yet' : 'لا يوجد مستخدمون بعد'}
-            description={en ? 'Add your first user to get started.' : 'أضف أول مستخدم ليظهر هنا.'}
-            actionLabel={en ? 'Add user' : 'إضافة مستخدم'}
-            onAction={openAddModal}
-          />
-        ) : (
-          <EmptyState
-            icon={Users}
-            title={en ? 'No results' : 'لا توجد نتائج'}
-            description={en ? 'Try another name or email, or clear the filters.' : 'جرّب اسماً أو بريداً آخر، أو امسح الفلاتر.'}
-          />
-        )
+        <EmptyList icon={Users} english={en} filtered={users.length > 0} onClear={clearFilters}
+          noMatch={en ? 'No users match' : 'لا يوجد مستخدمون مطابقون'} none={en ? 'No users yet' : 'لا يوجد مستخدمون بعد'}
+          hint={en ? 'Add your first user to get started.' : 'أضف أول مستخدم ليظهر هنا.'}
+          actionLabel={en ? 'Add user' : 'إضافة مستخدم'} onAction={openAddModal} />
       }
       pagination={isLoading && users.length === 0 ? null : {
         page: visiblePage,
@@ -617,6 +606,9 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
     setPage(1);
     setSelectedIds([]);
   }
+  function clearFilters() {
+    changeFilters({ q: '', role: '', status: '' });
+  }
   const searchLabel = en ? 'Search by name or email…' : 'بحث بالاسم أو البريد…';
   const statusSelect = (
     <SelectField ariaLabel={status.label} options={statuses} value={statusFilter}
@@ -633,7 +625,7 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
                   placeholder={en ? 'All roles' : 'كل الأدوار'} onChange={e => changeFilters({ role: e.target.value })} />
               {statusSelect}
               {/* Owner review 2026-12-20: icon only. */}
-              <button type="button" className={look.icon} onClick={() => changeFilters({ q: '', role: '', status: '' })}
+              <button type="button" className={look.icon} onClick={clearFilters}
                 aria-label={en ? 'Clear filters' : 'مسح الفلاتر'} title={en ? 'Clear filters' : 'مسح الفلاتر'}>
                 <FunnelX size={18} aria-hidden="true" />
               </button>

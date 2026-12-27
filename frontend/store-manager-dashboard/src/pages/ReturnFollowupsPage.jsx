@@ -252,7 +252,7 @@ export default function ReturnFollowupsPage() {
         'Return requests submitted by customers before visiting a branch: track each branch decision and confirmed payout here.',
       )}>
         {requests.length ? requests.map((item) => <Request key={item.id} item={item} />)
-          : <EmptyState icon={Undo2} title={t('لا توجد طلبات إرجاع مطابقة.', 'No matching return requests.')} />}
+          : <EmptyState icon={Undo2} title={t('لا توجد طلبات إرجاع بعد', 'No return requests yet')} />}
       </Panel>
     ),
     promises: (
@@ -261,7 +261,7 @@ export default function ReturnFollowupsPage() {
         'Pieces a customer promised to bring to a branch later: if they decide to keep a piece, close its follow-up here.',
       )}>
         {promises.length ? promises.map((item) => <PromiseRow key={item.id} item={item} saving={saving} onClose={closePromise} />)
-          : <EmptyState icon={PackageOpen} title={t('لا توجد قطع موعودة مفتوحة.', 'No open promises.')} />}
+          : <EmptyState icon={PackageOpen} title={t('لا قطع ينتظرها الفرع الآن', 'No promised pieces are awaited now')} />}
       </Panel>
     ),
     totals: (

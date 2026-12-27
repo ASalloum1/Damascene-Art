@@ -169,7 +169,7 @@ test('a failed catalog request does not report an empty catalog', { session: 'st
   const main = await openCatalog({ app, browser, screen }, 'en', 'dark');
   await expect(main.getByRole('alert').filter({ hasText: 'Could not load products' })).toBeVisible();
   await expect(main.getByRole('table')).toHaveCount(0);
-  await expect(main.getByText(/No product cards yet|No data/)).toHaveCount(0);
+  await expect(main.getByText(/No products yet|No products match/)).toHaveCount(0);
 });
 
 test('a failed request list shows one failure card with a retry and no empty queue', { session: 'store-manager' }, async ({ app, browser, screen }) => {

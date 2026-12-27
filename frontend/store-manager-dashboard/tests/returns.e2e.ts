@@ -197,7 +197,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await followup.getByRole('button', 'احتفظ بها العميل (إغلاق)').tap();
   await followup.getByRole('button', 'تأكيد الإغلاق').tap();
   await expect(screen.getByRole('alert').filter({ hasText: 'أُغلقت متابعة القطعة' })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('لا توجد قطع موعودة مفتوحة.')).toBeVisible();
+  await expect(main.getByText('لا قطع ينتظرها الفرع الآن')).toBeVisible();
   await main.getByRole('tab', /طلبات الإرجاع/).tap();
   const request = main.getByRole('article').filter({ hasText: orderNumber });
   await expect(request.getByText('مغلق')).toBeVisible({ timeout: 10_000 });

@@ -3,7 +3,7 @@
 // (#59 comment 7133954258), the row menu, the details window and the store visibility section. Deleting and
 // disabling a card, which the prototype menu does not show, stay in the row menu so no working action is lost.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Ban, Eye, Package, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
+import { Ban, Eye, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
 import { catalogFilters, catalogList } from '../../../../shared/productFilters.mjs';
 import ProductCatalog from '../../../../shared/ProductCatalog.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
@@ -13,7 +13,6 @@ import ActionMenu from '../../components/ui/ActionMenu.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
-import EmptyState from '../../components/ui/EmptyState.jsx';
 import FilterBar from '../../components/ui/FilterBar.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
@@ -189,7 +188,7 @@ export default function AdminCatalog({ onTransfer, navigationOptions = {}, onFil
           selectionBar={queue.items.length ? <QrSelectionBar Button={Button} count={queue.items.length} english={english} onReview={() => setQrReviewOpen(true)} onClear={queue.clear} /> : null}
           onOpenDetails={openProduct}
           publication={{ sources: storeSources, busyKey, onToggleStore: visibility.toggleStore, onMoveStore: (index, offset) => visibility.moveStore(storeSources, index, offset), onToggleProduct: visibility.toggleProduct }}
-          emptyState={<EmptyState icon={Package} title={english ? 'No data' : 'لا توجد بيانات'} description={english ? 'No results match the current search or filters.' : 'لا توجد نتائج تطابق معايير البحث أو التصفية.'} />}
+          onAdd={() => setAddFor(null)}
           ui={UI}
           resolveImage={resolveImageUrl}
         />

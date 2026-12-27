@@ -109,7 +109,8 @@ export default function StartCustomerPicker({ english, customers, failed, value,
             <p className={picker.note} role="status">
               {!customers
                 ? (english ? 'Loading customers…' : 'جارٍ تحميل العملاء…')
-                : (english ? 'No matching customers.' : 'لا يوجد عملاء مطابقون.')}
+                : !customers.length ? (english ? 'No customers yet.' : 'لا يوجد عملاء بعد.')
+                  : (english ? 'No matching customers.' : 'لا يوجد عملاء مطابقون.')}
             </p>
           ) : null}
         </div>

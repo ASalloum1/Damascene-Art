@@ -70,7 +70,8 @@ export default function TransferList({
         <EmptyState
           icon={Truck}
           title={tx('لا توجد تحويلات بعد', 'No transfers yet')}
-          description={tx('أنشئ تحويلًا جديدًا لمتابعة الإرسال والاستلام من هذه الصفحة.', 'Create a transfer to follow dispatch and receipt from this page.')}
+          description={tx('أنشئ تحويلاً جديداً لمتابعة الإرسال والاستلام من هذه الصفحة.', 'Create a transfer to follow dispatch and receipt from this page.')}
+          actionLabel={canCreate ? tx('نقل بضاعة', 'Transfer Stock') : undefined} onAction={onCreate}
         />
       ) : (
         <>

@@ -69,8 +69,7 @@ export default function DataTable({
           {emptyState || (
             <EmptyState
               icon={Package}
-              title={english ? 'No data' : 'لا توجد بيانات'}
-              description={english ? 'No results match the current search or filters.' : 'لا توجد نتائج تطابق معايير البحث أو التصفية.'}
+              title={english ? 'Nothing here yet' : 'لا شيء هنا بعد'}
             />
           )}
         </td>

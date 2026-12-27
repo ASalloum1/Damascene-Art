@@ -1,6 +1,6 @@
 // The daily log: what happened on one day, one section at a time and the newest first (#348, design A).
 import { useEffect, useMemo, useState } from 'react';
-import { FileChartColumn } from 'lucide-react';
+import { CalendarDays, FileChartColumn } from 'lucide-react';
 import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { countWords } from './countWords.mjs';
 import EntriesTable from './dailyLog/EntriesTable.jsx';
@@ -17,6 +17,8 @@ import c from './ui/controls.module.css';
 import DateField from './ui/DateField.jsx';
 import { siteToday } from './ui/dayText.mjs';
 import PageActions from './ui/PageActions.jsx';
+import EmptyList from './ui/EmptyList.jsx';
+import EmptyState from './ui/EmptyState.jsx';
 import SearchInput from './ui/SearchInput.jsx';
 import Tabs from './ui/Tabs.jsx';
 import t from './ui/table.module.css';
@@ -65,13 +67,20 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
   } else if (!data) {
     content = <Note>{say('جارٍ تحميل السجل…', 'Loading the log…')}</Note>;
   } else if (!rows.length) {
-    content = <Note>{say('لا توجد سجلات بهذا القسم في اليوم المحدّد.', 'No entries in this section on this day.')}</Note>;
+    const narrowed = Boolean(stores && storeId);
+    content = (
+      <div role="status">
+        <EmptyState icon={CalendarDays}
+          title={narrowed ? say(<>لا حركات في هذا القسم في <bdi>{place}</bdi> هذا اليوم</>, <>No entries in this section at <bdi>{place}</bdi> on this day</>) : say('لا حركات في هذا القسم هذا اليوم', 'No entries in this section on this day')}
+          actionLabel={narrowed ? say('كل المواقع', 'All locations') : undefined} onAction={() => select({ store_id: '' })} />
+      </div>
+    );
   } else {
     content = (
       <>
         {found.length ? (
           <EntriesTable section={section} rows={found} english={english} withPlace={Boolean(stores && !storeId)} openId={openId} onOpen={setOpenId} label={label} />
-        ) : <Note>{say('لا توجد حركات مطابقة للبحث.', 'No matching movements.')}</Note>}
+        ) : <EmptyList icon={CalendarDays} english={english} filtered noMatch={say('لا توجد حركات مطابقة', 'No entries match')} onClear={() => setQuery('')} />}
         <div className={s.foot}>
           <span>{searching ? say(`نتائج البحث: ${found.length} من ${rows.length}`, `Found: ${found.length} of ${rows.length}`) : countWords('movement', rows.length, english ? 'en' : 'ar')}</span>
           <div className={s.sums}>

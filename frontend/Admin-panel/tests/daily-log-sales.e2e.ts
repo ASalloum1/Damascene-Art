@@ -37,7 +37,7 @@ test('daily sales count each invoice and order once, with a full-day summary whi
   await expect(summary).toBeFocused();
   await expect(search).toHaveValue('DA-349-SPLIT');
   await search.fill('no match');
-  await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة للبحث');
+  await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة');
   await expect(summary).toBeEnabled();
   await expect(main.getByText('المبيعات $0')).toBeVisible();
 
@@ -62,7 +62,7 @@ test('daily sales count each invoice and order once, with a full-day summary whi
   expect(params.get('store_id')).toBe(await location.getByRole('option', 'المتجر الإلكتروني').getAttribute('value'));
   await browser.reload();
   await expect(sections.getByRole('tab', /^توريد المخزون/)).toHaveAttribute('aria-selected', 'true');
-  await expect(main.getByRole('status')).toContainText('لا توجد سجلات بهذا القسم');
+  await expect(main.getByRole('status')).toContainText('لا حركات في هذا القسم');
   await expect(summary).toHaveCount(0);
 });
 
@@ -112,7 +112,7 @@ test('changing scope hides stale rows, ignores a late response and retries the s
   await date.fill('09/06/2024');
   await expect(main.getByRole('alert')).toContainText('تعذّر تحميل السجل اليومي');
   await main.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByRole('status')).toContainText('لا توجد سجلات بهذا القسم');
+  await expect(main.getByRole('status')).toContainText('لا حركات في هذا القسم');
   await expect(date).toHaveValue('09/06/2024');
   await expect(summary).toHaveCount(0);
   await date.fill('11/06/2024');

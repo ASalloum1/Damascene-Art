@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Banknote, CheckCheck, CircleAlert, FilePlus2, MessageSquarePlus, PauseCircle, RotateCcw, TicketPercent } from 'lucide-react';
+import { Banknote, CheckCheck, CircleAlert, FilePlus2, MessageSquarePlus, PauseCircle, ReceiptText, RotateCcw, Store, TicketPercent } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { draftChanged } from '../../../shared/draftChanged.mjs';
@@ -26,7 +26,7 @@ import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import { discountAboveDueMessage, isAboveDue, paymentReasonMessage, stillDueHint } from '../../../shared/vendorInvoiceDue.mjs';
 import ActionMenu from '../components/ui/ActionMenu.jsx';
 import Button from '../components/ui/Button.jsx';
-import EmptyState from '../components/ui/EmptyState.jsx';
+import EmptyList from '../../../shared/ui/EmptyList.jsx';
 import InputField from '../components/ui/InputField.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import SelectField from '../components/ui/SelectField.jsx';
@@ -247,7 +247,8 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
   }
 
   const partName = t(...SECTIONS.find(({ id }) => id === section).label);
-  const nothingFound = needle || statusFilter !== 'all';
+  const searched = needle !== '';
+  const clearSearch = () => onFilterChange({ q: '', status: undefined });
 
   return (
     <div className={s.page}>
@@ -296,30 +297,30 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
 
         {section === 'invoices' && data ? (shownInvoices.length
           ? <InvoicesTable invoices={shownInvoices} english={english} openId={openId} onOpen={setOpenId} onPay={pay} />
-          : <EmptyState
-              title={nothingFound ? t('لا توجد فواتير مطابقة', 'No matching invoices') : t('لا توجد فواتير بعد', 'No invoices yet')}
-              description={nothingFound ? t('غيّر البحث أو الحالة.', 'Change the search or the status.') : t('سجّل الفاتورة عند استلام البضاعة.', 'Record an invoice when the goods arrive.')} />
+          : <EmptyList icon={ReceiptText} english={english} filtered={searched || statusFilter !== 'all'} onClear={clearSearch}
+              noMatch={t('لا توجد فواتير مطابقة', 'No matching invoices')} none={t('لا توجد فواتير بعد', 'No invoices yet')}
+              hint={t('سجّل الفاتورة عند استلام البضاعة.', 'Record an invoice when the goods arrive.')} actionLabel={t('فاتورة تاجر جديدة', 'New vendor invoice')} onAction={() => openDialog('invoice')} />
         ) : null}
 
         {section === 'expenses' && data ? (shownExpenses.length
           ? <ExpensesTable expenses={shownExpenses} english={english} trailOf={(expense) => <Corrections entry={expense} english={english} />} />
-          : <EmptyState
-              title={needle ? t('لا توجد مصاريف مطابقة', 'No matching expenses') : t('لا توجد مصاريف مسجلة', 'No expenses recorded')}
-              description={needle ? t('غيّر البحث.', 'Change the search.') : t('سجّل المبلغ المدفوع وتفاصيل المشتريات في الفرع.', 'Record what the store paid and what it bought.')} />
+          : <EmptyList icon={Banknote} english={english} filtered={searched} onClear={clearSearch}
+              noMatch={t('لا توجد مصاريف مطابقة', 'No matching expenses')} none={t('لا توجد مصاريف بعد', 'No expenses yet')}
+              hint={t('سجّل المبلغ المدفوع وتفاصيل المشتريات في الفرع.', 'Record what the store paid and what it bought.')} actionLabel={t('تسجيل مصروف', 'Record expense')} onAction={() => openDialog('expense')} />
         ) : null}
 
         {section === 'treasury' && data ? (shownCashOut.length
           ? <CashOutTable rows={shownCashOut} total={needle ? null : data.totals.cash_out} english={english} />
-          : <EmptyState
-              title={needle ? t('لا توجد حركات مطابقة', 'No matching movements') : t('لا توجد حركات خروج نقدي', 'No cash out')}
-              description={needle ? t('غيّر البحث.', 'Change the search.') : t('تُسجّل الخزينة الدفعات والمصاريف المدفوعة فقط.', 'The treasury records only payments and paid expenses.')} />
+          : <EmptyList icon={Banknote} english={english} filtered={searched} onClear={clearSearch}
+              noMatch={t('لا توجد حركات مطابقة', 'No matching movements')} none={t('لم يخرج نقد من الخزينة بعد', 'No cash has gone out yet')}
+              hint={t('تظهر دفعات التجار والمصاريف المدفوعة فقط.', 'Only vendor payments and paid expenses appear here.')} />
         ) : null}
 
         {section === 'vendors' && data ? (shownVendors.length
           ? <VendorsTable vendors={shownVendors} english={english} onOpen={(vendor) => onFilterChange({ q: vendor.name, section: undefined, status: undefined })} />
-          : <EmptyState
-              title={needle ? t('لا يوجد تاجر مطابق', 'No matching vendor') : t('لا يوجد سجل للتجار', 'No vendors yet')}
-              description={needle ? t('غيّر البحث.', 'Change the search.') : t('يظهر التاجر هنا بعد تسجيل أول فاتورة له.', 'A vendor appears here after its first invoice.')} />
+          : <EmptyList icon={Store} english={english} filtered={searched} onClear={clearSearch}
+              noMatch={t('لا يوجد تاجر مطابق', 'No matching vendor')} none={t('لا يوجد تجار بعد', 'No vendors yet')}
+              hint={t('يظهر التاجر هنا مع أول فاتورة له.', 'A vendor appears here with its first invoice.')} />
         ) : null}
       </section>
 
