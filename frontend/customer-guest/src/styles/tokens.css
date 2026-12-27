@@ -25,6 +25,9 @@
   --font-weight-bold:   700;
   --font-weight-black:  800;
 
+  /* The credit on the branches' map (shared/BranchMap.module.css) */
+  --map-credit-size: 11px;
+
   /* Spacing */
   --space-1: 4px;
   --space-2: 8px;
