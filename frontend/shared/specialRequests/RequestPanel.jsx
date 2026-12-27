@@ -45,6 +45,15 @@ const ENDINGS = {
   },
 };
 
+/** What the main button's turn asks of us, in one sentence over the route. */
+const NEXT = {
+  quote: ['تواصل مع العميل، ثم أرسل له السعر.', 'Talk with the customer, then send them the price.'],
+  accept: ['حين يوافق العميل على السعر، اضغط «العميل وافق».', 'When the customer agrees to the price, press “Customer approved”.'],
+  // Preparing has no button of its own: «تم الشحن» comes once it is ready and sent.
+  ship: ['جهّز الطلب واشحنه، ثم اضغط «تم الشحن».', 'Prepare the order and send it, then press “Mark as shipped”.'],
+  deliver: ['حين يستلم العميل طلبه، اضغط «تم التسليم» وسجّل المبلغ المقبوض.', 'When the customer has it, press “Mark as delivered” and record the amount received.'],
+};
+
 /** How a request ended without delivery, or null. */
 function endingOf(request) {
   if (request.status === 'cancelled') return { kind: 'cancelled', at: request.cancellation?.at, reason: request.cancellation?.reason ?? null };
@@ -89,7 +98,7 @@ export default function RequestPanel({ request, rows, english, actions, suspende
       >
         <article key={request.id} className={s.panel} data-request-open={request.id} tabIndex={-1} aria-label={requestReference(request, english)}>
           <div className={s.lead}>
-            <StatusBadge status={request.status} english={english} />
+            <strong className={s.now}><StatusBadge status={request.status} english={english} /></strong>
             <DeliveryFlag request={request} english={english} />
             {onMarkUnread && onBoard(request) ? (
               <Button variant="ghost" size="sm" icon={Mail} className={s.unread} onClick={() => onMarkUnread(request)}>{t('تحديد كغير مقروء', 'Mark unread')}</Button>
@@ -140,7 +149,7 @@ function Part({ id, title, children }) {
   );
 }
 
-/** The route, with the step the request is at. */
+/** The route: what is behind the request, the step it is at, and what is left. */
 function RouteStepper({ request, english }) {
   const reached = routeStep(request);
   const delivered = request.status === 'completed';
@@ -150,7 +159,7 @@ function RouteStepper({ request, english }) {
         const done = index < reached || delivered;
         return (
           <li key={step.en} data-done={done || undefined} aria-current={index === reached && !delivered ? 'step' : undefined}>
-            {done ? <Check size={14} aria-hidden="true" /> : null}
+            <span className={s.stop} aria-hidden="true">{done ? <Check size={16} strokeWidth={2.5} /> : null}</span>
             {step[english ? 'en' : 'ar']}
           </li>
         );
@@ -165,6 +174,7 @@ function StatusPart({ request, english, onShowLog }) {
   const ending = endingOf(request);
   const accepted = request.decision?.kind === 'accepted';
   const delivered = request.status === 'completed';
+  const next = NEXT[mainAction(request.status)];
   const on = (at) => (at ? <small>{formatDate(at, english, true)}</small> : null);
 
   const figures = [];
@@ -182,6 +192,7 @@ function StatusPart({ request, english, onShowLog }) {
 
   return (
     <section className={s.part} aria-label={t('حالة الطلب', 'Request status')}>
+      {next ? <p className={s.next}><strong>{t('التالي:', 'Next:')}</strong> {t(...next)}</p> : null}
       {ending ? null : <RouteStepper request={request} english={english} />}
       {figures.length ? (
         <dl className={s.figures}>
@@ -241,11 +252,7 @@ function Steps({ request, english, actions, onDialog }) {
         </>
       ) : null}
       {next === 'ship' ? (
-        <>
-          <Button icon={Truck} loading={saving} disabled={!actions.advance} onClick={press(() => actions.advance(request, 'shipped'))}>{t('تم الشحن', 'Mark as shipped')}</Button>
-          {/* Preparing has no button of its own: «تم الشحن» comes once it is ready and sent. */}
-          <span className={s.quiet}>{t('اضغط بعد تجهيز الطلب وشحنه.', 'Press once the order is prepared and sent.')}</span>
-        </>
+        <Button icon={Truck} loading={saving} disabled={!actions.advance} onClick={press(() => actions.advance(request, 'shipped'))}>{t('تم الشحن', 'Mark as shipped')}</Button>
       ) : null}
       {next === 'deliver' ? (
         <Button icon={PackageCheck} disabled={!actions.advance} onClick={press(() => onDialog('deliver', request))}>{t('تم التسليم', 'Mark as delivered')}</Button>

@@ -108,7 +108,7 @@ test('once shipped, «شحن» is ticked and «تسليم» is current; a second
   await app.open(`/special-requests?request=${panelId}`);
   await expect(panel.getByRole('button', 'تم الشحن')).toBeVisible({ timeout: 15_000 });
   // At «قيد التجهيز» a hint says when to press it: preparing has no button of its own.
-  await expect(panel).toContainText('اضغط بعد تجهيز الطلب وشحنه');
+  await expect(panel.getByText('التالي: جهّز الطلب واشحنه، ثم اضغط «تم الشحن».')).toBeVisible();
   await panel.getByRole('button', 'تم الشحن').tap();
   // The button that replaces it ignores a press for a moment: a double click stops here.
   await expect(panel.getByRole('button', 'تم التسليم')).toBeVisible({ timeout: 15_000 });
