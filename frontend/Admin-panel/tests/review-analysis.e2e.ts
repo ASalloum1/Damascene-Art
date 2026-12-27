@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { lookProblems, readPageLook } from '../../tests/support/pageLook.mjs';
 
 // Review emotion analysis on the Admin's review screen (#122, design A approved on #238).
 // The stack holds no Jev key, so the real server reports the analysis unavailable: that is the
@@ -226,6 +227,23 @@ test('in English, dark, on a phone: the analysis reads in English with 0-9, and 
     localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
     localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
   });
+});
+
+// The first row is chosen by itself, and which one it is follows the second in which it was seeded.
+test('every emotion reads well in the chosen row, light and dark', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await openReviews(app, screen);
+  const problems: string[] = [];
+  for (const theme of ['light', 'dark']) {
+    await browser.evaluate((mode) => localStorage.setItem('damascene.auth.staff.theme.v1', mode), theme);
+    const { queue } = await openReviews(app, screen);
+    for (const text of [SEED.angry, SEED.sad, SEED.joyful, SEED.neutral]) {
+      await row(queue, text).tap();
+      await expect(row(queue, text)).toHaveAttribute('aria-current', 'true');
+      const look = await browser.evaluate(readPageLook);
+      problems.push(...lookProblems(look, { language: 'ar', theme, where: `${text} in ${theme}`, path: '/reviews' }));
+    }
+  }
+  expect(problems.join('\n')).toBe('');
 });
 
 test('each emotion keeps its own colour in the queue and in the analysis card', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
