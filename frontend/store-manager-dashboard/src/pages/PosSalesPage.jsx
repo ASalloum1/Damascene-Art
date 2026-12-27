@@ -3,7 +3,7 @@ import { echo } from '@laravel/echo-react';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { Camera, Check, MonitorSmartphone, Plus, RotateCcw, Search, Smartphone, Undo2, X } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
-import { focusWasLost } from '../../../shared/focusWasLost.js';
+import { focusWasLost, returnFocus } from '../../../shared/focusWasLost.js';
 import { countWords } from '../../../shared/countWords.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import LoadFailure from '../../../shared/LoadFailure.jsx';
@@ -326,7 +326,7 @@ export default function PosSalesPage({ onNavigate }) {
       if (typedTerm) setFound(grow);
       else setCatalog(grow);
       // With the last ones here the button goes, and the keyboard goes back to the search.
-      requestAnimationFrame(() => { if (focusWasLost()) focusSearch(); });
+      returnFocus(() => (withKeyboard() ? searchField.current : null), { preventScroll: true });
     } catch (error) {
       console.error('PosSalesPage.showMore: failed', { status: error?.status });
       showToast({ type: 'error', message: apiErrorMessage({ status: error?.status }, { lang: english ? 'en' : 'ar' }) });

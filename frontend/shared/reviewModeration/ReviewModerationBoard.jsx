@@ -4,7 +4,7 @@
 
 import { useContext, useMemo, useRef, useState } from 'react';
 import { Check, Mail, MessageCircle, MessageSquareReply, MessagesSquare, PencilLine, Star, Trash2 } from 'lucide-react';
-import { focusWasLost } from '../focusWasLost.js';
+import { returnFocus } from '../focusWasLost.js';
 import { pressedRow } from '../pressedRow.mjs';
 import { hasDraft } from '../staff-orders/useDraftNavigation.js';
 import { dateTimeText } from '../staffDateTime.mjs';
@@ -64,9 +64,9 @@ export default function ReviewModerationBoard({
     setHeld((before) => (before.has(key) ? before : new Map(before).set(key, review)));
     const done = await work();
     // The pressed button goes with the state it left.
-    requestAnimationFrame(() => {
-      if (!focusWasLost()) return;
-      (document.querySelector('[data-testid="review-panel"] [data-staff-dialog-footer] button') ?? document.querySelector(`[data-review="${key}"]`))?.focus();
+    returnFocus(() => {
+      const panel = document.querySelector('[data-testid="review-panel"]');
+      return panel ? panel.querySelector('[data-staff-dialog-footer] button:enabled') : document.querySelector(`[data-review="${key}"]`);
     });
     return done;
   }

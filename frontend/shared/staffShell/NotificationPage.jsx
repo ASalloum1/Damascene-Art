@@ -4,7 +4,7 @@
 
 import { useRef } from 'react';
 import { BellOff, Check, CheckCheck } from 'lucide-react';
-import { focusWasLost } from '../focusWasLost.js';
+import { returnFocus } from '../focusWasLost.js';
 import { ageOf } from '../home/homeModel.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
 import LoadFailure from '../LoadFailure.jsx';
@@ -130,9 +130,7 @@ function Row({ ui, row, time }) {
     const next = line.current.nextElementSibling ?? line.current.previousElementSibling;
     await feed.markRead(row.id);
     // The pressed button goes, and with «غير مقروءة» its row too. A row that leads nowhere has nothing left to press.
-    requestAnimationFrame(() => {
-      if (focusWasLost()) [line.current, next].map((row) => row?.querySelector('button:enabled')).find(Boolean)?.focus();
-    });
+    returnFocus(() => [line.current, next].map((row) => row?.querySelector('button:enabled')).find(Boolean));
   }
 
   return (

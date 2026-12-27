@@ -1,4 +1,4 @@
-import { focusWasLost } from '../focusWasLost.js';
+import { returnFocus } from '../focusWasLost.js';
 import Button from './Button.jsx';
 import { toLatinNum } from './latin.mjs';
 import s from './ShowMore.module.css';
@@ -19,10 +19,9 @@ export default function ShowMore({ pages, index = 0, english }) {
     const last = String(rows.at(-1).id);
     await pages.more(index);
     // With the last page the button goes: on to the first row that it brought.
-    requestAnimationFrame(() => {
-      if (!focusWasLost()) return;
+    returnFocus(() => {
       const shown = [...document.querySelectorAll('[data-row]')];
-      shown[shown.findIndex((row) => row.dataset.row === last) + 1]?.querySelector('button:enabled')?.focus();
+      return shown[shown.findIndex((row) => row.dataset.row === last) + 1]?.querySelector('button:enabled');
     });
   }
 

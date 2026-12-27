@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { focusWasLost } from '../focusWasLost.js';
+import { returnFocus } from '../focusWasLost.js';
 import { profileInitials } from '../staffProfile.mjs';
 import Button from '../ui/Button.jsx';
 import Avatar from './Avatar.jsx';
@@ -32,7 +32,7 @@ export default function ProfilePhoto({ profile, imageUrl, copy, notify, onPhoto,
     } finally {
       setBusy(null);
       // With the photo its «remove» goes too.
-      requestAnimationFrame(() => { if (focusWasLost()) change.current?.focus(); });
+      returnFocus(() => (change.current?.disabled ? null : change.current));
     }
   }
 
