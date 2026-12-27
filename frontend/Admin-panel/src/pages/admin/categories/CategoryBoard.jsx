@@ -237,7 +237,6 @@ function CategoryCardTile({
             </div>
             <div className={styles.rowActions}>
               <VisibilitySwitch
-                iconOnly
                 english={english}
                 name={english ? `Show ${primaryName} in the store` : `ظهور ${primaryName} في المتجر`}
                 checked={pendingActive ?? category.is_active}

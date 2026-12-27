@@ -113,11 +113,10 @@ export default function ProductCatalog({ english, products, listed, openId = nul
       <small><bdi dir="ltr">{productCode(product.id)}</bdi></small>
     </button>
   );
-  const productSwitch = (product, iconOnly) => (
+  const productSwitch = (product, label) => (
     <VisibilitySwitch
       english={english}
-      iconOnly={iconOnly}
-      label={product.onlineVisible ? (english ? 'Online visible' : 'ظاهر أونلاين') : (english ? 'Hidden online' : 'مخفي أونلاين')}
+      label={label}
       name={english ? `Online visibility of ${product.name}` : `ظهور ${product.name} أونلاين`}
       checked={product.onlineVisible}
       busy={publication?.busyKey === `product-${product.id}`}
@@ -170,7 +169,7 @@ export default function ProductCatalog({ english, products, listed, openId = nul
       label: english ? 'Status' : 'الحالة',
       render: (_, product) => <>{statusBadge(product)}<StockRequested requests={requested?.get(product.id)} english={english} named={canPublish} /></>,
     },
-    ...(canPublish ? [{ key: 'publication', label: english ? 'Online' : 'الظهور أونلاين', fit: true, render: (_, product) => productSwitch(product, true) }] : []),
+    ...(canPublish ? [{ key: 'publication', label: english ? 'Online' : 'الظهور أونلاين', fit: true, render: (_, product) => productSwitch(product) }] : []),
     {
       key: 'actions',
       label: english ? 'Actions' : 'إجراءات',
@@ -264,7 +263,7 @@ export default function ProductCatalog({ english, products, listed, openId = nul
                 </div>
                 <StockRequested requests={requested?.get(card.id)} english={english} named={canPublish} />
                 {canPublish && (
-                  <div className={catalog.cardPublication}>{productSwitch(card, false)}</div>
+                  <div className={catalog.cardPublication}>{productSwitch(card, card.onlineVisible ? (english ? 'Online visible' : 'ظاهر أونلاين') : (english ? 'Hidden online' : 'مخفي أونلاين'))}</div>
                 )}
               </div>
             </article>
@@ -275,7 +274,7 @@ export default function ProductCatalog({ english, products, listed, openId = nul
       {canPublish ? (
         <section className={catalog.publication} aria-label={english ? 'Store online visibility' : 'ظهور منتجات المتاجر أونلاين'}>
           <h2>{english ? 'Store Online Visibility' : 'ظهور منتجات المتاجر أونلاين'}</h2>
-          <p>{english ? 'Hiding a store hides all its products online while preserving per-item settings.' : 'إخفاء متجر هنا يُخفي كل منتجاته أونلاين، ويحافظ على إعدادات كل منتج.'}</p>
+          <p>{english ? 'Stopping a store here hides all its products online and keeps the settings of each product.' : 'إيقاف متجر هنا يُخفي كل منتجاته أونلاين، ويحافظ على إعدادات كل منتج.'}</p>
           <SalesSourceOrder english={english} publication={publication} />
         </section>
       ) : null}

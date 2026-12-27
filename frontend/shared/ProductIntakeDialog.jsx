@@ -332,7 +332,7 @@ export default function ProductIntakeDialog({
               <strong id="product-qr-heading">{english ? 'Shared Product QR Code (Optional)' : 'رمز QR مشترك للمنتج (اختياري)'}</strong>
               <small>{english ? 'One code shared across all units of this SKU for POS scanning & label sheets' : 'رمز واحد مشترك بين كل وحدات المنتج لمسح البيع الحضوري وطباعة الملصقات'}</small>
             </div>
-            <Switch checked={qrEnabled} onChange={() => setQrEnabled(!qrEnabled)} name={english ? 'Create the QR code' : 'إنشاء رمز QR'} />
+            <Switch checked={qrEnabled} onChange={() => setQrEnabled(!qrEnabled)} name={english ? 'Create the QR code' : 'إنشاء رمز QR'} states={english ? ['Yes', 'No'] : ['نعم', 'لا']} />
           </section>
         )}
       </ProductForm>

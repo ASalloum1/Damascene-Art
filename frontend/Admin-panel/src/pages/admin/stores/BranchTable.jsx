@@ -8,6 +8,7 @@ import c from '../../../../../shared/ui/controls.module.css';
 import Hint from '../../../../../shared/ui/Hint.jsx';
 import Switch from '../../../../../shared/ui/Switch.jsx';
 import t from '../../../../../shared/ui/table.module.css';
+import Tip from '../../../../../shared/ui/Tip.jsx';
 import { toLatinNum } from '../../../utils/formatters.js';
 import { MonthSales, onlineSwitchName } from './branchParts.jsx';
 import s from './Branches.module.css';
@@ -74,17 +75,21 @@ export default function BranchTable({ rows, before, english, openId, locked, bus
                   <td data-name={tx('يبيع أونلاين', 'Sells online')}>
                     {source ? (
                       <Switch checked={source.enabled} busy={busyKey === `source-${store.id}`} disabled={locked || Boolean(busyKey)} name={onlineSwitchName(store, english)}
-                        title={source.enabled ? tx('يبيع أونلاين', 'Sells online') : tx('لا يبيع أونلاين', 'Does not sell online')} onChange={() => onToggleOnline(source)} />
+                        states={english ? ['Selling', 'Stopped'] : ['يبيع', 'متوقف']} onChange={() => onToggleOnline(source)} />
                     ) : <span className={s.none}>—</span>}
                   </td>
                   <td className={t.edge}>
                     <span className={t.actions}>
-                      <button type="button" className={c.icon} aria-label={tx(`تعديل بيانات متجر ${store.name}`, `Edit store ${store.name}`)} title={tx('تعديل البيانات', 'Edit details')} aria-haspopup="dialog" disabled={locked} onClick={() => onEdit(store)}>
-                        <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
-                      </button>
-                      <button type="button" className={`${c.icon} ${s.power}`} data-status={store.status} aria-label={`${power} ${store.name}`} title={power} aria-haspopup="dialog" disabled={locked} onClick={() => onPower(store)}>
-                        <Power size={18} strokeWidth={1.75} aria-hidden="true" />
-                      </button>
+                      <Tip text={tx('تعديل البيانات', 'Edit details')}>
+                        <button type="button" className={c.icon} aria-label={tx(`تعديل بيانات متجر ${store.name}`, `Edit store ${store.name}`)} aria-haspopup="dialog" disabled={locked} onClick={() => onEdit(store)}>
+                          <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      </Tip>
+                      <Tip text={power}>
+                        <button type="button" className={`${c.icon} ${s.power}`} data-status={store.status} aria-label={`${power} ${store.name}`} aria-haspopup="dialog" disabled={locked} onClick={() => onPower(store)}>
+                          <Power size={18} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      </Tip>
                     </span>
                   </td>
                 </tr>

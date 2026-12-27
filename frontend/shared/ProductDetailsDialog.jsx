@@ -132,7 +132,7 @@ export default function ProductDetailsDialog(props) {
                 {online ? (
                   <td>
                     {site.online === 'always' ? <span className={styles.none}>{english ? 'Always' : 'دائماً'}</span> : null}
-                    {site.online && site.online !== 'always' ? <VisibilitySwitch english={english} iconOnly {...site.online} /> : null}
+                    {site.online && site.online !== 'always' ? <VisibilitySwitch english={english} states="sells" {...site.online} /> : null}
                   </td>
                 ) : null}
               </tr>

@@ -898,7 +898,8 @@ test('an admin disables and re-enables a branch from its power button, once per 
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
   const enableButton = storeCard.getByRole('button', `تفعيل المتجر ${storeName}`);
   await expect(enableButton).toBeVisible();
-  await expect(enableButton).toHaveAttribute('title', 'تفعيل المتجر');
+  await enableButton.hover();
+  await expect(screen.getByText('تفعيل المتجر', { exact: true })).toBeVisible();
   expect(requests).toHaveLength(1);
   expect(requests[0]).toMatch(statusUrl);
   expect(JSON.parse(requests[0].split(' ').slice(1).join(' '))).toEqual({ status: 'disabled' });
