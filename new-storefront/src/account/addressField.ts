@@ -16,7 +16,9 @@ const common = (field: AddressField, { form, troubles, change }: Form, lang: Lan
 };
 
 const KIND = {
-  city: { autoComplete: 'address-level2' }, street: { autoComplete: 'address-line1' }, zip_code: { autoComplete: 'postal-code', inputMode: 'numeric', dir: 'ltr' },
+  city: { autoComplete: 'address-level2' }, street: { autoComplete: 'address-line1' },
+  // Letters too: a British or a Dutch code has them, and a keyboard of digits could not type it.
+  zip_code: { autoComplete: 'postal-code', dir: 'ltr', optional: true },
 } as const satisfies Record<Exclude<AddressField, 'country'>, Partial<FieldProps>>;
 
 /** One typed field of a delivery address: `<Field {...addressField('city', address, lang)} />`. */

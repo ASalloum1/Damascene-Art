@@ -6,6 +6,6 @@
 export type FieldProps = {
   name: string; label: string; hint?: string; error?: string; optional?: boolean; placeholder?: string;
   value: string; onChange: (event: { target: { value: string } }) => void;
-  type?: 'email' | 'tel' | 'password'; inputMode?: 'numeric'; dir?: 'ltr'; autoComplete: string;
+  type?: 'email' | 'tel' | 'password'; dir?: 'ltr'; autoComplete: string;
   required: boolean; readOnly: boolean; autoFocus?: boolean;
 };

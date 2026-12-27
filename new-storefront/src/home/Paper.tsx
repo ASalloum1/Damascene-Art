@@ -1,3 +1,4 @@
+import { usesPostalCode } from '@shared/countries.mjs';
 import type { ReactNode } from 'react';
 import { countries, type addressField, type countryField } from '../account/addressField';
 import { ADDRESS_FIELD_WORDS, ADDRESSES_COPY } from '../account/words/addresses';
@@ -37,7 +38,7 @@ export function LabelFields({ country, field, children }: { country: ReturnType<
       <Field {...given('city')} className="ad-in-city" />
       {/* A long street stays in sight. It is one line for the courier, so Enter saves, as in the other fields. */}
       <Words name="street" autoComplete="street-address" label={streetName} hint={streetHint} error={streetWrong} value={street} readOnly={readOnly} required rows={1} className="ad-in-street" onChange={(event) => writeStreet({ target: { value: event.target.value.replace(/\s*\n\s*/g, ' ') } })} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
-      <Field {...given('zip_code')} className="ad-in-code" />
+      {usesPostalCode(countryNow) && <Field {...given('zip_code')} className="ad-in-code" />}
     </Paper>
   );
 }

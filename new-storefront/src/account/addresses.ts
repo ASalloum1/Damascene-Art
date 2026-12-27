@@ -1,3 +1,4 @@
+import { usesPostalCode } from '@shared/countries.mjs';
 import { toLatinDigits } from '@shared/toLatinDigits.mjs';
 import { useState } from 'react';
 import { api } from '../lib/api';
@@ -43,9 +44,9 @@ function change(how: (list: Address[]) => Address[]) {
   if (key && !here) void reload(key);
 }
 
-/** Saves a new address, or a change of the one with `id`, and puts the server's answer in the list. */
+/** Saves a new address, or a change of the one with `id`, and puts the server's answer in the list. A code typed for another country stays behind. */
 export async function saveAddress(form: AddressForm, id?: number): Promise<Address> {
-  const body = Object.fromEntries(ADDRESS_FIELDS.map((field) => [field, form[field].trim()]));
+  const body = Object.fromEntries(ADDRESS_FIELDS.map((field) => [field, field === 'zip_code' && !usesPostalCode(form.country) ? '' : form[field].trim()]));
   const { data: { address } } = await api<{ data: { address: Address } }>(`/customers/addresses${id === undefined ? '' : `/${id}`}`, { method: id === undefined ? 'POST' : 'PUT', body });
   change((list) => (id === undefined ? [address, ...list] : list.map((one) => (one.id === id ? address : one))));
   return address;
