@@ -10,14 +10,14 @@ import '../styles/addresses-paper.css';
 /** A sheet of the writing pad. Inside a <label> it is made of spans. */
 export const Paper = ({ as: Tag = 'div', children }: { as?: 'div' | 'span'; children: ReactNode }) => <Tag className="ad-sheet"><Tag className="ad-paper">{children}</Tag></Tag>;
 
-/** An address written by hand, one part on each line. */
-export function Written({ of }: { of: { city: string; street: string; country: string; postalCode: string } }) {
+/** An address written by hand, one part on each line. Without a postal code nothing is said about one. */
+export function Written({ of }: { of: { city: string; street: string; country: string; postalCode: string | null } }) {
   const { lang } = useLang();
   return (
     <>
       <span className="ad-line ad-city"><bdi>{of.city}</bdi></span>
       <span className="ad-line"><bdi>{of.street}</bdi></span>
-      <span className="ad-line ad-far"><bdi>{of.country}</bdi><span>{ADDRESSES_COPY[lang].zip} <b><bdi dir="ltr">{of.postalCode}</bdi></b></span></span>
+      <span className="ad-line ad-far"><bdi>{of.country}</bdi>{of.postalCode && <span>{ADDRESSES_COPY[lang].zip} <b><bdi dir="ltr">{of.postalCode}</bdi></b></span>}</span>
     </>
   );
 }

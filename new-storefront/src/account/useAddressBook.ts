@@ -16,10 +16,10 @@ import { ADDRESSES_COPY } from './words/addresses';
 export const LEAVING = 180;
 type Which = number | 'new';
 /** `name` is the city, with the street when the customer has another address in the same city. `country` is its name in the page's language. */
-export type SavedAddress = { id: number; name: string; city: string; street: string; country: string; postalCode: string };
+export type SavedAddress = { id: number; name: string; city: string; street: string; country: string; postalCode: string | null };
 
 const draftOf = (id: Which) => `address.${id}`, OPEN = 'address.open';
-const toForm = ({ country, city, street, zip_code }: Address): AddressForm => ({ country: editCountry(country), city, street, zip_code });
+const toForm = ({ country, city, street, zip_code }: Address): AddressForm => ({ country: editCountry(country), city, street, zip_code: zip_code ?? '' });
 
 /** The delivery addresses that the checkout offers. One is written or changed at a time. Sets the browser's title. */
 export function useAddressBook() {

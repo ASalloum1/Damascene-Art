@@ -11,9 +11,12 @@ export const ADDRESS_FIELDS = ['country', 'city', 'street', 'zip_code'] as const
 export type AddressField = (typeof ADDRESS_FIELDS)[number];
 /** What the customer types. `country` is a code of the shared country list (ADR 0050). */
 export type AddressForm = Record<AddressField, string>;
-export type Address = AddressForm & { id: number; is_domestic?: boolean };
+/** As the server has it. `zip_code` is null in a country that has no postal codes, whatever was sent (ADR 0050). */
+export type Address = Omit<AddressForm, 'zip_code'> & { zip_code: string | null; id: number; is_domestic?: boolean };
 /** 'required' or 'refused', worded by addressField so that it follows the page's language. */
 export type AddressTroubles = Partial<Record<AddressField, 'required' | 'refused'>>;
+/** An address may stay without a postal code: some countries have none (ADR 0050). */
+export const isRequired = (field: AddressField): field is Exclude<AddressField, 'zip_code'> => field !== 'zip_code';
 
 export const EMPTY_ADDRESS: AddressForm = { country: '', city: '', street: '', zip_code: '' };
 export const ADDRESS_WORDS = {
@@ -51,7 +54,7 @@ export const deleteAddress = (id: number) => api('/customers/addresses/delete', 
 /** Takes a deleted address off the list. Apart from deleteAddress, so that the page can let it leave first. */
 export const forgetAddress = (id: number) => change((list) => list.filter((one) => one.id !== id));
 
-/** The form of one address. Every field is required (AddressController::store). */
+/** The form of one address. */
 export function useAddressForm(start: AddressForm) {
   const [form, setForm] = useState(start);
   const [troubles, setTroubles] = useState<AddressTroubles>({});
@@ -60,7 +63,7 @@ export function useAddressForm(start: AddressForm) {
     change: (field: AddressField, value: string) => { setForm((now) => ({ ...now, [field]: toLatinDigits(value) })); setTroubles((now) => ({ ...now, [field]: undefined })); },
     reset: (next: AddressForm) => { setForm(next); setTroubles({}); },
     /** Gives true when nothing is missing. */
-    check: () => { const missing = ADDRESS_FIELDS.filter((field) => !form[field].trim()); setTroubles(Object.fromEntries(missing.map((field) => [field, 'required']))); return !missing.length; },
+    check: () => { const missing = ADDRESS_FIELDS.filter((field) => isRequired(field) && !form[field].trim()); setTroubles(Object.fromEntries(missing.map((field) => [field, 'required']))); return !missing.length; },
     /** Marks the field that the server refused, if it named one. */
     refuse: (error: unknown) => { const field = refusedField(error, ADDRESS_FIELDS); if (field) setTroubles({ [field]: 'refused' }); return field; },
   };

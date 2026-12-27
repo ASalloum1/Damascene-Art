@@ -64,12 +64,12 @@ export const ADDRESS_FIELD_WORDS = {
     labels: { country: 'البلد', city: 'المدينة', street: 'الشارع والبناء', zip_code: 'الرمز البريدي' },
     chooseCountry: 'اختر بلداً',
     examples: { city: 'دمشق', street: 'شارع الحمراء، بناء 12', zip_code: '10012' },
-    required: { country: 'اختر بلداً من القائمة.', city: 'اكتب اسم المدينة.', street: 'اكتب اسم الشارع ورقم البناء.', zip_code: 'اكتب الرمز البريدي.' },
+    required: { country: 'اختر بلداً من القائمة.', city: 'اكتب اسم المدينة.', street: 'اكتب اسم الشارع ورقم البناء.' },
   },
   en: {
     labels: { country: 'Country', city: 'City', street: 'Street and building', zip_code: 'Postal code' },
     chooseCountry: 'Choose a country',
     examples: { city: 'Damascus', street: 'Al Hamra Street, Building 12', zip_code: '10012' },
-    required: { country: 'Choose a country from the list.', city: 'Enter the city.', street: 'Enter the street and the building number.', zip_code: 'Enter the postal code.' },
+    required: { country: 'Choose a country from the list.', city: 'Enter the city.', street: 'Enter the street and the building number.' },
   },
 };

@@ -1,6 +1,6 @@
 import { countryOptions } from '@shared/countries.mjs';
 import type { Lang } from '../lib/lang';
-import { ADDRESS_WORDS, type AddressField, type AddressForm, type AddressTroubles } from './addresses';
+import { ADDRESS_WORDS, isRequired, type AddressField, type AddressForm, type AddressTroubles } from './addresses';
 import type { FieldProps } from './fields';
 import { ADDRESS_FIELD_WORDS } from './words/addresses';
 
@@ -10,8 +10,8 @@ type Form = { form: AddressForm; troubles: AddressTroubles; change: (field: Addr
 const common = (field: AddressField, { form, troubles, change }: Form, lang: Lang, busy: boolean) => {
   const words = ADDRESS_FIELD_WORDS[lang], trouble = troubles[field];
   return {
-    name: field, label: words.labels[field], error: trouble && (trouble === 'refused' ? ADDRESS_WORDS.byField[field][lang === 'ar' ? 0 : 1] : words.required[field]),
-    value: form[field], onChange: (event: { target: { value: string } }) => { if (!busy) change(field, event.target.value); }, required: true,
+    name: field, label: words.labels[field], error: trouble && (trouble === 'required' && isRequired(field) ? words.required[field] : ADDRESS_WORDS.byField[field][lang === 'ar' ? 0 : 1]),
+    value: form[field], onChange: (event: { target: { value: string } }) => { if (!busy) change(field, event.target.value); }, required: isRequired(field),
   };
 };
 
