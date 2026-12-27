@@ -777,9 +777,19 @@ test('the switch of a branch stops its products online and starts them again', {
   await expect(online).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
   const enabled = () => browser.evaluate(async (name) => (await (await fetch('/api/admin/online-catalog', { credentials: 'include', headers: { Accept: 'application/json' } })).json())
     .data.sources.find((source) => source.name === name).enabled, SEED.store);
+  // Stopping a whole branch asks first; the safe answer changes nothing.
+  await expect(online).toContainText('يبيع');
   await online.tap();
+  const question = screen.getByRole('dialog', 'إيقاف البيع أونلاين');
+  await expect(question).toContainText(SEED.store);
+  await question.getByRole('button', 'إلغاء').tap();
+  await expect(online).toHaveAttribute('aria-checked', 'true');
+  expect(await enabled()).toBe(true);
+  await online.tap();
+  await question.getByRole('button', 'إيقاف').tap();
   await expect(online).toHaveAttribute('aria-checked', 'false');
   await expect.poll(enabled).toBe(false);
+  // Selling again takes one press.
   await expect(online).toBeEnabled();
   await online.tap();
   await expect(online).toHaveAttribute('aria-checked', 'true');

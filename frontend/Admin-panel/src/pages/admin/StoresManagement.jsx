@@ -163,6 +163,8 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
   const [isSaving, setIsSaving]         = useState(false);
 
   const [statusTarget, setStatusTarget] = useState(null);
+  // The branch that is about to stop selling online, while the question stands open.
+  const [stopTarget, setStopTarget] = useState(null);
   const [isTogglingStatus, setIsTogglingStatus] = useState(false);
   // #334: a second press before React re-renders must not send a second request.
   const togglingRef = useRef(false);
@@ -304,8 +306,15 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
   // Review S3: no edit while a status change or the re-read after a save runs, so the form opens from the refreshed branch.
   const locked = isLoading || isTogglingStatus;
   const rows = useMemo(() => branchRows({ stores, sales, sites, sources }), [stores, sales, sites, sources]);
+  // One press takes every product of the branch off the site, so it asks first. Turning it on again needs no question.
+  function askOnline(source) {
+    touched.current = source.store_id;
+    if (source.enabled) setStopTarget(source);
+    else toggleOnline(source);
+  }
   async function toggleOnline(source) {
     if (!await online.toggleStore(source)) return;
+    setStopTarget(null);
     showToast({
       message: source.enabled
         ? <>{en ? 'Products of' : 'توقّف بيع منتجات'} <bdi>{source.name}</bdi> {en ? 'are no longer sold online.' : 'أونلاين.'}</>
@@ -346,7 +355,7 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
     content = (
       <BranchTable
         rows={rows} before={sales?.before ?? null} english={en} openId={openRow?.store.id ?? null} locked={locked} busyKey={online.busyKey}
-        onOpen={openBranch} onEdit={openEditModal} onPower={askStatus} onToggleOnline={toggleOnline}
+        onOpen={openBranch} onEdit={openEditModal} onPower={askStatus} onToggleOnline={askOnline}
       />
     );
   }
@@ -369,8 +378,8 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
       {openRow ? (
         <BranchPanel
           row={openRow} rows={rows} before={sales?.before ?? null} manager={managers.find((manager) => manager.store_manager_id === openRow.store.manager?.store_manager_id)}
-          english={en} suspended={formOpen || statusTarget !== null} locked={locked}
-          onSelect={openBranch} onClose={() => openBranch(undefined)} onEdit={openEditModal} onPower={askStatus} onToggleOnline={toggleOnline} busyKey={online.busyKey} onVisit={visit}
+          english={en} suspended={formOpen || statusTarget !== null || stopTarget !== null} locked={locked}
+          onSelect={openBranch} onClose={() => openBranch(undefined)} onEdit={openEditModal} onPower={askStatus} onToggleOnline={askOnline} busyKey={online.busyKey} onVisit={visit}
         />
       ) : null}
 
@@ -520,6 +529,20 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
           : <>هل أنت متأكد من {targetActive ? 'تعطيل' : 'تفعيل'} متجر «<bdi>{statusTarget?.name}</bdi>»؟ سيؤثر هذا على إمكانية وصول العملاء للمنتجات.</>}
         confirmLabel={targetActive ? (en ? 'Disable' : 'تعطيل') : (en ? 'Enable' : 'تفعيل')}
         danger={targetActive}
+      />
+
+      <ConfirmModal
+        dialogProps={dialogProps}
+        cancelLabel={en ? 'Cancel' : 'إلغاء'}
+        isOpen={stopTarget !== null}
+        onClose={() => setStopTarget(null)}
+        onConfirm={() => toggleOnline(stopTarget)}
+        loading={Boolean(online.busyKey)}
+        title={en ? 'Stop selling online' : 'إيقاف البيع أونلاين'}
+        message={en
+          ? <>The stock of <bdi>{stopTarget?.name}</bdi> will no longer be sold online. The settings of each product stay as they are, and you can turn it on again at any time.</>
+          : <>لن يُباع مخزون «<bdi>{stopTarget?.name}</bdi>» أونلاين بعد الآن. تبقى إعدادات كل منتج كما هي، ويمكنك تشغيله من جديد في أي وقت.</>}
+        confirmLabel={en ? 'Stop' : 'إيقاف'}
       />
     </div>
   );
