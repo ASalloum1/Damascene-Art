@@ -166,7 +166,7 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   await catalog.getByRole('option', /Copper Tray DA-\d+/).tap();
   await catalog.getByRole('listbox', 'Copper Tray').getByRole('option').nth(0).tap();
   await expect(catalog).toHaveCount(0);
-  await expect(main.getByRole('region', 'صورة المنتج')).toContainText('Copper Tray');
+  await expect(main.getByRole('region', 'مصدر الصورة')).toContainText('Copper Tray');
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible();
   await expect(main.getByRole('region', 'المعاينة')).toContainText('Wooden Box');
   await browser.unroute('**/api/staff/scene/marketing');
