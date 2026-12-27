@@ -1,41 +1,24 @@
 import { useMemo } from 'react';
+import { countWords } from '@shared/countWords.mjs';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { shop } from '../lib/api';
-import { counted, PIECES } from '../lib/count';
 import { shortDay } from '../lib/date';
-import { nameOf, useLang, type Lang } from '../lib/lang';
+import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { useNoQuestions } from '../account/storeRating';
 import { Money } from '../lib/money';
 import { surfaceStyle, useSurface } from '../lib/surface';
-import { orderFacts, type Stage } from '../orders/orderFacts';
-import { CURRENT, type Order } from '../orders/orders';
 import { useMyOrders, type MyOrders as All } from '../orders/useMyOrders';
 import { ORDER_WORDS } from '../orders/words';
-import { requestFacts } from '../requests/requestFacts';
-import type { CustomerRequest } from '../requests/sentRequests';
 import { SENT_COPY } from '../requests/words/sent';
 import { Help } from '../parts/Help';
 import { Failed } from '../parts/States';
 import { Relief } from '../parts/Relief';
 import { OneOrder, OneRequest } from './OneOrder';
+import { namesOf, ofOrder, ofRequest, type Item } from './items';
 import { Pieces, type Shown } from './Pieces';
 import '../styles/my-orders.css';
 import { nextOf, nowOf, shareOf, WORDS } from './words';
-
-/** An order or a request, with only what the list says about it. */
-type Item = { key: string; number: string; to: string; kind: string | null; going: boolean; stages: Stage[]; custom: boolean; status: { key: string; text: string }; day: string; pieces: Shown[]; units: number; amount: number | null };
-
-const ofOrder = (order: Order, lang: Lang): Item => {
-  const facts = orderFacts(order, lang);
-  return { key: `o${facts.id}`, number: facts.number, to: `/orders/${facts.id}`, kind: null, going: facts.current, stages: facts.stages, custom: false, status: facts.status, day: facts.over.day, units: facts.units, amount: facts.amounts.total,
-    pieces: facts.products.map((one) => ({ key: one.id, name: one.name, picture: one.picture })) };
-};
-const ofRequest = (request: CustomerRequest, lang: Lang): Item => {
-  const facts = requestFacts(request, lang);
-  return { key: `r${facts.id}`, number: `#${facts.id}`, to: `/orders?request=${facts.id}`, kind: facts.kindText, going: CURRENT.has(facts.status.key as 'new') || facts.status.key === 'pending', stages: facts.stages, custom: true, status: facts.status, day: facts.sentOn, units: facts.repair ? 0 : facts.products.reduce((sum, one) => sum + one.quantity, 0), amount: facts.agreedPrice,
-    pieces: facts.products.map((one) => ({ key: one.position, name: one.name ?? facts.kindText, picture: one.picture ?? facts.repair?.photo ?? (facts.products.length === 1 ? facts.photo : null), wish: one.wish })) };
-};
 
 export function MyOrders() {
   const { id } = useParams();
@@ -72,19 +55,27 @@ function Trouble({ of: { orders, requests } }: { of: All }) {
   return failed.length ? <div className="mo-trouble">{failed.map((one, i) => <Failed key={i} onRetry={one.retry}><strong>{one.name}</strong> {one.problem}</Failed>)}</div> : null;
 }
 
+/** What it costs, and what is paid to the courier apart from that. */
+function Costs({ of: { amount, courier, abroad } }: { of: Item }) {
+  const { t } = useLang();
+  if (amount === null) return null;
+  return <span className="mo-costs"><Money amount={amount} />{courier !== null && <>{abroad ? t('، والشحن ', ', and shipping ') : t('، وللمندوب ', ', and ')}<Money amount={courier} />{!abroad && t('', ' to the courier')}</>}</span>;
+}
+
 const surfaceFrom = (pieces: Shown[]) => pieces.find((one) => one.picture)?.picture ?? undefined;
 
 /** An order that is on its way: where it is and what comes next, then its products on the wall, coloured as far as it has come. */
 function Going({ of, alone, first }: { of: Item; alone: boolean; first: boolean }) {
   const { t, lang } = useLang();
-  const surface = useSurface(surfaceFrom(of.pieces)), words = WORDS[lang][of.custom ? 'request' : 'stage'];
+  const surface = useSurface(surfaceFrom(of.pieces)), words = WORDS[lang][of.kind ? 'request' : 'stage'], names = namesOf(of);
   const now = nowOf(of.stages)!, next = nextOf(of.stages, words), open = t('افتح الطلب', 'Open the order');
   return (
     <li className="mo-way ground" style={surfaceStyle(surface)} data-alone={alone || undefined}>
       <div className="mo-way-words">
         <h2>{words[now.key].name}</h2>
         {next && <p className="mo-next">{t('الخطوة التالية: ', 'Next step: ')}<strong>{next}</strong></p>}
-        <p>{of.kind}{of.kind && of.units > 0 && t('، ', ', ')}{of.units > 0 && counted(of.units, lang, PIECES, ['product', 'products'])}{of.amount !== null && <>{t('، ', ', ')}<Money amount={of.amount} /></>}{now.day && <>{t('، ', ', ')}<time dateTime={now.day}>{shortDay(now.day, lang)}</time></>}</p>
+        <p className="mo-which">{of.kind ?? t('الطلب', 'Order')} <bdi dir="ltr">{of.number}</bdi>{names.length > 0 && <>{t('، ', ', ')}<bdi>{names.join(t('، ', ', '))}</bdi></>}</p>
+        <p>{of.units > 0 && countWords('product', of.units, lang)}{of.units > 0 && now.day && t('، ', ', ')}{now.day && <time dateTime={now.day}>{shortDay(now.day, lang)}</time>}{of.amount !== null && <>{t('، ', ', ')}<Costs of={of} /></>}</p>
         <Link className={first ? 'solid' : 'outline'} to={of.to} aria-label={`${open} ${of.number}`}>{open}</Link>
       </div>
       <Pieces of={of.pieces} share={shareOf(of.stages)} eager />
@@ -102,12 +93,14 @@ function Past({ of }: { of: Item[] }) {
       <section key={name}>
         <h2>{name.replace(/\s*\d{4}$/, '')} <small><bdi dir="ltr">{name.match(/\d{4}/)?.[0]}</bdi></small></h2>
         <ul>{items.map((one) => {
-          const [first] = one.pieces, whole = one.status.key === 'completed';
+          const [first] = one.pieces, whole = one.status.key === 'completed', [name] = namesOf(one);
           return (
             <li key={one.key}><Link to={one.to}>
               <Relief small src={first?.picture} shown={whole ? 1 : 0} words={first?.wish || first?.name} />
-              <strong><bdi>{one.kind ?? first?.name}</bdi></strong>
-              <span>{one.status.text}{t('، ', ', ')}<time dateTime={one.day}>{shortDay(one.day, lang)}</time></span>{one.pieces.length > 1 && <span>{t('في الطلب ', '')}{counted(one.units, lang, PIECES, ['product', 'products'])}{t('', ' in this order')}</span>}{one.amount !== null && <Money amount={one.amount} />}
+              <strong>{one.kind ? <>{one.kind}{name && <>: <bdi>{name}</bdi></>}</> : <bdi>{first?.name}</bdi>}</strong>
+              <span>{one.status.text}{{ delivered: t(' في ', ' on '), ordered: t('، طُلب في ', ', ordered on '), sent: t('، أُرسل في ', ', sent on ') }[one.when]}<time dateTime={one.day}>{shortDay(one.day, lang)}</time></span>
+              <span><bdi dir="ltr">{one.number}</bdi>{one.pieces.length > 1 && <>{t('، ', ', ')}{countWords('product', one.units, lang)}</>}</span>
+              <Costs of={one} />
             </Link></li>
           );
         })}</ul>

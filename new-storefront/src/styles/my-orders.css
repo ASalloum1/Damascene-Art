@@ -93,6 +93,7 @@
 .mo-way .mo-pieces { block-size: clamp(380px, 62svh, 620px); }
 .mo-way-words { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; padding: clamp(18px, 2vw, 30px) clamp(16px, 3vw, 48px) clamp(28px, 3vw, 48px); font-size: 1.1875rem; }
 .mo-way h2 { font-size: clamp(min(2.875rem, 13vw), 4.4vw, 5rem); padding-block-end: 0.1em; }
+.mo-which { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .mo-way-words > a { justify-self: start; margin-block-start: 8px; }
 .mo-way-words > a::after { content: ''; position: absolute; inset: 0; }
 .mo-way-words > a:focus-visible { outline: none; }
@@ -119,8 +120,7 @@
 .mo-past li a { display: grid; gap: 2px; text-decoration: none; line-height: 1.5; }
 .mo-past li .relief { margin-block-end: 10px; }
 .mo-past li strong { font-weight: 650; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.mo-past li a > span, .mo-past li a > .money { font-size: 1.0625rem; color: var(--soft); }
-.mo-past li a > .money { justify-self: start; }
+.mo-past li a > span:not(.relief) { font-size: 1.0625rem; color: var(--soft); }
 @media (hover: hover) and (pointer: fine) { .mo-past li a:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; } }
 
 .mo-alone { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; gap: 20px; min-block-size: 70svh; padding: 40px var(--gutter) 96px; }

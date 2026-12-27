@@ -1,5 +1,10 @@
 import { tmpdir } from 'node:os';
+import { URL } from 'node:url';
 import { createServer } from 'vite';
+
+// The little of a browser that some modules ask for while they load.
+globalThis.location ??= new URL('http://site.test/');
+globalThis.addEventListener ??= () => {};
 
 // The site's modules as Vite builds them (TypeScript, JSX, `@shared`), for `node --test`. No browser and no server is needed.
 const vite = await createServer({

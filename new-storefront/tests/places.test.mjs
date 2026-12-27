@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { URL } from 'node:url';
 import { close, load } from './load.mjs';
 
 after(close);
-globalThis.location ??= new URL('http://site.test/');
 const { wayIn } = await load('lib/places.ts');
 
 test('signing in from a page leads back to it', () => {
