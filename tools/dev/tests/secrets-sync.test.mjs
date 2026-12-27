@@ -16,12 +16,14 @@ function fixture() {
     'ai-services/scene-generation/.env': `GEMINI_API_KEY=${SENTINELS.gemini}\nSCENE_SERVICE_API_KEY=${SENTINELS.stale}\n`,
     'ai-services/visual-search/.env.example': 'VISUAL_SEARCH_API_KEY=change-me-shared-secret\n',
     'ai-services/visual-search/.env': 'VISUAL_SEARCH_MIN_SCORE=0.45\n',
+    'ai-services/mosaic-restore/.env.example': 'MOSAIC_SERVICE_API_KEY=change-me-shared-secret\n',
   });
   write(fx.root, path.relative(fx.root, fx.secretsFile), [
     `GEMINI_API_KEY=${SENTINELS.gemini}`,
     `CHATBOT_API_KEY=${SENTINELS.chatbot}`,
     `SCENE_SERVICE_API_KEY=${SENTINELS.scene}`,
     `VISUAL_SEARCH_API_KEY=${SENTINELS.visualSearch}`,
+    `MOSAIC_SERVICE_API_KEY=${SENTINELS.mosaic}`,
     '',
   ].join('\n'));
   return fx;
@@ -41,6 +43,8 @@ test('secrets:sync copies each shared key to both sides of its pair without prin
   assert.equal(value(layout, 'ai-services/scene-generation/.env', 'SCENE_SERVICE_API_KEY'), SENTINELS.scene);
   assert.equal(value(layout, 'backend/.env', 'VISUAL_SEARCH_API_KEY'), SENTINELS.visualSearch);
   assert.equal(value(layout, 'ai-services/visual-search/.env', 'VISUAL_SEARCH_API_KEY'), SENTINELS.visualSearch);
+  assert.equal(value(layout, 'backend/.env', 'MOSAIC_SERVICE_API_KEY'), SENTINELS.mosaic);
+  assert.equal(value(layout, 'ai-services/mosaic-restore/.env', 'MOSAIC_SERVICE_API_KEY'), SENTINELS.mosaic);
   assertNoSentinel(assert, out.text());
   assert.match(out.text(), /ai-services\/damascene-chatbot\/\.env: created from \.env\.example/);
   assert.match(out.text(), /backend\/\.env: CHATBOT_API_KEY updated/);
@@ -63,7 +67,7 @@ test('secrets:sync copies only the shared keys and keeps every other line', () =
 test('a second secrets:sync changes nothing', () => {
   const { layout } = fixture();
   syncSecrets(layout, collector());
-  const files = ['backend/.env', 'ai-services/damascene-chatbot/.env', 'ai-services/scene-generation/.env', 'ai-services/visual-search/.env'];
+  const files = ['backend/.env', 'ai-services/damascene-chatbot/.env', 'ai-services/scene-generation/.env', 'ai-services/visual-search/.env', 'ai-services/mosaic-restore/.env'];
   const before = files.map((file) => readFileSync(path.join(layout.root, file), 'utf8'));
   const out = collector();
 
@@ -91,6 +95,7 @@ test('secrets:sync reports a shared key missing from the secrets file and leaves
 
   assert.match(out.text(), /SCENE_SERVICE_API_KEY.*(missing|empty)/);
   assert.match(out.text(), /VISUAL_SEARCH_API_KEY.*(missing|empty)/);
+  assert.match(out.text(), /MOSAIC_SERVICE_API_KEY.*(missing|empty)/);
   assert.equal(value(fx.layout, 'ai-services/scene-generation/.env', 'SCENE_SERVICE_API_KEY'), SENTINELS.stale);
   assertNoSentinel(assert, out.text());
 });
@@ -124,7 +129,7 @@ test('secrets:sync gives backend/.env the Jev key from its own secrets file with
 
   assert.equal(value(fx.layout, 'backend/.env', 'TYPESAFE_API_KEY'), SENTINELS.jev);
   // Only Laravel calls Jev, so no service .env receives it.
-  for (const file of ['ai-services/damascene-chatbot/.env', 'ai-services/scene-generation/.env', 'ai-services/visual-search/.env']) {
+  for (const file of ['ai-services/damascene-chatbot/.env', 'ai-services/scene-generation/.env', 'ai-services/visual-search/.env', 'ai-services/mosaic-restore/.env']) {
     assert.ok(!readFileSync(path.join(fx.root, file), 'utf8').includes(SENTINELS.jev), file);
   }
   assert.match(out.text(), /backend\/\.env: TYPESAFE_API_KEY updated/);

@@ -7,6 +7,7 @@ use App\Models\RateFeedback;
 use App\Models\RateFeedbackProduct;
 use App\Services\reviews\ReviewEmotionAnalyser;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Review emotion analysis as staff see it (ADR 0033): the emotion catalogue with
@@ -32,6 +33,7 @@ final class ReviewAnalysis
 
         return [
             'service' => self::serviceAvailable() ? 'available' : 'unavailable',
+            /** @var list<array{key: string, follow_up: bool}> */
             'emotions' => array_map(
                 fn (string $key): array => ['key' => $key, 'follow_up' => in_array($key, $followUp, true)],
                 array_values((array) config('review_analysis.emotions', [])),
@@ -83,7 +85,9 @@ final class ReviewAnalysis
      */
     public static function pause(): void
     {
-        Cache::put(self::PAUSED, true, now()->addMinute());
+        // The cache is a table too (CACHE_STORE), and only in a transaction does the worker leave staff requests alone
+        // (PoliteSqliteConnection).
+        DB::transaction(fn () => Cache::put(self::PAUSED, true, now()->addMinute()));
     }
 
     public static function resume(): void

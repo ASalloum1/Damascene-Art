@@ -1,0 +1,10 @@
+{
+  "minimum_short_side": 160,
+  "min_tiles": 6,
+  "blur_ratio": 1.24,
+  "soft_ratio": 1.48,
+  "weak_edge": 18,
+  "compressed_depth_ratio": 0.34,
+  "small_depth_px": 150,
+  "far_edge_fraction": 0.60
+}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Concerns\AnswersForEmailedLinks;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\CustomerPasswordResetRequest;
+use App\Http\Requests\Auth\EmailedLinkRequest;
 use App\Models\OneTimeLink;
 use App\Services\Auth\AccountEmailLimit;
 use App\Services\Auth\CustomerPasswordResetService;
@@ -17,7 +18,7 @@ class CustomerPasswordResetController extends Controller
 
     public function __construct(private readonly CustomerPasswordResetService $passwords) {}
 
-    public function requestLink(Request $request): JsonResponse
+    public function requestLink(EmailedLinkRequest $request): JsonResponse
     {
         return $this->sendLink($request, $this->passwords->requestLink(...), 'CustomerPasswordResetController.requestLink');
     }

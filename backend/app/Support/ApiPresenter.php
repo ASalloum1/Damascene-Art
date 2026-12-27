@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Http\Resources\Stores\StoreRefResource;
 use App\Models\Cart;
-use App\Models\Shipping;
 use App\Models\Store;
+use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class ApiPresenter
@@ -22,7 +24,18 @@ class ApiPresenter
      */
     public static function storeRef(?Store $store): ?array
     {
-        return $store ? ['id' => $store->id, 'name' => $store->name, 'kind' => $store->kind] : null;
+        return $store ? StoreRefResource::make($store)->resolve() : null;
+    }
+
+    public static function nameOrEmail(?User $user): ?string
+    {
+        if (! $user) {
+            return null;
+        }
+
+        $name = trim($user->first_name.' '.$user->last_name);
+
+        return $name !== '' ? $name : $user->email;
     }
 
     public static function roleLabel(?string $type): string
@@ -111,6 +124,22 @@ class ApiPresenter
             'returned' => ['returned', 'مرتجع'],
             'refused' => ['refused', 'refused_at_delivery', 'مرفوض عند الاستلام'],
         ];
+    }
+
+    /** Of the pieces of an order that come from one store. */
+    public static function fulfillmentStatusLabel(string $status): string
+    {
+        return match ($status) {
+            'reserved' => 'محجوز في المصدر',
+            'in_transit' => 'بالطريق إلى الأونلاين',
+            'received' => 'مستلم لدى الأونلاين',
+            'shortage' => 'نقص قيد التحقق',
+            'replaced' => 'استُبدلت بمصدر آخر',
+            'cancelled_at_source' => 'أُلغي وأعيد إلى المصدر',
+            'cancelled_received' => 'أُلغي وأعيد إلى رصيد الأونلاين',
+            'cancelled_shortage' => 'أُلغي بعد الإبلاغ عن النقص',
+            default => $status,
+        };
     }
 
     public static function orderStatusLabel(?string $status): string
@@ -279,34 +308,6 @@ class ApiPresenter
     }
 
     /**
-     * @return array<string, mixed>|null
-     */
-    public static function mapShipping(?Shipping $shipping): ?array
-    {
-        if (! $shipping) {
-            return null;
-        }
-
-        return [
-            'id' => $shipping->id,
-            'recipient_name' => $shipping->recipient_name,
-            'recipient_phone' => $shipping->recipient_phone,
-            'country' => $shipping->country,
-            'street' => $shipping->street,
-            'city' => $shipping->city,
-            'zip_code' => $shipping->zip_code,
-            'shipping_type' => self::normalizeShippingType($shipping->shipping_type),
-            'shipping_type_label' => self::shippingTypeLabel($shipping->shipping_type),
-            'wrapping_type' => $shipping->wrapping_type === null ? null : self::normalizeWrappingType($shipping->wrapping_type),
-            'wrapping_type_label' => $shipping->wrapping_type === null ? null : self::wrappingTypeLabel($shipping->wrapping_type),
-            'shipping_fee' => $shipping->shipping_fee === null ? null : (float) $shipping->shipping_fee,
-            'agreed_shipping_price' => $shipping->agreed_shipping_price === null ? null : (float) $shipping->agreed_shipping_price,
-            'created_at' => $shipping->created_at,
-            'updated_at' => $shipping->updated_at,
-        ];
-    }
-
-    /**
      * @return array<int, array<string, mixed>>
      */
     public static function trackingSteps(Cart $cart): array
@@ -367,6 +368,7 @@ class ApiPresenter
                     'state' => $state,
                     // The date the order reached this stage, only for a stage it has reached and
                     // only when it was recorded (#253): never the order's last update.
+                    /** @var Carbon|null */
                     'date' => $state === 'upcoming'
                         ? null
                         : ($step['key'] === 'new' ? $placedAt : $cart->getAttribute(Cart::STAGE_DATE_COLUMNS[$step['key']])),

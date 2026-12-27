@@ -1,0 +1,11 @@
+{
+  "cases": ["12_large","189_center","12_small"],
+  "atlas_size": 600,
+  "orders": [8,9,10,11,12,13,14,15,16],
+  "ring_test": [0.82,1.18],
+  "candidate_periods": [1,2,-2],
+  "core_radius_fraction": 0.90,
+  "core_valley_ratio": 0.79,
+  "angles_source": "Seven consecutive manually marked, visible outer tips from the previous masked-image studies",
+  "evaluation": "Same masks and native compositing. Compare direct external donor and a complete authored faceted medallion. Count native reference line crossings, measure boundary and interior colour separately; inspect every case. Two dev families, not an independent test. Exclude 400."
+}

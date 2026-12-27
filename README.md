@@ -14,7 +14,7 @@ This repository holds the whole platform: the Laravel API, the three React front
 | --- | --- |
 | Backend | Laravel 13 (PHP 8.4+), Sanctum token auth, SQLite by default |
 | Frontend | Three React + Vite apps (customer site, admin panel, store-manager dashboard) |
-| AI services | Python 3.12 + FastAPI: RAG chatbot (ChromaDB, OpenAI), visual search (PyTorch, FAISS), scene generation (Google Gemini) |
+| AI services | Python 3.12 + FastAPI: RAG chatbot (ChromaDB, OpenAI), visual search (PyTorch, FAISS), scene generation (Google Gemini), mosaic restoration (NumPy, OpenCV; no model or paid service) |
 
 ## Repository layout
 
@@ -29,7 +29,8 @@ This repository holds the whole platform: the Laravel API, the three React front
 | `ai-services/damascene-chatbot/` | RAG chatbot service |
 | `ai-services/visual-search/` | Image similarity search service |
 | `ai-services/scene-generation/` | Marketing scene generation service |
-| `ai-services/serve_all.py` | Starts the three AI services behind one gateway port |
+| `ai-services/mosaic-restore/` | Service that restores the missing part of a photographed mosaic box |
+| `ai-services/serve_all.py` | Starts the AI services, and one gateway port in front of the chatbot, visual search and scene generation |
 | `docs/` | Requirements, brand identity, the API reference ([docs/api.md](docs/api.md)), agent workflows, approved design references, audits and QA evidence |
 | `decisions/` | Architecture decision records |
 | `.github/` | Issue and PR templates, CI workflow |
@@ -59,17 +60,21 @@ npm run dev
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Checks first and starts nothing on a problem: fixed ports free (a busy port is named with the process holding it), keys present and not template placeholders, shared key pairs matching, each AI service's `.venv` and packages, PHP upload limits (`backend/php/uploads.ini` against the app's upload rules), where emails go (and with Gmail on, that its settings are there), whether Google sign-in is set up, and `.env` lines that override a model or limit default from the service's code. Then it creates, migrates and seeds the SQLite database when missing (an existing one is only migrated, never seeded again), starts every part in this terminal, and prints a health table. Ctrl+C stops everything. |
+| `npm run dev` | Checks first and starts nothing on a problem: fixed ports free (a busy port is named with the process holding it), keys present and not template placeholders, shared key pairs matching, each AI service's `.venv` and packages, PHP upload limits (`backend/php/uploads.ini` against the app's upload rules), where emails go (and with Gmail on, that its settings are there), whether Google sign-in is set up, and `.env` lines that override a model or limit default from the service's code. Then it creates, migrates and seeds the SQLite database when missing (an existing one is only migrated, never seeded again), deletes customers' private pictures that a crash left behind ([Restorations](backend/README.md#restorations)), starts every part in this terminal, and prints a health table. Ctrl+C stops everything. Mosaic restoration is the one optional part: when its key or `.venv` is missing or does not match, the launcher says so, leaves it out and starts the rest. |
 | `npm run dev -- --no-ai` | The same without the AI services. |
 | `npm run dev -- --ports` | Each frontend on its own port (5173, 5174, 5175) instead of the gateway. |
 | `npm run stop` | Stops what `npm run dev` started, from another terminal or after its terminal closed. |
 | `npm run doctor` | The same checks plus the database and indexes, and while `npm run dev` runs, the health table. It starts nothing and exits non-zero on any problem, warnings included. |
-| `npm run secrets:sync` | Copies the shared keys, the Jev key, the Gmail credentials and the Google sign-in keys into each `.env` (see below). |
+| `npm run secrets:sync` | Copies the shared keys, the search engine's key, the Jev key, the Gmail credentials and the Google sign-in keys into each `.env` (see below). |
+| `npm run search:install` | Installs the optional product search engine outside the repository and makes its key (see below). |
+| `npm run test:search` | Runs the product search tests against the installed engine, on a free port with a temporary index. |
 | `npm run live:ai` | The live AI round before a release: the same stack on an isolated copy of the owner-photo dataset (outside the repository), the customer app's `tests-live/` against the real AI services, and a report in the round folder. It spends paid scene generations, so ask the owner first. `-- --serve` keeps the stack up for tests run by hand instead, and reports them when you stop it ([ADR 0030](decisions/0030-live-ai-round-isolated-dataset.md)). |
 
-The parts and their fixed ports: Laravel on 8000, the queue worker, Reverb on 8080, the gateway on 5173 (customer site at `/`, admin panel at `/admin/`, store-manager dashboard at `/store/`), the chatbot on 18001, visual search on 18002 and scene generation on 18003. Each output line starts with its part's name, and each part also writes `.dev/logs/<part>.log`. When Laravel, the queue worker, Reverb or a frontend stops, everything stops and the launcher names the part. When an AI service stops, the rest keeps running and the health table shows it down with its fix. The launcher does not build the chatbot and visual-search indexes; `npm run doctor` prints the exact command when one is missing or older than its source.
+The parts and their fixed ports: Laravel on 8000, the queue worker, Reverb on 8080, the gateway on 5173 (customer site at `/`, admin panel at `/admin/`, store-manager dashboard at `/store/`), the chatbot on 18001, visual search on 18002, scene generation on 18003 and mosaic restoration on 18004. Each output line starts with its part's name, and each part also writes `.dev/logs/<part>.log`. When Laravel, the queue worker, Reverb or a frontend stops, everything stops and the launcher names the part. When an AI service stops, the rest keeps running and the health table shows it down with its fix. The launcher does not build the chatbot and visual-search indexes; `npm run doctor` prints the exact command when one is missing or older than its source.
 
-**Secrets.** Each part reads its own `.env`; the launcher never passes secrets to a part. The keys shared between Laravel and an AI service live once in `~/.config/damascene-art/ai-secrets.env` (another file through `DAMASCENE_SECRETS_FILE`): `CHATBOT_API_KEY`, `SCENE_SERVICE_API_KEY` and `VISUAL_SEARCH_API_KEY`. `npm run secrets:sync` writes each into `backend/.env` and into the service's `.env` (the chatbot's is named `API_KEY`), creating a missing service `.env` from its `.env.example`. It copies `TYPESAFE_API_KEY` (Jev, [ADR 0052](decisions/0052-laravel-calls-jev-for-review-emotions.md)) from `~/.config/damascene-art/jev.env` (`DAMASCENE_JEV_SECRETS_FILE`) into `backend/.env` only, and notes it by name when missing, since review analysis then stays off. It copies the Gmail credentials the same way from `gmail.env` in that folder (`DAMASCENE_GMAIL_SECRETS_FILE`); sending real emails stays off until `MAIL_MAILER=gmail` ([Emails](backend/README.md#emails)). The two Google sign-in keys come from `google.env` there (`DAMASCENE_GOOGLE_SECRETS_FILE`) and turn the button on ([Sign in with Google](backend/README.md#sign-in-with-google)). It also gives each frontend the `REVERB_APP_KEY` of `backend/.env` as `VITE_REVERB_APP_KEY`. It prints key and file names only. The Gemini key stays a manual step: set `LLM_API_KEY` in `ai-services/damascene-chatbot/.env` and `GEMINI_API_KEY` in `ai-services/scene-generation/.env`.
+**Secrets.** Each part reads its own `.env`; the launcher never passes secrets to a part. The keys shared between Laravel and an AI service live once in `~/.config/damascene-art/ai-secrets.env` (another file through `DAMASCENE_SECRETS_FILE`): `CHATBOT_API_KEY`, `SCENE_SERVICE_API_KEY`, `VISUAL_SEARCH_API_KEY` and `MOSAIC_SERVICE_API_KEY`. `npm run secrets:sync` writes each into `backend/.env` and into the service's `.env` (the chatbot's is named `API_KEY`), creating a missing service `.env` from its `.env.example`. It copies `TYPESAFE_API_KEY` (Jev, [ADR 0052](decisions/0052-laravel-calls-jev-for-review-emotions.md)) from `~/.config/damascene-art/jev.env` (`DAMASCENE_JEV_SECRETS_FILE`) into `backend/.env` only, and notes it by name when missing, since review analysis then stays off. It copies the Gmail credentials the same way from `gmail.env` in that folder (`DAMASCENE_GMAIL_SECRETS_FILE`); sending real emails stays off until `MAIL_MAILER=gmail` ([Emails](backend/README.md#emails)). The two Google sign-in keys come from `google.env` there (`DAMASCENE_GOOGLE_SECRETS_FILE`) and turn the button on ([Sign in with Google](backend/README.md#sign-in-with-google)). It also gives each frontend the `REVERB_APP_KEY` of `backend/.env` as `VITE_REVERB_APP_KEY`. It prints key and file names only. The Gemini key stays a manual step: set `LLM_API_KEY` in `ai-services/damascene-chatbot/.env` and `GEMINI_API_KEY` in `ai-services/scene-generation/.env`.
+
+**Product search engine (optional).** The shop's search uses Meilisearch, a free program that runs on the laptop, and reads the database without it ([ADR 0062](decisions/0062-product-search-with-meilisearch.md)). To add it, run `npm run search:install`, then `npm run secrets:sync`, then restart `npm run dev`. The first command downloads the pinned version (356 MB, Linux x64) to `~/.local/share/damascene-art/meilisearch/`, checks it, and writes a random `MEILISEARCH_KEY` into the secrets file when that has none. `npm run dev` then starts the engine on port 7700, also with `--no-ai`, and fills its index. When it is not installed or stops, everything else keeps running.
 
 ### Each part on its own
 
@@ -99,7 +104,7 @@ cd backend
 php artisan test
 ```
 
-See [backend/TESTING.md](backend/TESTING.md) for the test layers and [docs/api.md](docs/api.md) for every endpoint.
+See [backend/TESTING.md](backend/TESTING.md) for the test layers, [docs/api.md](docs/api.md) for the rules of each endpoint, and the [API reference page](backend/README.md#api-reference-page) for every route as the code has it.
 
 #### Frontend (React + Vite)
 
@@ -128,16 +133,17 @@ Requirements: Python 3.12. Each service has its own virtual environment and `req
 
 - [ai-services/damascene-chatbot/README.md](ai-services/damascene-chatbot/README.md)
 - [ai-services/scene-generation/README.md](ai-services/scene-generation/README.md)
+- [ai-services/mosaic-restore/README.md](ai-services/mosaic-restore/README.md)
 - `ai-services/visual-search/` (install from `requirements.txt`; tests live in `tests/`)
 
-To run all three behind one gateway:
+To run them together, without the rest of the application:
 
 ```bash
 ai-services/start-ai-services.sh                  # Linux/macOS: gateway on 8100 + services
-ai-services/start-ai-services.sh --services-only  # services only, on 18001-18003
+ai-services/start-ai-services.sh --services-only  # services only, on 18001-18004
 ```
 
-On Windows, run `py -3.12 ai-services/serve_all.py`. Each service needs its own virtual environment in `<service>/.venv` with that service's `requirements.txt` (`bin/python` on Linux/macOS, `Scripts/python.exe` on Windows); the gateway process needs `ai-services/requirements.txt`. The gateway listens on port 8100 (`PUBLIC_PORT`) and routes `/chatbot/`, `/visual-search/`, and `/scene/` to the services on ports 18001, 18002, and 18003. Laravel calls the services directly through `CHATBOT_URL`, `VISUAL_SEARCH_SERVICE_URL`, and `SCENE_SERVICE_URL`, so the gateway is optional locally and does not clash with Laravel on port 8000.
+On Windows, run `py -3.12 ai-services/serve_all.py`. Each service needs its own virtual environment in `<service>/.venv` with that service's `requirements.txt` (`bin/python` on Linux/macOS, `Scripts/python.exe` on Windows); the gateway process needs `ai-services/requirements.txt`. The gateway listens on port 8100 (`PUBLIC_PORT`) and routes `/chatbot/`, `/visual-search/`, and `/scene/` to the services on ports 18001, 18002, and 18003. Mosaic restoration on 18004 has no route there, because its pictures are private; it runs on Linux and macOS only, and is left out when it has no `.venv`. Laravel calls the services directly through `CHATBOT_URL`, `VISUAL_SEARCH_SERVICE_URL`, `SCENE_SERVICE_URL`, and `MOSAIC_SERVICE_URL`, so the gateway is optional locally and does not clash with Laravel on port 8000.
 
 ## Branching and contributing
 

@@ -8,6 +8,7 @@ use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\CustomerSceneEdit;
 use App\Models\OneTimeLink;
+use App\Models\Restoration;
 use App\Models\User;
 use App\Models\WishList;
 use App\Services\Auth\PasswordResetLink;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PDO;
 use PDOException;
@@ -54,6 +56,8 @@ class CustomerWritesOnSqliteTest extends TestCase
     private const ANNOUNCES = [
         'POST checkout' => ['fulfillment.status.changed'],
         'POST contact-us' => self::NEW_SUPPORT_MESSAGE,
+        'POST restorations/{restoration}/corners' => ['restoration.updated'],
+        'POST restorations/{restoration}/retry' => ['restoration.updated'],
         'POST support-conversations' => self::NEW_SUPPORT_MESSAGE,
         'POST support-conversations/{conversation}/messages' => self::NEW_SUPPORT_MESSAGE,
     ];
@@ -64,6 +68,8 @@ class CustomerWritesOnSqliteTest extends TestCase
         // These wait for Google and commit their own changes: PortalSqliteConcurrencyTest.
         'POST google/verify',
         'POST profile/photo/google',
+        // Opens a large photo and commits its own changes: RestorationOnSqliteTest.
+        'POST restorations',
         // Public pages without a session, so without a transaction around the request. They only read.
         'POST products/details',
         'POST products/by-category',
@@ -291,6 +297,10 @@ class CustomerWritesOnSqliteTest extends TestCase
 
             return $request($order);
         };
+        $restoration = fn (string $status, array $body = []): Closure => $customer(fn (Customer $customer): array => [$body, Restoration::query()->create([
+            'customer_id' => $customer->id, 'status' => $status, 'engine_job_id' => $status === 'processing' ? 'job-1' : null,
+            'folder' => Str::uuid(), 'width' => 400, 'height' => 300, 'queued_at' => now(),
+        ])->id]);
         $conversation = fn (self $test): int => $test->postJson('/api/customers/support-conversations', ['subject' => 'Delivery', 'body' => 'When?'])
             ->assertCreated()->json('data.conversation.id');
 
@@ -368,6 +378,11 @@ class CustomerWritesOnSqliteTest extends TestCase
             'POST special-orders' => [201, $customer(fn (): array => [[
                 'type' => 'custom', 'lines' => [['quantity' => 1, 'description' => 'An inlaid box']], 'budget' => 450, 'photo' => self::photo(),
             ]])],
+            'POST restorations/{restoration}/corners' => [202, $restoration('needs_corners', ['corners' => [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]]])],
+            'POST restorations/{restoration}/retry' => [202, $restoration('failed')],
+            'DELETE restorations/{restoration}' => [200, $restoration('processing')],
+            // Commits its own changes, and only after the pictures: RestorationRequestOnSqliteTest has the rest.
+            'POST restoration-requests' => [201, $customer(fn (): array => [['photo' => self::photo(), 'note' => 'The lid is broken.', 'request_key' => (string) Str::uuid()]])],
             'POST contact-us' => [201, $customer(fn (): array => [['subject' => 'Delivery', 'message' => 'When?', 'image' => self::photo()]])],
             'POST support-conversations' => [201, $customer(fn (): array => [['subject' => 'Delivery', 'body' => 'When?', 'image' => self::photo()]])],
             'POST support-conversations/{conversation}/messages' => [201, $customer(fn (Customer $customer, User $user, self $test): array => [

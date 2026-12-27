@@ -1,0 +1,6 @@
+{
+ "angular_bins": 96, "min_radius": 14, "min_gap_fraction": 0.70,
+ "min_axis_score": 12.0, "min_sector_fraction": 0.50,
+ "max_gap_multiple": 1.24, "tip_radius_px": 213,
+ "min_color_span": 32, "max_rim_fallback": 0.07
+}

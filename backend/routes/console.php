@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\reviews\ReviewEmotionAnalyser;
+use App\Services\search\ProductSearchIndex;
 use App\Services\shared\ArabicNameTranslator;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -32,6 +33,12 @@ Schedule::command('branches:translate-texts')
     ->hourly()
     ->when(fn (): bool => ArabicNameTranslator::enabled());
 
+// Saves bring the search index up to date by themselves (ADR 0062). This also fills it after a
+// deploy, and covers a change that was written past the models.
+Schedule::command('products:sync-search')
+    ->hourly()
+    ->when(fn (): bool => ProductSearchIndex::configured());
+
 // Analyses the reviews Jev could not answer for (ADR 0052). `npm run dev` runs no
 // scheduler: run the command by hand there after an outage.
 Schedule::command('reviews:analyse-pending')
@@ -43,3 +50,9 @@ Schedule::command('reviews:analyse-pending')
 // (ADR 0011). `npm run dev` runs no scheduler: run the command by hand there.
 Schedule::command('marketing-scenes:prune-drafts')
     ->hourly();
+
+// Starts a line of restorations that lost its job, and deletes pictures whose restoration is gone (ADR 0060).
+// `npm run dev` runs no scheduler: there it runs once at each start (tools/dev/database.mjs), and later the
+// customer's own page starts the line.
+Schedule::command('restorations:tidy')
+    ->everyFiveMinutes();

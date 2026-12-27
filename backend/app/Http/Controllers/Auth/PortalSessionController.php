@@ -4,20 +4,25 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Concerns\OpensPortalSessions;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\Response;
 
 class PortalSessionController extends Controller
 {
     use OpensPortalSessions;
 
-    public function login(Request $request): JsonResponse
+    /**
+     * The session is opened on the request that BootstrapPortalSession reads; the checked one is a copy.
+     * The plain request comes first: Laravel leaves it out behind a form request, which is a request too
+     * (Illuminate\Routing\ResolvesRouteDependencies::alreadyInParameters()).
+     */
+    public function login(Request $request, LoginRequest $login): JsonResponse
     {
-        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+        return $this->handleRequestFailure(function () use ($login, $request): JsonResponse {
             $scope = $request->attributes->get('portal.scope');
             if ($current = Auth::guard($scope)->user()) {
                 if (is_string($request->input('email')) && $current->hasEmail($request->input('email'))) {
@@ -27,15 +32,7 @@ class PortalSessionController extends Controller
                 return $this->alreadySignedIn();
             }
 
-            $validation = Validator::make($request->all(), [
-                'email' => ['required', 'string', 'email', 'max:255'],
-                'password' => ['required', 'string'],
-                'remember' => ['sometimes', 'boolean'],
-            ]);
-            if ($validation->fails()) {
-                return response()->json(['message' => 'Validation failed.', 'errors' => $validation->errors()], 422);
-            }
-            $data = $validation->validated();
+            $data = $login->validated();
             $user = User::whoseEmailIs($data['email'])->lockForUpdate()->first();
             if (! $this->isPasswordOf($user, $data['password'])) {
                 return response()->json(['message' => 'Invalid credentials.'], 401);

@@ -12,3 +12,6 @@
 *.jpg
 *.jpeg
 *.webp
+
+# The restoration engine keeps every earlier stage it still loads (ADR 0059).
+ai-services/mosaic-restore/engine/

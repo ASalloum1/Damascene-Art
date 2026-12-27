@@ -10,7 +10,8 @@ export function countCalls(logText) {
     if (!match) continue;
     const [, method, route, status] = match;
     if (route === '/health') continue;
-    const key = `${method} ${route}`;
+    // A restoration is asked about many times under its own id (32 hex digits).
+    const key = `${method} ${route.replace(/\/[0-9a-f]{32}(?=\/|$)/, '/{id}')}`;
     calls[key] ??= { total: 0, byStatus: {} };
     calls[key].total += 1;
     calls[key].byStatus[status] = (calls[key].byStatus[status] ?? 0) + 1;

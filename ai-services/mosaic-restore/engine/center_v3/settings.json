@@ -1,0 +1,12 @@
+{
+  "orders": [2, 4, 6],
+  "min_center_score": 0.38,
+  "min_center_radius": 16,
+  "min_rotation_share": 0.20,
+  "max_gap_fraction_of_face": 0.18,
+  "min_mirror_score": 0.40,
+  "min_hex_score": 0.47,
+  "min_hex_units": 2,
+  "min_tone_span": 60,
+  "seed": 3106
+}

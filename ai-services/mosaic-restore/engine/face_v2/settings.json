@@ -1,0 +1,10 @@
+{
+  "max_fit_fraction": 0.023,
+  "min_common_sides": 4,
+  "min_nested_strength": 0.60,
+  "min_inner_edge": 0.55,
+  "min_orbit_score": 0.22,
+  "min_supported_mask": 0.15,
+  "min_oct_edge": 0.56,
+  "max_hex_candidates": 3500
+}

@@ -2,6 +2,9 @@
 
 namespace App\Services\customers;
 
+use App\Http\Resources\Reviews\OwnReviewResource;
+use App\Http\Resources\Reviews\PublicReviewResource;
+use App\Http\Resources\Reviews\ReviewReplyResource;
 use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\Product;
@@ -50,14 +53,12 @@ class CustomerReviewService
         return [
             'summary' => $this->summary($reviews),
             'reviews' => $reviews
-                ->when($rating !== null, fn ($listed) => $listed->filter(fn (RateFeedbackProduct $review): bool => $this->rating($review) === $rating))
+                ->when($rating !== null, fn ($listed) => $listed->filter(fn (RateFeedbackProduct $review): bool => ReviewVisibility::rating($review) === $rating))
                 ->take(self::PRODUCT_PAGE_LIMIT)
                 ->map(fn (RateFeedbackProduct $review): array => [
-                    'author' => $this->publicAuthor($review),
-                    'rating' => $this->rating($review),
-                    'text' => $review->feedback,
-                    'submitted_at' => ReviewVisibility::submittedAt($review)?->toIso8601String(),
-                    'reply' => $this->publicReply($review),
+                    ...PublicReviewResource::make($review)->resolve(),
+                    /** @var ReviewReplyResource|null */
+                    'reply' => ReviewReplyResource::of($review),
                 ])
                 ->values()
                 ->all(),
@@ -74,7 +75,7 @@ class CustomerReviewService
 
         return [
             'eligible' => $this->receivedProduct($customer, $product->id),
-            'review' => $review ? $this->ownReview($review) : null,
+            'review' => $review ? OwnReviewResource::make($review)->resolve() : null,
         ];
     }
 
@@ -110,7 +111,7 @@ class CustomerReviewService
                 // A changed text waits for a new analysis (ADR 0033); the job runs after this commits.
                 ReviewAnalysis::queue($review);
 
-                return ['review' => $this->ownReview($review), 'created' => false];
+                return ['review' => OwnReviewResource::make($review)->resolve(), 'created' => false];
             }
 
             $review = RateFeedbackProduct::query()->create([
@@ -120,7 +121,7 @@ class CustomerReviewService
             ]);
             ReviewAnalysis::queue($review);
 
-            return ['review' => $this->ownReview($review), 'created' => true];
+            return ['review' => OwnReviewResource::make($review)->resolve(), 'created' => true];
         });
     }
 
@@ -176,7 +177,7 @@ class CustomerReviewService
             ]);
             ReviewAnalysis::queue($review);
 
-            return $this->ownReview($review);
+            return OwnReviewResource::make($review)->resolve();
         });
     }
 
@@ -193,12 +194,7 @@ class CustomerReviewService
             ->newestFirst()
             ->limit(self::HOME_HIGHLIGHTS_LIMIT)
             ->get()
-            ->map(fn (RateFeedback $review): array => [
-                'author' => $this->publicAuthor($review),
-                'rating' => $this->rating($review),
-                'text' => $review->feedback,
-                'submitted_at' => ReviewVisibility::submittedAt($review)?->toIso8601String(),
-            ])
+            ->map(fn (RateFeedback $review): array => PublicReviewResource::make($review)->resolve())
             ->values()
             ->all();
     }
@@ -229,7 +225,7 @@ class CustomerReviewService
                         'name' => $review->product->name,
                         'image' => $this->productImage($review->product),
                     ] : null,
-                    ...$this->ownReview($review),
+                    ...OwnReviewResource::make($review)->resolve(),
                 ])
                 ->values()
                 ->all(),
@@ -239,7 +235,7 @@ class CustomerReviewService
                         'id' => $review->cart->id,
                         'order_number' => ApiPresenter::orderNumber($review->cart),
                     ] : null,
-                    ...$this->ownReview($review),
+                    ...OwnReviewResource::make($review)->resolve(),
                 ])
                 ->values()
                 ->all(),
@@ -318,7 +314,7 @@ class CustomerReviewService
      */
     private function summary(Collection $reviews): array
     {
-        $ratings = $reviews->map(fn (Model $review): int => $this->rating($review));
+        $ratings = $reviews->map(fn (Model $review): int => ReviewVisibility::rating($review));
         $distribution = [];
 
         foreach ([5, 4, 3, 2, 1] as $stars) {
@@ -328,55 +324,9 @@ class CustomerReviewService
         return [
             'average' => $ratings->isEmpty() ? null : round($ratings->avg(), 1),
             'count' => $ratings->count(),
+            /** @var array<string, int> */
             'distribution' => $distribution,
         ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function ownReview(Model $review): array
-    {
-        $status = ReviewVisibility::customerStatus($review);
-
-        return [
-            'rating' => $this->rating($review),
-            'text' => $review->feedback,
-            'status' => $status,
-            'hidden_reason' => $status === 'hidden' ? $review->moderation_reason : null,
-            'submitted_at' => ReviewVisibility::submittedAt($review)?->toIso8601String(),
-            // A reply written before the review was hidden stays with staff (ADR 0031).
-            'reply' => $status === 'hidden' ? null : $this->publicReply($review),
-        ];
-    }
-
-    /**
-     * @return array{text: string, replied_at: string|null}|null
-     */
-    private function publicReply(Model $review): ?array
-    {
-        if (blank($review->public_reply)) {
-            return null;
-        }
-
-        return [
-            'text' => $review->public_reply,
-            'replied_at' => $review->public_reply_at?->toIso8601String(),
-        ];
-    }
-
-    private function publicAuthor(Model $review): ?string
-    {
-        $user = $review->customer?->user;
-        $first = trim((string) $user?->first_name);
-
-        if ($first === '') {
-            return null;
-        }
-
-        $last = trim((string) $user->last_name);
-
-        return $last === '' ? $first : $first.' '.mb_substr($last, 0, 1).'.';
     }
 
     private function productImage(Product $product): ?string
@@ -386,11 +336,6 @@ class CustomerReviewService
             ->first();
 
         return $primary ? ProductImagePath::url($primary->image_path) : $product->image;
-    }
-
-    private function rating(Model $review): int
-    {
-        return max(1, min(5, (int) $review->rate));
     }
 
     private function text(?string $text): ?string

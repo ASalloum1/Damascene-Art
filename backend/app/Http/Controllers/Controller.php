@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\RequestFailure;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
@@ -34,14 +34,7 @@ abstract class Controller
                 ], $exception->getStatusCode());
             }
 
-            Log::error($operation, [
-                ...$context,
-                'exception_class' => $exception::class,
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-
-            return response()->json(['message' => $fallbackMessage], 500);
+            return RequestFailure::answer($exception, $fallbackMessage, $operation, $context);
         }
     }
 }

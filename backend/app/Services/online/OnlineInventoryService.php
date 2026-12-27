@@ -2,6 +2,9 @@
 
 namespace App\Services\online;
 
+use App\Http\Resources\Products\OnlineProductResource;
+use App\Http\Resources\Products\WarehouseAllowanceResource;
+use App\Http\Resources\Stores\OnlineSourceResource;
 use App\Models\OnlineProductSourcePreference;
 use App\Models\OnlineSourcePreference;
 use App\Models\OnlineWarehouseAllowance;
@@ -38,35 +41,11 @@ class OnlineInventoryService
         $sources = $this->sources();
         $snapshots = $this->snapshots($products, $onlineStore, $sources);
 
-        return $products->map(function (Product $product) use ($snapshots): array {
-            $snapshot = $snapshots[$product->id];
-
-            return [
-                'id' => $product->id,
-                'name' => $product->name,
-                'name_en' => $product->name_en,
-                'english_name' => $product->english_name,
-                'max_quantity_per_order' => $product->max_quantity_per_order,
-                'details' => $product->details,
-                'image' => $product->image,
-                'images' => $product->images,
-                'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
-                'category' => $product->category?->name,
-                'category_english_name' => $product->category?->english_name,
-                // The edit form opens on the card's category (#325).
-                'category_id' => $product->category_id,
-                'qr_code' => $product->qr_code,
-                'online_visible' => ! $product->online_hidden,
-                'own_stock' => $snapshot['own_stock'],
-                'has_site_balance' => $snapshot['has_site_balance'],
-                'available_quantity' => $snapshot['available_quantity'],
-                'sources' => $snapshot['sources'],
-            ];
-        })->values()->all();
+        return $products->map(fn (Product $product): array => OnlineProductResource::make($product, $snapshots[$product->id])->resolve())->values()->all();
     }
 
     /**
-     * @return array<int, array{store_id:int,name:string,kind:string,enabled:bool}>
+     * @return array<int, array<string, mixed>>
      */
     public function managerSources(): array
     {
@@ -85,13 +64,7 @@ class OnlineInventoryService
                 ?: ($left->id <=> $right->id);
         });
 
-        return $sources->map(fn (Store $store): array => [
-            'store_id' => $store->id,
-            'name' => $store->name,
-            'kind' => $store->kind,
-            'enabled' => (bool) ($preferences->get($store->id)?->enabled ?? false),
-            'sort_order' => $preferences->get($store->id)?->sort_order,
-        ])->values()->all();
+        return $sources->map(fn (Store $store): array => OnlineSourceResource::make($store, $preferences->get($store->id))->resolve())->values()->all();
     }
 
     /**
@@ -249,23 +222,11 @@ class OnlineInventoryService
             ->orderBy('id')
             ->get();
 
-        return $products->map(function (Product $product) use ($balances, $allowances): array {
-            $balance = $balances->get($product->id);
-            $allowance = $allowances->get($product->id);
-
-            return [
-                'id' => $product->id,
-                'name' => $product->name,
-                'image' => $product->image,
-                'category' => $product->category?->name,
-                'warehouse_quantity' => (int) ($balance?->quantity ?? 0),
-                'available_quantity' => $balance?->availableQuantity() ?? 0,
-                'offered_quantity' => $allowance?->offeredQuantity($balance?->availableQuantity() ?? 0) ?? 0,
-                'granted_quantity' => (int) ($allowance?->granted_quantity ?? 0),
-                'consumed_quantity' => (int) ($allowance?->consumed_quantity ?? 0),
-                'remaining_quantity' => $allowance?->remainingQuantity() ?? 0,
-            ];
-        })->values()->all();
+        return $products->map(fn (Product $product): array => WarehouseAllowanceResource::make(
+            $product,
+            $balances->get($product->id),
+            $allowances->get($product->id),
+        )->resolve())->values()->all();
     }
 
     /**
@@ -292,6 +253,11 @@ class OnlineInventoryService
      *
      * @param  array<int, array{product_id:int|string, quantity:int|string}>  $grants
      * @return array<int, array<string, int|bool|string>> one result per row, in request order
+     *
+     * @scramble-return list<array{
+     *     product_id: int, saved: bool, warehouse_quantity?: int, available_quantity?: int, granted_quantity?: int,
+     *     remaining_quantity?: int, offered_quantity?: int, error_code?: 'stock'|'missing'|'failed', error?: string,
+     * }>
      */
     public function setWarehouseAllowances(array $grants): array
     {

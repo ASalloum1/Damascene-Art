@@ -3,6 +3,8 @@
 namespace App\Services\messaging;
 
 use App\Events\FulfillmentMessageSent;
+use App\Http\Resources\Messaging\FulfillmentMessageResource;
+use App\Http\Resources\Messaging\FulfillmentThreadResource;
 use App\Models\OrderFulfillmentMessage;
 use App\Models\OrderItemAllocation;
 use App\Models\Store;
@@ -32,7 +34,7 @@ class FulfillmentMessageService
         $warehouseId = Store::query()->where('system_key', 'central-warehouse')->value('id');
 
         $threads = $query->get()
-            ->map(fn (OrderItemAllocation $allocation): array => $this->presentThread($allocation, $actor, $warehouseId ? (int) $warehouseId : null))
+            ->map(fn (OrderItemAllocation $allocation): array => FulfillmentThreadResource::make($allocation, $actor, $warehouseId ? (int) $warehouseId : null)->resolve())
             ->sortByDesc(fn (array $thread): string => (string) ($thread['last_message_at'] ?? $thread['updated_at'] ?? ''))
             ->values()
             ->all();
@@ -83,8 +85,8 @@ class FulfillmentMessageService
         $warehouseId = Store::query()->where('system_key', 'central-warehouse')->value('id');
 
         return [
-            'message' => $this->presentMessage($message),
-            'thread' => $this->presentThread($allocation, $actor, $warehouseId ? (int) $warehouseId : null),
+            'message' => FulfillmentMessageResource::make($message)->resolve(),
+            'thread' => FulfillmentThreadResource::make($allocation, $actor, $warehouseId ? (int) $warehouseId : null)->resolve(),
         ];
     }
 
@@ -163,77 +165,5 @@ class FulfillmentMessageService
         }
 
         throw new HttpException(403, 'You do not have access to this fulfillment task.');
-    }
-
-    /**
-     * Never exposes customer PII (name, email, phone) in fulfillment task threads.
-     *
-     * @return array<string, mixed>
-     */
-    private function presentThread(OrderItemAllocation $allocation, User $actor, ?int $warehouseId): array
-    {
-        $order = $allocation->productCart->cart;
-        $productName = $allocation->productCart->product_snapshot['name']
-            ?? $allocation->productCart->product?->name
-            ?? 'منتج غير متاح';
-
-        $isWarehouse = $warehouseId !== null && (int) $allocation->store_id === $warehouseId;
-
-        if ($actor->type === 'admin') {
-            $scope = $isWarehouse ? 'warehouse' : 'intervention';
-            $taskLink = $isWarehouse
-                ? "/admin/?page=warehouse-fulfillment&allocation={$allocation->id}&order={$order->id}"
-                : "/admin/?page=orders&order={$order->id}&allocation={$allocation->id}";
-            $targetPage = $isWarehouse ? 'warehouse-fulfillment' : 'orders';
-        } elseif ($actor->type === 'online-manager') {
-            $scope = 'online';
-            $taskLink = "/store/?page=online-orders&order={$order->id}&allocation={$allocation->id}";
-            $targetPage = 'online-orders';
-        } else {
-            $scope = 'branch';
-            $taskLink = "/store/?page=order-fulfillment-tasks&allocation={$allocation->id}&order={$order->id}";
-            $targetPage = 'order-fulfillment-tasks';
-        }
-
-        $messages = $allocation->messages
-            ->map(fn (OrderFulfillmentMessage $message): array => $this->presentMessage($message))
-            ->values()
-            ->all();
-
-        $lastMessage = $allocation->messages->last();
-
-        return [
-            'allocation_id' => $allocation->id,
-            'order_id' => $order->id,
-            'order_number' => ApiPresenter::orderNumber($order),
-            'product_name' => $productName,
-            'quantity' => (int) $allocation->quantity,
-            'source_store_id' => (int) $allocation->store_id,
-            'source_store_name' => $allocation->store?->name,
-            'source_store_kind' => $allocation->store?->kind,
-            'fulfillment_status' => $allocation->fulfillment_status,
-            'scope' => $scope,
-            'task_link' => $taskLink,
-            'target_page' => $targetPage,
-            'message_count' => count($messages),
-            'last_message_at' => $lastMessage?->created_at?->toISOString(),
-            'updated_at' => $allocation->updated_at?->toISOString(),
-            'messages' => $messages,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function presentMessage(OrderFulfillmentMessage $message): array
-    {
-        return [
-            'id' => $message->id,
-            'allocation_id' => $message->order_item_allocation_id,
-            'sender_user_id' => $message->actor_user_id,
-            'sender_name' => $message->actor_name,
-            'body' => $message->body,
-            'created_at' => $message->created_at?->toISOString(),
-        ];
     }
 }

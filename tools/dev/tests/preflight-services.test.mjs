@@ -54,6 +54,18 @@ test('requirements the .venv lacks are listed by name', () => {
   assert.ok(!text(findings).includes(installedName), `${installedName} is installed at the required version`);
 });
 
+test('a requirements file that includes another is checked through both, and an index line is no package', () => {
+  const { layout, root } = makeFixture({
+    'ai-services/mosaic-restore/requirements.txt': '-r requirements-api.txt\n--extra-index-url https://packages.example/cpu\ndamascene-not-installed-engine==1.0\n',
+    'ai-services/mosaic-restore/requirements-api.txt': 'damascene-not-installed-api==2.0\n',
+  });
+  withVenv(root, 'mosaic-restore');
+
+  const findings = checkPythonEnvironments(layout, [layout.services.mosaic]);
+
+  assert.match(text(findings), /lacks requirements: damascene-not-installed-api \(not installed\), damascene-not-installed-engine \(not installed\)$/m);
+});
+
 test('a specifier the check cannot read is reported, not passed over', () => {
   const { layout, root } = makeFixture({ 'ai-services/scene-generation/requirements.txt': 'pip~=1.0\n' });
   withVenv(root, 'scene-generation');

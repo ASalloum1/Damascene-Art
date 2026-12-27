@@ -8,7 +8,7 @@ use Symfony\Component\Process\Process;
 
 /**
  * Re-encodes a photo as an upright JPEG under a byte limit with the
- * ImageMagick CLI (PHP here has no GD or Imagick extension).
+ * ImageMagick CLI.
  */
 class ImageMagickPhotoShrinker
 {

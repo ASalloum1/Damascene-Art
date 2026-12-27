@@ -2,6 +2,7 @@
 
 namespace App\Services\shared;
 
+use App\Jobs\SyncProductSearch;
 use App\Models\Product;
 
 /**
@@ -26,6 +27,8 @@ class ProductNameTranslator
         }
 
         $this->names->translate($product, '/translate/product-name', self::MAX_LENGTH, 'ProductNameTranslator::request', 'product');
+        // The name is written past the model's events, so the search is told here (ADR 0062).
+        SyncProductSearch::whenConfigured();
     }
 
     /**
@@ -36,7 +39,7 @@ class ProductNameTranslator
      */
     public static function englishNameRules(): array
     {
-        return ['nullable', 'string', 'max:'.self::MAX_LENGTH, function (string $attribute, mixed $value, \Closure $fail): void {
+        return ['nullable', 'string', 'max:'.self::MAX_LENGTH, /** Latin letters, digits 0-9 and simple punctuation only. */ function (string $attribute, mixed $value, \Closure $fail): void {
             if (is_string($value) && trim($value) !== '' && ! ArabicNameTranslator::latinName($value)) {
                 $fail('The English name takes Latin letters, digits 0-9 and simple punctuation only.');
             }
