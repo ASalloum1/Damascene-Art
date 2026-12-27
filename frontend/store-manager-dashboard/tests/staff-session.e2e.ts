@@ -63,12 +63,9 @@ test('same staff identity stays mounted but hidden until a bfcache session check
       return Boolean(wrapper?.hidden && wrapper.getAttribute('aria-hidden') === 'true');
     })).toBe(true);
     expect(await browser.evaluate(() => {
-      const label = Array.from(document.querySelectorAll('label')).find((item) => item.textContent?.trim() === 'الاسم الأول');
-      return label ? (document.getElementById(label.htmlFor) as HTMLInputElement | null)?.value : undefined;
-    })).toBe('مسودة غير محفوظة');
-    expect(await browser.evaluate(() => {
+      // A required field's label ends with an asterisk.
       const valueFor = (labelText: string) => {
-        const label = Array.from(document.querySelectorAll('label')).find((item) => item.textContent?.trim() === labelText);
+        const label = Array.from(document.querySelectorAll('label')).find((item) => item.firstChild?.textContent === labelText);
         return label ? (document.getElementById(label.htmlFor) as HTMLInputElement | null)?.value : undefined;
       };
       return { firstName: valueFor('الاسم الأول'), email: valueFor('البريد الإلكتروني') };
