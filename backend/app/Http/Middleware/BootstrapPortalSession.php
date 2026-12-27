@@ -47,6 +47,19 @@ class BootstrapPortalSession
         'api/online-manager/product-requests/*/review',
     ];
 
+    /**
+     * Staff requests that take the write lock too. Two places press on the same pieces of an order, and the second has to
+     * read what the first did instead of being refused (ADR 0064). Name a new one here once it does the same.
+     */
+    private const STAFF_LOCKS_FIRST = [
+        'api/*/order-fulfillment-tasks/*/handoff',
+        'api/*/order-fulfillment-tasks/*/undo-handoff',
+        'api/*/order-fulfillment-tasks/*/shortage',
+        'api/online-manager/orders/*/allocations/*/receive',
+        'api/online-manager/orders/*/allocations/*/replace',
+        'api/online-manager/orders/*/cancel',
+    ];
+
     public function handle(Request $request, Closure $next, string $scope): Response
     {
         if (! EnsureFrontendRequestsAreStateful::fromFrontend($request)) {
@@ -79,7 +92,7 @@ class BootstrapPortalSession
         // Every other request reads its session before it writes, and SQLite refuses such a write at once while
         // anybody else, such as the queue worker, is writing (ADR 0054). So a customer's request that writes takes
         // the write lock before the first read and waits for it. A new one does too, unless it is named above.
-        $locksFirst = $bootstrap || $request->isMethod('POST') && $request->is('api/staff/login')
+        $locksFirst = $bootstrap || $request->isMethod('POST') && $request->is('api/staff/login', ...self::STAFF_LOCKS_FIRST)
             || $scope === 'customer' && ! $onlyReads && ! $commitsItself && ! $request->is(self::TOO_LONG_TO_LOCK);
         $startingLevel = $connection->transactionLevel();
         $attempt = 0;

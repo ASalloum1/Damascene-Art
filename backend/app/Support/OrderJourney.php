@@ -42,6 +42,7 @@ class OrderJourney
             'productCarts.allocations.shortageReportedBy',
             'productCarts.allocations.replacementChosenBy',
             'productCarts.allocations.replacedBy.store',
+            'productCarts.allocations.events.actor',
         ]);
         $status = ApiPresenter::normalizeOrderStatus($cart->status);
         $steps = [self::step('placed', $cart->placed_at ?? $cart->created_at)];
@@ -89,7 +90,7 @@ class OrderJourney
         if (! $moved && $piece->fulfillment_status === 'received' && $piece->store?->kind === 'online') {
             return [self::step('own_stock', null, null, $what)];
         }
-        $steps = [];
+        $steps = self::takenBack($piece, $what);
         if ($piece->shortage_reported_at || in_array($piece->fulfillment_status, ['shortage', 'cancelled_shortage'], true)) {
             $steps[] = self::step('shortage', $piece->shortage_reported_at, $piece->shortageReportedBy, $what);
         }
@@ -101,6 +102,30 @@ class OrderJourney
         }
         if ($piece->received_at || in_array($piece->fulfillment_status, ['received', 'cancelled_received'], true)) {
             $steps[] = self::step('received', $piece->received_at, $piece->receivedBy, $what);
+        }
+
+        return $steps;
+    }
+
+    /**
+     * The hand-overs that did not stand (ADR 0064). The row keeps only the one that holds.
+     *
+     * @param  array<string, mixed>  $what
+     * @return array<int, array<string, mixed>>
+     */
+    private static function takenBack(OrderItemAllocation $piece, array $what): array
+    {
+        $steps = [];
+        $handedOff = null;
+        foreach ($piece->events as $event) {
+            if ($event->event_type === 'handed_off') {
+                $handedOff = $event;
+            } elseif ($event->event_type === 'handoff_undone') {
+                foreach (array_filter([$handedOff, $event]) as $step) {
+                    $steps[] = self::step($step->event_type, $step->created_at, $step->actor, [...$what, 'quantity' => $step->quantity]);
+                }
+                $handedOff = null;
+            }
         }
 
         return $steps;

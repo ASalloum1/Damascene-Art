@@ -53,6 +53,11 @@ class OrderItemAllocation extends Model
         return $this->hasMany(OrderFulfillmentMessage::class);
     }
 
+    public function events(): HasMany
+    {
+        return $this->hasMany(OrderItemAllocationEvent::class)->orderBy('id');
+    }
+
     public function replacementFor(): BelongsTo
     {
         return $this->belongsTo(self::class, 'replacement_for_allocation_id');

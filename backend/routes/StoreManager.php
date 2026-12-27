@@ -71,6 +71,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('orders/{order}/status', [PortalController::class, 'updateOrderStatus']);
     Route::get('order-fulfillment-tasks', [PortalController::class, 'orderFulfillmentTasks']);
     Route::post('order-fulfillment-tasks/{allocation}/handoff', [PortalController::class, 'handoffOrderFulfillmentTask']);
+    Route::post('order-fulfillment-tasks/{allocation}/undo-handoff', [PortalController::class, 'undoOrderFulfillmentHandoff']);
     Route::post('order-fulfillment-tasks/{allocation}/shortage', [PortalController::class, 'reportOrderFulfillmentShortage']);
     Route::post('order-fulfillment-tasks/{allocation}/messages', [PortalController::class, 'addOrderFulfillmentMessage']);
     Route::get('messages', [PortalController::class, 'messages']);

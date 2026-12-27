@@ -264,6 +264,13 @@ class PortalController extends Controller
         ], 'Fulfillment handoff recorded successfully.', 'Unable to record fulfillment handoff right now.');
     }
 
+    public function undoOrderFulfillmentHandoff(Request $request, int $allocation): JsonResponse
+    {
+        return $this->respond($request, fn (Store $store): array => [
+            'task' => $this->orderFulfillmentService->undoHandoff($store, $allocation, $request->user()),
+        ], 'Fulfillment handoff taken back successfully.', 'Unable to take the fulfillment handoff back right now.');
+    }
+
     public function reportOrderFulfillmentShortage(ReportShortageRequest $request, int $allocation): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => [

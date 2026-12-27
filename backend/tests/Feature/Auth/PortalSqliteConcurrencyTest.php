@@ -8,6 +8,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request as OutgoingRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -17,12 +18,14 @@ use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\GoogleSignInSteps;
+use Tests\Concerns\SendsRequestsFromProcesses;
 use Tests\TestCase;
 
 class PortalSqliteConcurrencyTest extends TestCase
 {
     use CreatesPortalFixtures;
     use GoogleSignInSteps;
+    use SendsRequestsFromProcesses;
 
     private string $database;
 
@@ -119,7 +122,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         $xsrf = $bootstrap->getCookie('XSRF-CUSTOMER', false)->getValue();
         $children = [];
         foreach ([$first, $second] as $user) {
-            $children[] = $this->requestFromAnotherProcess('/api/customers/login', ['email' => $user->email, 'password' => 'password123'],
+            $children[] = $this->requestFromAnotherProcess($this->database, '/api/customers/login', ['email' => $user->email, 'password' => 'password123'],
                 ['damascene_customer_session' => $session], $xsrf);
         }
         foreach ($children as [, $pipes]) {
@@ -246,7 +249,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         [$google, $googlePipes, $address] = $this->holdGoogle(json_encode(['id_token' => self::idToken($this->googleCodes[$answer['code']]['claims'])]));
         [$browser, $token] = [$this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN']];
 
-        [$waiting, $waitingPipes] = $this->requestFromAnotherProcess('/api/customers/google/verify', $answer, $browser, $token, [
+        [$waiting, $waitingPipes] = $this->requestFromAnotherProcess($this->database, '/api/customers/google/verify', $answer, $browser, $token, [
             'GOOGLE_CLIENT_ID' => 'test-client', 'GOOGLE_CLIENT_SECRET' => 'test-google-secret',
             'GOOGLE_TEST_SERVER' => $address, 'STOREFRONT_URL' => 'http://localhost',
         ]);
@@ -257,7 +260,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])->assertCreated();
 
         fwrite($googlePipes[0], "answer\n");
-        $this->assertSame(['status' => 200, 'cookies' => 0], json_decode(fgets($waitingPipes[1]), true));
+        $this->assertSame(['status' => 200, 'cookies' => 0], Arr::only(json_decode(fgets($waitingPipes[1]), true), ['status', 'cookies']));
         foreach ([[$waiting, $waitingPipes], [$google, $googlePipes]] as [$process, $pipes]) {
             $this->finishWriter($process, $pipes);
         }
@@ -275,7 +278,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->signInWithGoogle(['picture' => 'https://lh3.googleusercontent.com/a/ACg8ocTest=s96-c'])->assertOk();
         [$google, $googlePipes, $address] = $this->holdGoogle('not a picture');
 
-        [$waiting, $waitingPipes] = $this->requestFromAnotherProcess('/api/customers/profile/photo/google', [], $this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN'], [
+        [$waiting, $waitingPipes] = $this->requestFromAnotherProcess($this->database, '/api/customers/profile/photo/google', [], $this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN'], [
             'GOOGLE_TEST_SERVER' => $address,
         ]);
         fwrite($waitingPipes[0], "go\n");
@@ -330,39 +333,6 @@ class PortalSqliteConcurrencyTest extends TestCase
         $response = var_export("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n".$answer, true);
 
         return $this->googleInAnotherProcess("echo \"asked\\n\"; fgets(STDIN); fwrite(\$connection, {$response});");
-    }
-
-    /** A second server process with its own connection. It is ready now, and sends the request after a line on its stdin. */
-    private function requestFromAnotherProcess(string $path, array $data, array $cookies, string $xsrf, array $env = []): array
-    {
-        $script = <<<'PHP'
-require 'vendor/autoload.php';
-[, $database, $path, $data, $cookies, $xsrf, $env] = $argv;
-$env = ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => '', 'DB_BUSY_TIMEOUT' => '50'] + json_decode($env, true);
-foreach ($env as $name => $value) {
-    putenv("$name=$value");
-    $_ENV[$name] = $_SERVER[$name] = $value;
-}
-$app = require 'bootstrap/app.php';
-$kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
-$kernel->bootstrap();
-fwrite(STDOUT, "ready\n");
-fgets(STDIN);
-$request = Illuminate\Http\Request::create($path, 'POST', [], json_decode($cookies, true), [], [
-    'HTTP_ORIGIN' => 'http://localhost', 'HTTP_ACCEPT' => 'application/json',
-    'HTTP_X_XSRF_TOKEN' => $xsrf, 'CONTENT_TYPE' => 'application/json',
-], $data);
-$response = $kernel->handle($request);
-fwrite(STDOUT, json_encode(['status' => $response->getStatusCode(), 'cookies' => count($response->headers->getCookies())])."\n");
-$kernel->terminate($request, $response);
-PHP;
-        $process = proc_open([PHP_BINARY, '-r', $script, $this->database, $path, json_encode($data), json_encode($cookies), $xsrf, json_encode($env)], [
-            0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
-        ], $pipes, base_path());
-        $this->assertIsResource($process);
-        $this->assertSame("ready\n", fgets($pipes[1]));
-
-        return [$process, $pipes];
     }
 
     /** Lets the other writer finish once SQLite has turned the request away. Returns how often that happened. */

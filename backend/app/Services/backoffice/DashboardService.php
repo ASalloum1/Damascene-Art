@@ -346,6 +346,8 @@ class DashboardService
                     // One order is one thing to do, however many of its products wait (#404).
                     'orders_awaiting_handoff' => $ordersToPrepare,
                 ],
+                /** @var list<int> */
+                'handed_over' => $this->handedOver($branch->id),
                 'sales_pace' => $this->salesPaceService->compare(null, [$branch->id], $asOf),
                 'site' => [
                     'store_id' => $branch->id,
@@ -1222,6 +1224,8 @@ class DashboardService
                     'warehouse_allocations_awaiting_handoff' => $warehouseQuery?->count() ?? 0,
                     'warehouse_orders_awaiting_handoff' => $warehouseOrders,
                 ],
+                /** @var list<int> */
+                'handed_over' => $this->handedOver($warehouseStore?->id),
                 'sales_pace' => $this->salesPaceService->compare($onlineStore?->id, $physicalStores->pluck('id')->all(), $asOf),
                 'sites' => $workbenchSites,
                 'receivables' => $receivablesList,
@@ -1361,6 +1365,17 @@ class DashboardService
             'warehouse' => 'Central Warehouse',
             default => $store?->name ?? '',
         };
+    }
+
+    /**
+     * What a place handed over and can still take back: the online store has not received it yet (ADR 0064). A home shows
+     * «تراجع» by it on the rows that were just pressed. It is no work that waits, so no list and no count has it.
+     *
+     * @return list<int>
+     */
+    private function handedOver(?int $storeId): array
+    {
+        return OrderItemAllocation::query()->where('store_id', $storeId)->where('fulfillment_status', 'in_transit')->oldest('id')->pluck('id')->all();
     }
 
     /**

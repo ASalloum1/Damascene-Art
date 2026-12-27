@@ -24,6 +24,7 @@ use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
 use App\Support\OrderJourney;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -102,6 +103,40 @@ class OnlineOrderFulfillmentService
                 'handed_off_by_user_id' => $actor->id,
                 'handed_off_at' => now(),
             ])->save();
+            $this->recordEvent($allocation, $actor, 'handed_off');
+
+            return FulfillmentTaskResource::make($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore())->resolve();
+        }, attempts: 3);
+
+        $this->announceStatus($changedOrderId);
+
+        return $result;
+    }
+
+    /**
+     * «تراجع عن التسليم»: the pieces are still at the place, until the online store says that it has them (ADR 0064). When
+     * the order was cancelled meanwhile nobody waits for them, so they go back into the place's own stock.
+     *
+     * @return array<string, mixed>
+     */
+    public function undoHandoff(Store $source, int $allocationId, User $actor): array
+    {
+        $changedOrderId = 0;
+        $result = DB::transaction(function () use ($source, $allocationId, $actor, &$changedOrderId): array {
+            [$cart, $allocation] = $this->lockSourceAllocation($source, $allocationId);
+            $changedOrderId = (int) $cart->id;
+            if (in_array($allocation->fulfillment_status, ['reserved', 'cancelled_at_source'], true)) {
+                return FulfillmentTaskResource::make($allocation, $this->onlineStore())->resolve();
+            }
+            if ($allocation->fulfillment_status !== 'in_transit') {
+                $this->refuse('handover.already_received', 'The online store has received these pieces already.');
+            }
+
+            $this->recordEvent($allocation, $actor, 'handoff_undone');
+            $allocation->forceFill(['fulfillment_status' => 'reserved', 'handed_off_by_user_id' => null, 'handed_off_at' => null])->save();
+            if (ApiPresenter::normalizeOrderStatus($cart->status) === 'cancelled') {
+                $this->cancelReservedAllocation($allocation, $this->onlineStore());
+            }
 
             return FulfillmentTaskResource::make($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore())->resolve();
         }, attempts: 3);
@@ -139,6 +174,7 @@ class OnlineOrderFulfillmentService
                     (int) $allocation->quantity,
                 );
             }
+            $this->recordEvent($allocation, $actor, 'shortage');
 
             return FulfillmentTaskResource::make($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore())->resolve();
         }, attempts: 3);
@@ -158,6 +194,9 @@ class OnlineOrderFulfillmentService
 
             if (in_array($status, ['received', 'cancelled_received'], true)) {
                 return OrderAllocationResource::make($allocation)->resolve();
+            }
+            if (in_array($status, ['reserved', 'cancelled_at_source'], true)) {
+                $this->refuse('handover.taken_back', 'The place took its hand-over back. The pieces are still there.');
             }
             if ($status !== 'in_transit') {
                 throw new HttpException(409, 'لا يمكن تأكيد استلام هذه الحصة في حالتها الحالية.');
@@ -181,6 +220,8 @@ class OnlineOrderFulfillmentService
                     $cart->update(['status' => 'processing', 'processing_at' => $allocation->received_at]);
                 }
             }
+
+            $this->recordEvent($allocation, $actor, 'received');
 
             return OrderAllocationResource::make($allocation->fresh(['store', 'messages', 'replacedBy.store']))->resolve();
         }, attempts: 3);
@@ -337,7 +378,7 @@ class OnlineOrderFulfillmentService
                 'shipped_by_user_id' => $actor->id,
                 'shipped_at' => now(),
             ])->save();
-            DB::afterCommit(fn () => $this->announceStatus($orderId));
+            $this->announceStatus($orderId);
 
             return ['order' => $this->present($this->findOnlineOrder($orderId)), 'parcel_count' => 1];
         }, attempts: 3);
@@ -379,9 +420,21 @@ class OnlineOrderFulfillmentService
         }
     }
 
+    /** The open pages reload once the change is committed: nobody else can save while Reverb is asked (ADR 0054). */
     private function announceStatus(int $orderId): void
     {
-        $this->statusAnnouncer->announce($orderId, 'OnlineOrderFulfillmentService.announceStatus');
+        DB::afterCommit(fn () => $this->statusAnnouncer->announce($orderId, 'OnlineOrderFulfillmentService.announceStatus'));
+    }
+
+    private function recordEvent(OrderItemAllocation $allocation, User $actor, string $type): void
+    {
+        $allocation->events()->create(['user_id' => $actor->id, 'event_type' => $type, 'quantity' => $allocation->quantity]);
+    }
+
+    /** A press that came too late. The page says why in its own words, by `error_code` (frontend/shared/handoverErrors.mjs). */
+    private function refuse(string $code, string $message): never
+    {
+        throw new HttpResponseException(response()->json(['message' => $message, 'error_code' => $code], 409));
     }
 
     /** @return array<string, mixed> */
