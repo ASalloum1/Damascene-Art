@@ -36,8 +36,8 @@ export function usePictures(pictures: string[], name: string, onLeave?: (index: 
 
   const [Before, After] = dir === 'rtl' ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
   const keys = (event: React.KeyboardEvent) => {
-    if (!many || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
-    move((event.key === 'ArrowRight' ? 1 : -1) * (dir === 'rtl' ? -1 : 1));
+    const to = { ArrowRight: dir === 'rtl' ? -1 : 1, ArrowLeft: dir === 'rtl' ? 1 : -1, Home: -at, End: pictures.length - 1 - at }[event.key];
+    if (many && to) move(to);
   };
   return [
     <dialog key="pictures" ref={dialog} className="pictures" aria-label={name} onKeyDown={keys} onClose={() => { setClose(null); onLeave?.(at); }}>

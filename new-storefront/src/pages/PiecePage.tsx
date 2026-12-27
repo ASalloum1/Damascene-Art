@@ -1,4 +1,4 @@
-import { MessageCircleQuestionMark, Minus, Plus, ShoppingBag, Star } from 'lucide-react';
+import { MessageCircleQuestionMark, Minus, Plus, ShoppingBag, Sofa, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { countWords } from '@shared/countWords.mjs';
@@ -111,10 +111,15 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
   );
 }
 
-/** The assistant opens with the name of the product in the question. */
-function AskAbout({ piece }: { piece: Piece }) {
-  const { lang } = useLang();
-  return <button type="button" className="link buy-ask" onClick={() => openAssistant(true, nameOf(piece, lang))}><MessageCircleQuestionMark aria-hidden /> {wordsOf(lang).askAbout}</button>;
+/** Beside buying: a question about the product, for which the assistant opens with its name, and the product in a photo of the customer's own place. */
+function Asides({ piece }: { piece: Piece }) {
+  const { t, lang } = useLang();
+  return (
+    <div className="buy-asides">
+      <button type="button" className="link" onClick={() => openAssistant(true, nameOf(piece, lang))}><MessageCircleQuestionMark aria-hidden /> {wordsOf(lang).askAbout}</button>
+      <Link className="link" to={`/scene-editor?product=${piece.id}`}><Sofa aria-hidden /> {t('شاهده في غرفتك', 'See it in your room')}</Link>
+    </div>
+  );
 }
 
 function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
@@ -135,7 +140,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
         <p ref={news} tabIndex={-1}><strong>{t('غير متوفر حالياً', 'Not available right now')}</strong></p>
         <p>{t('نصنع لك مثله حسب الطلب، وقد يستغرق ذلك حتى شهر.', 'We can make one like it for you, and that can take up to a month.')}</p>
         <div className="buy-row"><Link className="solid" to={`/custom-order?product=${piece.id}`}>{t('اطلبه كطلب مخصص', 'Ask for it as a custom order')}</Link><Heart piece={piece} className="buy-heart" word /></div>
-        <AskAbout piece={piece} />
+        <Asides piece={piece} />
       </div>
     );
   }
@@ -185,7 +190,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
                 : count > 1 ? <>{t('مجموع المنتجات', 'Subtotal')}: <strong><Money amount={Math.round(piece.price * 100) * count / 100} /></strong>{count === most && <>. <LimitHint product={piece.id} limit={most} /></>}</>
                   : <>{t('الدفع عند الاستلام.', 'You pay when it arrives.')}{whole && most === 1 && <> <LimitHint product={piece.id} limit={most} /></>}</>}
       </p>
-      <AskAbout piece={piece} />
+      <Asides piece={piece} />
     </div>
   );
 }
