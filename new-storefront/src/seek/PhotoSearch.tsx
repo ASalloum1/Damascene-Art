@@ -1,5 +1,5 @@
-import { Camera, ImageUp } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import { Camera, ImageUp, Maximize2 } from 'lucide-react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useVisualSearch, type FoundProduct } from '../find/useVisualSearch';
 import { PHOTO } from '../find/words/photo';
@@ -9,6 +9,7 @@ import { useLoad } from '../lib/load';
 import { Money } from '../lib/money';
 import { photoProps } from '../lib/picture';
 import { Help } from '../parts/Help';
+import { usePictures } from '../parts/Pictures';
 import { Relief } from '../parts/Relief';
 import '../styles/photo-search.css';
 
@@ -18,13 +19,16 @@ export function PhotoSearch() {
   const { device, camera, startPlace, answerPlace, othersPlace, ...search } = useVisualSearch();
   const { state, photo, closest, others, problem, pages } = search, idle = state === 'idle';
   const { data } = useLoad('pieces', shop.all), ours = closest?.picture ?? data?.find((one) => one.images.length)?.images[0] ?? null;
+  // One picture at a time: the next one in the viewer would be another product under the same name.
+  const [seen, setSeen] = useState<FoundProduct | null>(null), [viewer, openViewer] = usePictures(seen?.picture ? [seen.picture] : [], seen?.name ?? '');
+  const enlarge = (one: FoundProduct) => { setSeen(one); openViewer(0); };
   const trySample = async () => { const answer = await fetch('/search/try-this.jpg'); search.searchWith(new File([await answer.blob()], 'try-this.jpg', { type: 'image/jpeg' })); };
   return (
     <div className="easy">
       <div className="ph" data-is={state} data-over={search.over || undefined} {...search.dropPlace}>
         <input ref={device} {...search.fileInput} /><input ref={camera} {...search.fileInput} {...search.cameraInput} />
         <div className="ph-pair" aria-hidden={idle || undefined}>
-          <div className="ph-ours"><Relief key={closest?.key ?? 'none'} src={ours} shown={closest ? 1 : 0} eager alt={closest ? closest.name : ''} />{search.searching && <span className="ph-light" />}</div>
+          <div className="ph-ours"><Relief key={closest?.key ?? 'none'} src={ours} shown={closest ? 1 : 0} eager alt={closest ? closest.name : ''} />{search.searching && <span className="ph-light" />}{closest?.picture && <Enlarge one={closest} onPress={enlarge} />}</div>
           <div className="ph-own">{photo ? <img src={photo} alt={words.previewAlt} /> : <span className="carved">{words.previewAlt}</span>}</div>
         </div>
         <div className="ph-words">
@@ -64,7 +68,7 @@ export function PhotoSearch() {
       {others.length > 0 && (
         <section className="ph-others">
           <h2 ref={othersPlace} tabIndex={-1}>{words.otherMatches}</h2>
-          <ul data-wait={search.searching || undefined}>{others.map((one) => <li key={one.key} style={{ '--far': Math.min(8, (one.place - 2) % 10) } as CSSProperties}><Other one={one} /></li>)}</ul>
+          <ul data-wait={search.searching || undefined}>{others.map((one) => <li key={one.key} style={{ '--far': Math.min(8, (one.place - 2) % 10) } as CSSProperties}><Other one={one} onEnlarge={enlarge} /></li>)}</ul>
           {pages && (
             <nav aria-label={t('صفحات النتائج', 'Pages of results')}>
               <button type="button" className="outline" disabled={pages.page <= 1 || search.searching} onClick={() => search.turnTo(pages.page - 1)}>{words.previousPage}</button>
@@ -75,19 +79,29 @@ export function PhotoSearch() {
         </section>
       )}
       <Help>{t('أرسل لنا الصورة على واتساب، ونخبرك إن كان عندنا مثله.', 'Send us the photo on WhatsApp, and we tell you whether we have one like it.')}</Help>
+      {viewer}
     </div>
   );
 }
 
+/** The picture of a match is a button that shows it large, and the customer keeps the results (#252). Its product's page opens from the words beside it. */
+function Enlarge({ one, onPress, children }: { one: FoundProduct; onPress: (one: FoundProduct) => void; children?: ReactNode }) {
+  const { lang } = useLang();
+  // Safari gives a pressed button no focus, and closing the viewer gives it back to what had it.
+  return <button type="button" className="ph-large" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onPress(one); }} aria-label={PHOTO[lang].enlargePhoto(one.name)}>{children}<span><Maximize2 aria-hidden /></span></button>;
+}
+
 /** The closer a product is to the photo, the larger it stands. */
-function Other({ one }: { one: FoundProduct }) {
+function Other({ one, onEnlarge }: { one: FoundProduct; onEnlarge: (one: FoundProduct) => void }) {
   const { lang } = useLang(), words = PHOTO[lang];
   return (
-    <Link to={one.to} {...one.link}>
-      {one.picture && <img {...photoProps(one.picture, '(max-width: 900px) 46vw, 20vw')} alt="" width={1120} height={1400} loading="lazy" />}
-      <strong><bdi>{one.name}</bdi></strong>
-      <span>{one.inStock ? <Money amount={one.price} /> : words.outOfStock}</span>
-      {one.percent !== null && <small>{words.matchLabel(one.percent)}</small>}
-    </Link>
+    <>
+      {one.picture && <Enlarge one={one} onPress={onEnlarge}><img {...photoProps(one.picture, '(max-width: 900px) 46vw, 20vw')} alt="" width={1120} height={1400} loading="lazy" /></Enlarge>}
+      <Link to={one.to} {...one.link}>
+        <strong><bdi>{one.name}</bdi></strong>
+        <span>{one.inStock ? <Money amount={one.price} /> : words.outOfStock}</span>
+        {one.percent !== null && <small>{words.matchLabel(one.percent)}</small>}
+      </Link>
+    </>
   );
 }

@@ -11,6 +11,11 @@
 .ph-ours { grid-area: 1 / 2; position: relative; margin-inline-start: -5%; overflow: clip; }
 .ph-ours .relief { aspect-ratio: auto; block-size: 100%; }
 .ph-light { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, oklch(1 0 0 / 0.3) 50%, transparent 65%); transform: translateX(-100%); animation: ph-light 2.2s var(--ease-in-out) infinite; }
+/* The picture of a match is a button that shows it large, and its mark stands where a card has its heart. */
+.ph-large { position: relative; display: grid; inline-size: 100%; cursor: zoom-in; }
+.ph-ours .ph-large { position: absolute; inset: 0; outline-offset: -6px; }
+.ph-large > span { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; display: grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 50%; background: var(--raised); color: var(--ink); box-shadow: 0 4px 14px -6px oklch(0.12 0.04 20 / 0.6); }
+@media (hover: hover) and (pointer: fine) { .ph-large > span svg { transition: transform 200ms var(--ease-out); } .ph-large:hover > span svg { transform: scale(1.1); } }
 @keyframes ph-light { to { transform: translateX(100%); } }
 .ph-words { display: grid; gap: 20px; justify-items: start; min-inline-size: 0; }
 .ph-words h1 { font-size: clamp(2.5rem, min(5.2vw, 11svh), 5.5rem); outline: none; overflow-wrap: anywhere; }
@@ -30,8 +35,8 @@
 .ph-others ul { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 32px clamp(16px, 2vw, 32px); transition: opacity 200ms ease; }
 .ph-others ul[data-wait] { opacity: 0.5; }
 .ph-others li { inline-size: calc(17.5rem - var(--far) * 0.95rem); max-inline-size: 100%; }
-.ph-others a { display: grid; text-decoration: none; line-height: 1.5; }
-.ph-others img { inline-size: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; margin-block-end: 10px; }
+.ph-others a { display: grid; padding-block-start: 10px; text-decoration: none; line-height: 1.5; }
+.ph-others img { inline-size: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; }
 .ph-others strong { font-weight: 650; block-size: 3em; overflow: hidden; }
 .ph-others a:hover strong { text-decoration: underline; text-underline-offset: 0.28em; }
 .ph-others a > span { font-size: 1.1875rem; font-weight: 700; }
