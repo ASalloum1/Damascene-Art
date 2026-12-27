@@ -31,7 +31,7 @@ class PointOfSaleService
     /**
      * What the branch can sell, or what is found for a typed name or a code, a page at a time.
      *
-     * @return array{products: list<array{id:int,name:string,category:?string,category_english_name:?string,qr_enabled:bool,qr_code:?string,image:?string,price:float,available_quantity:int}>, total: int}
+     * @scramble-return array{products: list<array{id:int,name:string,category:?string,category_english_name:?string,qr_enabled:bool,qr_code:?string,image:?string,price:float,available_quantity:int}>, total: int}
      */
     public function searchProducts(Store $store, ?string $search, int $page = 1): array
     {

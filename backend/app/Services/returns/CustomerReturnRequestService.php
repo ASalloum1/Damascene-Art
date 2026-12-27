@@ -183,6 +183,7 @@ class CustomerReturnRequestService
                 $noDefectRefusals,
             )->resolve())->all(),
             // The lists stop at a hundred: with these the page says that there are more.
+            /** @var int */
             'requests_total' => $matching->count(),
             'open_promises_total' => $openPromisesQuery->count(),
             'open_promises' => $openPromises->map(fn (CustomerReturnVisitItem $item): array => ReturnFollowUpResource::make($item)->resolve())->all(),
