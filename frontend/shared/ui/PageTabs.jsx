@@ -22,7 +22,7 @@ export function TabTools({ children }) {
 /**
  * A page of several parts: the row of its tabs, then the open part.
  *
- * @param {Array<{id, ar, en, count?, countText?, countLabel?, alert?}>} tabs — the last four as in ui/Tabs.jsx
+ * @param {Array<{id, ar, en, count?, countNoun?, countLabel?, alert?}>} tabs — the last four as in ui/Tabs.jsx
  * @param {string} name — begins the ids of the tabs and of the part: `products-tab-catalog`, `products-panel-catalog`
  */
 export default function PageTabs({ name, tabs, active, onSelect, english, label, children }) {

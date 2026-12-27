@@ -39,7 +39,11 @@
 .small .strip { padding: 3px; }
 .small .tab { min-block-size: 32px; padding-inline: 14px; border-radius: 9px; }
 
-@media (max-width: 760px) { .tab { padding-inline: 14px; } }
+@media (max-width: 760px) {
+  .tab { padding-inline: 14px; }
+  .strip:has(.noun) > .tab { gap: 6px; padding-inline: 10px; }
+  .tab:not([aria-selected='true']) .noun { display: none; }
+}
 @media (pointer: coarse) { .tab, .small .tab { min-block-size: 40px; } }
 
 /* A strip that is too long scrolls inside its box, and the names fade out where there are more. */

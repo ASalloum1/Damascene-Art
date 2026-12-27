@@ -108,7 +108,7 @@ export default function InlineAnalysis({
         onSelect={(key) => onChoose({ source: key })}
         tabs={REVIEW_SOURCES.map((key) => ({
           id: key, ar: analysisCopy(false).kind[key], en: analysisCopy(true).kind[key], alert: true,
-          count: ready ? waiting[key] : undefined, countText: words.toDecide(waiting[key]), countLabel: countWords('reviewToDecide', waiting[key], english ? 'en' : 'ar'),
+          count: ready ? waiting[key] : undefined, countNoun: words.toDecide, countLabel: countWords('reviewToDecide', waiting[key], english ? 'en' : 'ar'),
         }))}
       >
         {ready ? (
