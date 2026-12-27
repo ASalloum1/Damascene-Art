@@ -1,5 +1,7 @@
 // Parts of the «دعم العملاء» tab (#230 layout B), with the #251 B composer (#166).
+import { useEffect, useRef } from 'react';
 import { MessageSquare } from 'lucide-react';
+import { focusWasLost } from '../focusWasLost.js';
 import { ReplyComposer } from '../replyComposer/ReplyComposer.jsx';
 import { toLatinDigits } from '../toLatinDigits.mjs';
 import StartPhotoField from './StartPhotoField.jsx';
@@ -17,6 +19,8 @@ export function SupportReplyComposer({ inbox }) {
   return (
     <ReplyComposer
       english={english}
+      talk={inbox.selectedId}
+      claimed={inbox.active.claimed_by?.id}
       className="im-composer"
       body={reply.body}
       onBodyChange={reply.setBody}
@@ -45,9 +49,14 @@ export function SupportReplyComposer({ inbox }) {
 /** The locked or closed notice that replaces the reply row; the closed one carries «إعادة فتح». */
 export function ReplyBanner({ inbox }) {
   const { english, banner, can, act, busy } = inbox;
+  const box = useRef(null);
+  // It took the place of the pressed «إغلاق».
+  useEffect(() => {
+    if (!busy && focusWasLost()) box.current.querySelector('button')?.focus();
+  }, [busy]);
   if (!banner) return null;
   return (
-    <div className={s.banner} role="status">
+    <div ref={box} className={s.banner} role="status">
       <span>{banner.text}</span>
       {banner.kind === 'closed' && can.reopen ? (
         <Button size="sm" disabled={busy} onClick={act.reopen}>{english ? 'Reopen' : 'إعادة فتح'}</Button>

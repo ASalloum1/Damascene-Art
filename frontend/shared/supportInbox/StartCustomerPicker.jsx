@@ -2,6 +2,7 @@
 // listbox navigation. Keep focus in the search field while moving through results.
 import { useEffect, useId, useState } from 'react';
 import { Search } from 'lucide-react';
+import { holdsWords } from '../searchText.mjs';
 import { toLatinDigits } from '../toLatinDigits.mjs';
 import picker from '../CouponCustomerPicker.module.css';
 import s from './SupportInboxParts.module.css';
@@ -14,10 +15,7 @@ export default function StartCustomerPicker({ english, customers, failed, value,
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(-1);
   const selected = value && customers?.find((customer) => String(customer.id) === value);
-  const needle = query.trim().toLowerCase();
-  const results = customers && needle
-    ? customers.filter((customer) => toLatinDigits(`${customer.full_name} ${customer.email}`).toLowerCase().includes(needle))
-    : customers;
+  const results = customers && query.trim() ? customers.filter((customer) => holdsWords([customer.full_name, customer.email], query)) : customers;
   const active = open && results?.[index];
   const activeId = active ? `${listId}-${active.id}` : undefined;
   const label = english ? 'Select customer' : 'اختر العميل';

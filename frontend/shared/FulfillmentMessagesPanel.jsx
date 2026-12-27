@@ -3,10 +3,11 @@ import { MessageSquare } from 'lucide-react';
 import ConversationBar from './ConversationBar.jsx';
 import LoadFailure from './LoadFailure.jsx';
 import TruncatedValue from './TruncatedValue.jsx';
-import { ConversationRow, Talk, TalkHead } from './messages/Conversation.jsx';
+import { BackToList, ConversationRow, Talk, TalkHead } from './messages/Conversation.jsx';
 import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import { fetchFulfillmentMessages, sendFulfillmentMessage } from './internalMessagingApi.mjs';
 import { apiErrorMessage } from './apiErrorMessages.mjs';
+import { holdsWords } from './searchText.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { useReplyDrafts } from './useReplyDrafts.js';
 import Button from './ui/Button.jsx';
@@ -91,13 +92,7 @@ export default function FulfillmentMessagesPanel({
   }, [reloadThreads]);
 
   const filteredThreads = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return threads;
-    return threads.filter((t) => (
-      (t.order_number || '').toLowerCase().includes(q)
-      || (t.product_name || '').toLowerCase().includes(q)
-      || sourceName(t, english).toLowerCase().includes(q)
-    ));
+    return search.trim() ? threads.filter((t) => holdsWords([t.order_number, t.product_name, sourceName(t, english)], search)) : threads;
   }, [threads, search, english]);
 
   const activeThread = useMemo(
@@ -123,6 +118,7 @@ export default function FulfillmentMessagesPanel({
     }
   }
 
+  const backLabel = english ? 'Back to tasks' : 'العودة إلى المهام';
   const isOwn = (message) => Number(message.sender_user_id) === Number(currentUserId);
   const groups = [
     { key: 'written', title: english ? 'With messages' : 'فيها رسائل', items: filteredThreads.filter((thread) => thread.messages?.length) },
@@ -201,7 +197,10 @@ export default function FulfillmentMessagesPanel({
 
         <div className="im-thread-panel">
           {!activeThread ? (
-            loading || error ? null : <EmptyState icon={MessageSquare} title={english ? 'Select a task to read its messages' : 'اختر مهمة لعرض رسائلها'} />
+            <>
+              {selectedAllocationId ? <BackToList english={english} onClick={() => onOpen(null)} label={backLabel} /> : null}
+              {loading || error ? null : <EmptyState icon={MessageSquare} title={english ? 'Select a task to read its messages' : 'اختر مهمة لعرض رسائلها'} />}
+            </>
           ) : (
             <>
               <TalkHead
@@ -209,7 +208,7 @@ export default function FulfillmentMessagesPanel({
                 title={<bdi>{activeThread.product_name}</bdi>}
                 meta={<span><bdi dir="ltr">{activeThread.order_number}</bdi> · <bdi>{sourceName(activeThread, english)}</bdi> · <bdi dir="ltr">×{activeThread.quantity}</bdi></span>}
                 back={() => onOpen(null)}
-                backLabel={english ? 'Back to tasks' : 'العودة إلى المهام'}
+                backLabel={backLabel}
               >
                 <Button variant="outline" size="sm" onClick={() => onNavigate(activeThread.target_page, {
                   orderId: activeThread.order_id,
@@ -227,6 +226,7 @@ export default function FulfillmentMessagesPanel({
                 none={english ? 'No messages on this fulfillment task yet.' : 'لا توجد رسائل على مهمة التجهيز بعد.'}
               />
               <ReplyComposer
+                talk={activeThread.allocation_id}
                 className="im-composer"
                 english={english}
                 body={body}

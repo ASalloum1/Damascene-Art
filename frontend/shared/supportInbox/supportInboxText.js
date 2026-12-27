@@ -1,5 +1,7 @@
 // What the «دعم العملاء» tab derives from a conversation: its linked record, who waits and the claim groups.
 
+import { holdsPhone, holdsWords } from '../searchText.mjs';
+
 const LINKED_RECORD_LABELS = {
   order: ['طلب', 'Order'],
   return_request: ['إرجاع', 'Return'],
@@ -29,6 +31,18 @@ const saidAt = (conv) => Date.parse(conv.last_message_at ?? '') || 0;
 
 // Who waits comes first, the longest on top; the answered ones follow, the newest on top.
 const inTurn = (a, b) => waitsForUs(b) - waitsForUs(a) || (waitsForUs(a) ? saidAt(a) - saidAt(b) : saidAt(b) - saidAt(a)) || a.id - b.id;
+
+/** The conversations whose customer waits for this person: nobody's yet, or claimed by them. The longest wait first. */
+export function waitForAnswer(items, currentUserId) {
+  return items.filter((conv) => waitsForUs(conv) && (!conv.claimed_by || Number(conv.claimed_by.id) === Number(currentUserId))).sort(inTurn);
+}
+
+/** Whether the typed words, or a phone number, are in the conversation as the list knows it. */
+export function matchesSupport(conv, typed) {
+  const { customer } = conv;
+  return holdsPhone([customer?.phone], typed)
+    || holdsWords([conv.subject, customer?.full_name, customer?.email, conv.claimed_by?.full_name, conv.last_message?.body], typed);
+}
 
 /** The inbox grouped by what needs doing: waiting to be claimed, claimed by you, with a colleague, closed. */
 export function supportGroups(items, currentUserId) {

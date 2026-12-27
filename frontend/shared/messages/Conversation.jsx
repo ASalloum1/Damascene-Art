@@ -1,6 +1,6 @@
 // The parts that the three lists of the messages page share: a row, the head of an opened talk, and the talk itself.
-import { useEffect, useRef } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import LoadFailure from '../LoadFailure.jsx';
 import TruncatedValue from '../TruncatedValue.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
@@ -45,12 +45,17 @@ export function ConversationRow({ english, name, second, at, waits = false, last
   );
 }
 
-/** The head of an opened talk; on a phone with the way back to the list. */
-export function TalkHead({ english, title, meta, back, backLabel, className = '', children }) {
+/** On a phone the way back to the list. It stands wherever an address names a talk, also when nothing is behind it. */
+export function BackToList({ english, onClick, label }) {
   const BackIcon = english ? ArrowLeft : ArrowRight;
+  return <Button variant="outline" size="sm" className="im-back-btn" onClick={onClick} aria-label={label}><BackIcon size={16} aria-hidden="true" /></Button>;
+}
+
+/** The head of an opened talk. */
+export function TalkHead({ english, title, meta, back, backLabel, className = '', children }) {
   return (
     <header className={`im-talk-head ${className}`}>
-      <Button variant="outline" size="sm" className="im-back-btn" onClick={back} aria-label={backLabel}><BackIcon size={16} aria-hidden="true" /></Button>
+      <BackToList english={english} onClick={back} label={backLabel} />
       <div className="im-talk-title">
         <h2>{title}</h2>
         <p>{meta}</p>
@@ -82,23 +87,37 @@ function Photo({ photo, english, onOpen, onLoad }) {
  */
 export function Talk({ english, talk, thread, isOwn, nameOf, onOpenPhoto, failed, none }) {
   const box = useRef(null);
-  const seen = useRef({});
+  const seen = useRef({ atEnd: true });
   const { messages, loading, error, retry } = thread;
-  const last = messages.at(-1)?.id;
+  const last = messages.at(-1);
+  const lastId = last?.id;
+  const own = Boolean(last && isOwn(last));
+  // The newest message that came while somebody read further up: it does not take their place away.
+  const [below, setBelow] = useState(null);
   useEffect(() => {
     const node = box.current;
-    if (!node || last === undefined) return;
+    if (!node || lastId === undefined) return;
+    const sameTalk = seen.current.talk === talk;
+    seen.current.talk = talk;
+    if (sameTalk && !own && !seen.current.atEnd) {
+      setBelow(lastId);
+      return;
+    }
     // Opened, it stands at its end at once; a message that comes later is followed.
-    node.scrollTo({ top: node.scrollHeight, behavior: seen.current.talk === talk ? 'smooth' : 'instant' });
-    seen.current = { talk };
-  }, [talk, last]);
+    node.scrollTo({ top: node.scrollHeight, behavior: sameTalk ? 'smooth' : 'instant' });
+  }, [talk, lastId, own]);
+  const watchEnd = () => {
+    const node = box.current;
+    seen.current.atEnd = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+    if (seen.current.atEnd) setBelow(null);
+  };
   // A photo gets its height once it is loaded, which would push the last words out of sight.
   const keepEnd = (event) => {
     const node = box.current;
     if (node.scrollHeight - node.scrollTop - node.clientHeight <= event.currentTarget.offsetHeight + 40) node.scrollTo({ top: node.scrollHeight });
   };
   return (
-    <div ref={box} className="im-messages" aria-live="polite" tabIndex={0} role="log" aria-label={english ? 'Messages' : 'الرسائل'}>
+    <div ref={box} className="im-messages" aria-live="polite" tabIndex={0} role="log" aria-label={english ? 'Messages' : 'الرسائل'} onScroll={watchEnd}>
       {error ? (
         <LoadFailure inPanel compact title={failed} cause={apiErrorMessage(error, { lang: english ? 'en' : 'ar' })} onRetry={retry} retrying={loading} />
       ) : null}
@@ -127,6 +146,11 @@ export function Talk({ english, talk, thread, isOwn, nameOf, onOpenPhoto, failed
           })}
         </section>
       ))}
+      {below !== null && below === lastId ? (
+        <button type="button" className="im-new-below" onClick={() => box.current.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' })}>
+          {english ? 'New message' : 'رسالة جديدة'}<ArrowDown size={14} aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   );
 }

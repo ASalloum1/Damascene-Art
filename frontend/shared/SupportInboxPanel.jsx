@@ -11,6 +11,7 @@ import {
   updateSupportConversationStatus,
 } from './internalMessagingApi.mjs';
 import SupportInboxLayout from './supportInbox/SupportInboxLayout.jsx';
+import { matchesSupport } from './supportInbox/supportInboxText.js';
 import { useStartPhoto } from './supportInbox/useStartPhoto.js';
 import { focusFirstInvalid } from './focusFirstInvalid.mjs';
 import { useUnsavedChanges } from './unsavedChanges.js';
@@ -135,10 +136,17 @@ export default function SupportInboxPanel({
     selectedIdRef.current = selectedId;
   }, [selectedId]);
 
-  const loadConversations = useCallback(async (signal) => {
+  // How many changes were answered so far: a list asked for before one of them holds a conversation as it was.
+  const changes = useRef(0);
+  const loadConversations = useCallback(async function load(signal) {
+    const before = changes.current;
     try {
       const data = await fetchSupportConversations({ signal });
       if (signal?.aborted) return;
+      if (changes.current !== before) {
+        await load(signal);
+        return;
+      }
       setConversations(data.conversations ?? []);
       onUnreadChange?.(Number(data.total_unread_count ?? 0));
       setListError(null);
@@ -343,14 +351,17 @@ export default function SupportInboxPanel({
     }
   }
 
+  function replaceConversation(changed) {
+    changes.current += 1;
+    setConversations((prev) => prev.map((c) => (c.id === changed.id ? changed : c)));
+  }
+
   async function handleClaim(takeover = false) {
     if (!selectedId || busyAction) return;
     setBusyAction(true);
     try {
       const data = await claimSupportConversation(selectedId, { takeover });
-      if (data.conversation) {
-        setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
-      }
+      if (data.conversation) replaceConversation(data.conversation);
     } catch (err) {
       reportFailure(err?.message || (english ? 'Unable to claim conversation.' : 'تعذّر استلام المحادثة.'));
     } finally {
@@ -363,9 +374,7 @@ export default function SupportInboxPanel({
     setBusyAction(true);
     try {
       const data = await releaseSupportConversation(selectedId);
-      if (data.conversation) {
-        setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
-      }
+      if (data.conversation) replaceConversation(data.conversation);
     } catch (err) {
       reportFailure(err?.message || (english ? 'Unable to release conversation.' : 'تعذّر إلغاء الاستلام.'));
     } finally {
@@ -378,9 +387,7 @@ export default function SupportInboxPanel({
     setBusyAction(true);
     try {
       const data = await updateSupportConversationStatus(selectedId, nextStatus);
-      if (data.conversation) {
-        setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
-      }
+      if (data.conversation) replaceConversation(data.conversation);
     } catch (err) {
       reportFailure(err?.message || (english ? 'Unable to update status.' : 'تعذّر تحديث حالة المحادثة.'));
     } finally {
@@ -420,15 +427,7 @@ export default function SupportInboxPanel({
   }
 
   const filteredConversations = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter((conv) => [
-      conv.subject,
-      conv.customer?.full_name,
-      conv.customer?.email,
-      conv.claimed_by?.full_name,
-      conv.last_message?.body,
-    ].join(' ').toLowerCase().includes(q));
+    return search.trim() ? conversations.filter((conv) => matchesSupport(conv, search)) : conversations;
   }, [conversations, search]);
 
   const activeConversation = useMemo(

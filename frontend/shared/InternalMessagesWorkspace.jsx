@@ -18,11 +18,12 @@ import LoadFailure from './LoadFailure.jsx';
 import dialogStyles from './supportInbox/SupportInboxLayout.module.css';
 import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { countWords } from './countWords.mjs';
+import { holdsWords } from './searchText.mjs';
 import { toLatinDigits } from './toLatinDigits.mjs';
 import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import SupportInboxPanel from './SupportInboxPanel.jsx';
 import { useReplyDrafts } from './useReplyDrafts.js';
-import { ConversationRow, Talk, TalkHead } from './messages/Conversation.jsx';
+import { BackToList, ConversationRow, Talk, TalkHead } from './messages/Conversation.jsx';
 import EmptyList from './ui/EmptyList.jsx';
 import EmptyState from './ui/EmptyState.jsx';
 import Tabs from './ui/Tabs.jsx';
@@ -620,25 +621,13 @@ export default function InternalMessagesWorkspace({
   }
 
   const filteredConversations = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter((conv) => {
-      const name = conv.peer?.full_name?.toLowerCase() || '';
-      const email = conv.peer?.email?.toLowerCase() || '';
-      const preview = conv.last_message?.body?.toLowerCase() || '';
-      return name.includes(q) || email.includes(q) || preview.includes(q);
-    });
+    if (!search.trim()) return conversations;
+    return conversations.filter(({ peer, last_message: last }) => holdsWords([peer?.full_name, peer?.email, last?.body], search));
   }, [conversations, search]);
 
   const filteredContacts = useMemo(() => {
     if (!contacts) return [];
-    const q = contactSearch.trim().toLowerCase();
-    if (!q) return contacts;
-    return contacts.filter((c) => (
-      (c.full_name || '').toLowerCase().includes(q)
-      || (c.email || '').toLowerCase().includes(q)
-      || (c.store_name || '').toLowerCase().includes(q)
-    ));
+    return contacts.filter((c) => holdsWords([c.full_name, c.email, c.store_name], contactSearch));
   }, [contacts, contactSearch]);
 
   const activeConversation = useMemo(
@@ -647,6 +636,7 @@ export default function InternalMessagesWorkspace({
   );
 
   const lang = english ? 'en' : 'ar';
+  const backLabel = english ? 'Back to conversations' : 'العودة إلى المحادثات';
   const isOwn = (message) => Number(message.sender_user_id) === Number(currentUserId);
   // «رسائل مهام التجهيز» is a list of its own beside the two; its address stays the section of the internal messages.
   const part = activeTab === 'internal' && internalSection === 'fulfillment' ? 'fulfillment' : activeTab;
@@ -789,6 +779,12 @@ export default function InternalMessagesWorkspace({
                   autoComplete="off"
                   value={contactSearch}
                   onChange={(e) => setContactSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    // The search left one manager: Enter takes them.
+                    if (e.key !== 'Enter' || e.nativeEvent.isComposing || filteredContacts.length !== 1) return;
+                    e.preventDefault();
+                    void handleStartConversation(filteredContacts[0].id);
+                  }}
                   placeholder={english ? 'Filter managers…' : 'تصفية المدراء…'}
                   aria-label={english ? 'Filter managers' : 'تصفية المدراء'}
                 />
@@ -874,6 +870,7 @@ export default function InternalMessagesWorkspace({
           </section>
 
           <div className="im-thread-panel">
+            {!activeConversation && selectedId ? <BackToList english={english} onClick={() => openConversation(null)} label={backLabel} /> : null}
             {!activeConversation ? (
               threadError ? (
                 <LoadFailure
@@ -905,7 +902,7 @@ export default function InternalMessagesWorkspace({
                     : <bdi dir="ltr">{activeConversation.peer?.email}</bdi>}
                   meta={<span>{roleLabel(activeConversation.peer?.role, activeConversation.peer?.store_name, english)}</span>}
                   back={() => openConversation(null)}
-                  backLabel={english ? 'Back to conversations' : 'العودة إلى المحادثات'}
+                  backLabel={backLabel}
                 />
                 <Talk
                   english={english}
@@ -924,6 +921,7 @@ export default function InternalMessagesWorkspace({
                   none={english ? 'Send the first message in this private conversation.' : 'أرسل أول رسالة في هذه المحادثة الخاصة.'}
                 />
                 <ReplyComposer
+                  talk={selectedId}
                   className="im-composer"
                   english={english}
                   body={body}

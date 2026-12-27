@@ -10,13 +10,14 @@ import ConversationBar from '../ConversationBar.jsx';
 import LoadFailure from '../LoadFailure.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import { countWords } from '../countWords.mjs';
+import { focusWasLost } from '../focusWasLost.js';
 import { ageOf } from '../home/homeModel.mjs';
-import { ConversationRow, Talk, TalkHead } from '../messages/Conversation.jsx';
+import { BackToList, ConversationRow, Talk, TalkHead } from '../messages/Conversation.jsx';
 import Button from '../ui/Button.jsx';
 import EmptyState from '../ui/EmptyState.jsx';
 import { ListStatus, ReplyBanner, SupportReplyComposer, StartFields, StartMessageAndPhoto } from './SupportInboxParts.jsx';
 import { StartActions } from './StartPhotoField.jsx';
-import { linkedRecordLabel, supportGroups, waitsForUs } from './supportInboxText.js';
+import { linkedRecordLabel, supportGroups, waitForAnswer, waitsForUs } from './supportInboxText.js';
 import s from './SupportInboxLayout.module.css';
 
 const isOurs = (message) => message.sender_role === 'support_team';
@@ -33,6 +34,7 @@ export default function SupportInboxLayout({ inbox, photoInputRef, startFormRef 
   const [closedOpen, setClosedOpen] = useState(false);
   const groups = supportGroups(list.items, inbox.currentUserId);
   const searching = list.search.trim() !== '';
+  const backLabel = english ? 'Back to support list' : 'العودة إلى قائمة الدعم';
 
   return (
     <div
@@ -120,7 +122,12 @@ export default function SupportInboxLayout({ inbox, photoInputRef, startFormRef 
       </section>
 
       <div className="im-thread-panel">
-        {!active ? <NothingOpen inbox={inbox} groups={groups} searching={searching} /> : (
+        {!active ? (
+          <>
+            {inbox.selectedId ? <BackToList english={english} onClick={() => inbox.select(null)} label={backLabel} /> : null}
+            <NothingOpen inbox={inbox} searching={searching} />
+          </>
+        ) : (
           <>
             <TalkHead
               english={english}
@@ -135,7 +142,7 @@ export default function SupportInboxLayout({ inbox, photoInputRef, startFormRef 
                 </>
               )}
               back={() => inbox.select(null)}
-              backLabel={english ? 'Back to support list' : 'العودة إلى قائمة الدعم'}
+              backLabel={backLabel}
             >
               {inbox.can.close ? (
                 <Button variant="outline" size="sm" disabled={inbox.busy} onClick={inbox.act.close}>{english ? 'Close' : 'إغلاق'}</Button>
@@ -183,7 +190,7 @@ function LinkedRecord({ inbox, record }) {
 }
 
 /** Before a conversation is opened: how many wait, since when, and the way to the one that waits longest. */
-function NothingOpen({ inbox, groups, searching }) {
+function NothingOpen({ inbox, searching }) {
   const { english, list } = inbox;
   if (inbox.thread.error) {
     return (
@@ -197,9 +204,7 @@ function NothingOpen({ inbox, groups, searching }) {
     );
   }
   if (list.loading || list.error || inbox.selectedId) return null;
-  const of = (key) => groups.find((group) => group.key === key).items.filter(waitsForUs);
-  const unclaimed = searching ? [] : of('unclaimed');
-  const waiting = unclaimed.length ? unclaimed : searching ? [] : of('mine');
+  const waiting = searching ? [] : waitForAnswer(list.items, inbox.currentUserId);
   if (!waiting.length) {
     return <EmptyState icon={MessageSquare} title={english ? 'Select a conversation' : 'اختر محادثة لعرضها'} />;
   }
@@ -211,9 +216,7 @@ function NothingOpen({ inbox, groups, searching }) {
   return (
     <EmptyState
       icon={MessageSquare}
-      title={unclaimed.length
-        ? (english ? `${count} waiting to be claimed` : `${count} بانتظار الاستلام`)
-        : (english ? `${count} waiting for your reply` : `${count} بانتظار ردّك`)}
+      title={english ? `${count} waiting for a reply` : `${count} بانتظار الردّ`}
       description={english ? <>The longest wait: {name}, {age}</> : <>الأقدم انتظاراً: {name}، {age}</>}
       actionLabel={waiting.length > 1 ? (english ? 'Open the oldest' : 'افتح الأقدم') : (english ? 'Open it' : 'افتحها')}
       onAction={() => inbox.select(oldest.id)}
@@ -224,6 +227,11 @@ function NothingOpen({ inbox, groups, searching }) {
 function ClaimBar({ inbox }) {
   const { english, active, claim, can, act, busy } = inbox;
   const name = active.claimed_by?.full_name;
+  const bar = useRef(null);
+  // Claiming leads to the reply field, which takes the focus itself; giving it back leads to claiming.
+  useEffect(() => {
+    if (!busy && !active.claimed_by && focusWasLost()) bar.current.querySelector('button')?.focus();
+  }, [busy, active.claimed_by]);
   let text;
   if (!active.claimed_by) {
     text = english ? 'Nobody has claimed this yet. Claim it so replies do not clash.' : 'لم يستلمها أحد بعد. استلمها حتى لا تتضارب الردود.';
@@ -233,7 +241,7 @@ function ClaimBar({ inbox }) {
     text = english ? <>Claimed by <bdi>{name}</bdi></> : <>مستلمة بواسطة <bdi>{name}</bdi></>;
   }
   return (
-    <div className={s.claimBar} data-tone={active.claimed_by ? 'claimed' : 'unclaimed'}>
+    <div ref={bar} className={s.claimBar} data-tone={active.claimed_by ? 'claimed' : 'unclaimed'}>
       <span className={s.claimText}>{text}</span>
       <span className={s.claimActions}>
         {can.claim ? (

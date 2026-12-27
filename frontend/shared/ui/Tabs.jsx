@@ -30,11 +30,13 @@ function hiddenSides(strip) {
  */
 export default function Tabs({ tabs = [], activeTab, onChange, small = false, label, panelId, tabId, end, className, children }) {
   const strip = useRef(null);
-  // On a phone the strip scrolls: the open tab stands whole in sight, clear of the fading edge, however it was opened.
+  // On a phone the strip scrolls: the open tab stands whole in sight, clear of the fading edge, however it was opened and
+  // also when its number comes later.
+  const numbers = tabs.map(({ count }) => count).join();
   useEffect(() => {
     const [box, tab] = [strip.current, strip.current?.querySelector('[aria-selected="true"]')].map((node) => node?.getBoundingClientRect());
     if (tab) strip.current.scrollLeft += Math.min(0, tab.left - box.left - EDGE) + Math.max(0, tab.right - box.right + EDGE);
-  }, [activeTab]);
+  }, [activeTab, numbers]);
   useEffect(() => {
     const node = strip.current;
     const mark = () => { node.dataset.more = hiddenSides(node); };
