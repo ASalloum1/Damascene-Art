@@ -274,7 +274,7 @@ class PortalController extends Controller
     public function reportOrderFulfillmentShortage(ReportShortageRequest $request, int $allocation): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => [
-            'task' => $this->orderFulfillmentService->reportShortage($store, $allocation, $request->user(), $request->validated('note')),
+            'task' => $this->orderFulfillmentService->reportShortage($store, $allocation, $request->user(), ...$request->shortage()),
         ], 'Fulfillment shortage reported successfully.', 'Unable to report fulfillment shortage right now.');
     }
 

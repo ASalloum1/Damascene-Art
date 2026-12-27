@@ -146,14 +146,20 @@ class OnlineOrderFulfillmentService
         return $result;
     }
 
-    /** @return array<string, mixed> */
-    public function reportShortage(Store $source, int $allocationId, User $actor, ?string $note): array
+    /**
+     * «تبليغ نقص»: with a number, the good pieces stay to be prepared and only the missing ones wait for another source.
+     *
+     * @param  ?int  $quantity  how many are missing; all of them when it is left out
+     * @param  ?string  $key  the press; the same one again changes nothing
+     * @return array<string, mixed>
+     */
+    public function reportShortage(Store $source, int $allocationId, User $actor, ?string $note, ?int $quantity = null, ?string $key = null): array
     {
         $changedOrderId = 0;
-        $result = DB::transaction(function () use ($source, $allocationId, $actor, $note, &$changedOrderId): array {
+        $result = DB::transaction(function () use ($source, $allocationId, $actor, $note, $quantity, $key, &$changedOrderId): array {
             [$cart, $allocation] = $this->lockSourceAllocation($source, $allocationId);
             $changedOrderId = (int) $cart->id;
-            if ($allocation->fulfillment_status === 'shortage') {
+            if ($allocation->fulfillment_status === 'shortage' || $this->isRepeated($allocation, $key)) {
                 return FulfillmentTaskResource::make($allocation, $this->onlineStore())->resolve();
             }
             $this->assertBeforeShipment($cart);
@@ -161,20 +167,18 @@ class OnlineOrderFulfillmentService
                 throw new HttpException(409, 'لا يمكن الإبلاغ عن نقص بعد تسليم الحصة للنقل.');
             }
 
-            $allocation->forceFill([
+            $this->assertWithin($allocation, $quantity);
+            $missing = $this->splitOff($allocation, $quantity ?? $allocation->quantity);
+            $missing->forceFill([
                 'fulfillment_status' => 'shortage',
                 'shortage_reported_by_user_id' => $actor->id,
                 'shortage_reported_at' => now(),
                 'shortage_note' => $note,
             ])->save();
             if ($allocation->stock_type === 'location') {
-                $this->restoreWarehouseAllowance(
-                    $allocation->productCart->product_id,
-                    (int) $allocation->store_id,
-                    (int) $allocation->quantity,
-                );
+                $this->restoreWarehouseAllowance($allocation->productCart->product_id, (int) $allocation->store_id, $missing->quantity);
             }
-            $this->recordEvent($allocation, $actor, 'shortage');
+            $this->recordEvent($allocation, $actor, 'shortage', $missing->quantity, $key);
 
             return FulfillmentTaskResource::make($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore())->resolve();
         }, attempts: 3);
@@ -426,9 +430,40 @@ class OnlineOrderFulfillmentService
         DB::afterCommit(fn () => $this->statusAnnouncer->announce($orderId, 'OnlineOrderFulfillmentService.announceStatus'));
     }
 
-    private function recordEvent(OrderItemAllocation $allocation, User $actor, string $type): void
+    /** @param  ?int  $quantity  all of the row's pieces when it is left out */
+    private function recordEvent(OrderItemAllocation $allocation, User $actor, string $type, ?int $quantity = null, ?string $key = null): void
     {
-        $allocation->events()->create(['user_id' => $actor->id, 'event_type' => $type, 'quantity' => $allocation->quantity]);
+        $allocation->events()->create([
+            'user_id' => $actor->id, 'event_type' => $type, 'quantity' => $quantity ?? $allocation->quantity, 'idempotency_key' => $key,
+        ]);
+    }
+
+    private function isRepeated(OrderItemAllocation $allocation, ?string $key): bool
+    {
+        return $key !== null && $allocation->events()->where('idempotency_key', $key)->exists();
+    }
+
+    private function assertWithin(OrderItemAllocation $allocation, ?int $quantity): void
+    {
+        if ($quantity > $allocation->quantity) {
+            throw ValidationException::withMessages(['quantity' => 'The number exceeds the pieces of this task.']);
+        }
+    }
+
+    /**
+     * Some pieces of a row go another way than the rest, so they get a row of their own. It keeps the order's day, by which
+     * the stock log counts what left the place (DailyStockLogService). All of the pieces are the row itself.
+     */
+    private function splitOff(OrderItemAllocation $allocation, int $quantity): OrderItemAllocation
+    {
+        if ($quantity === $allocation->quantity) {
+            return $allocation;
+        }
+        $part = $allocation->replicate(['shortage_note', 'shortage_reported_by_user_id', 'shortage_reported_at'])->setRelations([]);
+        $part->forceFill(['quantity' => $quantity, 'created_at' => $allocation->created_at])->save();
+        $allocation->update(['quantity' => $allocation->quantity - $quantity]);
+
+        return $part;
     }
 
     /** A press that came too late. The page says why in its own words, by `error_code` (frontend/shared/handoverErrors.mjs). */
