@@ -30,6 +30,7 @@ class StaffProductResource extends ApiResource
             'max_quantity_per_order' => $this->max_quantity_per_order,
             'english_name' => $this->english_name,
             'details' => $this->details,
+            'details_en' => $this->details_en,
             'image' => $this->image,
             'images' => $this->images,
             'qr_enabled' => (bool) $this->qr_enabled,

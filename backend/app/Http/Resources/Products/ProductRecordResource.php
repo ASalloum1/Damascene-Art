@@ -31,6 +31,7 @@ class ProductRecordResource extends ApiResource
             'details' => $this->details,
             'qr_enabled' => $this->qr_enabled,
             'online_hidden' => $this->online_hidden,
+            'details_en' => $this->details_en,
             /** @var bool */
             'in_stock' => $this->in_stock,
             ...(array_key_exists('max_quantity', $this->resource->getAttributes()) ? [
