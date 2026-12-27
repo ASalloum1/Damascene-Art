@@ -294,7 +294,8 @@ test('#179 the add-product window names each wrong field, and asks before it dro
   await expect(add).toHaveCount(0);
 
   await open.tap();
-  // The window fills in the first location; without one, that field is named too.
+  // The window fills in the first location once the list is there; without one, that field is named too.
+  await expect(add.getByLabel('الموقع')).not.toHaveValue('');
   await add.getByLabel('الموقع').selectOption({ value: '' });
   const save = add.getByRole('button', 'إضافة واعتماد مباشرة');
   await save.tap();
