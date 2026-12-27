@@ -201,6 +201,7 @@ return [
         ],
         'Stock transfers' => [
             'GET api/admin/transfers' => 'List the stock transfers',
+            'GET api/admin/transfers/finished' => 'List the finished transfers in pages',
             'POST api/admin/transfers' => 'Create a stock transfer',
             'POST api/admin/transfers/{transfer}/ship' => 'Send a transfer',
             'POST api/admin/transfers/{transfer}/receipt' => 'Receive a transfer',
@@ -334,6 +335,7 @@ return [
         ],
         'Stock transfers' => [
             'GET api/store-manager/transfers' => 'List the transfers of my branch',
+            'GET api/store-manager/transfers/finished' => 'List the finished transfers of my branch in pages',
             'POST api/store-manager/transfers' => 'Create a transfer from my branch',
             'POST api/store-manager/transfers/{transfer}/ship' => 'Send a transfer',
             'POST api/store-manager/transfers/{transfer}/receipt' => 'Receive a transfer',
@@ -412,6 +414,7 @@ return [
         ],
         'Stock transfers' => [
             'GET api/online-manager/transfers' => 'List the transfers of the online store',
+            'GET api/online-manager/transfers/finished' => 'List the finished transfers of the online store in pages',
             'POST api/online-manager/transfers' => 'Create a transfer from the online store',
             'POST api/online-manager/transfers/{transfer}/ship' => 'Send a transfer',
             'POST api/online-manager/transfers/{transfer}/receipt' => 'Receive a transfer',

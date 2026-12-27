@@ -1,5 +1,5 @@
 // The transfers tab of a branch and of the online store (#130, #404): what comes in and what goes out of one place.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import TransferCreateDialog from '../../../shared/TransferCreateDialog.jsx';
 import { transferFailure, transferSuccess } from '../../../shared/transferFeedback.js';
@@ -20,6 +20,7 @@ export default function StockTransfersPage({ navigationOptions = {}, onFilterCha
   const { request } = useStoreManager();
   const { showToast } = useToast();
   const { data, error, refresh } = useStoreResource('transfers');
+  const loadFinished = useCallback((query, signal) => request('finishedTransfers', query, signal), [request]);
   const [createOpen, setCreateOpen] = useState(false);
   const [draft, setDraft] = useState({ productId: '', destinationId: '', quantity: '1' });
   const [creating, setCreating] = useState(false);
@@ -101,7 +102,7 @@ export default function StockTransfersPage({ navigationOptions = {}, onFilterCha
   return (
     <TransfersWorkspace
       name="StockTransfersPage" headingId="transfers-heading" english={english} viewer={{ placeId: currentLocation?.id }} online={user?.role === 'online-manager'}
-      data={data} error={error} refresh={refresh} perform={perform} showToast={showToast}
+      data={data} loadFinished={loadFinished} error={error} refresh={refresh} perform={perform} showToast={showToast}
       navigationOptions={navigationOptions} onFilterChange={onFilterChange} imageFor={resolveImageUrl}
       onCreate={() => openCreate()} canCreate={Boolean(products.length && destinations.length)}
     >

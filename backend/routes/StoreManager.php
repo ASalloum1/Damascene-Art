@@ -79,6 +79,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('notifications/{notification}/read', [PortalController::class, 'markNotificationRead']);
     Route::post('notifications/read-all', [PortalController::class, 'markAllNotificationsRead']);
     Route::get('transfers', [StockTransferController::class, 'managerIndex']);
+    Route::get('transfers/finished', [StockTransferController::class, 'finished']);
     Route::post('transfers', [StockTransferController::class, 'managerStore']);
     Route::post('transfers/{transfer}/ship', [StockTransferController::class, 'ship'])->whereNumber('transfer');
     Route::post('transfers/{transfer}/receipt', [StockTransferController::class, 'receive'])->whereNumber('transfer');

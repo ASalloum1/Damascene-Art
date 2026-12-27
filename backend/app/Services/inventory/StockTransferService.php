@@ -2,6 +2,7 @@
 
 namespace App\Services\inventory;
 
+use App\Http\Resources\Inventory\FinishedTransfersPageResource;
 use App\Http\Resources\Inventory\StockBalanceResource;
 use App\Http\Resources\Inventory\StockLocationResource;
 use App\Http\Resources\Inventory\StockTransferResource;
@@ -21,6 +22,7 @@ use App\Support\ApiPresenter;
 use App\Support\RestockProgress;
 use App\Support\StaffNotificationKind;
 use App\Support\StaffText;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class StockTransferService
 {
+    /** What nothing can happen to any more. */
+    private const FINISHED = ['received', 'resolved', 'cancelled'];
+
     /** A notification's title before the transfer's reference. Together they find the row a later step writes over. */
     private const NOTIFICATION_TITLES = [
         'incoming' => 'تحويل وارد',
@@ -37,27 +42,38 @@ class StockTransferService
         'cancelled' => 'إلغاء التحويل',
     ];
 
-    public function managerIndex(User $actor): array
+    public function __construct(private readonly FinishedTransferIndex $finishedTransferIndex) {}
+
+    /** @param bool $openOnly leaves the finished transfers out: a year of work holds hundreds of them */
+    public function managerIndex(User $actor, bool $openOnly = false): array
     {
         $location = $this->assignedLocation($actor);
+        $transfers = $this->transfersOf($location);
 
         return [
             'current_location' => StockLocationResource::make($location)->resolve(),
             'locations' => $this->activeLocations(),
             'products' => $this->productsAt($location->id),
             'balances' => $this->balancesAt($location->id),
-            'transfers' => $this->mapTransfers(
-                StockTransfer::query()
-                    ->where(fn ($query) => $query
-                        ->where('from_store_id', $location->id)
-                        ->orWhere('to_store_id', $location->id))
-                    ->latest('id')
-                    ->get(),
-            ),
+            ...$this->listed($transfers, $openOnly),
         ];
     }
 
-    public function adminIndex(User $actor): array
+    /** One page of what is finished, at the reader's own place or everywhere for the admin. */
+    public function finished(User $actor, array $filters): array
+    {
+        $visible = $actor->type === 'admin' ? StockTransfer::query() : $this->transfersOf($this->assignedLocation($actor));
+        ['ids' => $ids, 'page' => $page] = $this->finishedTransferIndex->page($visible->whereIn('status', self::FINISHED), $filters);
+        $rows = StockTransfer::query()->findMany($ids)->sortBy(fn (StockTransfer $transfer): int => array_search($transfer->id, $ids, true));
+
+        return [
+            'transfers' => $this->mapTransfers($rows),
+            'page' => FinishedTransfersPageResource::make($page)->resolve(),
+        ];
+    }
+
+    /** @param bool $openOnly as in `managerIndex` */
+    public function adminIndex(User $actor, bool $openOnly = false): array
     {
         $this->ensureAdmin($actor);
 
@@ -76,7 +92,30 @@ class StockTransferService
                 ->values()
                 ->all(),
             'balances' => $this->balancesAt(),
-            'transfers' => $this->mapTransfers(StockTransfer::query()->latest('id')->get()),
+            ...$this->listed(StockTransfer::query(), $openOnly),
+        ];
+    }
+
+    /** @return Builder<StockTransfer> */
+    private function transfersOf(Store $location): Builder
+    {
+        return StockTransfer::query()->where(fn (Builder $query) => $query
+            ->where('from_store_id', $location->id)
+            ->orWhere('to_store_id', $location->id));
+    }
+
+    /**
+     * @param  Builder<StockTransfer>  $transfers
+     * @return array{transfers: list<array<string, mixed>>, finished_count: int}
+     */
+    private function listed(Builder $transfers, bool $openOnly): array
+    {
+        return [
+            'transfers' => $this->mapTransfers((clone $transfers)
+                ->when($openOnly, fn (Builder $query) => $query->whereNotIn('status', self::FINISHED))
+                ->latest('id')
+                ->get()),
+            'finished_count' => $transfers->whereIn('status', self::FINISHED)->count(),
         ];
     }
 

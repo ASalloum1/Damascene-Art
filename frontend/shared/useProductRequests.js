@@ -1,19 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { openedRequest, REQUEST_TYPES, requestFilters, requestList, requestPage } from './requestModel.mjs';
+import useSettled from './useSettled.js';
 
 const NO_ANSWER = { load: null, asked: null, data: null, error: null };
-const TYPING_PAUSE = 250;
-
-/** The value once nobody has changed it for a moment. */
-function useSettled(value) {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const pause = setTimeout(() => setSettled(value), TYPING_PAUSE);
-    return () => clearTimeout(pause);
-  }, [value]);
-  return settled;
-}
-
 /** The last answer to a question. It stays until the next one arrives; the answers of another session do not. */
 function useAnswer(load, question, version) {
   const [answer, setAnswer] = useState(NO_ANSWER);

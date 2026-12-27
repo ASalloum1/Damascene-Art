@@ -42,20 +42,21 @@ test('a shortage is looked for by its sender and closed by the admin', () => {
   assert.deepEqual(allowed(all, admin), ['resolveFound']);
 });
 
-test('what waits for the reader stands first and the oldest of it on top, what is finished last and the newest of it on top', () => {
+test('what waits for the reader stands first and the oldest of it on top, and what is finished follows as the server ordered it', () => {
   id = 0;
-  const rows = [
-    transfer('received', downtown, coast), transfer('awaiting_sender', coast, downtown), transfer('in_transit', downtown, coast),
+  const open = [
+    transfer('awaiting_sender', coast, downtown), transfer('in_transit', downtown, coast),
     transfer('shortage', coast, warehouse, { receivable_quantity: 0, found_reported_quantity: 6 }), transfer('in_transit', coast, downtown), transfer('in_transit', warehouse, downtown),
-    transfer('cancelled', downtown, coast),
   ];
-  const order = (viewer, filters = {}) => transferList(rows, viewer, filters).listed.map((row) => row.id);
-  assert.deepEqual(order(at(downtown)), [5, 6, 4, 3, 2, 7, 1]);
-  assert.deepEqual(order(at(downtown), { status: 'mine' }), [5, 6]);
-  assert.deepEqual(order(admin, { status: 'shortage' }), [4]);
-  assert.deepEqual(order(admin, { status: 'done' }), [7, 1]);
-  assert.deepEqual(order(admin, { q: 'da-007 coast tr-3' }), [3]);
-  assert.deepEqual(transferList(rows, at(downtown), {}).counts, { all: 7, mine: 2, moving: 4, shortage: 1, done: 2 });
+  // One page of forty: the server searched it, so a word that it found by other rules is not taken away again.
+  const finished = { rows: [transfer('cancelled', downtown, coast), transfer('received', downtown, coast)], count: 40 };
+  const order = (viewer, filters = {}) => transferList(open, finished, viewer, filters).listed.map((row) => row.id);
+  assert.deepEqual(order(at(downtown)), [4, 5, 3, 2, 1, 6, 7]);
+  assert.deepEqual(order(at(downtown), { status: 'mine' }), [4, 5]);
+  assert.deepEqual(order(admin, { status: 'shortage' }), [3]);
+  assert.deepEqual(order(admin, { status: 'done' }), [6, 7]);
+  assert.deepEqual(order(admin, { q: 'da-007 coast tr-2' }), [2, 6, 7]);
+  assert.deepEqual(transferList(open, finished, at(downtown), {}).counts, { all: 45, mine: 2, moving: 4, shortage: 1, done: 40 });
   assert.deepEqual(transferFilters({ status: 'low', q: 'x' }), { q: 'x', status: 'all' }, 'the status of another tab is no filter here');
 });
 

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\StockTransfers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StockTransfers\ConfirmTransferStepRequest;
+use App\Http\Requests\StockTransfers\ListFinishedTransfersRequest;
+use App\Http\Requests\StockTransfers\ListTransfersRequest;
 use App\Http\Requests\StockTransfers\ResolveLostTransferRequest;
 use App\Http\Requests\StockTransfers\StoreBranchTransferRequest;
 use App\Http\Requests\StockTransfers\StoreTransferRequest;
@@ -16,14 +18,19 @@ class StockTransferController extends Controller
 {
     public function __construct(private readonly StockTransferService $stockTransferService) {}
 
-    public function managerIndex(Request $request): JsonResponse
+    public function managerIndex(ListTransfersRequest $request): JsonResponse
     {
-        return $this->respond($request, fn (): array => $this->stockTransferService->managerIndex($request->user()), 'Transfers retrieved successfully.', 'Unable to retrieve transfers right now.');
+        return $this->respond($request, fn (): array => $this->stockTransferService->managerIndex($request->user(), $request->boolean('open')), 'Transfers retrieved successfully.', 'Unable to retrieve transfers right now.');
     }
 
-    public function adminIndex(Request $request): JsonResponse
+    public function adminIndex(ListTransfersRequest $request): JsonResponse
     {
-        return $this->respond($request, fn (): array => $this->stockTransferService->adminIndex($request->user()), 'Transfers retrieved successfully.', 'Unable to retrieve transfers right now.');
+        return $this->respond($request, fn (): array => $this->stockTransferService->adminIndex($request->user(), $request->boolean('open')), 'Transfers retrieved successfully.', 'Unable to retrieve transfers right now.');
+    }
+
+    public function finished(ListFinishedTransfersRequest $request): JsonResponse
+    {
+        return $this->respond($request, fn (): array => $this->stockTransferService->finished($request->user(), $request->validated()), 'Finished transfers retrieved successfully.', 'Unable to retrieve transfers right now.');
     }
 
     public function managerStore(StoreBranchTransferRequest $request): JsonResponse

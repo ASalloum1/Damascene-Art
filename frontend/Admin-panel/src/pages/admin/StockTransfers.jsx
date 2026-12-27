@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import TransfersWorkspace from '../../../../shared/TransfersWorkspace.jsx';
-import { fetchStockTransfers, performStockTransferAction } from '../../api/adminApi.js';
+import { fetchFinishedTransfers, fetchStockTransfers, performStockTransferAction } from '../../api/adminApi.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import NewTransfer from './NewTransfer.jsx';
@@ -42,7 +42,7 @@ export default function StockTransfersPage({ navigationOptions = {}, onFilterCha
   return (
     <TransfersWorkspace
       name="StockTransfersPage" headingId="stock-transfers-heading" english={english} viewer={ADMIN}
-      data={data} error={error} refresh={refresh} perform={performStockTransferAction} showToast={showToast}
+      data={data} loadFinished={fetchFinishedTransfers} error={error} refresh={refresh} perform={performStockTransferAction} showToast={showToast}
       navigationOptions={navigationOptions} onFilterChange={onFilterChange} imageFor={resolveImageUrl}
       onCreate={() => setCreating({ productId: null })} canCreate={Boolean(data?.products.length && data.locations.length)}
     >

@@ -52,34 +52,35 @@ const GROUPS = {
   mine: (transfer, viewer) => isMine(transfer, viewer),
   moving: (transfer) => ['awaiting_sender', 'in_transit'].includes(transfer.status),
   shortage: (transfer) => transfer.status === 'shortage',
-  done: isFinished,
 };
-export const TRANSFER_GROUPS = Object.keys(GROUPS);
+export const TRANSFER_GROUPS = [...Object.keys(GROUPS), 'done'];
 
 /** The list's filters as the address says them. */
 export const transferFilters = (query) => ({ q: query.q ?? '', status: TRANSFER_GROUPS.includes(query.status) ? query.status : 'all' });
 
 function rank(transfer, viewer) {
-  if (isFinished(transfer)) return 4;
   if (isMine(transfer, viewer)) return 0;
   return { shortage: 1, in_transit: 2 }[transfer.status] ?? 3;
 }
 
 /**
- * @returns {{ listed: Array, counts: object }} what waits longest stands first, and of the finished the newest
+ * @param {Array} open — every transfer that still goes on
+ * @param {{ rows: Array, count: number }} finished — the ones that the server found for these words, the newest first, and how many there are in all
+ * @returns {{ listed: Array, counts: object }} what waits longest stands first, and what is finished last
  */
-export function transferList(transfers, viewer, { q = '', status = 'all' }) {
+export function transferList(open, finished, viewer, { q = '', status = 'all' }) {
   const time = (transfer) => Date.parse(lastStepAt(transfer)) || 0;
-  const rows = transfers.toSorted((a, b) => {
-    const place = rank(a, viewer);
-    return place - rank(b, viewer) || (place === 4 ? time(b) - time(a) || b.id - a.id : time(a) - time(b) || a.id - b.id);
-  });
-  const counts = { all: rows.length };
+  const rows = open.toSorted((a, b) => rank(a, viewer) - rank(b, viewer) || time(a) - time(b) || a.id - b.id);
+  const counts = { all: rows.length + finished.count };
   for (const [key, belongs] of Object.entries(GROUPS)) counts[key] = rows.filter((transfer) => belongs(transfer, viewer)).length;
-  const listed = rows.filter((transfer) => (status === 'all' || GROUPS[status](transfer, viewer))
+  counts.done = finished.count;
+  const listed = rows.filter((transfer) => (status === 'all' || (status !== 'done' && GROUPS[status](transfer, viewer)))
     && holdsWords([transfer.product_name, productCode(transfer.product_id), transfer.reference, transfer.request_number, transfer.from?.name, transfer.to?.name], q));
-  return { listed, counts };
+  return { listed: showsFinished(status) ? [...listed, ...finished.rows] : listed, counts };
 }
+
+/** Whether a list with this filter goes on with what is finished. */
+export const showsFinished = (status) => ['all', 'done'].includes(status);
 
 /** What became of the pieces, where that is not simply all or nothing: `[['received', 4], ['missing', 2]]`. */
 export function transferParts(transfer) {

@@ -7,6 +7,7 @@ import TransferList from './TransferList.jsx';
 import { transferFilters, transferList } from './transferModel.mjs';
 import TransferPanel from './TransferPanel.jsx';
 import ConfirmModal from './ui/ConfirmModal.jsx';
+import useFinishedTransfers from './useFinishedTransfers.js';
 import './approvedRestockTheme.css';
 import t from './stockTransfers.module.css';
 
@@ -14,24 +15,25 @@ const newKey = () => window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.rand
 
 /**
  * @param {string} name — of the page, for the log
- * @param {{ transfers, balances, locations, current_location } | null} data
+ * @param {{ transfers, finished_count, balances, locations, current_location } | null} data — `transfers` are the ones that still go on
+ * @param {function} loadFinished — see `useFinishedTransfers`
  * @param {{ admin: true } | { placeId: number }} viewer
  * @param {function} perform — `(transferId, action, { quantity, reason, idempotency_key })`, answers with `{ transfer }`
  * @param {React.ReactNode} children — the window for a new transfer
  */
 export default function TransfersWorkspace({
-  name, headingId, english, data, error, refresh, viewer, online, perform, showToast, navigationOptions, onFilterChange, imageFor, onCreate, canCreate, children,
+  name, headingId, english, data, loadFinished, error, refresh, viewer, online, perform, showToast, navigationOptions, onFilterChange, imageFor, onCreate, canCreate, children,
 }) {
   const tx = (ar, en) => (english ? en : ar);
   const admin = Boolean(viewer.admin);
   const [busy, setBusy] = useState(null); // { id, action }
   const [cancelling, setCancelling] = useState(null);
-  const transfers = data?.transfers ?? [];
   const filters = transferFilters(navigationOptions);
-  const list = transferList(transfers, viewer, filters);
   // The address names the opened transfer, so Back closes it and the work list of the home links to it.
   const openId = navigationOptions.transferId ?? null;
-  const opened = transfers.find((transfer) => transfer.id === openId) ?? null;
+  const finished = useFinishedTransfers(loadFinished, { q: filters.q, stock: data, openId });
+  const { opened } = finished;
+  const list = transferList(data?.transfers ?? [], { rows: finished.rows, count: data?.finished_count ?? 0 }, viewer, filters);
   const open = (transfer) => onFilterChange({ transfer: transfer?.id, transferId: undefined });
 
   // A step takes its own button away; the transfer it belongs to keeps the focus.
@@ -66,7 +68,7 @@ export default function TransfersWorkspace({
   return (
     <section className={t.workspace} aria-labelledby={headingId} data-approved-theme="" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       <TransferList
-        headingId={headingId} english={english} online={online} viewer={viewer} list={list} filters={filters} onFilterChange={onFilterChange}
+        headingId={headingId} english={english} online={online} viewer={viewer} list={list} finished={finished} filters={filters} onFilterChange={onFilterChange}
         openId={openId} onOpen={open}
         balances={data?.balances ?? []} locations={data?.locations ?? []} currentLocation={data?.current_location}
         loaded={Boolean(data)} error={error} onRetry={refresh} onCreate={onCreate} canCreate={canCreate} imageFor={imageFor}

@@ -55,6 +55,7 @@ export const ENDPOINTS = {
   warehouseAllowances: '/api/admin/warehouse-allowances',
   warehouseAllowance: (productId) => `/api/admin/warehouse-allowances/${productId}`,
   stockTransfers: '/api/admin/transfers',
+  finishedTransfers: '/api/admin/transfers/finished',
   stockTransfer: (transferId) => `/api/admin/transfers/${transferId}`,
   branchSettlements: '/api/admin/branch-settlements',
   branchSettlement: (settlementId) => `/api/admin/branch-settlements/${settlementId}`,
@@ -467,9 +468,14 @@ export function updateWarehouseAllowance(productId, quantity) {
   });
 }
 
-/** GET /api/admin/transfers → { current_location, locations, products, balances, transfers } */
+/** GET /api/admin/transfers → { current_location, locations, products, balances, transfers, finished_count }; `transfers` are the ones that still go on */
 export function fetchStockTransfers(options) {
-  return request(ENDPOINTS.stockTransfers, options);
+  return request(ENDPOINTS.stockTransfers, { ...options, query: { open: 1 } });
+}
+
+/** GET /api/admin/transfers/finished { per_page, cursor, q, transfer } → { transfers, page } */
+export function fetchFinishedTransfers(query, signal) {
+  return request(ENDPOINTS.finishedTransfers, { query, signal });
 }
 
 /** POST /api/admin/transfers → { transfer } */

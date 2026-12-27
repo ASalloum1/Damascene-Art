@@ -179,6 +179,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `PUT` | `/admin/warehouse-allowances` | Admin sets several online grants at once; each is saved or rejected on its own. |
 | `PUT` | `/admin/warehouse-allowances/{product}` | Admin sets how many units of a product the warehouse offers online now, bounded by available warehouse stock. |
 | `GET` | `/admin/transfers` | Admin transfer console with all transfer history and location balances. |
+| `GET` | `/admin/transfers/finished` | Finished transfers in pages, for the admin's transfers tab. |
 | `POST` | `/admin/transfers` | Admin creates a transfer between any two active locations; a branch sender still confirms shipment. |
 | `POST` | `/admin/transfers/{transfer}/ship` | Admin confirms shipment only when the central warehouse is the sender. |
 | `POST` | `/admin/transfers/{transfer}/receipt` | Admin confirms counted receipt only when the central warehouse is the destination. |
@@ -337,6 +338,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/store-manager/refused-parcels` | Refused parcels the online manager sent back to the assigned branch. See [Refused parcels](#refused-parcels-receive-and-inspect). |
 | `POST` | `/store-manager/refused-parcels/{refusal}/receive` | Receive such a parcel and record each piece's condition (#302). |
 | `GET` | `/store-manager/transfers` | Assigned branch transfer history and its own balances. Transfer notices appear in `/store-manager/notifications`. |
+| `GET` | `/store-manager/transfers/finished` | Finished transfers of the assigned branch in pages. |
 | `POST` | `/store-manager/transfers` | Create a transfer from the assigned branch to another active location. |
 | `POST` | `/store-manager/transfers/{transfer}/ship` | Sender confirms shipment; quantity becomes reserved without changing physical stock. |
 | `POST` | `/store-manager/transfers/{transfer}/receipt` | Recipient records the actual quantity received; stock moves once from sender to destination. |
@@ -382,6 +384,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `PUT` | `/online-manager/sources/{store}/status` | Online manager globally enables or disables a physical branch or warehouse source. Disabling a source retains every product-specific visibility choice. |
 | `PUT` | `/online-manager/products/{product}/sources/{store}` | Online manager saves whether one product is visible from one source, including while that source is globally disabled. |
 | `GET` | `/online-manager/transfers` | Assigned Online-store transfer history and its own balances. Transfer notices appear in `/online-manager/notifications`. |
+| `GET` | `/online-manager/transfers/finished` | Finished transfers of the Online store in pages. |
 | `POST` | `/online-manager/transfers` | Create a transfer from the Online store to another active location. |
 | `POST` | `/online-manager/transfers/{transfer}/ship` | Online manager confirms shipment from the Online store. |
 | `POST` | `/online-manager/transfers/{transfer}/receipt` | Online manager records the actual quantity received into the Online store. |
@@ -395,6 +398,10 @@ Transfer creation does not hold inventory. The sender's `ship` confirmation atom
 Every action body includes an `idempotency_key` (string, max 120 characters). Receipt and shortage-resolution actions also include `quantity` (integer, at least 1). Lost resolution also requires `reason` (string, max 2000 characters). Repeating an action with the same transfer key does not apply stock movement twice.
 
 Managers can read balances only for their assigned location. Admins can read balances for all locations and create transfers between any active locations. Admin shipment and receipt confirmations apply only to the warehouse side; branch and Online-store managers confirm their own side. A branch-to-branch transfer created by an admin waits for its actual branch sender.
+
+`GET …/transfers?open=1` leaves the finished transfers (`received`, `resolved`, `cancelled`) out of `transfers`; the pages that show stock and the transfers tab ask for it that way, because a year of work holds hundreds of finished ones. `finished_count` says how many there are. Without `open` the answer holds every transfer.
+
+`GET …/transfers/finished?per_page=25&cursor=&q=&transfer=` returns `transfers`, the latest finished first, and `page` with `per_page`, `total` and `next_cursor`. `per_page` is 1 to 50 and 25 when it is left out. `cursor` is `next_cursor` of the page before. `q` searches in the product, its code, the numbers of the transfer and of its request, and the two places: every word must stand somewhere in them. `transfer` gives only the finished transfer with that id, for a link to one.
 
 `POST …/transfers/{transfer}/cancel` (body: `idempotency_key`) cancels a transfer still in `awaiting_sender` (#243). Nothing was reserved yet, so no stock moves: the transfer becomes `cancelled` with `completed_at` set and a `cancelled` event, its quantity stops counting against the sender's transfer planning capacity, and it no longer blocks deleting its product. The admin cancels any such transfer; a branch or Online-store manager cancels only a transfer its own location created as the sender, not one an admin directed (`403`). The other locations on the transfer get an «إلغاء التحويل TR-…» notice. A transfer that already left its sender returns `409` with `error_code: "transfer.not_cancellable"`. An unknown transfer returns `404` on every transfer action.
 

@@ -25,7 +25,9 @@ export function isOnlineManager(user) {
 
 function transferApi(base) {
   return {
-    transfers: (token, signal) => apiFetch(`${base}/transfers`, { token, signal }),
+    // `transfers` in its answer are the ones that still go on; the finished ones come in pages.
+    transfers: (token, signal) => apiFetch(`${base}/transfers`, { query: { open: 1 }, token, signal }),
+    finishedTransfers: (token, query, signal) => apiFetch(`${base}/transfers/finished`, { query, token, signal }),
     createTransfer: (token, body) => apiFetch(`${base}/transfers`, { method: 'POST', body, token }),
     shipTransfer: (token, transferId, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/ship`, {
       method: 'POST', body: { idempotency_key: idempotencyKey }, token,
