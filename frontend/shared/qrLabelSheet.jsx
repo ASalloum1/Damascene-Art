@@ -11,6 +11,10 @@ import { labelName, MAX_LABEL_COPIES } from './useLabelQueue.js';
 const A4_PAGE = { width: 595.28, height: 841.89 };
 const THERMAL_PAGE = { width: 141.73, height: 85.04 };
 const FONT = 'IBM Plex Sans Arabic';
+const NAME_FONT = { fontFamily: FONT, fontWeight: 600 };
+const NAME_LINES = 3;
+// The name on a thermal label, about 8 pt down to 6.8 (owner, 2026-12-27). The last size is the one it always had.
+const NAME_SIZES = [56, 54, 52, 50, 48];
 const PAPER = 'rgb(255, 255, 255)';
 // The staff panels' colours on an office printer's A4 sheet. A thermal roll prints black or nothing: a colour comes out
 // as grey dots, so its labels are black only.
@@ -23,7 +27,7 @@ const A4_INK = {
   edge: PAPER_COLORS['--color-line-strong'],
 };
 const BLACK = 'rgb(0, 0, 0)';
-const THERMAL_INK = { name: BLACK, soft: BLACK, brand: BLACK, badge: BLACK, onBadge: PAPER, edge: BLACK };
+const THERMAL_INK = { name: BLACK, brand: BLACK, badge: BLACK, onBadge: PAPER, edge: BLACK };
 
 function renderLabelPages({ items, format = 'a4', lang = 'ar' }) {
   const stickers = [];
@@ -64,9 +68,35 @@ function renderLabelPages({ items, format = 'a4', lang = 'ar' }) {
   return { pages, count: stickers.length, isThermal, size, scaleX, scaleY };
 }
 
-// Each app supplies its own lazy renderer and registers its bundled fonts.
+/**
+ * The largest size whose lines hold the name, and the name broken into those lines. A name that is too long for the
+ * smallest size comes back whole, and the label cuts it at its last line.
+ *
+ * @param {number} room — the width of a line, in the units of the sizes
+ * @param {(text: string) => number} widthOf — the printed width of a text at size 1
+ */
+function fitName(name, room, widthOf) {
+  for (const fontSize of NAME_SIZES) {
+    const fits = (text) => widthOf(text) * fontSize <= room;
+    const lines = [];
+    for (const word of name.split(/\s+/)) {
+      const longer = `${lines.at(-1)} ${word}`;
+      if (lines.length && fits(longer)) lines[lines.length - 1] = longer;
+      else lines.push(word);
+    }
+    if (lines.length <= NAME_LINES && lines.every(fits)) return { fontSize, lines };
+  }
+  return { fontSize: NAME_SIZES.at(-1), lines: [name] };
+}
+
+// Each app supplies its own lazy renderer and registers its bundled fonts. Wait for the document's `loadFonts` before
+// printing thermal labels: their names are measured with the font that prints them.
 export function createQrLabelsDocument(props) {
-  const { Document, Image, Page, Path, StyleSheet, Svg, Text, View } = props;
+  const { Document, Font, Image, Page, Path, StyleSheet, Svg, Text, View } = props;
+  const nameWidth = (text) => {
+    const { data } = Font.getFont(NAME_FONT);
+    return data.layout(text).advanceWidth / data.unitsPerEm;
+  };
   // Non-wrapping pages skip react-pdf's pagination pass (`paginate` in
   // @react-pdf/layout 4.6.1 returns a `wrap={false}` page as it is). Absolute labels
   // contribute no flow height, so give Yoga a minimum for each paper size.
@@ -138,8 +168,9 @@ export function createQrLabelsDocument(props) {
     const pricePaddingX = (isThermal ? 28 : 22) * scaleX;
     const priceHeight = (isThermal ? 96 : 68) * scaleY;
     const name = labelName(item, isEnglish);
-    // Same rule as the name.
-    const category = (isEnglish && item.category_english_name)
+    const { fontSize: nameSize, lines: nameLines } = isThermal ? fitName(name, maxTextWidth / scaleX, nameWidth) : { fontSize: 34, lines: [name] };
+    // Same rule as the name. A thermal label has no room to print it large enough to read.
+    const category = isThermal ? '' : (isEnglish && item.category_english_name)
       || item.categoryName || item.category?.name || (typeof item.category === 'string' ? item.category : '');
     const priceText = formatPrice(item.price);
     const priceWidth = Math.min(maxTextWidth, priceText.length * priceFontSize * 0.62 + pricePaddingX * 2);
@@ -173,11 +204,14 @@ export function createQrLabelsDocument(props) {
           <Text style={{ ...styles.brandName, color: ink.brand, fontSize: (isThermal ? 38 : 26) * scaleX }}>{STORE_NAME}</Text>
         </View>
         <View style={{ ...styles.labelText, left: textLeft, top: textTop, width: maxTextWidth, maxHeight: height - textTop - priceHeight - innerPad }}>
-          <Text style={{ ...styles.productName, color: ink.name, fontSize: (isThermal ? 48 : 34) * scaleX, maxLines: 3, textOverflow: 'ellipsis', ...pdfTextStyle(name, textDirection) }}>
-            {name}
-          </Text>
+          {/* A line is a text of its own: a line break inside one garbles the Arabic letters beside it. */}
+          {nameLines.map((line, index) => (
+            <Text key={index} style={{ ...styles.productName, color: ink.name, fontSize: nameSize * scaleX, maxLines: nameLines.length > 1 ? 1 : NAME_LINES, textOverflow: 'ellipsis', ...pdfTextStyle(name, textDirection) }}>
+              {line}
+            </Text>
+          ))}
           {category ? (
-            <Text style={{ ...styles.category, marginTop: (isThermal ? 6 : 4) * scaleY, color: ink.soft, fontSize: (isThermal ? 34 : 25) * scaleX, maxLines: 1, ...pdfTextStyle(category, textDirection) }}>
+            <Text style={{ ...styles.category, marginTop: 4 * scaleY, color: A4_INK.soft, fontSize: 25 * scaleX, maxLines: 1, ...pdfTextStyle(category, textDirection) }}>
               {category}
             </Text>
           ) : null}
@@ -191,7 +225,7 @@ export function createQrLabelsDocument(props) {
     );
   }
 
-  return function QrLabelsDocument({ labels, format, language = 'ar' }) {
+  function QrLabelsDocument({ labels, format, language = 'ar' }) {
     const { pages, count, size, isThermal, scaleX, scaleY } = renderLabelPages({ items: labels, format, lang: language });
     return (
       <Document>
@@ -208,5 +242,7 @@ export function createQrLabelsDocument(props) {
         ))}
       </Document>
     );
-  };
+  }
+  QrLabelsDocument.loadFonts = () => Font.load(NAME_FONT);
+  return QrLabelsDocument;
 }

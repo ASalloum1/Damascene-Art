@@ -519,6 +519,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
         import(new URL('src/utils/qrCodeImage.js', document.baseURI)),
       ]);
       const { React, pdf } = browserModules;
+      await documentModule.default.loadFonts();
       const qrCode = 'QR-DA-1234567890123456789';
       const qrImage = await qrModule.generateQrCodeImage(qrCode);
       const label = {
