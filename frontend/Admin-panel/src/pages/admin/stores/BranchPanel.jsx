@@ -31,6 +31,7 @@ const weekday = (number, english) => weekdayText(`2026-01-${String(4 + number).p
  * @param {Array} rows — the branches as the list shows them; ‹ and › step through them
  * @param {object|undefined} manager — the manager's account, for a disabled one and a phone
  * @param {boolean} suspended — a window of the page stands above it
+ * @param {function} onSelect — takes a store's id
  * @param {function} onVisit — `(page, options)`, opens another page about this branch
  */
 export default function BranchPanel({ row, rows, before, manager, english, suspended, locked, busyKey, onSelect, onClose, onEdit, onPower, onToggleOnline, onVisit }) {
@@ -52,7 +53,7 @@ export default function BranchPanel({ row, rows, before, manager, english, suspe
       lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} closeLabel={tx('إغلاق', 'Close')}
       title={<bdi>{store.name}</bdi>}
       subtitle={store.visit?.name_en && store.visit.name_en !== store.name ? <bdi>{store.visit.name_en}</bdi> : null}
-      headerEnd={rows.length > 1 ? <RecordNav place={place} total={rows.length} onSelect={onSelect} previous={tx('المتجر السابق', 'Previous store')} next={tx('المتجر التالي', 'Next store')} /> : null}
+      headerEnd={rows.length > 1 ? <RecordNav place={place} total={rows.length} onSelect={({ id }) => onSelect(id)} previous={tx('المتجر السابق', 'Previous store')} next={tx('المتجر التالي', 'Next store')} /> : null}
       footer={(
         <div className={s.foot}>
           <Button icon={Pencil} variant="outline" disabled={locked} onClick={() => onEdit(store)}>{tx('تعديل البيانات', 'Edit details')}</Button>
