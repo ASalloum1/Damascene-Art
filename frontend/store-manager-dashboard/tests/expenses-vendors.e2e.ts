@@ -102,7 +102,17 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await expenseDialog.getByLabel('وصف المصروف').fill('مواد تغليف E2E');
   await expenseDialog.getByLabel('التصنيف').selectOption({ value: 'supplies' });
   await expenseDialog.getByLabel('المبلغ المدفوع').fill('85000');
+  // The server records it and its answer is lost. Pressed again, the same form is the same expense: the rows and the sum below hold it once.
+  const expensesUrl = /\/api\/store-manager\/expenses$/;
+  await browser.route(expensesUrl, async (route) => {
+    await route.fetch();
+    await route.fulfill({ status: 503, json: {} });
+  });
   await expenseDialog.getByRole('button', 'حفظ المصروف').tap();
+  await expect(expenseDialog.getByRole('alert')).toContainText('تعذّر حفظ التغيير');
+  await browser.unroute(expensesUrl);
+  await expenseDialog.getByRole('button', 'حفظ المصروف').tap();
+  await expect(expenseDialog).toHaveCount(0);
 
   await main.getByRole('tab', 'حركة الخزينة').tap();
   // The search still names this vendor, and the total is of all the rows.

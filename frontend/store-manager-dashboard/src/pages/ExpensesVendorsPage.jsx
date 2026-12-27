@@ -66,10 +66,6 @@ const REQUIRED_MESSAGES = {
 const EMPTY_LIST = Object.freeze([]);
 const panelId = (id) => `expenses-panel-${id}`;
 
-function newRequestKey() {
-  return globalThis.crypto.randomUUID();
-}
-
 export default function ExpensesVendorsPage({ navigationOptions, onFilterChange }) {
   const { request } = useStoreManager();
   const { data: loaded, error, refresh } = useStoreResource('expensesVendors');
@@ -95,6 +91,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
   const [refusedDue, setRefusedDue] = useState(null);
   const formRef = useRef(null);
   const saved = useRef(false);
+  const lastSent = useRef(null);
   const edited = draftChanged(form, openedForm);
   const { requestClose, closeSaved } = useUnsavedChanges(edited, closeDialog);
 
@@ -119,10 +116,18 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
 
   function openDialog(kind, defaults = {}, invoiceId = null) {
     saved.current = false;
+    lastSent.current = null;
     setTargetId(invoiceId);
     setDialog(kind);
     setOpenedForm(defaults);
     setForm(defaults);
+  }
+
+  /** The same form sent again after a lost answer keeps its key, so the server records it once. */
+  function requestKey() {
+    const content = JSON.stringify(form);
+    if (lastSent.current?.content !== content) lastSent.current = { content, key: globalThis.crypto.randomUUID() };
+    return lastSent.current.key;
   }
 
   function closeDialog() {
@@ -170,7 +175,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
       let savedSection = section;
       if (dialog === 'invoice') {
         const result = await request('createVendorInvoice', {
-          request_key: newRequestKey(),
+          request_key: requestKey(),
           vendor_name: form.vendor_name.trim(),
           total_amount: Number(form.total_amount),
           received_note: form.received_note?.trim() || null,
@@ -180,7 +185,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         showToast({ message: t('سُجلت الفاتورة عند استلام البضاعة.', 'Invoice recorded on receipt of the goods.'), type: 'success' });
       } else if (dialog === 'expense') {
         await request('createExpense', {
-          request_key: newRequestKey(),
+          request_key: requestKey(),
           description: form.description.trim(),
           category: form.category,
           amount: Number(form.amount),
@@ -189,7 +194,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         showToast({ message: t(`سُجّل مصروف ${formatCurrency(form.amount)} وخرج من الخزينة.`, `Expense of ${formatCurrency(form.amount)} recorded and taken from the till.`), type: 'success' });
       } else if (dialog === 'payment' && target) {
         await request('createVendorPayment', target.id, {
-          request_key: newRequestKey(),
+          request_key: requestKey(),
           amount: Number(form.amount),
           note: form.note?.trim() || null,
         });
@@ -197,13 +202,13 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         showToast({ message: nameAndMoney(target.vendor.name, (name) => t(`سُجّلت دفعة ${paid} للتاجر ${name}.`, `Payment of ${paid} to ${name} recorded.`)), type: 'success' });
       } else if (dialog === 'note' && target) {
         await request('createVendorNote', target.id, {
-          request_key: newRequestKey(),
+          request_key: requestKey(),
           body: form.body.trim(),
         });
         showToast({ message: t('أُضيفت الملاحظة إلى الفاتورة.', 'Note added to the invoice.'), type: 'success' });
       } else if (dialog === 'discount' && target) {
         await request('createVendorDiscount', target.id, {
-          request_key: newRequestKey(),
+          request_key: requestKey(),
           amount: Number(form.amount),
           reason: form.reason.trim(),
         });
