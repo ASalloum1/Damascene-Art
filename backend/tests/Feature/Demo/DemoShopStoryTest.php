@@ -182,6 +182,13 @@ class DemoShopStoryTest extends TestCase
         }
     }
 
+    /** A rebuilt shop can give another product the number that a photo had before, and the index keeps what it has under a number that is not later. */
+    public function test_the_photo_search_takes_the_photos_of_a_rebuilt_shop(): void
+    {
+        $this->assertSame(DB::table('product_images')->count(), DB::table('product_image_visual_search_outbox')->count());
+        $this->assertGreaterThan(time() - 3600, DB::table('product_image_visual_search_outbox')->min('revision'));
+    }
+
     public function test_the_products_come_in_waves_over_the_year(): void
     {
         $plan = ShopPlan::fromFile();
@@ -361,13 +368,14 @@ class DemoShopStoryTest extends TestCase
         $this->assertSame($before, $this->content('demo.sqlite'));
     }
 
-    /** @return array<string, string> a fingerprint of each table's rows, without the salted password hashes */
+    /** @return array<string, string> a fingerprint of each table's rows, without what the clock or chance chooses: the salted password hashes, and the numbers of the photos for the photo search */
     private function content(string $name): array
     {
         DemoYear::open(self::$folder.'/'.$name);
         $content = [];
         foreach (DB::table('sqlite_master')->where('type', 'table')->orderBy('name')->pluck('name') as $table) {
-            $rows = DB::table($table)->get()->map(fn (object $row): array => array_diff_key((array) $row, ['password' => true]));
+            $chosen = $table === 'product_image_visual_search_outbox' ? 'revision' : 'password';
+            $rows = DB::table($table)->get()->map(fn (object $row): array => array_diff_key((array) $row, [$chosen => true]));
             $content[$table] = $rows->count().' '.hash('xxh128', $rows->toJson());
         }
 
