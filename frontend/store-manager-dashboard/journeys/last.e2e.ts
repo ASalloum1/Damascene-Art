@@ -52,8 +52,12 @@ journey('A till sale wins the last available piece while the customer is reviewi
   await alert.waitFor();
   assert.match(await alert.innerText(), /غير متوفر/);
   await check(customer, 'refusal');
+  assert.equal(stock(), 0);
+  assert.equal(orders(), before.orders);
+  assert.deepEqual(db.prepare(`SELECT store_id FROM store_stock_balances
+    WHERE product_id=? AND (reserved_quantity < 0 OR quantity < reserved_quantity)`).all(item.id), []);
   await customer.goto('/cart');
-  await customer.getByText(/هذا المنتج غير متوفر حالياً/).waitFor();
+  await customer.getByText(/هذا المنتج غير متوفر حالياً/).scrollIntoViewIfNeeded();
   await check(customer, 'cart-after-sale');
   await customer.getByRole('button', { name: 'أزل ' + item.name }).click();
   await customer.getByText('سلتك فارغة.', { exact: true }).waitFor();
