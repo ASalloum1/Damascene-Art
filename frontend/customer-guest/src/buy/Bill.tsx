@@ -24,7 +24,7 @@ export function Bill({ facts: { units, before, discount, total }, terms: { couri
           {discount !== null && <div><dt>{t('الخصم', 'Discount')}</dt><dd><Money amount={-discount} /></dd></div>}
           <div className="bill-total"><dt>{t('المجموع', 'Total')}</dt><dd><Money amount={total} /></dd></div>
         </dl>
-        {payment && <p>{t('لا تدفع شيئاً الآن.', 'You pay nothing now.')} {payment.how}</p>}
+        {payment && <p><strong>{payment.name}:</strong> {t('لا تدفع شيئاً الآن.', 'You pay nothing now.')} {payment.how}</p>}
         <p>{abroad ?? (courier && t('أجرة التوصيل غير محسوبة هنا: تدفعها للمندوب عند الاستلام، ولا نعرف مبلغها قبل ذلك.', 'Delivery is not included here: you pay the courier when your order arrives, and the amount is not known before.'))}</p>
       </div>
       {last}
