@@ -295,9 +295,10 @@ test('a retry does not repeat a product picked by hand, and a picture of another
     return route.fulfill({ path: 'tests/fixtures/reference.png' });
   });
   await app.open('/');
-  await browser.evaluate(() => {
-    sessionStorage.setItem('damascene.scene.picture', JSON.stringify({ address: '/storage/scenes/old-scene.png', product: 999_999 }));
-  });
+  const owner = (await customerRequest(browser, '/api/customers/me')).body.data.user.id;
+  await browser.evaluate((owner: number) => {
+    sessionStorage.setItem('damascene.scene.picture', JSON.stringify({ owner, picture: { address: '/storage/scenes/old-scene.png', product: 999_999 } }));
+  }, owner);
   await app.open(`/custom-order?product=${id}`);
   const retry = main.getByRole('button', 'إعادة المحاولة');
   await expect(retry).toBeVisible();

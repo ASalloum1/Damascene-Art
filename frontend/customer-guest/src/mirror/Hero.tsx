@@ -2,10 +2,12 @@ import { Camera, CameraOff, ChevronLeft, ChevronRight, ImagePlus, RotateCw } fro
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { shownOf, type MatchShown } from '../find/matching';
+import { useSamplePhoto } from '../find/useSamplePhoto';
 import type { Match } from '../find/usePhotoSearch';
 import { PHOTO } from '../find/words/photo';
 import { api, ApiError, shop, type Piece } from '../lib/api';
 import { passFocus } from '../lib/focus';
+import { onCustomerDeparture } from '../lib/customer';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { Money } from '../lib/money';
@@ -52,6 +54,24 @@ export function Hero() {
   const hero = useRef<HTMLElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const asked = useRef(0);
+  const previews = useRef(new Set<string>());
+  const looking = useRef(0), live = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    const urls = previews.current;
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls.clear();
+      live.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
+  useEffect(() => {
+    const shown = new Set(Array.from(guests.values(), (guest) => guest.url));
+    for (const url of previews.current) if (!shown.has(url)) {
+      URL.revokeObjectURL(url);
+      previews.current.delete(url);
+    }
+  }, [guests]);
 
   // Sold-out products are found too. Their English names are in a list of their own.
   const { data: soldOut } = useLoad(lang === 'en' && search?.matches.some(({ product }) => !product.in_stock) ? 'sold-out' : null, shop.soldOut);
@@ -65,7 +85,12 @@ export function Hero() {
   const pictureAt = useCallback((index: number) => seenAt(index)?.url, [seenAt]);
   const now = seenAt(at);
 
-  const stopLooking = useCallback(() => setCamera((stream) => { stream?.getTracks().forEach((track) => track.stop()); return null; }), []);
+  const stopLooking = useCallback(() => {
+    looking.current += 1;
+    live.current?.getTracks().forEach((track) => track.stop());
+    live.current = null;
+    setCamera(null);
+  }, []);
   const turn = (by: 1 | -1) => { if (camera) { stopLooking(); setLook('off'); } setAt((index) => index + by); };
 
   // The camera never runs behind the visitor's back: leaving the first screen or the tab turns it off.
@@ -76,33 +101,44 @@ export function Hero() {
     const hidden = () => { if (document.hidden) off(); };
     watch.observe(hero.current);
     document.addEventListener('visibilitychange', hidden);
-    return () => { watch.disconnect(); document.removeEventListener('visibilitychange', hidden); camera.getTracks().forEach((track) => track.stop()); };
+    return () => { watch.disconnect(); document.removeEventListener('visibilitychange', hidden); };
   }, [camera, stopLooking]);
 
   /** Nobody meets the browser's question about the camera without knowing why. Whoever allowed it before is not asked again. */
   const lookIn = async () => {
     if (camera) { stopLooking(); setLook('off'); return; }
+    const attempt = ++looking.current;
     const allowed = await navigator.permissions?.query({ name: 'camera' as PermissionName }).then((answer) => answer.state === 'granted', () => false);
+    if (!hero.current || attempt !== looking.current || document.hidden) return;
     if (allowed) void openCamera(); else setLook('told');
   };
   const openCamera = async () => {
+    const attempt = ++looking.current;
     setLook('asking');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 } }, audio: false });
+      if (!hero.current || attempt !== looking.current || document.hidden) {
+        stream.getTracks().forEach((track) => track.stop());
+        if (hero.current && attempt === looking.current) setLook('off');
+        return;
+      }
+      live.current = stream;
       setCamera(stream);
       setLook('on');
     } catch (error) {
-      setLook(error instanceof DOMException && error.name === 'NotAllowedError' ? 'refused' : 'missing');
+      if (attempt === looking.current) setLook(error instanceof DOMException && error.name === 'NotAllowedError' ? 'refused' : 'missing');
     }
   };
 
   const show = async (file: File) => {
-    if (camera) stopLooking();
+    stopLooking();
     setLook('off');
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { asked.current += 1; setSearch({ state: 'failed', matches: [], note: t('اختر صورة بصيغة JPEG أو PNG أو WebP.', 'Choose a JPEG, PNG or WebP photo.') }); return; }
     const turnNumber = (asked.current += 1);
     const place = at + 1;
-    setGuests((map) => new Map(map).set(place, { url: URL.createObjectURL(file), match: null }));
+    const url = URL.createObjectURL(file);
+    previews.current.add(url);
+    setGuests((map) => new Map(map).set(place, { url, match: null }));
     setAt(place);
     setSearch({ state: 'busy', matches: [] });
     const fail = (note: string) => { if (asked.current === turnNumber) setSearch({ state: 'failed', matches: [], note }); };
@@ -127,11 +163,15 @@ export function Hero() {
     setGuests((map) => new Map(map).set(index, { url: shownAs(match).picture!, match }));
     setAt(index);
   };
-  const trySample = async () => {
-    const answer = await fetch('/search/try-this.jpg');
-    void show(new File([await answer.blob()], 'try-this.jpg', { type: 'image/jpeg' }));
-  };
+  const trySample = useSamplePhoto(show);
   const backToRow = () => { asked.current += 1; setSearch(null); setGuests(new Map()); setAt((index) => index + 1); };
+  useEffect(() => onCustomerDeparture(() => {
+    stopLooking();
+    setLook('off');
+    asked.current += 1;
+    setSearch(null);
+    setGuests(new Map());
+  }), [stopLooking]);
 
   const go = useNavigate();
   const enter = () => { if (!now?.piece || camera) return; throughGlass(hero.current); void go(`/products/${now.piece.id}`, { viewTransition: true }); };

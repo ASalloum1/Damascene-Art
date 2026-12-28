@@ -4,6 +4,31 @@ import { close, load } from './load.mjs';
 
 after(close);
 const { pieceOf, scenesNamed } = await load('pieces/products.ts');
+const { surfaceOf } = await load('lib/surface.ts');
+
+function darkPhoto(t, decode) {
+  const { Image, document } = globalThis;
+  t.after(() => Object.assign(globalThis, { Image, document }));
+  globalThis.Image = class { decode = decode; };
+  const ink = { drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(48 * 60 * 4) }) };
+  globalThis.document = { createElement: () => ({ getContext: () => ink }) };
+}
+
+test('a black rim still gives the mirror finite colour and crop values', async (t) => {
+  darkPhoto(t, async () => {});
+  const surface = await surfaceOf('/black.jpg');
+  assert.ok(Object.values(surface).every(Number.isFinite));
+});
+
+test('the next visit retries a photo that failed to decode', async (t) => {
+  let attempts = 0;
+  darkPhoto(t, async () => { if (++attempts === 1) throw new Error('offline'); });
+  await assert.rejects(surfaceOf('/retry.jpg'), /offline/);
+  const result = await surfaceOf('/retry.jpg');
+  assert.equal(result.x, 0.5);
+  assert.equal(attempts, 2);
+});
+
 const piece = (id, name, english_name = null) => ({ id, name, english_name });
 // The two shops number the same products differently (docs/demo-shop.md).
 const trial = [piece(29, 'صندوق بأغصان الصدف الأبيض', 'Box with white shell branches'), piece(34, 'صندوق موزاييك مثمّن', 'Octagonal mosaic box')];
