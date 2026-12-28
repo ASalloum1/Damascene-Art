@@ -67,6 +67,7 @@ async function expectPagesToRead({ app, browser, screen }: { app: App; browser: 
     await browser.setViewport(DESKTOP);
     await app.open(address);
     await expect(screen.getByRole('main').getByRole('heading', title[language], { level: 1 })).toBeVisible({ timeout: 15_000 });
+    await expect(browser.locator('main [aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 }); // what loads after the title is measured too
     problems.push(...await problemsAtBothSizes(browser, address, language, theme, address.split('?')[0]));
     const name = (tab ?? title)[language];
     if (name === HOME[language]) await expect(browser).toHaveTitle('Damascene Art');
