@@ -5,7 +5,7 @@ import type { App } from 'e2e';
 import { lookProblems } from '../../tests/support/pageLook.mjs';
 import { readIn } from './support/header.ts';
 import { pageLook, saveLook } from './support/looks.ts';
-import { addPlacePhoto, chooseProduct, madePicture, makeButton, prepareScene, whereField } from './support/scene.ts';
+import { addPlacePhoto, chooseProduct, madePicture, makeButton, prepareScene, SHOWN_PRODUCT, whereField } from './support/scene.ts';
 
 // The page «المنتج في غرفتك» (src/in-room/) as a customer meets it: the field for the place, a picture of any
 // shape and what can be done with it, the last pictures, a failure, and a photo that is dropped.
@@ -71,7 +71,7 @@ const SHAPES = [
   { name: 'wide', width: 1024, height: 576 },
 ] as const;
 
-/** The picture as it is drawn, the buttons of what can be done with it, the words of the note under them, and the assistant's round button. */
+/** The picture as it is drawn, its product and what can be done with it, the words of the note under them, and the assistant's round button. */
 function resultBoxes(browser: Browser) {
   return browser.evaluate(() => {
     const rect = (element: Element) => { const { left, top, right, bottom, width, height } = element.getBoundingClientRect(); return { left, top, right, bottom, width, height }; };
@@ -80,7 +80,7 @@ function resultBoxes(browser: Browser) {
     note.selectNodeContents(document.querySelector('.rm-answer .rm-true')!);
     return {
       picture: rect(image), fit: getComputedStyle(image).objectFit, natural: image.naturalWidth / image.naturalHeight,
-      buttons: [...document.querySelectorAll('.rm-answer .rm-ways button')].map((one) => ({ name: one.textContent!.trim(), ...rect(one) })),
+      buttons: [...document.querySelectorAll('.rm-answer :is(.rm-product, .rm-ways button, .rm-product ~ .link)')].map((one) => ({ name: one.textContent!.trim(), ...rect(one) })),
       note: { left: note.getBoundingClientRect().left, words: note.toString() }, assistant: rect(document.querySelector('.ask-button')!),
       page: { width: document.documentElement.clientWidth, height: innerHeight, over: document.documentElement.scrollWidth - innerWidth },
     };
@@ -110,7 +110,7 @@ for (const shape of SHAPES) {
       expect(picture.right, at).toBeLessThanOrEqual(page.width + 0.5);
       expect(picture.height, at).toBeLessThanOrEqual(page.height);
       expect(page.over, at).toBeLessThanOrEqual(0);
-      expect(buttons.map(({ name }) => name), at).toEqual(['اطلب منتجاً كما في الصورة', 'احفظ الصورة', 'جرّب مكاناً آخر']);
+      expect(buttons.map(({ name }) => name), at).toEqual([`${SHOWN_PRODUCT}$125 $150`, 'أضف إلى السلة', 'احفظ الصورة', 'جرّب مكاناً آخر', 'اطلبه باسمك أو بتعديل تريده']);
       for (const button of buttons) {
         const over = button.left < picture.right - 0.5 && picture.left < button.right - 0.5 && button.top < picture.bottom - 0.5 && picture.top < button.bottom - 0.5;
         expect(over, `${button.name}, ${at}`).toBe(false);
@@ -118,10 +118,10 @@ for (const shape of SHAPES) {
         expect(button.right, `${button.name}, ${at}`).toBeLessThanOrEqual(page.width);
         expect(button.height, `${button.name}, ${at}`).toBeGreaterThanOrEqual(44);
       }
-      // The assistant's button stays where it is while the page scrolls, so the note has to end beside it.
+      // The assistant's button stays where it is while the page scrolls, so the note has to end beside it, and on a phone everything. On a laptop it only reaches over the margin of the page.
       expect(note.words, at).toContain('صورة تقريبية من صنع الذكاء الاصطناعي');
       expect(assistant.width, at).toBeGreaterThan(40);
-      expect(note.left, at).toBeGreaterThanOrEqual(assistant.right);
+      for (const { name, left } of [...(viewport.width < 960 ? buttons : []), { name: 'the note', left: note.left }]) expect(left, `${name}, ${at}`).toBeGreaterThanOrEqual(assistant.right);
     }
   });
 }

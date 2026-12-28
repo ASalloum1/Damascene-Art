@@ -284,7 +284,7 @@ test('checkout names a product hidden during the order once, and does not offer 
   await expect(refusal.getByRole('link')).toHaveText(['تواصل معنا', 'العودة للسلة']);
 });
 
-test('a retry does not repeat a product picked by hand, and an old scene stays out of the request', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('a retry does not repeat a product picked by hand, and a picture of another product stays out of the request', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const id = await teapotId(app.baseUrl);
   let down = true;
@@ -296,7 +296,7 @@ test('a retry does not repeat a product picked by hand, and an old scene stays o
   });
   await app.open('/');
   await browser.evaluate(() => {
-    for (const [key, value] of [['Url', '/storage/scenes/old-scene.png'], ['Id', '1'], ['Prompt', 'غرفة جلوس']]) sessionStorage.setItem(`damascene.scene.referenceImage${key}`, value);
+    sessionStorage.setItem('damascene.scene.picture', JSON.stringify({ address: '/storage/scenes/old-scene.png', product: 999_999 }));
   });
   await app.open(`/custom-order?product=${id}`);
   const retry = main.getByRole('button', 'إعادة المحاولة');

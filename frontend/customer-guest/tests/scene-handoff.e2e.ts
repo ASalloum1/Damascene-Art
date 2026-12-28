@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { goTo } from './support/header.ts';
-import { PLACE_PHOTO, SHOWN_PRODUCT, chooseProduct, expectSceneInOrder, madePicture, makeButton, prepareScene, productDialog, whereField } from './support/scene.ts';
+import { PLACE_PHOTO, SHOWN_PRODUCT, chooseProduct, expectSceneInOrder, madePicture, makeButton, orderLink, prepareScene, productDialog, whereField } from './support/scene.ts';
 
 // From the page «المنتج في غرفتك» (src/in-room/) into a custom order, and what is sent on the way.
 
@@ -59,7 +59,7 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
           credentials: init.credentials,
           keepalive: Boolean(init.keepalive),
           xsrfMatchesCookie: Boolean(decoded) && headers.get('X-XSRF-TOKEN') === decoded,
-          editorActionVisibleBeforeNavigation: Array.from(document.querySelectorAll('button')).some(button => button.textContent?.includes('اطلب منتجاً كما في الصورة')),
+          editorActionVisibleBeforeNavigation: Boolean(document.querySelector('.rm-answer a[href*="/custom-order"]')),
         });
       }
       return originalFetch(input, init);
@@ -78,18 +78,22 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
     await route.fulfill({ status: 419, json: { code: 'csrf_mismatch' } });
   });
   await browser.route(/\/test-generated-scene-\d+\.png$/, async (route) => {
-    await route.fulfill({ path: PLACE_PHOTO });
+    const width = 100 * Number(/(\d+)\.png$/.exec(route.request.url)![1]);
+    await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="80"><rect width="100%" height="100%" fill="#1d6b52"/></svg>` });
   });
+  /** How wide the photo of the order is: the pictures have a width each. */
+  const orderPhoto = () => browser.evaluate(() => document.querySelector<HTMLImageElement>('.wr-niche img')?.naturalWidth);
 
   // The page asks for the CSRF cookie as soon as it opens, so that it is there when the page closes.
   await Promise.all([browser.waitForResponse(/\/sanctum\/customers\/csrf-cookie/), app.open('/scene-editor')]);
   await prepareScene(screen, PROMPTS[0]);
   await makeButton(screen).tap();
   await expect(madePicture(screen, PROMPTS[0])).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('button', 'اطلب منتجاً كما في الصورة').tap();
+  await orderLink(screen).tap();
 
-  await expectSceneInOrder(screen, PROMPTS[0]);
+  await expectSceneInOrder(screen);
   expect(usedInOrderRequests).toBe(1);
+  await expect.poll(orderPhoto).toBe(100);
   expect(await browser.evaluate('window.__orderPictures')).toEqual(['/test-generated-scene-1.png']);
 
   const firstDispatch = await browser.evaluate('window.__sceneKeepaliveCalls[0]');
@@ -113,9 +117,11 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
     lateBootstrapRequests += 1;
     await route.fulfill({ status: 204 });
   });
-  await main.getByRole('button', 'اطلب منتجاً كما في الصورة').tap();
+  await orderLink(screen).tap();
 
-  await expectSceneInOrder(screen, PROMPTS[1]);
+  await expectSceneInOrder(screen);
+  // The order was not sent, and the new picture takes the place of the first one in it.
+  await expect.poll(orderPhoto).toBe(200);
   expect(await browser.evaluate('window.__orderPictures')).toEqual(['/test-generated-scene-1.png', '/test-generated-scene-2.png']);
   expect(lateBootstrapRequests).toBe(0);
   expect(usedInOrderRequests).toBe(1);
@@ -247,10 +253,10 @@ test('a customer makes a picture through the service, saves it as JPEG and sends
     marks.push({ status: response.status, body });
     await route.fulfill({ status: response.status, json: body });
   });
-  await main.getByRole('button', 'اطلب منتجاً كما في الصورة').tap();
+  await orderLink(screen).tap();
   await expect.poll(() => marks.length).toBe(1);
   expect(marks[0]).toEqual({ status: 200, body: { ok: true } });
-  await expectSceneInOrder(screen, words);
+  await expectSceneInOrder(screen);
   await main.getByLabel('الميزانية التقريبية ($)').fill('500');
   await main.getByRole('button', 'التالي: مراجعة وإرسال').tap();
   await expect(main.getByRole('heading', 'راجع طلبك ثم أرسله')).toBeVisible();
@@ -290,9 +296,11 @@ test('the room page and the custom order work in English at 390×844 with 0-9 di
   await expect(main.getByRole('button', `Show the picture: ${words}`)).toBeVisible();
   await readsWell();
 
-  await main.getByRole('button', 'Ask for one as in the picture').tap();
+  await expect(main.getByRole('button', 'Add to cart')).toBeVisible();
+  await main.getByRole('link', 'Order it with your name or a change').tap();
+  await expect(browser).toHaveURL(`/custom-order?product=${product.id}`);
   await expect(main.getByRole('heading', 'What shall we make for you?')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('textbox', /^Describe what you need/)).toHaveValue(words);
+  await expect(main.getByRole('group', 'Product 1')).toContainText(product.english_name ?? product.name);
   await main.getByRole('button', 'Next: Budget and photo').tap();
   await expect(main.getByRole('heading', 'About how much would you spend?')).toBeVisible();
   await expect(main.getByText('The picture you made of the product in your room is attached')).toBeVisible({ timeout: 10_000 });

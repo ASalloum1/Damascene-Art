@@ -3,7 +3,7 @@ import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import type { Screen } from 'e2e';
 import { goTo } from './support/header.ts';
-import { addPlacePhoto, expectSceneInOrder, LAST_ONES, madePicture, makeButton, picturePaths, prepareScene, shownPath, whereField } from './support/scene.ts';
+import { addPlacePhoto, expectSceneInOrder, LAST_ONES, madePicture, makeButton, orderLink, picturePaths, prepareScene, shownPath, whereField } from './support/scene.ts';
 
 // «الصور التي صنعتها» (#231): the page «المنتج في غرفتك» shows the customer's last 3 pictures, read from
 // the backend. Pictures run through the real backend route and the e2e stack's scene-service stand-in
@@ -167,7 +167,7 @@ test('an earlier picture chosen after a reload continues to a custom order and i
     taken.push(new URL(route.request.url).pathname);
     await route.continue();
   });
-  await main.getByRole('button', 'اطلب منتجاً كما في الصورة').tap();
+  await orderLink(screen).tap();
   await expect.poll(() => marks.length).toBe(1);
   expect(marks[0]).toEqual({
     path: `/api/customers/scene/customer-edit/${older.id}/used-in-order`,
@@ -175,8 +175,8 @@ test('an earlier picture chosen after a reload continues to a custom order and i
     body: { ok: true },
   });
 
-  // The words are the chosen picture's own, not those of the page's field.
-  await expectSceneInOrder(screen, older.prompt);
+  // The product is the picture's own: since the reload none is chosen on the page.
+  await expectSceneInOrder(screen);
   // React's strict mode of the dev server may ask twice.
   expect([...new Set(taken)]).toEqual([older.path]);
 });

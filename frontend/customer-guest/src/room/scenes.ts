@@ -6,8 +6,8 @@ import type { Lang } from '../lib/lang';
 import type { Draft } from './draft';
 import { dayIsFull, SCENE, SCENE_ERRORS, type SceneWords } from './words';
 
-/** A scene the server made for this customer. `address` is signed, so its query stays. */
-export type Scene = { id: number; address: string; prompt: string };
+/** A scene the server made for this customer. `address` is signed, so its query stays. `product`: the one it shows, null when nobody knows. */
+export type Scene = { id: number; address: string; prompt: string; product: number | null };
 /** What is wrong with each of the three things a scene is made from: the name of its words, so that it follows a change of language. */
 export type Wrong = { [slot in 'product' | 'place' | 'description']?: Sentence };
 type Sentence = { [name in keyof SceneWords]: SceneWords[name] extends string ? name : never }[keyof SceneWords];
@@ -44,8 +44,8 @@ export const fullText = ({ limit, minutes }: DayFull, lang: Lang) => dayIsFull(l
 
 export type LastScenes = { all: Scene[]; full: DayFull | null; /** How many the day still has, when the server says it. */ left: number | null };
 /** The last three pictures of the customer, the newest first, and what the day still has. `query` chooses their purpose and product. */
-export const picturesOf = (query: string) => api<{ edits?: { id: number; image_url: string | null; prompt: string | null }[]; allowance?: Allowance }>(`/customers/scene/customer-edits${query}`)
-  .then(({ edits = [], allowance }): LastScenes => ({ all: edits.flatMap(({ id, image_url, prompt }): Scene[] => (image_url ? [{ id, address: here(image_url), prompt: prompt ?? '' }] : [])), full: fullOf(allowance), left: allowance?.remaining ?? null }));
+export const picturesOf = (query: string) => api<{ edits?: { id: number; image_url: string | null; prompt: string | null; product_id?: number | null }[]; allowance?: Allowance }>(`/customers/scene/customer-edits${query}`)
+  .then(({ edits = [], allowance }): LastScenes => ({ all: edits.flatMap(({ id, image_url, prompt, product_id }): Scene[] => (image_url ? [{ id, address: here(image_url), prompt: prompt ?? '', product: product_id ?? null }] : [])), full: fullOf(allowance), left: allowance?.remaining ?? null }));
 /** Those of the customer's rooms. */
 export const lastScenes = () => picturesOf('');
 
@@ -58,7 +58,7 @@ export async function makeScene({ id: product }: Pick<Piece, 'id'>, place: File,
   form.append('prompt', prompt);
   const { id, image_url } = await api<{ id: number; image_url?: string }>('/customers/scene/customer-edit', { method: 'POST', form, signal });
   if (!image_url) throw new Error('The answer has no scene.');
-  return { id, address: here(image_url), prompt };
+  return { id, address: here(image_url), prompt, product };
 }
 
 /** A scene is called by the customer's words. Without any it has a name of its own. */

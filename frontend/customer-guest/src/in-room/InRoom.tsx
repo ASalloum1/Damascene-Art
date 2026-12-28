@@ -60,7 +60,7 @@ export function InRoom() {
             {failure && <p ref={failed} className="field-error" role="alert"><CircleAlert aria-hidden /> {failure}</p>}
           </section>
         </div>
-        <Answer making={making} place={answer} picture={room} shape={shape} again={() => { taker.current?.focus(); }} />
+        <Answer making={making} place={answer} picture={room} shape={shape} />
         <Last making={making} />
       </div>
       {making.choosing && <Choose chosen={piece?.id ?? null} {...making.choosing} />}

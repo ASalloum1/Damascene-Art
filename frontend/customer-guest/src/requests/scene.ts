@@ -1,19 +1,12 @@
 import type { Made } from '../picture/types';
 
-// The scene editor hands a finished scene over through this tab's storage. It is read when the custom order form opens and forgotten then.
-const URL_KEY = 'damascene.scene.referenceImageUrl', ID_KEY = 'damascene.scene.referenceImageId', PROMPT_KEY = 'damascene.scene.referenceImagePrompt';
-export type Scene = { url: string; prompt: string };
+// The picture of a product in the customer's room goes into an order of that product through this tab's storage. It is read when the form opens and forgotten then.
+const SCENE_KEY = 'damascene.scene.picture';
+export type Scene = { address: string; product: number };
 
-export function handOverScene(id: number, { url, prompt }: Scene) {
-  try { for (const [key, value] of [[URL_KEY, url], [ID_KEY, String(id)], [PROMPT_KEY, prompt]]) sessionStorage.setItem(key, value); } catch { /* storage is off: the form opens without the scene */ }
-}
-export function sceneHandedOver(): Scene | null {
-  try {
-    const url = sessionStorage.getItem(URL_KEY);
-    return url && sessionStorage.getItem(ID_KEY) ? { url, prompt: (sessionStorage.getItem(PROMPT_KEY) ?? '').trim() } : null;
-  } catch { return null; }
-}
-export function forgetScene() { for (const key of [URL_KEY, ID_KEY, PROMPT_KEY, WISH_KEY]) try { sessionStorage.removeItem(key); } catch { /* storage is off: nothing was handed over */ } }
+export function handOverScene({ address, product }: Scene) { try { sessionStorage.setItem(SCENE_KEY, JSON.stringify({ address, product })); } catch { /* storage is off: the form opens without the picture */ } }
+export function sceneHandedOver(): Scene | null { try { return JSON.parse(sessionStorage.getItem(SCENE_KEY) ?? 'null') as Scene | null; } catch { return null; } }
+export function forgetScene() { for (const key of [SCENE_KEY, WISH_KEY]) try { sessionStorage.removeItem(key); } catch { /* storage is off: nothing was handed over */ } }
 
 // The assistant hands over a wish in the same way: the product, the customer's words and the picture that was made of them.
 const WISH_KEY = 'damascene.picture.wish';

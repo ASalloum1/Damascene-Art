@@ -11,7 +11,7 @@
   :root { --beside-jasmine: calc(90px - var(--gutter)); }
   .auth :is(.auth-in, form, div) > :is(.solid, .outline, .google-button) { --beside: max(0px, min(var(--beside-jasmine), 90px - (100vw - 540px) / 2)); margin-left: var(--beside); inline-size: calc(100% - var(--beside)); }
   .bill-in > .solid, :dir(rtl) > .bill-in > .coupon { margin-left: calc(var(--beside-jasmine) - 20px); }
-  .buy-add, .ph-do > :is(.solid, .outline), .rm-go > .solid, .rm :is(.rm-ways, .rm-true) { margin-left: var(--beside-jasmine); }
+  .buy-add, .ph-do > :is(.solid, .outline), .rm-go > .solid, .rm :is(.rm-ways, .rm-true, .rm-product, .rm-product ~ .link) { margin-left: var(--beside-jasmine); }
   body:has(.ask-button) .rp-screen :is(.rp-do, .rp-tools, .rp-send) { padding-left: var(--beside-jasmine); }
 }
 @media (not (min-width: 60em)) and (max-height: 700px) { .hero-words > .hero-shop { margin-left: var(--beside-jasmine); inline-size: calc(100% - var(--beside-jasmine)); } }
