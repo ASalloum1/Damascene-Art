@@ -258,6 +258,12 @@ class AssistantAnswerTest extends TestCase
         $this->ask('بدي صندوق بـ 20 دولار')->assertOk()->assertJsonPath('products', [])
             ->assertJsonPath('response', 'لا يوجد الآن ما يطابق طلبك ضمن هذه الميزانية. أقل سعر في تصنيف «صناديق موزاييك» هو $60. يمكنك أيضاً إرسال [طلب مخصص](https://shop.test/custom-order).');
         $this->assertCount(1, $this->asked);
+
+        // The category has a name of its own in English.
+        $this->said['language'] = 'en';
+        $this->steps = [$this->search(['words' => 'box', 'max_price' => 20])];
+        $this->ask('I want a box for 20 dollars')->assertOk()
+            ->assertJsonPath('response', 'Nothing that matches your request fits this budget right now. The lowest price in “Mosaic boxes” is $60. You can also send a [custom order](https://shop.test/custom-order).');
     }
 
     public function test_the_lowest_price_of_a_category_is_the_one_of_the_whole_category(): void
