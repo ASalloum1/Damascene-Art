@@ -125,7 +125,7 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   await card('قيد التنفيذ').getByRole('button', 'تم الشحن').tap();
   await expect(dialog.getByRole('heading', 'شحن الطلب')).toBeVisible();
   // The question says what the customer sees and that it cannot be taken back.
-  await expect(dialog).toContainText('يرى العميل «تم الشحن» في «طلباتي»، ولا تصله رسالة بذلك.');
+  await expect(dialog).toContainText('يرى العميل «في الطريق إليك» في «طلباتي»، ولا تصله رسالة بذلك.');
   await expect(dialog).toContainText('لا يعود الطلب بعدها إلى «قيد التجهيز»');
   // Cancelling leaves the request as it was.
   await dialog.getByRole('button', 'إلغاء').tap();

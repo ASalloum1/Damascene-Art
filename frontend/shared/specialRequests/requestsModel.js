@@ -12,7 +12,7 @@ import { toLatinDecimal } from '../toLatinDigits.mjs';
 // (the price was sent) and «قيد التنفيذ» (preparing, shipped). Delivered, rejected, closed and
 // cancelled requests leave the board for the log. The 11 stored statuses are unchanged; the
 // follow-up stages move by themselves on the server (opening, messages, sending the price).
-// The customer sees «بانتظار الموافقة» until the decision.
+// The customer sees «وصلنا طلبك» until the decision.
 
 /** Stages before the decision, in board order. */
 export const STATUSES = ['new', 'in_progress', 'replied', 'awaiting_quote', 'awaiting_customer'];
@@ -145,7 +145,7 @@ export const laneLabel = (lane, english) => LANE_META[lane]?.[english ? 'en' : '
 
 /** What the customer sees in «طلباتي». */
 export function customerStatusLabel(request, english) {
-  if (isOpen(request)) return english ? 'Awaiting approval' : 'بانتظار الموافقة';
+  if (isOpen(request)) return english ? 'We have your request' : 'وصلنا طلبك';
   return statusLabel(request.status, english);
 }
 

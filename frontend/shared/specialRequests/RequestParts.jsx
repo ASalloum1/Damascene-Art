@@ -41,7 +41,7 @@ export function UnreadDot({ english }) {
 
 /** What the customer's «طلباتي» shows for this request, so the admin knows what they see. */
 export function CustomerSees({ request, english }) {
-  // The customer's label stays «بانتظار الموافقة» before and after the price (owner, 9.2);
+  // The customer's label stays «وصلنا طلبك» before and after the price (owner, 9.2);
   // staff also see whether a price has reached them.
   const priced = request.status === 'awaiting_customer' && request.quote;
   const staffNote = priced

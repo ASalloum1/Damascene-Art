@@ -167,7 +167,7 @@ test('one name per status, the conversation button without its number, and butto
   await expect(panel).toContainText('بانتظار موافقة العميل');
 
   // The customer's label stays; the staff line adds that the price reached them.
-  await expect(panel).toContainText('يراه العميل في «طلباتي»: بانتظار الموافقة، وقد وصله السعر في الرسائل');
+  await expect(panel).toContainText('يراه العميل في «طلباتي»: وصلنا طلبك، وقد وصله السعر في الرسائل');
 
   // The conversation button names no conversation number.
   const messages = panel.getByRole('region', 'التواصل مع العميل').getByRole('button', /^فتح المحادثة/);
@@ -277,7 +277,7 @@ test('a request opens beside the board or the log, and before pricing the staff 
 
   // Before any price the customer's label says that none reached them.
   await openIn('ar', { app, browser }, `/special-requests?request=${id}`);
-  await expect(panel).toContainText('يراه العميل في «طلباتي»: بانتظار الموافقة (لم يصله سعر بعد)', { timeout: 15_000 });
+  await expect(panel).toContainText('يراه العميل في «طلباتي»: وصلنا طلبك (لم يصله سعر بعد)', { timeout: 15_000 });
 
   // Rejected, it has left the board: the panel says where it shows and opens the log.
   await moveOnServer(browser, id, 'reject');
