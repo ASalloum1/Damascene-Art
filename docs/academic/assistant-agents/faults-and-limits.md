@@ -122,7 +122,15 @@ The last check found eight of these repairs complete and four with a gap, which 
 | 2 | A yes to "Is the box 40 cm wide?" when the 40 in its text is the height, and a bare no to a size | A model says neither yes nor no to a size. The size itself may stand |
 | 3 | «التوصيل بـ 40 فقط» after a product of $40 was shown | Beside the delivery only the amounts in the store's texts count |
 | 6 | The typed words stayed while the other tab could not reach the server | They go as soon as the first tab signs out, without asking the server |
-| 7 | The conversation agent repeats what it read («نعم، طلبك في الطريق»), and that answer is not marked | Once orders came up, the agent that reads the texts of products hears only of the answers that showed products |
+| 7 | The conversation agent repeats what it read («نعم، طلبك في الطريق»), and that answer is not marked | Once orders came up, the agent that reads the texts of products hears only of the answers that showed products or asked back |
+
+These four rules also take out what is right. The customer then reads less, and nothing false. Each case was tried on the code, and how often it happens with a real model is not measured:
+
+- «قديش سعره وكم الشحن؟» answered with «سعره $40.» loses the true price, because the question names the delivery.
+- «لا، ما عنا بهذا القياس» to a wish for a size goes, and so does a yes to a size that the text gives. In an answer about products the whole text goes, and a fixed sentence stands over the rows. «لا توجد صوانٍ كبيرة الآن.» and «طوله 40 سم.» stay.
+- After a question about an order, or a case for the team, the agent that reads the texts of products no longer hears of an answer that found nothing, or of what the customer said to another agent in between.
+
+One gap is left on purpose: a question with two parts gets one answer from two agents, and the browser keeps both as one text. When the second part repeats something about an order, the agent that finds products hears it. It can do nothing with it but choose products.
 
 **The first row of the third review is the clearest lesson of this work.** Three rules were written to keep a model from putting words into a customer's mouth: a list of four wishes, a list of eight, and a list of what is allowed. Each had gaps, and each time a reader found them and no test. A rule strict enough to have none was then tried on the five real messages of the last run, without a new call: it kept none of them. So the message is no longer written by a model. The customer loses a tidier text and reads their own.
 
