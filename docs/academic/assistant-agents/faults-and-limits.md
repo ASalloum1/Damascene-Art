@@ -72,33 +72,66 @@ The first two have the pattern of [section 2](#2-faults-found-without-the-model)
 
 ## 6. Faults that a review of the code found
 
-After the last run two reviewers, themselves AI agents, read the code with the plan beside it. They found what no question had shown. Each fault has a test that failed before the repair and passes after it. None of the repairs was tried with the real model.
+After the last run AI agents reviewed the code twice, with the plan beside it. They found what no question had shown. Each fault has a test that failed before the repair and passes after it. None of the repairs was tried with the real model.
+
+The first review:
 
 | | What could happen | What changed |
 | --- | --- | --- |
-| 1 | The model leaves out the number that the customer believes, and its own sentence says yes to a wrong price | No sentence of a model may agree with a price. Code names the shop's price without a yes or a no |
+| 1 | The model leaves out the number that the customer believes, and its own sentence says yes to a wrong price | No sentence of a model may say yes when the customer named a price. Code names the shop's price without a yes or a no |
 | 2 | «في أرخص؟» on the page of a product: the product agent did not know which page was open | It is told, and "cheaper" is measured against that product |
 | 3 | Something missing from an order, and a wish to change one, had no topic of their own. A customer who only wanted a change heard a sentence of regret | Two topics more, nine in all, and no regret where nothing went wrong |
-| 4 | The list of wishes had four entries. A message could still ask for a repair, a discount or a call that the customer never wanted | Eight entries, matched as whole words |
+| 4 | The list of wishes had four entries. A message could still ask for a repair, a discount or a call that the customer never wanted | Eight entries, matched as whole words (the second review found that this was not enough) |
 | 5 | After a part of an order was returned, the answer spoke as if all of it could still go back | It speaks of the rest |
 | 6 | An agent that is turned off could still be used by another one | It is asked by nobody |
 | 7 | Only answers about orders were kept with whose they are. The customer's question before, and what was said after their session had ended, were shown to the next person who signed in | All of it is kept with whose it is |
 
 The first three show the same limit as before: 26 questions that come out right say little about the cases that nobody thought of asking.
 
+The second review was done by a model of another provider, so that it would not share the blind spots of the first. It read the repaired code and named 17 faults, four of them serious. These changed how the assistant works:
+
+| | What could happen | What changed |
+| --- | --- | --- |
+| 1 | A yes that does not stand at the beginning of a sentence, or a yes to a wrong length, still passed | A yes anywhere in a sentence counts, and measures count like prices |
+| 2 | A list of wishes only refuses the words that somebody thought of. After «وصلت العلبة مكسورة» the message could still say «وأرجو رد المبلغ», and after «ما بدي استبدله» a wish that the customer had just refused counted as theirs | The rule was turned round. After a word that asks, every word has to be the customer's own or one that any message has. What is not known counts as not asked for |
+| 3 | When somebody else signed in, the conversation was hidden, but what had been typed and not sent stayed, and a question on its way still arrived | All of it is gone, in every tab |
+| 4 | A name on tile was refused by the picture agent only. The conversation agent could still offer one, or call the shell natural | [Code says these things itself](#7-when-the-knowledge-base-itself-is-wrong), whichever agent answers |
+| 5 | What a customer had asked about an order earlier went along to the agent that reads the texts of products | It is left out |
+| 6 | "Cheaper" was measured against what was shown last, also after the customer had gone on to the page of another product | The page counts when it was opened later |
+
+The second fault is the clearest lesson of this work: **a list of what is forbidden was wrong twice** (with four entries, and with eight), and both times a reader found the gap and no test. A list of what is allowed fails the other way. It replaces a good message by the customer's own words, which are never wrong.
+
 ## 7. When the knowledge base itself is wrong
 
-After the review the store's owner named facts that the assistant must not contradict: some products have natural shell and some artificial, and painted tile cannot be engraved. A search over the 2046 entries of the knowledge base found at least 42 that call the shell natural (one says "we exclusively use natural river and sea shells") and 11 that name a wood which the store does not use. No recorded answer repeated them, but no question had asked about it either. An answer can agree with its source and still be untrue, and a check against the source does not notice.
+After the first review the store's owner named facts that the assistant must not contradict: some products have natural shell and some artificial, and painted tile cannot be engraved. A search over the 2046 entries of the knowledge base found at least 42 that call the shell natural (one says "we exclusively use natural river and sea shells") and 11 that name a wood which the store does not use. No recorded answer repeated them, but no question had asked about it either. An answer can agree with its source and still be untrue, and a check against the source does not notice.
 
-The facts now stand after the store's texts in the instructions. For the shell, code also takes out every sentence that names only one of the two kinds, and says itself that there are both. For a name on tile, the agent for pictures refuses by the product's name and category. All of this is tested without the model. The entries themselves are not changed here.
+The facts now stand after the store's texts in the instructions, and code holds three of them: shell, wood, and names on tile. When a customer asks, a sentence of the shop answers, and what the model says of it is taken out. When nobody asked, only a wrong claim goes. All of this is tested without the model. The entries themselves are not changed here.
+
+## 8. What the rules for shell, wood and tile take out
+
+Every answer of the knowledge base, in both languages, was put through the final check as if the model had given it to the entry's own question. This costs nothing and shows what is lost when the model repeats its source word for word.
+
+| | Of 4092 answers |
+| --- | --- |
+| «طبيعي» or "natural" taken off the shell, the rest of the answer kept | 94 |
+| Sentences taken out for saying what the shell is | 40 |
+| Sentences taken out for naming a wood that the store does not use | 39 |
+| Sentences taken out for a yes to a number | 3 |
+| Questions that the shop's own sentence answers | 34 (21 on shell, 13 on wood) |
+
+The first version of these rules looked for the words alone and took out 222 sentences on shell and 75 on wood, most of them good advice on cleaning. It was narrowed with these texts beside it, so the figures say how the rules do on texts that they were made with. **How they do on a real customer's words and a real model's sentences is not measured.** Two errors are left, and reading a part of what is taken out showed the first:
+
+- *Too much.* «الصدف يكون بارداً عند اللمس، بينما البدائل الصناعية تكون دافئة» tells how to know shell from plastic, and a sentence on cypress in the lining of a box can be right. Both go.
+- *Too little.* A claim in words that the patterns do not know passes. Then only the instruction stands against it.
+
+A pattern over words is a stopgap for a missing field. If the shop stored which shell and which wood a product has, the assistant could answer for that product instead of sending the customer to the team.
 
 ## Still to be measured
 
-- **The repairs of sections 5 to 7 with the real model,** except the false price.
-
+- **The repairs of sections 5 to 8 with the real model,** except the false price.
 - **How often the assistant is wrong.** That needs many questions from people who did not build it, each asked several times. Nobody has done that.
 - **How much its answers vary.** Only the film question and the false price were asked three times each.
 - **The rest of the two sets of questions:** 20 about products and 14 about orders are written and have not been asked in this version.
 - **The effort of the writing step,** `low` or `minimal`, with the same questions for both.
 - **The line against praise,** and the message to the team under its new instructions.
-- **The card for a picture in the window.** The five questions about pictures tried the choice of the model on the server. The card itself is not built yet.
+- **A picture asked for in the conversation, from the question to the picture, with the real models.** The five questions tried the choice of the agent on the server. The card is in the window and was tried with stand-ins only. What the picture model makes of such wishes is measured in [its own study](../product-wish/README.md).
