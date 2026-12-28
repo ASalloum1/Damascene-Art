@@ -49,7 +49,7 @@ async function look() {
   const going = state.going;
   if (!going) return;
   const over = Date.now() - going.since > LONGEST;
-  const newest = await last(going).then(({ all }) => all[0], () => null);
+  const newest = await last(going).then(({ all }) => all.find((scene) => scene.prompt === going.asked.wish.trim()), () => null);
   if (!isStill(going)) return;
   if (newest && newest.id > going.before!) { finish(going, newest); void counted(); }
   else if (over) fail(going, new Error('The picture did not come.'));
