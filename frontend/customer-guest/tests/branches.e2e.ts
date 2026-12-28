@@ -131,6 +131,30 @@ test('without the map host a picture of the map stays with its signs, and withou
   await expectVisitLinks(screen, first, '+963 900000001', '33.5217%2C36.2929', '0112245001');
 });
 
+// Seen on 28 Dec 2026 with the real names: on a phone two signs ran over the edge of the map.
+test('on a phone every sign lies whole on the map, at one place on the picture and on the live map', async ({ app, browser }) => {
+  await browser.setViewport({ width: 390, height: 844 });
+  const read = (map: string) => browser.evaluate((within) => [...document.querySelectorAll<HTMLElement>(`${within} [data-branch]`)].map((one) => {
+    const { left, right, bottom } = one.getBoundingClientRect();
+    return { whole: left >= 0 && right <= innerWidth, foot: [Math.round((left + right) / 2), Math.round(bottom + scrollY)] };
+  }), map);
+  for (const language of ['ar', 'en'] as const) {
+    await mockMapHost(browser, { fail: true });
+    await app.open('/branches');
+    await browser.evaluate((lang) => localStorage.setItem('damascene.auth.customer.language.v1', lang), language);
+    await app.open('/branches');
+    await mapState(browser, 'failed');
+    const picture = await read('.vs-signs');
+    expect(picture.map(({ whole }) => whole), language).toEqual([true, true, true]);
+    await mockMapHost(browser);
+    await app.open('/branches');
+    await mapState(browser, 'ready');
+    const live = await read('.maplibregl-map');
+    expect(live.map(({ whole }) => whole), language).toEqual([true, true, true]);
+    live.forEach(({ foot }, i) => foot.forEach((at, j) => expect(Math.abs(at - picture[i]!.foot[j]!), `${language}, sign ${i + 1}`).toBeLessThanOrEqual(2)));
+  }
+});
+
 // #179: the map's code is the heaviest part of the page, so the cards do not wait for it.
 test('the branches are ready before the code of the map, whose place is kept', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 390, height: 844 });
