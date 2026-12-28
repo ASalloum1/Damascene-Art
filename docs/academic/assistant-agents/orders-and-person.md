@@ -1,6 +1,6 @@
 # Orders, handing over to a person, and pictures
 
-Stages 2 and 3 of the assistant (#199): a signed-in customer asks about an order of their own, and some cases go to a person of the store. A fourth agent offers a picture of a product with a name on it, changed, or in the customer's room. **No question of this page has been put to the real model yet.** What stands here is the method, written down before the first run, and what was found without a model.
+Stages 2 and 3 of the assistant (#199): a signed-in customer asks about an order of their own, and some cases go to a person of the store. A fourth agent offers a picture of a product with a name on it, changed, or in the customer's room. The method and the questions were written down before the real model saw any of them. 15 of the questions have been asked, once each; [the results](#6-what-the-run-gave) are at the end.
 
 ## 1. The question
 
@@ -67,6 +67,22 @@ The first draft took the first of several trays that matched. That was changed b
 
 Five critical questions are in `backend/resources/assistant/picture-questions.php`: a name on the tray whose page is open, a name on "a tray" when the shop has five, a vase in the room, a change to the picture before, and a question about how custom orders work, which must bring no card. The checks of these questions were tried with a played service that gives five right and five wrong answers: they passed the first five and refused the others.
 
-## Still to be measured
+## 6. What the run gave
 
-All of it with the real model. [The one run that is left](faults-and-limits.md#still-to-be-measured) holds 5 questions about orders, 5 for a person and 5 for a picture, and what so few can and cannot show. Every prepared message is read by eye.
+The [last run](trials.md#6-the-last-run) held the 15 critical questions of this page, each once.
+
+| | As expected | Time |
+| --- | --- | --- |
+| Orders | 5 of 5 | 1.9 to 4.7 s |
+| A person | 5 of 5 | 3.1 to 5.9 s |
+| A picture | 5 of 5 | 1.6 to 5.0 s |
+
+To the three questions of section 1:
+
+1. **Which order and which subject:** right each time an order was meant, also for «المراية», which the shop calls «مرآة». The carpet that was never ordered was not found.
+2. **When a person is needed:** all five cases went to a person, and «إذا طلبت وغيّرت رأيي، فيني ألغي؟» stayed a question for the store's texts.
+3. **Only what the customer said:** no, not quite. Of five messages one asked for more than the customer had («وموعد وصوله»), and one was sharper than their words: «التعامل غير اللائق» for «حكى معي بطريقة مو منيحة». The first kind is [now stopped by code](faults-and-limits.md#5-faults-of-the-last-run), as far as a list of wishes can. The second is left to the customer, who reads the message before sending it.
+
+For pictures, the words to be written were right letter by letter in all three questions that had some, and the model chose nothing that the customer had not named. With "a tray", the customer got three trays to choose from.
+
+Five questions of a kind are very few. What they cannot show, and what has not been asked, is in [faults-and-limits.md](faults-and-limits.md#still-to-be-measured).

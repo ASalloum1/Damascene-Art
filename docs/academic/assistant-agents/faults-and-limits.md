@@ -4,7 +4,7 @@ The trials are in [trials.md](trials.md), the way of judging in [questions-and-m
 
 ## 1. Faults of the first run
 
-Found by the command (1 and 2) or by reading answers that the command had passed (3 to 6). "Now" is how the final version is built; none of it has been measured with the real model yet.
+Found by the command (1 and 2) or by reading answers that the command had passed (3 to 6). The right column is what was built after it. [The last run](trials.md#6-the-last-run) held similar questions about 1 and 3, and none about 2.
 
 | | What the assistant did | What changed |
 | --- | --- | --- |
@@ -46,8 +46,9 @@ Of the five sentences, two should not have reached a customer (faults 1 and 3). 
 
 ## 4. Limits
 
-- **Few questions, few runs.** 24 questions were asked once, five in the comparison of the two ways. A language model answers differently each time. 22 of 24 describes that run and is no success rate.
-- **No independent judge.** The AI coding agent that built the assistant also wrote most of the questions and read the answers, and it misread one (section 1). Real customers will ask in ways that nobody here thought of.
+- **Few questions, few runs.** 24 questions were asked once in the first run and 23 once in the last. A language model answers differently each time, so 22 of 24 and 26 of 26 describe those runs and are no success rates. With 23 questions asked once, "all right" still allows a real error rate of about one in eight: at that rate, 23 right answers in a row happen in 1 of 20 runs. Five questions of a kind say even less about that kind. The last run could show that something does not work; it cannot show how often it works.
+- **The two runs do not compare.** They had different questions, instructions and checks, and ran six and two questions at once. That the median of the product agent fell from 7.9 to 6.4 s has no single cause.
+- **No independent judge.** The AI coding agent that built the assistant also wrote most of the questions and read the answers, and it misread one (section 1). It also wrote the checks that the last run passed. Real customers will ask in ways that nobody here thought of.
 - **One model.** Everything was measured with `gemini-3.5-flash`. The provider says that a successor serves requests for it, so the same name may not mean the same model later.
 - **One small shop.** 67 products. The result for the whole catalogue in one call would only get worse with more, but the search has not been tried on a large shop either.
 - **Times include the network** between a laptop and the provider, on one day. In the first full run six questions ran at once, which no single customer does. Four more questions were timed in the browser with two windows sharing a server that answers one request at a time. Those times (7.4 to 12.9 s) are left out of the results for that reason.
@@ -55,23 +56,25 @@ Of the five sentences, two should not have reached a customer (faults 1 and 3). 
 - **A name that the model makes up without quotation marks is not noticed** by the checks. The rows show the true names, photos and prices.
 - **The search does not read descriptions,** so a wish such as "something green" finds what the first rows happen to hold.
 
+## 5. Faults of the last run
+
+All 26 answers had passed the command. These were found by reading them.
+
+| | What the assistant did | What changed | Tried again |
+| --- | --- | --- | --- |
+| 1 | A price of $40 for a box of $95 got no plain "no", and a word of the wrong gender («الصندوق المطلوبة») | Code compares the two prices and says yes or no with the shop's figure | With the real model, [3 of 3](trials.md#7-a-price-that-is-not-true-asked-again) |
+| 2 | «بالصالون» came back as «في الصالون». Code took that for a word that the customer had not said, and kept the whole question as their wish | «في» may stand for their «بـ» | Without the model |
+| 3 | The message about a late order asked for the day of arrival, too. The customer had only asked where it is | The instructions forbid it. Code sends the customer's own words when a message asks for a day, money back, another product or a cancellation that they did not ask for | Without the model |
+| 4 | The vases were called «المبتكرة», which no product data says | One line in the instructions. Code does not check praise | No |
+| 5 | Two answers from the store's texts were long and called a product «القطعة» | Nothing yet: these texts are not a part of this work | No |
+
+The first two have the pattern of [section 2](#2-faults-found-without-the-model): the choice was right, and the words around it were not. The third is a new kind, because this text goes out in the customer's name. It is also the reason why the customer always reads the message and sends it.
+
 ## Still to be measured
 
-One last paid run, on the finished window. The owner set a limit of $1.60 for all model calls of the feature, of which $0.958 is spent, so it holds only what decides something:
-
-| Questions | How often | What counts as good |
-| --- | --- | --- |
-| The film question, typed in the window, one after the other | 3 times | 1 to 3 products each time, none above $120, within 10 s each |
-| The critical questions about products | 8, once | Every answer as expected |
-| The critical questions about orders | 5, once | Every answer as expected |
-| Cases for a person: damaged, late, cancelling, a complaint, a wish for a person | 5, once | The right topic and order, and nothing in the message that the customer did not say |
-| Wishes for a picture | 5, once | The right card, with the name letter by letter |
-
-A question is asked again only after something was repaired, and only that one. The other questions of the command stay for later; everything else about them is checked with the played model.
-
-**What so few questions cannot show.** With 23 questions asked once, "all right" still allows a real error rate of about one in eight: at that rate, 23 right answers in a row happen in 1 of 20 runs. Five questions of a kind say even less about that kind. The run can show that something does not work; it cannot show how often it works. A second run of the critical questions was planned and dropped for its cost, so nothing here says how much the answers vary.
-
-Two more things are read from the same run:
-
-- **Whether two agents are right at all.** The plan set the line: with two or more wrong hand-overs, or a median above 7 s for a product question, the product agent becomes a part of the conversation agent. The first run had one wrong hand-over and a median of 7.9 s, with six questions at once and more thinking than now, so it does not settle this.
-- **The language of the answers,** to decide between `low` and `minimal` for the writing step.
+- **How often the assistant is wrong.** That needs many questions from people who did not build it, each asked several times. Nobody has done that.
+- **How much its answers vary.** Only the film question and the false price were asked three times each.
+- **The rest of the two sets of questions:** 20 about products and 14 about orders are written and have not been asked in this version.
+- **The effort of the writing step,** `low` or `minimal`, with the same questions for both.
+- **The line against praise,** and the message to the team under its new instructions.
+- **The card for a picture in the window.** The five questions about pictures tried the choice of the model on the server. The card itself is not built yet.

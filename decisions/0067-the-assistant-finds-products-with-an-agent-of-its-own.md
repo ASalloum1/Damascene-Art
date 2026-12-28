@@ -27,6 +27,7 @@ A model that knows the products can also be wrong about them. A price that is on
 - a word that most products of a category carry means that kind: «طاولة» finds the tables, and not the keychain «طاولة زهر»;
 - what the shop has is shown, also when the model picks nothing;
 - «في أرخص؟» about a product that is gone: the cheapest there is;
+- whether a price that the customer believes is right («سعره 40 دولار، مو؟»). The model copies their number; code finds it in their message, compares it with the shop's price and says yes or no with the shop's figure;
 - size, branch and other currencies, which the shop's data does not hold.
 
 The model's sentence stays only over exactly the products that it picked.
@@ -51,7 +52,7 @@ The model's sentence stays only over exactly the products that it picked.
 **A person takes over at once where the owner said so:** something broken, wrong or missing, a late or lost order, cancelling, money back for a concrete case, a complaint, or the wish to speak to somebody. The assistant does not try to solve it first. It says one sentence of regret and prepares the customer's message to the team, which the customer reads, changes and sends in the form of the contact page. The assistant sends nothing, and never says when somebody answers. How returning or cancelling works in general stays with the conversation agent.
 
 - The conversation agent names the topic and writes the message. The sentence and the subject come from code.
-- The message goes out in the customer's name. One with a number, an amount or an address that they did not write gives way to their own words.
+- The message goes out in the customer's name. One with a number, an amount or an address that they did not write gives way to their own words, and so does one that asks for a day, money back, another product or a cancellation when they did not.
 - The orders agent's step finds the order that it is about. Between two orders none is linked.
 - Code offers a person too when the customer asks for one in plain words and the model missed it, and after two answers in a row that did not help.
 - A guest keeps the message, is asked to sign in, and hears the store's phone and WhatsApp.
@@ -75,7 +76,7 @@ One file in `ai-services/damascene-chatbot/app/agents/` with a line in its `__in
 ## Alternatives
 
 - **The whole catalogue in the prompt, and one call.** Tried on 2026-12-28 with five questions each on the demo shop of 67 products. It took 4.7 s (median) and up to $0.087 for the five, and it left out the third-cheapest box when asked for the cheapest. Searching first took 3.9 s and up to $0.055, all right. The catalogue also grows with the shop. It has one advantage: it can find a word that stands only in descriptions, such as a colour, which the search does not look at.
-- **One agent with all the tools.** One call less for a product question. But it could answer about products in loose words, every question about returns would carry the products too, and the store's rule «never name a price» would stand beside a tool that is all about prices. If handing over turns out to go wrong often, this is the way back: the product agent's file becomes a part of the conversation agent's.
+- **One agent with all the tools.** One call less for a product question. But it could answer about products in loose words, every question about returns would carry the products too, and the store's rule «never name a price» would stand beside a tool that is all about prices. In the last run none of 26 questions reached the wrong agent ([the trials](../docs/academic/assistant-agents/trials.md#6-the-last-run)). If that turns out to happen often, this is the way back: the product agent's file becomes a part of the conversation agent's.
 - **An agent framework** (Google ADK, OpenAI Agents SDK). Both let several agents work together, and [a handoff in OpenAI's SDK](https://openai.github.io/openai-agents-python/handoffs/) is a tool call too, the same mechanism as here. They run the loop and the tools in the Python process, while the shop's rules, its data and the checks are in Laravel. For two roles the loop is a few lines, and the present client already speaks to Gemini.
 - **Claude Agent SDK.** It [runs the Claude Code program](https://code.claude.com/docs/en/agent-sdk/overview) with tools for files and commands. A shop's assistant needs neither, and it would be a second provider.
 - **A sentence about an order in the model's own words.** The plan had one or two sentences, checked like those about products. The check would have to know every way to say a stage, a day or a right to return in two languages, while the subjects are few and the shop's data answers each of them. It would sound less stiff; if customers miss that, the tool gets a `reply` and the check a rule for days.
@@ -83,7 +84,7 @@ One file in `ai-services/damascene-chatbot/app/agents/` with a line in its `__in
 
 ## Consequences
 
-- A question about a product takes two model calls more than before, about 5 to 8 seconds in all, and costs up to $0.025 at the model's list price of December 2026. A question about the store costs what it did.
+- A question about a product takes two model calls more than before, 3 to 11 seconds in all in the last run with a median of 6.4, and costs up to $0.025 at the model's list price of December 2026. A question about the store costs what it did.
 - The checks prefer to remove a true sentence rather than let a wrong one stand. A fixed sentence then replaces it, and the log says that this happened, never the text.
 - The tests play a model that invents a price, an id, a product, a promise and an address (`tests/Feature/Assistant`, `tests/Unit/AssistantAnswerCheckTest.php`). `php artisan assistant:questions` asks the real models and costs money: run it after a change to a prompt, a tool or the model.
 - A chat request holds a PHP worker for as long as the models take. The development server has one, so a photo waits until the answer is there; a production server needs several.

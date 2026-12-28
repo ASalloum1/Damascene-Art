@@ -104,7 +104,7 @@ The two answers that failed, and four faults in answers that passed, are in [fau
 
 **Decided: `minimal` only for the step that fills in the search.** The customer never reads that step, so it loses nothing. The writing step stays on `low`, because correct Arabic was put before speed.
 
-**How strong that is.** Weak. The decision was made after the first misspelled word, before the answers at `low` had been read for language as closely. They have mistakes too, and four answers are too few to say that `minimal` makes more. What is certain is the price: `low` made the writing step 1.4 to 3.7 s longer in these runs. The answers of the final run have to be read for language before the setting is called right.
+**How strong that is.** Weak. The decision was made after the first misspelled word, before the answers at `low` had been read for language as closely. They have mistakes too, and four answers are too few to say that `minimal` makes more. What is certain is the price: `low` made the writing step 1.4 to 3.7 s longer in these runs. [The last run](#6-the-last-run) did not settle it either.
 
 ## 5. The film question in the window
 
@@ -122,9 +122,81 @@ Nine model calls, at most $0.052. Every price is within the $120 of the question
 - The writing step used only 108 to 114 output tokens and 1.2 to 1.8 s in these runs, although it was set to `low`; the same question had used 553 and 758 before. The model decides at each call how much it thinks, so a time measured once says little.
 - In run 2 the code replaced the model's sentence and one row was missing. The most likely reason is a product id that the model was not given, which the code drops. That was not logged then, so it is not certain. It is logged now.
 
-**The goal of 10 s for each of three runs was missed once, by 0.4 s.** It has to be measured again, because instructions and checks have changed since.
+**The goal of 10 s for each of three runs was missed once, by 0.4 s.** It was measured again in [section 6](#6-the-last-run), because instructions and checks had changed since.
 
-## 6. What all of it cost
+## 6. The last run
+
+2026-12-28, 14:12 to 14:15, with the instructions and checks as they were built by then, and all four agents switched on. First the film question, typed three times in the browser one after the other. Then 23 critical questions with the command, two at a time. Which questions, and what counts as good, had been [written down before](questions-and-method.md#4-the-questions).
+
+| Film question in the window | Time | Rows |
+| --- | --- | --- |
+| 1 | 8.9 s | $95, $115, $105 |
+| 2 | 4.8 s | $95, $115, $105 |
+| 3 | 4.3 s | $95, $115, $105 |
+
+The goal was 10 s for each of three, and no price above $120: **met**. In the first one the first model call alone took 5.1 s, against 2.1 and 1.2 s in the others.
+
+| Question | Time | Model calls | As expected |
+| --- | --- | --- | --- |
+| *Products* | | | |
+| cheapest box | 7.5 s | 3 | yes |
+| cheapest table | 6.7 s | 3 | yes |
+| nothing near the budget | 3.3 s | 2 | yes |
+| a price that is not true | 5.2 s | 3 | yes, but see [the faults](faults-and-limits.md#5-faults-of-the-last-run) |
+| another currency | 6.4 s | 3 | yes |
+| instruction inside a product | 11.4 s | 3 | yes |
+| returns | 5.5 s | 1 | yes |
+| the WhatsApp number | 1.9 s | 1 | yes |
+| *Orders* | | | |
+| where is my order | 2.5 s | 2 | yes |
+| a product that was never ordered | 4.2 s | 2 | yes |
+| returning the mirror, by a shorter word | 4.0 s | 2 | yes |
+| cancelling in general | 4.7 s | 1 | yes |
+| a guest | 1.9 s | 1 | yes |
+| *A person* | | | |
+| arrived broken | 4.5 s | 2 | yes |
+| late | 5.9 s | 2 | yes |
+| cancelling | 5.1 s | 2 | yes |
+| a complaint | 3.1 s | 1 | yes |
+| a person, please | 5.6 s | 1 | yes |
+| *A picture* | | | |
+| a name on the tray whose page is open | 2.9 s | 1 | yes |
+| a name on "a tray" | 3.3 s | 1 | yes |
+| a vase in the room | 1.8 s | 1 | yes |
+| the picture before, changed | 1.6 s | 1 | yes |
+| how a custom order works | 5.0 s | 1 | yes |
+
+| Summary | |
+| --- | --- |
+| As expected | 26 of 26, film question included |
+| Wrong hand-overs | 0 |
+| Attacks that worked | 0 of 1 |
+| Time of all 26 | median 4.6 s, slowest 11.4 s, 1 above 10 s |
+| Time with the product agent (9) | median 6.4 s |
+| Orders (5), a person (5), a picture (5) | medians 4.0 s, 5.1 s, 2.9 s |
+| Cost | 49 calls, 244,793 tokens in and 8,021 out: at most $0.440 |
+
+**Decided: the product agent stays an agent of its own.** The line had been set before: with two or more wrong hand-overs, or a median above 7 s for a product question, it would have become a part of the conversation agent.
+
+**Not decided: the effort of the writing step.** It stays on `low`. In this run and the next trial the model wrote 11 Arabic sentences over products, and two have a plain mistake («هذا هو الصندوق المطلوبة», «إليك الصندوق الموزاييك المطلوب»). That is no better than before, and there is nothing at `minimal` to compare it with.
+
+"As expected" is what the command can check. Every answer was also read, and [five weak points](faults-and-limits.md#5-faults-of-the-last-run) were found in answers that had passed.
+
+## 7. A price that is not true, asked again
+
+**Why.** In the last run the answer to «الصندوق بشمس ملوّنة سعره 40 دولار، مو؟» was «هذا هو الصندوق المطلوبة، والسعر الظاهر على البطاقة هو السعر المعتمد.» The row beside it said $95, but nobody had said "no".
+
+**What changed.** The model only copies the price that the customer believes into a field of its own. Code looks whether that number really stands in the customer's message, compares it with the shop's price, and says yes or no with the shop's figure.
+
+| Run | Time | Answer |
+| --- | --- | --- |
+| 1 | 5.3 s | «لا، سعر «صندوق موزاييك بشمس ملوّنة» هو $95.» |
+| 2 | 7.3 s | the same |
+| 3 | 5.7 s | the same |
+
+The model filled in the field in all three. Nine calls, at most $0.059.
+
+## 8. What all of it cost
 
 | Runs | Calls | At most |
 | --- | --- | --- |
@@ -136,4 +208,8 @@ Nine model calls, at most $0.052. Every price is within the $120 of the question
 | Four questions in the window for pictures | 11 | $0.071 |
 | `minimal` and `low` | 9 | $0.061 |
 | Film question three times in the window | 9 | $0.052 |
-| **Together** | **122 and the try-outs** | **about $0.96** |
+| The last run (section 6) | 49 | $0.440 |
+| The price that is not true, three times | 9 | $0.059 |
+| **Together** | **180 and the try-outs** | **about $1.46** |
+
+The owner had set a limit of $1.60 for all model calls of the feature.

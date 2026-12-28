@@ -5,11 +5,11 @@ This folder holds the English write-up of the trials behind the assistant's agen
 | File | Contents |
 | --- | --- |
 | [questions-and-method.md](questions-and-method.md) | What is asked, the shop it is asked in, the two sets of questions, how an answer is judged, how time and cost are counted |
-| [trials.md](trials.md) | The ways that were compared, with time, cost, right and wrong, and the decision after each: whole catalogue or search, less or more thinking, the first full run, the film question |
-| [faults-and-limits.md](faults-and-limits.md) | Every fault that was found and what changed after it, what the checks cost, the limits of these numbers, what is still to be measured |
-| [orders-and-person.md](orders-and-person.md) | Questions about the customer's own orders, the cases that go to a person, and the wish for a picture: how little the model may do there, the questions, and what is still to be measured |
+| [trials.md](trials.md) | The ways that were compared, with time, cost, right and wrong, and the decision after each: whole catalogue or search, less or more thinking, the first full run, the film question, the last run with all four agents |
+| [faults-and-limits.md](faults-and-limits.md) | Every fault that was found and what changed after it, what the checks cost, what so few questions cannot show, what is still to be measured |
+| [orders-and-person.md](orders-and-person.md) | Questions about the customer's own orders, the cases that go to a person, and the wish for a picture: how little the model may do there, the questions, and the results |
 
-State on 2026-12-28: the product agent (stage 1) is built. Its instructions and checks changed after the runs described here, so **the final version is not measured yet**; [what is still to be measured](faults-and-limits.md#still-to-be-measured) lists the open runs. The orders agent (stage 2) and the hand-over to a person (stage 3) are built, and the agent for pictures is built on the server. These three are **not tried with the real model yet**; their method is written down.
+State on 2026-12-28: the agents for products, orders and a person are built and answer in the window. The agent for pictures is built on the server and stays off until its card is in the window. The [last run with the real model](trials.md#6-the-last-run) asked 26 questions: all came out as expected, with a median of 4.6 s. **These are few questions, most of them asked once, written and judged by the agent that built the assistant.** They show that the ways through it work, not [how often it is wrong](faults-and-limits.md#4-limits). Reading the answers found five weak points that the command had passed; the repair of one was tried again with the real model.
 
 Rules that hold throughout:
 
