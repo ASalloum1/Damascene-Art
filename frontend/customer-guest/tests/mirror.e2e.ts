@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { toast } from './support/toast.ts';
+import { accountButton, guestButton } from './support/header.ts';
 
 for (const [page, label] of [['/', 'جرّب بهذه الصينية'], ['/visual-search', 'ليس عندك صورة؟ جرّب بصورة منّا']]) {
   test(`an unavailable sample photo on ${page} reports the failure without sending a search`, async ({ app, browser, screen }) => {
@@ -53,6 +54,19 @@ test('returning to products releases every photo preview made by the mirror', as
   expect(await count()).toBeGreaterThan(0);
   await back.tap();
   await expect.poll(count).toBe(0);
+});
+
+test('ending a session removes the customer’s photo from the mirror', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.route('**/api/visual-search', (route) => route.fulfill({ json: { results: [] } }));
+  await app.open('/');
+  await expect(accountButton(screen)).toBeVisible();
+  await screen.getByRole('button', 'جرّب بهذه الصينية').tap();
+  const back = screen.getByRole('button', 'ارجع إلى المنتجات');
+  await expect(back).toBeVisible();
+  await browser.route('**/api/customers/me', (route) => route.fulfill({ status: 401, json: {} }));
+  await browser.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+  await expect(guestButton(screen)).toBeVisible();
+  await expect(back).toHaveCount(0);
 });
 
 test('the pictures of the mirror are asked for before the script, and without a graphics card the still mirror comes at once', async ({ app, browser, screen }) => {

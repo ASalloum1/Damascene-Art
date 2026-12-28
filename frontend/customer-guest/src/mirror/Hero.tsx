@@ -7,6 +7,7 @@ import type { Match } from '../find/usePhotoSearch';
 import { PHOTO } from '../find/words/photo';
 import { api, ApiError, shop, type Piece } from '../lib/api';
 import { passFocus } from '../lib/focus';
+import { onCustomerDeparture } from '../lib/customer';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { Money } from '../lib/money';
@@ -164,6 +165,13 @@ export function Hero() {
   };
   const trySample = useSamplePhoto(show);
   const backToRow = () => { asked.current += 1; setSearch(null); setGuests(new Map()); setAt((index) => index + 1); };
+  useEffect(() => onCustomerDeparture(() => {
+    stopLooking();
+    setLook('off');
+    asked.current += 1;
+    setSearch(null);
+    setGuests(new Map());
+  }), [stopLooking]);
 
   const go = useNavigate();
   const enter = () => { if (!now?.piece || camera) return; throughGlass(hero.current); void go(`/products/${now.piece.id}`, { viewTransition: true }); };

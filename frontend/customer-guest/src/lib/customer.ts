@@ -38,6 +38,16 @@ export const updateCustomer = (fields: Partial<Customer>) => { if (session.user)
 export const clearCustomer = () => publish(null, 'ready', true, false);
 const endSession = () => publish(null, 'ready', true, session.ended || session.user !== null);
 
+/** Also runs on expiry, password reset and an account change in another tab. */
+export function onCustomerDeparture(clear: () => void) {
+  let owner = session.user?.id;
+  return onCustomerSession(() => {
+    const previous = owner;
+    owner = session.user?.id;
+    if (previous !== undefined && owner !== previous) clear();
+  });
+}
+
 /** Tells the other tabs of this browser to ask again who is signed in. */
 export function notifyCustomerChange() {
   const event = { scope: 'customer', id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}` };

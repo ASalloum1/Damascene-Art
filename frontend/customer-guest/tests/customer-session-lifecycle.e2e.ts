@@ -329,6 +329,35 @@ test('a late profile save cannot rename the customer who has since signed in', {
   } finally { save.release(); }
 });
 
+test('a change of account clears a pending assistant draft in this tab', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser);
+  await app.open('/faq');
+  await expect(accountButton(screen)).toBeVisible();
+  await screen.getByRole('button', 'المساعد الذكي، Damascene Art').tap();
+  const field = screen.getByRole('dialog', 'نافذة المساعد الذكي').getByLabel('اكتب سؤالك');
+  await field.fill('مسودة خاصة');
+  const change = await checks.onReturn('identity-change');
+  change.release();
+  await expect(field).toHaveValue('');
+  await field.press('Escape');
+  await expect(accountButton(screen, 'Rama')).toBeVisible();
+});
+
+test('a change of account removes the first customer’s photo from the open search', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser);
+  await browser.route('**/api/visual-search', (route) => route.fulfill({ json: { results: [] } }));
+  await app.open('/visual-search');
+  await expect(accountButton(screen)).toBeVisible();
+  await screen.getByRole('button', 'ليس عندك صورة؟ جرّب بصورة منّا').tap();
+  const photo = screen.getByRole('main').getByRole('img', 'صورتك');
+  await expect(photo).toBeVisible();
+  const change = await checks.onReturn('identity-change');
+  change.release();
+  await expect(accountButton(screen, 'Rama')).toBeVisible();
+  await expect(photo).toHaveCount(0);
+  await expect(screen.getByRole('heading', 'ابحث بصورة')).toBeVisible();
+});
+
 test('a confirmed identity change replaces private content and logout clears the new identity', async ({ app, browser, screen }) => {
   const checks = await holdChecks(browser);
   const main = screen.getByRole('main');
