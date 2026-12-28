@@ -30,7 +30,9 @@ def test_answer_is_returned(make_client):
     response = client.post("/chat", json=CHAT)
 
     assert response.status_code == 200
-    assert response.json() == {"response": "الدفع عند الاستلام.", "session_id": "web-1"}
+    assert response.json() == {
+        "response": "الدفع عند الاستلام.", "session_id": "web-1", "language": "ar", "handover": None, "store_amounts": [],
+    }
 
 
 def test_earlier_turns_reach_the_model_in_order(make_client):

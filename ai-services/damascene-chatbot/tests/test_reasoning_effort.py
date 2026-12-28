@@ -1,5 +1,3 @@
-import asyncio
-
 import pytest
 
 from app.config import settings
@@ -8,7 +6,7 @@ from tests.conftest import FAKE_BASE_URL, FAKE_KEY, FakeLLMClient
 
 
 def generate(llm):
-    return asyncio.run(llm.generate_response("كيف بقدر ادفع؟", [], [], "ar"))
+    return llm.answer(llm.build_messages("كيف بقدر ادفع؟", [], [], "ar"), []).text
 
 
 def test_reasoning_effort_defaults_to_low():

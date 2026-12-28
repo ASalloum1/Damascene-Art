@@ -58,6 +58,14 @@ class ProviderEmptyResponseError(ChatbotError):
     message = "The language model provider returned an empty answer."
 
 
+class ToolCallUnusableError(ChatbotError):
+    """An agent's model answered without choosing one of its tools, or with arguments nobody can read."""
+
+    status_code = 502
+    code = "tool_call_unusable"
+    message = "The language model did not return a usable choice."
+
+
 class RetrievalUnavailableError(ChatbotError):
     status_code = 503
     code = "retrieval_unavailable"

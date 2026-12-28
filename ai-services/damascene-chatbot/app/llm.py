@@ -1,7 +1,10 @@
+import json
 import logging
 import re
 import unicodedata
+from dataclasses import dataclass, field
 from functools import lru_cache
+from typing import Any
 
 import openai
 
@@ -14,6 +17,7 @@ from app.errors import (
     ProviderRequestError,
     ProviderTimeoutError,
     ProviderUnavailableError,
+    ToolCallUnusableError,
     TranslationUnusableError,
 )
 from app.prompts import (
@@ -52,6 +56,16 @@ def valid_branch_translation(field: str, source: str, answer: str) -> bool:
     if field == "description":
         return len(answer) <= 3 * len(source)
     return len(answer.splitlines()) == 1 and (field != "name" or len(answer) <= 70)
+
+
+@dataclass
+class Reply:
+    """What a model answered: words, or the tool it chose."""
+
+    text: str
+    tool: str | None = None
+    # None when the model's JSON is not an object.
+    arguments: dict[str, Any] | None = field(default_factory=dict)
 
 
 class LLMService:
@@ -114,16 +128,19 @@ class LLMService:
         messages.append({"role": "user", "content": user_message})
         return messages
 
-    async def generate_response(
-        self,
-        user_message: str,
-        contexts: list[dict],
-        conversation_history: list[dict] | None = None,
-        language: str = "ar",
-    ) -> str:
-        """Generate a reply grounded in the retrieved contexts."""
-        messages = self.build_messages(user_message, contexts, conversation_history, language)
-        return self._complete(messages, self.temperature, "generate_response")
+    def answer(self, messages: list[dict], tools: list[dict]) -> Reply:
+        """The conversation agent's answer, or the specialist that it hands over to."""
+        reply = self._ask(messages, self.temperature, "answer", **({"tools": tools} if tools else {}))
+        if reply.tool is None and not reply.text:
+            raise self._logged(ProviderEmptyResponseError(), None, "answer")
+        return reply
+
+    def choose(self, messages: list[dict], tools: list[dict]) -> Reply:
+        """A specialist's step: one of `tools`, never loose words."""
+        reply = self._ask(messages, self.temperature, "choose", tools=tools, tool_choice="required")
+        if reply.arguments is None or reply.tool not in [tool["function"]["name"] for tool in tools]:
+            raise self._logged(ToolCallUnusableError(), None, "choose")
+        return reply
 
     def translate_product_name(self, name: str) -> str:
         """The English name of a product from its Arabic one (#264, ADR 0038).
@@ -166,28 +183,46 @@ class LLMService:
         return english
 
     def _complete(self, messages: list[dict], temperature: float, caller: str) -> str:
+        """One completion in words."""
+        answer = self._ask(messages, temperature, caller).text
+        if not answer:
+            raise self._logged(ProviderEmptyResponseError(), None, caller)
+        return answer
+
+    def _ask(self, messages: list[dict], temperature: float, caller: str, **options) -> Reply:
         """One streamed completion; failures raise the typed errors in app.errors."""
         client = self._get_client()
 
+        text: list[str] = []
+        name: str | None = None
+        arguments: list[str] = []
         try:
             # Stream because the upstream proxy returns SSE chunks even when
             # stream=False, which breaks the SDK's non-streaming JSON parser.
-            options = {"reasoning_effort": self.reasoning_effort} if self.reasoning_effort else {}
+            if self.reasoning_effort:
+                options["reasoning_effort"] = self.reasoning_effort
             stream = client.chat.completions.create(
                 model=self.model,
                 messages=messages,
                 temperature=temperature,
                 top_p=0.8,
                 stream=True,
+                stream_options={"include_usage": True},
                 **options,
             )
-            parts: list[str] = []
+            usage = None
             for chunk in stream:
+                usage = getattr(chunk, "usage", None) or usage
                 if not chunk.choices:
                     continue
-                delta = chunk.choices[0].delta.content
-                if delta:
-                    parts.append(delta)
+                delta = chunk.choices[0].delta
+                if delta.content:
+                    text.append(delta.content)
+                for call in getattr(delta, "tool_calls", None) or []:
+                    # One question goes to one specialist: only the first call counts.
+                    if call.index in (None, 0) and (name is None or not call.function.name):
+                        name = name or call.function.name
+                        arguments.append(call.function.arguments or "")
         except (openai.AuthenticationError, openai.PermissionDeniedError) as exc:
             raise self._logged(ProviderAuthError(), exc, caller)
         except openai.RateLimitError as exc:
@@ -200,12 +235,20 @@ class LLMService:
             error = ProviderUnavailableError() if exc.status_code >= 500 else ProviderRequestError()
             raise self._logged(error, exc, caller)
 
-        answer = "".join(parts).strip()
-        if not answer:
-            raise self._logged(ProviderEmptyResponseError(), None, caller)
-        return answer
+        if usage is not None:
+            # What a question costs: counts only, never the words. Thinking counts as output.
+            logger.info("LLMService.%s used %d + %d tokens (model=%s)", caller, usage.prompt_tokens, usage.total_tokens - usage.prompt_tokens, self.model)
+        return Reply("".join(text).strip(), name, self._object("".join(arguments)) if name else {})
 
-    def _logged(self, error, cause, caller="generate_response"):
+    @staticmethod
+    def _object(text: str) -> dict[str, Any] | None:
+        try:
+            value = json.loads(text or "{}")
+        except ValueError:
+            return None
+        return value if isinstance(value, dict) else None
+
+    def _logged(self, error, cause, caller):
         # Class name and status only: the provider text can echo the key or the message.
         logger.error(
             "LLMService.%s failed: %s (model=%s, cause=%s, status=%s)",
