@@ -1,6 +1,6 @@
 // The Laravel database for `npm run dev`: created, migrated and seeded on the first run,
 // migrated (never seeded) on every later one. `npm run doctor` only reads its status.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readEnvFile } from './env-file.mjs';
@@ -63,6 +63,22 @@ export function tidyRestorations(layout, { env = process.env } = {}) {
     problem = error.message;
   }
   return [warn('restorations', `customers' leftover restoration pictures could not be deleted: ${problem}`, `cd ${displayPath(layout, layout.backend.dir)} && php artisan restorations:tidy`)];
+}
+
+// Sends the photo search the photos that wait for it and those that its index lacks. The index starts
+// empty when photos are prepared for the model in another way (ADR 0069), and it can take a minute to
+// fill it, so the launcher does not wait. On a server the scheduler does this every minute.
+export async function fillPhotoSearch(layout, { env = process.env } = {}) {
+  const command = 'product-images:sync-visual-search --limit=1000';
+  const problem = await new Promise((resolve) => {
+    const child = spawn('php', ['artisan', ...command.split(' '), '--no-interaction'], { cwd: layout.backend.dir, env });
+    const result = { stdout: '', stderr: '' };
+    for (const name of ['stdout', 'stderr']) child[name].on('data', (text) => { result[name] += text; });
+    child.on('error', (error) => resolve(`could not run php: ${error.message}`));
+    child.on('close', (code) => resolve(code === 0 ? null : lastLines(result, 2)));
+  });
+  if (!problem) return [ok('visual-search', 'the photo search has every photo of the shop')];
+  return [warn('visual-search', `the photo search did not get every photo of the shop: ${problem}`, `cd ${displayPath(layout, layout.backend.dir)} && php artisan ${command}`)];
 }
 
 // Read-only: what `npm run dev` would do to the database.

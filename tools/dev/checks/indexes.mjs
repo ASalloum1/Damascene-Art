@@ -1,6 +1,6 @@
 // Preflight: the chatbot's knowledge-base index and the visual-search index are built and
 // current.
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fail, ok, warn } from '../findings.mjs';
 import { displayPath } from '../layout.mjs';
@@ -22,6 +22,16 @@ function checkChatbotIndex(layout, service) {
   return ok(service.name, `chatbot index is newer than ${displayPath(layout, source)}`);
 }
 
+// How many photos have a fingerprint, or null when the index does not say.
+function indexedPhotos(manifest) {
+  try {
+    const { revision_file: revisions } = JSON.parse(readFileSync(manifest, 'utf8'));
+    return Object.values(JSON.parse(readFileSync(path.join(path.dirname(manifest), revisions), 'utf8'))).filter((photo) => photo.action === 'upsert').length;
+  } catch {
+    return null;
+  }
+}
+
 function checkVisualSearchIndex(layout, service, gallery) {
   const manifest = path.join(path.dirname(servicePath(service, 'FAISS_INDEX_PATH')), 'current.json');
   const sync = `with the app running: cd ${displayPath(layout, layout.backend.dir)} && php artisan product-images:sync-visual-search --limit=1000 (repeat until nothing is pending)`;
@@ -33,7 +43,12 @@ function checkVisualSearchIndex(layout, service, gallery) {
   if (gallery.pendingChanges > 0) {
     return warn(service.name, `visual-search index is behind: ${gallery.pendingChanges} gallery change(s) are waiting in Laravel`, sync);
   }
-  return ok(service.name, 'visual-search index has every gallery change');
+  const indexed = indexedPhotos(manifest);
+  if (indexed === null) return warn(service.name, `visual-search index (${displayPath(layout, manifest)}) could not be read`, 'look at the log of visual-search when npm run dev runs');
+  if (indexed < gallery.productImages) {
+    return warn(service.name, `visual-search index lacks ${gallery.productImages - indexed} photo(s) of the gallery; npm run dev sends them`, sync);
+  }
+  return ok(service.name, 'visual-search index has every photo of the gallery');
 }
 
 // `gallery` is { productImages, pendingChanges } from the Laravel database (readGallery), or
