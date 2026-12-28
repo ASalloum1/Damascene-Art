@@ -4,12 +4,15 @@ namespace Tests\Feature\visualSearch;
 
 use App\Console\Commands\SyncProductImagesToVisualSearch;
 use App\Models\ProductImage;
+use App\Services\shared\ProductImageGalleryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -238,6 +241,43 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/api/v1/index/'.$image->id)
             && str_contains($request->url(), 'revision=2'));
         $this->assertDatabaseMissing('product_image_visual_search_outbox', ['product_image_id' => $image->id]);
+    }
+
+    public function test_a_photo_that_the_index_already_has_can_be_deleted_and_the_photos_after_it_still_arrive(): void
+    {
+        Storage::fake('public');
+        [$actor, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store);
+        $product->forceFill(['image' => null])->save();
+        $gallery = app(ProductImageGalleryService::class);
+        $photo = fn (): UploadedFile => UploadedFile::fake()->createWithContent('photo.png', base64_decode(self::PNG_BASE64, true));
+        $photos = fn () => ProductImage::query()->where('product_id', $product->id);
+        // The rule of the index (`_version_decision` in visual_search_service.py): a number it has seen cannot name another change.
+        $index = [];
+        Http::fake(function ($request) use (&$index) {
+            $deleted = $request->method() === 'DELETE';
+            $id = (int) ($deleted ? basename(parse_url($request->url(), PHP_URL_PATH)) : self::multipartValue($request->body(), 'item_id'));
+            $revision = (int) ($deleted ? Str::after($request->url(), 'revision=') : self::multipartValue($request->body(), 'revision'));
+            if ($revision <= ($index[$id]['revision'] ?? 0)) {
+                return Http::response(['detail' => 'An item revision cannot be reused for a different action.'], 500);
+            }
+            $index[$id] = ['revision' => $revision, 'deleted' => $deleted];
+
+            return Http::response([], 200);
+        });
+
+        $gallery->upload($product, [$photo(), $photo()], $actor);
+        [$first, $second] = $photos()->orderBy('id')->pluck('id')->all();
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+        // The numbers are seconds.
+        sleep(1);
+        $gallery->delete($product, $first);
+        $gallery->upload($product, [$photo()], $actor);
+        $third = $photos()->max('id');
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+
+        $this->assertSame([$first => true, $second => false, $third => false], array_map(fn (array $one): bool => $one['deleted'], $index));
+        $this->assertDatabaseCount('product_image_visual_search_outbox', 0);
     }
 
     public function test_external_image_is_downloaded_safely_and_indexed_as_bytes(): void

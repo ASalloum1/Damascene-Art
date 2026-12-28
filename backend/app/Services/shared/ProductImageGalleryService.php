@@ -574,9 +574,11 @@ class ProductImageGalleryService
             return;
         }
 
+        // The row of a change goes once the index has it, and the index refuses a number it has seen: this one is later than all before it.
+        // The real clock, because a demo shop is built in the past and its photos take the numbers of the photos of the shop before it.
         DB::table('product_image_visual_search_outbox')->insert([
             'product_image_id' => $imageId,
-            'revision' => 1,
+            'revision' => time(),
             'action' => $action,
             'created_at' => now(),
             'updated_at' => now(),
