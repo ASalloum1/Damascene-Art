@@ -8698,9 +8698,9 @@
     "id": "ORD-024",
     "category": "orders_and_payment",
     "question_ar": "ما الخطوات المتبعة إذا وصلتني قطعة متضررة؟",
-    "answer_ar": "نحن نغلف قطعنا بعناية لضمان سلامتها. في الحالة النادرة لوصول قطعة متضررة، يرجى الاحتفاظ بالتغليف ومراسلة فريقنا خلال 3 أيام من يوم الاستلام عبر محادثة دعم من صفحة تواصل معنا مع إرفاق صور. يراجع الفريق الحالة، وإن تأكد الضرر تُحضر القطعة إلى أي فرع وتسترد ثمنها كاملاً نقداً من الفرع، وتُستردّ تكلفة الشحن المدفوعة مرة واحدة إذا أُعيد الطلب كاملاً بسبب التلف.",
+    "answer_ar": "داخل سوريا أرسلوا صور التلف عبر صفحة تواصل معنا خلال 3 أيام من الاستلام. إن تأكّد تلف الشحن، أحضروا المنتج إلى أي فرع لاسترداد ثمنه كاملاً نقداً. تُردّ تكلفة الشحن مرة واحدة فقط عند إرجاع الطلب كاملاً بسبب التلف. خارج سوريا تواصلوا مع الفريق لمعرفة الخطوات.",
     "question_en": "What steps should I take if I receive a damaged item?",
-    "answer_en": "We package our pieces with care to guarantee their safety. In the rare event a piece arrives damaged, please keep the packaging and message our team within 3 days of the day of delivery through a support conversation on the Contact us page, attaching photos. The team reviews the case; if the damage is confirmed, you bring the piece to any branch for a full cash refund of its price, and the shipping paid is refunded once if the whole order is returned because of the damage.",
+    "answer_en": "Inside Syria, send photos of the damage through Contact us within 3 days of delivery. If shipping damage is confirmed, bring the product to any branch for a full cash refund of its price. Shipping is refunded once only if you return the entire order because of the damage. Outside Syria, contact the team for instructions.",
     "tags": [
       "order-issues",
       "cancellation"
@@ -12027,9 +12027,9 @@
     "id": "SHP-034",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يبدو التغليف الخارجي للشحنة؟ هل هو ملفت للنظر؟",
-    "answer_ar": "الغرض من الغلاف الخارجي حماية المنتج، ويختار المتجر شكله بحسب الطلب.",
+    "answer_ar": "يختار المتجر الغلاف الخارجي لحماية المنتج. إن كنتم تفضّلون غلافاً غير لافت للنظر فاسألوا عن إمكان ذلك قبل الطلب.",
     "question_en": "What does the outer packaging of the shipment look like? Is it conspicuous?",
-    "answer_en": "The outer packaging protects the product. The shop chooses its appearance for each order.",
+    "answer_en": "The shop chooses the outer packaging to protect the product. If you prefer discreet packaging, ask whether that is possible before ordering.",
     "tags": [
       "packaging",
       "security"
@@ -13810,9 +13810,9 @@
     "id": "SHP-180",
     "category": "shipping_and_delivery",
     "question_ar": "هل يتم إغلاق الطرود بأختام شمعية أو علامات تجارية؟",
-    "answer_ar": "لا نعتمد على الختم لإثبات مصدر المنتج. اسألوا الفريق عما يظهر على غلاف طلبكم من علامات.",
+    "answer_ar": "يختار المتجر طريقة إغلاق الطرد. اسألوا الفريق إن كان غلاف طلبكم يحمل ختماً أو علامة تجارية.",
     "question_en": "Are the parcels sealed with wax seals or branded markings?",
-    "answer_en": "A seal alone does not establish a product’s origin. Ask the team what markings appear on your packaging.",
+    "answer_en": "The shop chooses how to seal the parcel. Ask the team whether your order’s packaging bears a seal or brand mark.",
     "tags": [
       "packaging",
       "security"
