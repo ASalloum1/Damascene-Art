@@ -87,6 +87,26 @@ class AdminOnlineVisibilityTest extends TestCase
         $this->assertSame(1, StoreStockBalance::query()->where('product_id', $product->id)->count());
     }
 
+    public function test_creating_a_card_cannot_place_stock_where_admin_direct_add_is_unavailable(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $disabled = Store::create(['name' => 'Paused', 'status' => 'disabled']);
+        $closed = Store::create(['name' => 'Closed', 'status' => 'closed']);
+        $online = Store::where('system_key', 'online-store')->firstOrFail();
+        $card = ['name' => 'Brass bowl', 'category_name' => 'New brass', 'price' => 20, 'quantity' => 3];
+        foreach ([$disabled, $closed, $online] as $location) {
+            $this->postJson('/api/admin/products', $card + ['store_id' => $location->id])
+                ->assertUnprocessable()->assertJsonValidationErrors('store_id');
+            $this->assertDatabaseMissing('products', ['name' => $card['name']]);
+            $this->assertDatabaseMissing('categories', ['name' => $card['category_name']]);
+            $this->assertDatabaseMissing('store_stock_balances', ['store_id' => $location->id]);
+        }
+
+        $warehouse = Store::where('system_key', 'central-warehouse')->firstOrFail();
+        $this->postJson('/api/admin/products', $card + ['store_id' => $warehouse->id])->assertCreated();
+        $this->assertDatabaseHas('store_stock_balances', ['store_id' => $warehouse->id, 'quantity' => 3]);
+    }
+
     public function test_admin_creates_a_product_without_inferring_a_location_from_its_category(): void
     {
         [, , $branch] = $this->createStoreManagerWithStore();
