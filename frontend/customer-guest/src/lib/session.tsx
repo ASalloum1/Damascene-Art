@@ -30,7 +30,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const { user, status, generation } = session, id = user?.id ?? null;
   const [signingOut, setSigningOut] = useState(false), leaving = useRef<Promise<void>>(null);
   useEffect(watchCustomerSession, []);
-  useEffect(() => onCustomerDeparture(() => { forget(); disconnectRealtime(); }), []);
+  useEffect(() => onCustomerDeparture(() => {
+    // belongs() handles expiry and a different customer. Only an explicit sign-out forgets the conversation here.
+    const { user, ended } = customerSession();
+    if (!user && !ended) forget();
+    disconnectRealtime();
+  }), []);
 
   // The number stays while the server is asked again who is signed in. Each time it has answered, the cart is asked for again.
   const key = id === null ? null : `my:${id}:cart`;

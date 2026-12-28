@@ -6,6 +6,7 @@ import { lookProblems } from '../../tests/support/pageLook.mjs';
 import { signInAs } from './support/account.ts';
 import { openChat, send, usePreferences } from './support/assistant.ts';
 import { goToGoogle, pickGoogleAccount } from './support/google.ts';
+import { accountButton, fromAccount, guestButton } from './support/header.ts';
 import { pageLook } from './support/looks.ts';
 import { signInToOrders } from './support/orders.ts';
 
@@ -132,6 +133,68 @@ test('a guest who asked about an order signs in, and one press brings the answer
   await expect(drawer.getByText('لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.')).toHaveCount(0);
   await expect(drawer.getByText('سجّلت دخولك')).toHaveCount(0);
   await expect(drawer.getByText(/وين صار طلبي؟/)).toHaveCount(1);
+});
+
+test('a question that meets a 401 goes on as a guest and the same customer gets the conversation back', async ({ app, browser, screen }) => {
+  let drawer = await asCustomer(app, browser, screen);
+  await send(drawer, 'شو صار بطلباتي؟ [orders:1:stage]');
+  await expect.poll(async () => (await rowsOf(browser)).length).toBe(1);
+  await browser.clearCookies();
+  const signed = browser.waitForResponse('**/api/customers/chat');
+  await send(drawer, 'ووين صار رقم 31؟ [orders:1:stage]');
+  expect((await signed).status).toBe(401);
+  await expect(drawer.getByText('لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.')).toBeVisible();
+  await expect(drawer.getByText(/رقم 31/)).toBeVisible();
+  await expect(drawer.getByText(/شو صار بطلباتي/)).toHaveCount(0);
+  await drawer.getByRole('link', 'سجّل الدخول').tap();
+  await signInAs(screen, 'returnWindow');
+  drawer = screen.getByRole('dialog', 'نافذة المساعد الذكي');
+  await expect.poll(async () => (await rowsOf(browser)).length).toBe(1);
+  await expect(drawer.getByText(/شو صار بطلباتي/)).toHaveCount(1);
+  await expect(drawer.getByText(/رقم 31/)).toHaveCount(1);
+});
+
+test('a tab that learns of the new customer late keeps their conversation and owner mark', async ({ app, browser, screen }) => {
+  const drawer = await asCustomer(app, browser, screen);
+  await send(drawer, 'وصلتني الشمعة مكسورة [person:damaged] [orders:1:other]');
+  await expect(drawer.getByRole('heading', 'رسالتك إلى الفريق')).toBeVisible();
+  await expect.poll(() => kept(browser)).toContain('person');
+  await drawer.getByLabel('اكتب سؤالك').fill('مسودة خاصة');
+  // The other tab has already saved a question by the time this one asks who is signed in.
+  const owner = await browser.evaluate(() => Number(localStorage.getItem('damascene.chatbot.owner')) + 1);
+  await browser.route('**/api/customers/me', async (route) => {
+    const data = (await (await route.fetch()).json() as { data: { user: { id: number } } }).data;
+    await route.fulfill({ json: { data: { ...data, user: { ...data.user, id: owner } } } });
+  });
+  await browser.evaluate((owner) => {
+    localStorage.setItem('damascene.chatbot.owner', String(owner));
+    localStorage.setItem('damascene.chatbot.transcript', JSON.stringify([{ owner, id: 'next', role: 'user', content: 'سؤال جديد', createdAt: Date.now(), error: null }]));
+    window.dispatchEvent(new Event('focus'));
+  }, owner);
+  await expect(drawer.getByLabel('اكتب سؤالك')).toHaveValue('');
+  await expect(drawer.getByText('سؤال جديد')).toBeVisible();
+  await expect(drawer.getByText(/وصلتني الشمعة/)).toHaveCount(0);
+  await expect(drawer.getByRole('heading', 'رسالتك إلى الفريق')).toHaveCount(0);
+  expect(await rowsOf(browser)).toEqual([]);
+  expect(await browser.evaluate(() => localStorage.getItem('damascene.chatbot.owner'))).toBe(String(owner));
+  expect(JSON.parse(await kept(browser))).toMatchObject([{ owner, content: 'سؤال جديد' }]);
+});
+
+test('signing out removes the conversation, the unsent draft and both owner marks', async ({ app, browser, screen }) => {
+  await signInToOrders(app, screen, 'returnWindow');
+  await expect(accountButton(screen)).toBeVisible();
+  const drawer = await openChat(screen);
+  await send(drawer, 'شو صار بطلباتي؟ [orders:1:stage]');
+  await expect.poll(() => kept(browser)).toContain('شو صار بطلباتي');
+  const field = drawer.getByLabel('اكتب سؤالك');
+  await field.fill('مسودة خاصة');
+  await field.press('Escape');
+  await fromAccount(screen, 'تسجيل الخروج');
+  await expect(guestButton(screen)).toBeVisible();
+  expect(await kept(browser)).toBe('[]');
+  expect(await browser.evaluate(() => [
+    sessionStorage.getItem('damascene.chatbot.draft'), sessionStorage.getItem('damascene.chatbot.owner'), localStorage.getItem('damascene.chatbot.owner'),
+  ])).toEqual([null, null, null]);
 });
 
 test('another customer who signs in after an ended session finds nothing of the one before', async ({ app, browser, screen }) => {
