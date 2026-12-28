@@ -74,7 +74,8 @@ journey('A branch pays a vendor and an expense, the admin closes a short count a
   const stale = admin.waitForResponse('**/api/admin/treasury/withdrawals');
   await dialog.getByTestId('confirm-withdraw-btn').click();
   assert.equal((await stale).status(), 409);
-  await dialog.getByText(/تغير رصيد الدفتر/).waitFor();
+  await dialog.getByText(/تغير رصيد/).waitFor();
+  assert.match(await dialog.innerText(), /راجع الرصيد والمبلغ ثم أكد الحركة مجدداً/);
   assert.equal(await dialog.getByTestId('withdraw-site-calculated').innerText(), money(book));
   assert.equal(movements().length, 2);
   assert.deepEqual(notices('treasury_withdrawal'), []);
