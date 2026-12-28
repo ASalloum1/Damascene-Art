@@ -96,6 +96,19 @@ test('the customer goes on while the picture is made, takes it off again, and a 
   release();
   await expect(reviewed(browser, 'صورة مرجعية')).toContainText('أضفنا الصورة التي صنعتها للمنتج كما تريده', { timeout: 10_000 });
 
+  // Another one is asked for. Until it is ready, the first is still the photo, and the review says so.
+  await main.getByRole('button', 'تعديل: المنتج').tap();
+  await browser.unroute(MAKE);
+  const releaseSecond = await hold(browser);
+  await again(main).tap();
+  await expect(again(main)).toHaveCount(0);
+  await next(main, 'الميزانية والصورة');
+  await next(main, 'مراجعة وإرسال');
+  await expect(reviewed(browser, 'صورة مرجعية')).toContainText('إن أرسلت طلبك قبل أن تجهز، يصل بهذه الصورة.');
+  await expect(reviewed(browser, 'صورة مرجعية')).not.toContainText('يصل بلا صورة');
+  releaseSecond();
+  await expect(reviewed(browser, 'صورة مرجعية')).not.toContainText('يصل بهذه الصورة', { timeout: 10_000 });
+
   // The page loads again: the words and the picture are still there, from its first step.
   await browser.reload();
   await expect(wishField(main, 1)).toHaveValue(WISH);

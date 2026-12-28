@@ -114,7 +114,7 @@ textarea.wr-slab { display: block; inline-size: 100%; min-block-size: 8.25rem; p
 .wr-check dd > span { display: block; }
 .wr-check .wr-check-own { display: flex; align-items: start; gap: 14px; }
 .wr-check img { flex: none; inline-size: 56px; block-size: 70px; object-fit: cover; border-radius: 6px; }
-.wr-check .wr-check-own bdi { min-inline-size: 0; }
+.wr-check .wr-check-own :is(bdi, span) { min-inline-size: 0; }
 .wr-check small { display: block; font-size: 1.0625rem; font-weight: 500; }
 .wr-check .wr-check-wish { white-space: pre-line; }
 .wr-check .wr-check-count { font-size: 1.0625rem; font-weight: 500; }

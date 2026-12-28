@@ -21,8 +21,8 @@ An image model can write a customer's name on a product in shell or by laser, an
 
 ## Consequences
 
-- A request that is sent before its picture is ready goes without it. The review says so. Waiting would hold back a request that is complete in words.
-- Pressing the button again always costs one of the five, also with the same words.
+- A request that is sent before its picture is ready goes without it, or with the picture before it. The review says which. Waiting would hold back a request that is complete in words.
+- Another picture costs one of the five, also with the same words. Only a second press while the first is being made costs nothing.
 - A description that was typed for a product is kept when the same address is opened again in the same tab. Before, it began empty.
 - The picture shows a wish, not what the workshop can make. The staff answer that with the quote.
 

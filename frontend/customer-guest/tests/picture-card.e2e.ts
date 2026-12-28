@@ -3,6 +3,7 @@ import type { App, Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import type { Screen } from 'e2e';
 import type { Picture } from '../src/picture/types.ts';
+import { next, wishField } from './support/customOrderForm.ts';
 import { PLACE_PHOTO, SHOWN_PRODUCT } from './support/scene.ts';
 
 // The card of a picture that the assistant shows in the conversation (src/picture/PictureCard.tsx), on a page that holds
@@ -68,6 +69,15 @@ test('a name is asked for on one card, drawn on the product, and taken into an o
   await card.getByRole('button', 'اطلبه هكذا').tap();
   await expect(screen.getByRole('status').filter({ hasText: '/custom-order' })).toHaveText(`/custom-order?product=${product}`);
   expect(JSON.parse(await browser.evaluate(() => sessionStorage.getItem('damascene.picture.wish')) as string)).toEqual(made);
+
+  // The real form, in the same tab: the name is text in it, and the picture is its photo.
+  await app.open(`/custom-order?product=${product}`);
+  const main = screen.getByRole('main');
+  await expect(wishField(main, 1)).toHaveValue('الكتابة على المنتج: «محمد وسارة»\nشكل الخط: كوفي\nطريقة الكتابة: حفر ليزر');
+  await expect(main.getByRole('img', `صورة المنتج كما تريده: ${SHOWN_PRODUCT}`)).toBeVisible({ timeout: 10_000 });
+  await next(main, 'الميزانية والصورة');
+  await expect(main.getByText('أضفنا الصورة التي صنعتها للمنتج كما تريده')).toBeVisible();
+  await expect(main.getByRole('button', 'إزالة الصورة')).toBeVisible();
 });
 
 test('without a name nothing is made, and a name in Latin letters has no Arabic hand', { session: 'customer' }, async ({ app, browser, screen }) => {
