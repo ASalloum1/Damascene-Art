@@ -517,6 +517,26 @@ class AssistantAnswerTest extends TestCase
         $this->ask('من أي خشب؟', $asked)->assertJsonPath('response', trans('assistant.wood', ['contact' => 'https://shop.test/contact'], 'ar'))->assertJsonPath('products.0.reason', '');
     }
 
+    public function test_the_shop_says_it_also_where_the_product_agent_does_not_come_to_it(): void
+    {
+        $shell = trans('assistant.shell', ['contact' => 'https://shop.test/contact'], 'ar');
+        $this->said = ['response' => '', 'language' => 'ar', 'handover' => ['agent' => 'products', 'also' => '', 'details' => []]];
+        $this->steps = [fn (): never => throw new ConnectionException('timeout')];
+        $this->ask('صدف هالصندوق طبيعي ولا صناعي؟')->assertOk()->assertJsonPath('also', $shell)
+            ->assertJsonPath('response', trans('assistant.failed.products', ['shop' => 'https://shop.test/shop'], 'ar'));
+
+        $this->steps = [$this->search(['words' => 'صندوق', 'max_price_usd' => 5])];
+        $this->ask('في صندوق بـ 5 دولار؟ والصدف طبيعي ولا صناعي؟')->assertJsonPath('also', $shell)->assertJsonPath('products', []);
+
+        $this->steps = [$this->show('', [], ['not_in_data' => 'currency'])];
+        $this->ask('معي 200 ألف ليرة، والصدف طبيعي ولا صناعي؟')->assertJsonPath('also', $shell)
+            ->assertJsonPath('response', trans('assistant.currency', locale: 'ar'));
+
+        // Said once where it does.
+        $this->steps = [$this->search(['words' => 'صندوق']), $this->show('نعم.', [[1, 'نقش هندسي']])];
+        $this->ask('بدي صندوق، والصدف طبيعي ولا صناعي؟')->assertJsonPath('response', $shell)->assertJsonPath('also', '');
+    }
+
     public function test_an_ordinary_answer_loses_an_amount_that_nobody_named_but_keeps_those_of_the_store(): void
     {
         $this->said = ['response' => 'يبدأ سعر الصناديق من 45 دولاراً. كل $100 تعطيك نقطة.', 'language' => 'ar', 'handover' => null, 'store_amounts' => [100]];

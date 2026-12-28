@@ -46,16 +46,12 @@ final class Assistant
             return null;
         }
 
-        // The product agent says itself what is known of the products that it shows, and the picture agent what tile cannot carry.
-        $facts = array_diff(OwnerFacts::asked($question), match ($said['handover']['agent'] ?? null) {
-            'products' => ['shell', 'tile', 'wood'], 'picture' => ['tile'], default => []
-        });
+        $answer = $said['handover'] === null ? null : $this->fromAgent($said['handover'], $question, $said['language']);
+        $facts = array_diff(OwnerFacts::asked($question), $answer->settled ?? []);
         $ours = array_map(fn (string $fact): string => Sentences::say($fact, $said['language']), $facts);
         $kept = $this->checked($said['handover']['also'] ?? $said['response'], $question, $said['store_amounts']);
         $words = implode("\n\n", array_filter([...$ours, $kept], filled(...)));
-        $answer = $said['handover'] === null
-            ? new Answer($words ?: Sentences::say('elsewhere', $said['language']), weak: $words === '')
-            : $this->fromAgent($said['handover'], $question, $said['language'])->with(['also' => $words]);
+        $answer = $answer?->with(['also' => $words]) ?? new Answer($words ?: Sentences::say('elsewhere', $said['language']), weak: $words === '');
         $needsAPerson = in_array('person', $offered, true) && (PersonAgent::isWanted($message) || ($answer->weak && $question->lastWasWeak()));
 
         return $answer->person === null && $needsAPerson ? $this->person->addTo($answer, $question, $said['language']) : $answer;

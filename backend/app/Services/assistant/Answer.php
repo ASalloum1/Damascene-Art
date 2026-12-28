@@ -17,6 +17,7 @@ final readonly class Answer
      * @param  MessageToTeam|null  $person  the offer of a person: a message that is ready to be sent
      * @param  PictureCard|null  $picture  the offer of a picture of a product as the customer wishes it
      * @param  bool  $weak  it did not help. After two of these a person is offered
+     * @param  list<string>  $settled  what the owner settled (OwnerFacts) and an agent has taken care of itself
      */
     public function __construct(
         public string $text,
@@ -28,6 +29,7 @@ final readonly class Answer
         public ?MessageToTeam $person = null,
         public bool $weak = false,
         public ?PictureCard $picture = null,
+        public array $settled = [],
     ) {}
 
     /** @param  array<string, mixed>  $changes  by the name of the property */

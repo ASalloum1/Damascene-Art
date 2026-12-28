@@ -144,7 +144,7 @@ final class ProductAgent implements Agent
         }, $language);
         $ask = $question->askedLast() ? '' : $this->checked($ask, $check);
 
-        return new Answer(implode("\n\n", array_filter([$sentence, $ask], filled(...))), $this->cards($reasons->all()), $ask !== '', weak: $chosen->isEmpty() && $ask === '');
+        return new Answer(implode("\n\n", array_filter([$sentence, $ask], filled(...))), $this->cards($reasons->all()), $ask !== '', weak: $chosen->isEmpty() && $ask === '', settled: $asked);
     }
 
     /**

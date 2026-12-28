@@ -375,6 +375,16 @@ class PictureAgentTest extends TestCase
         ];
     }
 
+    public function test_why_tile_carries_no_name_is_said_also_beside_another_product_or_none(): void
+    {
+        $tile = trans('assistant.tile', locale: 'ar');
+        // The shop's only vase is of copper.
+        $this->says = ['product' => 'فازة', 'text' => 'ليان'];
+        $this->ask('بدي اسم ليان على فازة قيشاني')->assertOk()->assertJsonPath('picture.product.name', 'فازة نحاس منقوشة')->assertJsonPath('also', $tile);
+        $this->says['product'] = 'طاولة';
+        $this->ask('بدي اسم ليان على طاولة قيشاني')->assertJsonPath('picture', null)->assertJsonPath('weak', true)->assertJsonPath('also', $tile);
+    }
+
     public function test_tile_can_have_another_colour_or_stand_in_the_room_and_is_left_out_of_a_choice_for_a_name(): void
     {
         $this->says = ['kind' => 'change', 'product' => 'زبدية', 'wish' => 'لونها أخضر'];

@@ -57,7 +57,7 @@ final class PictureAgent implements Agent
         if (self::putsWordsOn($card)) {
             $products = $this->withoutTile($products);
             if ($products === []) {
-                return new Answer(Sentences::say('tile', $language).' '.Sentences::say('picture.elsewhere', $language), asked: true);
+                return new Answer(Sentences::say('tile', $language).' '.Sentences::say('picture.elsewhere', $language), asked: true, settled: ['tile']);
             }
             $card = $cardFor($products);
         }
