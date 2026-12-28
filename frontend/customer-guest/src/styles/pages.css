@@ -209,7 +209,6 @@
 .plain { display: grid; align-content: center; justify-items: start; gap: 16px; min-block-size: 80svh; padding: 0 var(--gutter) 64px; font-size: 1.25rem; }
 .plain h1 { font-size: clamp(3.25rem, 8vw, 7rem); }
 .plain p { max-inline-size: 46ch; }
-.plain-links { display: flex; flex-wrap: wrap; gap: 12px; padding-block-start: 14px; }
 
 @media (max-width: 900px) {
   /* Two beside each other, and one as soon as the customer's own letters need the width. */

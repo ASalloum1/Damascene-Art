@@ -22,6 +22,6 @@ html:has(.hd-sheet[open]) { overflow: hidden; }
 /* What a page keeps in sight while one reads stops under the header, not behind it. `--stuck`: how much of the screen the header takes then. */
 @media (min-width: 901px) {
   :root .piece-buy { inset-block-start: var(--stuck); }
-  :root :is(.bill, .rq-steps, .mo-past h2) { inset-block-start: calc(var(--stuck) + 24px); }
+  :root :is(.bill, .mo-past h2) { inset-block-start: calc(var(--stuck) + 24px); }
   :root .rd-answer > div { inset-block-start: calc(var(--stuck) + 48px); }
 }
