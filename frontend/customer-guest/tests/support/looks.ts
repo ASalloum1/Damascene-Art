@@ -15,7 +15,7 @@ export function saveLook(browser: Browser, language: Language, theme: Theme) {
 }
 
 /** Sheets of paper drawn on a page. They stay light in the dark theme, as paper does; their words are still measured. */
-const PAPERS = '.en-letter > div, .ad-paper, .mo-paper > div';
+const PAPERS = '.en-letter > div, .ad-paper, .mo-paper > div, .bill, .bill-in, .by-down';
 /** The darkest a page may be in the light theme. A wall in the colour of a photo or of its page is a middle tone (lib/surface.ts), about 0.42. */
 const WALL = 0.35;
 
@@ -29,8 +29,8 @@ export async function pageLook(browser: Browser) {
     document.querySelectorAll(papers).forEach((sheet) => sheet.classList.add('is-paper'));
     // A shape cut out of its colour is drawn under the words by ::before: the words are measured on that colour.
     for (const element of document.querySelectorAll<HTMLElement>('main *')) {
-      const { content, zIndex, position, backgroundColor } = getComputedStyle(element, '::before');
-      if (content !== 'none' && zIndex === '-1' && position === 'absolute' && backgroundColor !== 'rgba(0, 0, 0, 0)') { element.dataset.shape = element.style.backgroundColor; element.style.backgroundColor = backgroundColor; }
+      const { content, zIndex, position, backgroundColor, opacity } = getComputedStyle(element, '::before');
+      if (content !== 'none' && opacity !== '0' && zIndex === '-1' && position === 'absolute' && backgroundColor !== 'rgba(0, 0, 0, 0)') { element.dataset.shape = element.style.backgroundColor; element.style.backgroundColor = backgroundColor; }
     }
     const bare = document.head.appendChild(document.createElement('style'));
     bare.id = 'bare-wall';

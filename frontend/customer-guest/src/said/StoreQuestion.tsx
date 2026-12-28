@@ -82,11 +82,11 @@ function TagForm({ question, sendGone }: { question: Question } & Pick<Answer, '
 }
 
 function TagStars({ choice }: { choice: ReturnType<typeof useStoreRatingForm>['choice'] }) {
-  const { group, onKeyDown, label, stars } = choice;
+  const { group, onKeyDown, label, row, stars } = choice;
   return (
     <fieldset ref={group} className="st-stars" onKeyDown={onKeyDown}>
       <legend className="sr">{label}</legend>
-      <div>{stars.map(({ stars: n, lit, text, input }) => <label key={n} data-lit={lit || undefined}><input className="sr" {...input} /><Star aria-hidden /><span className="sr">{text}</span></label>)}</div>
+      <div {...row}>{stars.map(({ stars: n, lit, text, label: under, input }) => <label key={n} data-lit={lit || undefined} {...under}><input className="sr" {...input} /><Star aria-hidden /><span className="sr">{text}</span></label>)}</div>
     </fieldset>
   );
 }

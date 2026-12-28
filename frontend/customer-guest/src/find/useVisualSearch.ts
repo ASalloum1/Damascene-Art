@@ -22,17 +22,16 @@ export type FoundProduct = MatchShown & {
   link: { onClick: () => void; onAuxClick: (event: MouseEvent) => void };
 };
 
-/** Searching the shop by a photo. Everybody may, without signing in. Sets the browser's title. */
-export function useVisualSearch() {
+const holdsFile = (event: DragEvent) => event.dataTransfer.types.includes('Files');
+
+/** Searching the shop by a photo, on its page and `inWindow`: what was found, what went wrong, and the ways to give a photo. Everybody may, without signing in. */
+export function usePhotoMatches(inWindow = false) {
   const { lang } = useLang();
   const words = PHOTO[lang];
-  const say = useToast();
-  const { state: { status, photo, results, pages, trouble, best }, search, retry, turnTo, startAgain, opened } = usePhotoSearch();
-  const idle = status === 'idle', searching = status === 'searching', slow = useSlow(searching, SLOW);
+  const { state: { status, photo, results, pages, trouble, best }, search, retry, turnTo, startAgain, opened, handOver } = usePhotoSearch(inWindow);
+  const searching = status === 'searching', slow = useSlow(searching, SLOW);
   const [over, setOver] = useState(false);
-  const device = useRef<HTMLInputElement>(null), camera = useRef<HTMLInputElement>(null);
-  const startPlace = useRef<HTMLButtonElement>(null), answerPlace = useRef<HTMLHeadingElement>(null), othersPlace = useRef<HTMLHeadingElement>(null);
-  useTitle(words.title);
+  const device = useRef<HTMLInputElement>(null);
 
   // The search sends a product's Arabic name only. Its English name is with the shop's products.
   const english = lang === 'en' && results.length > 0;
@@ -46,22 +45,6 @@ export function useVisualSearch() {
       link: { onClick: () => opened(match), onAuxClick: (event) => { if (event.button === 1) opened(match); } },
     };
   };
-
-  // The control that was pressed leaves with its state, so the focus goes to what took its place.
-  const before = useRef(idle);
-  useEffect(() => {
-    if (before.current === idle) return;
-    before.current = idle;
-    (idle ? startPlace : answerPlace).current?.focus();
-  }, [idle]);
-  // Another page of matches is read from its beginning.
-  const turned = useRef(false);
-  useEffect(() => {
-    if (searching || !turned.current) return;
-    turned.current = false;
-    othersPlace.current?.focus({ preventScroll: true });
-    othersPlace.current?.scrollIntoView();
-  }, [searching]);
 
   const take = (event: ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) search(file); };
   const closest = best && found(best), total = pages?.total_results ?? results.length;
@@ -81,25 +64,63 @@ export function useVisualSearch() {
     count: total ? words.count(total) : '',
     /** Null when everything fits on one page of ten. */
     pages: pages && pages.total_pages > 1 ? { page: pages.page, total: pages.total_pages } : null,
-    turnTo: (page: number) => { turned.current = true; turnTo(page); },
+    turnTo,
     /** It takes longer than usual: say `words.slow`. */
     slow,
     /** For a polite status that is always on the page. */
     said: searching ? (slow ? words.slow : words.searching) : closest ? `${words.bestMatch}: ${closest.name}. ${words.count(total)}` : status === 'results' ? `${words.noMatchTitle}. ${words.noMatchHint}` : '',
-    /** Two hidden `<input type="file" {...}>`: one for the photos of the device, one that opens the camera of a phone (a computer shows its files). */
-    device, camera, fileInput: { type: 'file' as const, accept: PHOTO_TYPES, hidden: true, onChange: take }, cameraInput: { capture: 'environment' as const },
+    /** A hidden `<input type="file" {...}>` for the photos of the device. */
+    device, fileInput: { type: 'file' as const, accept: PHOTO_TYPES, hidden: true, onChange: take },
     /** Searches with this photo, which the customer did not choose from the device. */
     searchWith: search,
-    chooseFromDevice: () => device.current?.click(), takePhoto: () => camera.current?.click(),
+    chooseFromDevice: () => device.current?.click(),
     /** For the place where a photo can be dropped, and whether one is over it now. Only one more way: there is always a control too. */
     dropPlace: {
-      onDragOver: (event: DragEvent) => { event.preventDefault(); setOver(true); },
+      onDragOver: (event: DragEvent) => { if (!holdsFile(event)) return; event.preventDefault(); setOver(true); },
       onDragLeave: (event: DragEvent) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false); },
-      onDrop: (event: DragEvent) => { event.preventDefault(); setOver(false); const file = event.dataTransfer.files[0]; if (file) search(file); },
+      onDrop: (event: DragEvent) => { if (!holdsFile(event)) return; event.preventDefault(); setOver(false); const file = event.dataTransfer.files[0]; if (file) search(file); },
     },
     over,
     retry,
-    /** Takes the photo away and starts from the beginning. While it is still searching, it stops the search and a toast says so. */
+    /** Takes the photo away and starts from the beginning. */
+    startAgain,
+    /** Call it before the page of the photo search is opened: it goes on with this answer, and the photo is not sent a second time. */
+    handOver,
+  };
+}
+
+/** The page of the photo search. Sets the browser's title. */
+export function useVisualSearch() {
+  const { lang } = useLang();
+  const words = PHOTO[lang];
+  const say = useToast();
+  const { turnTo, startAgain, ...matches } = usePhotoMatches(), { searching } = matches, idle = matches.state === 'idle';
+  const camera = useRef<HTMLInputElement>(null);
+  const startPlace = useRef<HTMLButtonElement>(null), answerPlace = useRef<HTMLHeadingElement>(null), othersPlace = useRef<HTMLHeadingElement>(null);
+  useTitle(words.title);
+
+  // The control that was pressed leaves with its state, so the focus goes to what took its place.
+  const before = useRef(idle);
+  useEffect(() => {
+    if (before.current === idle) return;
+    before.current = idle;
+    (idle ? startPlace : answerPlace).current?.focus();
+  }, [idle]);
+  // Another page of matches is read from its beginning.
+  const turned = useRef(false);
+  useEffect(() => {
+    if (searching || !turned.current) return;
+    turned.current = false;
+    othersPlace.current?.focus({ preventScroll: true });
+    othersPlace.current?.scrollIntoView();
+  }, [searching]);
+
+  return {
+    ...matches,
+    turnTo: (page: number) => { turned.current = true; turnTo(page); },
+    /** A second hidden `<input type="file">`, with `fileInput` and `cameraInput`: it opens the camera of a phone (a computer shows its files). */
+    camera, cameraInput: { capture: 'environment' as const }, takePhoto: () => camera.current?.click(),
+    /** While it is still searching, it stops the search and a toast says so. */
     startAgain: () => { startAgain(); if (searching) say({ text: words.cancelled, kind: 'info', lasts: 2500 }); },
     /** Where the focus goes: `startPlace` is the control that chooses a photo, the other two are headings with `tabIndex={-1}`: of the answer, and of the matches after the closest. */
     startPlace, answerPlace, othersPlace,

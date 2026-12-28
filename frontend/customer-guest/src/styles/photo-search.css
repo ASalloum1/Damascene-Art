@@ -35,10 +35,9 @@
 .ph-others ul { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 32px clamp(16px, 2vw, 32px); transition: opacity 200ms ease; }
 .ph-others ul[data-wait] { opacity: 0.5; }
 .ph-others li { inline-size: calc(17.5rem - var(--far) * 0.95rem); max-inline-size: 100%; }
-.ph-others a { display: grid; padding-block-start: 10px; text-decoration: none; line-height: 1.5; }
+.ph-others a { --field: 4px -8px -6px; --round: 10px; display: grid; padding-block-start: 10px; text-decoration: none; line-height: 1.5; }
 .ph-others img { inline-size: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; }
 .ph-others strong { font-weight: 650; block-size: 3em; overflow: hidden; }
-.ph-others a:hover strong { text-decoration: underline; text-underline-offset: 0.28em; }
 .ph-others a > span { font-size: 1.1875rem; font-weight: 700; }
 .ph-others small { font-size: 1rem; color: var(--soft); }
 .ph-others nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; font-weight: 600; }

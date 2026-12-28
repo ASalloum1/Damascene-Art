@@ -339,8 +339,12 @@ test('the store rating tag stands at the bottom right, and waits behind the assi
     await expect.poll(() => browser.evaluate(() => {
       const { left, right, top, bottom } = document.querySelector('.st-tag')!.getBoundingClientRect();
       const flower = document.querySelector('.ask-button')!.getBoundingClientRect();
-      return { right: innerWidth - right > 0 && innerWidth - right < 40, bottom: innerHeight - bottom > 0 && innerHeight - bottom < 40, half: left > innerWidth / 2 && top > innerHeight / 2, apart: flower.right < left };
-    })).toEqual({ right: true, bottom: true, half: true, apart: true });
+      return {
+        right: innerWidth - right > 0 && innerWidth - right < 40, bottom: innerHeight - bottom > 0 && innerHeight - bottom < 40, half: left > innerWidth / 2 && top > innerHeight / 2,
+        // The assistant's jasmine stands clear of the other corner (owner, 28 Dec 2026).
+        flower: { left: Math.round(flower.left), bottom: Math.round(innerHeight - flower.bottom) },
+      };
+    })).toEqual({ right: true, bottom: true, half: true, flower: { left: 24, bottom: 22 } });
 
     await screen.getByRole('button', english ? 'Smart assistant, Damascene Art' : 'المساعد الذكي، Damascene Art').tap();
     const assistant = screen.getByRole('dialog', english ? 'Smart assistant window' : 'نافذة المساعد الذكي');
@@ -356,11 +360,44 @@ test('the store rating tag stands at the bottom right, and waits behind the assi
   await expect(tag).not.toHaveAttribute('inert');
 });
 
+// Owner, 28 Dec 2026: the stars fill up to the one under the pointer, forwards and back, and the chosen number shows again
+// when the pointer leaves them.
+test('the stars fill up to the one under the pointer, and show what was chosen when it leaves', async ({ app, browser, screen }) => {
+  await signIn(app, screen, 'storeFeedback');
+  const { id } = (await customerRequest(browser, '/api/customers/orders')).body.data.orders[0];
+  const filled = (within: string) => browser.evaluate((place) => [...document.querySelectorAll<HTMLElement>(`${place} label svg`)].map((star) => !/^(none|rgba\(0, 0, 0, 0\)|transparent)$/.test(getComputedStyle(star).fill)), within);
+  const upTo = (stars: number) => [1, 2, 3, 4, 5].map((one) => one <= stars);
+  let chosen = 0;
+  for (const [within, address, english] of [['.st-tag', '/shop', false], ['.st-tag', '/shop', true], ['dialog .sd-pick', `/orders/${id}?rate=store`, false], ['dialog .sd-pick', `/orders/${id}?rate=store`, true]] as const) {
+    await browser.evaluate((lang) => localStorage.setItem('damascene.auth.customer.language.v1', lang), english ? 'en' : 'ar');
+    await app.open(address);
+    const nth = (stars: number) => browser.locator(`${within} label`).nth(stars - 1);
+    await expect(nth(5)).toBeVisible({ timeout: 10_000 });
+    const where = `${within} ${english ? 'en' : 'ar'}`;
+    const shows = (stars: number, when: string) => expect.poll(() => filled(within), { message: `${where}, ${when}` }).toEqual(upTo(stars));
+    await browser.mouse.move(2, 2);
+    await shows(chosen, 'before a choice'); // a choice goes with the customer from page to page
+    await nth(2).hover();
+    await shows(2, 'the pointer on the second');
+    await nth(4).tap();
+    await shows(4, 'the fourth is chosen');
+    chosen = 4;
+    await nth(5).hover();
+    await shows(5, 'the pointer after the chosen one');
+    await nth(3).hover();
+    await shows(3, 'the pointer before the chosen one');
+    await browser.mouse.move(2, 2);
+    await shows(4, 'the pointer has left');
+  }
+});
+
 // An email that asks about the products leads to the order, where each product has its own way to be reviewed; only the
 // one that asks about the store opens its question (order-emails.e2e.ts).
 test('an address that does not ask about the store opens no question about it', async ({ app, browser, screen }) => {
   await signIn(app, screen, 'storeFeedback');
   const { id } = (await customerRequest(browser, '/api/customers/orders')).body.data.orders[0];
+  // The page after the sign-in asks too. Its question has to be here before the next ones are watched.
+  await expect(ratingTag(screen)).toBeVisible({ timeout: 10_000 });
   // The question comes in a file of its own a moment after it is wanted, so an early look would find none in any case.
   let wanted = false;
   await browser.route(/\/StoreQuestion[^/]*$/, (route) => { wanted = true; return route.fallback(); });

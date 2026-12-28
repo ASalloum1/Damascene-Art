@@ -29,7 +29,7 @@ export function Photo({ order: { form, set, problem, busy, photoFromScene, photo
       <p className="wr-photo-name">{words.photoLabel} <small>{t('(اختياري)', '(optional)')}</small></p>
       <p id={`${id}-hint`} className="field-hint">{photo ? photoFromScene ? words.fromScene : <bdi>{photo.name}</bdi> : <>{photoLost && <strong>{t('لم تبقَ صورتك بعد إعادة تحميل الصفحة، اخترها من جديد. ', 'Your picture did not stay after the page loaded again. Choose it again. ')}</strong>}{t('صورة لشيء يشبه ما تريده. ', 'A picture of something like what you want. ')}{words.uploadHint}</>}</p>
       <input ref={field} id={id} className="sr" type="file" accept={PHOTO_TYPES.join(',')} disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) set('photo', file); event.target.value = ''; }} aria-invalid={error ? true : undefined} aria-describedby={[`${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ')} />
-      <label htmlFor={id} className="wr-niche" data-own={address ? true : undefined}>
+      <label htmlFor={id} className="wr-niche spot" data-own={address ? true : undefined}>
         {address ? <><img src={address} alt="" width={112} height={140} /><u>{t('اختر صورة أخرى', 'Choose another picture')}</u></> : <>{t('أضف صورة', 'Add a picture')}<ImagePlus aria-hidden /></>}
       </label>
       {photo && <button type="button" className="link" onClick={() => { field.current?.focus(); set('photo', null); }} disabled={busy}>{words.removePhoto}</button>}

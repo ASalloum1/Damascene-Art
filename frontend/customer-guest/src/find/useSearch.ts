@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { errorText } from '../lib/answer';
 import { shop } from '../lib/api';
@@ -7,6 +7,14 @@ import { useLoad } from '../lib/load';
 import { useTitle } from '../lib/title';
 import { fits } from './matching';
 import { SEARCH } from './words/search';
+
+/** What the shop has for these words, undefined until it is known. The server's own answer comes first, and what its comparison misses (matching.ts) after it. */
+export function useMatches(asked: string) {
+  const { data: answer, failed, error, retry } = useLoad(asked ? `search:${asked}` : null, () => shop.find(asked), 0);
+  const { data: pieces, failed: noPieces } = useLoad(asked ? 'pieces' : null, shop.all);
+  const found = useMemo(() => (answer && (answer.length || pieces || noPieces) ? [...answer, ...(pieces ?? []).filter((piece) => fits(piece, asked) && !answer.some(({ id }) => id === piece.id))] : undefined), [answer, pieces, noPieces, asked]);
+  return { found, failed, error, retry };
+}
 
 /** Searching the shop by words. It searches when the customer sends them. The address keeps them (`?q=`), without an entry in the history for each search. Sets the browser's title. */
 export function useSearch() {
@@ -28,11 +36,7 @@ export function useSearch() {
   const input = useRef<HTMLInputElement>(null);
   // The page opened empty is ready to type in, also when a link of the site empties it.
   useEffect(() => { if (!asked) input.current?.focus({ preventScroll: true }); }, [asked, key]);
-  const { data: answer, failed, error, retry } = useLoad(asked ? `search:${asked}` : null, () => shop.find(asked), 0);
-  // What the server's comparison misses (matching.ts) comes after its own answer.
-  const { data: pieces, failed: noPieces } = useLoad(asked ? 'pieces' : null, shop.all);
-  const more = answer && (pieces ?? []).filter((piece) => fits(piece, asked) && !answer.some(({ id }) => id === piece.id));
-  const found = answer && more && (answer.length || pieces || noPieces) ? [...answer, ...more] : undefined;
+  const { found, failed, error, retry } = useMatches(asked);
   useTitle(words.title);
 
   const send = (next: string) => {

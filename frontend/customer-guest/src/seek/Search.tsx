@@ -53,7 +53,7 @@ export function KindsList({ title, but }: { title: string; but?: string }) {
   return (
     <nav className="sk-kinds" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
-      <ul>{kinds.map((one) => <li key={one.id}><Link to={`/categories/${one.id}`}><strong>{nameOf(one, lang)}</strong>{one.products_count ? <span>{countWords('product', one.products_count, lang)}</span> : null}</Link></li>)}</ul>
+      <ul>{kinds.map((one) => <li key={one.id}><Link className="spot" to={`/categories/${one.id}`}><strong>{nameOf(one, lang)}</strong>{one.products_count ? <span>{countWords('product', one.products_count, lang)}</span> : null}</Link></li>)}</ul>
     </nav>
   );
 }

@@ -7,14 +7,13 @@
 .mo-road { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(18px, 2vw, 28px); margin-block: auto; }
 .mo-road ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; }
 .mo-road li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 18px; }
-.mo-road li > button { min-block-size: 48px; font: 700 min(clamp(1.5625rem, 2.2vw, 2.125rem), 9vw)/1.5 var(--display); text-align: start; }
+.mo-road li > button { --field: 2px max(-14px, var(--gutter) * -0.6) -8px; min-block-size: 48px; font: 700 min(clamp(1.5625rem, 2.2vw, 2.125rem), 9vw)/1.5 var(--display); text-align: start; }
 .mo-road li time { font-size: 1.0625rem; color: var(--soft); }
 .mo-road h1 { font-size: min(clamp(3.75rem, min(9vw, 17svh), 10.25rem), 18vw); line-height: 1.2; padding-block: 0.06em 0.14em; margin-inline-start: -0.02em; }
 :lang(en) .mo-road h1 { font-size: min(clamp(3.125rem, min(6.6vw, 13svh), 7.25rem), 15vw); line-height: 1.02; }
 .mo-road h1 button { font: inherit; letter-spacing: inherit; text-align: start; text-wrap: balance; }
 .mo-road li > .carved { font-size: min(clamp(1.875rem, 3.2vw, 3.25rem), 10vw); line-height: 1.45; }
 .mo-road li button[aria-pressed='true']:not([aria-current]) { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.34em; text-decoration-color: var(--ink); }
-@media (hover: hover) and (pointer: fine) { .mo-road li button:not([aria-current]):hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.34em; text-decoration-color: var(--ink); } }
 .mo-road > a { justify-self: start; }
 .mo-road li button:not([aria-current]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.34em; text-decoration-color: color-mix(in oklab, var(--ink) 50%, transparent); }
 .mo-say { min-block-size: 1.75em; max-inline-size: 56ch; font-size: clamp(1.1875rem, 1.5vw, 1.4375rem); }
@@ -39,12 +38,12 @@
 .mo-paper > div > :is(header, ul, dl) { inline-size: 100%; }
 .mo-paper header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 18px; font-size: 1.0625rem; }
 .mo-paper header p { font-size: 1.3125rem; font-weight: 700; }
+.mo-bought a { --field: 5px -12px; }
 .mo-bought { display: grid; grid-template-columns: minmax(0, 1fr); }
 .mo-bought li > * { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding-block: 12px; border-block-start: 1px solid var(--line); text-decoration: none; font-weight: 600; }
 .mo-bought img { inline-size: 64px; block-size: 80px; object-fit: cover; border-radius: 3px; }
 .mo-bought span { flex: 1 1 8rem; display: grid; line-height: 1.5; min-inline-size: 0; overflow-wrap: anywhere; }
 .mo-bought small, .mo-bought em { font-size: 1.0625rem; font-style: normal; font-weight: 500; color: var(--soft); white-space: pre-line; }
-.mo-bought a:hover span > bdi { text-decoration: underline; }
 .mo-paper dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-block-start: 16px; border-block-start: 1px solid var(--line); }
 .mo-paper dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 18px; }
 .mo-paper dd { font-weight: 650; }
@@ -96,6 +95,9 @@
 @media (min-width: 60em) { .mo-way:first-child > .mo-way-words, :is([data-count='5'], [data-count='6']) > .mo-way:nth-child(4) > .mo-way-words { padding-inline-start: var(--gutter); } .mo-way:last-child > .mo-way-words { padding-inline-end: var(--gutter); } }
 @media (min-width: 60em) and (max-width: 80em) { .mo-way > .mo-way-words { padding-left: var(--gutter); } }
 .mo-way h2 { font-size: clamp(min(2.875rem, 13vw), 4.4vw, 5rem); padding-block-end: 0.1em; }
+/* Four orders side by side leave little room for «preparing», the longest word of an English stage. */
+.mo-way:not([data-alone]) > .mo-way-words { container-type: inline-size; }
+:lang(en) .mo-way:not([data-alone]) h2 { font-size: min(clamp(min(2.875rem, 13vw), 4.4vw, 5rem), 19cqi); }
 .mo-which { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .mo-way-words > a { justify-self: start; margin-block-start: 8px; }
 .mo-way-words > a::after { content: ''; position: absolute; inset: 0; }
@@ -120,11 +122,10 @@
 .mo-past h2 { position: sticky; inset-block-start: 20px; font-size: clamp(1.875rem, 3.7vw, 4.25rem); line-height: 1.25; }
 .mo-past h2 small { display: block; font: 600 1.25rem/1.6 var(--text); letter-spacing: 0; color: var(--soft); }
 .mo-past ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(148px, 13vw, 200px), 1fr)); align-items: start; gap: clamp(28px, 3vw, 44px) clamp(16px, 2vw, 30px); padding-block-start: 8px; }
-.mo-past li a { display: grid; gap: 2px; text-decoration: none; line-height: 1.5; }
+.mo-past li a { --field: -8px; --round: 12px; display: grid; gap: 2px; text-decoration: none; line-height: 1.5; }
 .mo-past li .relief { margin-block-end: 10px; }
 .mo-past li strong { font-weight: 650; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .mo-past li a > span:not(.relief) { font-size: 1.0625rem; color: var(--soft); }
-@media (hover: hover) and (pointer: fine) { .mo-past li a:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; } }
 
 .mo-alone { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; gap: 20px; min-block-size: 70svh; padding: 40px var(--gutter) 96px; }
 .mo-alone h1 { font-size: min(clamp(3.125rem, 8vw, 8.125rem), 15vw); padding-block-end: 0.12em; }
@@ -151,7 +152,7 @@
   .mo-past li a { grid-template-columns: 84px minmax(0, 1fr); column-gap: 14px; align-content: center; min-block-size: 105px; }
   .mo-past li .relief { grid-row: 1 / span 4; inline-size: 84px; margin: 0; }
   .mo-past li a > :not(.relief) { grid-column: 2; }
-  .mo-past li strong { -webkit-line-clamp: 1; align-self: end; }
+  .mo-past li strong { align-self: end; }
   .mo-past h2 { position: static; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: min(2.5rem, 11vw); }
 }
 

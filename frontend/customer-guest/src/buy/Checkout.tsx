@@ -81,7 +81,7 @@ function Steps({ person, note, address, kept, facts, terms, button, rewindRef, c
     open(named ? 3 : 2);
   };
   const who = (event: SyntheticEvent) => { event.preventDefault(); if (named) { open(3); return; } setMissed(true); requestAnimationFrame(() => focusFirstInvalid(box)); };
-  const toBill = () => { const bill = document.querySelector<HTMLElement>('.by-bill'); bill?.scrollIntoView({ block: 'end' }); bill?.querySelector<HTMLElement>(':scope > .solid')?.focus({ preventScroll: true }); };
+  const toBill = () => { const bill = document.querySelector<HTMLElement>('.by-bill'); bill?.scrollIntoView({ block: 'end' }); bill?.querySelector<HTMLElement>('.bill-in > .solid')?.focus({ preventScroll: true }); };
   const { placeholder: noteExample, ...noteField } = note, [firstName, lastName, phone] = names;
   const change = (to: number, text: string) => <button type="button" className="link" onClick={() => open(to)}>{text}</button>;
 

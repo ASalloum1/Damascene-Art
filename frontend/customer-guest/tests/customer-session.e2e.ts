@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import type { Screen } from 'e2e';
 import { credentials, expect } from 'e2e';
-import { accountButton, banner, fromAccount, guestButton, lookIn, openMenu, readIn, themeEntry } from './support/header.ts';
+import { accountButton, banner, fromAccount, guestButton, lookIn, openMenu, readIn, themeButton } from './support/header.ts';
 import { createStaffJar } from './support/staff-jar.mjs';
 import { toast } from './support/toast.ts';
 
@@ -251,7 +251,7 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
   expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
   expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
   await fromAccount(screen, 'حسابي');
-  await expect(main.getByRole('heading', /^حسابي: Rama/)).toBeVisible();
+  await expect(main.getByRole('heading', /^أهلاً، .?Rama/, { level: 1 })).toBeVisible();
   const editName = main.getByRole('button', 'تعديل الاسم');
   const firstName = main.getByLabel('الاسم الأول');
   await editName.tap();
@@ -317,7 +317,7 @@ test('staff credentials explain the correct portal and leave customer login usab
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('heading', /^حسابي: /)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /^أهلاً، /, { level: 1 })).toBeVisible({ timeout: 10_000 });
 });
 
 test('customer session preferences persist through an outage and stay separate from staff preferences', async ({ app, browser, screen }) => {
@@ -359,9 +359,8 @@ test('customer session preferences persist through an outage and stay separate f
   expect(await theme()).toEqual({ theme: 'light', scheme: 'light' });
   await main.getByRole('button', 'Try again').tap();
   await expect(main.getByRole('heading', 'Sign in')).toBeVisible();
-  await guestButton(screen).tap();
   await expect(banner(screen).getByRole('button', 'العربية')).toBeVisible();
-  await expect(themeEntry(screen, 'dark')).toBeVisible();
+  await expect(themeButton(screen, 'dark')).toBeVisible();
   expect(await browser.evaluate(() => ({
     customerLanguage: localStorage.getItem('damascene.auth.customer.language.v1'),
     customerTheme: localStorage.getItem('damascene.auth.customer.theme.v1'),

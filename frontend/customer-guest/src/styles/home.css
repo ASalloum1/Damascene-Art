@@ -1,11 +1,8 @@
-/* The account: a door with the customer's name over it. */
+/* The account: a greeting with the customer's name, what is on its way, and the ways to their things. */
 .hm { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); column-gap: clamp(28px, 5vw, 96px); padding: 0 var(--gutter); }
 .hm-door { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-block-end: clamp(20px, 3vw, 44px); }
 .hm-door > p { max-inline-size: 72ch; font-size: clamp(1.0625rem, 1.3vw, 1.25rem); }
-h1.hm-name { min-block-size: 30svh; line-height: 1.4; letter-spacing: 0; text-wrap: nowrap; opacity: 0; }
-h1.hm-name[data-ready] { min-block-size: 0; opacity: 1; }
-h1.hm-name[data-latin] { line-height: 1.06; }
-.hm-name > span:not(.sr) { display: block; }
+.hm-door h1 { font-size: clamp(2.5rem, 4.2vw, 3.75rem); line-height: 1.25; letter-spacing: 0; overflow-wrap: anywhere; }
 
 /* What is on its way */
 .hm-now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr); align-items: center; gap: clamp(18px, 2.4vw, 44px); align-content: start; }
@@ -15,11 +12,10 @@ h1.hm-name[data-latin] { line-height: 1.06; }
 
 /* The ways to their things */
 .hm-ways li + li { border-block-start: 1px solid var(--line); }
-.hm-ways a { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 20px; padding-block: clamp(8px, 1.1vw, 15px); text-decoration: none; }
+.hm-ways a { --field: 5px max(-16px, var(--gutter) * -0.6); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 20px; padding-block: clamp(8px, 1.1vw, 15px); text-decoration: none; }
 .hm-ways strong { font-size: clamp(1.875rem, 3vw, 3rem); font-weight: 700; line-height: 1.5; }
 .hm-ways b { font-size: clamp(1.875rem, 3vw, 3rem); font-weight: 700; line-height: 1.5; font-variant-numeric: lining-nums tabular-nums; }
 .hm-ways span { font-size: 1.125rem; color: var(--soft); }
-@media (hover: hover) and (pointer: fine) { .hm-ways a:hover strong { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.24em; text-decoration-color: var(--ink); } }
 
 /* What the store knows about them, as sentences */
 .hm-self { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(24px, 3vw, 44px); padding: clamp(56px, 7vw, 112px) var(--gutter) clamp(24px, 3vw, 48px); }

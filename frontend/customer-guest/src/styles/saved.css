@@ -8,14 +8,13 @@
 .sv li { position: relative; grid-column: span 5; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; }
 .sv li:is(:nth-child(2), :nth-child(6n + 4), :nth-child(6n + 6)) { grid-column: span 3; }
 .sv li:is(:nth-child(6n + 3), :nth-child(6n + 8)) { grid-column: span 4; }
-.sv-piece { position: relative; justify-self: stretch; }
+.sv-piece { --field: -9px; --round: 12px; position: relative; justify-self: stretch; }
 .sv-piece h2 { position: static; margin-block-start: 14px; font: 650 clamp(1.125rem, 1.5vw, 1.4375rem)/1.45 var(--text); letter-spacing: 0; overflow-wrap: anywhere; }
 .sv-piece h2 a { text-decoration: none; }
 /* The photo, the name and the price are one target: the heading itself must not be the frame of it. */
 .sv-piece h2 a::after { content: ''; position: absolute; inset: 0; }
 .sv-piece h2 a:focus-visible { outline: none; }
 .sv-piece:has(a:focus-visible) { outline: 3px solid var(--ink); outline-offset: 6px; border-radius: 4px; }
-@media (hover: hover) { .sv-piece:hover h2 a { text-decoration: underline; } }
 .sv-piece p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: clamp(1.125rem, 1.4vw, 1.3125rem); }
 .sv-piece s { color: var(--soft); font-size: 0.9em; }
 .sv li > button { position: static; }

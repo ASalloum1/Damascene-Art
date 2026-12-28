@@ -47,7 +47,6 @@
 .st-stars label[data-lit] svg { fill: oklch(0.68 0.13 72); stroke: oklch(0.42 0.1 50); }
 .st-stars label:active svg { transform: scale(0.86); }
 .st-stars label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: -2px; }
-@media (hover: hover) and (pointer: fine) { .st-stars label:not([data-lit]):hover svg { fill: oklch(0.68 0.13 72 / 0.35); } }
 
 .st-more { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; margin-block-start: 4px; animation: st-open 260ms var(--ease-out); }
 .st-more > p:first-child { font-size: 0.9375rem; line-height: 1.5; }

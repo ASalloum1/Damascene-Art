@@ -23,7 +23,7 @@ export function RoadWords({ stages, road, custom = false, children }: { stages: 
   return (
     <div className="mo-road">
       <ol aria-label={t('مراحل الطلب', 'The stages of the order')}>{stages.map((stage, i) => {
-        const name = <button className={i > real ? 'carved' : undefined} aria-pressed={at === i} aria-current={i === real ? 'step' : undefined} onClick={() => road.look(i)}>{i < real ? words[stage.key].done : i > real ? words[stage.key].ahead ?? words[stage.key].name : words[stage.key].name}</button>;
+        const name = <button className={i === real ? undefined : i > real ? 'spot carved' : 'spot'} aria-pressed={at === i} aria-current={i === real ? 'step' : undefined} onClick={() => road.look(i)}>{i < real ? words[stage.key].done : i > real ? words[stage.key].ahead ?? words[stage.key].name : words[stage.key].name}</button>;
         return (
           <li key={stage.key} data-when={i < real ? 'done' : i === real ? 'now' : 'later'}>
             {i === real ? <h1>{name}</h1> : name}

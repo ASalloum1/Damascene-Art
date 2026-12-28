@@ -37,6 +37,33 @@ test('a past order says in one line that it was delivered and on which day', { s
   );
 });
 
+// Owner, 28 Dec 2026: the real shop has customers with four orders on their way, and products with long names.
+test('four orders on their way keep the words of their stage whole, and a long product name is not cut off on a phone', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.route('**/api/customers/orders', async (route) => {
+    const response = await route.fetch(), body = await response.json(), [one] = body.data.orders;
+    await route.fulfill({ status: 200, json: { ...body, data: { ...body.data, orders: [one, ...['new', 'processing', 'shipped', 'processing'].map((status, at) => ({ ...one, id: 9000 + at, status }))] } } });
+  });
+  // Her custom requests would stand beside them, in rows of three.
+  await browser.route(/\/api\/customers\/special-orders(\?|$)/, async (route) => { const response = await route.fetch(), body = await response.json(); await route.fulfill({ status: 200, json: { ...body, data: { ...body.data, special_orders: [] } } }); });
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/orders');
+  await readIn(screen, 'en');
+  const ways = screen.getByRole('main').getByRole('listitem').filter({ has: screen.getByRole('heading', { level: 2 }) });
+  await expect(ways.getByRole('heading', 'We are preparing it')).toHaveCount(2, { timeout: 10_000 });
+  await expect(browser.locator('.mo-going')).toHaveAttribute('data-count', '4');
+  for (const width of [1440, 1280, 1024, 390]) {
+    await browser.setViewport({ width, height: 900 });
+    // Every word of a title stands on one line.
+    expect(await browser.evaluate(() => [...document.querySelectorAll('.mo-way h2')].flatMap((title) => [...title.firstChild!.textContent!.matchAll(/\S+/g)].filter(({ index, 0: word }) => {
+      const range = document.createRange();
+      range.setStart(title.firstChild!, index);
+      range.setEnd(title.firstChild!, index + word.length);
+      return range.getClientRects().length > 1;
+    }).map(([word]) => word))), `at ${width}px`).toEqual([]);
+  }
+  expect(await browser.evaluate((long) => [...document.querySelectorAll<HTMLElement>('.mo-past li strong')].map((name) => { (name.querySelector('bdi') ?? name).textContent = long; return name.scrollHeight - name.clientHeight > 2; }), 'صينية مثمّنة محفورة ومطعّمة بالصدف')).toEqual([false]);
+});
+
 test('a customer opens a delivered order with its products, return form and stages', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/account');

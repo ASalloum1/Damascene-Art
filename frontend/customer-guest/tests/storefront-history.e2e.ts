@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { signInAs } from './support/account.ts';
-import { cartLink, fromAccount, goTo, guestButton, accountButton, banner, lookIn, openMenu, readIn } from './support/header.ts';
+import { cartLink, fromAccount, goTo, guestButton, accountButton, banner, lookIn, openMenu, openSearch, readIn, themeButton } from './support/header.ts';
 import { confirmOrder } from './support/checkout.ts';
 import { problemsAtBothSizes } from './support/looks.ts';
 
@@ -24,7 +24,8 @@ test('the header keeps a visitor\'s ways and choices on every width, and its con
     await menu.tap();
     await expect(header.getByRole('link', arabic ? 'تسجيل الدخول' : 'Sign in')).toBeVisible();
     await expect(header.getByRole('link', arabic ? 'إنشاء حساب' : 'Create account')).toBeVisible();
-    await expect(header.getByRole('button', arabic ? 'الوضع الداكن' : 'Dark theme')).toBeVisible();
+    // The theme is a button of its own beside the language, and not in this list too.
+    await expect(themeButton(screen, 'dark')).toHaveCount(1);
     await browser.keyboard.press('Escape');
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     for (const width of [1440, 1280, 1100, 1024, 768, 390, 320]) {
@@ -196,9 +197,13 @@ test('filters, search words and the assistant add nothing to the history', async
   await browser.back();
   await expect(browser).toHaveURL('/');
 
-  // The words of a search are in the address, for a reload, and are no step back either.
-  await banner(screen).getByRole('link', 'البحث').tap();
-  await expect(browser).toHaveURL('/search');
+  // The search window is no step back. The words of the page with all the results are in its address, for a reload, and are none either.
+  const home = await address();
+  const field = await openSearch(screen);
+  await field.fill('Wooden');
+  expect(await address()).toEqual(home);
+  await field.press('Enter');
+  await expect(browser).toHaveURL('/search?q=Wooden');
   const before = await address();
   await main.getByRole('searchbox').fill(PRODUCT_NAME);
   await main.getByRole('button', 'ابحث').tap();

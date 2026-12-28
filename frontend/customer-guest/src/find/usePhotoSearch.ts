@@ -38,14 +38,20 @@ function troubleOf(error: unknown): Trouble {
 
 type Now = { file: File | null; photo: string | null; query: number | null; request: AbortController | null };
 const NOTHING: Now = { file: null, photo: null, query: null, request: null };
-/** The search of the last visit, for the customer who opened a match and comes Back. A reload, or somebody else signing in, ends it. */
-let left: { who: number | null; state: PhotoSearch; now: Now } | null = null;
+type Left = { who: number | null; state: PhotoSearch; now: Now; /** The window gave it to the page, which shows it however it is opened. */ given?: boolean };
+/** The search of the last visit to the page, for the customer who opened a match and comes Back. A reload, or somebody else signing in, ends it. */
+let left: Left | null = null;
+/** The page while it is open: it takes what the window gives at once. */
+let openPage: ((given: Left) => void) | null = null;
 const who = () => customerSession().user?.id ?? null;
 
-/** The search by a photo. A newer photo, another page, leaving and starting again all stop the request that is on its way. */
-export function usePhotoSearch() {
+/**
+ * The search by a photo. A newer photo, another page, leaving and starting again all stop the request that is on its way. `inWindow`: it
+ * runs in the window of the header, which leaves nothing behind when it closes, unless it hands its search over to the page.
+ */
+export function usePhotoSearch(inWindow = false) {
   const back = useNavigationType() === 'POP';
-  const [start] = useState(() => (back && left && left.who === who() ? left : null));
+  const [start] = useState(() => (!inWindow && left && left.who === who() && (back || left.given) ? left : null));
   const [state, setState] = useState(start?.state ?? IDLE);
   const now = useRef<Now>(start?.now ?? { ...NOTHING }), shown = useRef(state);
   useEffect(() => { shown.current = state; }, [state]);
@@ -58,13 +64,23 @@ export function usePhotoSearch() {
     now.current = { ...NOTHING };
   }, []);
   useEffect(() => {
+    if (inWindow) return forget;
     if (left?.now.photo && left.now !== now.current) URL.revokeObjectURL(left.now.photo);
     left = null;
+    openPage = ({ state, now: given }) => { forget(); now.current = given; setState(state); };
     return () => {
+      openPage = null;
       now.current.request?.abort();
       now.current.request = null;
       left = now.current.file ? { who: who(), state: shown.current, now: now.current } : null;
     };
+  }, [forget, inWindow]);
+  /** Gives the finished search to the page of the photo search, which is opened next: the photo is not sent a second time. */
+  const handOver = useCallback(() => {
+    if (!now.current.file) return;
+    const given: Left = { who: who(), state: shown.current, now: now.current, given: true };
+    now.current = { ...NOTHING };
+    if (openPage) openPage(given); else left = given;
   }, []);
   const startAgain = useCallback(() => { forget(); setState(IDLE); }, [forget]);
 
@@ -125,7 +141,7 @@ export function usePhotoSearch() {
     customerFetch('/api/visual-search/click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }, { purpose: 'guest' }).catch(() => {});
   }, []);
 
-  return { state, search, retry, turnTo, startAgain, opened };
+  return { state, search, retry, turnTo, startAgain, opened, handOver };
 }
 
 /** True once `active` has stayed true for `ms`. */

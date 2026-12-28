@@ -2,6 +2,7 @@ import '../styles/header-parts.css';
 import { Camera, Globe, LogOut, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { searchPage } from '../find/open';
 import { photo, shop } from '../lib/api';
 import { STORE_CONTACT } from '../lib/contact';
 import { nameOf, useLang } from '../lib/lang';
@@ -11,23 +12,23 @@ import { useSession } from '../lib/session';
 import { useSignOut } from '../lib/sign-out';
 import { swapTheme, useDark } from '../lib/theme';
 
-/** `on`: the ground it lies on. Left out, it follows the theme. */
-export function Logo({ size, on }: { size: 48 | 64 | 96; on?: 'dark' }) {
+/** `on`: the ground it lies on. Left out, it follows the theme. Paper stays light in the dark theme. */
+export function Logo({ size, on }: { size: 48 | 64 | 96; on?: 'dark' | 'paper' }) {
   const dark = useDark();
-  const kind = on ?? (dark ? 'dark' : 'plain');
+  const kind = (on ? on === 'dark' : dark) ? 'dark' : 'plain';
   return <img src={`/logo/${kind}-${size}@1x.png`} srcSet={[1, 2, 3].map((x) => `/logo/${kind}-${size}@${x}x.png ${x}x`).join(', ')} width={Math.round(size * 1.1)} height={Math.round(size * 1.1)} alt="" />;
 }
 
 export const Name = () => <span lang="en" dir="ltr" translate="no">Damascene Art</span>;
 
-/** Language and theme with their words, for the menu. */
+/** Language and theme with their words, for the menu. Where the frame of the header has the theme, the menu does not. */
 export function Settings() {
   const { lang, swap, t } = useLang();
   const dark = useDark();
   return (
     <div className="hd-settings">
       <button type="button" className="quiet" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}><Globe aria-hidden /> {lang === 'ar' ? 'English' : 'العربية'}</button>
-      <button type="button" className="quiet" onClick={swapTheme}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />} {dark ? t('الوضع الفاتح', 'Light theme') : t('الوضع الداكن', 'Dark theme')}</button>
+      <button type="button" className="quiet hd-theme" onClick={swapTheme}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />} {dark ? t('الوضع الفاتح', 'Light theme') : t('الوضع الداكن', 'Dark theme')}</button>
     </div>
   );
 }
@@ -89,7 +90,7 @@ export function Find({ id, onGo }: { id: string; onGo?: () => void }) {
     event.preventDefault();
     const words = String(new FormData(event.currentTarget).get('q')).trim();
     onGo?.();
-    void go(words ? `/search?q=${encodeURIComponent(words)}` : '/search');
+    void go(searchPage(words));
   };
   return (
     <form className="find" role="search" onSubmit={find}>

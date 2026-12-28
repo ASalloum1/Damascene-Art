@@ -49,6 +49,9 @@ export function toPiece(raw: RawPiece): Piece {
   };
 }
 
+/** The order in which the shop shows its products until the customer chooses another. */
+export const newestFirst = (a: Piece, b: Piece) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id;
+
 const pieces = (answer: { data: { products: RawPiece[] } }) => answer.data.products.map(toPiece);
 export const shop = {
   all: () => api<{ data: { products: RawPiece[] } }>('/customers/search').then(pieces),

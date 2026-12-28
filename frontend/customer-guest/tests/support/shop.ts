@@ -1,7 +1,7 @@
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import type { Locator, Screen } from 'e2e';
-import { banner } from './header.ts';
+import { openSearch, searchWindow } from './header.ts';
 
 // The cards of the shop (src/parts/PieceCard.tsx), the same ones on every page: one link with the name and the price of
 // the product, and a heart beside it.
@@ -34,10 +34,10 @@ export async function chooseKind(screen: Screen, name: string) {
   await expect(button).toHaveAttribute('aria-expanded', 'false');
 }
 
-/** Searches from the header, as a customer does, on the page /search. */
+/** Searches from the header, as a customer does, and opens all the results on the page /search. */
 export async function searchFor(screen: Screen, words: string) {
-  const main = screen.getByRole('main');
-  await banner(screen).getByRole('link', 'البحث').tap();
-  await main.getByRole('searchbox', 'عمّ تبحث؟').fill(words);
-  await main.getByRole('button', 'ابحث').tap();
+  const field = await openSearch(screen);
+  await field.fill(words);
+  await field.press('Enter');
+  await expect(searchWindow(screen)).toHaveCount(0);
 }

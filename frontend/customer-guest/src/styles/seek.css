@@ -22,10 +22,9 @@
 .sk-kinds { display: grid; gap: 6px; }
 .sk-kinds h2 { font: 600 1.125rem/1.6 var(--text); letter-spacing: 0; }
 .sk-kinds ul { display: flex; flex-wrap: wrap; gap: 0 clamp(28px, 4vw, 72px); }
-.sk-kinds a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; min-block-size: 3.5rem; text-decoration: none; }
+.sk-kinds a { --field: 2px max(-14px, var(--gutter) * -0.6) -5px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; min-block-size: 3.5rem; text-decoration: none; }
 .sk-kinds strong { font: 700 clamp(2rem, 4.2vw, 4rem)/1.5 var(--display); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
 .sk-kinds span { color: var(--soft); }
-.sk-kinds a:hover strong { text-decoration-thickness: 3px; }
 
 /* All kinds: one band for each. */
 .kd-head { padding: clamp(16px, 4svh, 44px) var(--gutter) clamp(24px, 3vw, 44px); display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 48px; }
@@ -39,9 +38,10 @@
 .kd-words > span { font-size: 1.3125rem; font-weight: 600; }
 .kd-first { grid-column: 2; grid-row: 1 / 3; inline-size: 100%; block-size: 100%; min-block-size: 0; object-fit: cover; contain: size; transition: transform 500ms var(--ease-out); }
 .kd-band { overflow: clip; }
-.kd-rest { grid-column: 1; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px; padding-block-end: 28px; }
-.kd-rest img { inline-size: clamp(3.75rem, 5.2vw, 5.25rem); aspect-ratio: 4 / 5; block-size: auto; object-fit: cover; border-radius: 3px; }
-@media (hover: hover) and (pointer: fine) { .kd-band:hover .kd-first { transform: scale(1.03); } .kd-band:hover strong { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.16em; } }
+/* As many as fit in one row: how many there are is said beside the name. */
+.kd-rest { --small: clamp(3.75rem, 5.2vw, 5.25rem); grid-column: 1; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px; block-size: calc(var(--small) * 1.25); margin-block-end: 28px; overflow: clip; }
+.kd-rest img { inline-size: var(--small); aspect-ratio: 4 / 5; block-size: auto; object-fit: cover; border-radius: 3px; }
+@media (hover: hover) and (pointer: fine) { .kd-band:hover .kd-first { transform: scale(1.03); } }
 .kd-band:focus-visible { outline-offset: -6px; }
 
 /* One kind. */
@@ -68,6 +68,6 @@
   .kd-first { grid-column: 1; grid-row: 1; inline-size: calc(100% + 2 * var(--gutter)); max-inline-size: none; margin-inline: calc(-1 * var(--gutter)); contain: none; block-size: auto; aspect-ratio: 4 / 3; }
   .kd-words { grid-row: 2; padding-block: 14px 12px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
   .kd-words strong { font-size: min(3rem, 13vw); }
-  .kd-rest { grid-row: 3; padding: 0; }
+  .kd-rest { grid-row: 3; margin: 0; }
   .kd-few > li:first-child, .kd-few[data-n='2'] > li { grid-column: 1 / -1; }
 }
