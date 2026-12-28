@@ -17,10 +17,13 @@ class CustomerVisualSearchService
     /** Below this the closest product is not sure enough to tell what kind of product the photo shows. */
     private const SURE_OF_THE_KIND = 0.6;
 
+    /** So many products follow the closest one, whatever their kind, before the others of its kind. */
+    private const CLOSE = 3;
+
     public function __construct(private readonly ProductService $productService) {}
 
     /**
-     * The closest product, then the products of its kind, then the rest (ADR 0068).
+     * The closest product, then the next closest of any kind, then the others of its kind (ADR 0068).
      *
      * @return array<string, mixed>
      *
@@ -28,7 +31,7 @@ class CustomerVisualSearchService
      */
     public function search(UploadedFile $file, int $page, int $perPage): array
     {
-        $results = $this->sameKindFirst($this->matches(
+        $results = $this->inGroups($this->matches(
             $file->getContent(),
             'visual-search-query.'.$file->extension(),
             (string) $file->getMimeType(),
@@ -97,13 +100,13 @@ class CustomerVisualSearchService
     }
 
     /**
-     * Each part keeps its order, the closest first. An unsure closest product says nothing about the kind: then the
-     * rest follows by its closeness alone.
+     * Each group keeps its order, the closest first. Without two products for the group of the kind, or with a closest
+     * product that is too unsure to tell the kind, all the matches follow by their closeness alone.
      *
      * @param  list<array{product: Product, image: ProductImage, score: float}>  $matches
      * @return list<array<string, mixed>>
      */
-    private function sameKindFirst(array $matches): array
+    private function inGroups(array $matches): array
     {
         $closest = array_shift($matches);
         if ($closest === null) {
@@ -111,11 +114,16 @@ class CustomerVisualSearchService
         }
 
         $kind = $closest['score'] < self::SURE_OF_THE_KIND ? null : ProductKind::of($closest['product']->category);
-        [$same, $other] = collect($matches)
-            ->partition(fn (array $match): bool => $kind !== null && ProductKind::of($match['product']->category) === $kind);
+        $sameKind = array_filter(
+            array_slice($matches, self::CLOSE),
+            fn (array $match): bool => $kind !== null && ProductKind::of($match['product']->category) === $kind,
+        );
+        $groups = count($sameKind) < 2
+            ? ['closest' => [$closest], 'close' => $matches]
+            : ['closest' => [$closest], 'close' => array_slice($matches, 0, self::CLOSE), 'same_kind' => $sameKind];
 
         $results = [];
-        foreach (['closest' => [$closest], 'same_kind' => $same, 'other' => $other] as $group => $products) {
+        foreach ($groups as $group => $products) {
             foreach ($products as $match) {
                 $results[] = VisualSearchMatchResource::make($match['product'], $match['image'], $match['score'], $group, count($results) + 1)->resolve();
             }

@@ -23,8 +23,7 @@ export function PhotoSearch() {
   const { device, camera, startPlace, answerPlace, othersPlace, ...search } = useVisualSearch();
   const { state, photo, marked, closest, others, problem, pages } = search, idle = state === 'idle';
   const { data } = useLoad('pieces', shop.all), ours = closest?.picture ?? data?.find((one) => one.images.length)?.images[0] ?? null;
-  const sameKind = others.filter(({ group }) => group === 'same_kind');
-  const groups = [{ title: words.sameKind, ones: sameKind }, { title: words.otherMatches, ones: others.filter((one) => !sameKind.includes(one)) }].filter(({ ones }) => ones.length);
+  const groups = [{ title: words.close, ones: others.filter(({ group }) => group === 'close') }, { title: words.sameKind, ones: others.filter(({ group }) => group === 'same_kind') }].filter(({ ones }) => ones.length);
   // One picture at a time: the next one in the viewer would be another product under the same name.
   const [seen, setSeen] = useState<FoundProduct | null>(null), [viewer, openViewer] = usePictures(seen?.picture ? [seen.picture] : [], seen?.name ?? '');
   const enlarge = (one: FoundProduct) => { setSeen(one); openViewer(0); };

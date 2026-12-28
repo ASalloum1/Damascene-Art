@@ -60,7 +60,7 @@ test('an Arabic customer finds each product once and opens the closest one', asy
   expect(body.results[0].product.currency).toBe('USD');
 
   // The closest product stands beside the photo, under «الأقرب إلى صورتك», and the others follow
-  // under «منتجات قريبة أخرى».
+  // under «منتجات قريبة».
   const best = body.results[0].product;
   const closest = browser.locator('.ph-closest');
   const others = browser.locator('.ph-others');
@@ -68,7 +68,7 @@ test('an Arabic customer finds each product once and opens the closest one', asy
   await expect(closest.getByText(best.name, { exact: true })).toBeVisible();
   await expect(closest.getByText('يشبه صورتك بنسبة 97%', { exact: true })).toBeVisible();
   await expect(closest.getByText(`$${best.price}`, { exact: true })).toBeVisible();
-  await expect(others.getByRole('heading', 'منتجات قريبة أخرى')).toBeVisible();
+  await expect(others.getByRole('heading', 'منتجات قريبة')).toBeVisible();
   await expect(others.getByRole('link')).toHaveCount(2);
   for (const name of SEEDED_MATCHES) await expect(main.getByText(name, { exact: true })).toHaveCount(1);
   const resultsText = await browser.evaluate(() => document.querySelector('main')?.innerText ?? '');
@@ -106,8 +106,8 @@ function pageOfMatches(page: number) {
     service_available: true,
     results: Array.from({ length: Math.min(10, total - first) }, (_, index) => ({
       rank: first + index + 1,
-      // The closest, three of its kind, then the rest, as the server orders them (ADR 0068).
-      group: ['closest', 'same_kind', 'same_kind', 'same_kind'][first + index] ?? 'other',
+      // The closest, the three next closest, then the others of its kind, as the server orders them (ADR 0068).
+      group: ['closest', 'close', 'close', 'close'][first + index] ?? 'same_kind',
       similarity_score: 0.9 - (first + index) / 100,
       product_image_id: first + index + 1,
       matched_image_url: null,
@@ -119,10 +119,10 @@ function pageOfMatches(page: number) {
 }
 
 for (const [language, choose, next, headings] of [
-  ['ar', 'اختر صورة من جهازك', 'الصفحة التالية', ['من النوع نفسه', 'منتجات قريبة أخرى']],
-  ['en', 'Choose a photo from your device', 'Next page', ['The same kind', 'Other close products']],
+  ['ar', 'اختر صورة من جهازك', 'الصفحة التالية', ['منتجات قريبة', 'من النوع نفسه']],
+  ['en', 'Choose a photo from your device', 'Next page', ['Close matches', 'The same kind']],
 ] as const) {
-  test(`the products of the same kind come first, each group under its heading (${language})`, async ({ app, browser, screen }) => {
+  test(`the closest products come before the others of the same kind, each group under its heading (${language})`, async ({ app, browser, screen }) => {
     await browser.setViewport({ width: 1280, height: 800 });
     const pages = [1, 2];
     await browser.route('**/api/visual-search', (route) => route.fulfill({ status: 200, json: pageOfMatches(pages.shift()!) }));
@@ -135,7 +135,7 @@ for (const [language, choose, next, headings] of [
     const names = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `Match ${from + i}`);
     await expect(others.getByRole('link')).toHaveCount(9);
     expect(await groups()).toEqual([[headings[0], ...names(2, 4)], [headings[1], ...names(5, 10)]]);
-    // A page without products of the same kind has one heading, and is read from it.
+    // The next page goes on with the same kind: it has one heading, and is read from it.
     await others.getByRole('button', next).tap();
     await expect(others.getByRole('link')).toHaveCount(10);
     expect(await groups()).toEqual([[headings[1], ...names(11, 20)]]);
@@ -238,7 +238,7 @@ test('an English customer on a dark phone screen gets every state of the photo s
   await expect(main.getByRole('heading', 'Closest to your photo')).toBeVisible();
   await expect(browser.locator('.ph-closest').getByText('97% like your photo', { exact: true })).toBeVisible();
   const others = browser.locator('.ph-others');
-  await expect(others.getByRole('heading', 'Other close products')).toBeVisible();
+  await expect(others.getByRole('heading', 'Close matches')).toBeVisible();
   await expect(others.getByRole('link')).toHaveCount(2);
   const resultsText = await browser.evaluate(() => document.querySelector('main')?.innerText ?? '');
   expect(resultsText).toContain('97%');

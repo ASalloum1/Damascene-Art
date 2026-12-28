@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-// The products after the closest one, under «منتجات قريبة أخرى» (src/seek/PhotoSearch.tsx). A sold-out product
+// The products after the closest one, under «منتجات قريبة» (src/seek/PhotoSearch.tsx). A sold-out product
 // stays among them and says so, a new search shows the new details, and a press opens the product with the right
 // click log, in a new tab too.
 // The first search uses the stack's visual-search stand-in; the second answer is the first one edited.
@@ -21,7 +21,7 @@ test('the other close products say what is sold out, show a new search\'s detail
   ]);
   expect(response.status).toBe(200);
   const body = await response.json();
-  await expect(others.getByRole('heading', 'منتجات قريبة أخرى')).toBeVisible();
+  await expect(others.getByRole('heading', 'منتجات قريبة')).toBeVisible();
   await expect(others.getByRole('link')).toHaveCount(2);
   await expect(others.getByText(SOLD_OUT)).toHaveCount(0);
 

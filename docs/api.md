@@ -2578,7 +2578,7 @@ Success `200`:
 
 ### POST `/visual-search`
 
-Search the public product catalog by an uploaded image. The service compares the whole photo, and when that is not sure, 13 parts of it too, so a piece that is small in the photo is found as well ([ADR 0069](../decisions/0069-the-photo-search-looks-at-the-photo-whole-and-in-parts.md)). FastAPI returns indexed `product_images.id` hits at or above its `VISUAL_SEARCH_MIN_SCORE` threshold; Laravel resolves each hit against the current gallery, drops stale image IDs and hidden products, keeps the highest-scoring image per product, puts the closest product first, then the products of its kind, then the rest, each part by match score ([ADR 0068](../decisions/0068-the-photo-search-lists-the-same-kind-first.md)), and then paginates. Out-of-stock products stay in the results with `in_stock: false`. Laravel calls the service with the shared `X-API-Key` (`VISUAL_SEARCH_API_KEY`).
+Search the public product catalog by an uploaded image. The service compares the whole photo, and when that is not sure, 13 parts of it too, so a piece that is small in the photo is found as well ([ADR 0069](../decisions/0069-the-photo-search-looks-at-the-photo-whole-and-in-parts.md)). FastAPI returns indexed `product_images.id` hits at or above its `VISUAL_SEARCH_MIN_SCORE` threshold; Laravel resolves each hit against the current gallery, drops stale image IDs and hidden products, keeps the highest-scoring image per product, puts the closest product first, then the three next closest of any kind, then the others of its kind, each group by match score ([ADR 0068](../decisions/0068-the-photo-search-lists-the-closest-then-the-same-kind.md)), and then paginates. Out-of-stock products stay in the results with `in_stock: false`. Laravel calls the service with the shared `X-API-Key` (`VISUAL_SEARCH_API_KEY`).
 
 Auth: none
 
@@ -2626,7 +2626,7 @@ Success `200`:
 }
 ```
 
-`group` is `closest` for the first result, `same_kind` for the products whose category begins with the same Arabic word, and `other` for the rest. When the closest product scores below 0.6, there is no `same_kind`. `rank` is the place among all results, from 1.
+`group` is `closest` for the first result, `close` for the three after it, and `same_kind` for the other products whose category begins with the same Arabic word as the closest one's. The remaining matches of other kinds are left out. When the closest product scores below 0.6, or fewer than two products would be `same_kind`, all matches after the first are `close`. `rank` is the place among all results, from 1.
 
 An image with no match above the threshold returns `200` with an empty `results` array.
 
