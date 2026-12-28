@@ -36,14 +36,22 @@ test('the conversation keeps which products were shown and why, without their pr
   assert.doesNotMatch(JSON.stringify(kept()), /95|120/);
 });
 
+test('a number in a reason is written in the digits of the site', async () => {
+  const count = kept().filter(({ role }) => role === 'assistant').length;
+  products = [{ ...box, reason: `خشب عمره ${String.fromCodePoint(0x663, 0x660)} سنة` }];
+  send('وهذا؟');
+  await answered(count + 1);
+  assert.equal(kept().at(-1).products[0].reason, 'خشب عمره 30 سنة');
+});
+
 test('the next question says what was shown and asked, and an answer without products keeps none', async () => {
   products = [];
   more = { also: '', asked: false };
   send('في شي أرخص؟');
-  await answered(2);
-  assert.deepEqual(asked[1].conversation_history, [
+  await answered(3);
+  assert.deepEqual(asked[2].conversation_history.slice(0, 2), [
     { role: 'user', content: 'بدي هدية لأمي' },
     { role: 'assistant', content: 'هذه هدية تناسبها.\n\nالتوصيل يختلف حسب المدينة.', products: [7], asked: true },
   ]);
-  assert.deepEqual(['products', 'also', 'asked'].filter((name) => name in kept()[3]), []);
+  assert.deepEqual(['products', 'also', 'asked'].filter((name) => name in kept().at(-1)), []);
 });

@@ -2,6 +2,7 @@
 // The conversation stays in this browser for 7 days or until the customer signs out, under the keys the shop has always used,
 // and all open tabs show the same one.
 import { useSyncExternalStore } from 'react';
+import { toLatinDigits } from '@shared/toLatinDigits.mjs';
 import { api, toPiece, type Piece } from '../lib/api';
 import { ApiError } from '../lib/answer';
 import { put } from '../lib/load';
@@ -144,7 +145,7 @@ async function ask(words: string) {
     failures = 0;
     if (session_id && session_id !== session) { session = session_id; write(SESSION, session); }
     if (products?.length) {
-      mine.extras.products = products.map(({ id, reason }) => ({ id, reason }));
+      mine.extras.products = products.map(({ id, reason }) => ({ id, reason: toLatinDigits(reason) }));
       put<Piece[]>('pieces', (all) => withThese(all, products.map(toPiece)));
     }
     if (also) mine.extras.also = also;
