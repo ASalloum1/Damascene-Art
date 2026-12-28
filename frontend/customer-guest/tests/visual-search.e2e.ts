@@ -8,7 +8,7 @@ import { lookProblems } from '../../tests/support/pageLook.mjs';
 import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import { ARABIC_INDIC_DIGITS } from './support/digits.ts';
 import { pageLook, saveLook } from './support/looks.ts';
-import { still } from './support/still.ts';
+import { shown } from './support/still.ts';
 
 // Real-size photos are up to 10 MB each; remove them when each test ends.
 afterEach(removeRealSizePhotos);
@@ -89,7 +89,7 @@ test('the photo search results show one large picture above two smaller ones', {
   await openPhotoSearch(app, browser, 'ar', 'light');
   await screen.getByRole('main').getByRole('button', 'اختر صورة من جهازك').setInputFiles(MATCHING_PHOTO);
   await expect(browser.locator('.ph-others').getByRole('link')).toHaveCount(2);
-  await still(browser);
+  await shown(browser);
   await agent.assert(
     'At the top of the page stands one wide gold picture. Beside it stand a large Arabic title, a product name, a price in dollars and a percentage. Lower on the page stand two smaller gold pictures, each with a product name, a price and a percentage under it. The wide picture is clearly the main one, and no text overlaps other text.',
     { vision: 'only', timeout: 120_000 },

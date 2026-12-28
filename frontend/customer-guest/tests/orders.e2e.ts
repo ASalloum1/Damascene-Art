@@ -3,6 +3,7 @@ import type { App, Screen } from 'e2e';
 import { expect } from 'e2e';
 import { readIn } from './support/header.ts';
 import { askReturn, focusedText, orderTitle, pastOrder, receipt, returnForm } from './support/orders.ts';
+import { shown } from './support/still.ts';
 import { trouble } from './support/toast.ts';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php: the demo
@@ -29,6 +30,7 @@ test('a past order says in one line that it was delivered and on which day', { s
   await expect(row.getByText(PRODUCT, { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(row).toContainText(/تم التسليم في [0-9]/);
   await row.scrollIntoView();
+  await shown(browser);
   await agent.assert(
     'In the list of past orders, one entry shows a picture of a mirror. Under the picture stand, one below the other, the bold name Mosaic Mirror, then one line that starts with تم التسليم في and goes on with a day and a month, then the number of the order, then the amount $299. Each line is legible, none is cut off, and none overlaps the picture or another line.',
     { vision: 'only', timeout: 120_000 },

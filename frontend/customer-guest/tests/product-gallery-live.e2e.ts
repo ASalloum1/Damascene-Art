@@ -3,6 +3,7 @@ import { expect } from 'e2e';
 import { addProductToCart, emptyCart } from './support/customer-api.ts';
 import { saveLook } from './support/looks.ts';
 import { expectLimitHint } from './support/order-limit-hint.ts';
+import { shown } from './support/still.ts';
 
 test('the limit hint belongs to the quantity on a product\'s page', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -15,6 +16,7 @@ test('the limit hint belongs to the quantity on a product\'s page', { tags: ['li
   for (let count = 1; count < limit; count++) await increase.tap();
   await expect(increase).toHaveAttribute('aria-disabled', 'true');
   await expectLimitHint(main, `تحتاج أكثر من ${limit}؟ تواصل معنا`);
+  await shown(browser);
   await agent.assert(
     'A product page in Arabic. Beside the large product picture stand the name and the price, then one row with the quantity control, a wide dark button and a round heart button. Right under that row, one short line asks whether more are needed and ends in an underlined link. The line is easy to read and does not overlap the row above it or the text below it.',
     { vision: 'only', timeout: 120_000 },
@@ -35,6 +37,7 @@ test('the English dark cart reads clearly', { tags: ['live-model'], session: 'cu
       await expect(quantity).toContainText(count);
     }
     await expectLimitHint(main, 'Need more than 3? Contact us');
+    await shown(browser);
     await agent.assert(
       'A shopping cart in English on a dark background. The product with its quantity 3, the short line with an underlined "Contact us", the coupon field, the total in dollars and the button "Check out" are all easy to read. No text is cut off or overlaps other text.',
       { vision: 'only', timeout: 120_000 },

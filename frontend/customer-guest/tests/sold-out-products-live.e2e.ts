@@ -3,6 +3,7 @@ import { expect } from 'e2e';
 import { addProductToCart, emptyCart } from './support/customer-api.ts';
 import { saveLook } from './support/looks.ts';
 import { card, productLink } from './support/shop.ts';
+import { shown } from './support/still.ts';
 
 // #375: what a locator cannot judge about products that are «غير متوفر حالياً».
 const TEAPOT = 'E2E Sold Out Teapot';
@@ -17,6 +18,7 @@ test('a sold-out product reads as an offer to make it, not as a purchase', { tag
     const [title, note] = ['.shop-head h1', '.shop-head p'].map((one) => { const words = document.createRange(); words.selectNodeContents(document.querySelector(one)!); return words.getBoundingClientRect(); });
     return title.left >= note.right || note.top >= title.bottom;
   })).toBe(true);
+  await shown(browser);
   await agent.assert(
     'An Arabic page that lists products which are not available now: its large heading says so, and a short sentence beside or under the heading says that the customer can ask for one like them as a custom order. The one product card shows a name and a status, and no price. Among the outlined buttons between the heading and the card, one says المنتجات المتوفرة. All of this text is legible and nothing is cut off.',
     { vision: 'only', timeout: 120_000 },
@@ -58,6 +60,7 @@ test('a sold-out product stands apart on an English dark page', { tags: ['live-m
       const [name, note] = ['bdi', '.line-note'].map((one) => document.querySelector(`main .line[data-problem] ${one}`)!.getBoundingClientRect());
       return note.top >= name.bottom;
     })).toBe(true);
+    await shown(browser);
     await agent.assert(
       'A shopping cart in English with two products on a dark background. One product shows its price in dollars. The other shows no dollar amount; a message on its line says that it is currently unavailable and has to be removed to place the order. The total equals the price of the first product. All of this text is legible and nothing overlaps.',
       { vision: 'only', timeout: 120_000 },
