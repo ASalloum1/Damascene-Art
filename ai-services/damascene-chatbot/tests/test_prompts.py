@@ -132,7 +132,7 @@ def test_prompts_name_the_refused_at_delivery_status_among_the_order_stages():
 EMAIL_FACTS = {
     "ar": (
         "إلى بريد حسابه", "بلغة الموقع", "المنتجات وأسعارها",
-        "«إعادة إرسال الفاتورة»", "تفاصيل الطلب في «طلباتي»",
+        "«أرسل الفاتورة إلى بريدي»", "صفحة الطلب التي تُفتح من «طلباتي»",
         "إذا ألغى المتجر طلبًا من الموقع تصل العميل رسالة",
         "رسالة واحدة تدعوه إلى تقييم المتجر",
         "لا تُرسل أي رسالة بالبريد عند الشحن",
@@ -144,7 +144,7 @@ EMAIL_FACTS = {
     ),
     "en": (
         "to the email of the customer's account", "in the site language", "the products, their prices",
-        '"Send invoice again"', 'order details in "My Orders"',
+        '"Email me the invoice"', 'on the order\'s page, which opens from "My orders"',
         "When the store cancels an order placed on the site, the customer gets an email",
         "one email asking them to rate the store",
         "No email is sent when an order ships",
