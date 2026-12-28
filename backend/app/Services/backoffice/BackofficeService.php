@@ -505,15 +505,21 @@ class BackofficeService
      */
     public function createProduct(array $data, ?Store $store = null, array $images = [], ?User $actor = null): array
     {
-        $categoryId = $this->resolveCategoryId($data);
         // The location comes from stock, never from the category (ADR 0043): with a
         // store the quantity is that store's balance, without one it stays legacy stock.
-        $location = $store ?? (! empty($data['store_id']) ? Store::query()->findOrFail((int) $data['store_id']) : null);
+        $locationId = $store?->id ?? $data['store_id'] ?? null;
         $price = (float) ($data['price'] ?? $data['new_price'] ?? 0);
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? 0);
         $status = $data['status'] ?? ($quantity > 0 ? 'active' : 'out_of_stock');
 
-        $product = DB::transaction(function () use ($data, $categoryId, $location, $price, $quantity, $status, $images, $actor): Product {
+        $product = DB::transaction(function () use ($data, $locationId, $price, $quantity, $status, $images, $actor): Product {
+            if ($locationId !== null) {
+                $location = Store::query()->whereKey($locationId)->sharedLock()->first();
+                if (! $location?->isActive() || ! $location->acceptsAdminStock()) {
+                    throw ValidationException::withMessages(['store_id' => ProductRequestService::UNAVAILABLE_LOCATION_MESSAGE]);
+                }
+            }
+            $categoryId = $this->resolveCategoryId($data);
             $product = Product::query()->create([
                 'category_id' => $categoryId,
                 'name' => $data['name'],
@@ -521,13 +527,13 @@ class BackofficeService
                 'max_quantity_per_order' => $data['max_quantity_per_order'] ?? null,
                 'old_price' => $data['old_price'] ?? $price,
                 'new_price' => $data['new_price'] ?? $price,
-                'amount' => $location ? 0 : $quantity,
+                'amount' => $locationId !== null ? 0 : $quantity,
                 'image' => null,
                 'status' => ApiPresenter::normalizeProductStatus((string) $status),
                 'average_rate' => $data['average_rate'] ?? 0,
             ]);
-            if ($location) {
-                StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $location->id, 'quantity' => $quantity]);
+            if ($locationId !== null) {
+                StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $locationId, 'quantity' => $quantity]);
             }
 
             if ($images !== []) {

@@ -43,7 +43,7 @@ test('removing the real-size photos deletes their folder, and later photos get a
 // test file that makes real-size photos removes them after each test.
 test('every E2E file that makes real-size photos removes them after each test', () => {
   const callers = ['customer-guest', 'Admin-panel', 'store-manager-dashboard']
-    .flatMap((app) => ['tests', 'tests-live'].map((folder) => path.join(frontend, app, folder)))
+    .flatMap((app) => ['tests', 'tests-live', 'journeys'].map((folder) => path.join(frontend, app, folder)))
     .filter((folder) => existsSync(folder))
     .flatMap((folder) => readdirSync(folder, { recursive: true }).map((name) => path.join(folder, String(name))))
     .filter((file) => /\.e2e\.ts$/.test(file) && /\brealSizePhoto\(/.test(readFileSync(file, 'utf8')));

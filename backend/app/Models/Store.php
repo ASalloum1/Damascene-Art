@@ -56,6 +56,11 @@ class Store extends Model
         return self::statusIsActive($this->status);
     }
 
+    public function acceptsAdminStock(): bool
+    {
+        return $this->kind === 'physical' || $this->system_key === 'central-warehouse';
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         // Classify each stored spelling once with statusIsActive(), so SQL needs no alias list of its own.

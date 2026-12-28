@@ -170,6 +170,24 @@ test('admin home shows the management treasury card and withdraws or funds from 
   await expect(main.getByRole('tab', 'سجل خزينة الإدارة')).toHaveAttribute('aria-selected', 'true');
 });
 
+test('a stale withdrawal without a count tells the admin what to review on a phone', {
+  session: 'admin', tags: ['treasury', 'live-model'],
+}, async ({ app, browser, screen, agent }) => {
+  await browser.setViewport({ width: 390, height: 844 });
+  await browser.route('**/api/admin/treasury/withdrawals', route =>
+    route.fulfill({ status: 409, json: { message: 'The site treasury balance changed.' } }));
+  await app.open('/');
+  await openManagementAction(screen.getByRole('main'), screen, 'سحب نقد من متجر');
+  const dialog = screen.getByRole('dialog');
+  await expect(dialog.getByTestId('toggle-count-disclosure')).toHaveAttribute('aria-expanded', 'false');
+  await dialog.getByTestId('confirm-withdraw-btn').tap();
+  await expect(dialog.getByText(/تغير رصيد/)).toBeVisible();
+  await agent.assert(
+    'In the Arabic withdrawal dialog the warning is legible beside the action. It directs the admin to review the balance and amount before confirming again. It does not imply a cash count was entered or saved.',
+    { vision: 'only', timeout: 120_000 },
+  );
+});
+
 // Modal inherits the shell language and direction unless a page passes its own (review item on #132).
 test('a non-treasury Admin modal follows the shell language and direction', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');

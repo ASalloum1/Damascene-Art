@@ -712,7 +712,7 @@ class ProductRequestService
 
             abort_unless($onlineStoreId && (int) $onlineStoreId === $store->id, 403, 'Online managers can add stock only to the Online store.');
         } elseif ($actor->type === 'admin') {
-            abort_unless($store->kind === 'physical' || $store->system_key === 'central-warehouse', 422, 'Choose a physical store or warehouse.');
+            abort_unless($store->acceptsAdminStock(), 422, 'Choose a physical store or warehouse.');
         } else {
             abort(403);
         }

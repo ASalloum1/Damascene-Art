@@ -46,6 +46,8 @@ Each app's e2e config starts the whole stack itself, including a seeded SQLite d
 
 Start each E2E Vite dev server through `listenVite(stack, server)` from `frontend/e2e-stack.mjs`. It registers cleanup before listening and waits for pending dependency scans before closing, including when a port is already taken.
 
+The [cross-role journeys](frontend/store-manager-dashboard/README.md#cross-role-journeys) use the local demo photos and production builds. Run them separately from the seeded CI suites. Keep their snapshots, mail and databases private.
+
 Both staff stacks serve the storefront for the links on staff login. Install dependencies in `frontend/customer-guest/` before starting either stack, including standalone Admin.
 
 For staff report timestamp checks, set `E2E_BROWSER_TIMEZONE=UTC` on the Admin and manager E2E commands to exercise browsers outside the site timezone. This changes only the test browser. Run the manager daily intake and financial report files in separate stacks because the intake test signs out its saved manager session.
