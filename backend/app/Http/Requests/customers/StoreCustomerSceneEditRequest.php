@@ -3,6 +3,7 @@
 namespace App\Http\Requests\customers;
 
 use App\Models\Product;
+use App\Services\shared\SceneAllowance;
 use App\Support\AiPhoto;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -92,10 +93,13 @@ class StoreCustomerSceneEditRequest extends FormRequest
 
     /**
      * The scene editor reads error_code, message and errors
-     * (frontend/customer-guest/src/room/scenes.ts, sceneError and refusedAt).
+     * (frontend/customer-guest/src/room/scenes.ts, sceneError and refusedAt). No picture was asked for, so it is
+     * none of the day's.
      */
     protected function failedValidation(Validator $validator): void
     {
+        app(SceneAllowance::class)->giveBack(SceneAllowance::CUSTOMER_LIMITER, $this);
+
         throw new HttpResponseException(response()->json([
             'error_code' => 'validation',
             'message' => $validator->errors()->first(),

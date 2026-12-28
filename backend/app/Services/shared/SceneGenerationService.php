@@ -63,6 +63,9 @@ class SceneGenerationService
     /** The scene service's detail for a photo of a place that nobody can open (its app/main.py). */
     private const UNREADABLE_PLACE = 'unreadable place photo';
 
+    /** The scene service's detail when Google drew nothing and bills nothing (its app/main.py). */
+    private const NOTHING_BILLED = 'upstream model refused the request';
+
     public function __construct(
         private readonly ProductImageGalleryService $galleryService,
         private readonly GalleryImageReader $galleryImageReader,
@@ -200,6 +203,10 @@ class SceneGenerationService
                 ->attach($field, $upload, ($field === 'place' ? 'place.' : 'source.').($photo->guessExtension() ?: 'jpg'), ['Content-Type' => (string) $photo->getMimeType()])
                 ->post('/customer-edit', $fields));
         } catch (ConnectionException $exception) {
+            // No connection (cURL error 7): nobody was asked. After any other failure the picture may be drawn and billed.
+            if (str_contains($exception->getMessage(), 'cURL error 7:')) {
+                $this->allowance->giveBack(SceneAllowance::CUSTOMER_LIMITER, request());
+            }
             Log::warning('SceneGenerationService::drawCustomerEdit could not reach the scene service.', [
                 'customer_id' => $customer->id,
                 'exception' => $exception::class,
@@ -215,6 +222,9 @@ class SceneGenerationService
         }
 
         if ($response->failed()) {
+            if ($response->json('detail') === self::NOTHING_BILLED) {
+                $this->allowance->giveBack(SceneAllowance::CUSTOMER_LIMITER, request());
+            }
             // Status only: the upstream body can echo the model's error text.
             Log::error('SceneGenerationService::drawCustomerEdit got an error from the scene service.', [
                 'customer_id' => $customer->id,

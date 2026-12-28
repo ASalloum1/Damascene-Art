@@ -68,14 +68,15 @@ class SceneController extends Controller
     /** Said beside the button before anybody pays for a picture; a failed one counts too. */
     public function staffAllowance(Request $request, SceneAllowance $allowance): JsonResponse
     {
-        return response()->json(SceneAllowanceResource::make($allowance->of($request))->resolve());
+        return response()->json(SceneAllowanceResource::make($allowance->of(SceneAllowance::LIMITER, $request))->resolve());
     }
 
     /**
      * «توليداتي السابقة» in the scene editor: the customer's latest edits, newest first. The
-     * limit is for display only; older edits stay saved (one may back a custom order).
+     * limit is for display only; older edits stay saved (one may back a custom order). With them comes
+     * what is left of the day, so the page says it before the customer looks for a photo.
      */
-    public function recentCustomerEdits(Request $request): JsonResponse
+    public function recentCustomerEdits(Request $request, SceneAllowance $allowance): JsonResponse
     {
         $edits = CustomerSceneEdit::query()
             ->where('customer_id', $request->user()->customer->id)
@@ -92,7 +93,10 @@ class SceneController extends Controller
             ->values()
             ->all();
 
-        return response()->json(['edits' => $edits]);
+        return response()->json([
+            'edits' => $edits,
+            'allowance' => SceneAllowanceResource::make($allowance->of(SceneAllowance::CUSTOMER_LIMITER, $request))->resolve(),
+        ]);
     }
 
     public function storeCustomerEdit(StoreCustomerSceneEditRequest $request): JsonResponse
