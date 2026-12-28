@@ -37,7 +37,7 @@ test('the three buttons under a tall picture read as its actions on a phone', { 
   await still(browser);
   // scene-editor-a-prime measures that the buttons lie over nothing of the picture; the model judges the look only.
   await agent.assert(
-    'Under a solid green picture stand three wide buttons, one under the other: a filled dark one that says اطلب منتجاً كما في الصورة, an outlined one that says احفظ الصورة with a download icon, and an outlined one that says جرّب مكاناً آخر. The words and the icon are clearly legible against their buttons, no word is cut off, and the three buttons look like one group that belongs to the picture.',
+    'Under a solid green picture stand three wide buttons, one under the other: a filled dark one that says اطلب منتجاً كما في الصورة, an outlined one that says احفظ الصورة with a download icon, and an outlined one that says جرّب مكاناً آخر. The words and the icon are clearly legible against their buttons, no word on the three buttons is cut off or covered, and they look like one group that belongs to the picture.',
     { vision: 'only', timeout: 120_000 },
   );
 });
