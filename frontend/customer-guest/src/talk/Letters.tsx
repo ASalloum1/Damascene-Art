@@ -56,11 +56,11 @@ export function Answer({ reply, form, startNew }: { reply: ReturnType<typeof use
     <form ref={form} className="tk-answer" onSubmit={reply.send} noValidate>
       {closedNote && <div className="tk-note"><p role="status">{closedNote}</p>{startNew}</div>}
       <input type="file" hidden {...photo.input} />
-      {problems.photo && <div className="tk-say" role="alert"><p className="field-error"><CircleAlert aria-hidden /> {problems.photo}</p>{!photo.file && <button type="button" className="link" onClick={photo.remove}>{photo.removeLabel}</button>}</div>}
+      {problems.photo && <div className="tk-say" role="alert"><p id={`${id}-photo`} className="field-error"><CircleAlert aria-hidden /> {problems.photo}</p>{!photo.file && <button type="button" className="link" onClick={photo.remove}>{photo.removeLabel}</button>}</div>}
       {problems.whole && <div className="tk-say" role="alert"><p className="field-error"><CircleAlert aria-hidden /> {problems.whole}</p><p>{t('ما كتبته ما زال هنا. أرسله من جديد، أو', 'What you wrote is still here. Send it again, or')} <a className="link" href={whatsappFor()} target="_blank" rel="noreferrer">{t('راسلنا على واتساب', 'message us on WhatsApp')}</a>.</p></div>}
       <div className="tk-box" data-wrong={problems.body ? true : undefined}>
         {photo.file && <div className="tk-mine"><LocalPhoto file={photo.file} /><p><bdi>{photo.name}</bdi></p><button type="button" className="link" onClick={photo.remove}>{photo.removeLabel}</button></div>}
-        <button type="button" className="tk-icon" onClick={photo.choose} aria-label={choose} title={choose}><ImagePlus aria-hidden /></button>
+        <button type="button" className="tk-icon" onClick={photo.choose} aria-describedby={problems.photo ? `${id}-photo` : undefined} aria-label={choose} title={choose}><ImagePlus aria-hidden /></button>
         <textarea {...text} rows={1} aria-label={label} aria-invalid={problems.body ? true : undefined} aria-describedby={[problems.body && `${id}-e`, keysHint && `${id}-k`].filter(Boolean).join(' ') || undefined} />
         <button type="submit" className="tk-icon" aria-label={send} title={send} aria-disabled={!ready || undefined}>{sending ? <LoaderCircle aria-hidden /> : <Send aria-hidden />}</button>
       </div>

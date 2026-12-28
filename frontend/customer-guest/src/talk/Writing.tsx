@@ -42,9 +42,9 @@ export function Writing({ writing, heading, leave, first, alone }: { writing: Su
         <div className="tk-attach">
           <input ref={chooser} id={id} type="file" className="sr" tabIndex={-1} {...photo.input} aria-invalid={photo.error ? true : undefined} />
           {photo.file && <div className="tk-mine"><LocalPhoto file={photo.file} /><p><bdi>{photo.name}</bdi></p><button type="button" className="link" onClick={photo.remove}>{photo.removeLabel}</button></div>}
-          {photo.loading ? <p role="status">{t('جارٍ إرفاق صورة المنتج…', 'Attaching the photo of the product…')}</p> : <button type="button" className="outline" onClick={() => chooser.current?.click()}>{photo.file ? t('اختر صورة أخرى', 'Choose another photo') : photo.chooseLabel}</button>}
+          {photo.loading ? <p role="status">{t('جارٍ إرفاق صورة المنتج…', 'Attaching the photo of the product…')}</p> : <button type="button" className="outline" aria-describedby={photo.error ? `${id}-wrong` : undefined} onClick={() => chooser.current?.click()}>{photo.file ? t('اختر صورة أخرى', 'Choose another photo') : photo.chooseLabel}</button>}
           <p className="field-hint">{t('الصورة اختيارية.', 'The photo is optional.')} {photo.hint}</p>
-          {photo.error && <div role="alert"><p className="field-error"><CircleAlert aria-hidden /> {photo.error}</p>{!photo.file && <button type="button" className="link" onClick={photo.remove}>{photo.removeLabel}</button>}</div>}
+          {photo.error && <div role="alert"><p id={`${id}-wrong`} className="field-error"><CircleAlert aria-hidden /> {photo.error}</p>{!photo.file && <button type="button" className="link" onClick={photo.remove}>{photo.removeLabel}</button>}</div>}
         </div>
         {problem && <div className="tk-say" role="alert"><p className="field-error"><CircleAlert aria-hidden /> {problem}</p>{problem !== words.fillBoth && <p>{t('ما كتبته ما زال هنا. أرسله من جديد، أو', 'What you wrote is still here. Send it again, or')} <a className="link" href={whatsappFor()} target="_blank" rel="noreferrer">{t('راسلنا على واتساب', 'message us on WhatsApp')}</a>.</p>}</div>}
         <p className="tk-both"><button type="submit" className="solid" aria-disabled={sending || photo.loading || undefined}>{sendLabel}</button></p>
