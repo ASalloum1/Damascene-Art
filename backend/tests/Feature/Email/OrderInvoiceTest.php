@@ -133,8 +133,8 @@ class OrderInvoiceTest extends TestCase
         return [
             'inside Syria, Arabic' => ['SY', 'ar', 'الدفع عند الاستلام'],
             'inside Syria, English' => ['SY', 'en', 'Cash on delivery'],
-            'abroad, Arabic' => ['DE', 'ar', "سنتواصل معك لتحديد تكلفة\u{A0}الشحن\u{A0}وطريقة\u{A0}الدفع."],
-            'abroad, English' => ['DE', 'en', 'We will contact you to set the shipping cost and payment method.'],
+            'abroad, Arabic' => ['DE', 'ar', "نتواصل معك لتحديد آلية الشحن\u{A0}وتكلفته وطريقة\u{A0}الدفع."],
+            'abroad, English' => ['DE', 'en', 'We contact you to agree on how it ships, what that costs and how you pay.'],
         ];
     }
 
@@ -189,9 +189,9 @@ class OrderInvoiceTest extends TestCase
 
         [$message, $text] = $this->lastInvoice();
 
-        $this->assertStringContainsString('We will contact you to set the shipping cost and payment method.', $text);
-        // Counted in the whole email, the line that only the inbox shows included.
-        $this->assertSame(1, substr_count($message->getOriginalMessage()->getHtmlBody(), 'payment'));
+        $this->assertStringContainsString('We contact you to agree on how it ships, what that costs and how you pay.', $text);
+        // Looked for in the whole email, the line that only the inbox shows included.
+        $this->assertStringNotContainsString('payment', $message->getOriginalMessage()->getHtmlBody());
     }
 
     /** An order abroad leaves only after its customer agreed: a promise to contact them would be late. */
@@ -203,7 +203,7 @@ class OrderInvoiceTest extends TestCase
 
         [$message, $text] = $this->resend($order);
 
-        $this->assertSame($promises, str_contains($text, 'سنتواصل معك'));
+        $this->assertSame($promises, str_contains($text, 'نتواصل معك'));
         $this->assertStringNotContainsString('الدفع عند الاستلام', $text);
         $this->assertStringContainsString('لا يشمل تكلفة الشحن', $text);
         $this->assertSame($promises ? 1 : 0, substr_count($message->getOriginalMessage()->getHtmlBody(), 'color:'.EmailColors::RED));
@@ -303,7 +303,7 @@ class OrderInvoiceTest extends TestCase
         [, $text] = $this->resend($order);
 
         $this->assertSame($insideSyria, str_contains($text, 'الدفع عند الاستلام'));
-        $this->assertSame(! $insideSyria, str_contains($text, "سنتواصل معك لتحديد تكلفة\u{A0}الشحن\u{A0}وطريقة\u{A0}الدفع."));
+        $this->assertSame(! $insideSyria, str_contains($text, "نتواصل معك لتحديد آلية الشحن\u{A0}وتكلفته وطريقة\u{A0}الدفع."));
     }
 
     /** Only a customer who asks for it again (#382) gets the invoice of an order from before these were saved. */
@@ -325,7 +325,7 @@ class OrderInvoiceTest extends TestCase
         ] as $fact) {
             $this->assertStringContainsString($fact, $text);
         }
-        foreach (['لا يشمل تكلفة الشحن', 'سنتواصل معك', 'الخصم', '#'] as $absent) {
+        foreach (['لا يشمل تكلفة الشحن', 'نتواصل معك', 'الخصم', '#'] as $absent) {
             $this->assertStringNotContainsString($absent, $text);
         }
     }

@@ -25,7 +25,7 @@ return [
         'without_shipping' => 'Shipping is not included',
         'with_shipping' => 'Shipping is included',
         'check_address' => 'Please check your address and phone number, and contact us before we ship if anything is wrong.',
-        'contact_abroad' => 'We will contact you to set the shipping cost and payment method.',
+        'contact_abroad' => 'We contact you to agree on how it ships, what that costs and how you pay.',
         'view_order' => 'View order',
     ],
 
