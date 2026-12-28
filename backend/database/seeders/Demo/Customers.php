@@ -17,6 +17,9 @@ final class Customers
     /** The people of the written scenes of the last days, by their place in the file. */
     private const IN_SCENES = [1, 9];
 
+    /** The film's lists show this one too (#410), so their only order is written: left to chance, some builds would end before they come. */
+    public const IN_LISTS = 120;
+
     /** These put products in their cart in the last days and have not ordered them. */
     private const WITH_OPEN_CART = [50, 54];
 
@@ -116,7 +119,7 @@ final class Customers
     /** @return list<int> everybody whose orders are left to chance */
     private function whoOrders(): array
     {
-        return array_values(array_filter(array_keys($this->people), fn (int $number): bool => $number > self::IN_SCENES[1]
+        return array_values(array_filter(array_keys($this->people), fn (int $number): bool => $number > self::IN_SCENES[1] && $number !== self::IN_LISTS
             && $number < self::LEFT_THEIR_CART[0] && ($number < self::WITH_OPEN_CART[0] || $number > self::WITH_OPEN_CART[1])));
     }
 

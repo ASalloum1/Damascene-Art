@@ -8,7 +8,8 @@ use Closure;
 
 /**
  * The orders that are written, not left to chance: the customer shown at the defense has one at every
- * stage, and nine more customers have what an online manager or a branch must still deal with.
+ * stage, nine more customers have what an online manager or a branch must still deal with, and one more
+ * ordered yesterday.
  */
 final readonly class CustomerScenes
 {
@@ -113,6 +114,7 @@ final readonly class CustomerScenes
                 $this->floor->atPlace($this->floor->placeOf($part->store_id), 1, 0.8, fn () => $this->orders->handOff($part));
             }
         });
+        $this->order(Customers::IN_LISTS, ['vine-tray' => 1], ordered: 1);
     }
 
     private function planReturns(): void

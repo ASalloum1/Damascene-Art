@@ -51,7 +51,7 @@ Every account has the password of the [local test accounts](../backend/README.md
 | `manager2@example.com` | رنا, الصالحية | A vendor invoice on hold, a price change that waits for the admin, a return of an online order |
 | `manager3@example.com` | جورج, باب شرقي | A transfer that lacks a piece, a part-paid invoice, today's order with messages about it |
 
-`customer2@example.com`, `customer3@example.com` and so on are the other customers. Each registers when the story first needs them, so how many there are depends on the day of the build. Every person is invented. On a branch's day off, its work of today is with a branch that is open.
+`customer2@example.com`, `customer3@example.com` and so on are the other customers. Each registers when the story first needs them, so how many there are depends on the day of the build. `customer121@example.com` is in every build, with one order of the day before, because the film shows the account in lists. Every person is invented. On a branch's day off, its work of today is with a branch that is open.
 
 ## The film
 

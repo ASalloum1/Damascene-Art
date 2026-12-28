@@ -320,10 +320,8 @@ class DemoShopStoryTest extends TestCase
         // `demo:reset` puts the second file back.
         foreach (['demo.sqlite', 'demo.sqlite.built'] as $file) {
             $shop = new PDO('sqlite:'.self::$folder.'/'.$file, options: [PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_COLUMN]);
-            // Whether customer121 has registered by the shop's last day is left to chance.
             $names = array_intersect_key($shop->query("select email, first_name || ' ' || last_name from users")->fetchAll(PDO::FETCH_KEY_PAIR), $old);
-            $this->assertEquals(array_intersect_key(array_map(fn (array $name): string => implode(' ', $name), DemoYear::NAMES), $names), $names);
-            $this->assertGreaterThanOrEqual(6, count($names));
+            $this->assertEquals(array_map(fn (array $name): string => implode(' ', $name), DemoYear::NAMES), $names);
             $left = [];
             foreach ($shop->query("select name from sqlite_master where type = 'table'")->fetchAll() as $table) {
                 foreach ($shop->query("select name from pragma_table_info('{$table}')")->fetchAll() as $column) {
@@ -351,6 +349,15 @@ class DemoShopStoryTest extends TestCase
             $this->assertTrue(DB::table($table)->where($column, 'like', "%{$words}%")->exists(), "{$table}.{$column}");
         }
         $this->assertTrue(DB::table('conversation_messages')->where('body', 'like', "{$online[0]}، %")->exists());
+    }
+
+    public function test_the_customer_the_film_shows_only_in_lists_ordered_yesterday(): void
+    {
+        $orders = DB::table('carts')->join('customers', 'customers.id', '=', 'carts.customer_id')->join('users', 'users.id', '=', 'customers.user_id')
+            ->where('users.email', 'customer121@example.com')->get(['carts.status', 'carts.placed_at']);
+
+        $this->assertSame(['new'], $orders->pluck('status')->all());
+        $this->assertSame('2027-01-08', CarbonImmutable::parse($orders[0]->placed_at, 'UTC')->setTimezone('Asia/Damascus')->toDateString());
     }
 
     public function test_nobody_shares_a_phone_number(): void
