@@ -487,16 +487,19 @@ class SceneProxyTest extends TestCase
                 'id' => $scenes[3]->id,
                 'image_url' => Storage::disk('public')->url(SceneGenerationService::STORAGE_DIRECTORY.'/رابع.jpg'),
                 'prompt' => 'مشهد رابع',
+                'product_id' => null,
             ],
             [
                 'id' => $scenes[2]->id,
                 'image_url' => Storage::disk('public')->url(SceneGenerationService::STORAGE_DIRECTORY.'/ثالث.jpg'),
                 'prompt' => 'مشهد ثالث',
+                'product_id' => null,
             ],
             [
                 'id' => $scenes[1]->id,
                 'image_url' => Storage::disk('public')->url(SceneGenerationService::STORAGE_DIRECTORY.'/ثان.jpg'),
                 'prompt' => 'مشهد ثان',
+                'product_id' => null,
             ],
         ], $response->json('edits'));
         // Three is a display limit: the oldest edit stays saved (it may back a custom order).

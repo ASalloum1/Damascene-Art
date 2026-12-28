@@ -85,7 +85,7 @@ class SceneController extends Controller
             ->where('customer_id', $request->user()->customer->id)
             ->where('purpose', $request->validated('purpose') ?? CustomerSceneEdit::SCENE)
             ->when($request->validated('product'), fn (Builder $query, int|string $product) => $query->where('source_product_id', $product))
-            ->select(['id', 'image_path', 'prompt'])
+            ->select(['id', 'image_path', 'prompt', 'source_product_id'])
             ->lazyByIdDesc(self::RECENT_CUSTOMER_EDITS)
             // A lost image would be a broken thumbnail, so the next older edit takes its place.
             ->filter(fn (CustomerSceneEdit $edit): bool => $this->sceneService->imageExists($edit))
@@ -94,6 +94,7 @@ class SceneController extends Controller
                 'id' => $edit->id,
                 'image_url' => $this->sceneService->imageUrl($edit),
                 'prompt' => $edit->prompt,
+                'product_id' => $edit->source_product_id,
             ])
             ->values()
             ->all();

@@ -971,7 +971,7 @@ Query:
 
 Rate limit: `SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE` (default 30) per customer, separate from the 30 a minute that the themes and used-in-order routes share.
 
-Success `200` (each edit has exactly these three fields; the model name and token counts stay on the server):
+Success `200` (each edit has exactly these four fields; the model name and token counts stay on the server):
 
 ```json
 {
@@ -979,12 +979,15 @@ Success `200` (each edit has exactly these three fields; the model name and toke
     {
       "id": 12,
       "image_url": "http://127.0.0.1:8000/storage/scenes/customer-edits/35327596-95f9-4db8-9339-c2cc6c3da847.jpg",
-      "prompt": "ضع القطعة على طاولة رخامية في ضوء الصباح"
+      "prompt": "ضع القطعة على طاولة رخامية في ضوء الصباح",
+      "product_id": 47
     }
   ],
   "allowance": { "daily_limit": 5, "remaining": 0, "resets_at": "2026-12-29T13:26:00.000000Z" }
 }
 ```
+
+`product_id` is the product the picture shows, or `null`: for a customer's own photo that was changed, and for a product that was deleted since. A hidden or sold-out product keeps its number, so the page asks `POST /customers/products/details` what the shop says about it today.
 
 `allowance` is what this customer has left of `SCENE_CUSTOMER_EDIT_PER_DAY`, in the shape of `GET /staff/scene/allowance`: with `remaining` 0, the page says when the next picture is possible before the customer looks for a photo. A customer with no edits gets an empty `edits`.
 
