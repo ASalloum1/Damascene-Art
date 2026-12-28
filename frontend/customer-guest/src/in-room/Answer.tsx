@@ -26,9 +26,9 @@ export function Answer({ making, place, picture, shape, again }: { making: Makin
   useEffect(() => { if (busy) place.current?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); }, [busy, place]);
   return (
     <section ref={place} className="rm-answer" aria-label={words.result} data-is={busy ? 'busy' : scene ? 'here' : undefined}>
-      <p className={busy || arriving ? 'rm-news' : 'sr'} role="status">{making.news}</p>
+      <div className="rm-told"><p className={busy || arriving ? 'rm-news' : 'sr'} role="status">{making.news}</p>{busy && <Elapsed />}</div>
       {busy ? (
-        <><Relief className="rm-coming" src={picture} ratio={drawn(shape)} eager /><p className="rm-may"><Elapsed /> {words.mayLeave}</p></>
+        <><Relief className="rm-coming" src={picture} ratio={drawn(shape)} eager /><p className="rm-may">{words.mayLeave}</p></>
       ) : scene && (
         <figure key={scene.id}>
           <img src={scene.address} alt={sceneName(scene, lang)} width={Math.round(896 * drawn(shape))} height={896} />
