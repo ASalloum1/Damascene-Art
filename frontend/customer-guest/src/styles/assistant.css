@@ -6,11 +6,11 @@
 }
 /* On a laptop it keeps to the empty margin of the page (`--gutter` leaves it the room), so it never lies over a name or a price. */
 @media (min-width: 60em) { .ask-button { --jasmine: clamp(50px, var(--gutter) - 3px, 72px); left: 3px; } }
-/* Below that width it stands over the left edge of the page, in both languages. A main button as wide as the page ends beside it, so it is never covered, wherever the page is scrolled to. The one at the top of the home page only moves up and away: it makes room where the screen is so short that they meet at first sight. */
+/* Below that width it stands over the left edge of the page, in both languages. A main button as wide as the page, and the note under a room picture, end beside it, so they are never covered, wherever the page is scrolled to. The button at the top of the home page only moves up and away: it makes room where the screen is so short that they meet at first sight. */
 @media not (min-width: 60em) {
   :root { --beside-jasmine: calc(90px - var(--gutter)); }
   .auth :is(.auth-in, form, div) > :is(.solid, .outline, .google-button) { --beside: max(0px, min(var(--beside-jasmine), 90px - (100vw - 540px) / 2)); margin-left: var(--beside); inline-size: calc(100% - var(--beside)); }
-  .bill > .solid, .buy-add, .ph-do > :is(.solid, .outline), .rm-go > .solid, .rm .rm-ways { margin-left: var(--beside-jasmine); }
+  .bill > .solid, .buy-add, .ph-do > :is(.solid, .outline), .rm-go > .solid, .rm :is(.rm-ways, .rm-true) { margin-left: var(--beside-jasmine); }
   body:has(.ask-button) .rp-screen :is(.rp-do, .rp-tools, .rp-send) { padding-left: var(--beside-jasmine); }
 }
 @media (not (min-width: 60em)) and (max-height: 700px) { .hero-words > .hero-shop { margin-left: var(--beside-jasmine); inline-size: calc(100% - var(--beside-jasmine)); } }

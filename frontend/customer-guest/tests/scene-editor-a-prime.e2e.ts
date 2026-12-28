@@ -71,14 +71,17 @@ const SHAPES = [
   { name: 'wide', width: 1024, height: 576 },
 ] as const;
 
-/** The picture as it is drawn, and the buttons of what can be done with it. */
+/** The picture as it is drawn, the buttons of what can be done with it, the words of the note under them, and the assistant's round button. */
 function resultBoxes(browser: Browser) {
   return browser.evaluate(() => {
     const rect = (element: Element) => { const { left, top, right, bottom, width, height } = element.getBoundingClientRect(); return { left, top, right, bottom, width, height }; };
     const image = document.querySelector<HTMLImageElement>('.rm-answer figure img')!;
+    const note = document.createRange();
+    note.selectNodeContents(document.querySelector('.rm-answer .rm-true')!);
     return {
       picture: rect(image), fit: getComputedStyle(image).objectFit, natural: image.naturalWidth / image.naturalHeight,
       buttons: [...document.querySelectorAll('.rm-answer .rm-ways button')].map((one) => ({ name: one.textContent!.trim(), ...rect(one) })),
+      note: { left: note.getBoundingClientRect().left, words: note.toString() }, assistant: rect(document.querySelector('.ask-button')!),
       page: { width: document.documentElement.clientWidth, height: innerHeight, over: document.documentElement.scrollWidth - innerWidth },
     };
   });
@@ -99,7 +102,7 @@ for (const shape of SHAPES) {
 
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 844 }]) {
       await browser.setViewport(viewport);
-      const { picture, fit, natural, buttons, page } = await resultBoxes(browser);
+      const { picture, fit, natural, buttons, note, assistant, page } = await resultBoxes(browser);
       const at = `${shape.name} at ${viewport.width}px`;
       // Nothing of it is cut off or pressed out of shape, and it fits on the screen.
       if (fit !== 'contain') expect(Math.abs(picture.width / picture.height / natural - 1), at).toBeLessThan(0.02);
@@ -115,6 +118,10 @@ for (const shape of SHAPES) {
         expect(button.right, `${button.name}, ${at}`).toBeLessThanOrEqual(page.width);
         expect(button.height, `${button.name}, ${at}`).toBeGreaterThanOrEqual(44);
       }
+      // The assistant's button stays where it is while the page scrolls, so the note has to end beside it.
+      expect(note.words, at).toContain('صورة تقريبية من صنع الذكاء الاصطناعي');
+      expect(assistant.width, at).toBeGreaterThan(40);
+      expect(note.left, at).toBeGreaterThanOrEqual(assistant.right);
     }
   });
 }
