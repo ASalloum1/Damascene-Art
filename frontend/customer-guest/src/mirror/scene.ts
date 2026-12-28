@@ -8,6 +8,8 @@ export type Place = { x: number; y: number; height: number; roll: number };
 type Options = { night: boolean; lift: boolean; onDrawn?: () => void; onFail: () => void };
 
 const LAYERS = 10;
+/** Names of renderers that draw without a graphics card. One picture takes them a quarter of a second. */
+const BY_SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 const TABLE = { roll: 37.7, pitch: -38.6, yaw: 0 }; // how it lies in the photo
 const rad = Math.PI / 180;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -42,6 +44,8 @@ export class MirrorScene {
   constructor(private canvas: HTMLCanvasElement, private options: Options) {
     const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
     if (!gl) throw new Error('mirror: no WebGL2');
+    const names = gl.getExtension('WEBGL_debug_renderer_info');
+    if (BY_SOFTWARE.test(String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) throw new Error('mirror: no graphics card');
     this.gl = gl;
     this.night = this.nightGoal = options.night ? 1 : 0;
     this.held = options.lift ? 0 : 1;
@@ -138,7 +142,7 @@ export class MirrorScene {
   private tick = (now: number) => {
     this.frame = 0;
     const took = now - this.last, dt = Math.min(0.034, took / 1000 || 0.016); this.last = now;
-    // Without a graphics card one picture takes a quarter of a second and holds up the whole page. The still mirror is better then.
+    // A slow card, or a software renderer under another name, holds up the whole page. The still mirror is better then.
     this.late = took > 130 ? this.late + 1 : 0;
     if (this.late === 5) { this.options.onFail(); return; }
     const busy = this.step(dt, now);
