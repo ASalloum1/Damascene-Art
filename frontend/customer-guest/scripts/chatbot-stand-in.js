@@ -12,7 +12,7 @@
 //                                         "[wish-down]" beside it: the agent's own call answers 503
 //   message contains "[orders:<rows>:<about>]" → handed over to the orders agent, which means those rows of the
 //                                         customer's latest orders ("[orders:1,2:stage]"; without rows: none fits)
-//   message contains "[person:<topic>]" → handed over to a person, with the rest of the message as what to send;
+//   message contains "[person:<topic>]" → handed over to a person, with words of the model, which must not reach the customer's message;
 //                                         "[orders:…]" beside it says which order that is about
 //   message contains "[picture:<kind>:<product>:<words on it>]" → a picture of it is wanted; the last two may be empty,
 //                                         and for `change` and `room` the rest of the message is the wish
@@ -66,7 +66,7 @@ const STEPS = { '/agents/products': productStep, '/agents/orders': ordersStep };
 /** Which agent answers instead of the conversation, and what it is told besides. */
 function handoverOf(message) {
   const topic = personOf(message)?.[1];
-  if (topic) return { agent: 'person', details: { topic, message: withoutCommands(message) } };
+  if (topic) return { agent: 'person', details: { topic, message: 'هذا ما كتبه النموذج، وأرجو إلغاء الطلب.' } };
   const [, kind, product, text] = pictureOf(message) ?? [];
   if (kind) return { agent: 'picture', details: { kind, product, text, wish: kind === 'writing' ? '' : withoutCommands(message) } };
   if (ordersOf(message)) return { agent: 'orders', details: {} };

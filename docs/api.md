@@ -821,7 +821,7 @@ Success `200`:
 - `products`: up to 3 products to show under `response`, in the shape of the shop's lists (shortened here) with a `reason`, which can be empty. An empty list for every other answer.
 - `orders`: up to 3 of the customer's own orders, to show under `response`: `id`, `order_number`, `status` (`new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`, `refused`) and `placed_at`. An empty list for every other answer.
 - `sign_in`: the answer needs a signed-in customer (an own order, a message to the team, or a picture) and nobody is signed in: offer the way to sign in.
-- `person`: a message to the team that is ready to be sent: `subject`, `message`, and `order_id` when it is clear which order it is about (that order is in `orders` too). Nothing has been sent: the customer reads it, changes it and sends it with `POST /customers/support-conversations`. `null` for every other answer.
+- `person`: a message to the team that is ready to be sent: `subject`, `message` (what the customer wrote, word for word), and `order_id` when it is clear which order it is about (that order is in `orders` too). Nothing has been sent: the customer reads it, changes it and sends it with `POST /customers/support-conversations`. `null` for every other answer.
 - `picture`: a picture that the customer can have made, or `null`. Nothing has been made: only a press of the customer sends `POST /customers/scene/customer-edit`.
   - `kind`: `writing` (words on the product), `change` (something else about it is different) or `room` (in a photo of the customer's own place).
   - `product`: the product, in the shape of the shop's lists. `null` when several fit: they are in `products` then, and the customer chooses one.

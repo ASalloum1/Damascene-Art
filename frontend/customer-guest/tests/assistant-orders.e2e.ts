@@ -75,7 +75,8 @@ test('something arrived broken: the customer checks the message to the team, and
   await drawer.getByRole('button', 'راجع الرسالة وأرسلها').tap();
   const main = screen.getByRole('main');
   await expect(main.getByText(/جهّز المساعد هذه الرسالة من كلامك\. راجعها ثم أرسلها\./)).toBeVisible();
-  await expect(main.getByLabel('الرسالة')).toHaveValue('وصلتني الشمعة مكسورة');
+  // What the customer wrote, with the words that steer the stand-in, and none of what the model wrote.
+  await expect(main.getByLabel('الرسالة')).toHaveValue('وصلتني الشمعة مكسورة [person:damaged] [orders:1:other]');
   await expect(main.getByRole('radio', 'طلب', { exact: true })).toBeChecked();
   await expect(main.getByLabel('أيّ واحد؟')).toHaveValue(address.replace('/orders/', ''));
   // Nothing has gone to the store.
@@ -103,7 +104,7 @@ test('a guest signs in from the answer, and finds the prepared message where it 
   await expect(drawer.getByRole('link', 'سجّل الدخول')).toHaveCount(0);
   await expect(drawer.getByRole('button', 'أجب عن سؤالي الآن')).toHaveCount(0);
   await drawer.getByRole('button', 'راجع الرسالة وأرسلها').tap();
-  await expect(screen.getByRole('main').getByLabel('الرسالة')).toHaveValue('بدي احكي مع موظف');
+  await expect(screen.getByRole('main').getByLabel('الرسالة')).toHaveValue('بدي احكي مع موظف [person:asked]');
 });
 
 test('a guest who asked about an order signs in, and one press brings the answer in its place', async ({ app, browser, screen }) => {
