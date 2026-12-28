@@ -5,7 +5,7 @@ import type { App, Screen } from 'e2e';
 import { signInAs } from './support/account.ts';
 import { customerRequest } from './support/customer-api.ts';
 import { accountButton, goTo } from './support/header.ts';
-import { ratingTag, ratingWindow } from './support/orders.ts';
+import { ratingTag, ratingWindow, receipt } from './support/orders.ts';
 import { productLink } from './support/shop.ts';
 import { trouble } from './support/toast.ts';
 
@@ -364,7 +364,8 @@ test('an address that does not ask about the store opens no question about it', 
     const asked = browser.waitForResponse(PENDING_FEEDBACK);
     await app.open(address);
     await asked;
-    await expect(screen.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+    // The question would open with the order, so the order has to be here first.
+    await expect(address.startsWith('/orders/') ? receipt(screen) : screen.getByRole('main').getByRole('listitem').first()).toBeVisible({ timeout: 10_000 });
     await expect(ratingWindow(screen)).toHaveCount(0);
     await expect(ratingTag(screen)).toHaveCount(0);
   }
