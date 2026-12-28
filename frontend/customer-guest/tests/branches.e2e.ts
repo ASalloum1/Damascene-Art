@@ -234,11 +234,13 @@ test('guests enter from desktop and mobile navigation, the footer and the Contac
 
 test('the branches read as signs on a city map with a card for each below it', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   await mockMapHost(browser, { fail: true }); // the picture of the map, which is the same on every run
-  await browser.setViewport({ width: 1440, height: 1100 });
+  // Tall enough for the title, the whole map and the cards in one picture.
+  await browser.setViewport({ width: 1440, height: 1500 });
   await app.open('/branches');
   await mapState(browser, 'failed');
   await sign(screen, second).tap();
   await expectChosen(screen, second);
+  await browser.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await agent.assert(
     'The page is titled فروعنا. Under the title lies a map of a city, and on it stand three separate signs, each with the Arabic name of a branch: فرع الصالحية, فرع الحميدية and فرع باب شرقي. The sign of فرع الحميدية has an outline around it and the other two have none. Below the map three cards stand side by side, each with the name of one of these branches as its largest text and the hours when it opens and closes. The card of فرع الحميدية has an outline around it and the other two have none. No sign covers another sign, and no text in a card overlaps other text.',
     { vision: 'only', timeout: 120_000 },

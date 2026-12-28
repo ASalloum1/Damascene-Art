@@ -18,7 +18,7 @@ test('a sold-out product reads as an offer to make it, not as a purchase', { tag
     return title.left >= note.right || note.top >= title.bottom;
   })).toBe(true);
   await agent.assert(
-    'An Arabic page that lists products which are not available now: its large heading says so, and a short sentence beside or under the heading says that the customer can ask for one like them as a custom order. The one product card shows a name and a status, and no price. One button leads to the available products. All of this text is legible and nothing is cut off.',
+    'An Arabic page that lists products which are not available now: its large heading says so, and a short sentence beside or under the heading says that the customer can ask for one like them as a custom order. The one product card shows a name and a status, and no price. Among the outlined buttons between the heading and the card, one says المنتجات المتوفرة. All of this text is legible and nothing is cut off.',
     { vision: 'only', timeout: 120_000 },
   );
 

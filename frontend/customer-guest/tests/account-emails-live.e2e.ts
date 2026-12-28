@@ -38,7 +38,7 @@ test('a new email that waits for its link is clear on an Arabic phone', { tags: 
   await details.getByRole('button', 'تعديل البريد').tap();
   await details.getByLabel('البريد الإلكتروني').fill(`new.${run}@example.com`);
   await details.getByRole('button', 'حفظ التعديل').tap();
-  await expect(details.getByText(/بانتظار التأكيد\.$/)).toBeVisible({ timeout: 10_000 });
+  await expect(details.getByText(/^البريد الجديد .*بانتظار التأكيد\.$/)).toBeVisible({ timeout: 10_000 });
   // Everything about the waiting email in one screenshot.
   await browser.evaluate(() => document.querySelector('main .hm-waits')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await agent.assert(

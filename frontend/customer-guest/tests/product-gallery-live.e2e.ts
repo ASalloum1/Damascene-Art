@@ -11,7 +11,7 @@ test('the limit hint belongs to the quantity on a product\'s page', { tags: ['li
     app.open('/products/3'),
   ]);
   const { max_quantity: limit } = (await details.json()).data.product;
-  const main = screen.getByRole('main'), increase = main.getByRole('button', 'زيادة الكمية');
+  const main = screen.getByRole('main'), increase = main.getByRole('button', 'أكثر');
   for (let count = 1; count < limit; count++) await increase.tap();
   await expect(increase).toHaveAttribute('aria-disabled', 'true');
   await expectLimitHint(main, `تحتاج أكثر من ${limit}؟ تواصل معنا`);
