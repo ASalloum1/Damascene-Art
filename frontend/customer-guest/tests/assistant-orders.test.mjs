@@ -27,7 +27,7 @@ globalThis.fetch = async (address, options = {}) => {
   return expired && pathname === '/api/customers/chat' ? Response.json({}, { status: 401 }) : Response.json(answer);
 };
 after(close);
-const { send, clear, messagesFor } = await load('assistant/chat.ts');
+const { send, forget, messagesFor } = await load('assistant/chat.ts');
 const { confirmCustomer, clearCustomer } = await load('lib/customer.ts');
 const kept = () => JSON.parse(globalThis.localStorage.getItem('damascene.chatbot.transcript') ?? '[]');
 const ask = async (words) => {
@@ -37,7 +37,7 @@ const ask = async (words) => {
   return kept().at(-1);
 };
 
-beforeEach(() => { clear(); calls.length = 0; expired = false; answer = SAID; });
+beforeEach(() => { forget(); /* it empties the storage at once */ calls.length = 0; expired = false; answer = SAID; });
 
 test('a guest asks at the public address, and a signed-in customer at their own', async () => {
   clearCustomer();
@@ -58,25 +58,64 @@ test('the conversation keeps which orders were meant, and says so with the next 
   assert.deepEqual(calls[1].conversation_history, [{ role: 'user', content: 'وين صار طلبي؟' }, { role: 'assistant', content: 'طلبك في الطريق إليك.', orders: [31] }]);
 });
 
-test('what was said about orders is neither shown nor told to somebody else', async () => {
+test('what a customer said and heard is neither shown nor told to somebody else', async () => {
   confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
   await ask('وين صار طلبي؟');
 
   assert.deepEqual(messagesFor(kept(), 5).map(({ content }) => content), ['وين صار طلبي؟', 'طلبك في الطريق إليك.']);
-  for (const other of [undefined, 6]) assert.deepEqual(messagesFor(kept(), other).map(({ content }) => content), ['وين صار طلبي؟']);
+  // An ordinary answer may repeat what stood in the one before.
+  answer = { ...SAID, response: 'نعم، طلبك في الطريق.', orders: [] };
+  await ask('يعني طلع؟');
+  for (const other of [undefined, 6]) assert.deepEqual(messagesFor(kept(), other), []);
   confirmCustomer({ id: 6, first_name: 'Sami', last_name: 'Ali' });
   await ask('مرحبا');
-  assert.deepEqual(calls[1].conversation_history, [{ role: 'user', content: 'وين صار طلبي؟' }]);
+  assert.deepEqual(calls[2].conversation_history, []);
+});
+
+test('what a guest said goes on after they signed in', async () => {
+  clearCustomer();
+  await ask('مرحبا');
+  confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
+  await ask('وين صار طلبي؟');
+
+  assert.deepEqual(calls[1].conversation_history.map(({ content }) => content), ['مرحبا', 'طلبك في الطريق إليك.']);
+  assert.deepEqual(messagesFor(kept(), 5).map(({ content }) => content), ['مرحبا', 'طلبك في الطريق إليك.', 'وين صار طلبي؟', 'طلبك في الطريق إليك.']);
 });
 
 test('when the session has ended meanwhile, the question is asked as a guest', async () => {
   confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
+  await ask('شو بطلبي؟');
+  calls.length = 0;
   expired = true;
   answer = { ...SAID, response: 'لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.', orders: [], sign_in: true };
   const said = await ask('وين صار طلبي؟');
 
   assert.deepEqual(calls.map(({ pathname }) => pathname), ['/api/customers/chat', '/api/chat']);
   assert.deepEqual([said.signIn, said.owner], [true, undefined]);
+  // The address for guests hears nothing of the orders.
+  assert.deepEqual(calls[1].conversation_history, []);
+  assert.deepEqual(messagesFor(kept(), undefined).map(({ content }) => content), ['وين صار طلبي؟', 'لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.']);
+});
+
+const asGuest = async (words) => {
+  answer = { ...SAID, response: 'لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.', orders: [], sign_in: true };
+  const { id } = await ask(words);
+  answer = SAID;
+  return id;
+};
+
+test('what was said after the session of one customer ended is not shown to another who signs in', async () => {
+  confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
+  await ask('شو بطلبي؟');
+  clearCustomer();
+  await asGuest('وين صار طلبي؟');
+
+  assert.equal(messagesFor(kept(), undefined).length, 2);
+  assert.equal(messagesFor(kept(), 5).length, 4);
+  assert.deepEqual(messagesFor(kept(), 6), []);
+  confirmCustomer({ id: 6, first_name: 'Sami', last_name: 'Ali' });
+  await ask('مرحبا');
+  assert.deepEqual(messagesFor(kept(), 6).map(({ content }) => content), ['مرحبا', SAID.response]);
 });
 
 test('a message to the team that is ready is kept, and an answer that did not help is marked', async () => {

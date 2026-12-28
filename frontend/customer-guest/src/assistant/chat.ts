@@ -23,10 +23,11 @@ type Answer = {
 };
 /**
  * What an answer brings besides its words. `also`: the answer to another part of the question, under the products. `asked`: it ends in a question, so the next one does not ask again.
- * `orders`: which of the customer's orders it is about. `owner`: the customer whose orders or message to the store it holds. `signIn`: it needs them to sign in. `weak`: it did not help.
+ * `orders`: which of the customer's orders it is about. `signIn`: it needs them to sign in. `weak`: it did not help.
  */
-type Extras = { products?: Shown[]; also?: string; asked?: true; orders?: number[]; owner?: number; signIn?: true; weak?: true; person?: Prepared; picture?: Picture };
-export type Message = { id: string; role: 'user' | 'assistant' | 'system'; content: string; createdAt: number; error: { kind: Trouble; message: string } | null } & Extras;
+type Extras = { products?: Shown[]; also?: string; asked?: true; orders?: number[]; signIn?: true; weak?: true; person?: Prepared; picture?: Picture };
+/** `owner`: the customer who was signed in when it was said. */
+export type Message = { owner?: number; id: string; role: 'user' | 'assistant' | 'system'; content: string; createdAt: number; error: { kind: Trouble; message: string } | null } & Extras;
 type State = {
   messages: Message[]; draft: string; offline: boolean;
   /** `down`: three attempts in a row reached no assistant (decisions/0025). */
@@ -142,16 +143,22 @@ function writeOut(mine: NonNullable<typeof current>, answer: string, { also, ...
   mine.frame = requestAnimationFrame(step);
 }
 
-/** What this customer may see: an answer about somebody's orders is for them only, also when their session has ended here. */
-export const messagesFor = (messages: Message[], customer: number | undefined) => (messages.some(({ owner }) => owner !== undefined && owner !== customer) ? messages.filter(({ owner }) => owner === undefined || owner === customer) : messages);
+/**
+ * What this customer may see: whatever was said while somebody was signed in is for them only, also when their session has ended here, and so is what was said
+ * after that. What a guest said before anybody signed in stays with whoever signs in next.
+ */
+export function messagesFor(messages: Message[], customer: number | undefined) {
+  let last: number | undefined;
+  const theirs = messages.filter(({ owner }) => { last = owner ?? last; return customer === undefined ? owner === undefined : last === undefined || last === customer; });
+  return theirs.length === messages.length ? messages : theirs;
+}
 
-/** Whoever is signed in can ask about their own orders. When their session has ended meanwhile, the question is that of a guest. */
-async function answerTo(body: unknown, signal: AbortSignal): Promise<Answer & { owner?: number }> {
-  const guest = () => api<Answer>('/chat', { method: 'POST', body, signal, guest: true });
+/** Whoever is signed in can ask about their own orders. When their session has ended meanwhile, the question is that of a guest. `bodyOf` says what this one may tell. */
+async function answerTo(bodyOf: (customer?: number) => unknown, signal: AbortSignal): Promise<Answer> {
+  const guest = () => api<Answer>('/chat', { method: 'POST', body: bodyOf(), signal, guest: true });
   if (!(await isSignedIn())) return guest();
-  const owner = customerSession().user?.id;
   try {
-    return { ...(await api<Answer>('/customers/chat', { method: 'POST', body, signal })), owner };
+    return await api<Answer>('/customers/chat', { method: 'POST', body: bodyOf(customerSession().user?.id), signal });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return guest();
     throw error;
@@ -161,18 +168,24 @@ async function answerTo(body: unknown, signal: AbortSignal): Promise<Answer & { 
 /** The product whose page is open beside the window. */
 const productOf = (path: string) => Number(/^\/products\/(\d+)\/*$/.exec(path)?.[1]) || undefined;
 
+/** A question that got no answer stays out as well: the assistant would answer it now. */
+const historyFor = (messages: Message[], customer: number | undefined) =>
+  messagesFor(messages, customer).filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content, products, also, asked, orders, weak, picture }) => ({ role, content: also ? `${content}\n\n${also}` : content, products: products?.map(({ id }) => id), asked, orders, weak, picture: picture && { ...picture, ready: undefined } }));
+
 async function ask(words: string) {
   stop();
-  // A question that got no answer stays out as well: the assistant would answer it now.
-  const history = messagesFor(state.messages, customerSession().user?.id).filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content, products, also, asked, orders, weak, picture }) => ({ role, content: also ? `${content}\n\n${also}` : content, products: products?.map(({ id }) => id), asked, orders, weak, picture: picture && { ...picture, ready: undefined } }));
-  const now = Date.now(), answer: Message = { id: newId(), role: 'assistant', content: '', createdAt: now, error: null };
+  const now = Date.now(), before = state.messages, answer: Message = { id: newId(), role: 'assistant', content: '', createdAt: now, error: null, owner: customerSession().user?.id }, question: Message = { ...answer, id: newId(), role: 'user', content: words };
   const mine: NonNullable<typeof current> = { id: answer.id, request: new AbortController(), whole: null, frame: 0 }, extras: Extras = {};
   current = mine;
-  change({ messages: [...state.messages, { id: newId(), role: 'user', content: words, createdAt: now, error: null }, answer], status: 'sending' });
+  change({ messages: [...before, question, answer], status: 'sending' });
+  const bodyOf = (owner?: number) => {
+    change({ messages: state.messages.map((one) => (one.id === question.id || one.id === answer.id ? { ...one, owner } : one)) });
+    return { message: words, session_id: session, conversation_history: historyFor(before, owner), page_product: productOf(location.pathname) };
+  };
   let late = false;
   const patience = setTimeout(() => { late = true; mine.request.abort(); }, PATIENCE);
   try {
-    const { response, session_id, products, also, asked, orders, owner, sign_in, weak, person, picture } = await answerTo({ message: words, session_id: session, conversation_history: history, page_product: productOf(location.pathname) }, mine.request.signal);
+    const { response, session_id, products, also, asked, orders, sign_in, weak, person, picture } = await answerTo(bodyOf, mine.request.signal);
     if (current !== mine) return;
     failures = 0;
     if (session_id && session_id !== session) { session = session_id; write(SESSION, session); }
@@ -183,7 +196,6 @@ async function ask(words: string) {
     if (also) extras.also = also;
     if (asked) extras.asked = true;
     if (orders?.length) extras.orders = orders.map(({ id }) => id);
-    if (owner !== undefined && (orders?.length || person)) extras.owner = owner;
     if (sign_in) extras.signIn = true;
     if (weak) extras.weak = true;
     if (person) extras.person = { subject: person.subject, message: person.message, order: person.order_id };
