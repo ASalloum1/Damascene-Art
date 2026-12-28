@@ -41,9 +41,9 @@ export const photo = (address: string) => { try { return new URL(address, locati
 
 export function toPiece(raw: RawPiece): Piece {
   const old = Number(raw.old_price ?? raw.price ?? 0), now = Number(raw.new_price ?? 0);
-  const images = raw.images?.length ? raw.images : raw.image ? [raw.image] : [];
+  const named = raw.images?.filter((one) => one?.trim()) ?? [], images = named.length ? named : raw.image ? [raw.image] : [];
   return {
-    id: raw.id, name: raw.name, english_name: raw.english_name, details: raw.details, details_en: raw.details_en, images: images.map(photo),
+    id: raw.id, name: raw.name, english_name: raw.english_name, details: raw.details, details_en: raw.details_en, images: [...new Set(images.map(photo))],
     price: now > 0 ? now : old, was: now > 0 && now < old ? old : null, in_stock: raw.in_stock,
     rate: Number(raw.average_rate) || null, max_quantity: raw.max_quantity ?? 1, category: raw.category, created_at: raw.created_at,
   };
