@@ -60,12 +60,12 @@ export const agreedWithStore = (order: Order) => order.is_domestic === false && 
 export const courierPrice = (order: Order) => (order.shipping?.pay_courier_separately && order.shipping.agreed_shipping_price != null ? Number(order.shipping.agreed_shipping_price) : null);
 
 type Orders = { data: { orders: Order[] } };
-export function useOrders() {
-  return useLoad(useSession().user ? mine('orders') : null, () => api<Orders>('/customers/orders').then((answer) => {
-    if (!Array.isArray(answer.data?.orders)) throw new Error('Missing orders');
-    return answer.data.orders.toSorted((a, b) => Date.parse(orderDay(b)) - Date.parse(orderDay(a)));
-  }), 0);
-}
+/** The newest first. An answer without the list is a failure, not an empty list. */
+export const loadOrders = () => api<Orders>('/customers/orders').then((answer) => {
+  if (!Array.isArray(answer.data?.orders)) throw new Error('Missing orders');
+  return answer.data.orders.toSorted((a, b) => Date.parse(orderDay(b)) - Date.parse(orderDay(a)));
+});
+export const useOrders = () => useLoad(useSession().user ? mine('orders') : null, loadOrders, 0);
 
 const place = (id: number) => `order:${id}`;
 export function useOrder(id: number) {

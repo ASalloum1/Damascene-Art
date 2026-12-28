@@ -27,7 +27,7 @@ function press(id: string, saved: boolean | null) {
 }
 
 /** Saves or removes one product. The hearts show it at once, and what they had before again when the server refuses. */
-async function change(key: string, product: number, row: number | undefined) {
+export async function change(key: string, product: number, row: number | undefined) {
   const id = `${key}:${product}`;
   if (pressed.has(id)) return;
   press(id, row === undefined);

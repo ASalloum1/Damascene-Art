@@ -35,13 +35,13 @@ export function toRequest({ restoration, ...request }: SentRequestAnswer): Custo
   };
 }
 
-const load = () => api<{ data?: { special_orders?: SentRequestAnswer[] } }>('/customers/special-orders').then(({ data }) => {
+export const loadRequests = () => api<{ data?: { special_orders?: SentRequestAnswer[] } }>('/customers/special-orders').then(({ data }) => {
   if (!Array.isArray(data?.special_orders)) throw new Error('useSentRequests: the answer has no requests');
   return data.special_orders.map(toRequest);
 });
 /** `{ data, failed, error, busy, retry }`, as useLoad gives it. The newest first. Asked again each time the page opens. */
 export function useSentRequests() {
-  return useLoad(useSession().user ? mine('requests') : null, load, 0);
+  return useLoad(useSession().user ? mine('requests') : null, loadRequests, 0);
 }
 
 /** What was just sent stands in the list at once, before the list is asked again. */
