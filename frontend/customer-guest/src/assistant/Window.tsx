@@ -63,7 +63,7 @@ function One({ one, words, busy, offline, leave }: { one: Said; words: Words; bu
   if (one.by === 'assistant') return (
     <>
       <div className="as-answer" aria-busy={one.writing || undefined}><span className="sr">{words.its}</span><Answer>{one.text}</Answer></div>
-      {one.picture ? <PictureCard id={one.id} picture={one.picture} change={one.draw} among={one.products?.map(({ id }) => id)} signIn={<SignIn words={words} className="as-sign-in" />} /> : one.products && <Products shown={one.products} />}
+      {one.picture ? <PictureCard id={one.id} picture={one.picture} change={one.draw} among={one.products?.map(({ id }) => id)} signIn={<SignIn words={words} className="pc-do" />} /> : one.products && <Products shown={one.products} />}
       {one.picture?.made && <div className="as-answer"><Answer>{words.changeIt}</Answer></div>}
       {one.person ? <Letter letter={one.person} words={words} leave={leave} /> : one.orders && <Orders ids={one.orders} className="as-products" />}
       {one.signIn && !one.person && !one.picture && isGuest && <SignIn words={words} className="as-sign-in" />}

@@ -1,9 +1,11 @@
 import { test } from '@e2e-dev/web';
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { lookProblems } from '../../tests/support/pageLook.mjs';
 import type { Picture } from '../src/picture/types.ts';
 import { signInAs } from './support/account.ts';
 import { openChat, send, usePreferences } from './support/assistant.ts';
+import { pageLook } from './support/looks.ts';
 import { PLACE_PHOTO, SHOWN_PRODUCT } from './support/scene.ts';
 
 // A picture of a product as the customer wishes it, asked for in the conversation (#199): the window with the card of
@@ -102,4 +104,31 @@ test('a product in the room: the card asks for a photo, and shows the picture', 
   await Promise.all([browser.waitForResponse(MAKE), card.getByRole('button', 'أضف صورة غرفتك').setInputFiles(PLACE_PHOTO)]);
   await expect(card.getByRole('img', `المنتج في غرفتك، ${SHOWN_PRODUCT}`)).toBeVisible({ timeout: 10_000 });
   await expect(drawer.getByText(CHANGE_IT)).toBeVisible();
+});
+
+test('in English and in the dark the card and the picture read well', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.setViewport(PHONE);
+  await usePreferences(browser, { language: 'en', theme: 'dark' });
+  await app.open('/faq');
+  const drawer = await openChat(screen, 'en'), card = drawer.getByRole('region', new RegExp(SHOWN_PRODUCT));
+  await send(drawer, `Can you write Sara on it? [picture:writing:${SHOWN_PRODUCT}:Sara]`, 'en');
+  await expect(card.getByRole('button', 'Show me the picture')).toBeVisible();
+  expect(lookProblems(await pageLook(browser), { language: 'en', theme: 'dark', where: 'the card with its questions' })).toEqual([]);
+  await card.getByRole('button', 'Show me the picture').tap();
+  await expect(drawer.getByText('Would you like to change something? Write it to me.')).toBeVisible({ timeout: 10_000 });
+  expect(lookProblems(await pageLook(browser), { language: 'en', theme: 'dark', where: 'the card with its picture' })).toEqual([]);
+});
+
+// What a locator cannot judge: that the card reads as a few questions about one product, with one thing to press.
+test('the card of a picture is easy to understand', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  await browser.setViewport(PHONE);
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await app.open('/faq');
+  const drawer = await openChat(screen);
+  await send(drawer, `بدي هاد مكتوب عليه محمد وسارة [picture:writing:${SHOWN_PRODUCT}:محمد وسارة]`);
+  await expect(drawer.getByRole('button', 'أرني الصورة')).toBeVisible();
+  await agent.assert(
+    'Under the last answer of the assistant there is one light sheet. From top to bottom it holds a row with a small photo and the name of a product, a text field with a name in it, a group of three boxes that show this name in three styles of letters, a group of two boxes with words, and one wide dark button. Exactly one box of each group is marked as chosen. The words in the boxes and on the button are complete: nothing covers them and nothing cuts them off.',
+    { vision: 'only', timeout: 120_000 },
+  );
 });
