@@ -81,7 +81,9 @@ final class Amounts
                 'spelled' => $tokens[$at]['spelled'],
                 'price' => preg_grep(self::PRICE_WORD, array_column(array_slice($tokens, max(0, $at - self::REACH), min($at, self::REACH)), 'word')) !== [],
                 'for' => $before === 'ب' || $tokens[$at]['for'],
-                'counted' => $isMeasured || preg_match(self::COUNTED, $after) === 1 || preg_match(self::NUMBERED, $before) === 1,
+                // «تُرد تكلفة الشحن مرة واحدة»: a lone «واحدة» counts the word before it.
+                'counted' => $isMeasured || preg_match(self::COUNTED, $after) === 1 || preg_match(self::NUMBERED, $before) === 1
+                    || ($value === 1.0 && $tokens[$at]['spelled'] && ! $tokens[$at]['for'] && $before !== 'ب'),
                 'measured' => $isMeasured,
             ];
             $at = $end;

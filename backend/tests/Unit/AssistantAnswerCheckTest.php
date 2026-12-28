@@ -258,6 +258,8 @@ class AssistantAnswerCheckTest extends TestCase
             'a small one' => ['قديش التوصيل؟', 'التوصيل بخمسة.', false],
             'in English' => ['How much is shipping?', 'It is 40.', false],
             'one that the store names' => ['قديش أقل طلب؟', 'هو 25 فقط.', true],
+            'once' => ['وصلني منتج غلط', 'تُرد تكلفة الشحن مرة واحدة فقط عند إعادة الطلب كله بسبب الخطأ.', true],
+            'ninety-one after the word for a price' => ['وصلني منتج غلط', 'تكلفة الشحن واحد وتسعون.', false],
             'one way to ship' => ['كيف تُحسب تكلفة الشحن؟', 'داخل سوريا طريقة شحن واحدة، يدفعها العميل عند الاستلام.', true],
             'a greeting' => ['مرحباً بكم، منذ متى تعملون؟', 'نعمل منذ 1960.', true],
             'for how much' => ['بكم التوصيل؟', 'التوصيل 40 فقط.', false],
