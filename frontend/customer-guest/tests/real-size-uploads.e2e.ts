@@ -61,7 +61,10 @@ test('a custom order explains a reference photo the server rejects', { session: 
 test('a custom order rejection tells the customer what to fix', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   await sendRejectedCustomOrder(app, browser, screen);
   await expect(trouble(screen, PHOTO_ERROR)).toBeVisible({ timeout: 10_000 });
-  await agent.assert('The custom order form tells the customer that their reference photo was not accepted.', { timeout: 120_000 });
+  await agent.assert(
+    'On the last step of a custom order in Arabic, a tinted box above the filled button إرسال الطلب says that the reference photo was not accepted, and which kinds of photos are. The words in the box are easy to read, not pale or faint, and nothing covers them.',
+    { vision: 'only', timeout: 120_000 },
+  );
 });
 
 test('a customer sees a product in a photo of their room at the size limit', { session: 'customer' }, async ({ app, browser, screen }) => {
