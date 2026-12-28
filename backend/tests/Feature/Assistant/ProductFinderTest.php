@@ -39,6 +39,24 @@ class ProductFinderTest extends TestCase
         $this->assertSame([1, 2], $this->within(['words' => 'صندوق', 'max_price' => 150]));
     }
 
+    public function test_a_keychain_that_is_named_after_a_table_is_no_table(): void
+    {
+        foreach (['tables' => 'طاولات خشب', 'keychains' => 'ميداليات'] as $key => $name) {
+            $this->categories[$key] = Category::query()->create(['name' => $name, 'is_active' => true])->id;
+        }
+        $this->product(7, 'طاولة قهوة', 380, 'tables');
+        $this->product(8, 'طاولة جانبية', 360, 'tables');
+        $this->product(9, 'ميدالية طاولة زهر', 16, 'keychains');
+        $this->product(10, 'ميدالية كف', 14, 'keychains');
+
+        $this->assertSame([8, 7], $this->ids(['words' => 'طاولة', 'order' => 'cheapest']));
+        $this->assertSame([], $this->ids(['words' => 'طاولة', 'max_price' => 200]));
+        // Asked for by its own kind, it is there; and a word that is the kind of nothing leaves nothing out.
+        $this->assertSame([9], $this->ids(['words' => 'طاولة', 'category_ids' => [$this->categories['keychains']]]));
+        $this->assertSame([9], $this->ids(['words' => 'زهر']));
+        $this->assertSame([1, 4], $this->sorted(['words' => 'مثمّن']));
+    }
+
     public function test_a_category_of_the_shop_and_a_lowest_price_hold_too(): void
     {
         $this->assertSame([4], $this->within(['category_ids' => [$this->categories['trays']], 'min_price' => 70]));

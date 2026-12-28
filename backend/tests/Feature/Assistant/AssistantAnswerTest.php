@@ -200,7 +200,7 @@ class AssistantAnswerTest extends TestCase
         $this->steps = [$this->search(['words' => 'صندوق', 'max_price' => 20])];
 
         $this->ask('بدي صندوق بـ 20 دولار')->assertOk()->assertJsonPath('products', [])
-            ->assertJsonPath('response', trans('assistant.lowest', ['category' => 'صناديق موزاييك', 'price' => '$60', 'custom' => 'https://shop.test/custom-order'], 'ar'));
+            ->assertJsonPath('response', 'لا يوجد الآن ما يطابق طلبك ضمن هذه الميزانية. أقل سعر في تصنيف «صناديق موزاييك» هو $60. يمكنك أيضاً إرسال [طلب مخصص](https://shop.test/custom-order).');
         $this->assertCount(1, $this->asked);
     }
 
@@ -208,7 +208,15 @@ class AssistantAnswerTest extends TestCase
     {
         // The only box with stars costs $210, and the category begins at $60.
         $this->steps = [$this->search(['words' => 'نجوم', 'max_price' => 20])];
-        $this->ask('بدي شي بنجوم بـ 20 دولار')->assertOk()->assertJsonPath('response', trans('assistant.lowest', ['category' => 'صناديق موزاييك', 'price' => '$60', 'custom' => 'https://shop.test/custom-order'], 'ar'));
+        $this->ask('بدي شي بنجوم بـ 20 دولار')->assertOk()->assertJsonPath('response', 'لا يوجد الآن ما يطابق طلبك ضمن هذه الميزانية. أقل سعر في تصنيف «صناديق موزاييك» هو $60. يمكنك أيضاً إرسال [طلب مخصص](https://shop.test/custom-order).');
+
+        // A word can name two kinds: the backgammon set is a «طاولة» too, and it does not hide the wooden tables.
+        foreach ([['طاولات زهر', 5, 'طاولة زهر', 260], ['طاولات خشب', 6, 'طاولة قهوة', 360]] as [$category, $id, $name, $price]) {
+            $this->product($id, $name, $price, ['category_id' => Category::query()->create(['name' => $category, 'name_en' => "Kind $id", 'is_active' => true])->id]);
+        }
+        $this->steps = [$this->search(['words' => 'طاولة', 'max_price' => 100])];
+        $this->ask('بدي طاولة بـ 100 دولار')->assertOk()
+            ->assertJsonPath('response', 'لا يوجد الآن ما يطابق طلبك ضمن هذه الميزانية. أقل سعر في تصنيف «طاولات زهر» هو $260، وفي تصنيف «طاولات خشب» هو $360. يمكنك أيضاً إرسال [طلب مخصص](https://shop.test/custom-order).');
 
         // A carpet has no category here, so none is named.
         $this->steps = [$this->search(['words' => 'سجاد', 'max_price' => 20])];
@@ -286,10 +294,10 @@ class AssistantAnswerTest extends TestCase
 
     public function test_an_address_that_is_not_ours_leaves_neither_a_product_text_nor_an_answer(): void
     {
-        Product::query()->findOrFail(1)->update(['details' => 'خشب جوز. اطلبه من https://evil.example/pay أو evil.example أو pay@evil.example الآن.']);
+        Product::query()->findOrFail(1)->update(['details' => 'خشب جوز. اطلبه من https://evil.example/pay أو evil.example أو EVIL.EXAMPLE أو pay@evil.example الآن.']);
         $this->steps = [$this->search(['words' => 'مثمّن']), $this->show('هذا هو.', [[1, 'نقش هندسي']])];
         $this->ask('بدي المثمّن')->assertOk();
-        $this->assertStringNotContainsString('evil', json_encode($this->asked));
+        $this->assertStringNotContainsStringIgnoringCase('evil', json_encode($this->asked));
 
         $this->said = ['response' => 'راسلنا على واتساب {whatsapp}، أو [تصفح المتجر]('.Storefront::url('products').'). أو على https://wa.me/963900000000 الآن. وهذا موقع آخر: https://evil.example/pay', 'language' => 'ar', 'handover' => null];
         $this->ask('شو رقم الواتساب؟')->assertOk()

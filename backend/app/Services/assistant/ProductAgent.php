@@ -7,7 +7,6 @@ use App\Models\Product;
 use App\Services\customers\CategoryService;
 use App\Services\customers\CustomerPortalService;
 use App\Services\shared\ChatbotService;
-use App\Support\StaffText;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
@@ -24,6 +23,9 @@ final class ProductAgent implements Agent
     private const MOST_SEARCHES = 2;
 
     private const LONGEST_REASON = 80;
+
+    /** Whose lowest price is told when nothing fits the budget: «طاولة» is a table and a backgammon set. */
+    private const MOST_CATEGORIES = 2;
 
     /** What the shop's data does not hold. `currency` asks for the budget in dollars and shows nothing. */
     private const NOT_IN_DATA = ['size', 'branch', 'currency'];
@@ -70,7 +72,8 @@ final class ProductAgent implements Agent
     private function nothingAtThatPrice(ProductWish $wish, string $language): Answer
     {
         $order = $wish->maxPrice === null ? 'dearest' : 'cheapest';
-        $last = $this->finder->find($wish->atAnyPrice($order))[0] ?? null;
+        $others = $this->finder->find($wish->atAnyPrice($order));
+        $last = $others[0] ?? null;
         $isMeant = $last !== null && ($last->matched || $wish->categoryIds !== [] || $wish->relative !== null);
         if ($last?->price === null || ! $isMeant) {
             return new Answer(Sentences::say('nothing', $language));
@@ -79,13 +82,10 @@ final class ProductAgent implements Agent
             return new Answer(Sentences::say("already_$order", $language), $this->cards([$last->id => Sentences::say("reasons.$order", $language)]));
         }
 
-        $lowest = $last->categoryId === null ? null : ($this->finder->find(ProductWish::cheapestOf($last->categoryId))[0] ?? null);
-        if ($lowest?->price === null) {
-            return new Answer(Sentences::say('nothing', $language));
-        }
-        $category = $language === 'en' ? ($lowest->categoryEn ?? $lowest->category) : $lowest->category;
+        $lowest = collect($others)->pluck('categoryId')->filter()->unique()->take(self::MOST_CATEGORIES)
+            ->map(fn (int $category): FoundProduct => $this->finder->find(ProductWish::cheapestOf($category))[0]);
 
-        return new Answer(Sentences::say('lowest', $language, ['category' => (string) $category, 'price' => StaffText::money($lowest->price)]));
+        return new Answer($lowest->isEmpty() ? Sentences::say('nothing', $language) : Sentences::lowest($lowest->all(), $language));
     }
 
     /**

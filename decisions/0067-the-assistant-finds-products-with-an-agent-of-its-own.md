@@ -23,7 +23,8 @@ A model that knows the products can also be wrong about them. A price that is on
 
 - the cheapest and the dearest: sorted and picked by price, whatever the model picked;
 - the budget: with fewer than three products inside it, at most two of the nearest above come along, up to a quarter above, each marked «أعلى من ميزانيتك»;
-- nothing near the budget: the lowest price in the whole category and the way to a custom order. The model is not asked again;
+- nothing near the budget: the lowest price in the whole category (of two, when the word names two kinds) and the way to a custom order. The model is not asked again;
+- a word that most products of a category carry means that kind: «طاولة» finds the tables, and not the keychain «طاولة زهر»;
 - what the shop has is shown, also when the model picks nothing;
 - «في أرخص؟» about a product that is gone: the cheapest there is;
 - size, branch and other currencies, which the shop's data does not hold.

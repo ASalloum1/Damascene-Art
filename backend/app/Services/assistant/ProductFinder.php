@@ -28,7 +28,8 @@ final class ProductFinder
         $named = $wish->words === '' ? collect() : $this->named($wish);
         $byName = $named->isNotEmpty();
         // Words that name nothing here («أمي») are left out: the rest of the wish still holds.
-        $products = ($byName ? $named : $this->shelf($wish, ''))->map(fn (FoundProduct $product): FoundProduct => $product->with([
+        $shelf = $this->shelf($wish, '');
+        $products = ($byName ? $this->ofThatKind($named, $shelf) : $shelf)->map(fn (FoundProduct $product): FoundProduct => $product->with([
             'budget' => $wish->placeOf($product->price), 'matched' => $byName || $wish->words === '',
         ]));
 
@@ -58,6 +59,22 @@ final class ProductFinder
         $found = $this->shelf($wish, $wish->words);
 
         return $found->isEmpty() && $wish->availableOnly ? $this->shelf($wish, $wish->words, soldOutOnly: true) : $found;
+    }
+
+    /**
+     * A word that most products of a category carry is the name of its kind. «طاولة» means the tables then, and not
+     * the keychain «طاولة زهر», which would be the cheapest table.
+     *
+     * @param  Collection<int, FoundProduct>  $named
+     * @param  Collection<int, FoundProduct>  $shelf
+     * @return Collection<int, FoundProduct>
+     */
+    private function ofThatKind(Collection $named, Collection $shelf): Collection
+    {
+        $all = $shelf->countBy('categoryId');
+        $kinds = $named->countBy('categoryId')->filter(fn (int $count, int|string $category): bool => $count * 2 > ($all[$category] ?? 0));
+
+        return $kinds->isEmpty() ? $named : $named->whereIn('categoryId', $kinds->keys());
     }
 
     /** @return Collection<int, FoundProduct> in the order of the shop's own search */
