@@ -2,15 +2,19 @@ import { expect } from 'e2e';
 import type { App, Screen } from 'e2e';
 
 /**
- * The customer Toast (src/components/Toast.jsx) holding `text`. Toasts render in a portal
- * on document.body, outside <main>, so a test can tell an operation error (Toast) from a
- * field or load error (inside <main>) by where the text appears (#243 round 2).
+ * The notice (src/parts/Toasts.tsx) holding `text`. The notices stand in a region of their own, outside <main>. What goes
+ * wrong with a form or a button is said beside it instead: `trouble`.
  */
 export function toast(screen: Screen, text: string) {
   return toasts(screen).filter({ hasText: text });
 }
 
-/** Every Toast now on the screen: a failure is an alert, a success or a hint is a status. */
+/** What went wrong, said on the page itself beside the button that was pressed (src/parts/Trouble.tsx). */
+export function trouble(screen: Screen, text: string | RegExp) {
+  return screen.getByRole('main').getByRole('alert').filter({ hasText: text });
+}
+
+/** Every notice now on the screen: a failure is an alert, a success or a hint is a status. */
 export function toasts(screen: Screen) {
   const region = screen.getByRole('region', /^(الإشعارات|Notifications)$/);
   return region.getByRole('alert').or(region.getByRole('status'));

@@ -1,10 +1,11 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { waitForEmail } from '../../tests/support/capturedEmails.mjs';
-import { emailedLink, saveFirstAddress, scanLink, signIn, signUp } from './support/account.ts';
+import { emailedLink, scanLink, signIn, signUp } from './support/account.ts';
+import { confirmOrder, writeFirstAddress } from './support/checkout.ts';
 import { addProductToCart } from './support/customer-api.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
-import { toast, toasts } from './support/toast.ts';
+import { toast, toasts, trouble } from './support/toast.ts';
 
 // #383: sign-up answers the same for every email, and an account opens only from the emailed
 // link. The stack keeps its limiter between runs, so each run signs up with its own address.
@@ -33,11 +34,10 @@ test('a new customer signs up without an address, opens the emailed link, signs 
   // The order asks for the address, which sign-up did not (owner, 2026-12-23).
   await addProductToCart(browser, 'Wooden Box');
   await app.open('/checkout');
-  await expect(main.getByLabel('الاسم الأول')).toHaveValue('Huda', { timeout: 10_000 });
-  await expect(main.getByLabel('رقم الهاتف')).toHaveValue('0999000379');
-  await saveFirstAddress(screen);
-  await main.getByRole('button', 'تأكيد الطلب').tap();
-  await expect(main.getByRole('heading', 'شكراً لك! تم تأكيد طلبك', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await writeFirstAddress(screen);
+  // The name and the phone of the sign-up answer the second step.
+  await expect(main.getByText(/^يستلمه Huda Haddad، 0999000379$/)).toBeVisible();
+  await confirmOrder(screen);
 
   await app.open('/about');
   await app.open(link);
@@ -50,17 +50,17 @@ test('an account that is not activated asks for a new link from the sign-in page
   const newLink = main.getByRole('button', 'إرسال رابط جديد');
   await signUp(app, screen, email, PASSWORD);
   const oldLink = await emailedLink('activate', email);
-  await main.getByRole('button', 'سجّل الدخول').tap();
+  await main.getByRole('link', 'سجّل الدخول').tap();
 
   await signIn(screen, email, 'not-the-password');
-  await expect(toast(screen, 'البريد الإلكتروني أو كلمة المرور غير صحيحة.')).toBeVisible({ timeout: 10_000 });
+  await expect(trouble(screen, 'البريد الإلكتروني أو كلمة المرور غير صحيحة.')).toBeVisible({ timeout: 10_000 });
   await expect(newLink).toHaveCount(0);
   // A screen reader announces the button only in a region that was there before it.
   const announced = main.getByRole('status');
   await expect(announced).toHaveCount(1);
 
   await signIn(screen, email, PASSWORD);
-  await expect(toast(screen, 'حسابك لم يُفعّل بعد.')).toBeVisible({ timeout: 10_000 });
+  await expect(trouble(screen, 'حسابك لم يُفعّل بعد.')).toBeVisible({ timeout: 10_000 });
   await expect(announced.getByRole('button', 'إرسال رابط جديد')).toBeVisible();
   await expect(browser).toHaveURL('/login');
   await newLink.tap();
@@ -129,7 +129,7 @@ test('a failed activation can be tried again, and a failed request for a link sa
   await app.open('/check-email');
   await main.getByLabel('البريد الإلكتروني').fill('huda@example.com');
   await main.getByRole('button', 'إرسال رابط جديد').tap();
-  await expect(toast(screen, 'طلبات كثيرة لرابط جديد، انتظر بضع دقائق ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
+  await expect(trouble(screen, 'طلبات كثيرة لرابط جديد، انتظر بضع دقائق ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
 });
 
 test('a visitor signed in with another account is told to sign out before using the new one', { session: 'customer' }, async ({ app, browser, screen }) => {

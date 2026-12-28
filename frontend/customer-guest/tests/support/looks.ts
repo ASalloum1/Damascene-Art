@@ -14,12 +14,32 @@ export function saveLook(browser: Browser, language: Language, theme: Theme) {
   }, [language, theme]);
 }
 
+/**
+ * readPageLook for this site. Its pages lie on a wall, a picture tiled over the colour of the wall (styles/base.css), and
+ * a contrast cannot be read over a picture. So the wall shows its colour alone while the page is measured. The colours of
+ * the site have names of their own.
+ */
+export async function pageLook(browser: Browser) {
+  await browser.evaluate(() => {
+    const bare = document.head.appendChild(document.createElement('style'));
+    bare.id = 'bare-wall';
+    bare.textContent = ':root, :root * { --tile: none !important; transition: none !important; }';
+  });
+  const look = await browser.evaluate(readPageLook);
+  const lostColors = await browser.evaluate(() => {
+    document.getElementById('bare-wall')!.remove();
+    const page = getComputedStyle(document.querySelector('main')!);
+    return ['ground', 'raised', 'ink', 'soft', 'line', 'fill', 'on-fill', 'leaf'].filter((name) => !page.getPropertyValue(`--${name}`));
+  });
+  return { ...look, lostColors };
+}
+
 /** What reads badly on the open page on a computer and on a phone (lookProblems). `path` also checks its address. */
 export async function problemsAtBothSizes(browser: Browser, where: string, language: Language, theme: Theme, path?: string) {
   const problems: string[] = [];
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     await browser.setViewport(viewport);
-    problems.push(...lookProblems(await browser.evaluate(readPageLook), { language, theme, where: `${where} at ${viewport.width}px`, path }));
+    problems.push(...lookProblems(await pageLook(browser), { language, theme, where: `${where} at ${viewport.width}px`, path }));
   }
   return problems;
 }
