@@ -126,9 +126,13 @@ export default function Receivables({ role, english, api, notify, userName, navi
   const onPhone = useSyncExternalStore(subscribePhone, () => phone.matches);
   const mobileLane = STATUS_ORDER.includes(navigationOptions.lane) ? navigationOptions.lane : 'in_transit';
   const refresh = () => setRevision((value) => value + 1);
-  const load = useReportLoad(api.settlements, `${role}:${revision}`, 'Receivables');
-  const model = useMemo(() => (load.data ? deriveReceivables(load.data, role) : null), [load.data, role]);
-  const selected = model?.settlements.find((item) => item.id === navigationOptions.settlementId);
+  // A receipt notification can open a payment while its old balance is still on the board.
+  const { settlementId, event } = navigationOptions;
+  const load = useReportLoad(api.settlements, `${role}:${revision}:${settlementId ?? ''}:${event ?? ''}`, 'Receivables');
+  // Keep the new-payment draft mounted while loading, but only open details from the fresh response.
+  const data = load.data ?? load.last;
+  const model = useMemo(() => (data ? deriveReceivables(data, role) : null), [data, role]);
+  const selected = load.data && model.settlements.find((item) => item.id === settlementId);
   // These keep the page, so an amount typed in «دفعة جديدة» stays and nothing asks to discard it.
   const guard = useContext(UnsavedChangesContext);
   const changeAddress = (change) => {
@@ -152,7 +156,7 @@ export default function Receivables({ role, english, api, notify, userName, navi
               {role === 'online' ? <NewPayment model={model} english={english} api={api} onDone={refresh} notify={notify} /> : null}
             </div>
           ) : null}
-          {navigationOptions.settlementId && !selected ? (
+          {load.data && settlementId && !selected ? (
             <p role="status">{t('الدفعة المطلوبة غير متاحة.', 'The requested payment is unavailable.')}</p>
           ) : null}
           {model.settlements.length ? (
