@@ -16,7 +16,7 @@ from google.genai import types
 from PIL import Image, UnidentifiedImageError
 
 from app.config import settings
-from app.place_photo import PlacePhoto
+from app.photo import Photo
 
 logger = logging.getLogger(__name__)
 
@@ -102,12 +102,13 @@ def generate_image(
     model: str,
     thinking_level: str,
     client=None,
-    place: PlacePhoto | None = None,
+    place: Photo | None = None,
+    aspect_ratio: str | None = None,
 ) -> GeneratedImage:
     """Send [image, prompt] to Gemini and return the final (non-thought) image it produced.
 
-    With `place`, the request is [image, place, prompt] and asks for the format of the place. With one image the model
-    keeps the format of that image by itself; with two, Google does not say which one it follows.
+    With `place`, the request is [image, place, prompt]. `aspect_ratio` asks for a format and for the size 1K. With one
+    image the model keeps the format of that image by itself; with two, Google does not say which one it follows.
     """
     client = client or get_gemini_client()
     try:
@@ -118,7 +119,7 @@ def generate_image(
                 *([types.Part.from_bytes(data=place.data, mime_type=place.mime)] if place else []),
                 prompt_text,
             ],
-            config=generation_config(thinking_level, place.aspect_ratio if place else None),
+            config=generation_config(thinking_level, aspect_ratio),
         )
     except Exception as exc:  # the SDK raises APIError subclasses and transport errors
         status = getattr(exc, "code", None)

@@ -1,22 +1,10 @@
 import { ImagePlus } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
+import { useId, useRef, useState, type DragEvent } from 'react';
+import { useAddress } from '../lib/file';
 import { useLang } from '../lib/lang';
 import { PHOTO_TYPES } from '../requests/lines';
 import type { Ordering } from '../requests/useCustomOrder';
 import { REQUEST_COPY } from '../requests/words/request';
-
-/** An address for a file while it is shown. */
-export function useAddress(file: Blob | null) {
-  const [made, setMade] = useState<{ file: Blob; url: string } | null>(null);
-  useEffect(() => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address must be made and given back with the file
-    setMade({ file, url });
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-  return file && made?.file === file ? made.url : null;
-}
 
 /** A place in the wall for the customer's own picture. Once it is there, a small copy of it says which one. */
 export function Photo({ order: { form, set, problem, busy, photoFromScene, photoLost } }: { order: Pick<Ordering, 'form' | 'set' | 'problem' | 'busy' | 'photoFromScene' | 'photoLost'> }) {

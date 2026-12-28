@@ -9,7 +9,7 @@ import { useAround } from '../parts/Field';
 import { Help } from '../parts/Help';
 import { useScene } from '../room/useScene';
 import { SCENE } from '../room/words';
-import { useAddress } from '../wish/Photo';
+import { useAddress } from '../lib/file';
 import '../styles/wish.css';
 import '../styles/in-room.css';
 import { Answer, Last } from './Answer';

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\customers\ListCustomerSceneEditsRequest;
 use App\Http\Requests\customers\StoreCustomerSceneEditRequest;
 use App\Http\Requests\MarketingSceneDraftRequest;
 use App\Http\Resources\Scenes\SceneAllowanceResource;
@@ -14,6 +15,7 @@ use App\Services\Auth\EnsurePortalGrant;
 use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\SceneAllowance;
 use App\Services\shared\SceneGenerationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -72,14 +74,17 @@ class SceneController extends Controller
     }
 
     /**
-     * «توليداتي السابقة» in the scene editor: the customer's latest edits, newest first. The
-     * limit is for display only; older edits stay saved (one may back a custom order). With them comes
-     * what is left of the day, so the page says it before the customer looks for a photo.
+     * The customer's latest pictures, newest first: of a room («الصور التي صنعتها»), or with `purpose=wish` those of
+     * a product as they wished it, so that a page finds the one it waits for. The limit is for display only; older
+     * ones stay saved (one may back a custom order). With them comes what is left of the day, so the page says it
+     * before the customer looks for a photo.
      */
-    public function recentCustomerEdits(Request $request, SceneAllowance $allowance): JsonResponse
+    public function recentCustomerEdits(ListCustomerSceneEditsRequest $request, SceneAllowance $allowance): JsonResponse
     {
         $edits = CustomerSceneEdit::query()
             ->where('customer_id', $request->user()->customer->id)
+            ->where('purpose', $request->validated('purpose') ?? CustomerSceneEdit::SCENE)
+            ->when($request->validated('product'), fn (Builder $query, int|string $product) => $query->where('source_product_id', $product))
             ->select(['id', 'image_path', 'prompt'])
             ->lazyByIdDesc(self::RECENT_CUSTOMER_EDITS)
             // A lost image would be a broken thumbnail, so the next older edit takes its place.
@@ -103,18 +108,15 @@ class SceneController extends Controller
     {
         $validated = $request->validated();
         $customer = $request->user()->customer;
-        $place = $request->file('place');
+        $product = $validated['source_type'] === 'catalog' ? (int) $validated['source_product_id'] : null;
+        $wish = $validated['prompt'] ?? '';
 
         try {
-            $sceneEdit = $place !== null
-                ? $this->sceneService->placeProduct($customer, (int) $validated['source_product_id'], $place, $validated['prompt'] ?? '')
-                : $this->sceneService->createCustomerEdit(
-                    $customer,
-                    $request->file('image'),
-                    $validated['prompt'],
-                    $validated['source_type'],
-                    $validated['source_type'] === 'catalog' ? (int) $validated['source_product_id'] : null,
-                );
+            $sceneEdit = match (true) {
+                $request->hasFile('place') => $this->sceneService->placeProduct($customer, $product, $request->file('place'), $wish),
+                $request->hasFile('image') => $this->sceneService->createCustomerEdit($customer, $request->file('image'), $wish, $validated['source_type'], $product),
+                default => $this->sceneService->wishProduct($customer, $product, $wish, $validated['text'] ?? '', $validated['hand'] ?? '', $validated['craft'] ?? ''),
+            };
         } catch (ValidationException $refusal) {
             // The same shape as StoreCustomerSceneEditRequest::failedValidation().
             return response()->json(['error_code' => 'validation', 'message' => $refusal->getMessage(), 'errors' => $refusal->errors()], 422);

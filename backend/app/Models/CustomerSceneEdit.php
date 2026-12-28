@@ -6,12 +6,21 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An image a customer generated in the scene editor (POST /api/scene/customer-edit).
+ * A picture that an image model made for a customer (POST /api/customers/scene/customer-edit).
  */
 class CustomerSceneEdit extends Model
 {
+    /** Their own photo, changed or with a product in it. */
+    public const SCENE = 'scene';
+
+    /** A product of the shop as they wish it: with a name on it, or changed in another way. */
+    public const WISH = 'wish';
+
+    public const PURPOSES = [self::SCENE, self::WISH];
+
     protected $fillable = [
         'customer_id',
+        'purpose',
         'image_path',
         'prompt',
         'source_type',

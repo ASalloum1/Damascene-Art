@@ -42,12 +42,15 @@ const fullOf = (left: Allowance | null | undefined): DayFull | null => (left && 
 export const dayFull = (error: unknown) => (error instanceof ApiError && error.status === 429 ? fullOf(error.body.allowance as Allowance | undefined) : null);
 export const fullText = ({ limit, minutes }: DayFull, lang: Lang) => dayIsFull(limit, minutes, lang);
 
-/** The last scenes of the customer, the newest first, and whether the day still has one. The server keeps three. */
-export const lastScenes = () => api<{ edits?: { id: number; image_url: string | null; prompt: string | null }[]; allowance?: Allowance }>('/customers/scene/customer-edits')
-  .then(({ edits = [], allowance }) => ({ all: edits.flatMap(({ id, image_url, prompt }): Scene[] => (image_url ? [{ id, address: here(image_url), prompt: prompt ?? '' }] : [])), full: fullOf(allowance) }));
+export type LastScenes = { all: Scene[]; full: DayFull | null; /** How many the day still has, when the server says it. */ left: number | null };
+/** The last three pictures of the customer, the newest first, and what the day still has. `query` chooses their purpose and product. */
+export const picturesOf = (query: string) => api<{ edits?: { id: number; image_url: string | null; prompt: string | null }[]; allowance?: Allowance }>(`/customers/scene/customer-edits${query}`)
+  .then(({ edits = [], allowance }): LastScenes => ({ all: edits.flatMap(({ id, image_url, prompt }): Scene[] => (image_url ? [{ id, address: here(image_url), prompt: prompt ?? '' }] : [])), full: fullOf(allowance), left: allowance?.remaining ?? null }));
+/** Those of the customer's rooms. */
+export const lastScenes = () => picturesOf('');
 
 /** The server takes the product's own photo by its number. The photo of the place goes with the request and is kept nowhere. */
-export async function makeScene({ id: product }: Pick<Piece, 'id'>, place: File, description: string, signal: AbortSignal): Promise<Scene> {
+export async function makeScene({ id: product }: Pick<Piece, 'id'>, place: File, description: string, signal?: AbortSignal): Promise<Scene> {
   const form = new FormData(), prompt = description.trim();
   form.append('source_type', 'catalog');
   form.append('source_product_id', String(product));

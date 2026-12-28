@@ -34,8 +34,8 @@ class Settings(BaseSettings):
     GEMINI_THINKING_LEVEL: str = "minimal"
     # Marketing scenes (POST /marketing), published after approval.
     GEMINI_MARKETING_THINKING_LEVEL: str = "minimal"
-    # A product in a photo of the customer's place (POST /customer-edit with `place`): 21 to 34 s and
-    # about 0.06 USD for a picture. Flash Lite got its size, its spot or the room wrong (ADR 0026).
+    # A product in a photo of the customer's place (POST /customer-edit with `place`), and a product as a
+    # customer wishes it (POST /product-wish): 13 to 43 s and about 0.06 USD for a picture. Flash Lite got its size, its spot or the room wrong (ADR 0026).
     GEMINI_PLACE_MODEL: str = "gemini-nano-banana-3"
     GEMINI_PLACE_THINKING_LEVEL: str = "medium"
     SCENE_PORT: int = 18003

@@ -60,8 +60,13 @@ class SceneGenerationService
         'image/webp' => 'webp',
     ];
 
-    /** The scene service's detail for a photo of a place that nobody can open (its app/main.py). */
-    private const UNREADABLE_PLACE = 'unreadable place photo';
+    /** The scene service's details for a photo that nobody can open (its app/main.py), and what the customer reads. */
+    private const UNREADABLE = [
+        'unreadable place photo' => ['place' => 'تعذّرت قراءة صورة المكان. اختر صورة أخرى.'],
+        'unreadable product photo' => ['source_product_id' => self::NO_PRODUCT_PHOTO],
+    ];
+
+    private const NO_PRODUCT_PHOTO = 'لا تتوفر صورة لهذا المنتج الآن. اختر منتجاً آخر.';
 
     /** The scene service's detail when Google drew nothing and bills nothing (its app/main.py). */
     private const NOTHING_BILLED = 'upstream model refused the request';
@@ -134,14 +139,48 @@ class SceneGenerationService
     ): ?CustomerSceneEdit {
         $request = $this->request((int) config('services.scene.timeout'));
 
-        return $request === null ? null : $this->drawCustomerEdit(
-            $request,
+        if ($request === null) {
+            return null;
+        }
+        $photo = $this->attached($request, 'image', 'source', $image);
+
+        return $this->drawCustomerEdit(
             $customer,
-            $image,
-            'image',
-            ['prompt' => $prompt],
-            $sourceType,
-            $sourceProductId,
+            ['customer-edit', 'image', $prompt, $sourceType, $sourceProductId],
+            $photo,
+            fn (): Response => $request->post('/customer-edit', ['prompt' => $prompt]),
+            ['prompt' => $prompt, 'source_type' => $sourceType, 'source_product_id' => $sourceProductId],
+        );
+    }
+
+    /**
+     * Send a product's own photo to the service, which shows the product as if the workshop had already made it as the
+     * customer wishes. Every picture starts from that photo with the whole wish, never from the picture before.
+     *
+     * @param  string  $wish  in the customer's own words; empty when `text` is all they wish
+     * @param  string  $text  the words to read on the product, or empty
+     * @param  string  $hand  naskh, ruqaa, kufi or empty
+     * @param  string  $craft  shell, laser or empty
+     *
+     * @throws ValidationException when the customer has to choose another product
+     */
+    public function wishProduct(Customer $customer, int $productId, string $wish, string $text, string $hand, string $craft): ?CustomerSceneEdit
+    {
+        $request = $this->request((int) config('services.scene.timeout'));
+        $photo = $request === null ? null : $this->mainPhotoOf(Product::query()->with('productImages')->findOrFail($productId));
+
+        if ($photo === null) {
+            return null;
+        }
+        $request->attach('image', $photo['bytes'], 'product.'.$photo['extension'], ['Content-Type' => $photo['mime']]);
+        $fields = ['prompt' => $wish, 'text' => $text, 'hand' => $hand, 'craft' => $craft];
+
+        return $this->drawCustomerEdit(
+            $customer,
+            ['product-wish', $productId, ...array_values($fields)],
+            $photo['bytes'],
+            fn (): Response => $request->post('/product-wish', $fields),
+            ['purpose' => CustomerSceneEdit::WISH, 'prompt' => $wish, 'source_type' => 'catalog', 'source_product_id' => $productId],
         );
     }
 
@@ -160,48 +199,71 @@ class SceneGenerationService
         }
 
         $product = Product::query()->with('productImages')->findOrFail($productId);
+        $photo = $this->mainPhotoOf($product);
+
+        if ($photo === null) {
+            return null;
+        }
+        $request->attach('image', $photo['bytes'], 'product.'.$photo['extension'], ['Content-Type' => $photo['mime']]);
+        $room = $this->attached($request, 'place', 'place', $place);
+
+        return $this->drawCustomerEdit(
+            $customer,
+            ['customer-edit', 'place', $wish, 'catalog', $productId],
+            $room,
+            fn (): Response => $request->post('/customer-edit', ['prompt' => $wish, 'product_name' => $product->name]),
+            ['prompt' => $wish, 'source_type' => 'catalog', 'source_product_id' => $productId],
+        );
+    }
+
+    /** Puts a photo that the customer sent on the request. */
+    private function attached(PendingRequest $request, string $field, string $name, UploadedFile $photo): string
+    {
+        $bytes = (string) file_get_contents($photo->getRealPath());
+        $request->attach($field, $bytes, $name.'.'.($photo->guessExtension() ?: 'jpg'), ['Content-Type' => (string) $photo->getMimeType()]);
+
+        return $bytes;
+    }
+
+    /**
+     * @return array{bytes: string, mime: string, extension: string}|null null when it could not be fetched now
+     *
+     * @throws ValidationException when the product has no usable photo
+     */
+    private function mainPhotoOf(Product $product): ?array
+    {
         // The first of the gallery, as the customer sees it (Product::getImagesAttribute), in the size it was uploaded.
         $main = $product->productImages->sortBy([['is_primary', 'desc'], ['sort_order', 'asc'], ['id', 'asc']])->first();
 
         try {
-            $photo = $main ? $this->galleryImageReader->read($main) : throw new UnreadableGalleryImageException('The product has no photo.');
+            return $main ? $this->galleryImageReader->read($main) : throw new UnreadableGalleryImageException('The product has no photo.');
         } catch (UnreadableGalleryImageException $exception) {
             $this->allowance->giveBack(SceneAllowance::CUSTOMER_LIMITER, request());
-            Log::warning('SceneGenerationService::placeProduct has no usable photo of the product.', ['product_id' => $productId, 'reason' => $exception->getMessage()]);
+            Log::warning('SceneGenerationService::mainPhotoOf has no usable photo of the product.', ['product_id' => $product->id, 'reason' => $exception->getMessage()]);
 
-            throw ValidationException::withMessages(['source_product_id' => 'لا تتوفر صورة لهذا المنتج الآن. اختر منتجاً آخر.']);
+            throw ValidationException::withMessages(['source_product_id' => self::NO_PRODUCT_PHOTO]);
         } catch (RuntimeException $exception) {
             $this->allowance->giveBack(SceneAllowance::CUSTOMER_LIMITER, request());
-            Log::warning('SceneGenerationService::placeProduct could not fetch the photo of the product.', ['product_id' => $productId, 'reason' => $exception->getMessage()]);
+            Log::warning('SceneGenerationService::mainPhotoOf could not fetch the photo of the product.', ['product_id' => $product->id, 'reason' => $exception->getMessage()]);
 
             return null;
         }
-
-        return $this->drawCustomerEdit(
-            $request->attach('image', $photo['bytes'], 'product.'.$photo['extension'], ['Content-Type' => $photo['mime']]),
-            $customer,
-            $place,
-            'place',
-            ['prompt' => $wish, 'product_name' => $product->name],
-            'catalog',
-            $productId,
-        );
     }
 
     /**
-     * @param  string  $field  what the photo of the customer shows: the `image` to change, or the `place` for a product
-     * @param  array<string, string>  $fields
+     * Ask the service once, store the picture on the public disk and record it.
      *
-     * @throws ValidationException when the service cannot open the photo of the place
+     * @param  list<int|string|null>  $wish  what makes this picture another one than the last (askOnce)
+     * @param  string  $photo  the bytes of the photo that it starts from
+     * @param  Closure(): Response  $ask
+     * @param  array<string, int|string|null>  $saved  the rest of the CustomerSceneEdit
+     *
+     * @throws ValidationException when the service cannot open a photo
      */
-    private function drawCustomerEdit(PendingRequest $request, Customer $customer, UploadedFile $photo, string $field, array $fields, string $sourceType, ?int $sourceProductId): ?CustomerSceneEdit
+    private function drawCustomerEdit(Customer $customer, array $wish, string $photo, Closure $ask, array $saved): ?CustomerSceneEdit
     {
-        $upload = (string) file_get_contents($photo->getRealPath());
-
         try {
-            $response = $this->askOnce(SceneAllowance::CUSTOMER_LIMITER, [$customer->user_id, 'customer-edit', $field, $fields['prompt'], $sourceType, $sourceProductId], $upload, fn (): Response => $request
-                ->attach($field, $upload, ($field === 'place' ? 'place.' : 'source.').($photo->guessExtension() ?: 'jpg'), ['Content-Type' => (string) $photo->getMimeType()])
-                ->post('/customer-edit', $fields));
+            $response = $this->askOnce(SceneAllowance::CUSTOMER_LIMITER, [$customer->user_id, ...$wish], $photo, $ask);
         } catch (ConnectionException $exception) {
             // No connection (cURL error 7): nobody was asked. After any other failure the picture may be drawn and billed.
             if (str_contains($exception->getMessage(), 'cURL error 7:')) {
@@ -215,14 +277,15 @@ class SceneGenerationService
             return null;
         }
 
-        if ($response->status() === 422 && $response->json('detail') === self::UNREADABLE_PLACE) {
+        $detail = $response->json('detail');
+        if ($response->status() === 422 && is_string($detail) && isset(self::UNREADABLE[$detail])) {
             $this->allowance->giveBack(SceneAllowance::CUSTOMER_LIMITER, request());
 
-            throw ValidationException::withMessages(['place' => 'تعذّرت قراءة صورة المكان. اختر صورة أخرى.']);
+            throw ValidationException::withMessages(self::UNREADABLE[$detail]);
         }
 
         if ($response->failed()) {
-            if ($response->json('detail') === self::NOTHING_BILLED) {
+            if ($detail === self::NOTHING_BILLED) {
                 $this->allowance->giveBack(SceneAllowance::CUSTOMER_LIMITER, request());
             }
             // Status only: the upstream body can echo the model's error text.
@@ -271,11 +334,9 @@ class SceneGenerationService
 
         try {
             return app(EnsurePortalGrant::class)->save(request(), fn (): CustomerSceneEdit => CustomerSceneEdit::query()->create([
+                ...$saved,
                 'customer_id' => $customer->id,
                 'image_path' => $path,
-                'prompt' => $fields['prompt'],
-                'source_type' => $sourceType,
-                'source_product_id' => $sourceProductId,
                 'model' => is_string($response->json('model')) ? $response->json('model') : null,
                 'input_tokens' => (int) $response->json('input_tokens', 0),
                 'output_tokens' => (int) $response->json('output_tokens', 0),

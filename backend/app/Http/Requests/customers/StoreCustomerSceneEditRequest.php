@@ -10,17 +10,31 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Support\Str;
 
 /**
- * POST /api/customers/scene/customer-edit (multipart/form-data), from frontend/customer-guest/src/room/scenes.ts, in two ways:
- * - a photo and a text that says how to change it;
- * - with `place`, a product of the shop in a photo of the customer's own place.
+ * POST /api/customers/scene/customer-edit (multipart/form-data), from frontend/customer-guest/src/room/scenes.ts and
+ * src/picture/, in three ways:
+ * - with `place`, a product of the shop in a photo of the customer's own place;
+ * - with neither `place` nor `image`, a product of the shop as the customer wishes it, with words on it or not;
+ * - with `image`, a photo and a text that says how to change it.
  */
 class StoreCustomerSceneEditRequest extends FormRequest
 {
+    /** The scene service takes no longer one (its MAX_TEXT_CHARS). */
+    public const LONGEST_TEXT = 60;
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    /** One line, one space between the words: no letter is changed. */
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('text'))) {
+            $this->merge(['text' => Str::squish($this->input('text')) ?: null]);
+        }
     }
 
     /**
@@ -33,10 +47,16 @@ class StoreCustomerSceneEditRequest extends FormRequest
     public function rules(): array
     {
         return [
-            /** With `place`, the server takes the product's own photo instead. */
-            'image' => ['required_without:place', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.AiPhoto::MAX_KILOBYTES],
-            /** With `place`, only where the product should stand. */
-            'prompt' => ['required_without:place', 'nullable', 'string', 'max:1000'],
+            /** For a product of the shop (`catalog`) the server takes the product's own photo. */
+            'image' => ['required_unless:source_type,catalog', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.AiPhoto::MAX_KILOBYTES],
+            /** With `place`, only where the product should stand. Without `image` too, what should be different on the product. */
+            'prompt' => ['required_without_all:place,text', 'nullable', 'string', 'max:1000'],
+            /** The words to read on the product, letter for letter: a name or a dedication. */
+            'text' => ['nullable', 'string', 'max:'.self::LONGEST_TEXT, 'missing_with:image,place'],
+            /** Naskh, Ruqaa or Kufic. */
+            'hand' => ['nullable', 'string', 'in:naskh,ruqaa,kufi'],
+            /** Mother-of-pearl, or engraved by laser. */
+            'craft' => ['nullable', 'string', 'in:shell,laser'],
             /** A photo of the customer's own place, to see the product in. */
             'place' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.AiPhoto::MAX_KILOBYTES],
             'source_type' => ['required', 'string', 'in:upload,catalog', $this->catalogWithPlace()],
@@ -50,15 +70,20 @@ class StoreCustomerSceneEditRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'image.required_without' => 'يرجى اختيار صورة.',
+            'image.required_unless' => 'يرجى اختيار صورة.',
             'image.file' => 'تعذّر رفع الصورة. تأكد أن حجمها لا يتجاوز الحدّ المسموح.',
             'image.uploaded' => 'تعذّر رفع الصورة. تأكد أن حجمها لا يتجاوز الحدّ المسموح.',
             'image.mimes' => 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP.',
             'image.mimetypes' => 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP.',
             'image.max' => 'حجم الصورة يتجاوز 10 ميغابايت.',
-            'prompt.required_without' => 'يرجى كتابة وصف التعديل المطلوب.',
+            'prompt.required_without_all' => 'يرجى كتابة وصف التعديل المطلوب.',
             'prompt.string' => 'يرجى كتابة وصف التعديل المطلوب.',
             'prompt.max' => 'الوصف أطول من 1000 حرف.',
+            'text.string' => 'يرجى كتابة الاسم أو الكلمات التي تريدها على المنتج.',
+            'text.max' => 'الاسم أو الكتابة أطول من 60 حرفاً.',
+            'text.missing_with' => 'الكتابة على المنتج لا تُرسَل مع صورة منك.',
+            'hand.*' => 'شكل الخط غير معروف.',
+            'craft.*' => 'طريقة الكتابة غير معروفة.',
             'place.file' => 'تعذّر رفع صورة المكان. تأكد أن حجمها لا يتجاوز 10 ميغابايت.',
             'place.uploaded' => 'تعذّر رفع صورة المكان. تأكد أن حجمها لا يتجاوز 10 ميغابايت.',
             'place.mimes' => 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP.',

@@ -5,7 +5,7 @@ import { photoProps } from '../lib/picture';
 import { saidIn } from '../requests/names';
 import type { Ordering } from '../requests/useCustomOrder';
 import { REQUEST_COPY } from '../requests/words/request';
-import { useAddress } from './Photo';
+import { useAddress } from '../lib/file';
 
 const BUDGET_STEP = new Set(['budget', 'customizations', 'notes', 'photo']);
 /** Everything that was said, one row for each thing. Each row leads back to where it was written. */

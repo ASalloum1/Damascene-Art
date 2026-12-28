@@ -123,7 +123,8 @@ export const SCENE_ERRORS: Record<string, [ar: string, en: string]> = {
   unknown: ['لم تُصنع الصورة. ما اخترته وكتبته باقٍ، أعد المحاولة.', 'The picture was not made. What you chose and wrote is still here. Try again.'],
 };
 
-const PICTURES = { one: 'صورة واحدة', two: 'صورتان', few: 'صور', many: 'صورة', other: 'صورة' };
+/** After a number. */
+export const PICTURES = { one: 'صورة واحدة', two: 'صورتان', few: 'صور', many: 'صورة', other: 'صورة' };
 // After «بعد».
 const HOURS = { one: 'ساعة واحدة', two: 'ساعتين', few: 'ساعات', many: 'ساعة', other: 'ساعة' };
 const MINUTES = { one: 'دقيقة واحدة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة', other: 'دقيقة' };
