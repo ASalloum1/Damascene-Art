@@ -3,37 +3,17 @@ import { test } from '@e2e-dev/web';
 import { unsavedForms } from '../../tests/support/unsavedText.mjs';
 import { growingNoteProblems } from '../../tests/support/growingNote.mjs';
 import { credentials, expect } from 'e2e';
+import { openDeliveredOrder, signInToOrders, signOutOfStorefront } from '../../tests/support/storefront.ts';
 import { browserApi, signInStaff } from './support/staffSignIn';
 
 // CustomerActivitySeeder creates this customer's delivered order as sequence 0001.
 // Other E2E fixtures also create delivered carts, so anchor the flow to this order.
 const ORDER_NUMBER = /ORD-\d{8}-0001/;
-const DELIVERED = 'تم التسليم';
 
-/** Signs the customer in through the storefront's account menu. */
-async function signInCustomer(app, screen, account) {
-  await app.open('/');
-  // The storefront header opens the account menu (#253); its «تسجيل الدخول» item opens the form.
-  await screen.getByRole('banner').getByRole('button', 'الدخول قائمة الحساب').tap();
-  await screen.getByRole('banner').getByRole('link', 'تسجيل الدخول').tap();
-  const main = screen.getByRole('main');
-  await main.getByLabel('البريد الإلكتروني').fill(account.username);
-  await main.getByLabel('كلمة المرور').fill(account.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('navigation', 'التنقل الرئيسي')).toBeVisible({ timeout: 15_000 });
-}
-
-async function signOut(app, screen, main, customer = false) {
-  if (customer) {
-    await app.open('/');
-    await screen.getByRole('banner').getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-    await screen.getByRole('banner').getByRole('link', 'حسابي').tap();
-    await main.getByRole('button', 'تسجيل الخروج').tap();
-  } else {
-    await screen.getByRole('button', 'قائمة الحساب').tap();
-    await screen.getByRole('button', 'تسجيل الخروج').tap();
-    await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
-  }
+async function signOut(screen) {
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 }
 
 async function expectRtlViewport(browser, width) {
@@ -53,30 +33,24 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   const main = screen.getByRole('main');
 
   await browser.setViewport({ width: 1440, height: 900 });
-  await signInCustomer(app, screen, customer);
-  await main.getByRole('button', /^طلباتي\s*[0-9]+$/).tap();
-  const deliveredOrder = main.getByRole('listitem').filter({ hasText: ORDER_NUMBER });
-  await expect(deliveredOrder).toHaveCount(1, { timeout: 10_000 });
-  await expect(deliveredOrder).toContainText(DELIVERED);
-  await expect(deliveredOrder.getByText(ORDER_NUMBER)).toHaveCount(1);
-  const orderNumber = (await deliveredOrder.getByText(ORDER_NUMBER).textContent()).trim();
-  await deliveredOrder.getByRole('button', /^عرض الطلب ORD-/).tap();
-  await expect(main.getByRole('heading', /^الطلب ORD-/)).toBeVisible({ timeout: 10_000 });
+  await signInToOrders({ app, browser, screen, expect }, customer);
+  const orderNumber = await openDeliveredOrder({ screen, expect }, ORDER_NUMBER);
 
-  // The approved account port (#253) asks for the return in a dialog, one reason per unit.
-  await main.getByRole('button', 'طلب إرجاع اختياري').tap();
-  const returnDialog = screen.getByRole('dialog', 'طلب إرجاع اختياري');
-  await returnDialog.getByRole('checkbox', 'طلب إرجاع الوحدة 1 من Mosaic Mirror').check();
-  await returnDialog.getByRole('combobox', 'سبب طلب الإرجاع للوحدة 1').selectOption({ label: 'رغبة العميل' });
-  await returnDialog.getByRole('checkbox', 'طلب إرجاع الوحدة 2 من Mosaic Mirror').check();
-  await returnDialog.getByRole('combobox', 'سبب طلب الإرجاع للوحدة 2').selectOption({ label: 'تلف عند الوصول' });
-  await returnDialog.getByLabel('ملاحظة الوحدة 2').fill('وصلت هذه القطعة وبها كسر صغير.');
-  await returnDialog.getByRole('button', 'إرسال طلب الإرجاع').tap();
-  await expect(main.getByRole('status')).toContainText('طلبك قيد المتابعة', { timeout: 10_000 });
-  await expect(main.getByText(/^المرجع: RET-/)).toBeVisible();
+  // The customer asks for the return on the order's page, one reason per unit.
+  await main.getByRole('button', 'أريد أن أُرجع شيئاً').tap();
+  const form = main.getByRole('form', 'ماذا تريد أن تُرجع؟');
+  await form.getByRole('checkbox', 'طلب إرجاع الوحدة 1 من Mosaic Mirror').check();
+  await form.getByRole('group', 'الوحدة 1 من 3').getByLabel('السبب').selectOption({ label: 'رغبة العميل' });
+  await form.getByRole('checkbox', 'طلب إرجاع الوحدة 2 من Mosaic Mirror').check();
+  const second = form.getByRole('group', 'الوحدة 2 من 3');
+  await second.getByLabel('السبب').selectOption({ label: 'تلف عند الوصول' });
+  await second.getByLabel(/^ملاحظة/).fill('وصلت هذه القطعة وبها كسر صغير.');
+  await form.getByRole('button', 'أرسل طلب الإرجاع').tap();
+  const asked = main.getByRole('paragraph').filter({ hasText: /RET-/ });
+  await expect(asked).toContainText('طلبك قيد المتابعة', { timeout: 10_000 });
   await expectRtlViewport(browser, 1440);
 
-  await signOut(app, screen, main, true);
+  await signOutOfStorefront({ screen, expect });
   await signInStaff({ app, browser, screen }, branchManager);
   await openFromRail(screen, 'بيع حضوري');
   await main.getByRole('button', 'الإرجاعات والتالف').tap();
@@ -183,7 +157,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(damagedRecord.getByRole('button', 'استلام بعد الإصلاح')).toHaveCount(0);
   await expectRtlViewport(browser, 1440);
 
-  await signOut(app, screen, main);
+  await signOut(screen);
   await signInStaff({ app, browser, screen }, onlineManager);
   await openFromRail(screen, 'طلبات العملاء');
   await main.getByRole('tab', 'المرتجعات').tap();
