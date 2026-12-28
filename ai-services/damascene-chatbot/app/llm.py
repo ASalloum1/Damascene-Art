@@ -137,14 +137,14 @@ class LLMService:
         return messages
 
     def answer(self, messages: list[dict], tools: list[dict]) -> Reply:
-        """The conversation agent's answer, or the specialist that it hands over to."""
+        """The conversation agent's answer, or the agent that it hands over to."""
         reply = self._ask(messages, self.temperature, "answer", ANSWER_SECONDS, **({"tools": tools} if tools else {}))
         if reply.tool is None and not reply.text:
             raise self._logged(ProviderEmptyResponseError(), None, "answer")
         return reply
 
     def choose(self, messages: list[dict], tools: list[dict], effort: str | None = None) -> Reply:
-        """A specialist's step: one of `tools`, never loose words. `effort`: another thinking effort than the usual one."""
+        """An agent's step: one of `tools`, never loose words. `effort`: another thinking effort than the usual one."""
         reply = self._ask(messages, self.temperature, "choose", STEP_SECONDS, effort, tools=tools, tool_choice="required")
         if reply.arguments is None or reply.tool not in [tool["function"]["name"] for tool in tools]:
             raise self._logged(ToolCallUnusableError(), None, "choose")
@@ -233,7 +233,7 @@ class LLMService:
                 if delta.content:
                     text.append(delta.content)
                 for call in getattr(delta, "tool_calls", None) or []:
-                    # One question goes to one specialist: only the first call counts.
+                    # One question goes to one agent: only the first call counts.
                     if call.index in (None, 0) and (name is None or not call.function.name):
                         name = name or call.function.name
                         arguments.append(call.function.arguments or "")

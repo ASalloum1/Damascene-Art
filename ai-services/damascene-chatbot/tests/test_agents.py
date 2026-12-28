@@ -1,4 +1,4 @@
-"""The conversation agent hands a question over, and a specialist takes its steps (#199, ADR 0067).
+"""The conversation agent hands a question over, and an agent takes its steps (#199, ADR 0067).
 
 The service runs no search and keeps nothing between two calls: Laravel owns the loop.
 """
@@ -114,7 +114,7 @@ def test_the_amounts_of_the_stores_own_texts_come_with_the_answer(make_client):
     assert sorted(answer["store_amounts"]) == [100.0, 1250.5]
 
 
-def test_a_specialist_has_to_choose_one_of_its_tools(make_client):
+def test_a_agent_has_to_choose_one_of_its_tools(make_client):
     llm = FakeLLMClient(tool_call=("search_products", {"words": "صندوق", "order": "cheapest"}))
 
     answer = make_client(llm_client=llm).post("/agents/products", json=STEP)
@@ -134,7 +134,7 @@ def test_at_the_end_it_can_only_answer(make_client):
     assert tools_of(llm.calls[-1]) == ["show_products"]
 
 
-def test_the_specialist_reads_the_customers_own_words_and_the_shops_rows_but_not_the_store_policies(make_client):
+def test_the_agent_reads_the_customers_own_words_and_the_shops_rows_but_not_the_store_policies(make_client):
     llm = FakeLLMClient(tool_call=("show_products", {"reply": "", "picks": []}))
 
     make_client(llm_client=llm).post("/agents/products", json={**STEP, "searches": [{"wish": {"words": "صندوق"}, "found": [BOX]}]})

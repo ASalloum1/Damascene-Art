@@ -229,9 +229,8 @@ class ChatbotService
 
     public function chat(string $message, string $sessionId, array $history = []): array
     {
-        // Timeout is 60s because the RAG service streams the LLM response
-        // and very long answers can take 20–30s to fully arrive.
-        $response = Http::timeout(60)
+        // A little more than the service gives the provider (ANSWER_SECONDS in app/llm.py).
+        $response = Http::timeout(10)
             ->post("{$this->ragUrl}/chat", [
                 'message'              => $message,
                 'session_id'           => $sessionId,

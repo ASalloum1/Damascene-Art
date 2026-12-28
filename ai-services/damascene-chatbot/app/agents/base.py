@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 
 class StepRequest(BaseModel):
-    """What every specialist gets for a step. It begins from nothing each time: the service keeps no state."""
+    """What every agent gets for a step. It begins from nothing each time: the service keeps no state."""
 
     message: str = Field(..., min_length=1, max_length=500)
     session_id: str = Field(..., min_length=1)
@@ -27,7 +27,7 @@ class StepResponse(BaseModel):
 @dataclass(frozen=True)
 class Agent:
     name: str
-    # When the conversation agent hands over: it reads this and nothing else about the specialist.
+    # When the conversation agent hands over: it reads this and nothing else about the agent.
     hand_over_when: str
     request: type[StepRequest]
     messages: Callable[[Any], list[dict]]

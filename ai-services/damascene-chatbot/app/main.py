@@ -41,13 +41,13 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=500)
     session_id: str = Field(..., min_length=1)
     conversation_history: list[dict] = Field(default_factory=list, max_length=20)
-    # The specialists that this question may be handed over to (app/agents). Unknown names are left out.
+    # The agents that this question may be handed over to (app/agents). Unknown names are left out.
     agents: list[str] = Field(default_factory=list, max_length=10)
 
 
 class Handover(BaseModel):
     agent: str
-    # The answer to another question in the same message, which is not for the specialist.
+    # The answer to another question in the same message, which is not for the agent.
     also: str
 
 
@@ -55,7 +55,7 @@ class ChatResponse(BaseModel):
     response: str
     session_id: str
     language: str
-    # Set when a specialist answers instead: `response` is then empty.
+    # Set when an agent answers instead: `response` is then empty.
     handover: Handover | None = None
     # The amounts of money in the store's texts that the model read: every other amount in its answer is made up.
     store_amounts: list[float] = []
@@ -172,7 +172,7 @@ def create_app(warmup: bool = True) -> FastAPI:
         agents = [AGENTS[name] for name in request.agents if name in AGENTS]
         if agents:
             messages[0]["content"] += f"\n\n{rules(history)}"
-        # In a thread: another customer's question, or a specialist's step, does not wait for this model call.
+        # In a thread: another customer's question, or an agent's step, does not wait for this model call.
         reply = await run_in_threadpool(llm.answer, messages, hand_over_tools(agents))
         handover = None
         if reply.tool:
@@ -184,7 +184,7 @@ def create_app(warmup: bool = True) -> FastAPI:
     def add_agent(agent: Agent):
         @app.post(f"/agents/{agent.name}", response_model=StepResponse, dependencies=[Depends(require_api_key)], name=f"agent_{agent.name}")
         def step(request: agent.request, llm: LLMService = Depends(get_llm_service)):
-            """One step of a specialist: the tool that its model chose. Laravel carries it out and asks again (ADR 0067).
+            """One step of an agent: the tool that its model chose. Laravel carries it out and asks again (ADR 0067).
 
             A plain `def`, so FastAPI runs the blocking model call in its thread pool.
             """

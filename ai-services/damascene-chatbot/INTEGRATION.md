@@ -93,8 +93,9 @@ X-API-Key: <required when auth is on>
 
 A failure is never a 200 with an apology text. The `message` is generic: the
 provider's own error text, the key and the provider URL never reach the
-response body. Laravel answers the customer with 503 for every upstream
-failure (see `backend/app/Services/shared/ChatbotService.php`); its own
+response body. Laravel answers the customer with 503 for every failure of
+`/chat` (see `backend/app/Services/shared/ChatbotService.php`), and with a
+sentence that leads to the shop when only an agent's step failed; its own
 `429` is the per-IP chat limit, not the provider's quota.
 
 **Session language.** The reply language belongs to the conversation: a
@@ -103,7 +104,7 @@ customer's latest longer message in `conversation_history`
 (`app/language.py`), and such a short reply is searched together with that
 previous question.
 
-**Latency:** typically 2–8 s. The call to the provider ends after 9.5 s, without a second try.
+**Latency:** typically 2–8 s. The call to the provider has the limit in `app/llm.py` and no second try.
 
 ---
 
@@ -217,9 +218,8 @@ class ChatbotService
         $url    = config('services.chatbot.url');
         $apiKey = config('services.chatbot.api_key');
 
-        // 60s because the RAG service streams the LLM internally and long
-        // answers can take 20–30s to fully buffer before returning.
-        $request = Http::timeout(60)->acceptJson()->asJson();
+        // A little more than the service gives the provider (ANSWER_SECONDS in app/llm.py).
+        $request = Http::timeout(10)->acceptJson()->asJson();
 
         if (! empty($apiKey)) {
             $request = $request->withHeaders(['X-API-Key' => $apiKey]);
@@ -285,7 +285,7 @@ curl http://127.0.0.1:18001/health
 | `429 provider_rate_limited` | Provider quota or rate limit | Wait, or raise the provider quota |
 | `500 Internal server error` | Unexpected failure | Check chatbot service logs (`timestamp [LEVEL] module: message`) |
 | `Connection refused` | Chatbot service not running | On the chatbot host: `python scripts/run.py` |
-| Timeout from Laravel | Reply was longer than client timeout | Set `Http::timeout(60)` or higher |
+| Timeout from Laravel | The client waits less than the service does | Keep the client's timeout above the limits in `app/llm.py` |
 | Bot replies generically / off-topic, or `/health` is 503 `degraded` | KB not ingested | If `kb_size` is 0, run `python scripts/ingest.py` on the chatbot host |
 | Edited KB answers do not show up | The index still holds the old answers | Run `python scripts/ingest.py --force` |
 | Bot has no memory between turns | `conversation_history` not being sent | Confirm Laravel is loading and forwarding prior turns |
