@@ -61,7 +61,7 @@ final class ProductAgent implements Agent
             if ($step === null || $step['tool'] !== 'search_products' || $mustFinish) {
                 return null;
             }
-            $wish = ProductWish::fromModel($step['arguments'], $categories->modelKeys(), $question->shownLast() ?: array_values(array_filter([$question->page])), $wish);
+            $wish = ProductWish::fromModel($step['arguments'], $categories->modelKeys(), $question->meantByCheaper(), $wish);
             $found = $this->finder->find($wish);
             if ($found === [] && $wish->hasPrice()) {
                 return $this->nothingAtThatPrice($wish, $language);

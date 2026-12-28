@@ -330,6 +330,32 @@ class AssistantAnswerTest extends TestCase
             ->assertJsonPath('response', trans('assistant.already_cheapest', locale: 'ar'));
     }
 
+    /** @param  list<array<string, mixed>>  $after */
+    #[DataProvider('pages')]
+    public function test_a_little_cheaper_is_measured_against_the_page_that_the_customer_went_on_to(int $page, array $after, int $cheaperThan): void
+    {
+        $history = [['role' => 'user', 'content' => 'بدي صندوق'], ['role' => 'assistant', 'content' => 'هذه.', 'products' => [1, 2]], ...$after];
+        $this->steps = [$this->search(['words' => 'صندوق', 'relative' => 'cheaper']), $this->show('هذا.', [[4, 'لحفظ الحلي']])];
+
+        $this->ask('في أرخص شوي؟', $history, $page)->assertOk();
+
+        $found = $this->asked[1]['searches'][0]['found'];
+        $this->assertNotSame([], $found);
+        $this->assertSame($cheaperThan, collect([1 => 95, 2 => 120, 3 => 210])->filter(fn (int $price): bool => $price > max(array_column($found, 'price_usd')))->keys()->first());
+    }
+
+    /** @return array<string, array{int, list<array<string, mixed>>, int}> the page, what was said after two boxes for $95 and $120, and which price it stays below */
+    public static function pages(): array
+    {
+        $delivery = [['role' => 'user', 'content' => 'كم مدة التوصيل؟'], ['role' => 'assistant', 'content' => 'أيام قليلة.']];
+
+        return [
+            'one of the two just shown' => [2, [], 2],
+            'another one, after speaking of something else' => [3, $delivery, 3],
+            'another one, beside the two just shown' => [3, [], 1],
+        ];
+    }
+
     public function test_cheaper_than_a_product_that_is_gone_means_the_cheapest_there_is(): void
     {
         foreach ([['online_hidden' => true], ['online_hidden' => false, 'amount' => 0]] as $gone) {

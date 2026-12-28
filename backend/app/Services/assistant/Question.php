@@ -55,13 +55,27 @@ final readonly class Question
         return array_last($answers)['weak'] ?? false;
     }
 
-    /** @return list<FoundProduct> what «a little cheaper» is measured against */
+    /** @return list<FoundProduct> the products of the last answer that showed any */
     public function shownLast(): array
     {
         $ids = array_last(array_filter(array_map(self::productsOf(...), $this->history))) ?? [];
         $shown = array_column($this->shownBefore, null, 'id');
 
         return array_values(array_filter(array_map(fn (int $id): ?FoundProduct => $shown[$id] ?? null, $ids)));
+    }
+
+    /**
+     * What «a little cheaper» is measured against: the product whose page is open, when the customer came to it from the last
+     * products or has spoken of something else since. Otherwise the last products, together.
+     *
+     * @return list<FoundProduct>
+     */
+    public function meantByCheaper(): array
+    {
+        $answers = array_filter($this->history, fn (array $turn): bool => $turn['role'] === 'assistant');
+        $justShown = self::productsOf(array_last($answers) ?? []);
+
+        return $this->page !== null && ($justShown === [] || in_array($this->page->id, $justShown, true)) ? [$this->page] : $this->shownLast();
     }
 
     /**
