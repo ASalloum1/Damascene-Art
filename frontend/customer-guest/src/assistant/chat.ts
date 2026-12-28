@@ -1,19 +1,28 @@
 // The conversation with the assistant. It lives outside React, so an answer keeps coming while the window is closed.
 // The conversation stays in this browser for 7 days or until the customer signs out, under the keys the shop has always used,
 // and all open tabs show the same one.
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { toLatinDigits } from '@shared/toLatinDigits.mjs';
 import { api, toPiece, type Piece } from '../lib/api';
 import { ApiError } from '../lib/answer';
+import { customerSession, isSignedIn, onCustomerSession } from '../lib/customer';
 import { put } from '../lib/load';
 import { calm } from '../lib/near';
 
 export type Trouble = 'too_long' | 'rate_limited' | 'server' | 'network';
 /** A product that an answer showed, and why. Its name and its price are read from the shop each time, so an old conversation never shows an old price. */
 export type Shown = { id: number; reason: string };
-type Answer = { response?: string; session_id?: string; products?: (Parameters<typeof toPiece>[0] & { reason: string })[]; also?: string; asked?: boolean };
-/** What an answer brings besides its words. `also`: the answer to another part of the question, under the products. `asked`: it ends in a question, so the next one does not ask again. */
-type Extras = { products?: Shown[]; also?: string; asked?: true };
+/** A message to the store's team that is ready to be sent. Nothing sends it but the customer. */
+export type Prepared = { subject: string; message: string; order: number | null };
+type Answer = {
+  response?: string; session_id?: string; products?: (Parameters<typeof toPiece>[0] & { reason: string })[]; also?: string; asked?: boolean;
+  orders?: { id: number }[]; sign_in?: boolean; weak?: boolean; person?: { subject: string; message: string; order_id: number | null } | null;
+};
+/**
+ * What an answer brings besides its words. `also`: the answer to another part of the question, under the products. `asked`: it ends in a question, so the next one does not ask again.
+ * `orders`: which of the customer's orders it is about. `owner`: the customer whose orders or message to the store it holds. `signIn`: it needs them to sign in. `weak`: it did not help.
+ */
+type Extras = { products?: Shown[]; also?: string; asked?: true; orders?: number[]; owner?: number; signIn?: true; weak?: true; person?: Prepared };
 export type Message = { id: string; role: 'user' | 'assistant' | 'system'; content: string; createdAt: number; error: { kind: Trouble; message: string } | null } & Extras;
 type State = {
   messages: Message[]; draft: string; offline: boolean;
@@ -129,10 +138,26 @@ function writeOut(mine: NonNullable<typeof current>, answer: string) {
   mine.frame = requestAnimationFrame(step);
 }
 
+/** What this customer may see: an answer about somebody's orders is for them only, also when their session has ended here. */
+export const messagesFor = (messages: Message[], customer: number | undefined) => (messages.some(({ owner }) => owner !== undefined && owner !== customer) ? messages.filter(({ owner }) => owner === undefined || owner === customer) : messages);
+
+/** Whoever is signed in can ask about their own orders. When their session has ended meanwhile, the question is that of a guest. */
+async function answerTo(body: unknown, signal: AbortSignal): Promise<Answer & { owner?: number }> {
+  const guest = () => api<Answer>('/chat', { method: 'POST', body, signal, guest: true });
+  if (!(await isSignedIn())) return guest();
+  const owner = customerSession().user?.id;
+  try {
+    return { ...(await api<Answer>('/customers/chat', { method: 'POST', body, signal })), owner };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return guest();
+    throw error;
+  }
+}
+
 async function ask(words: string) {
   stop();
   // A question that got no answer stays out as well: the assistant would answer it now.
-  const history = state.messages.filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content, products, also, asked }) => ({ role, content: also ? `${content}\n\n${also}` : content, products: products?.map(({ id }) => id), asked }));
+  const history = messagesFor(state.messages, customerSession().user?.id).filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content, products, also, asked, orders, weak }) => ({ role, content: also ? `${content}\n\n${also}` : content, products: products?.map(({ id }) => id), asked, orders, weak }));
   const now = Date.now(), answer: Message = { id: newId(), role: 'assistant', content: '', createdAt: now, error: null };
   const mine: NonNullable<typeof current> = { id: answer.id, request: new AbortController(), answer: null, extras: {}, frame: 0 };
   current = mine;
@@ -140,7 +165,7 @@ async function ask(words: string) {
   let late = false;
   const patience = setTimeout(() => { late = true; mine.request.abort(); }, PATIENCE);
   try {
-    const { response, session_id, products, also, asked } = await api<Answer>('/chat', { method: 'POST', body: { message: words, session_id: session, conversation_history: history }, signal: mine.request.signal, guest: true });
+    const { response, session_id, products, also, asked, orders, owner, sign_in, weak, person } = await answerTo({ message: words, session_id: session, conversation_history: history }, mine.request.signal);
     if (current !== mine) return;
     failures = 0;
     if (session_id && session_id !== session) { session = session_id; write(SESSION, session); }
@@ -150,6 +175,11 @@ async function ask(words: string) {
     }
     if (also) mine.extras.also = also;
     if (asked) mine.extras.asked = true;
+    if (orders?.length) mine.extras.orders = orders.map(({ id }) => id);
+    if (owner !== undefined && (orders?.length || person)) mine.extras.owner = owner;
+    if (sign_in) mine.extras.signIn = true;
+    if (weak) mine.extras.weak = true;
+    if (person) mine.extras.person = { subject: person.subject, message: person.message, order: person.order_id };
     writeOut(mine, response ?? '');
   } catch (error) {
     if (current !== mine) return; // stopped by the customer
@@ -208,4 +238,7 @@ export function forget() {
 }
 
 const listen = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
-export const useChat = () => useSyncExternalStore(listen, () => state);
+export function useChat() {
+  const now = useSyncExternalStore(listen, () => state), customer = useSyncExternalStore(onCustomerSession, () => customerSession().user?.id);
+  return useMemo(() => ({ ...now, messages: messagesFor(now.messages, customer) }), [now, customer]);
+}
