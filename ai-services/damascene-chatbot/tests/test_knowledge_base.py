@@ -309,6 +309,22 @@ def test_no_answer_offers_privacy_settings_the_site_does_not_have():
     assert [e["id"] for e in KB if offered.search(e["answer_en"] + e["answer_ar"])] == []
 
 
+PRIVACY_PAGE = KB_PATH.resolve().parents[2] / "frontend/customer-guest/src/reading/words/privacy.ts"
+# What the site gives to other companies, and what it gives to none. The privacy page says it, and an answer that leaves one out misleads.
+GIVEN = {
+    "ar": ["لا نبيع", "بالذكاء الاصطناعي لدى شركات أخرى", "للمساعد", "صورة غرفت", "نص تقييم", "رمّم صندوقك", "ولا نرسلها إلى أي شركة"],
+    "en": ["do not sell your data", "artificial intelligence run by other companies", "write to the assistant", "photo of your room", "text of your review", "Repair your box", "go to no other company"],
+}
+
+
+@pytest.mark.parametrize("language", ("ar", "en"))
+def test_the_answers_about_third_parties_say_what_the_privacy_page_says(language):
+    asked = [e for e in KB if "third parties" in e["question_en"]]
+    assert {e["id"] for e in asked} >= {"SVC-020", "ORD-206"}
+    texts = {"the page": PRIVACY_PAGE.read_text(encoding="utf-8")} | {e["id"]: e[f"answer_{language}"] for e in asked}
+    assert {name: missing for name, text in texts.items() if (missing := [words for words in GIVEN[language] if words not in text])} == {}
+
+
 @pytest.mark.parametrize(("path", "times"), [("README.md", 2), ("INTEGRATION.md", 3), ("../../docs/api.md", 1)])
 def test_the_docs_state_the_number_of_entries(path, times):
     stated = re.findall(r"([\d,]+)(?: QA pairs|-pair knowledge base| bilingual Q&A pairs)|\"kb_size\": (\d+)", (KB_PATH.parent / path).read_text(encoding="utf-8"))

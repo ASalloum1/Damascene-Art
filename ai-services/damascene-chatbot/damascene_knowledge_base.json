@@ -10960,9 +10960,9 @@
     "id": "ORD-206",
     "category": "orders_and_payment",
     "question_ar": "هل تقومون بمشاركة معلوماتي أو سجل مشترياتي مع أطراف ثالثة؟",
-    "answer_ar": "نحن نحترم خصوصية مقتنينا بالقدر الذي نحترم فيه تراثنا. ولأي استفسار عن طريقة التعامل مع بياناتكم يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا نبيع بياناتكم. وتعمل بعض ميزات الموقع بالذكاء الاصطناعي لدى شركات أخرى، فنرسل إليها ما تكتبونه للمساعد، وصورة غرفتكم عندما تجربون المنتج فيها، ونص تقييمكم، لتشغيل هذه الميزات فقط. أما صور صندوقكم في صفحة «رمّم صندوقك» فنحضّرها على خادمنا ولا نرسلها إلى أي شركة. وتجدون ذلك في صفحة سياسة الخصوصية، ولأي استفسار آخر يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Do you share my information or purchase history with third parties?",
-    "answer_en": "We respect the privacy of our collectors as deeply as we respect our heritage. For any question about how your details are handled, our team will gladly help through the Contact us page.",
+    "answer_en": "We do not sell your data. Some features of the site use artificial intelligence run by other companies: we send them what you write to the assistant, the photo of your room when you try a product in it, and the text of your review, only to make these features work. The photos of your box on the page “Repair your box” are prepared on our own server and go to no other company. You will find this on the Privacy page, and for any other question our team will gladly help through the Contact us page.",
     "tags": [
       "security",
       "account"
@@ -14326,9 +14326,9 @@
     "id": "SVC-020",
     "category": "customer_service",
     "question_ar": "هل تشاركون بياناتي مع أطراف ثالثة؟",
-    "answer_ar": "نحن نلتزم بالحفاظ على ثقتكم، ولذلك لا نقوم ببيع أو مشاركة بياناتكم مع أي جهة خارجية لأغراض تسويقية، ونستخدم معلومات التوصيل الضرورية فقط لإيصال طلبكم إليكم.",
+    "answer_ar": "لا نبيع بياناتكم. ونستخدم معلومات التوصيل لإيصال طلبكم إليكم. وتعمل بعض ميزات الموقع بالذكاء الاصطناعي لدى شركات أخرى، فنرسل إليها ما تكتبونه للمساعد، وصورة غرفتكم عندما تجربون المنتج فيها، ونص تقييمكم، لتشغيل هذه الميزات فقط. أما صور صندوقكم في صفحة «رمّم صندوقك» فنحضّرها على خادمنا ولا نرسلها إلى أي شركة. وتجدون ذلك في صفحة سياسة الخصوصية.",
     "question_en": "Do you share my data with third parties?",
-    "answer_en": "We are deeply committed to maintaining your trust, and therefore we never sell or share your data with external parties for marketing purposes. Essential delivery information is used only to get your order to you.",
+    "answer_en": "We do not sell your data. Your delivery details are used to get your order to you. Some features of the site use artificial intelligence run by other companies: we send them what you write to the assistant, the photo of your room when you try a product in it, and the text of your review, only to make these features work. The photos of your box on the page “Repair your box” are prepared on our own server and go to no other company. You will find this on the Privacy page.",
     "tags": [
       "privacy",
       "account",
