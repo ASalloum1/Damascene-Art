@@ -282,7 +282,7 @@ const ownerIn = (place: 'localStorage' | 'sessionStorage') => { try { return Num
 function belongs() {
   const { user, status } = customerSession(), kept = ownerIn('localStorage'), here = ownerIn('sessionStorage');
   if (status !== 'ready') return;
-  if (!user) { if (kept === undefined && here !== undefined) isOf(undefined); return; } // signed out in another tab
+  if (!user) { if (kept === undefined && here !== undefined) { startFromKept(); isOf(undefined); } return; } // signed out in another tab
   if (kept !== undefined && kept !== user.id) forget();
   else if (here !== undefined && here !== user.id) startFromKept(); // another tab has cleared it already
   if (kept !== user.id || here !== user.id) isOf(user.id);

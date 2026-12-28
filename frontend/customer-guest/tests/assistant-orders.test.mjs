@@ -252,6 +252,23 @@ test('another tab that hears late of the new customer shows nothing of the one b
   assert.deepEqual([calls[0].conversation_history.map(({ content }) => content), drafted()], [['مرحبا'], null]);
 });
 
+test('signing out in another tab takes away what is half typed here, and stops the question on its way', async () => {
+  confirmCustomer(RAMA);
+  slow = true;
+  send('وين صار طلبي؟');
+  setDraft('وكمان بدي');
+  await wait(50);
+  // What the other tab does when Rama signs out there. This one hears of it from the server.
+  globalThis.localStorage.setItem('damascene.chatbot.transcript', '[]');
+  globalThis.localStorage.removeItem('damascene.chatbot.owner');
+  clearCustomer();
+  await wait(300);
+
+  assert.deepEqual([calls.length, kept(), drafted()], [1, [], null]);
+  confirmCustomer(SAMI);
+  assert.equal(drafted(), null);
+});
+
 test('a message to the team that is ready is kept, and an answer that did not help is marked', async () => {
   confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
   answer = { ...SAID, response: 'يؤسفني ذلك.', orders: [], weak: true, person: { subject: 'منتج وصل متضرراً', message: 'وصلتني العلبة مكسورة.', order_id: 31 } };
