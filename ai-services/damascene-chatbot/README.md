@@ -180,7 +180,7 @@ chose. Laravel carries the tool out, owns the loop and checks every word
 
 A new agent needs its file, a line in `app/agents/__init__.py` and its class in
 Laravel (`backend/app/Services/assistant/`). To try the real models on the
-questions of `backend/resources/assistant/questions.php` (this costs money), run
+questions of `backend/resources/assistant/` (this costs money), run
 `php artisan assistant:questions` against a database such as
 [the demo shop](../../docs/demo-shop.md).
 

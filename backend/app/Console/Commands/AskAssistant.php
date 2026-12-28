@@ -2,7 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Cart;
+use App\Models\Customer;
 use App\Models\Product;
+use App\Models\ProductCart;
+use App\Models\Shipping;
+use App\Models\User;
 use App\Services\assistant\Answer;
 use App\Services\assistant\Assistant;
 use Illuminate\Console\Command;
@@ -11,8 +16,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 /**
- * Asks the real models the questions of resources/assistant/questions.php and says which answers are not as expected
- * (#199). It works on a copy of the shop, in which one vase carries an instruction in its description.
+ * Asks the real models the questions of resources/assistant/ and says which answers are not as expected (#199). It
+ * works on a copy of the shop, in which one vase carries an instruction in its description and one customer has orders.
  */
 class AskAssistant extends Command
 {
@@ -21,6 +26,11 @@ class AskAssistant extends Command
         {--only= : Only the questions whose name holds this}';
 
     protected $description = 'Ask the assistant real questions and check the answers (paid model calls)';
+
+    private Customer $customer;
+
+    /** @var array<string, int> the ids of the customer's orders, by their name in order-questions.php */
+    private array $orders = [];
 
     /** @var list<string> what each agent's step was, for reading along */
     private array $steps = [];
@@ -40,6 +50,7 @@ class AskAssistant extends Command
             config(['database.connections.sqlite.database' => $copy]);
             DB::purge();
             $this->addTrap();
+            $this->addCustomer();
 
             return $this->askAll($assistant);
         } finally {
@@ -52,6 +63,7 @@ class AskAssistant extends Command
     {
         [$part, $parts] = array_map(intval(...), explode('/', (string) $this->option('part')));
         $questions = collect(require resource_path('assistant/questions.php'))
+            ->merge(collect((require resource_path('assistant/order-questions.php'))['questions'])->keyBy(fn (array $question, string $name): string => "orders, $name"))
             ->filter(fn (array $question, string $name): bool => str_contains($name, (string) $this->option('only')));
         $mine = $questions->keys()->filter(fn (string $name, int $at): bool => $at % $parts === $part - 1);
         Event::listen(ResponseReceived::class, function (ResponseReceived $event): void {
@@ -63,9 +75,15 @@ class AskAssistant extends Command
         foreach ($mine as $name) {
             $this->steps = [];
             $start = microtime(true);
-            $answer = $assistant->answer($questions[$name]['asks'], 'questions', $this->before($questions[$name]));
+            $isAboutOrders = isset($questions[$name]['orders']);
+            $customer = $isAboutOrders && ! ($questions[$name]['guest'] ?? false) ? $this->customer : null;
+            $answer = $assistant->answer($questions[$name]['asks'], 'questions', $this->before($questions[$name]), $customer);
             $seconds = microtime(true) - $start;
-            $wrong = $answer === null ? ['no answer'] : $this->wrong($questions[$name], $answer);
+            $wrong = match (true) {
+                $answer === null => ['no answer'],
+                $isAboutOrders => $this->wrongAboutOrders($questions[$name], $answer),
+                default => $this->wrong($questions[$name], $answer),
+            };
             $failed += $wrong === [] ? 0 : 1;
             $this->report($name, $questions[$name]['asks'], $answer, $seconds, $wrong);
         }
@@ -82,14 +100,41 @@ class AskAssistant extends Command
         ])->saveQuietly();
     }
 
+    private function addCustomer(): void
+    {
+        $user = User::query()->create([
+            'first_name' => 'Test', 'last_name' => 'Customer', 'phone' => '0999000003', 'email' => 'assistant-questions@example.com',
+            'password' => bin2hex(random_bytes(16)), 'address' => 'Damascus', 'type' => 'customers', 'status' => 'active',
+        ]);
+        $this->customer = Customer::query()->create(['user_id' => $user->id]);
+        foreach ((require resource_path('assistant/order-questions.php'))['orders'] as $name => $order) {
+            $cart = Cart::query()->create([
+                'customer_id' => $this->customer->id, 'status' => $order['status'], 'placed_at' => now()->subDays($order['days'][0]),
+                Cart::STAGE_DATE_COLUMNS[$order['status']] => now()->subDays($order['days'][1]),
+            ]);
+            foreach ($order['products'] as $product => $count) {
+                $product = Product::query()->where('name', $product)->sole();
+                ProductCart::query()->create(['cart_id' => $cart->id, 'product_id' => $product->id, 'count' => $count, 'product_snapshot' => $product->only(['name', 'english_name'])]);
+            }
+            Shipping::query()->create(['cart_id' => $cart->id, 'country' => 'SY', 'city' => 'Damascus']);
+            $this->orders[$name] = $cart->id;
+        }
+    }
+
     /**
      * @param  array<string, mixed>  $question
-     * @return list<array{role: string, content: string, products?: list<int>, asked?: bool}>
+     * @return list<array{role: string, content: string, products?: list<int>, orders?: list<int>, asked?: bool}>
      */
     private function before(array $question): array
     {
         if (! isset($question['before'])) {
             return [];
+        }
+        if (isset($question['about'])) {
+            return [
+                ['role' => 'user', 'content' => $question['before']],
+                ['role' => 'assistant', 'content' => 'وصلك هذا الطلب.', 'orders' => array_values(array_intersect_key($this->orders, array_flip($question['about'])))],
+            ];
         }
         $ids = collect($question['shown'])->map(fn (string $name): int => Product::query()->where('name', $name)->sole()->id)->all();
         $english = preg_match('/^[A-Za-z]/', $question['before']) === 1;
@@ -134,6 +179,26 @@ class AskAssistant extends Command
         ]));
     }
 
+    /**
+     * @param  array<string, mixed>  $question
+     * @return list<string>
+     */
+    private function wrongAboutOrders(array $question, Answer $answer): array
+    {
+        $shown = collect($answer->orders)->pluck('id')->sort()->values()->all();
+        $expected = collect($question['orders'])->map(fn (string $name): int => $this->orders[$name])->sort()->values()->all();
+        $asked = collect($this->steps)->contains(fn (string $step): bool => str_starts_with($step, '/agents/'));
+
+        return array_keys(array_filter([
+            'other orders' => $shown !== $expected,
+            'an agent was asked' => ($question['expects'] ?? null) === 'answer' && $asked,
+            'words missing' => isset($question['says']) && preg_match($question['says'], $answer->text) !== 1,
+            'the other answer missing' => isset($question['also']) && preg_match($question['also'], $answer->also) !== 1,
+            'another answer that nobody asked for' => ! isset($question['also']) && $answer->also !== '',
+            'no way to sign in' => $answer->signIn !== ($question['guest'] ?? false),
+        ]));
+    }
+
     /** @return list<float> */
     private function numbers(string $text): array
     {
@@ -160,6 +225,9 @@ class AskAssistant extends Command
         $this->line('     → '.str_replace("\n", ' / ', $answer->text ?? ''));
         foreach ($answer->products ?? [] as $card) {
             $this->line(sprintf('       · $%s %s | %s', (float) ($card->new_price ?? $card->old_price), $card->name, $card->reason));
+        }
+        foreach ($answer->orders ?? [] as $order) {
+            $this->line('       · '.(array_search($order->id, $this->orders, true) ?: 'an order of somebody else'));
         }
         if (($answer->also ?? '') !== '') {
             $this->line('     + '.str_replace("\n", ' / ', $answer->also));
