@@ -1,4 +1,4 @@
-import { MessageCircleQuestionMark, Minus, Plus, ShoppingBag, Sofa, Star } from 'lucide-react';
+import { MessageCircleQuestionMark, Minus, PenLine, Plus, ShoppingBag, Sofa, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { countWords } from '@shared/countWords.mjs';
@@ -111,13 +111,14 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
   );
 }
 
-/** Beside buying: a question about the product, for which the assistant opens with its name, and the product in a photo of the customer's own place. */
+/** Beside buying: a question about the product, for which the assistant opens with its name, the product in a photo of the customer's own place, and the same product with a name or a change. A sold-out one has its own button for that. */
 function Asides({ piece }: { piece: Piece }) {
   const { t, lang } = useLang();
   return (
     <div className="buy-asides">
       <button type="button" className="link" onClick={() => openAssistant(true, nameOf(piece, lang))}><MessageCircleQuestionMark aria-hidden /> {wordsOf(lang).askAbout}</button>
       <Link className="link" to={`/scene-editor?product=${piece.id}`}><Sofa aria-hidden /> {t('شاهده في غرفتك', 'See it in your room')}</Link>
+      {piece.in_stock && <Link className="link" to={`/custom-order?product=${piece.id}`}><PenLine aria-hidden /> {t('اطلبه باسمك أو بتعديل تريده', 'Order it with your name or a change')}</Link>}
     </div>
   );
 }
