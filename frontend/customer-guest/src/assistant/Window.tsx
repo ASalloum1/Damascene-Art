@@ -65,6 +65,7 @@ function One({ one, words, busy, leave }: { one: Said; words: Words; busy: boole
       {one.products && <Products shown={one.products} />}
       {one.person ? <Letter letter={one.person} words={words} leave={leave} /> : one.orders && <Orders ids={one.orders} className="as-products" />}
       {one.signIn && !one.person && isGuest && <SignIn words={words} className="as-sign-in" />}
+      {one.askNow && <><p className="as-signed-in">{words.signedIn}</p><button type="button" className="solid as-sign-in" onClick={one.askNow}>{words.askNow}</button></>}
       {one.also && <div className="as-answer"><Answer>{one.also}</Answer></div>}
     </>
   );

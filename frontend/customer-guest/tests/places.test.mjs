@@ -20,6 +20,9 @@ test('a product that a guest saved goes along to signing in and through the emai
   keepWay(way, 0);
   assert.deepEqual(keptWay(1), way);
   delete globalThis.localStorage;
+  // From the assistant, which is open again on the way back. Nothing else than `true` says so.
+  assert.deepEqual(wayIn({ pathname: '/register', search: '', state: { from: '/faq', chat: true } }), { from: '/faq', chat: true });
+  assert.deepEqual(wayIn({ pathname: '/register', search: '', state: { from: '/faq', chat: 'yes' } }), { from: '/faq' });
   for (const broken of [0, -3, 'x', null, { id: 6 }]) assert.deepEqual(wayIn({ pathname: '/login', search: '', state: { from: '/shop', save: broken } }), { from: '/shop' });
 });
 test('what a guest wanted waits for the emailed link, which opens a new tab, as long as that link is valid', () => {

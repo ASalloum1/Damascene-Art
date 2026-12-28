@@ -14,6 +14,8 @@ globalThis.document ??= { documentElement: { lang: 'ar' }, cookie: 'XSRF-CUSTOME
 globalThis.matchMedia ??= () => ({ matches: true, addEventListener() {} });
 globalThis.requestAnimationFrame ??= (step) => setTimeout(() => step(performance.now()), 1);
 globalThis.cancelAnimationFrame ??= clearTimeout;
+const heard = {};
+globalThis.addEventListener = (name, listener) => { heard[name] = listener; };
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
 
 const ORDER = { id: 31, order_number: 'ORD-20261226-0031', status: 'shipped', placed_at: '2026-12-26T08:00:00Z' };
@@ -27,7 +29,7 @@ globalThis.fetch = async (address, options = {}) => {
   return expired && pathname === '/api/customers/chat' ? Response.json({}, { status: 401 }) : Response.json(answer);
 };
 after(close);
-const { send, forget, messagesFor } = await load('assistant/chat.ts');
+const { send, clear, forget, askAgain, messagesFor } = await load('assistant/chat.ts');
 const { confirmCustomer, clearCustomer } = await load('lib/customer.ts');
 const kept = () => JSON.parse(globalThis.localStorage.getItem('damascene.chatbot.transcript') ?? '[]');
 const ask = async (words) => {
@@ -103,6 +105,53 @@ const asGuest = async (words) => {
   answer = SAID;
   return id;
 };
+const said = () => kept().map(({ content }) => content);
+
+test('after signing in, one press asks the question once more, and the answer takes the place of the one before', async () => {
+  clearCustomer();
+  await ask('مرحبا');
+  const id = await asGuest('وين صار طلبي؟');
+  confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
+  await wait(300);
+  assert.equal(calls.length, 2, 'signing in asks nothing by itself');
+
+  askAgain(id);
+  askAgain(id);
+  for (let i = 0; i < 100 && said().at(-1) !== SAID.response; i++) await wait(20);
+  assert.deepEqual(calls.slice(2).map(({ pathname, message }) => [pathname, message]), [['/api/customers/chat', 'وين صار طلبي؟']]);
+  assert.deepEqual(calls[2].conversation_history.map(({ content }) => content), ['مرحبا', SAID.response]);
+  assert.deepEqual(said(), ['مرحبا', SAID.response, 'وين صار طلبي؟', SAID.response]);
+});
+
+test('a second tab shows the question of the first one, asks nothing by itself, and can ask it again', async () => {
+  clearCustomer();
+  await asGuest('وين صار طلبي؟');
+  const words = globalThis.localStorage.getItem('damascene.chatbot.transcript');
+  forget();
+  calls.length = 0;
+
+  heard.storage({ key: 'damascene.chatbot.transcript', newValue: words });
+  confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
+  await wait(300);
+  assert.deepEqual(calls, []);
+  askAgain(JSON.parse(words)[1].id);
+  await wait(50);
+  assert.equal(calls.length, 1);
+});
+
+test('after a newer question, a cleared conversation or signing out there is nothing to ask again', async () => {
+  for (const next of [() => ask('شكراً'), clear, forget]) {
+    clearCustomer();
+    forget();
+    const id = await asGuest('وين صار طلبي؟');
+    confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
+    await next();
+    calls.length = 0;
+    askAgain(id);
+    await wait(50);
+    assert.deepEqual(calls, []);
+  }
+});
 
 test('what was said after the session of one customer ended is not shown to another who signs in', async () => {
   confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });

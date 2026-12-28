@@ -8,9 +8,9 @@ import type { Prepared } from './chat';
 import { Orders } from './Orders';
 import type { Words } from './words';
 
-/** For an answer that needs to know the customer. Signing in leads back to the page they are on, with the conversation as it was. */
+/** For an answer that needs to know the customer. Signing in leads back to the page they are on, with the conversation open and as it was. */
 export function SignIn({ words, className = '' }: { words: Words; className?: string }) {
-  return <Link className={`solid ${className}`} to="/login" state={wayIn(useLocation())}>{words.signIn}</Link>;
+  return <Link className={`solid ${className}`} to="/login" state={{ ...wayIn(useLocation()), chat: true }}>{words.signIn}</Link>;
 }
 
 /** The message that the assistant wrote for the store's team, and the order it is about. The customer reads it in the form of the contact page and sends it there; here nothing is sent. */

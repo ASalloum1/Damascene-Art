@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type UIEvent } from 'react';
 import { useLang } from '../lib/lang';
+import { useSession } from '../lib/session';
 import { useToast } from '../lib/toast';
-import { beginDraft, clear, MOST, resend, send, setDraft, stop, useChat, type Message } from './chat';
+import { askAgain, beginDraft, clear, MOST, resend, send, setDraft, stop, useChat, type Message } from './chat';
 import { closeAssistant, useAskedProduct } from './open';
 import { wordsOf } from './words';
 
@@ -17,6 +18,8 @@ export type Said = {
   writing: boolean;
   /** The question got no answer: `again` sends it once more, at the end. Undefined for everything else. */
   again?: () => void;
+  /** The answer was that the customer has to sign in first, and now they have: asks the same question once more. Undefined for everything else. */
+  askNow?: () => void;
 } & Pick<Message, 'products' | 'also' | 'orders' | 'signIn' | 'person'>;
 
 /**
@@ -45,9 +48,11 @@ export function useConversation({ covers }: { covers: boolean }) {
   // New words are followed as long as the reader is at the end; who has gone back to read is left alone.
   useLayoutEffect(() => { const here = thread.current; if (here && atEnd.current && messages.length) here.scrollTop = here.scrollHeight; });
 
+  const signedIn = useSession().state === 'in', comes = () => { atEnd.current = true; thread.current?.focus(); };
   const said: Said[] = messages.flatMap((one, i) => (one.error || (one.role === 'assistant' && !one.content) ? [] : [{
     id: one.id, by: one.role === 'user' ? 'customer' as const : one.role === 'system' ? 'shop' as const : 'assistant' as const, text: one.content, writing: one.id === writing, products: one.products, also: one.also, orders: one.orders, signIn: one.signIn, person: one.person,
-    again: one.role === 'user' && messages[i + 1]?.error ? () => { atEnd.current = true; thread.current?.focus(); resend(one.id); } : undefined,
+    again: one.role === 'user' && messages[i + 1]?.error ? () => { comes(); resend(one.id); } : undefined,
+    askNow: one === last && one.signIn && !one.person && signedIn && !busy ? () => { comes(); askAgain(one.id); } : undefined,
   }]));
   const over = draft.length > MOST;
   /** Sends what is typed, or stops while an answer is on its way. False: nothing could be sent, `problem` says why. */

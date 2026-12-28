@@ -29,6 +29,8 @@ const AR = {
   whatsapp: 'راسلنا على واتساب',
   call: 'اتصل بنا',
   signIn: 'سجّل الدخول',
+  signedIn: 'سجّلت دخولك',
+  askNow: 'أجب عن سؤالي الآن',
   /** Above a message that the assistant wrote for the customer. */
   letter: 'رسالتك إلى الفريق',
   review: 'راجع الرسالة وأرسلها',
@@ -74,6 +76,8 @@ const EN = {
   whatsapp: 'Message us on WhatsApp',
   call: 'Call us',
   signIn: 'Sign in',
+  signedIn: 'You are signed in',
+  askNow: 'Answer my question now',
   letter: 'Your message to the team',
   review: 'Check the message and send it',
   suggestions: [

@@ -15,5 +15,9 @@ ul + .as-letter, .as-gone + .as-letter { border-block-start: 1px solid var(--lin
 .as-letter .link { margin: 0; font-size: 1rem; font-weight: 600; }
 .as-letter > div { margin-block: -4px -8px; }
 /* Under the assistant's sentence, and as wide as one can get. */
-.as-sign-in { justify-self: left; margin-block-start: -6px; margin-left: 40px; inline-size: min(calc(92% - 40px), 430px); }
-@container (max-width: 17rem) { .as-sign-in { margin: 0; inline-size: 100%; } }
+.as-sign-in, .as-signed-in { justify-self: left; margin-left: 40px; inline-size: min(calc(92% - 40px), 430px); }
+.as-sign-in { margin-block-start: -6px; }
+/* They are signed in now: the same place, with a line above the button. */
+.as-signed-in { text-align: center; font-size: 1rem; font-weight: 600; color: var(--soft); }
+.as-signed-in + .as-sign-in { margin-block-start: -4px; }
+@container (max-width: 17rem) { .as-sign-in, .as-signed-in { margin: 0; inline-size: 100%; } }

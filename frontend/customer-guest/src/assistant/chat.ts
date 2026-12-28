@@ -244,6 +244,14 @@ export function resend(id: string) {
   void ask(asked.content);
 }
 
+/** After signing in: asks the last question once more, when its answer was that the customer has to sign in first. The new answer comes in its place. */
+export function askAgain(id: string) {
+  const [question, answer] = messagesFor(state.messages, customerSession().user?.id).slice(-2);
+  if (answer?.id !== id || !answer.signIn || question?.role !== 'user' || state.offline) return;
+  change({ messages: state.messages.filter((one) => one !== question && one !== answer) });
+  void ask(question.content);
+}
+
 export function clear() {
   stop();
   failures = 0;

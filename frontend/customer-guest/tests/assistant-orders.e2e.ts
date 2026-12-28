@@ -92,13 +92,40 @@ test('a guest signs in from the answer, and finds the prepared message where it 
 
   await drawer.getByRole('link', 'سجّل الدخول').last().tap();
   await signInAs(screen, 'returnWindow');
-  // The address changes before the page does, and the page that comes closes the window.
-  await expect(screen.getByRole('main').getByText('اضغط على سؤالك لتقرأ جوابه.')).toBeVisible();
+  // Back on the page they were on, with the conversation open. The first question has a newer one after it.
   await expect.poll(() => browser.evaluate(() => location.pathname)).toBe('/faq');
-  drawer = await openChat(screen);
+  drawer = screen.getByRole('dialog', 'نافذة المساعد الذكي');
+  await expect(drawer.getByRole('button', 'راجع الرسالة وأرسلها')).toBeVisible();
   await expect(drawer.getByRole('link', 'سجّل الدخول')).toHaveCount(0);
+  await expect(drawer.getByRole('button', 'أجب عن سؤالي الآن')).toHaveCount(0);
   await drawer.getByRole('button', 'راجع الرسالة وأرسلها').tap();
   await expect(screen.getByRole('main').getByLabel('الرسالة')).toHaveValue('بدي احكي مع موظف');
+});
+
+test('a guest who asked about an order signs in, and one press brings the answer in its place', async ({ app, browser, screen }) => {
+  await browser.setViewport(PHONE);
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await app.open('/faq');
+  let drawer = await openChat(screen);
+  await send(drawer, 'وين صار طلبي؟ [orders:1:stage]');
+  await drawer.getByRole('link', 'سجّل الدخول').tap();
+  await signInAs(screen, 'returnWindow');
+
+  await expect.poll(() => browser.evaluate(() => location.pathname)).toBe('/faq');
+  drawer = screen.getByRole('dialog', 'نافذة المساعد الذكي');
+  await expect(drawer.getByText('سجّلت دخولك')).toBeVisible();
+  await expect(drawer.getByRole('button', 'أجب عن سؤالي الآن')).toBeVisible();
+  // Loading the page again asks nothing, and the button waits in the conversation.
+  await browser.reload();
+  drawer = await openChat(screen);
+  await expect(drawer.getByRole('button', 'أجب عن سؤالي الآن')).toBeVisible();
+  expect(await rowsOf(browser)).toEqual([]);
+
+  await drawer.getByRole('button', 'أجب عن سؤالي الآن').tap();
+  await expect.poll(async () => (await rowsOf(browser)).length).toBe(1);
+  await expect(drawer.getByText('لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.')).toHaveCount(0);
+  await expect(drawer.getByText('سجّلت دخولك')).toHaveCount(0);
+  await expect(drawer.getByText(/وين صار طلبي؟/)).toHaveCount(1);
 });
 
 test('the orders and the message read well in English on a phone in the dark', async ({ app, browser, screen }) => {
