@@ -64,7 +64,7 @@ All 26 answers had passed the command. These were found by reading them.
 | --- | --- | --- | --- |
 | 1 | A price of $40 for a box of $95 got no plain "no", and a word of the wrong gender («الصندوق المطلوبة») | Code compares the two prices and says yes or no with the shop's figure | With the real model, [3 of 3](trials.md#7-a-price-that-is-not-true-asked-again) |
 | 2 | «بالصالون» came back as «في الصالون». Code took that for a word that the customer had not said, and kept the whole question as their wish | «في» may stand for their «بـ» | Without the model |
-| 3 | The message about a late order asked for the day of arrival, too. The customer had only asked where it is | The instructions forbid it. Code sends the customer's own words when a message asks for a day, money back, another product or a cancellation that they did not ask for | Without the model |
+| 3 | The message about a late order asked for the day of arrival, too. The customer had only asked where it is | The message is now what the customer wrote, whatever the model writes. Rules that were to keep its message had gaps ([section 6](#6-faults-that-a-review-of-the-code-found)) | Without the model |
 | 4 | The vases were called «المبتكرة», which no product data says | One line in the instructions. Code does not check praise | No |
 | 5 | Two answers from the store's texts were long and called a product «القطعة» | Nothing yet: these texts are not a part of this work | No |
 
@@ -72,7 +72,7 @@ The first two have the pattern of [section 2](#2-faults-found-without-the-model)
 
 ## 6. Faults that a review of the code found
 
-After the last run AI agents reviewed the code twice, with the plan beside it. They found what no question had shown. Each fault has a test that failed before the repair and passes after it. None of the repairs was tried with the real model.
+After the last run AI agents reviewed the code three times, with the plan beside it. They found what no question had shown. Each fault has a test that failed before the repair and passes after it. None of the repairs was tried with the real model.
 
 The first review:
 
@@ -93,13 +93,31 @@ The second review was done by a model of another provider, so that it would not 
 | | What could happen | What changed |
 | --- | --- | --- |
 | 1 | A yes that does not stand at the beginning of a sentence, or a yes to a wrong length, still passed | A yes anywhere in a sentence counts, and measures count like prices |
-| 2 | A list of wishes only refuses the words that somebody thought of. After «وصلت العلبة مكسورة» the message could still say «وأرجو رد المبلغ», and after «ما بدي استبدله» a wish that the customer had just refused counted as theirs | The rule was turned round. After a word that asks, every word has to be the customer's own or one that any message has. What is not known counts as not asked for |
+| 2 | A list of wishes only refuses the words that somebody thought of. After «وصلت العلبة مكسورة» the message could still say «وأرجو رد المبلغ», and after «ما بدي استبدله» a wish that the customer had just refused counted as theirs | The rule was turned round. After a word that asks, every word has to be the customer's own or one that any message has. What is not known counts as not asked for (the third review found gaps in this one too) |
 | 3 | When somebody else signed in, the conversation was hidden, but what had been typed and not sent stayed, and a question on its way still arrived | All of it is gone, in every tab |
 | 4 | A name on tile was refused by the picture agent only. The conversation agent could still offer one, or call the shell natural | [Code says these things itself](#7-when-the-knowledge-base-itself-is-wrong), whichever agent answers |
 | 5 | What a customer had asked about an order earlier went along to the agent that reads the texts of products | It is left out |
 | 6 | "Cheaper" was measured against what was shown last, also after the customer had gone on to the page of another product | The page counts when it was opened later |
 
-The second fault is the clearest lesson of this work: **a list of what is forbidden was wrong twice** (with four entries, and with eight), and both times a reader found the gap and no test. A list of what is allowed fails the other way. It replaces a good message by the customer's own words, which are never wrong.
+The third review, again by a model of the other provider and with a fresh start, looked at the repairs of the second. It named 13 points, seven of them serious:
+
+| | What could happen | What changed |
+| --- | --- | --- |
+| 1 | The message to the team could still ask for more than the customer did: without a word that asks («أرسلوا لي علبة أخرى»), with one that stood in another of their sentences, or for something that they had taken back since | The message is what the customer wrote. The model only names the topic |
+| 2 | A yes to a wrong size in an answer about the store, or beside a budget that was right («عرضه 40 سم وميزانيتي 120 دولار؟») | A size counts in every answer, and a budget excuses only the part of the question that names it |
+| 3 | A price without a currency: «التوصيل بـ 40 فقط» | A number after «بـ» is money, and so is a bare one for somebody who asks what something costs |
+| 4 | "Is it oak?" about a box whose text says walnut could be answered with yes | A yes stays only for a wood that the text names |
+| 5 | «هل يمكن حفر القيشاني؟», «شو نوع الصدف؟» and "Do you use artificial shell?" were not recognised as questions on the owner's facts, and "No, we use only shell" stayed | The patterns know these forms, and a no counts like a yes |
+| 6 | What was half typed stayed when the customer signed out in another tab | It is gone, and so is a question on its way |
+| 7 | A question about an order that brought no order («وين طلبي رقم 31؟» of a guest) went along to the agent that reads the texts of products | The answer says that it was about orders, and both are left out |
+| 8 | "Cheaper" after choosing one of three products for a picture was measured against all three | Against the chosen one |
+| 9 | «في موظف؟» and "Can I speak to your team?" were not recognised when the model missed them | They are |
+
+The remaining one, two buttons for signing in under one answer when a guest gets a card for a picture and the offer of a person together, was left: both lead to the same page.
+
+**The first row is the clearest lesson of this work.** Three rules were written to keep a model from putting words into a customer's mouth: a list of four wishes, a list of eight, and a list of what is allowed. Each had gaps, and each time a reader found them and no test. A rule strict enough to have none was then tried on the five real messages of the last run, without a new call: it kept none of them. So the message is no longer written by a model. The customer loses a tidier text and reads their own.
+
+The other patterns of this section are of the same kind. Each review found forms of a question or of a claim that they did not know, and a fourth would find more. They lower the number of wrong sentences; they do not bring it to zero.
 
 ## 7. When the knowledge base itself is wrong
 
@@ -117,9 +135,11 @@ Every answer of the knowledge base, in both languages, was put through the final
 | Sentences taken out for saying what the shell is | 40 |
 | Sentences taken out for naming a wood that the store does not use | 39 |
 | Sentences taken out for a yes to a number | 3 |
+| Sentences taken out for a no beside a question on shell, wood or tile | 1 |
+| Sentences taken out for a number that looks like a price and is none | 0 |
 | Questions that the shop's own sentence answers | 34 (21 on shell, 13 on wood) |
 
-The first version of these rules looked for the words alone and took out 222 sentences on shell and 75 on wood, most of them good advice on cleaning. It was narrowed with these texts beside it, so the figures say how the rules do on texts that they were made with. **How they do on a real customer's words and a real model's sentences is not measured.** Two errors are left, and reading a part of what is taken out showed the first:
+The first version of these rules looked for the words alone and took out 222 sentences on shell and 75 on wood, most of them good advice on cleaning. The first version of the rule for prices without a currency took out 31 good sentences, most of them for «طريقة شحن واحدة» or "one shipping option". Both were narrowed with these texts beside them, so the figures say how the rules do on texts that they were made with. **How they do on a real customer's words and a real model's sentences is not measured.** Two errors are left, and reading a part of what is taken out showed the first:
 
 - *Too much.* «الصدف يكون بارداً عند اللمس، بينما البدائل الصناعية تكون دافئة» tells how to know shell from plastic, and a sentence on cypress in the lining of a box can be right. Both go.
 - *Too little.* A claim in words that the patterns do not know passes. Then only the instruction stands against it.
@@ -133,5 +153,5 @@ A pattern over words is a stopgap for a missing field. If the shop stored which 
 - **How much its answers vary.** Only the film question and the false price were asked three times each.
 - **The rest of the two sets of questions:** 20 about products and 14 about orders are written and have not been asked in this version.
 - **The effort of the writing step,** `low` or `minimal`, with the same questions for both.
-- **The line against praise,** and the message to the team under its new instructions.
+- **The line against praise.**
 - **A picture asked for in the conversation, from the question to the picture, with the real models.** The five questions tried the choice of the agent on the server. The card is in the window and was tried with stand-ins only. What the picture model makes of such wishes is measured in [its own study](../product-wish/README.md).

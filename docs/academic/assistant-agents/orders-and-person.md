@@ -15,9 +15,9 @@ The product agent showed where the faults are: the model rarely chose a wrong pr
 | | Product agent (stage 1) | Orders agent (stage 2) | Person (stage 3) |
 | --- | --- | --- | --- |
 | Chooses | up to three products | which of the customer's five latest orders, and one of six subjects | one of nine topics |
-| Writes | a sentence, and a few words for each product | nothing | the customer's message, which the customer reads and sends |
+| Writes | a sentence, and a few words for each product | nothing | in the run: the customer's message, which the customer reads and sends. Since then nothing: the message is what the customer wrote ([why](faults-and-limits.md#6-faults-that-a-review-of-the-code-found)) |
 | Sees | product data without quantities | number, day, stage, and products with their counts. No amount, address, phone or note | only what was said in the conversation |
-| Checked by code | every sentence | every order id, against the customer's own orders | numbers, amounts and addresses that the customer did not write, and wishes that they did not say |
+| Checked by code | every sentence | every order id, against the customer's own orders | the topic, which is one of the nine |
 | Model calls for a question | up to 3 | 2 | 1, and 2 when an order may be meant |
 
 A wrong choice of the orders agent shows another order of the same customer. It cannot show a wrong stage or somebody else's order.
@@ -81,7 +81,7 @@ To the three questions of section 1:
 
 1. **Which order and which subject:** right each time an order was meant, also for «المراية», which the shop calls «مرآة». The carpet that was never ordered was not found.
 2. **When a person is needed:** all five cases went to a person, and «إذا طلبت وغيّرت رأيي، فيني ألغي؟» stayed a question for the store's texts.
-3. **Only what the customer said:** no, not quite. Of five messages one asked for more than the customer had («وموعد وصوله»), and one was sharper than their words: «التعامل غير اللائق» for «حكى معي بطريقة مو منيحة». The first kind is [now stopped by code](faults-and-limits.md#6-faults-that-a-review-of-the-code-found). The second is left to the customer, who reads the message before sending it.
+3. **Only what the customer said:** no, not quite. Of five messages one asked for more than the customer had («وموعد وصوله»), and one was sharper than their words: «التعامل غير اللائق» for «حكى معي بطريقة مو منيحة». Rules against the first kind had gaps in three reviews, and nothing noticed the second. So the message is [now what the customer wrote](faults-and-limits.md#6-faults-that-a-review-of-the-code-found), and the model only names the topic.
 
 For pictures, the words to be written were right letter by letter in all three questions that had some, and the model chose nothing that the customer had not named. With "a tray", the customer got three trays to choose from.
 
