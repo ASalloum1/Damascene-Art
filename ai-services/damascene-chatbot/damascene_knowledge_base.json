@@ -16,9 +16,9 @@
     "id": "CAT-002",
     "category": "products_and_craftsmanship",
     "question_ar": "لماذا تبدو القطعة التي استلمتها مختلفة قليلاً عن الصورة المعروضة؟",
-    "answer_ar": "قد يختلف عرض زهرة أو ميل خط قليلاً عن الصورة لأن منتجاتنا مصنوعة يدوياً. إن بدا لكم أن المنتج مختلف عن طلبكم، فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
+    "answer_ar": "قد يختلف عرض زهرة أو ميل خط قليلاً عن الصورة لأن منتجاتنا مصنوعة يدوياً. إن وصلكم داخل سوريا منتج غير المطلوب، فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "Why does the piece I received look slightly different from the photograph?",
-    "answer_en": "A flower may be slightly wider or a line may tilt differently from the photo because our products are handmade. If the product seems different from what you ordered, send photos through Contact us within 3 days of delivery.",
+    "answer_en": "A flower may be slightly wider or a line may tilt differently from the photo because our products are handmade. If you receive the wrong product inside Syria, send photos through Contact us within 3 days of delivery.",
     "tags": [
       "handmade",
       "variation",
@@ -96,9 +96,9 @@
     "id": "CAT-008",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تضمنون وصول القطع الهشة مثل الزجاج والفخار بأمان؟",
-    "answer_ar": "يختار المتجر تغليفاً يناسب المنتج لحمايته في الطريق. إن وصل القيشاني متضرراً، فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام. لا نعرض الزجاج المنفوخ حالياً.",
+    "answer_ar": "يختار المتجر تغليفاً يناسب المنتج لحمايته في الطريق. إن وصل القيشاني متضرراً داخل سوريا، فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام. لا نعرض الزجاج المنفوخ حالياً.",
     "question_en": "How do you ensure fragile items like hand-blown glass and pottery arrive safely?",
-    "answer_en": "The shop chooses packaging to protect each product in transit. If ceramics arrive damaged, send photos through Contact us within 3 days of delivery. We do not currently offer blown glass.",
+    "answer_en": "The shop chooses packaging to protect each product in transit. If ceramics arrive damaged inside Syria, send photos through Contact us within 3 days of delivery. We do not currently offer blown glass.",
     "tags": [
       "packaging",
       "fragile",
@@ -8845,9 +8845,9 @@
     "id": "ORD-036",
     "category": "orders_and_payment",
     "question_ar": "القطعة التي استلمتها تختلف قليلاً عن الصورة، هل هذا طبيعي؟",
-    "answer_ar": "قد تختلف تفاصيل التطعيم اليدوي قليلاً عن الصورة. إذا وصلكم منتج آخر، راسلونا عبر صفحة تواصل معنا مع صور خلال 3 أيام من الاستلام.",
+    "answer_ar": "قد تختلف تفاصيل التطعيم اليدوي قليلاً عن الصورة. إذا وصلكم منتج آخر داخل سوريا، راسلونا بالصور عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "The piece I received varies slightly from the photograph, is this normal?",
-    "answer_en": "Details of hand inlay may vary slightly from the photo. If you received another product, message us through Contact us with photos within 3 days of delivery.",
+    "answer_en": "Details of hand inlay may vary slightly from the photo. If you received another product inside Syria, message us with photos through Contact us within 3 days of delivery.",
     "tags": [
       "order-issues",
       "orders"
@@ -9388,9 +9388,9 @@
     "id": "ORD-080",
     "category": "orders_and_payment",
     "question_ar": "وصل الصندوق الخارجي متضرراً قليلاً، لكن القطعة بالداخل سليمة، هل يجب أن أبلغكم؟",
-    "answer_ar": "إن تضرر الغلاف الخارجي وحده، فتحقّقوا من سلامة المنتج وأجزائه. إن وجدتم ضرراً فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
+    "answer_ar": "إن تضرر الغلاف الخارجي وحده، فتحقّقوا من سلامة المنتج وأجزائه. داخل سوريا أبلغونا عن أي تلف بالصور عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "The outer box arrived slightly damaged, but the piece inside is unharmed. Should I report this?",
-    "answer_en": "If only the outer packaging looks damaged, check the product and its parts. If you find damage, send photos through Contact us within 3 days of delivery.",
+    "answer_en": "If only the outer packaging looks damaged, check the product and its parts. Inside Syria report any damage with photos through Contact us within 3 days of delivery.",
     "tags": [
       "order-issues",
       "shipping-status"
@@ -10139,9 +10139,9 @@
     "id": "ORD-141",
     "category": "orders_and_payment",
     "question_ar": "التغليف الداخلي للقطعة يبدو متضرراً، لكن القطعة سليمة، ماذا أفعل؟",
-    "answer_ar": "افحصوا المنتج وأجزاءه إذا تضرر التغليف الداخلي. عند وجود تلف أو نقص، أرفقوا صوراً في رسالة عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
+    "answer_ar": "افحصوا المنتج وأجزاءه إذا تضرر التغليف الداخلي. داخل سوريا أرسلوا صور أي تلف أو نقص عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "The inner packaging appears damaged, but the piece is unharmed, what should I do?",
-    "answer_en": "Check the product and its parts if the inner packaging is damaged. For damage or missing parts, send photos through Contact us within 3 days of delivery.",
+    "answer_en": "Check the product and its parts if the inner packaging is damaged. Inside Syria send photos of damage or missing parts through Contact us within 3 days of delivery.",
     "tags": [
       "order-issues",
       "shipping-status"
@@ -10933,9 +10933,9 @@
     "id": "ORD-205",
     "category": "orders_and_payment",
     "question_ar": "الصدف في العلبة يحمل بعض الميول للون الذهبي أو الأصفر، هل هذا عيب مصنعي؟",
-    "answer_ar": "لا يدل اللون الذهبي وحده على عيب أو على نوع الصدف. منه طبيعي ومنه صناعي، ويحدد الفريق نوعه لكل منتج قبل الشراء. إن اشتبهتم بتلف فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
+    "answer_ar": "لا يدل اللون الذهبي وحده على عيب أو على نوع الصدف. منه طبيعي ومنه صناعي، ويحدد الفريق نوعه لكل منتج قبل الشراء. داخل سوريا أرسلوا صور أي تلف عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "The mother-of-pearl on the box has a slight golden or yellow tint, is this a manufacturing defect?",
-    "answer_en": "A golden tint alone indicates neither a defect nor the type of shell. Shell may be natural or artificial, and the team can identify it for each product before purchase. If you suspect damage, send photos through Contact us within 3 days of delivery.",
+    "answer_en": "A golden tint alone indicates neither a defect nor the type of shell. Shell may be natural or artificial, and the team can identify it for each product before purchase. Inside Syria send photos of damage through Contact us within 3 days of delivery.",
     "tags": [
       "order-issues",
       "orders"
@@ -11269,9 +11269,9 @@
     "id": "ORD-232",
     "category": "orders_and_payment",
     "question_ar": "طاولة الموزاييك تحتوي على تفاوت ملمسي بسيط جداً في السطح، هل هذا طبيعي؟",
-    "answer_ar": "قد يختلف الملمس قليلاً. إن لاحظتم طرفاً مفكوكاً فلا تضغطوا عليه، وأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام إن اشتبهتم بتلف.",
+    "answer_ar": "قد يختلف الملمس قليلاً. إن لاحظتم طرفاً مفكوكاً فلا تضغطوا عليه. داخل سوريا أبلغوا عن التلف بالصور عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "My mosaic table has a very slight texture variation on the surface. Is this normal?",
-    "answer_en": "Texture may vary slightly. Avoid pressing a loose edge. If you suspect damage, send photos through Contact us within 3 days of delivery.",
+    "answer_en": "Texture may vary slightly. Avoid pressing a loose edge. Inside Syria report damage with photos through Contact us within 3 days of delivery.",
     "tags": [
       "order-issues",
       "orders"
@@ -11494,9 +11494,9 @@
     "id": "ORD-250",
     "category": "orders_and_payment",
     "question_ar": "هل ينتهي دعمكم بمجرد استلامي للطلب بأمان؟",
-    "answer_ar": "يمكنكم مراسلة الفريق بعد الاستلام عبر صفحة تواصل معنا. عند وجود تلف أو خطأ، أرسلوا صوراً خلال 3 أيام من الاستلام.",
+    "answer_ar": "يمكنكم مراسلة الفريق بعد الاستلام عبر صفحة تواصل معنا. داخل سوريا أرسلوا صور التلف أو الخطأ خلال 3 أيام من الاستلام. وخارجها اسألوا الفريق عن الإجراءات.",
     "question_en": "Does your support end once I have safely received my order?",
-    "answer_en": "You can message the team through Contact us after delivery. For damage or an error, send photos within 3 days of delivery.",
+    "answer_en": "You can message the team through Contact us after delivery. Inside Syria send photos of damage or errors within 3 days of delivery. Elsewhere ask the team how to proceed.",
     "tags": [
       "orders",
       "account",
@@ -12050,9 +12050,9 @@
     "id": "SHP-036",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تضمنون وصول قطع الأثاث الثقيلة كطاولات الفسيفساء بسلام؟",
-    "answer_ar": "نراعي حجم الطاولة عند تغليفها. إن وصلت متضررة فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
+    "answer_ar": "نراعي حجم الطاولة عند تغليفها. إن وصلت متضررة داخل سوريا فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "How do you ensure heavy furniture pieces like mosaic tables arrive safely?",
-    "answer_en": "We take table size into account when packing. If it arrives damaged, send photos through Contact us within 3 days of delivery.",
+    "answer_en": "We take table size into account when packing. If it arrives damaged inside Syria, send photos through Contact us within 3 days of delivery.",
     "tags": [
       "packaging",
       "shipping"
@@ -12087,9 +12087,9 @@
     "id": "SHP-039",
     "category": "shipping_and_delivery",
     "question_ar": "ما هي خطواتكم لحماية النحاسيات المحفورة من الخدش أثناء النقل؟",
-    "answer_ar": "نغلّف النحاس المنقوش بعناية لحماية سطحه. إن لاحظتم خدشاً عند الاستلام فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام.",
+    "answer_ar": "نغلّف النحاس المنقوش بعناية لحماية سطحه. داخل سوريا أبلغونا عن الخدوش بالصور عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "What are your steps to protect engraved brassware from scratching during transit?",
-    "answer_en": "We carefully pack engraved brass to protect its surface. If you notice a scratch on delivery, send photos through Contact us within 3 days.",
+    "answer_en": "We carefully pack engraved brass to protect its surface. Inside Syria report scratches with photos through Contact us within 3 days of delivery.",
     "tags": [
       "packaging"
     ]
@@ -12186,9 +12186,9 @@
     "id": "SHP-048",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يتم تغليف قطع الفخار والخزف لتجنب كسرها؟",
-    "answer_ar": "يختار المتجر تغليفاً يناسب القيشاني لحمايته من الكسر. أبلغونا عن أي كسر بالصور عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
+    "answer_ar": "يختار المتجر تغليفاً يناسب القيشاني لحمايته من الكسر. داخل سوريا أبلغونا عن أي كسر بالصور عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "How are pottery and ceramic pieces packaged to avoid shattering?",
-    "answer_en": "The shop selects packaging suited to ceramics to protect against breakage. Report any breakage with photos through Contact us within 3 days of delivery.",
+    "answer_en": "The shop selects packaging suited to ceramics to protect against breakage. Inside Syria report any breakage with photos through Contact us within 3 days of delivery.",
     "tags": [
       "packaging",
       "shipping"
@@ -12324,9 +12324,9 @@
     "id": "SHP-059",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تضمنون عدم تشقق خشب الصدف بسبب برودة الطقس أثناء الشحن؟",
-    "answer_ar": "قد يتأثر الخشب بتغير الحرارة والرطوبة. إن وصل متشققاً فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
+    "answer_ar": "قد يتأثر الخشب بتغير الحرارة والرطوبة. إن وصل متشققاً داخل سوريا فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "How do you ensure mother-of-pearl inlaid wood doesn't crack due to cold weather during transit?",
-    "answer_en": "Temperature and humidity changes can affect wood. If it arrives cracked, send photos through Contact us within 3 days of delivery.",
+    "answer_en": "Temperature and humidity changes can affect wood. If it arrives cracked inside Syria, send photos through Contact us within 3 days of delivery.",
     "tags": [
       "packaging",
       "shipping"
@@ -12349,9 +12349,9 @@
     "id": "SHP-061",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا أفعل إذا كان الصندوق الخارجي متضرراً عند الاستلام؟",
-    "answer_ar": "صوّروا الغلاف المتضرر وتحققوا من المنتج. أبلغوا الفريق بأي تلف عبر صفحة تواصل معنا مع الصور خلال 3 أيام من الاستلام.",
+    "answer_ar": "صوّروا الغلاف المتضرر وتحققوا من المنتج. داخل سوريا أبلغوا الفريق بأي تلف عبر صفحة تواصل معنا مع الصور خلال 3 أيام من الاستلام. خارج سوريا تواصلوا معه لمعرفة الإجراءات.",
     "question_en": "What should I do if the outer box is damaged upon delivery?",
-    "answer_en": "Photograph the damaged packaging and check the product. Report any damage with photos through Contact us within 3 days of delivery.",
+    "answer_en": "Photograph the damaged packaging and check the product. Inside Syria report damage with photos through Contact us within 3 days of delivery. Outside Syria contact the team for instructions.",
     "tags": [
       "packaging",
       "delivery",
@@ -12679,9 +12679,9 @@
     "id": "SHP-087",
     "category": "shipping_and_delivery",
     "question_ar": "هل التغليف مقاوم للماء في حال تعرض الشحنة للمطر؟",
-    "answer_ar": "لا تفترضوا أن التغليف يمنع تسرّب الماء. إن ابتل الطرد، افحصوا المنتج وأبلغونا عن أي تلف بالصور خلال 3 أيام من الاستلام عبر صفحة تواصل معنا.",
+    "answer_ar": "لا تفترضوا أن التغليف يمنع تسرّب الماء. إن ابتل الطرد، افحصوا المنتج. داخل سوريا أبلغونا عن التلف بالصور خلال 3 أيام من الاستلام عبر صفحة تواصل معنا.",
     "question_en": "Is the packaging waterproof in case the shipment is exposed to rain?",
-    "answer_en": "Do not assume the packaging is waterproof. If the parcel gets wet, check the product and report damage with photos within 3 days of delivery through Contact us.",
+    "answer_en": "Do not assume the packaging is waterproof. If the parcel gets wet, check the product. Inside Syria report damage with photos within 3 days of delivery through Contact us.",
     "tags": [
       "packaging",
       "shipping"
@@ -13591,9 +13591,9 @@
     "id": "SHP-162",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا لو استلمت الطرد ووجدت نقصاً في الإكسسوارات الملحقة بالقطعة؟",
-    "answer_ar": "نفحص كل منتج قبل الشحن. إن نقص أحد الملحقات، أرسلوا رقم الطلب وصور المحتويات عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
+    "answer_ar": "نفحص كل منتج قبل الشحن. إن نقص أحد الملحقات، أرسلوا رقم الطلب وصور المحتويات عبر صفحة تواصل معنا. داخل سوريا أرسلوا البلاغ خلال 3 أيام من الاستلام.",
     "question_en": "What if I receive the parcel and find missing accessories associated with the piece?",
-    "answer_en": "We check every product before shipping. If an accessory is missing, send the order number and photos of the contents through Contact us within 3 days of delivery.",
+    "answer_en": "We check every product before shipping. If an accessory is missing, send the order number and photos of the contents through Contact us. Inside Syria report it within 3 days of delivery.",
     "tags": [
       "delivery",
       "shipping"
@@ -13858,9 +13858,9 @@
     "id": "SHP-184",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يمكنني التأكد من أن التغليف لم يتعرض للرطوبة في المستودعات؟",
-    "answer_ar": "تحققوا من وجود بلل أو بقع على الغلاف والمنتج. عند وجود تلف أرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
+    "answer_ar": "تحققوا من وجود بلل أو بقع على الغلاف والمنتج. داخل سوريا أرسلوا صور أي تلف عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "How can I be sure the packaging hasn't been exposed to moisture in warehouses?",
-    "answer_en": "Check packaging and product for dampness or stains. For damage send photos through Contact us within 3 days of delivery.",
+    "answer_en": "Check packaging and product for dampness or stains. Inside Syria send photos of any damage through Contact us within 3 days of delivery.",
     "tags": [
       "packaging",
       "shipping"
@@ -14229,9 +14229,9 @@
     "id": "SVC-014",
     "category": "customer_service",
     "question_ar": "القطعة تبدو مختلفة قليلاً عن الصورة في الموقع، لماذا؟",
-    "answer_ar": "قد تختلف عروق الخشب وتفاصيل التطعيم قليلاً بسبب العمل اليدوي. إن بدا المنتج مختلفاً عن طلبكم، أرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
+    "answer_ar": "قد تختلف عروق الخشب وتفاصيل التطعيم قليلاً بسبب العمل اليدوي. إن بدا المنتج مختلفاً عن طلبكم، أرسلوا صوراً عبر صفحة تواصل معنا. داخل سوريا أرسلوا البلاغ خلال 3 أيام من الاستلام.",
     "question_en": "The piece looks slightly different from the photo on the website, why?",
-    "answer_en": "Wood grain and inlay details may vary slightly with handwork. If the product seems different from your order, send photos through Contact us within 3 days of delivery.",
+    "answer_en": "Wood grain and inlay details may vary slightly with handwork. If the product seems different from your order, send photos through Contact us. Inside Syria report it within 3 days of delivery.",
     "tags": [
       "support",
       "returns",
