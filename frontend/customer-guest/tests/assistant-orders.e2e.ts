@@ -5,6 +5,7 @@ import type { App, Screen } from 'e2e';
 import { lookProblems } from '../../tests/support/pageLook.mjs';
 import { signInAs } from './support/account.ts';
 import { openChat, send, usePreferences } from './support/assistant.ts';
+import { goToGoogle, pickGoogleAccount } from './support/google.ts';
 import { pageLook } from './support/looks.ts';
 import { signInToOrders } from './support/orders.ts';
 
@@ -126,6 +127,21 @@ test('a guest who asked about an order signs in, and one press brings the answer
   await expect(drawer.getByText('لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.')).toHaveCount(0);
   await expect(drawer.getByText('سجّلت دخولك')).toHaveCount(0);
   await expect(drawer.getByText(/وين صار طلبي؟/)).toHaveCount(1);
+});
+
+test('who signs in with Google comes back to the open conversation too', async ({ app, browser, screen }) => {
+  await browser.setViewport(PHONE);
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await app.open('/faq');
+  let drawer = await openChat(screen);
+  await send(drawer, 'وين صار طلبي؟ [orders:1:stage]');
+  await drawer.getByRole('link', 'سجّل الدخول').tap();
+  await goToGoogle(screen);
+  await pickGoogleAccount(screen, 'customer1@example.com');
+
+  await expect.poll(() => browser.evaluate(() => location.pathname), { timeout: 10_000 }).toBe('/faq');
+  drawer = screen.getByRole('dialog', 'نافذة المساعد الذكي');
+  await expect(drawer.getByRole('button', 'أجب عن سؤالي الآن')).toBeVisible();
 });
 
 test('the orders and the message read well in English on a phone in the dark', async ({ app, browser, screen }) => {
