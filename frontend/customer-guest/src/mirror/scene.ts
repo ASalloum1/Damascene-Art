@@ -35,7 +35,7 @@ export class MirrorScene {
   private pan = 0; private panSpeed = 0; private goal = 0; private pull: number | null = null;
   private lean = { x: 0, y: 0, vx: 0, vy: 0, gx: 0, gy: 0 };
   private live = 0; private video: HTMLVideoElement | null = null; private wantsLive = false; private liveAspect = 1.33;
-  private frame = 0; private last = 0; private visible = true; private ready = false; private dead = false;
+  private frame = 0; private last = 0; private late = 0; private visible = true; private ready = false; private dead = false;
   private seen: IntersectionObserver;
   private later: (() => void)[] = []; // pictures that wait until the lift is over, so it never drops a frame for them
 
@@ -137,7 +137,10 @@ export class MirrorScene {
 
   private tick = (now: number) => {
     this.frame = 0;
-    const dt = Math.min(0.034, (now - this.last) / 1000 || 0.016); this.last = now;
+    const took = now - this.last, dt = Math.min(0.034, took / 1000 || 0.016); this.last = now;
+    // Without a graphics card one picture takes a quarter of a second and holds up the whole page. The still mirror is better then.
+    this.late = took > 130 ? this.late + 1 : 0;
+    if (this.late === 5) { this.options.onFail(); return; }
     const busy = this.step(dt, now);
     this.draw();
     if (this.options.onDrawn) { this.options.onDrawn(); this.options.onDrawn = undefined; }
