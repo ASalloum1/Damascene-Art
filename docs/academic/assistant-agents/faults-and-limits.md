@@ -140,21 +140,26 @@ The other patterns of this section are of the same kind. Each review, and the la
 
 After the first review the store's owner named facts that the assistant must not contradict: some products have natural shell and some artificial, and painted tile cannot be engraved. A search over the 2046 entries of the knowledge base with patterns found at least 42 that call the shell natural (one says "we exclusively use natural river and sea shells") and 11 that name a wood which the store does not use. Reading every candidate by hand found more: 53 entries claim something of the store's shell that is not true of all products, 28 call shell natural in passing, and 17 name such a wood. No recorded answer repeated them, but no question had asked about it either. An answer can agree with its source and still be untrue, and a check against the source does not notice.
 
-The facts now stand after the store's texts in the instructions, and code holds three of them: shell, wood, and names on tile. When a customer asks, a sentence of the shop answers, and what the model says of it is taken out. When nobody asked, only a wrong claim goes. All of this is tested without the model. The entries themselves are not changed here.
+The facts now stand after the store's texts in the instructions, and code holds three of them: shell, wood, and names on tile. When a customer asks, a sentence of the shop answers, and what the model says of it is taken out. When nobody asked, only a wrong claim goes. All of this is tested without the model.
+
+The entries were corrected on the same day, in the work on the customer site: 915 of the 2046 changed, for these facts and for others. The rules then turned out to be made for the wrong texts. A sentence that was right now, «في منتجاتنا صدف طبيعي وآخر صناعي», lost its «طبيعي» and read as if the shop had shell and an artificial one, and «لا يمكن نقش القيشاني» was taken for an offer to write on tile. **A check that is fitted to the faults of a source has to be measured again when the source changes.** What says a fact as the owner settled it now stays, unless the customer asked about it.
 
 ## 8. What the rules for shell, wood and tile take out
 
-Every answer of the knowledge base, in both languages, was put through the final check as if the model had given it to the entry's own question. This costs nothing and shows what is lost when the model repeats its source word for word.
+Every answer of the knowledge base, in both languages, was put through the final check as if the model had given it to the entry's own question. This costs nothing and shows what is lost when the model repeats its source word for word. Both columns are of the same check, once with the entries as they were and once as they are now.
 
-| | Of 4092 answers |
-| --- | --- |
-| «طبيعي» or "natural" taken off the shell, the rest of the answer kept | 94 |
-| Sentences taken out for saying what the shell is | 40 |
-| Sentences taken out for naming a wood that the store does not use | 39 |
-| Sentences taken out for a yes to a number | 3 |
-| Sentences taken out for a no beside a question on shell, wood or tile | 1 |
-| Sentences taken out for a number that looks like a price and is none | 0 |
-| Questions that the shop's own sentence answers | 34 (21 on shell, 13 on wood) |
+| Of 4092 answers | Old entries | Corrected entries |
+| --- | --- | --- |
+| «طبيعي» or "natural" taken off the shell, the rest of the answer kept | 94 | 9 |
+| Sentences taken out for saying what the shell is | 40 | 22 |
+| Sentences taken out for naming a wood that the store does not use, or any wood when the question is about it | 39 | 15 |
+| Sentences taken out for a yes to a number, or beside a question on shell, wood or tile | 3 | 1 |
+| Sentences taken out for a no beside a question on shell, wood or tile | 1 | 5 |
+| Sentences taken out for a number that looks like a price and is none | 0 | 0 |
+| Questions that the shop's own sentence answers | 34 (21 on shell, 13 on wood) | 34 (the same) |
+| Answers that change at all, though nobody asked about the three | 128 | 5 |
+
+Before the rules let a right sentence stand, the last figure was 62 with the corrected entries. The change leaves all 157 answers that the check altered in the old entries exactly as they were, so no wrong claim of theirs passes that was caught before.
 
 The first version of these rules looked for the words alone and took out 222 sentences on shell and 75 on wood, most of them good advice on cleaning. The first version of the rule for prices without a currency took out 31 good sentences, most of them for «طريقة شحن واحدة» or "one shipping option". Both were narrowed with these texts beside them, so the figures say how the rules do on texts that they were made with. **How they do on a real customer's words and a real model's sentences is not measured.** Two errors are left, and reading a part of what is taken out showed the first:
 
