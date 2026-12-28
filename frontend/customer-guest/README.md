@@ -1,20 +1,40 @@
 # Customer site (`customer-guest`)
 
-The Arabic-first storefront for customers and guests (React + Vite). The
-[root README](../../README.md#frontend-react--vite) explains how to run it with
-the other apps; this file covers API requests and the end-to-end tests.
+The Arabic-first storefront for customers and guests (React + Vite, TypeScript).
+The [root README](../../README.md#frontend-react--vite) explains how to run it
+with the other apps; this file covers where things are, API requests and the
+end-to-end tests. [ADR 0066](../../decisions/0066-the-new-customer-site.md) says
+why it has colours of its own and where an error shows.
+
+## Where things are
+
+| Path | What it holds |
+| --- | --- |
+| `src/app.tsx`, `src/pages/` | The addresses, and one page for each |
+| `src/lib/` | What every page uses: requests, session, languages, money, dates, titles |
+| `src/parts/`, `src/styles/` | The parts that pages share, and their look. `base.css` has the colours of the site |
+| `src/buy/`, `src/orders/`, `src/account/`, `src/requests/`, `src/repair/`, `src/room/`, `src/assistant/` ... | One folder for each job of the site |
+| `src/staff/`, `staff/login.html` | The sign-in page of the staff, with the look of the panels |
+| `src/pieces/products.ts` | Which product each scene of the home page shows, by name |
+| `public/` | Pictures, film and logo, with their rights in [`RIGHTS.txt`](public/RIGHTS.txt) |
+
+`npm run lint` checks the code and the types, `npm run test:unit` runs the unit
+tests, and `npm run build` checks the types again and builds.
 
 ## API requests
 
-- Endpoint paths live in `API_CONFIG.ENDPOINTS` in
-  [`src/config/api.config.js`](src/config/api.config.js). Add new customer
-  endpoints there.
-- Authenticated customer requests go through `customerFetch` in
-  [`src/api/customerAuth.js`](src/api/customerAuth.js). It accepts only the
-  app's own API origin, drops any `Authorization` header, and sends the
-  customer session cookie with CSRF handled by
-  [`src/api/customerSession.js`](src/api/customerSession.js). Public catalog
-  requests use [`src/api/catalogApi.js`](src/api/catalogApi.js).
+- Every request goes through `api()` in [`src/lib/api.ts`](src/lib/api.ts), which
+  gives the answer or throws an `ApiError`. A request that needs no signed-in
+  customer says `guest: true`.
+- It sends through `customerFetch` in [`src/lib/customer.ts`](src/lib/customer.ts):
+  only to the app's own origin, with the customer's session cookie and the token
+  of the CSRF cookie, and without any `Authorization` header.
+- A page reads through `useLoad` in [`src/lib/load.ts`](src/lib/load.ts). What
+  belongs to the signed-in customer is kept under `mine(...)`, so it never
+  appears for somebody else.
+- `errorText` in [`src/lib/answer.ts`](src/lib/answer.ts) turns a failure into
+  the sentence for the customer, and [`src/parts/Trouble.tsx`](src/parts/Trouble.tsx)
+  shows it beside the button.
 - Customers sign in through `/api/customers/login`. Never put a Bearer token in
   a `VITE_` variable, browser storage or request code. Device-scan tokens are
   separate credentials, used only by the scan endpoints that accept them.
