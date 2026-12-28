@@ -20,14 +20,14 @@ export function Logo({ size, on }: { size: 48 | 64 | 96; on?: 'dark' }) {
 
 export const Name = () => <span lang="en" dir="ltr" translate="no">Damascene Art</span>;
 
-/** Language and theme with their words, for the menu. */
+/** Language and theme with their words, for the menu. Where the frame of the header has the theme, the menu does not. */
 export function Settings() {
   const { lang, swap, t } = useLang();
   const dark = useDark();
   return (
     <div className="hd-settings">
       <button type="button" className="quiet" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}><Globe aria-hidden /> {lang === 'ar' ? 'English' : 'العربية'}</button>
-      <button type="button" className="quiet" onClick={swapTheme}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />} {dark ? t('الوضع الفاتح', 'Light theme') : t('الوضع الداكن', 'Dark theme')}</button>
+      <button type="button" className="quiet hd-theme" onClick={swapTheme}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />} {dark ? t('الوضع الفاتح', 'Light theme') : t('الوضع الداكن', 'Dark theme')}</button>
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import type { Screen } from 'e2e';
 import { expect } from 'e2e';
 
-// The header of every page (src/header/). On a computer: three words, the language, the search, the account and the
-// cart. On a phone: the menu button and the cart, and the rest in the menu. Names in Arabic and in English.
+// The header of every page (src/header/). On a computer: three words, and the language, the theme, the search, the
+// account and the cart in one frame. On a phone: the menu button and the cart, and the rest in the menu. Names in Arabic
+// and in English.
 
 export const banner = (screen: Screen) => screen.getByRole('banner');
 
@@ -27,16 +28,12 @@ export async function readIn(screen: Screen, language: 'ar' | 'en') {
   await expect(banner(screen).getByRole('button', back, { exact: true })).toBeVisible();
 }
 
-/** The entry of the account list that changes to this theme. */
-export const themeEntry = (screen: Screen, theme: 'light' | 'dark') => banner(screen).getByRole('button', theme === 'dark' ? /^(الوضع الداكن|Dark theme)$/ : /^(الوضع الفاتح|Light theme)$/);
-/** Changes the theme from the account list, and closes the list. */
+/** The button that changes to this theme. */
+export const themeButton = (screen: Screen, theme: 'light' | 'dark') => banner(screen).getByRole('button', theme === 'dark' ? /^(الوضع الداكن|Dark theme)$/ : /^(الوضع الفاتح|Light theme)$/);
+/** Presses it. */
 export async function lookIn(screen: Screen, theme: 'light' | 'dark') {
-  const button = guestButton(screen).or(accountButton(screen));
-  await button.tap();
-  await themeEntry(screen, theme).tap();
-  await expect(themeEntry(screen, theme === 'dark' ? 'light' : 'dark')).toBeVisible();
-  await button.tap();
-  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await themeButton(screen, theme).tap();
+  await expect(themeButton(screen, theme === 'dark' ? 'light' : 'dark')).toBeVisible();
 }
 
 /** The cart: with this many products in it, or with any number. */

@@ -122,20 +122,23 @@
   .hr[data-away]:not(:has(:focus-visible)) { transform: translateY(-110%); }
   .hr-nav, .hr-row .hr-tools > .hr-lang { display: none; }
   /* The first cell of the frame is gone, and with it the line before the second. */
-  .hr-tools > .hr-search::before { content: none; }
+  .hr-tools > .hr-theme::before { content: none; }
+  .hr-row { column-gap: 16px; }
+  .hr-tools :is(.icon, .hr-account > button) { min-inline-size: 44px; }
   .hr .hr-menu { display: inline-flex; }
   .hr-menu { margin-inline-start: -13px; }
   .hr[data-stuck] .hr-house img { inline-size: var(--seal); block-size: var(--seal); }
   :root .eg-says { inset-block-start: 0; }
 }
 /* The cart alone, without the frame: on a phone, and on a small tablet that has no room for the frame beside the name. */
-@media (max-width: 45.99em) {
-  .hr-row .hr-tools > :is(.hr-search, .hr-account) { display: none; }
+@media (max-width: 47.99em) {
+  .hr-row .hr-tools > :is(.hr-theme, .hr-search, .hr-account) { display: none; }
   .hr-tools { block-size: auto; margin-inline-end: -13px; padding: 0; border: 0; background: none; }
   .hr-row .hr-tools .icon { min-inline-size: 48px; block-size: 48px; }
   .hr-tools > .icon::before { content: none; }
   .hr-row .hr-tools svg { inline-size: 22px; block-size: 22px; }
 }
+@media (min-width: 48em) { .hr-sheet .hd-theme { display: none; } }
 @media (max-width: 37.49em) {
   .hr-tools { margin-inline: 0; }
   .hr-row .hr-tools .cart-link:has(b) { padding-inline: 10px 0; }

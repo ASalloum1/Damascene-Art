@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import type { Screen } from 'e2e';
 import { credentials, expect } from 'e2e';
-import { accountButton, banner, fromAccount, guestButton, lookIn, openMenu, readIn, themeEntry } from './support/header.ts';
+import { accountButton, banner, fromAccount, guestButton, lookIn, openMenu, readIn, themeButton } from './support/header.ts';
 import { createStaffJar } from './support/staff-jar.mjs';
 import { toast } from './support/toast.ts';
 
@@ -359,9 +359,8 @@ test('customer session preferences persist through an outage and stay separate f
   expect(await theme()).toEqual({ theme: 'light', scheme: 'light' });
   await main.getByRole('button', 'Try again').tap();
   await expect(main.getByRole('heading', 'Sign in')).toBeVisible();
-  await guestButton(screen).tap();
   await expect(banner(screen).getByRole('button', 'العربية')).toBeVisible();
-  await expect(themeEntry(screen, 'dark')).toBeVisible();
+  await expect(themeButton(screen, 'dark')).toBeVisible();
   expect(await browser.evaluate(() => ({
     customerLanguage: localStorage.getItem('damascene.auth.customer.language.v1'),
     customerTheme: localStorage.getItem('damascene.auth.customer.theme.v1'),
