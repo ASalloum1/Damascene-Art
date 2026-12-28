@@ -30,7 +30,7 @@ test('a signed-in customer changes their first name and it survives a reload', {
   const edit = about.getByRole('button', 'تعديل الاسم');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/account');
-  await expect(main.getByRole('heading', /^حسابي: Rama Ali$/, { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', /^أهلاً، .?Rama.?$/, { level: 1 })).toBeVisible();
   await expect(way(screen, 'تقييماتي')).toContainText('2', { timeout: 10_000 });
   await expect(main.getByRole('region', /^(طلبك الآن|آخر طلب)$/).getByRole('link', /^افتح (الطلب|آخر طلب)/)).toBeVisible({ timeout: 10_000 });
 
@@ -47,7 +47,7 @@ test('a signed-in customer changes their first name and it survives a reload', {
   await expect(accountButton(screen, NEW_FIRST_NAME)).toBeVisible();
 
   await browser.reload();
-  await expect(main.getByRole('heading', /Layla Ali/, { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /^أهلاً، .?Layla.?$/, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(about.getByText('Layla Ali')).toBeVisible({ timeout: 10_000 });
   await edit.tap();
   await expect(firstName).toHaveValue(NEW_FIRST_NAME);

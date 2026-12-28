@@ -37,7 +37,7 @@ const VISITOR_PAGES: Page[] = [
   ['/no-such-page', { ar: 'لا توجد صفحة هنا', en: 'No page here' }, { ar: 'الصفحة غير موجودة (404)', en: 'Page Not Found (404)' }],
 ];
 const CUSTOMER_PAGES: Page[] = [
-  ['/account', { ar: /^حسابي/, en: /^My account/ }, { ar: 'حسابي', en: 'My account' }],
+  ['/account', { ar: /^أهلاً، /, en: /^Hello, / }, { ar: 'حسابي', en: 'My account' }],
   ['/addresses', { ar: 'عناويني', en: 'My addresses' }],
   ['/orders', { ar: /\S/, en: /\S/ }, { ar: 'طلباتي', en: 'My Orders' }],
   ['/reviews', { ar: 'تقييماتي', en: 'My reviews' }],

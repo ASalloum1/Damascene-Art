@@ -1,11 +1,8 @@
-/* The account: a door with the customer's name over it. */
+/* The account: a greeting with the customer's name, what is on its way, and the ways to their things. */
 .hm { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); column-gap: clamp(28px, 5vw, 96px); padding: 0 var(--gutter); }
 .hm-door { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-block-end: clamp(20px, 3vw, 44px); }
 .hm-door > p { max-inline-size: 72ch; font-size: clamp(1.0625rem, 1.3vw, 1.25rem); }
-h1.hm-name { min-block-size: 30svh; line-height: 1.4; letter-spacing: 0; text-wrap: nowrap; opacity: 0; }
-h1.hm-name[data-ready] { min-block-size: 0; opacity: 1; }
-h1.hm-name[data-latin] { line-height: 1.06; }
-.hm-name > span:not(.sr) { display: block; }
+.hm-door h1 { font-size: clamp(2.5rem, 4.2vw, 3.75rem); line-height: 1.25; letter-spacing: 0; overflow-wrap: anywhere; }
 
 /* What is on its way */
 .hm-now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr); align-items: center; gap: clamp(18px, 2.4vw, 44px); align-content: start; }

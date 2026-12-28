@@ -27,7 +27,7 @@ async function openAndSignIn(app: App, screen: Screen, email: string) {
 async function signOut(screen: Screen) {
   const main = screen.getByRole('main');
   await main.getByRole('button', 'تسجيل الخروج').tap();
-  await expect(main.getByRole('heading', 'حسابي')).toHaveCount(0, { timeout: 10_000 });
+  await expect(main.getByRole('heading', /^أهلاً، /)).toHaveCount(0, { timeout: 10_000 });
 }
 
 /** A new customer, active and signed in, on the account page. */
