@@ -6,16 +6,17 @@ import { enterStays, TEXT_MAX } from '../requests/lines';
 import type { CustomOrdering } from '../requests/useCustomOrder';
 import type { RequestProduct } from '../requests/useRequestProducts';
 import { REQUEST_COPY } from '../requests/words/request';
+import { WishPicture } from './WishPicture';
 
 /** The products of the request: for each one a slab in the wall to write on, the product it starts from, and how many. */
-export function Wall({ products, wholesale, busy, missing }: { products: CustomOrdering['products']; wholesale: boolean; busy: boolean; missing: CustomOrdering['missing'] }) {
+export function Wall({ products, wholesale, busy, missing, picture }: { products: CustomOrdering['products']; wholesale: boolean; busy: boolean } & Pick<CustomOrdering, 'missing' | 'picture'>) {
   const { lang } = useLang();
   const words = REQUEST_COPY[lang], { all, removed } = products;
   const gone = removed && <div className="wr-gone" role="status"><p>{words.lineRemoved(removed.number)}</p><button type="button" className="outline" onClick={removed.restore} disabled={busy}><Undo2 aria-hidden /> {words.restoreLine}</button></div>;
   return (
     <>
       {missing && <div className="trouble wr-trouble" role="alert"><p><strong>{words.productsFailed(missing.count)}</strong> {words.productsFailedHint}</p>{missing.askAgain && <button type="button" className="outline" onClick={missing.askAgain}>{words.tryAgain}</button>}</div>}
-      {all.map((one, i) => <div key={one.id} className="wr-place">{removed?.number === i + 1 && gone}<Slab one={one} alone={all.length === 1} wholesale={wholesale} busy={busy} awaited={missing !== null} /></div>)}
+      {all.map((one, i) => <div key={one.id} className="wr-place">{removed?.number === i + 1 && gone}<Slab one={one} alone={all.length === 1} wholesale={wholesale} busy={busy} awaited={missing !== null} picture={picture} /></div>)}
       {removed && removed.number > all.length && gone}
       <div className="wr-more">
         {products.canAdd && <button type="button" className="outline" onClick={products.add} disabled={busy}><Plus aria-hidden /> {words.addLine}</button>}
@@ -25,8 +26,8 @@ export function Wall({ products, wholesale, busy, missing }: { products: CustomO
   );
 }
 
-/** `awaited`: a product that a link asked for has not arrived. */
-function Slab({ one: { control, wishField, ...one }, alone, wholesale, busy, awaited }: { one: RequestProduct; alone: boolean; wholesale: boolean; busy: boolean; awaited: boolean }) {
+/** `awaited`: a product that a link asked for has not arrived. `picture`: the customer can have one made of their wish. */
+function Slab({ one: { control, wishField, ...one }, alone, wholesale, busy, awaited, picture }: { one: RequestProduct; alone: boolean; wholesale: boolean; busy: boolean; awaited: boolean; picture: CustomOrdering['picture'] }) {
   const { t, lang } = useLang();
   const words = REQUEST_COPY[lang], id = useId(), own = one.choice === 'product' && one.product;
   const wish = own ? (wholesale ? words.lineNoteWholesale : t('ماذا نغيّر فيه؟', 'What should be different?')) : wholesale ? t('أو صِف ما تحتاجه', 'Or describe what you need') : words.lineDescribeCustom;
@@ -36,11 +37,12 @@ function Slab({ one: { control, wishField, ...one }, alone, wholesale, busy, awa
   const write = (
     <div className="wr-write" key="write">
       <label htmlFor={`${id}-wish`}>{wish}{!one.wishRequired && (own || wholesale) && <small> {t('(اختياري)', '(optional)')}</small>}</label>
-      <p className="field-hint" id={`${id}-wish-hint`}>{own && wholesale ? words.lineNoteWholesalePlaceholder : t('مثلاً: النوع، المقاس، الألوان، النقشة، وأين ستستخدمه.', 'For example: the type, size, colors, pattern, and where you will use it.')}</p>
+      <p className="field-hint" id={`${id}-wish-hint`}>{own ? (wholesale ? words.lineNoteWholesalePlaceholder : words.wishExamples) : t('مثلاً: النوع، المقاس، الألوان، النقشة، وأين ستستخدمه.', 'For example: the type, size, colors, pattern, and where you will use it.')}</p>
       <textarea ref={(field) => { wishField(field); if (wordsFirst) control(field); }} id={`${id}-wish`} className="wr-slab" value={one.wish} maxLength={TEXT_MAX} placeholder={t('اكتب هنا', 'Write here')} rows={3} dir={one.wish ? 'auto' : undefined}
         onChange={(event) => one.typeWish(event.target.value)} aria-invalid={wishProblem ? true : undefined} aria-describedby={`${id}-wish-hint${wishProblem ? ` ${id}-wish-error` : ''}`} />
       {one.wishNearlyFull && <small className="field-count"><bdi dir="ltr">{one.wish.length} / {TEXT_MAX}</bdi></small>}
       {wishProblem && <p className="field-error" id={`${id}-wish-error`}>{wishProblem}</p>}
+      {picture && <WishPicture picture={picture} name={one.name ?? ''} />}
     </div>
   );
   const from = (

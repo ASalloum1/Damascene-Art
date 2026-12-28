@@ -1,6 +1,8 @@
 import { CUSTOMIZATIONS, ORGANIZATION_TYPES } from '@shared/specialRequests/wholesaleFields.js';
 import { nameOf, type Lang } from '../lib/lang';
 import { calendarDay } from '../lib/date';
+import type { Asked } from '../picture/types';
+import { PICTURE } from '../picture/words';
 import { minPerProduct, type RequestForm, type RequestKind, type RequestLine, type RequestTrouble } from './lines';
 import { REQUEST_COPY } from './words/request';
 
@@ -14,6 +16,11 @@ export const customizationName = (value: string, lang: Lang) => labelIn(customiz
 export const kindName = (kind: RequestKind, lang: Lang) => REQUEST_COPY[lang][kind === 'wholesale' ? 'wholesaleName' : 'customName'];
 /** The name of a product in a request: "Other" when it is described and not chosen. */
 export const productNameOf = (line: Pick<RequestLine, 'product'>, lang: Lang) => (line.product ? nameOf(line.product, lang) : REQUEST_COPY[lang].otherProduct);
+/** A wish from the assistant as the customer would have written it: the name on the product goes to the shop as text, with how it is written. */
+export function wishInWords({ wish, text, hand, craft }: Asked, lang: Lang) {
+  const words = REQUEST_COPY[lang], says = PICTURE[lang], name = text && `${words.wishName}: ${lang === 'ar' ? `«${text}»` : `“${text}”`}`;
+  return [wish, name, name && hand && `${words.wishHand}: ${says[hand]}`, name && craft && `${words.wishCraft}: ${says[craft]}`].filter(Boolean).join('\n');
+}
 /** What is wrong with a field, in words. */
 export const troubleText = (trouble: RequestTrouble | undefined, kind: RequestKind, lang: Lang) =>
   trouble && (trouble === 'lineWholesaleMin' ? REQUEST_COPY[lang].lineWholesaleMin(minPerProduct(kind)) : REQUEST_COPY[lang][trouble]);

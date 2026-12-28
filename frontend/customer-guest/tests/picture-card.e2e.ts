@@ -51,7 +51,7 @@ test('a name is asked for on one card, drawn on the product, and taken into an o
   const { id, image_url } = await answer.json() as { id: number; image_url: string };
   expect(await browser.evaluate(() => (window as unknown as { asked: object[] }).asked)).toEqual([{ source_type: 'catalog', source_product_id: String(product), text: 'محمد وسارة', hand: 'kufi', craft: 'laser' }]);
 
-  const made = { id, address: new URL(image_url).pathname, asked: { text: 'محمد وسارة', hand: 'kufi', craft: 'laser', wish: '' } };
+  const made = { id, address: new URL(image_url).pathname, product, asked: { text: 'محمد وسارة', hand: 'kufi', craft: 'laser', wish: '' } };
   const picture = card.getByRole('img', `${SHOWN_PRODUCT}، «محمد وسارة»، كوفي، حفر ليزر`);
   await expect(picture).toBeVisible();
   await expect(card.getByText('صورة تقريبية صنعها الذكاء الاصطناعي. يؤكد لك المتجر إمكانية التنفيذ والسعر قبل أن تدفع.')).toBeVisible();
@@ -67,7 +67,7 @@ test('a name is asked for on one card, drawn on the product, and taken into an o
 
   await card.getByRole('button', 'اطلبه هكذا').tap();
   await expect(screen.getByRole('status').filter({ hasText: '/custom-order' })).toHaveText(`/custom-order?product=${product}`);
-  expect(JSON.parse(await browser.evaluate(() => sessionStorage.getItem('damascene.picture.wish')) as string)).toEqual({ product, ...made.asked, picture: { id, address: made.address } });
+  expect(JSON.parse(await browser.evaluate(() => sessionStorage.getItem('damascene.picture.wish')) as string)).toEqual(made);
 });
 
 test('without a name nothing is made, and a name in Latin letters has no Arabic hand', { session: 'customer' }, async ({ app, browser, screen }) => {

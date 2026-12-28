@@ -65,7 +65,7 @@ export async function makeScene({ id: product }: Pick<Piece, 'id'>, place: File,
 export const sceneName = ({ prompt }: Pick<Scene, 'prompt'>, lang: Lang) => prompt.trim() || SCENE[lang].scene;
 
 /** Tells the server that the scene goes into an order. It is sent while the page changes, so nobody waits for its answer. */
-export const markUsed = ({ id }: Scene) => { customerKeepalive(`/api/customers/scene/customer-edit/${id}/used-in-order`)?.catch(() => { /* only a count for the shop */ }); };
+export const markUsed = ({ id }: Pick<Scene, 'id'>) => { customerKeepalive(`/api/customers/scene/customer-edit/${id}/used-in-order`)?.catch(() => { /* only a count for the shop */ }); };
 
 const ENDS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 

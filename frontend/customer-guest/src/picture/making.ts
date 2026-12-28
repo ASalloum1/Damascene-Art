@@ -41,7 +41,7 @@ const without = <T>(all: Record<string, T>, by: string) => Object.fromEntries(Ob
 /** The last pictures of this kind and product, the newest first. */
 const last = ({ inRoom, product }: Pick<Going, 'inRoom' | 'product'>) => picturesOf(`?purpose=${inRoom ? 'scene' : 'wish'}&product=${product}`);
 const isStill = (going: Going) => state.going?.since === going.since && state.going.by === going.by;
-const finish = ({ by, asked }: Going, { id, address }: { id: number; address: string }) => change({ going: null, made: { ...state.made, [by]: { id, address, asked } } });
+const finish = ({ by, product, asked }: Going, { id, address }: { id: number; address: string }) => change({ going: null, made: { ...state.made, [by]: { id, address, product, asked } } });
 const fail = ({ by }: Going, error: unknown, sent = true) => change({ going: null, failed: { ...state.failed, [by]: { error, sent } } });
 
 /** Asks the list for a picture whose answer was lost, until it is there or cannot come any more. */

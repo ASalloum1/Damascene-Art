@@ -17,8 +17,8 @@ import { Sent } from './Sent';
 import { Wall } from './Wall';
 
 export function CustomOrder() {
-  const { customer, search } = useRequestAddress();
-  return customer !== null && <div className="easy"><Request key={search} customer={customer} search={search} /><Help /></div>;
+  const { customer, search, key } = useRequestAddress();
+  return customer !== null && <div className="easy"><Request key={key} customer={customer} search={search} /><Help /></div>;
 }
 
 /** A few short questions on the wall, with a carving beside them on a laptop. The page after sending shows what was asked for, with its first ink. */
@@ -43,7 +43,7 @@ function Request({ customer, search }: { customer: number; search: string }) {
           <h1 ref={title} tabIndex={-1}>{questions[step - 1] ?? t('راجع طلبك ثم أرسله', 'Check your request, then send it')}</h1>
           {wholesale && step === 1 && <p>{words.wholesaleMinNote(2)}</p>}
         </header>
-        {step === 1 && <Wall products={products} wholesale={wholesale} busy={busy} missing={order.missing} />}
+        {step === 1 && <Wall products={products} wholesale={wholesale} busy={busy} missing={order.missing} picture={order.picture} />}
         {wholesale && step === 2 && <Organization order={order} />}
         {step === last - 1 && step > 1 && <Budget order={order} />}
         {step === last && <Check order={order} />}

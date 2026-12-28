@@ -3,8 +3,8 @@ export type Hand = 'naskh' | 'ruqaa' | 'kufi';
 export type Craft = 'shell' | 'laser';
 /** What a customer wants to be different on a product: `text` is read on it, letter for letter, and `wish` is everything else, in their own words. */
 export type Asked = { text: string; hand: Hand | null; craft: Craft | null; wish: string };
-/** A finished picture. `asked` is what it shows: the customer may have written something else since. */
-export type Made = { id: number; address: string; asked: Asked };
+/** A finished picture of a product. `asked` is what it was made from: the customer may have written something else since. */
+export type Made = { id: number; address: string; product: number; asked: Asked };
 /**
  * A picture that the assistant offers in the conversation, as plain JSON: with words on a product, with another change, or of
  * a product in the customer's room. `product` is null until the customer has chosen among several; `ready`: nothing is left

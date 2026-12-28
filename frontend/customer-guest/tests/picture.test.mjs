@@ -40,7 +40,7 @@ test('a wish goes to the server with the words as text, and the picture waits fo
   await made;
   assert.equal(lists()[0], '/api/customers/scene/customer-edits?purpose=wish&product=47');
   assert.deepEqual(sent().map(fields), [{ source_type: 'catalog', source_product_id: '47', prompt: 'أكبر قليلاً', text: 'محمد وسارة', hand: 'kufi', craft: 'shell' }]);
-  assert.deepEqual(seen('one'), { going: null, elsewhere: false, failed: null, made: { id: 5, address: '/storage/5.jpg', asked } });
+  assert.deepEqual(seen('one'), { going: null, elsewhere: false, failed: null, made: { id: 5, address: '/storage/5.jpg', product: 47, asked } });
   letGo('one');
   assert.equal(seen('one').made, null);
   assert.equal(kept.size, 0);
@@ -80,7 +80,7 @@ for (const [name, lost] of [['the connection breaks', () => { throw new TypeErro
     assert.ok(seen('one').going, 'still being made');
     state.list = [picture(9), picture(4)];
     t.mock.timers.tick(5000); await settle();
-    assert.deepEqual(seen('one').made, { id: 9, address: '/storage/9.jpg', asked });
+    assert.deepEqual(seen('one').made, { id: 9, address: '/storage/9.jpg', product: 47, asked });
     assert.equal(sent().length, 1);
   });
 }

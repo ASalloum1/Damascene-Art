@@ -16,7 +16,7 @@ export type RequestForm = {
   budget: string; basis: 'total' | 'unit'; customizations: string[]; notes: string; photo: File | null;
 };
 /** What is wrong, by the name of its words in words/request.ts, so that it follows a change of language. A line's own are `<key>.product|quantity|description`. */
-export type RequestTrouble = 'required' | 'budgetInvalid' | 'phoneInvalid' | 'deliveryDatePast' | 'customizationOtherRequired' | 'photoError' | 'lineChooseProduct' | 'lineDescribeOther' | 'lineWholesaleMin' | 'quantityInvalid';
+export type RequestTrouble = 'required' | 'budgetInvalid' | 'phoneInvalid' | 'deliveryDatePast' | 'customizationOtherRequired' | 'photoError' | 'lineChooseProduct' | 'lineDescribeOther' | 'lineWholesaleMin' | 'quantityInvalid' | 'pictureWishMissing' | 'pictureWishTooLong';
 export type Troubles = Record<string, RequestTrouble>;
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
