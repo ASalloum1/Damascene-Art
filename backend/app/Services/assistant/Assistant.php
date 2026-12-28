@@ -60,7 +60,8 @@ final class Assistant
     /** @param  array{agent: string, details: array<string, string>}  $handover */
     private function fromAgent(array $handover, Question $question, string $language): Answer
     {
-        $failed = new Answer(Sentences::say("failed.{$handover['agent']}", $language), weak: true);
+        $isAboutOrders = in_array($handover['agent'], ['orders', 'person'], true);
+        $failed = new Answer(Sentences::say("failed.{$handover['agent']}", $language), orders: $isAboutOrders ? [] : null, weak: true);
         try {
             return app(self::AGENTS[$handover['agent']])->answer($question, $language, $handover['details']) ?? $failed;
         } catch (Throwable $exception) {

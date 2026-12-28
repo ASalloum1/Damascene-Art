@@ -94,17 +94,20 @@ class ChatbotService
     }
 
     /**
-     * An answer about orders goes, and the question before it, which may name the order or what was in it.
+     * Once orders came up, only the answers that showed products go along, each with its question. The conversation agent
+     * can repeat what it read about an order in a later answer, and nothing marks that one.
      *
      * @param  list<array<string, mixed>>  $history
      * @return list<array<string, mixed>>
      */
     private static function withoutOrders(array $history): array
     {
-        // Without an order to show too: «وين طلبي رقم 31؟» names one.
-        $isAboutOrders = fn (int $at): bool => isset($history[$at]['orders']);
+        if (array_all($history, fn (array $turn): bool => ! isset($turn['orders']))) {
+            return $history;
+        }
+        $showsProducts = fn (int $at): bool => ($history[$at]['products'] ?? []) !== [];
 
-        return array_values(array_filter($history, fn (array $turn, int $at): bool => ! $isAboutOrders($at) && ! ($turn['role'] === 'user' && $isAboutOrders($at + 1)), ARRAY_FILTER_USE_BOTH));
+        return array_values(array_filter($history, fn (array $turn, int $at): bool => $showsProducts($turn['role'] === 'user' ? $at + 1 : $at), ARRAY_FILTER_USE_BOTH));
     }
 
     /**

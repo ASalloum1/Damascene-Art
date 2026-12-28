@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\Store;
+use App\Services\assistant\OrdersAgent;
 use App\Support\ApiPresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -228,6 +230,14 @@ class OrdersAgentTest extends TestCase
                 ->assertJsonPath('response', 'هذه طلباتك كما هي الآن في المتجر.')
                 ->assertJsonPath('orders.*.id', [$order->id]);
         }
+    }
+
+    public function test_an_answer_that_failed_is_about_orders_all_the_same(): void
+    {
+        $this->app->bind(OrdersAgent::class, fn (): never => throw new RuntimeException('the records cannot be read'));
+
+        $this->ask('وين صار طلبي رقم 31؟')->assertOk()->assertJsonPath('orders', [])
+            ->assertJsonPath('response', trans('assistant.failed.orders', ['orders' => 'https://shop.test/orders'], 'ar'));
     }
 
     public function test_a_guest_is_asked_to_sign_in_by_code_alone(): void

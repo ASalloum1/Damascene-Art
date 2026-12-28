@@ -310,19 +310,24 @@ class AssistantAnswerTest extends TestCase
         $this->assertSame([null, []], [$this->asked[3]['open_product'], $this->asked[3]['shown_before']]);
     }
 
-    public function test_what_was_said_about_an_order_is_not_told_to_the_agent_that_reads_product_text(): void
+    public function test_after_an_answer_about_orders_the_agent_that_reads_product_text_hears_only_of_products(): void
     {
+        $tray = [['role' => 'user', 'content' => 'بدي صينية'], ['role' => 'assistant', 'content' => 'هذه.', 'products' => [1]]];
+        $order = [['role' => 'user', 'content' => 'وين صار طلبي رقم 31؟'], ['role' => 'assistant', 'content' => 'طلبك في الطريق إليك.', 'orders' => [31]]];
+        $guest = [['role' => 'user', 'content' => 'وين صار طلبي رقم 31؟'], ['role' => 'assistant', 'content' => 'لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.', 'orders' => []]];
+        // The conversation agent repeats what it read in the answer before, and no field says so.
+        $repeated = [['role' => 'user', 'content' => 'يعني طلع؟'], ['role' => 'assistant', 'content' => 'نعم، طلبك في الطريق.']];
+
+        foreach ([[...$order, ...$repeated, ...$tray], [...$tray, ...$guest, ...$repeated]] as $history) {
+            $this->asked = [];
+            $this->steps = [$this->show('هذا هو.', [])];
+            $this->ask('بدي هدية', $history);
+            $this->assertSame(['بدي صينية', 'هذه.'], array_column($this->asked[0]['conversation_history'], 'content'));
+        }
+
         $this->steps = [$this->show('هذا هو.', [])];
-
-        $this->ask('بدي هدية', [['role' => 'user', 'content' => 'شو بطلبي؟'], ['role' => 'assistant', 'content' => 'في هذا الطلب: صندوق صدف.', 'orders' => [31]], ['role' => 'assistant', 'content' => 'أهلاً بك.']]);
-
-        // The question goes with its answer: it can name what was in the order.
-        $this->assertSame(['أهلاً بك.'], array_column($this->asked[0]['conversation_history'], 'content'));
-
-        // Also when the answer had no order to show: a guest, or an order that is not there.
-        $this->steps = [$this->show('هذا هو.', [])];
-        $this->ask('بدي هدية', [['role' => 'user', 'content' => 'وين صار طلبي رقم 31؟'], ['role' => 'assistant', 'content' => 'لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.', 'orders' => []], ['role' => 'assistant', 'content' => 'أهلاً بك.']]);
-        $this->assertSame(['أهلاً بك.'], array_column($this->asked[1]['conversation_history'], 'content'));
+        $this->ask('بدي هدية', [...$repeated, ...$tray]);
+        $this->assertCount(4, $this->asked[1]['conversation_history']);
     }
 
     public function test_a_little_cheaper_is_below_everything_shown_last_and_when_there_is_none_code_says_so(): void
