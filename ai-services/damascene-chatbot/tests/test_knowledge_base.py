@@ -392,65 +392,68 @@ def test_no_answer_uses_an_em_dash():
 # #402. A sentence-wide negation exception would hide promises such as
 # "no limit" and "no plastic". Allow denials only at the relevant verb.
 UNSUPPORTED = {
-    "lead": (r"خال[يةٍ]* (?:تماماً )?من الرصاص|بلا رصاص", r"lead[- ]free|free of lead"),
+    "lead": (r"خال[يةٍ]* (?:تماماً )?من الرصاص|بلا رصاص|لا يحتوي على الرصاص", r"lead[- ]free|free of lead|contains? no lead"),
     "food": (
-        r"آمن\S* (?:تماماً )?ل(?:لطعام|لأغذية|حفظ الأطعمة|ملامسة الطعام)|آمن\S* غذائياً",
-        r"food[- ]safe\b|safe for (?:serving )?food",
+        r"آمن\S* (?:تماماً |ومناسبة )?ل(?:لطعام|لأغذية|(?:تقديم|حفظ|ملامسة) (?:الأطعمة|الطعام))|آمن\S* غذائياً",
+        r"food[- ]safe\b|safe (?:for (?:serving )?|to serve )food",
     ),
     "sterilisation": (r"تعقيم|نعقّم|نعقم|معقّ?م", r"sterili[sz]|saniti[sz]"),
     "crates": (
-        r"(?:صناديق|صندوق) (?:ال)?خشبي\S* (?:للشحن|(?:ال)?مبطن|(?:ال)?مخصص)|نصنع صناديق خشبية|نشحن[^.]*صناديق خشبية",
+        r"(?:صناديق|صندوق) (?:ال)?خشبي\S* (?:للشحن|(?:ال)?مبطن|(?:ال)?مخصص)|صناديق شحن خشبية|"
+        r"صناديقنا الخشبية (?:مصنوعة من مواد متينة|مثبتة)|(?:نصنع|نشحن|نغلّ?ف|نستخدم)[^.]*صناديق خشبية",
         r"wooden (?:shipping )?crates?",
     ),
     "contracts": (
-        r"توقيع اتفاقيات عدم الإفصاح|(?:نقدم|نوقّ?ع|تطوير|نضمن|نوفر)[^.]*?(?:عقود|اتفاقيات|تصاميم) حصرية",
-        r"sign(?:ing)? (?:non-disclosure|exclusive|NDAs?)|(?:offer|develop|guarantee|provide)[^.]*exclusive (?:contracts?|designs?|agreements?)",
+        r"توقيع اتفاقيات عدم الإفصاح|(?:نقدّ?م|نوقّ?ع|تطوير|نضمن|نوفّ?ر)[^.]*?(?:عقود|اتفاقيات|تصاميم) حصرية",
+        r"sign(?:ing)? (?:an? )?(?:non-disclosure|exclusive|NDAs?)|(?:offer|develop|guarantee|provide)[^.]*exclusive (?:contracts?|designs?|agreements?)",
     ),
     "glass": (
-        r"زجاجنا|مصابيحنا الزجاجية|كؤوسنا الزجاجية|(?<!لا )ن(?:عرض|بيع|صنع|وفر) (?:ال)?زجاج\S* (?:ال)?منفوخ",
-        r"\bour (?:hand[- ])?blown glass|our (?:syrian |ornamental )?glass (?:tumblers|lamps|globes)|"
-        r"\bwe (?:offer|sell|make) (?:hand[- ])?blown glass",
+        r"زجاجنا|مصابيحنا الزجاجية|كؤوسنا الزجاجية|(?<!لا )ن(?:عرض|بيع|صنع|وفّ?ر) (?:منتجات من |كؤوساً? من )?(?:ال)?زجاج\S* (?:ال)?منفوخ",
+        r"\bour (?:hand[- ])?blown[- ]glass|our (?:syrian |ornamental )?glass (?:tumblers|lamps|globes)|"
+        r"\bwe (?:offer|sell|make) (?:hand[- ])?blown[- ]glass",
     ),
     "tea": (
-        r"ت(?:تحمل|حمل) حرارة الشاي|مناسبة للشاي الساخن|يمكن[^.]*الشاي الساخن[^.]*الزجاج المنفوخ",
-        r"(?:withstand|suitable for|safe for|can (?:serve|hold|pour))[^.]*hot tea|hot tea (?:is safe|can be served)",
+        r"ت(?:تحمل|حمل) حرارة الشاي|مناسب\S* للشاي الساخن|يمكن[^.]*الشاي الساخن[^.]*الزجاج المنفوخ",
+        r"(?:withstand|suitable for|safe for|can (?:serve|hold|pour|drink))[^.]*hot tea|hot tea (?:is safe|can be served)",
     ),
     "range": (
         r"صابوننا|بروكارنا|حريرنا|أعوادنا|صناعنا[^.]*آلات عود|(?<!لا )ن(?:بيع|قدّ?م|وفّ?ر|عرض|صنع) "
-        r"(?:ال)?(?:حرير|عود\b|آلات عود|صابون|بروكار)",
+        r"(?:أقمشة |آلة |منتجات من )?(?:ال)?(?:حرير|عود\b|آلات عود|صابون|بروكار)",
         r"\bour (?:heritage |silk |damask |syrian )?(?:brocade|silk|ouds?\b|soap)|our [^.]*luthiers[^.]*ouds?\b|"
-        r"\bwe (?:sell|offer|make|craft) (?:custom |laurel )?(?:silk|ouds?\b|soap|brocade)",
+        r"\bwe (?:sell|offer|make|craft) (?:custom |laurel |an? |damascene )?(?:silk|ouds?\b|soap|brocade)",
     ),
     "deletion": (
-        r"تُ?محى البيانات بشكل نهائي|تلبية طلبكم فوراً|(?:نحذف|حذف) (?:ال)?حساب\S* (?:فور|مباشرة|في الحال)",
-        r"data is permanently erased|fulfill your request promptly|delet\w* (?:your |the )?account (?:at once|immediately|instantly)|"
+        r"تُ?محى البيانات بشكل نهائي|تلبية طلبكم فوراً|(?:نحذف|حذف) (?:ال)?(?:حساب|بيانات)\S* (?:فور|مباشرة|في الحال)",
+        r"data is permanently erased|fulfill your request promptly|delet\w* (?:your |the )?(?:account|data) (?:at once|immediately|instantly)|"
         r"account (?:is |will be )?deleted (?:at once|immediately|instantly)",
     ),
     "person": (r"(?:فرد|شخص) حقيقي[^.]*يقرأ|يقرأ[^.]*شخص حقيقي", r"real (?:person|member|human)[^.]*reads"),
     "quantity": (
-        r"لا (?:يوجد |نضع )?حد(?:وداً?|اً)?(?: أقصى)? (?:ل(?!ه\b)|على)|ما تشاء من القطع|كمية غير محدودة",
-        r"no (?:maximum |quantity )?limits?\b|not impose a maximum|unlimited (?:quantity|quantities)|as many (?:available )?(?:pieces|items) as you wish",
+        r"لا (?:يوجد |نضع )?حد(?:وداً?|اً)?(?: أقصى)? (?:ل(?!ه\b)|على)|ما تشاء من القطع|كمي(?:ة|ات) غير محدودة",
+        r"no (?:maximum |quantity )?limits?\b|no maximum (?:order )?quantity|not impose a maximum|"
+        r"unlimited (?:quantity|quantities)|as many (?:available )?(?:pieces|items) as you wish",
     ),
     "shell": (
-        r"صدف[^.]*100%|100%[^.]*صدف|صدف (?:ال)?طبيعي فقط|(?:حصرياً|فقط|سوى)[^.]*صدف (?:ال)?طبيعي|"
+        r"صدف[^.]*100%|100%[^.]*صدف|صدف\S* (?:ال)?طبيعي\S* (?:فقط|حصراً)|(?:حصرياً|فقط|سوى)[^.]*صدف\S* (?:ال)?طبيعي|"
         r"(?:لا نستخدم|نتجنب|دون بدائل|لا نلجأ)[^.]*بلاستيك|صدفنا (?:كله )?طبيعي",
         r"100% natural|exclusively (?:use |on )?natural|only natural (?:shell|mother-of-pearl)|"
-        r"natural (?:shell|mother-of-pearl) only|(?:no|avoiding any|never use) plastic (?:alternatives?|substitutes?)|"
+        r"natural (?:shell|mother-of-pearl) only|(?:no|avoiding any|never use) plastic (?:alternatives?|substitutes?|or synthetic)|"
         r"our (?:shell|mother-of-pearl) is (?:always |entirely |exclusively )?natural",
     ),
     "wood": (
-        r"(?<!لا )(?:نستخدم|نعتمد|أخشابنا|نقدم|نصنع)(?:(?!لا نستخدم)[^.])*?"
-        r"(?:المشمش|الحور\b|السرو|الأبنوس|البلوط|الكينا|الأرز الإسباني|الصنوبر|الماهوجني)",
+        r"(?<!لا )(?:نستخدم|نعتمد|أخشابنا|نقدّ?م|نصنع|نوفّ?ر)(?:(?!لا نستخدم)[^.])*?"
+        r"(?:المشمش|الحور\b|السرو|الأبنوس|البلوط|الكينا|الأرز|الصنوبر|الماهوجني|القيقب|الساج)",
         r"\b(?:we (?:use|offer|select|make)|our (?:wood|timber|foundation|boxes)|we selectively use)"
-        r"(?:(?!exclude )[^.])*?\b(?:apricot|poplar|cypress|ebony|oak|eucalyptus|spanish cedar|pine|mahogany)\b",
+        r"(?:(?!exclude )[^.])*?\b(?:apricot|poplar|cypress|ebony|oak|eucalyptus|cedar|pine|mahogany|maple|teak)\b",
     ),
     "wood_care": (
-        r"(?:مسحة|قطرة|ادهن|استخدم|ضعوا|افركوا)[^.]*?(?:زيت (?:الزيتون|الجوز|الكتان)|شمع العسل)|(?:زيّ?توا|شمّ?عوا) الخشب",
-        r"(?:apply|application of|use|drop of|rub)[^.]*(?:olive oil|walnut oil|linseed oil|beeswax|wood wax)|"
+        r"(?:مسحة|قطرة|استخدام|استخدم|ضع|افرك|امسح|ادهن|بفرك)[^.]*?"
+        r"(?:زيت (?:الزيتون|الجوز|(?:بذر )?الكتان)|شمع العسل|الزيت\b|الشمع\b|زيتاً|شمعاً|نواة جوز)|(?:زيّ?توا|شمّ?عوا) الخشب",
+        r"(?:apply|application of|use|drop of|rub)[^.]*(?:olive oil|walnut oil|linseed oil|mineral oil|beeswax|wood wax)|"
         r"(?:oil|wax) (?:your |the )?(?:wood|inlay)|apply (?:oil|wax) to",
     ),
     "tiles": (
-        r"إدخال عناصر خاصة|(?<!لا )(?:ننقش|نكتب|نحفر|نضيف|يمكن(?:نا|كم)? (?:نقش|كتابة|حفر|إضافة))[^.]*(?:القيشاني|البلاط)",
+        r"إدخال عناصر خاصة|(?<!لا )(?:ننقش|نكتب|نحفر|نضيف|نضع|يمكن(?:نا|كم)? (?:نقش|كتابة|حفر|إضافة|وضع))[^.]*(?:القيشاني|البلاط)",
         r"introduce personalized elements|(?:engrave|write|add|put)[^.]*(?:name|logo)[^.]*tiles?|"
         r"tiles? can be (?:engraved|personalized)",
     ),
