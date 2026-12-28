@@ -8508,9 +8508,9 @@
     "id": "ORD-007",
     "category": "orders_and_payment",
     "question_ar": "هل هناك حد أدنى أو أقصى للكميات التي يمكن طلبها؟",
-    "answer_ar": "لا يوجد حد أدنى لاقتناء تحفنا، فكل قطعة هي عمل فني مستقل بحد ذاته. أما بالنسبة للكميات الكبيرة، فنظراً لطبيعة العمل اليدوي البطيء والمتقن، قد يتطلب الأمر تنسيقاً مسبقاً لتحديد إطارات زمنية مناسبة.",
+    "answer_ar": "يمكنكم طلب منتج واحد من المتجر. ولكل منتج كمية قصوى في الطلب الواحد، أما طلبات الجملة فلها حد أدنى يظهر في النموذج.",
     "question_en": "Is there a minimum or maximum order quantity?",
-    "answer_en": "There is no minimum to acquire our pieces; each is a standalone work of art. For larger quantities, due to the slow and meticulous nature of authentic handcrafting, prior coordination may be necessary to establish appropriate timelines.",
+    "answer_en": "You can order a single product from the shop. Each product has a maximum quantity per order. Wholesale requests have a minimum shown on the form.",
     "tags": [
       "orders",
       "checkout"
@@ -8520,9 +8520,9 @@
     "id": "ORD-008",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني طلب عدة قطع مختلفة في طلب واحد؟",
-    "answer_ar": "بالتأكيد. يمكنك جمع ما تشاء من القطع الخشبية المطعمة، أو الزجاج المنفوخ، أو النحاسيات في سلة واحدة. سيتم شحن مقتنياتك معاً بعناية فائقة لضمان وصولها بأمان.",
+    "answer_ar": "نعم، يمكنكم جمع منتجات مختلفة في سلة واحدة ضمن الكمية المتاحة والحد الأقصى لكل منتج. ويختار المتجر طريقة تغليفها.",
     "question_en": "Can I order multiple different items in one order?",
-    "answer_en": "Certainly. You may curate a collection of inlaid wood, hand-blown glass, or engraved brassware within a single cart. Your acquisitions will be shipped together with exceptional care to ensure their safe arrival.",
+    "answer_en": "Yes. You can combine different products in one cart within available stock and each product’s limit. The shop decides how to pack them.",
     "tags": [
       "orders",
       "cart",
@@ -8606,9 +8606,9 @@
     "id": "ORD-015",
     "category": "orders_and_payment",
     "question_ar": "هل تتيحون نظام الدفع بالتقسيط؟",
-    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً: تدفع ثمن القطع نقداً عند وصول الطلب. أما الطلبات المخصصة وطلبات الجملة فيُتفق على شروطها مع فريقنا. نؤمن بأن كل قطعة هي استثمار ثقافي وجمالي يستحق قيمته التي تعكس مئات الساعات من العمل اليدوي.",
+    "answer_ar": "داخل سوريا تدفعون ثمن الطلب نقداً عند الاستلام فقط. لا تدفعون عند إرسال طلب مخصص أو طلب جملة، ويتفق الفريق معكم على شروط الطلب قبل بدء العمل.",
     "question_en": "Do you accept installment payments?",
-    "answer_en": "Inside Syria, payment is currently cash on delivery only: you pay for the items in cash when the order arrives. For custom and wholesale orders, the terms are agreed with our team. We believe each piece is a cultural and aesthetic investment, its value reflecting hundreds of hours of meticulous handcrafting.",
+    "answer_en": "Inside Syria, payment is cash on delivery only. You pay nothing when submitting a custom or wholesale request. The team agrees the terms with you before work starts.",
     "tags": [
       "payment",
       "checkout"
@@ -8751,9 +8751,9 @@
     "id": "ORD-027",
     "category": "orders_and_payment",
     "question_ar": "كيف أتواصل مع الدعم الفني بخصوص مشكلة في الطلب؟",
-    "answer_ar": "فريقنا متواجد دائماً للاستماع وتقديم المساعدة. يمكنك مراسلتنا عبر محادثة دعم من صفحة تواصل معنا في حسابك مع ذكر رقم طلبك، مع إمكانية إرفاق صور، وسنرد عليك بشفافية واهتمام يليقان بثقتك في علامتنا.",
+    "answer_ar": "افتحوا محادثة دعم عبر صفحة تواصل معنا، واذكروا رقم الطلب واشرحوا المشكلة. يمكنكم إرفاق صور.",
     "question_en": "How do I contact support regarding an issue with my order?",
-    "answer_en": "Our team is always present to listen and provide assistance. You can message us through a support conversation on the Contact page in your account, including your order number and attaching photos if needed, and we will respond with the transparency and attentiveness that your trust in our brand deserves.",
+    "answer_en": "Open a support conversation through Contact us, give your order number and describe the problem. You can attach photos.",
     "tags": [
       "order-issues",
       "account"
@@ -8837,9 +8837,9 @@
     "id": "ORD-034",
     "category": "orders_and_payment",
     "question_ar": "هل تقبلون التحويل البنكي المباشر لاقتناء التحف؟",
-    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً: تدفع ثمن القطع نقداً عند وصول الطلب. أما الطلبات من خارج سوريا فيتواصل معك فريقنا لإفادتك بطريقة الدفع، والطلبات المخصصة والمجموعات الكبيرة يُتفق على شروط دفعها مع فريقنا.",
+    "answer_ar": "داخل سوريا نقبل الدفع نقداً عند الاستلام فقط. خارج سوريا يتواصل معكم الفريق بعد الطلب لتوضيح طريقة الدفع والشحن وتكلفته، ولا نشحن إلا بموافقتكم.",
     "question_en": "Do you accept direct bank transfers for acquisitions?",
-    "answer_en": "Inside Syria, payment is currently cash on delivery only: you pay for the items in cash when the order arrives. For orders from outside Syria, our team contacts you with the payment method, and for custom orders and larger collections, payment terms are agreed with our team.",
+    "answer_en": "Inside Syria we accept only cash on delivery. Outside Syria the team contacts you after you order to explain payment, shipping and its cost. We ship only with your agreement.",
     "tags": [
       "payment",
       "checkout"
@@ -8862,9 +8862,9 @@
     "id": "ORD-036",
     "category": "orders_and_payment",
     "question_ar": "القطعة التي استلمتها تختلف قليلاً عن الصورة، هل هذا طبيعي؟",
-    "answer_ar": "هذا هو جوهر الحرفة اليدوية الأصيلة. كل صدفة مسبحة وكل قطعة خشب تحمل تعرجاتها الطبيعية، مما يجعل تحفتك عملاً فنياً منفرداً لا يمكن استنساخه بحذافيره.",
+    "answer_ar": "قد تختلف تفاصيل التطعيم اليدوي قليلاً عن الصورة. إذا وصلكم منتج آخر، راسلونا عبر صفحة تواصل معنا مع صور خلال 3 أيام من الاستلام.",
     "question_en": "The piece I received varies slightly from the photograph, is this normal?",
-    "answer_en": "This is the very essence of authentic craftsmanship. Every fragment of mother-of-pearl and grain of wood possesses its own natural variations, making your heirloom a singular work of art that cannot be exactly replicated.",
+    "answer_en": "Details of hand inlay may vary slightly from the photo. If you received another product, message us through Contact us with photos within 3 days of delivery.",
     "tags": [
       "order-issues",
       "orders"
@@ -8948,9 +8948,9 @@
     "id": "ORD-043",
     "category": "orders_and_payment",
     "question_ar": "يظهر التتبع أن شحنتي قد سُلمت، لكنني لم أستلمها، ما العمل؟",
-    "answer_ar": "نرجو منك التحقق من الجوار أو مكتب الاستقبال أولاً. إذا لم تجد قطعتك، يرجى مراسلة فريقنا فوراً عبر محادثة دعم من صفحة تواصل معنا مع ذكر رقم طلبك، ليتحقق من الأمر بدقة ويضمن حقك.",
+    "answer_ar": "تحقّقوا أولاً ممن قد يكون تسلّم الطلب في العنوان نفسه. إن لم تجدوه، أرسلوا رقم الطلب عبر صفحة تواصل معنا ليراجع الفريق حالة التسليم.",
     "question_en": "Tracking indicates my package was delivered, but I have not received it. What should I do?",
-    "answer_en": "We kindly ask that you first check your immediate surroundings or reception desk. If your piece remains unfound, please message our team immediately through a support conversation on the Contact page with your order number, so they can look into it thoroughly.",
+    "answer_en": "First check whether someone else at the address received your order. If you cannot find it, send the order number through Contact us so the team can check the delivery status.",
     "tags": [
       "tracking",
       "order-issues"
@@ -9058,9 +9058,9 @@
     "id": "ORD-052",
     "category": "orders_and_payment",
     "question_ar": "هل يوجد سقف أعلى لقيمة المشتريات بالبطاقة الائتمانية؟",
-    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً، نقداً عند وصول الطلب. ولا نضع حداً أقصى للمقتنيات، وقد تتطلب المجموعات الكبيرة تنسيقاً مسبقاً مع فريقنا.",
+    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً، نقداً عند وصول الطلب. ولكل منتج كمية قصوى في الطلب الواحد، ولكمية أكبر راسل فريقنا عبر صفحة تواصل معنا.",
     "question_en": "Is there a maximum value limit for credit card purchases?",
-    "answer_en": "Inside Syria, payment is currently cash on delivery only, in cash when the order arrives. We do not impose a maximum limit on acquisitions, though larger collections may need prior coordination with our team.",
+    "answer_en": "Inside Syria, payment is currently cash on delivery only. Each product has a maximum quantity per order. For larger quantities, message our team through Contact us.",
     "tags": [
       "payment",
       "checkout"
@@ -9206,9 +9206,9 @@
     "id": "ORD-064",
     "category": "orders_and_payment",
     "question_ar": "لاحظت اختلافاً طفيفاً في تدرجات لون الخشب عن الصورة، هل هناك خطأ؟",
-    "answer_ar": "هذا الاختلاف هو توقيع الطبيعة ودليل الأصالة. نحن نستخدم أخشاباً طبيعية كالجوز والورد، وكل شريحة خشبية تحمل عروقاً ولوناً فريداً، مما يضمن أن قطعتك هي نسخة واحدة لا تتكرر في العالم.",
+    "answer_ar": "قد تختلف درجات الخشب وعروقه، وقد تؤثر الإضاءة في اللون الظاهر بالصورة. يمكن لفريقنا توضيح نوع الخشب في منتجكم.",
     "question_en": "I noticed a slight variation in the wood tones compared to the photo, is this an error?",
-    "answer_en": "This variation is nature's signature and a mark of authenticity. We use natural woods such as walnut and rosewood, and each piece carries unique grain and coloring, ensuring your artwork is a singular creation in the world.",
+    "answer_en": "Wood tones and grain may vary, and lighting can affect the colour in a photo. Our team can identify the wood in your product.",
     "tags": [
       "order-issues",
       "orders"
@@ -9244,9 +9244,9 @@
     "id": "ORD-067",
     "category": "orders_and_payment",
     "question_ar": "هل بإمكاني التواصل مع شركة الشحن مباشرة؟",
-    "answer_ar": "لا نصدر رقم تتبع لدى شركة شحن. تتابع حالة طلبك من صفحة طلباتي، ولأي استفسار حول موعد التوصيل يمكنك مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، فنحن دائماً هنا لدعمك.",
+    "answer_ar": "للاستفسار عن شركة الشحن أو كيفية التواصل معها، أرسلوا رقم طلبكم عبر صفحة تواصل معنا.",
     "question_en": "May I contact the shipping company directly?",
-    "answer_en": "We do not issue a courier tracking number. You follow your order's status from My Orders, and for any question about delivery timing you can message our team through a support conversation on the Contact page; we are always here to support you.",
+    "answer_en": "To ask which carrier handles your parcel or how to reach it, send your order number through Contact us.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -9268,9 +9268,9 @@
     "id": "ORD-069",
     "category": "orders_and_payment",
     "question_ar": "هل هناك حد أقصى لعدد القطع التي يمكنني اقتناؤها في المرة الواحدة؟",
-    "answer_ar": "لا نضع حدوداً لشغفك بالفن الدمشقي. يمكنك اقتناء ما تشاء من القطع المتوفرة، ولكن نظراً للعمل اليدوي الدقيق، قد تتطلب المجموعات الكبيرة وقتاً أطول للتجهيز والتغليف الآمن.",
+    "answer_ar": "يمكنك جمع منتجات مختلفة في طلب واحد، لكن لكل منتج كمية قصوى في الطلب الواحد. ولكمية أكبر راسل فريقنا عبر صفحة تواصل معنا.",
     "question_en": "Is there a maximum limit to the number of pieces I can acquire at once?",
-    "answer_en": "We place no boundaries on your passion for Damascene art. You may acquire as many available pieces as you wish, though due to meticulous handcrafting, larger collections may require additional time for preparation and secure packaging.",
+    "answer_en": "You can combine different products in one order, but each product has a maximum quantity per order. For larger quantities, message our team through Contact us.",
     "tags": [
       "orders",
       "checkout"
@@ -9330,9 +9330,9 @@
     "id": "ORD-074",
     "category": "orders_and_payment",
     "question_ar": "هل تقبلون الدفع عبر المحافظ الرقمية مثل Apple Pay أو Google Pay؟",
-    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً: تدفع ثمن القطع نقداً عند وصول الطلب. ولأي استفسار آخر عن الدفع، يسعد فريقنا مساعدتك عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يتوفر الدفع الإلكتروني داخل سوريا. تدفعون ثمن المنتجات نقداً عند وصول الطلب.",
     "question_en": "Do you accept digital wallets like Apple Pay or Google Pay?",
-    "answer_en": "Inside Syria, payment is currently cash on delivery only: you pay for the items in cash when the order arrives. For any other question about payment, our team will gladly help through the Contact us page.",
+    "answer_en": "Online payment is unavailable inside Syria. You pay for the products in cash when the order arrives.",
     "tags": [
       "payment",
       "checkout"
@@ -9368,9 +9368,9 @@
     "id": "ORD-077",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني التحدث مع مستشار قبل اتخاذ قرار الشراء؟",
-    "answer_ar": "بكل سرور. فريق العناية بالعملاء لدينا يمتلك معرفة عميقة بتفاصيل كل حرفة، وهو مستعد دائماً للإجابة على استفساراتك وتقديم المشورة التي تساعدك على اختيار القطعة التي تعبر عن ذوقك.",
+    "answer_ar": "يمكنكم قبل الشراء طرح أسئلتكم هنا أو طلب رأي فريق المتجر في محادثة دعم عبر صفحة تواصل معنا.",
     "question_en": "Can I speak with a consultant before making a purchase decision?",
-    "answer_en": "With pleasure. Our client care team possesses deep knowledge of every craft's intricacies and is always ready to answer your questions, offering guidance to help you select a piece that truly expresses your taste.",
+    "answer_en": "Before buying, ask your questions here or seek the shop team’s advice in a support conversation through Contact us.",
     "tags": [
       "orders",
       "account"
@@ -9405,9 +9405,9 @@
     "id": "ORD-080",
     "category": "orders_and_payment",
     "question_ar": "وصل الصندوق الخارجي متضرراً قليلاً، لكن القطعة بالداخل سليمة، هل يجب أن أبلغكم؟",
-    "answer_ar": "نحن نسعد دائماً بالاطمئنان على وصول مقتنياتك. الصندوق الخارجي مصمم خصيصاً لتلقي الصدمات وحماية الإرث الذي بداخله. لا حاجة لإرجاع القطعة ما دامت سليمة، ونتمنى لك الاستمتاع بجمالها.",
+    "answer_ar": "إن تضرر الغلاف الخارجي وحده، فتحقّقوا من سلامة المنتج وأجزائه. إن وجدتم ضرراً فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "The outer box arrived slightly damaged, but the piece inside is unharmed. Should I report this?",
-    "answer_en": "We are always pleased to hear of your acquisition's safe arrival. The outer box is specifically designed to absorb impacts and protect the heritage within. There is no need for a return if the piece is pristine; we simply hope you enjoy its beauty.",
+    "answer_en": "If only the outer packaging looks damaged, check the product and its parts. If you find damage, send photos through Contact us within 3 days of delivery.",
     "tags": [
       "order-issues",
       "shipping-status"
@@ -9429,9 +9429,9 @@
     "id": "ORD-082",
     "category": "orders_and_payment",
     "question_ar": "كيف أحصل على بيانات الحساب البنكي لإجراء حوالة مباشرة؟",
-    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً: تدفع ثمن القطع نقداً عند وصول الطلب. أما الطلبات من خارج سوريا فيتواصل معك فريقنا لإفادتك بطريقة الدفع، والطلبات المخصصة يُتفق على شروط دفعها مع فريقنا.",
+    "answer_ar": "لا تحتاجون إلى بيانات مصرفية للطلب داخل سوريا، فالدفع نقداً عند الاستلام فقط. للطلبات من الخارج يوضح الفريق طريقة الدفع بعد الطلب وقبل الشحن.",
     "question_en": "How do I obtain your bank details to make a direct wire transfer?",
-    "answer_en": "Inside Syria, payment is currently cash on delivery only: you pay for the items in cash when the order arrives. For orders from outside Syria, our team contacts you with the payment method, and for custom orders, payment terms are agreed with our team.",
+    "answer_en": "You do not need bank details to order inside Syria, where payment is cash on delivery only. For orders from abroad the team explains how to pay after you order and before shipment.",
     "tags": [
       "payment",
       "security"
@@ -9528,9 +9528,9 @@
     "id": "ORD-090",
     "category": "orders_and_payment",
     "question_ar": "هل تقبلون الدفع بالعملات الرقمية المشفرة؟",
-    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً: تدفع ثمن القطع نقداً عند وصول الطلب. ولأي استفسار آخر عن الدفع، يسعد فريقنا مساعدتك عبر صفحة تواصل معنا.",
+    "answer_ar": "لا، داخل سوريا يُدفع ثمن المنتجات نقداً عند الاستلام فقط. وخارج سوريا يوضح فريقنا طريقة الدفع بعد الطلب.",
     "question_en": "Do you accept payment in cryptocurrencies?",
-    "answer_en": "Inside Syria, payment is currently cash on delivery only: you pay for the items in cash when the order arrives. For any other question about payment, our team will gladly help through the Contact us page.",
+    "answer_en": "No. Inside Syria you pay for products only in cash on delivery. Outside Syria our team explains the payment method after you order.",
     "tags": [
       "payment",
       "checkout"
@@ -9617,9 +9617,9 @@
     "id": "ORD-097",
     "category": "orders_and_payment",
     "question_ar": "استلمت صندوقي الخشبي وفيه رائحة طلاء قوية، هل هذا طبيعي؟",
-    "answer_ar": "هذه هي رائحة المواد الطبيعية والطلاء اليدوي الذي نستخدمه لحماية الخشب والصدف. ستتلاشى هذه الرائحة تدريجياً وبطريقة طبيعية بمجرد وضع القطعة في مساحة جيدة التهوية لبضعة أيام.",
+    "answer_ar": "لا يمكن تحديد سبب الرائحة من الوصف وحده. اذكروا اسم الصندوق ورقم الطلب في رسالة عبر صفحة تواصل معنا للاستفسار عن تشطيبه.",
     "question_en": "I received my wooden box and it has a strong scent of finish, is this normal?",
-    "answer_en": "This is the authentic scent of the natural materials and hand-applied finishes we use to protect the wood and mother-of-pearl. The fragrance will naturally and gradually dissipate once the piece is placed in a well-ventilated space for a few days.",
+    "answer_en": "The description alone cannot identify the cause of the smell. Send the box name and order number through Contact us to ask about its finish.",
     "tags": [
       "order-issues",
       "orders"
@@ -9654,9 +9654,9 @@
     "id": "ORD-100",
     "category": "orders_and_payment",
     "question_ar": "تم خصم المبلغ من بطاقتي مرتين، كيف يمكنني استرداد المبلغ المكرر؟",
-    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً: تدفع ثمن الطلب نقداً عند وصوله إليك، ولا يُقتطع أي مبلغ عبر موقعنا. وإن لاحظت حركة لا تعرف مصدرها، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا مع تفاصيل الطلب، وسيراجع الأمر فوراً.",
+    "answer_ar": "داخل سوريا تدفعون نقداً عند الاستلام فقط، ولا يخصم الموقع أي مبلغ. إن لاحظتم خصماً مكرراً، راسلوا الفريق برقم الطلب عبر صفحة تواصل معنا دون إرسال بيانات مصرفية.",
     "question_en": "My card was charged twice, how can I get the duplicate charge refunded?",
-    "answer_en": "Inside Syria, payment is currently cash on delivery only: you pay for the order in cash when it arrives, and nothing is charged on our website. If you notice a charge you do not recognise, please message our team through a support conversation on the Contact us page with your order details, and they will look into it right away.",
+    "answer_en": "Inside Syria you pay only in cash on delivery and the site takes no payment. If you see a duplicate charge, send the team your order number through Contact us without sharing bank details.",
     "tags": [
       "payment",
       "order-issues"
@@ -9690,9 +9690,9 @@
     "id": "ORD-103",
     "category": "orders_and_payment",
     "question_ar": "هل تقبلون بطاقات الدفع المسبق (Prepaid Cards)؟",
-    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً: تدفع ثمن القطع نقداً عند وصول الطلب. وإن طلبت من خارج سوريا، يتواصل معك فريقنا لإفادتك بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتك.",
+    "answer_ar": "لا يتطلب الطلب داخل سوريا دفعاً مسبقاً، فالدفع نقداً عند الاستلام فقط. للطلبات من الخارج يوضح الفريق طريقة الدفع وتفاصيل الشحن قبل موافقتكم.",
     "question_en": "Do you accept Prepaid Cards?",
-    "answer_en": "Inside Syria, payment is currently cash on delivery only: you pay for the items in cash when the order arrives. If you order from outside Syria, our team contacts you with the shipping method, its cost and the payment method, and ships only after you agree.",
+    "answer_en": "Orders inside Syria require no prepayment. Payment is cash on delivery only. For orders from abroad the team explains payment and shipping details before you agree.",
     "tags": [
       "payment",
       "checkout"
@@ -9850,9 +9850,9 @@
     "id": "ORD-116",
     "category": "orders_and_payment",
     "question_ar": "هل هناك رسوم إضافية عند الدفع ببطاقة ائتمان دولية؟",
-    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً: تدفعون ثمن القطع نقداً عند وصول الطلب، وتدفعون تكلفة الشحن لمندوب التوصيل منفصلة عن ثمن القطع. وإن طلبتم من خارج سوريا، يتواصل معكم فريقنا لإفادتكم بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
+    "answer_ar": "داخل سوريا تدفعون نقداً عند الاستلام فقط وتدفعون تكلفة الشحن للمندوب على حدة. خارج سوريا يوضح الفريق طريقة الدفع والشحن وتكلفته قبل موافقتكم.",
     "question_en": "Are there extra fees when paying with an international credit card?",
-    "answer_en": "Inside Syria, payment is currently cash on delivery only: you pay for the items in cash when the order arrives, and the shipping cost is paid to the courier separately. If you order from outside Syria, our team contacts you with the shipping method, its cost and the payment method, and ships only after you agree.",
+    "answer_en": "Inside Syria you pay only in cash on delivery and pay shipping separately to the courier. Outside Syria the team explains the payment method, shipping method and shipping cost before you agree.",
     "tags": [
       "payment",
       "checkout"
@@ -10108,9 +10108,9 @@
     "id": "ORD-137",
     "category": "orders_and_payment",
     "question_ar": "هل توفرون كتالوجاً مطبوعاً يمكنني طلبه لمشاهدة المجموعات؟",
-    "answer_ar": "تماشياً مع نهجنا المستدام وحرصاً على تقديم أحدث إبداعات حرفيينا، نكتفي بعرض مجموعاتنا عبر منصتنا الرقمية حصرياً، حيث يتم تصوير كل قطعة بدقة ووضوح يحاكي الواقع.",
+    "answer_ar": "لا نصدر كتالوجاً مطبوعاً. تجد منتجاتنا في متجرنا على هذا الموقع، ويمكنك أيضاً معاينتها في فروعنا التي تجد عناوينها في صفحة الفروع.",
     "question_en": "Do you offer a printed catalog I can order to view your collections?",
-    "answer_en": "In alignment with our sustainable approach and to present the latest creations of our artisans, our collections are showcased exclusively on our digital platform. Here, each piece is photographed with a meticulous clarity that mirrors reality.",
+    "answer_en": "We do not issue a printed catalogue. You can find our products on this site and view them at our branches, whose addresses are on the Branches page.",
     "tags": [
       "orders"
     ]
@@ -10156,9 +10156,9 @@
     "id": "ORD-141",
     "category": "orders_and_payment",
     "question_ar": "التغليف الداخلي للقطعة يبدو متضرراً، لكن القطعة سليمة، ماذا أفعل؟",
-    "answer_ar": "التغليف مصمم بدقة لامتصاص أي صدمات خلال الرحلة، وتضرره الداخلي يعني أنه أدى وظيفته بنجاح لحماية القطعة. يسعدنا أن تحفتك الدمشقية وصلت بأمان لتزين مساحتك.",
+    "answer_ar": "افحصوا المنتج وأجزاءه إذا تضرر التغليف الداخلي. عند وجود تلف أو نقص، أرفقوا صوراً في رسالة عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "The inner packaging appears damaged, but the piece is unharmed, what should I do?",
-    "answer_en": "The packaging is meticulously designed to absorb any impacts during transit; internal wear simply means it successfully performed its duty. We are delighted that your Damascene heirloom has arrived safely to grace your space.",
+    "answer_en": "Check the product and its parts if the inner packaging is damaged. For damage or missing parts, send photos through Contact us within 3 days of delivery.",
     "tags": [
       "order-issues",
       "shipping-status"
@@ -10206,9 +10206,9 @@
     "id": "ORD-145",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني طلب تنفيذ قطعتي بواسطة حرفي دمشقي محدد؟",
-    "answer_ar": "جميع حرفيينا هم أساتذة في مجالاتهم، يتشاركون نفس الشغف والالتزام بالمعايير الدمشقية الأصيلة. يتم إسناد العمل للحرفي الأنسب بناءً على طبيعة القطعة وتخصصه الدقيق لضمان أعلى جودة.",
+    "answer_ar": "اذكروا اسم الحرفي الذي تفضّلونه في طلبكم المخصص، ليخبركم الفريق إن أمكن تلبية رغبتكم.",
     "question_en": "Can I request my piece to be crafted by a specific Damascene artisan?",
-    "answer_en": "All our artisans are masters in their respective fields, sharing the same passion and adherence to authentic Damascene standards. Commissions are assigned to the most suitable artisan based on the piece's nature and their precise specialization to ensure supreme quality.",
+    "answer_en": "Name your preferred artisan in your custom request so the team can check whether this is possible.",
     "tags": [
       "orders",
       "checkout"
@@ -10282,9 +10282,9 @@
     "id": "ORD-151",
     "category": "orders_and_payment",
     "question_ar": "إذا أغلقت المتصفح، هل ستبقى القطع محفوظة في سلة التسوق؟",
-    "answer_ar": "سلة التسوق مرتبطة بحسابكم، فتبقى القطع محفوظة فيها عند إغلاق المتصفح لتعودوا إليها متى شئتم. أما التصفح كضيف فيتيح مشاهدة القطع فقط، ويلزم تسجيل الدخول لاستخدام السلة وإتمام الطلب.",
+    "answer_ar": "تبقى منتجاتكم في السلة عند إغلاق المتصفح، لأن السلة مرتبطة بحسابكم. ويمكن للزائر تصفح المتجر والتحدث مع المساعد، أما السلة وإتمام الطلب فيحتاجان إلى تسجيل الدخول.",
     "question_en": "If I close my browser, will my items remain saved in the shopping cart?",
-    "answer_en": "Your shopping cart is tied to your account, so your items stay saved when you close the browser and are waiting when you return. Browsing as a guest lets you view pieces only; you need to sign in to use the cart and place an order.",
+    "answer_en": "Your cart is linked to your account, so its contents remain when you close the browser. Visitors can browse and talk to the assistant. The cart and checkout require sign-in.",
     "tags": [
       "cart",
       "checkout",
@@ -10396,9 +10396,9 @@
     "id": "ORD-160",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني طلب استخدام مواد تغليف خالية من البلاستيك؟",
-    "answer_ar": "نشاركك الاهتمام بالبيئة. يحدد المتجر طريقة التغليف بما يضمن الحماية القصوى للتحف الهشة، ولا توجد خيارات أو رسوم للتغليف. ولأي استفسار عن مواد التغليف يسعد فريقنا مساعدتك عبر صفحة تواصل معنا.",
+    "answer_ar": "يختار المتجر التغليف المناسب للمنتج. إن رغبتم بتجنّب البلاستيك، اسألوا الفريق قبل الطلب إن كان ذلك ممكناً.",
     "question_en": "Can I request the use of plastic-free packaging materials?",
-    "answer_en": "We share your mindfulness toward the environment. The store decides the packaging to give fragile heirlooms maximum protection, and there are no options or fees for packaging. For any question about packaging materials, our team will gladly help through the Contact us page.",
+    "answer_en": "The shop chooses packaging for the product. If you want to avoid plastic, ask the team before ordering whether that is possible.",
     "tags": [
       "orders",
       "shipping-status",
@@ -10494,9 +10494,9 @@
     "id": "ORD-168",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني طلب أطقم كاملة مخصصة لغرفة الطعام؟",
-    "answer_ar": "بكل تأكيد. سواء كانت أطباقاً نحاسية محفورة، أو كؤوساً زجاجية، أو مفارش من البروكار، يمكن لحرفيينا إعداد أطقم متكاملة تضفي على موائدكم فخامة هادئة وروحاً دمشقية أصيلة.",
+    "answer_ar": "اذكروا في صفحة الطلب المخصص عدد منتجات طقم غرفة الطعام ومقاساتها وتصميمها. يوضح لكم الفريق ما يمكن تنفيذه وسعره.",
     "question_en": "Can I order complete custom sets for a dining room?",
-    "answer_en": "Most certainly. Whether engraved brass plates, hand-blown glassware, or brocade runners, our artisans can curate complete sets that impart a quiet luxury and an authentic Damascene spirit to your dining experience.",
+    "answer_en": "On the custom order page, specify the number, dimensions and design of the items in your dining set. The team will explain what is possible and at what price.",
     "tags": [
       "orders",
       "checkout"
@@ -10506,9 +10506,9 @@
     "id": "ORD-169",
     "category": "orders_and_payment",
     "question_ar": "كيف يمكنني التأكد من أن الصدف المستخدم في القطعة هو صدف طبيعي؟",
-    "answer_ar": "الصدق هو جوهر حرفتنا. نحن لا نستخدم سوى الصدف البحري والنهري الطبيعي بنسبة 100%، وبريقه المتغير مع الضوء وملمسه الفريد هما الدليل البصري والحسي على طبيعته. ولأي استفسار إضافي عن خامات القطعة يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "نستخدم صدفاً طبيعياً في بعض المنتجات وصناعياً في أخرى. لا يكفي البريق لمعرفة النوع. اذكروا اسم المنتج لفريقنا قبل الشراء ليحدده لكم.",
     "question_en": "How can I be sure that the mother-of-pearl used in the piece is natural?",
-    "answer_en": "Integrity is the core of our craft. We exclusively use 100% natural marine and river mother-of-pearl, and its iridescent interplay with light and unique texture provide visual and tactile proof of its natural origin. For any further question about the piece's materials, our team will gladly help through the Contact us page.",
+    "answer_en": "We use natural shell in some products and artificial shell in others. Lustre alone cannot identify the type. Give our team the product name before buying so they can tell you which it is.",
     "tags": [
       "orders",
       "invoice"
@@ -10605,9 +10605,9 @@
     "id": "ORD-177",
     "category": "orders_and_payment",
     "question_ar": "هل توفرون حسابات مخصصة لتجار التجزئة (Wholesale)؟",
-    "answer_ar": "نحن ننتقي بعناية الشركاء الذين يقدرون قيمة العمل اليدوي الهادئ. إذا كنت ترغب في عرض تحفنا في صالة العرض الخاصة بك، ندعوك لمراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا لبحث سبل التعاون.",
+    "answer_ar": "للمتاجر تقديم طلب جملة من صفحة الطلب المخصص. اذكروا بيانات المتجر والكميات المطلوبة، واتفقوا مع الفريق على الشروط.",
     "question_en": "Do you offer dedicated wholesale accounts for retailers?",
-    "answer_en": "We carefully select partners who deeply appreciate the value of quiet handcrafting. If you wish to showcase our heirlooms in your gallery, we invite you to message our team through a support conversation on the Contact page to explore collaboration.",
+    "answer_en": "Retailers can submit a wholesale request on the custom order page. Give your shop details and quantities and agree the terms with the team.",
     "tags": [
       "orders",
       "account"
@@ -10643,9 +10643,9 @@
     "id": "ORD-180",
     "category": "orders_and_payment",
     "question_ar": "هل يتم توقيع القطع الفنية باسم الحرفي الذي صنعها؟",
-    "answer_ar": "الحرفة الدمشقية هي إرث جماعي متوارث، وغالباً ما تكون القطعة ثمرة تعاون بين عدة حرفيين مختصين (كالنجار والمطعم والملمع). لذلك تحمل القطع بصمة 'Damascene Art' التي تجسد هذا الإرث الأصيل.",
+    "answer_ar": "يختلف التوقيع الشخصي عن زخرفة المنتج. لمعرفة ما إذا كان منتج محدد يحمل توقيع الحرفي، اسألوا فريقنا باسمه عبر صفحة تواصل معنا.",
     "question_en": "Are the artworks signed by the artisan who crafted them?",
-    "answer_en": "Damascene craft is a collective, inherited legacy, and a piece is often the collaborative fruit of several specialized artisans (such as the carpenter, the inlayer, and the polisher). Therefore, pieces bear the hallmark of 'Damascene Art', embodying this authentic heritage.",
+    "answer_en": "An artisan’s signature is distinct from the decoration. To check whether a particular product is signed, send its name to our team through Contact us.",
     "tags": [
       "orders",
       "invoice"
@@ -10716,9 +10716,9 @@
     "id": "ORD-186",
     "category": "orders_and_payment",
     "question_ar": "هل سيتم طي مفارش البروكار الحريري عند شحنها مما قد يسبب تجاعيد؟",
-    "answer_ar": "نتعامل مع نسيج البروكار بحساسية بالغة نظراً لخيوطه المعدنية والحريرية. يتم لف المفارش بعناية فائقة حول أسطوانات داعمة لتجنب أي طيات قاسية، لضمان وصولها بنسيجها المتدفق والناعم.",
+    "answer_ar": "لا نعرض حالياً مفارش بروكار حريري. إن كان لديكم مفرش، فاسألوا صانعه عن طريقة طيّه أو لفّه المناسبة للنسيج.",
     "question_en": "Will the silk brocade runners be folded during shipping, potentially causing creases?",
-    "answer_en": "We handle brocade fabric with immense sensitivity due to its silk and metallic threads. The runners are meticulously rolled around supportive cylinders to prevent any harsh folds, ensuring they arrive with their flowing, smooth texture intact.",
+    "answer_en": "We do not currently offer silk brocade runners. If you own one, ask its maker whether folding or rolling suits the fabric.",
     "tags": [
       "shipping-status",
       "orders"
@@ -10791,9 +10791,9 @@
     "id": "ORD-192",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني اختيار تدرجات ألوان محددة لقطع الخزف والفخار؟",
-    "answer_ar": "يعتمد الخزف الدمشقي على درجات أصيلة كالأزرق والفيروزي والترابي. في الطلبات الخاصة، يمكننا توجيه الحرفيين نحو التدرجات التي تفضلها من ضمن هذه اللوحة اللونية التراثية، لتتناغم القطعة مع مساحتك.",
+    "answer_ar": "اذكروا ألوان القيشاني التي تفضّلونها في طلب مخصص وأرفقوا صورة إن وجدت. يوضح الفريق ما يمكن تنفيذه قبل موافقتكم.",
     "question_en": "Can I choose specific color palettes for the ceramics and pottery?",
-    "answer_en": "Damascene ceramics rely on authentic palettes such as blue, turquoise, and earth tones. For custom orders, we can guide the artisans toward your preferred shades within this heritage color spectrum, ensuring the piece harmonizes with your space.",
+    "answer_en": "Specify your preferred ceramic colours in a custom request and attach a photo if available. The team will explain what is possible before you agree.",
     "tags": [
       "orders",
       "checkout"
@@ -10815,9 +10815,9 @@
     "id": "ORD-194",
     "category": "orders_and_payment",
     "question_ar": "هل أحصل على سعر خاص إذا قمت بشراء قطعتين متماثلتين معاً؟",
-    "answer_ar": "كل قطعة هي نتاج ساعات طويلة من العمل الفني المنفرد ولا تخضع لمعايير الإنتاج التجاري. لذلك، تعكس أسعارنا القيمة الحقيقية للجهد اليدوي والمواد الطبيعية، وتبقى ثابتة تقديراً لقيمة الحرفة.",
+    "answer_ar": "لا يوجد خصم تلقائي عند شراء منتجين متماثلين، والسعر هو الظاهر في صفحة المنتج. وإن كان لديك كوبون خصم، يمكنك تطبيقه في صفحة السلة.",
     "question_en": "Do I receive a special price if I purchase a matching pair of items together?",
-    "answer_en": "Each piece is the culmination of long hours of individual artistic labor and does not adhere to commercial production standards. Therefore, our prices reflect the true value of the manual effort and natural materials, remaining steadfast in respect for the craft.",
+    "answer_en": "There is no automatic discount for buying two identical products. The price is shown on the product page. If you have a coupon, you can apply it in the cart.",
     "tags": [
       "payment",
       "orders"
@@ -10827,9 +10827,9 @@
     "id": "ORD-195",
     "category": "orders_and_payment",
     "question_ar": "هل سيتغير لون النحاس أو يتأكسد أثناء فترة الشحن الطويلة؟",
-    "answer_ar": "تُعالج نحاسياتنا بطبقات حماية رقيقة تحافظ على بريقها وتمنع تأكسدها السريع. كما تُغلف بمواد تمنع وصول الرطوبة أثناء الرحلة، لتصلك التحفة بلمعانها الدمشقي الدافئ والأصيل.",
+    "answer_ar": "قد يتغيّر لون النحاس مع الوقت، ولا يمكن توقّع حالته من مدة الشحن وحدها. لمّعوه بقماش ناعم.",
     "question_en": "Will the brass change color or tarnish during a long shipping period?",
-    "answer_en": "Our brassware is treated with delicate protective layers that preserve its brilliance and prevent rapid oxidation. They are also packed with moisture-resistant materials during the journey, arriving with their warm, authentic Damascene gleam intact.",
+    "answer_en": "Brass may change colour over time. Transit time alone cannot predict its condition. Polish it with a soft cloth.",
     "tags": [
       "shipping-status",
       "orders"
@@ -10888,9 +10888,9 @@
     "id": "ORD-200",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني طلب إصدار خاص أو محدود انتهت كميته؟",
-    "answer_ar": "الإصدارات المحدودة تُصنع لتوثيق لحظة فنية فريدة ولا تُكرر نسخها للحفاظ على قيمتها الاستثنائية لدى مقتنيها. ومع ذلك، يسعدنا مناقشة تنفيذ قطعة جديدة تستلهم من روح ذلك الإصدار لتعكس ذوقك الخاص.",
+    "answer_ar": "إن نفد المنتج، يمكنكم طلب مثله من صفحته، وقد يستغرق صنعه حتى شهر. اسألوا الفريق عن إمكان تكرار تفاصيل التصميم قبل الموافقة.",
     "question_en": "Can I order a specific limited edition piece that has sold out?",
-    "answer_en": "Limited editions are crafted to capture a singular artistic moment and are not replicated, preserving their exceptional value for their collectors. However, we would be delighted to discuss crafting a new piece inspired by that edition's spirit to reflect your personal taste.",
+    "answer_en": "If the product sells out, you can request one like it on its page. Making it may take up to a month. Ask the team whether design details can be repeated before agreeing.",
     "tags": [
       "orders",
       "checkout"
@@ -10924,9 +10924,9 @@
     "id": "ORD-203",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني طلب مقطع فيديو لقطعتي قبل وضعها في صندوق الشحن؟",
-    "answer_ar": "في الطلبات الخاصة، يتفق فريقنا معكم على تفاصيل القطعة ومتابعتها. ويمكنكم طلب مقطع مرئي يبرز تفاصيلها عبر محادثة دعم من صفحة تواصل معنا، وسيؤكد لكم الفريق إمكانية ذلك.",
+    "answer_ar": "يتفق فريقنا معكم على طريقة متابعة المنتج قبل شحنه في محادثة الطلب، ويمكنكم أن تسألوا فيها عن الصور.",
     "question_en": "Can I request a video clip of my piece before it is packed for shipping?",
-    "answer_en": "For custom orders, our team agrees the piece's details and follow-up with you. You can ask for a short video of its details through a support conversation on the Contact page, and the team will confirm whether this is possible.",
+    "answer_en": "Our team agrees with you in the order conversation on how to follow the work before shipping. You can ask about photos there.",
     "tags": [
       "orders",
       "shipping-status"
@@ -10948,9 +10948,9 @@
     "id": "ORD-205",
     "category": "orders_and_payment",
     "question_ar": "الصدف في العلبة يحمل بعض الميول للون الذهبي أو الأصفر، هل هذا عيب مصنعي؟",
-    "answer_ar": "هذا الانعكاس الطبيعي هو شهادة على أصالة الصدف. الصدف الطبيعي المستخرج من الأنهار والبحار يتدرج بين الأبيض اللؤلؤي، والوردي، والذهبي الخفيف. هذه التدرجات اللونية تزيد من غنى القطعة وتفردها.",
+    "answer_ar": "لا يدل اللون الذهبي وحده على عيب أو على نوع الصدف. منه طبيعي ومنه صناعي، ويحدد الفريق نوعه لكل منتج قبل الشراء. إن اشتبهتم بتلف فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "The mother-of-pearl on the box has a slight golden or yellow tint, is this a manufacturing defect?",
-    "answer_en": "This natural reflection is a testament to the shell's authenticity. Natural mother-of-pearl extracted from rivers and seas ranges in tone from pearlescent white to subtle pink and light gold. These tonal variations enhance the richness and individuality of the piece.",
+    "answer_en": "A golden tint alone indicates neither a defect nor the type of shell. Shell may be natural or artificial, and the team can identify it for each product before purchase. If you suspect damage, send photos through Contact us within 3 days of delivery.",
     "tags": [
       "order-issues",
       "orders"
@@ -11233,9 +11233,9 @@
     "id": "ORD-228",
     "category": "orders_and_payment",
     "question_ar": "هل هناك سقف لعدد التحف التي يمكنني إضافتها في سلة واحدة؟",
-    "answer_ar": "لا نضع حدوداً لشغفك الفني. يمكنك جمع ما تشاء من القطع في سلة واحدة، وسيقوم فريقنا بتنسيق عملية التغليف بعناية فائقة لضمان وصول مجموعتك بأكملها بأمان تام.",
+    "answer_ar": "يمكنك جمع منتجات مختلفة في سلة واحدة، لكن لكل منتج كمية قصوى في الطلب الواحد. ولكمية أكبر راسل فريقنا عبر صفحة تواصل معنا.",
     "question_en": "Is there a limit to how many items I can place in my shopping cart?",
-    "answer_en": "We place no limits on your artistic passion. You may curate as many pieces as you wish in a single cart, and our team will meticulously coordinate the packaging to ensure your entire collection arrives in perfect safety.",
+    "answer_en": "You can combine different products in one cart, but there is a maximum quantity of each product per order. For more, message our team through Contact us.",
     "tags": [
       "cart",
       "orders",
@@ -11409,9 +11409,9 @@
     "id": "ORD-242",
     "category": "orders_and_payment",
     "question_ar": "هل تتغير أسعار القطع بناءً على تتبعي للموقع أو سجل زياراتي؟",
-    "answer_ar": "نحن نحترم مقتنينا وقيمة حرفتنا. أسعارنا ثابتة وتعكس حصرياً التكلفة الحقيقية للعمل اليدوي والمواد الطبيعية النبيلة، وهي خالية تماماً من أي خوارزميات تسعير متغيرة أو تتبع رقمي.",
+    "answer_ar": "لا تتغير الأسعار بحسب زياراتك أو سجل تصفحك، فالسعر الظاهر في صفحة المنتج واحد لجميع الزوار. وقد يعدّل المتجر سعر منتج من وقت إلى آخر.",
     "question_en": "Are the prices dynamic based on my browsing history or visits?",
-    "answer_en": "We deeply respect our collectors and the value of our craft. Our prices are fixed, reflecting exclusively the true cost of manual labor and noble natural materials, entirely free from dynamic pricing algorithms or digital tracking.",
+    "answer_en": "Prices do not vary with your visits or browsing history. The product page shows the same price to all visitors. The shop may change a product’s price from time to time.",
     "tags": [
       "payment",
       "security",
@@ -11447,9 +11447,9 @@
     "id": "ORD-245",
     "category": "orders_and_payment",
     "question_ar": "أنوي السفر بالقطعة جواً بعد استلامها، هل يمكنكم تغليفها بشكل مناسب لذلك؟",
-    "answer_ar": "تغليفنا القياسي مصمم لحماية القطعة طوال رحلة التوصيل، ويمكنكم الإبقاء عليها في صندوقها المغلق أثناء سفركم. وإن كانت القطعة كبيرة أو شديدة الحساسية، يسعد فريقنا تقديم النصيحة عبر صفحة تواصل معنا.",
+    "answer_ar": "يختار المتجر التغليف للتوصيل. إن كنتم ستسافرون بالمنتج، فاسألوا الفريق عن تغليفه وراجعوا شروط شركة الطيران.",
     "question_en": "I intend to fly with the piece after receiving it; can you package it suitably for this?",
-    "answer_en": "Our standard packaging is designed to protect the piece throughout its delivery, and you can keep it in its unopened box while you travel. If the piece is large or especially delicate, our team will gladly advise you through the Contact page.",
+    "answer_en": "The shop chooses packaging for delivery. If you plan to fly with the product, ask the team about its packaging and check your airline’s requirements.",
     "tags": [
       "orders",
       "shipping-status"
@@ -11459,9 +11459,9 @@
     "id": "ORD-246",
     "category": "orders_and_payment",
     "question_ar": "تلقيت رسالة بتأخر بسيط لأن الحرفي يضع اللمسات الأخيرة، ماذا يعني ذلك؟",
-    "answer_ar": "الإتقان لا يقبل الاستعجال. في بعض الأحيان، يقرر الحرفي منح القطعة وقتاً إضافياً للتلميع أو تعديل دقيق للصدف لضمان وصولها إلى مستوى الكمال الذي نعتمده، قبل أن تبدأ رحلتها إليك.",
+    "answer_ar": "تتابع مراحل طلبك في صفحته التي تُفتح من «طلباتي». وإن وصلتك رسالة عن تأخره، فراسل فريقنا عبر صفحة تواصل معنا ليتحقق منها.",
     "question_en": "I received a message of a slight delay because the artisan is adding final touches. What does this mean?",
-    "answer_en": "True mastery cannot be rushed. Occasionally, an artisan decides to grant a piece extra time for polishing or meticulous shell adjustment to ensure it meets our uncompromising standards before it begins its journey to you.",
+    "answer_en": "Follow your order on its page in My orders. If you receive a message about a delay, send it to our team through Contact us for verification.",
     "tags": [
       "shipping-status",
       "tracking",
@@ -11510,9 +11510,9 @@
     "id": "ORD-250",
     "category": "orders_and_payment",
     "question_ar": "هل ينتهي دعمكم بمجرد استلامي للطلب بأمان؟",
-    "answer_ar": "علاقتنا بمقتنينا هي التزام دائم. سواء احتجت لاستشارة حول العناية بالقطعة بعد سنوات، أو رغبت في توسيع مجموعتك، سنبقى دائماً في خدمتك، تقديراً للإرث الذي اخترت اقتناءه.",
+    "answer_ar": "يمكنكم مراسلة الفريق بعد الاستلام عبر صفحة تواصل معنا. عند وجود تلف أو خطأ، أرسلوا صوراً خلال 3 أيام من الاستلام.",
     "question_en": "Does your support end once I have safely received my order?",
-    "answer_en": "Our relationship with our collectors is an enduring commitment. Whether you seek care instructions years later or wish to expand your collection, we remain steadfastly at your service, honoring the heritage you have chosen to acquire.",
+    "answer_en": "You can message the team through Contact us after delivery. For damage or an error, send photos within 3 days of delivery.",
     "tags": [
       "orders",
       "account",
@@ -11536,9 +11536,9 @@
     "id": "ORD-252",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني تجزئة الدفع للطلبات الخاصة ذات القيمة العالية؟",
-    "answer_ar": "تُقدَّم الطلبات الخاصة من صفحة الطلب المخصص مع التفضيلات والميزانية والوصف، ويمكن إضافة صورة مرجعية. يتفق فريقنا معكم بعدها على شروط كل طلب، ومنها السعر والمدة وطريقة الدفع.",
+    "answer_ar": "لا تدفعون عند إرسال طلب مخصص. اذكروا رغبتكم في تقسيم المبلغ ليجيبكم الفريق قبل الموافقة على السعر وبدء العمل.",
     "question_en": "Can I split the payment for a high-value custom commission?",
-    "answer_en": "Custom commissions are submitted from the custom-order page with your preferences, budget and description, plus an optional reference image. Our team then agrees each order's terms with you, including the price, timeline and payment terms.",
+    "answer_en": "You pay nothing when submitting a custom request. Mention that you would like to split the payment so the team can respond before you agree to the price and work begins.",
     "tags": [
       "payment",
       "orders",
@@ -11561,9 +11561,9 @@
     "id": "ORD-254",
     "category": "orders_and_payment",
     "question_ar": "كيف يتم تأمين قطع الخزف والفخار الحساسة أثناء الشحن الدولي؟",
-    "answer_ar": "تُحفظ قطع الخزف الحساسة داخل مواد مخصصة لامتصاص الصدمات، وتوضع ضمن صناديق خارجية صلبة. هذا التغليف متعدد الطبقات يضمن وصول الفخار مع الحفاظ على تفاصيله المرسومة يدوياً بأمان تام.",
+    "answer_ar": "يختار المتجر تغليف القيشاني لحمايته في الطريق. للطلبات خارج سوريا يوضح الفريق طريقة الشحن وتكلفته وطريقة الدفع، ولا نشحن إلا بعد موافقتكم.",
     "question_en": "How are delicate ceramic and pottery pieces secured for international transit?",
-    "answer_en": "Delicate ceramics are cradled in custom-fitted, shock-absorbing materials and placed within rigid exterior crates. This meticulous layering ensures the pottery arrives with its intricate hand-painted details flawlessly preserved.",
+    "answer_en": "The shop chooses packaging to protect ceramics in transit. For orders outside Syria the team explains shipping, its cost and how to pay. We ship only after you agree.",
     "tags": [
       "shipping-status",
       "orders"
@@ -11598,9 +11598,9 @@
     "id": "ORD-257",
     "category": "orders_and_payment",
     "question_ar": "هل هناك إطار زمني محدد لإتمام الدفع بعد إصدار الفاتورة الخاصة؟",
-    "answer_ar": "بعد تقديم الطلب من صفحة الطلب المخصص، يتفق فريقنا معكم مباشرة على شروط كل طلب، ومنها السعر والمدة وطريقة الدفع. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يلزم الدفع عند إرسال طلب مخصص. اسألوا عن أي مهلة في محادثة الطلب عند مناقشة السعر، فالعمل لا يبدأ قبل موافقتكم.",
     "question_en": "Is there a time limit to submit payment once a custom invoice is generated?",
-    "answer_en": "After you submit the request from the custom-order page, our team agrees each order's terms with you directly, including the price, timeline and payment terms. For any question about this, our team will gladly help through the Contact us page.",
+    "answer_en": "No payment is due when you submit a custom request. Ask about any deadline in the request conversation when discussing the price. Work begins only after you agree.",
     "tags": [
       "payment",
       "invoice",
