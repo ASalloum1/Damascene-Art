@@ -288,6 +288,21 @@ class PictureAgentTest extends TestCase
             ->assertJsonPath('picture.craft', 'shell')->assertJsonPath('response', 'أكتب «ليان» بخط النسخ، بالصدف.');
     }
 
+    public function test_shell_is_never_offered_on_copper(): void
+    {
+        $this->says = ['product' => 'فازة', 'text' => 'ليان', 'hand' => 'kufi', 'craft' => 'shell'];
+        $this->ask('اكتب ليان بالصدف بخط كوفي على الفازة')->assertJsonPath('picture.product.id', self::VASE)
+            ->assertJsonPath('picture.hand', 'kufi')->assertJsonPath('picture.craft', null);
+
+        // Chosen while nobody knew yet which product it would be for.
+        $this->says = ['text' => 'ليان'];
+        $this->ask('اكتب ليان', $this->after([...self::CARD, 'product' => self::VASE]))
+            ->assertJsonPath('picture.craft', null)->assertJsonPath('response', 'أكتب «ليان» بخط النسخ.');
+
+        $this->says = ['text' => 'ليان', 'craft' => 'laser'];
+        $this->ask('اكتب ليان حفر ليزر', $this->after([...self::CARD, 'product' => self::VASE]))->assertJsonPath('picture.craft', 'laser');
+    }
+
     public function test_another_product_begins_anew(): void
     {
         $this->says = ['product' => 'فازة', 'text' => 'ليان'];
