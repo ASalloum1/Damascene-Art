@@ -177,16 +177,25 @@ test('a picture of the product as the customer wishes it stays the photo of the 
   const main = screen.getByRole('main');
   await app.open('/scene-editor');
   await prepareScene(screen, 'على الطاولة');
-  await make(screen, browser, 'على الطاولة');
+  const room = await make(screen, browser, 'على الطاولة');
   await orderLink(screen).tap();
   await describeLine(main, 1, 'أكبر قليلاً');
   await main.getByRole('button', 'أرني صورة له').tap();
-  await expect(main.getByRole('img', `صورة المنتج كما تريده: ${SHOWN_PRODUCT}`)).toBeVisible({ timeout: 10_000 });
-  // The page loads again, so its file has to come from the server first, together with the picture of the room.
+  const wished = main.getByRole('img', `صورة المنتج كما تريده: ${SHOWN_PRODUCT}`);
+  await expect(wished).toBeVisible({ timeout: 10_000 });
+  const wish = new URL((await wished.getAttribute('src'))!, app.baseUrl).pathname;
+
+  // The page loads again, so both files have to come from the server, and that of the room comes first.
+  await browser.route(new RegExp(`${RegExp.escape(room)}(\\?|$)`), (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="77" height="60"/>' }));
+  await browser.route(new RegExp(`${RegExp.escape(wish)}(\\?|$)`), async (route) => { await new Promise((resolve) => { setTimeout(resolve, 1000); }); await route.continue(); });
   await app.open('/scene-editor');
+  const asked = browser.waitForResponse(new RegExp(RegExp.escape(room)));
   await orderLink(screen).tap();
+  await asked;
   await expect(wishField(main, 1)).toHaveValue('أكبر قليلاً');
   await next(main, 'الميزانية والصورة');
   await expect(main.getByText('أضفنا الصورة التي صنعتها للمنتج كما تريده')).toBeVisible({ timeout: 10_000 });
+  // The stand-in's pictures are 48 wide.
+  await expect.poll(() => browser.evaluate(() => { const photo = document.querySelector<HTMLImageElement>('.wr-niche img'); return photo?.src.startsWith('blob:') && photo.naturalWidth; })).toBe(48);
   await expect(main.getByText(FROM_ROOM)).toHaveCount(0);
 });
