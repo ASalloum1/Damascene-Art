@@ -3,8 +3,9 @@ import type { App, Screen } from 'e2e';
 import { credentials, expect } from 'e2e';
 import { capturedEmails } from '../../tests/support/capturedEmails.mjs';
 import { apiAnswer, emailedLink, scanLink, signIn, signUp } from './support/account.ts';
+import { accountButton } from './support/header.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
-import { toast, toasts } from './support/toast.ts';
+import { toast, toasts, trouble } from './support/toast.ts';
 
 // #385: a new email waits until the link sent to it is opened; the current one signs in until then.
 // The tests that really change an email use an account of their own: the seeded customer signs the
@@ -14,9 +15,10 @@ const PROFILE = '/api/customers/profile';
 const run = Date.now();
 const SAVED_WAITING = 'تم حفظ معلوماتك الشخصية. بريدك الجديد بانتظار التأكيد.';
 const CONFIRMED = 'تم تأكيد بريدك الجديد. استخدمه لتسجيل الدخول من الآن.';
+const SERVER_FAILED = 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.';
 const RESENT = 'وصلنا طلبك. إن لم يصلك رابط جديد، فجرّب عنواناً آخر.';
 
-/** Opening the page also takes away the Toast of the step before. */
+/** Opening the page also takes away the notice of the step before. */
 async function openAndSignIn(app: App, screen: Screen, email: string) {
   await app.open('/login');
   await signIn(screen, email, PASSWORD);
@@ -38,15 +40,22 @@ async function newCustomer(app: App, browser: Browser, screen: Screen, email: st
   await expect(details(screen).getByText(email)).toBeVisible({ timeout: 10_000 });
 }
 
-const details = (screen: Screen) => screen.getByRole('main').getByRole('region', 'المعلومات الشخصية');
+/** «بياناتك» on «حسابي»: one part is changed and saved at a time (src/home/Details.tsx). */
+const details = (screen: Screen) => screen.getByRole('main').getByRole('region', 'بياناتك');
+const editEmail = (screen: Screen) => details(screen).getByRole('button', 'تعديل البريد');
+const emailField = (screen: Screen) => details(screen).getByLabel('البريد الإلكتروني');
+/** The sentence about the new email whose link nobody opened yet. */
+const waitingLine = (screen: Screen) => details(screen).getByText(/^البريد الجديد .*بانتظار التأكيد\.$/);
 
-async function saveEmail(screen: Screen, email: string, firstName?: string) {
-  const profile = details(screen);
-  await profile.getByRole('button', 'تعديل').tap();
-  if (firstName) await profile.getByLabel('الاسم الأول').fill(firstName);
-  await profile.getByLabel('البريد الإلكتروني').fill(email);
-  await profile.getByRole('button', 'حفظ التعديل').tap();
-  await expect(profile.getByText(SAVED_WAITING)).toBeVisible({ timeout: 10_000 });
+async function save(screen: Screen, says: string) {
+  await details(screen).getByRole('button', 'حفظ التعديل').tap();
+  await expect(details(screen).getByText(says, { exact: true })).toBeVisible({ timeout: 10_000 });
+}
+
+async function saveEmail(screen: Screen, email: string) {
+  await editEmail(screen).tap();
+  await emailField(screen).fill(email);
+  await save(screen, SAVED_WAITING);
 }
 
 test('a customer changes the email, signs in with the old one until the link is opened, then with the new one', { timeout: 120_000 }, async ({ app, browser, screen }) => {
@@ -56,28 +65,30 @@ test('a customer changes the email, signs in with the old one until the link is 
   const profile = details(screen);
   await newCustomer(app, browser, screen, oldEmail);
 
-  await saveEmail(screen, newEmail, 'Hala');
-  await expect(screen.getByRole('banner').getByRole('button', /Hala.*قائمة الحساب/)).toBeVisible({ timeout: 10_000 });
+  await profile.getByRole('button', 'تعديل الاسم').tap();
+  await profile.getByLabel('الاسم الأول').fill('Hala');
+  await save(screen, 'تم حفظ معلوماتك الشخصية.');
+  await saveEmail(screen, newEmail);
+  await expect(accountButton(screen, 'Hala')).toBeVisible({ timeout: 10_000 });
   await expect(profile.getByText(oldEmail)).toBeVisible();
-  await expect(profile.getByText(newEmail)).toBeVisible();
-  await expect(profile.getByText('بانتظار التأكيد', { exact: true })).toBeVisible();
+  await expect(waitingLine(screen)).toContainText(newEmail);
 
   const link = await emailedLink('confirm-email', newEmail);
   await scanLink(link);
   await signOut(screen);
   await openAndSignIn(app, screen, oldEmail);
-  await expect(profile.getByText('بانتظار التأكيد', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(waitingLine(screen)).toBeVisible({ timeout: 10_000 });
   await signOut(screen);
 
   await app.open(link);
   await expect(browser).toHaveURL('/login', { timeout: 10_000 });
   await expect(toast(screen, CONFIRMED)).toBeVisible();
   await openAndSignIn(app, screen, oldEmail);
-  await expect(toast(screen, 'البريد الإلكتروني أو كلمة المرور غير صحيحة.')).toBeVisible({ timeout: 10_000 });
+  await expect(trouble(screen, 'البريد الإلكتروني أو كلمة المرور غير صحيحة.')).toBeVisible({ timeout: 10_000 });
   await openAndSignIn(app, screen, newEmail);
   await expect(browser).toHaveURL('/account', { timeout: 10_000 });
   await expect(profile.getByText(newEmail)).toBeVisible({ timeout: 10_000 });
-  await expect(profile.getByText('بانتظار التأكيد', { exact: true })).toHaveCount(0);
+  await expect(waitingLine(screen)).toHaveCount(0);
   await expect(main.getByText(oldEmail)).toHaveCount(0);
 
   await app.open('/about');
@@ -91,12 +102,11 @@ test('a waiting email looks the same for every address, and can be sent again, r
   const taken = credentials.user('customer').username;
   const main = screen.getByRole('main');
   const profile = details(screen);
-  const waiting = profile.getByText('بانتظار التأكيد', { exact: true });
+  const waiting = waitingLine(screen);
   await newCustomer(app, browser, screen, email);
 
   await saveEmail(screen, taken);
-  await expect(profile.getByText(taken)).toBeVisible();
-  await expect(waiting).toBeVisible();
+  await expect(waiting).toContainText(taken);
   await expect(toasts(screen)).toHaveCount(0);
 
   await saveEmail(screen, newEmail);
@@ -104,12 +114,15 @@ test('a waiting email looks the same for every address, and can be sent again, r
   const first = await emailedLink('confirm-email', newEmail);
   expect(capturedEmails().filter((sent) => sent.to.includes(taken) && sent.links.some((link) => link.includes('/confirm-email#')))).toEqual([]);
 
-  // Another field saved alone leaves the waiting email as it is and sends nothing.
-  await profile.getByRole('button', 'تعديل').tap();
-  await expect(profile.getByLabel('البريد الإلكتروني')).toHaveValue(email);
-  await profile.getByLabel('الهاتف').fill('0999000386');
-  await profile.getByRole('button', 'حفظ التعديل').tap();
-  await expect(profile.getByText('تم حفظ معلوماتك الشخصية.', { exact: true })).toBeVisible({ timeout: 10_000 });
+  // The field holds the email of the account, and says which one waits.
+  await editEmail(screen).tap();
+  await expect(emailField(screen)).toHaveValue(email);
+  await expect(profile.getByText(/^بانتظار تأكيد/)).toContainText(newEmail);
+  await profile.getByRole('button', 'إلغاء', { exact: true }).tap();
+  // Another part saved alone leaves the waiting email as it is and sends nothing.
+  await profile.getByRole('button', 'تعديل رقم الهاتف').tap();
+  await profile.getByLabel(/^الهاتف/).fill('0999000386');
+  await save(screen, 'تم حفظ معلوماتك الشخصية.');
   await expect(waiting).toBeVisible();
 
   await profile.getByRole('button', 'إرسال رابط جديد').tap();
@@ -119,12 +132,12 @@ test('a waiting email looks the same for every address, and can be sent again, r
 
   await app.open(first);
   await expect(main.getByRole('heading', 'هذا الرابط لا يعمل')).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('button', 'فتح حسابي').tap();
+  await main.getByRole('link', 'فتح حسابي').tap();
   await expect(browser).toHaveURL('/account', { timeout: 10_000 });
   await profile.getByRole('button', 'إلغاء التغيير').tap();
   await expect(toast(screen, 'أُلغي تغيير البريد، وبقي بريدك كما هو.')).toBeVisible({ timeout: 10_000 });
   await expect(waiting).toHaveCount(0);
-  await expect(profile.getByRole('button', 'تعديل')).toBeFocused();
+  await expect(editEmail(screen)).toBeFocused();
   await app.open(second);
   await expect(main.getByRole('heading', 'هذا الرابط لا يعمل')).toBeVisible({ timeout: 10_000 });
 
@@ -132,12 +145,12 @@ test('a waiting email looks the same for every address, and can be sent again, r
   await app.open('/account');
   await saveEmail(screen, newEmail);
   const third = await emailedLink('confirm-email', newEmail, 3);
-  await profile.getByRole('button', 'تعديل').tap();
+  await profile.getByRole('button', 'تعديل الاسم').tap();
   await profile.getByLabel('الاسم الأول').fill('Draft');
   await browser.evaluate((address: string) => { window.open(address); }, third);
-  await expect(profile.getByLabel('البريد الإلكتروني')).toHaveValue(newEmail, { timeout: 15_000 });
+  await expect(profile.getByText(/^بريدك .*وبه تسجّل الدخول\.$/)).toContainText(newEmail, { timeout: 15_000 });
+  await expect(waiting).toHaveCount(0);
   await expect(profile.getByLabel('الاسم الأول')).toHaveValue('Draft');
-  await expect(main.getByRole('complementary', 'المعلومات الشخصية').getByText(newEmail)).toBeVisible();
 });
 
 test('a link that confirms nothing says why and offers the way on', async ({ app, browser, screen }) => {
@@ -160,7 +173,7 @@ test('a link that confirms nothing says why and offers the way on', async ({ app
     await app.open('/faq');
     await app.open(`/confirm-email#${code}`);
     await expect(main.getByRole('heading', heading)).toBeVisible({ timeout: 10_000 });
-    await expect(main.getByRole('button', action)).toBeVisible();
+    await expect(main.getByRole(code === 'other_account' ? 'button' : 'link', action)).toBeVisible();
     await expect(main).not.toContainText('English server message');
     // One link, one request: a second would answer for a link the first has used.
     expect(requests).toBe(1);
@@ -192,20 +205,29 @@ test('the form sends the email only when it changed, and too many changes say so
   });
   await app.open('/account');
   const profile = details(screen);
-  const save = profile.getByRole('button', 'حفظ التعديل');
-  await profile.getByRole('button', 'تعديل').tap();
+  const press = () => profile.getByRole('button', 'حفظ التعديل').tap();
+  // The email as it is: there is nothing to send, and no new link.
+  await editEmail(screen).tap();
+  await press();
+  await expect(emailField(screen)).toHaveCount(0);
+  expect(sentEmails).toEqual([]);
+
+  await profile.getByRole('button', 'تعديل الاسم').tap();
   await profile.getByLabel('الاسم الأول').fill('Rima');
-  await save.tap();
-  await expect(toast(screen, 'محاولات كثيرة متتالية')).toBeVisible({ timeout: 10_000 });
+  await press();
+  await expect(trouble(screen, 'محاولات كثيرة متتالية')).toBeVisible({ timeout: 10_000 });
   // A page left open can show an email that was replaced elsewhere: saving a name must not bring it back.
   expect(sentEmails).toEqual([undefined]);
 
-  const email = profile.getByLabel('البريد الإلكتروني');
-  await email.fill('another@example.com');
-  await save.tap();
-  await expect(toast(screen, 'طلبات كثيرة لتغيير البريد، أعد المحاولة بعد ساعة.')).toBeVisible({ timeout: 10_000 });
-  await expect(email).toHaveValue('another@example.com');
+  // Another part opens, and what was typed in the first one stays.
+  await editEmail(screen).tap();
+  await emailField(screen).fill('another@example.com');
+  await press();
+  await expect(trouble(screen, 'طلبات كثيرة لتغيير البريد، أعد المحاولة بعد ساعة.')).toBeVisible({ timeout: 10_000 });
+  await expect(emailField(screen)).toHaveValue('another@example.com');
   expect(sentEmails).toEqual([undefined, 'another@example.com']);
+  await profile.getByRole('button', 'تعديل الاسم').tap();
+  await expect(profile.getByLabel('الاسم الأول')).toHaveValue('Rima');
 });
 
 test('the keyboard goes on from the pressed button of a waiting email, or from Edit once none waits', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -235,23 +257,23 @@ test('the keyboard goes on from the pressed button of a waiting email, or from E
   await expect(toast(screen, RESENT)).toBeVisible({ timeout: 10_000 });
   await expect(resend).toBeFocused();
   await press(resend);
-  await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
+  await expect(trouble(screen, SERVER_FAILED)).toBeVisible({ timeout: 10_000 });
   await expect(resend).toBeFocused();
   await press(cancel);
   await expect.poll(() => answers.length).toBe(1);
-  // Until the page has the answer, both buttons are disabled and the next press would go nowhere.
+  // Until the page has the answer, both buttons wait and the next press would go nowhere.
   await expect(cancel).toBeEnabled();
   await expect(cancel).toBeFocused();
   // The email was confirmed in another tab meanwhile.
   await press(resend);
   await expect(resend).toHaveCount(0, { timeout: 10_000 });
-  await expect(profile.getByRole('button', 'تعديل')).toBeFocused();
+  await expect(editEmail(screen)).toBeFocused();
 });
 
 // languages-themes.e2e.ts opens /account and /confirm-email as they are. These states need an answer first.
 const TEXT = {
-  ar: { waiting: 'بانتظار التأكيد', edit: 'تعديل', hint: /بانتظار تأكيد/, taken: 'هذا البريد مستخدم في حساب آخر', other: 'هذا الرابط يخص حساباً آخر' },
-  en: { waiting: 'Waiting for confirmation', edit: 'Edit', hint: /Waiting for you to confirm/, taken: 'Another account uses this email', other: 'This link belongs to another account' },
+  ar: { waiting: /^البريد الجديد .*بانتظار التأكيد\.$/, edit: 'تعديل البريد', hint: /^بانتظار تأكيد/, taken: 'هذا البريد مستخدم في حساب آخر', other: 'هذا الرابط يخص حساباً آخر' },
+  en: { waiting: /^New email address .*Waiting for confirmation\.$/, edit: 'Edit your email', hint: /^Waiting for you to confirm/, taken: 'Another account uses this email', other: 'This link belongs to another account' },
 };
 const LONG_EMAIL = `${'a.very.long.address.of.a.customer'.repeat(2)}@a-long-company-name.example.com`;
 
@@ -270,7 +292,7 @@ for (const [language, theme] of LOOKS) {
     await browser.route(`**${PROFILE}`, (route) => route.fulfill({ status: 200, json: page }));
 
     await app.open('/account');
-    await expect(main.getByText(text.waiting, { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByText(text.waiting)).toBeVisible({ timeout: 10_000 });
     await look('waiting email');
     await main.getByRole('button', text.edit).tap();
     await expect(main.getByText(text.hint)).toBeVisible();
