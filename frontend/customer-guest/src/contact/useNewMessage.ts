@@ -19,8 +19,8 @@ export type Draft = {
   photo: File | null | undefined;
   /** The name of the photo that the customer chose, null when they took it away, and `undefined` while it is not their choice. */
   chosen?: string | null;
-  /** The message as the assistant wrote it from what the customer told it. */
-  prepared?: string;
+  /** As the assistant wrote it from what the customer told it. */
+  prepared?: { subject: string; message: string; about: string; record: string };
 };
 type Wrong = Partial<Record<'subject' | 'message' | 'image' | 'record' | 'whole', Said>>;
 type Options = {
