@@ -34,7 +34,7 @@
 .kd-plain { padding: 0 var(--gutter) 40px; }
 .kd-band { display: grid; grid-template-columns: minmax(0, 1fr) clamp(16rem, 34vw, 32rem); grid-template-rows: auto auto; align-content: end; column-gap: clamp(24px, 4vw, 72px); padding-inline-start: var(--gutter); min-block-size: clamp(17rem, 26vw, 25rem); text-decoration: none; }
 .kd-words { align-self: end; padding-block: 28px 20px; display: grid; }
-.kd-words strong { font: 700 clamp(2.75rem, 7.6vw, 7.75rem)/1.3 var(--display); text-wrap: balance; }
+.kd-words strong { font: 700 clamp(2.75rem, 7.6vw, 7.75rem)/1.3 var(--display); text-wrap: balance; overflow-wrap: anywhere; }
 :lang(en) .kd-words strong { line-height: 1.05; }
 .kd-words > span { font-size: 1.3125rem; font-weight: 600; }
 .kd-first { grid-column: 2; grid-row: 1 / 3; inline-size: 100%; block-size: 100%; min-block-size: 0; object-fit: cover; contain: size; transition: transform 500ms var(--ease-out); }

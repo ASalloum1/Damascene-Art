@@ -121,7 +121,7 @@
 .piece[data-gone] .piece-main { inline-size: min(70vw, 400px); block-size: min(87.5vw, 500px); }
 .piece-buy { position: sticky; inset-block-start: 0; display: grid; gap: 14px; padding: 36px clamp(24px, 4vw, 72px) 48px var(--gutter); }
 [dir='rtl'] .piece-buy { padding-inline: var(--gutter) clamp(24px, 4vw, 72px); }
-.piece-kind { justify-self: start; display: inline-flex; align-items: center; min-block-size: 48px; font-weight: 600; }
+.piece-kind { overflow-wrap: anywhere; justify-self: start; display: inline-flex; align-items: center; min-block-size: 48px; font-weight: 600; }
 .piece-buy h1 { font-size: clamp(2.625rem, 5.2vw, 5.25rem); margin-block-end: 6px; overflow-wrap: anywhere; }
 .piece-buy h1[data-long] { font-size: clamp(2rem, 3.2vw, 3.125rem); line-height: 1.4; }
 :lang(en) .piece-buy h1[data-long] { line-height: 1.15; }

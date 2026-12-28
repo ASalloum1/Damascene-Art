@@ -14,7 +14,7 @@
 .foot-brand p:nth-of-type(2) { max-inline-size: 30ch; }
 .foot ul[data-many] { columns: 2; column-gap: 24px; }
 .foot ul[data-many] li { break-inside: avoid; }
-.foot li :is(a, button) { display: inline-flex; align-items: center; min-block-size: 48px; min-inline-size: 48px; text-decoration: none; }
-.foot-lines :is(a, button) { gap: 10px; overflow-wrap: anywhere; } .foot-lines :is(a, button) bdi { min-inline-size: 0; } .foot-in > * { min-inline-size: 0; }
+.foot li :is(a, button) { display: inline-flex; align-items: center; min-block-size: 48px; min-inline-size: 48px; overflow-wrap: anywhere; text-decoration: none; }
+.foot-lines :is(a, button) { gap: 10px; } .foot-lines :is(a, button) bdi { min-inline-size: 0; } .foot-in > * { min-inline-size: 0; }
 .foot-end { margin-block-start: 44px; padding-block-start: 18px; border-block-start: 1px solid var(--line); font-size: 0.9375rem; color: var(--soft); }
 @media (max-width: 900px) { .foot-in { grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); } .foot-brand, .foot-in > :last-child { grid-column: 1 / -1; } }
