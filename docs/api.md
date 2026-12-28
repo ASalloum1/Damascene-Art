@@ -127,7 +127,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/password-reset/check` | The `/reset-password` page asks when it opens whether its link still works. |
 | `POST` | `/customers/password-reset` | The `/reset-password` page saves the new password, then leads to `/login`. |
 | `POST` | `/customers/email-confirmation` | The `/confirm-email` page sends the token of the link to a customer's new email. |
-| `POST` | `/chat` | Customer site chatbot drawer (`src/api/chatbotApi.js`, `sendMessage`). Open to guests, rate-limited. |
+| `POST` | `/chat` | Customer site chat window (`src/assistant/chat.ts`, `send`). Open to guests, rate-limited. |
 | `GET` | `/chat/health` | Readiness probe for operators and monitoring; the customer drawer shows its "service down" banner after three consecutive failed messages without calling it (ADR 0025). |
 | `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
 | `GET` | `/staff/scene/themes` | Marketing scene pages; requires a staff session. |
@@ -138,7 +138,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/staff/scene/allowance` | Every page that generates a marketing picture: how many are left of the 24 hours. Requires a staff session. |
 | `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor, and add-window scene drafts (admin, online manager, store manager); requires the staff session and an allowed actor type. |
 | `POST` | `/staff/scene/marketing/{draft}/save` | Approve and publish a marketing draft created by the same admin or online manager. |
-| `POST` | `/customers/scene/customer-edit` | Customer site scene editor (`src/api/sceneEditor.js`, `generateCustomerEdit`). Customer session, rate-limited. |
+| `POST` | `/customers/scene/customer-edit` | Customer site scene editor (`src/room/scenes.ts`, `makeScene`). Customer session, rate-limited. |
 | `GET` | `/customers/scene/customer-edits` | Scene editor «توليداتي السابقة» (`listRecentCustomerEdits`): the customer's last 3 saved edits whose image still exists. Customer session. |
 | `POST` | `/customers/scene/customer-edit/{id}/used-in-order` | Customer scene editor hand-off. Customer session and scene ownership required. |
 

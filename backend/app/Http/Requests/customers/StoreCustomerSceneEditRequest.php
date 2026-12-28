@@ -92,7 +92,7 @@ class StoreCustomerSceneEditRequest extends FormRequest
 
     /**
      * The scene editor reads error_code, message and errors
-     * (SceneEditorPage.jsx, describeError).
+     * (frontend/customer-guest/src/room/scenes.ts, sceneError and refusedAt).
      */
     protected function failedValidation(Validator $validator): void
     {

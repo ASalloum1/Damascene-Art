@@ -53,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('portal-login', fn (Request $request): Limit => Limit::perMinute((int) config('auth.portal_login_per_minute', 10))
             ->by($request->ip().'|'.($request->is('api/customers/google/login') ? 'api/customers/login' : $request->path())));
         // POST /api/customers/register: each attempt costs a password hash and can send an email, so
-        // attempts are capped per IP, failed ones included (#243). RegisterB.jsx shows the 429 as a Toast.
+        // attempts are capped per IP, failed ones included (#243). The form says the 429 in words of its own.
         RateLimiter::for('customer-register', function (Request $request): array {
             $tooMany = $this->tooMany('Too many registration attempts. Try again later.');
 
@@ -109,7 +109,7 @@ class AppServiceProvider extends ServiceProvider
             return $scope && $request->hasSession() ? Auth::guard($scope)->user() : null;
         });
         // POST /api/chat: guests included, so the key is the IP. The body
-        // carries the error_code the chat widget reads (useChatbot.js).
+        // carries the error_code the chat window reads (src/assistant/chat.ts).
         RateLimiter::for('chat', function (Request $request): Limit {
             return Limit::perMinute((int) config('services.chatbot.per_minute', 10))
                 ->by('chat:'.$request->ip())
@@ -120,7 +120,7 @@ class AppServiceProvider extends ServiceProvider
         });
         // POST /api/scene/customer-edit: every call is a billed image
         // generation. The answer carries the error_code the scene editor
-        // reads (SceneEditorPage.jsx, describeError).
+        // reads (src/room/scenes.ts, sceneError).
         RateLimiter::for(SceneAllowance::CUSTOMER_LIMITER, fn (Request $request): array => $this->sceneLimits(
             $request,
             'customer_edit_per_minute',
@@ -199,7 +199,7 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Scene generation is billed per image. The 429 answer carries the error_code the scene
-     * pages read (SceneEditorPage.jsx and the staff MarketingScenePage).
+     * pages read (the site's src/room/scenes.ts and the staff MarketingScenePage).
      *
      * @return array<int, Limit>
      */

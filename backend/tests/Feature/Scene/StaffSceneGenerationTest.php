@@ -485,7 +485,7 @@ class StaffSceneGenerationTest extends TestCase
             $bootstrap = $this->get('/sanctum/customers/csrf-cookie');
             $this->withUnencryptedCookie('damascene_customer_session', $bootstrap->getCookie('damascene_customer_session', false)->getValue())->withCredentials();
             $this->withHeader('X-XSRF-TOKEN', $bootstrap->getCookie('XSRF-CUSTOMER', false)->getValue());
-            // The customer login page shows «هذا الحساب مخصّص للمدراء.» for this code (LoginPage.jsx).
+            // The customer login page shows «هذا الحساب مخصّص لمدخل المدراء.» for this code (sign-in/words/auth.ts).
             $this->postJson('/api/customers/login', ['email' => $manager->email, 'password' => 'password123'])
                 ->assertForbidden()
                 ->assertJsonPath('code', 'wrong_portal')
