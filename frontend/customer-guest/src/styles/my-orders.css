@@ -96,6 +96,9 @@
 @media (min-width: 60em) { .mo-way:first-child > .mo-way-words, :is([data-count='5'], [data-count='6']) > .mo-way:nth-child(4) > .mo-way-words { padding-inline-start: var(--gutter); } .mo-way:last-child > .mo-way-words { padding-inline-end: var(--gutter); } }
 @media (min-width: 60em) and (max-width: 80em) { .mo-way > .mo-way-words { padding-left: var(--gutter); } }
 .mo-way h2 { font-size: clamp(min(2.875rem, 13vw), 4.4vw, 5rem); padding-block-end: 0.1em; }
+/* Four orders side by side leave little room for «preparing», the longest word of an English stage. */
+.mo-way:not([data-alone]) > .mo-way-words { container-type: inline-size; }
+:lang(en) .mo-way:not([data-alone]) h2 { font-size: min(clamp(min(2.875rem, 13vw), 4.4vw, 5rem), 19cqi); }
 .mo-which { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .mo-way-words > a { justify-self: start; margin-block-start: 8px; }
 .mo-way-words > a::after { content: ''; position: absolute; inset: 0; }
@@ -151,7 +154,7 @@
   .mo-past li a { grid-template-columns: 84px minmax(0, 1fr); column-gap: 14px; align-content: center; min-block-size: 105px; }
   .mo-past li .relief { grid-row: 1 / span 4; inline-size: 84px; margin: 0; }
   .mo-past li a > :not(.relief) { grid-column: 2; }
-  .mo-past li strong { -webkit-line-clamp: 1; align-self: end; }
+  .mo-past li strong { align-self: end; }
   .mo-past h2 { position: static; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: min(2.5rem, 11vw); }
 }
 
