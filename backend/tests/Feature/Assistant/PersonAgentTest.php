@@ -176,6 +176,18 @@ class PersonAgentTest extends TestCase
             'a discount' => ['وصلتني العلبة مكسورة', 'وصلتني العلبة مكسورة، وأريد خصماً على طلبي القادم.', false],
             'a call' => ['وصلتني العلبة مكسورة', 'وصلتني العلبة مكسورة، وأرجو الاتصال بي هاتفياً.', false],
             'a call, asked' => ['وصلتني العلبة مكسورة، دقولي', 'وصلتني العلبة مكسورة، وأرجو الاتصال بي.', true],
+            'cancelling, not wanted' => ['طلبي تأخر كتير بس ما بدي ألغيه', 'تأخر طلبي كثيراً، وأريد إلغاءه.', false],
+            'no longer waiting is no cancelling' => ['ما بدي انطر أكتر، وين طلبي؟', 'أريد إلغاء الطلب.', false],
+            'another one, not wanted' => ['وصلتني العلبة مكسورة، ما بدي استبدلها، بدي مصاريي', 'وصلتني العلبة مكسورة، وأرجو استبدالها.', false],
+            'money back, not wanted' => ['The box is broken. I do not want a refund, I want a new one.', 'The box is broken. I would like a refund.', false],
+            'money back, in other words' => ['وصلتني العلبة مكسورة', 'وصلتني العلبة مكسورة، وأرجو رد المبلغ.', false],
+            'a repair, in other words' => ['وصلتني العلبة مكسورة', 'وصلتني العلبة مكسورة، أرجو أن تصلحوها.', false],
+            'a repair, from somebody with that name' => ['أنا صلاح، وصلتني العلبة مكسورة', 'وصلتني العلبة مكسورة، وأرجو إصلاحها.', false],
+            'something that no list names' => ['وصلتني العلبة مكسورة', 'وصلتني العلبة مكسورة، وأطلب إرسال مدير المتجر إلى بيتي.', false],
+            'something that no list names, in English' => ['My box is broken', 'My box is broken. Please bring me two boxes.', false],
+            'only help' => ['وصلتني العلبة مكسورة', 'وصلتني العلبة مكسورة. أرجو مساعدتي في حل المشكلة.', true],
+            'only help, in English' => ['My box is broken', 'My box arrived broken. Could you please help me with this?', true],
+            'in their own words' => ['بدي غيّر عنوان التوصيل لحلب', 'أريد تغيير عنوان التوصيل إلى حلب.', false],
             'in English' => ['My order is late, where is it?', 'My order is late. Where is it, and when will it arrive? Otherwise I want a refund.', false],
             'in English, asked' => ['My order is late, when will it come?', 'My order is late. When will it arrive?', true],
         ];
@@ -209,11 +221,11 @@ class PersonAgentTest extends TestCase
         config(['services.chatbot.per_minute' => 60]);
         $this->said = ['response' => 'يمكنك زيارة صفحة تواصل معنا.', 'language' => 'ar', 'handover' => null];
 
-        foreach (['بدي احكي مع موظف', 'في حدا يحكي معي؟', 'I want to talk to a real person', 'عندي شكوى', 'بدي موظف', 'وين المسؤول؟', 'في حدا من الفريق؟', 'real person please', 'I want a human', 'Is there someone I can talk to?'] as $words) {
+        foreach (['بدي احكي مع موظف', 'في حدا يحكي معي؟', 'I want to talk to a real person', 'عندي شكوى', 'بدي موظف', 'وين المسؤول؟', 'في حدا من الفريق؟', 'real person please', 'I want a human', 'Is there someone I can talk to?', 'وين خدمة العملاء؟', 'خدمة الزبائن', 'Can I speak to an agent?', 'I need customer support', 'حولني على موظف'] as $words) {
             $this->ask($words)->assertJsonPath('response', "يمكنك زيارة صفحة تواصل معنا.\n\n".self::READY)
                 ->assertJsonPath('person.message', $words);
         }
-        foreach (['بدي هدية لموظف عندي', 'كيف برجّع منتج؟', 'مين صنع هالصندوق؟', 'A gift for a person who has everything', 'A gift for someone who speaks Arabic', 'بدي هدية لمديري، شخص كتير بيحكي عن الشام'] as $words) {
+        foreach (['بدي هدية لموظف عندي', 'كيف برجّع منتج؟', 'مين صنع هالصندوق؟', 'A gift for a person who has everything', 'A gift for someone who speaks Arabic', 'بدي هدية لمديري، شخص كتير بيحكي عن الشام', 'احكيلي عن هدية لحدا بيحب الشام', 'بدي هدية بتعجب حدا من الفريق', 'Tell me about a gift for a person who loves wood'] as $words) {
             $this->ask($words)->assertJsonPath('response', 'يمكنك زيارة صفحة تواصل معنا.')->assertJsonPath('person', null);
         }
     }
