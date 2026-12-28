@@ -138,9 +138,9 @@ class LLMService:
             raise self._logged(ProviderEmptyResponseError(), None, "answer")
         return reply
 
-    def choose(self, messages: list[dict], tools: list[dict]) -> Reply:
-        """A specialist's step: one of `tools`, never loose words."""
-        reply = self._ask(messages, self.temperature, "choose", STEP_SECONDS, tools=tools, tool_choice="required")
+    def choose(self, messages: list[dict], tools: list[dict], effort: str | None = None) -> Reply:
+        """A specialist's step: one of `tools`, never loose words. `effort`: another thinking effort than the usual one."""
+        reply = self._ask(messages, self.temperature, "choose", STEP_SECONDS, effort, tools=tools, tool_choice="required")
         if reply.arguments is None or reply.tool not in [tool["function"]["name"] for tool in tools]:
             raise self._logged(ToolCallUnusableError(), None, "choose")
         return reply
@@ -192,7 +192,7 @@ class LLMService:
             raise self._logged(ProviderEmptyResponseError(), None, caller)
         return answer
 
-    def _ask(self, messages: list[dict], temperature: float, caller: str, seconds: float | None = None, **options) -> Reply:
+    def _ask(self, messages: list[dict], temperature: float, caller: str, seconds: float | None = None, effort: str | None = None, **options) -> Reply:
         """One streamed completion; failures raise the typed errors in app.errors."""
         client = self._get_client()
         if seconds is not None:
@@ -205,7 +205,7 @@ class LLMService:
             # Stream because the upstream proxy returns SSE chunks even when
             # stream=False, which breaks the SDK's non-streaming JSON parser.
             if self.reasoning_effort:
-                options["reasoning_effort"] = self.reasoning_effort
+                options["reasoning_effort"] = effort or self.reasoning_effort
             stream = client.chat.completions.create(
                 model=self.model,
                 messages=messages,

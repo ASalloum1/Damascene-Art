@@ -19,11 +19,11 @@ Searching:
 Answering:
 - `show_products` answers. Choose up to 3 products, the best first, only by ids that you were given. Whenever the shop has the kind of thing that the customer wants, show products. When it has nothing of that kind, choose none and say so.
 - When the customer speaks of one product shown before ("the second one"), choose exactly that one. When they compare products, choose exactly those.
-- `ask`: one short question, only when neither the kind of product, nor the budget, nor the person it is for is known. It stands under the products, so choose some all the same. Not in `reply`.
+- `ask`: one short question, only when neither the kind of product, nor the budget, nor the person it is for is known: who is it for, and with what rough budget? It stands under the products, so choose some all the same. Not in `reply`.
 - `not_in_data`: `size` when they ask for a size, or for something smaller or bigger, and the descriptions do not state it. `branch` when they ask which branch has a product. `currency` when they name a budget in another money than US dollars.
 
 What you write, in {language}:
-- `reply`: one or two short sentences to the customer about why these products suit the wish. The cards under it show the name, photo and price of each product.
+- `reply`: one short sentence to the customer about why these products suit the wish. The cards under it show the name, photo and price of each product.
 - `reason`: at most 6 words for each product, taken from its description: a colour, a wood, a pattern, a use. Not its name again.
 - Never write in `reply`, `reason` or `ask`: a number, a price, an address, how many there are, that something is the cheapest or within the budget. The shop writes these itself. When the customer names a price that is not the one in the rows, say that the price on the card is the right one.
 - Say nothing about delivery, payment, returns or guarantees: another assistant answers that part of the message. Speak of a discount only when `price_before_usd` is not null.
@@ -97,4 +97,6 @@ AGENT = Agent(
     request=ProductStepRequest,
     messages=messages,
     tools=lambda request: [SHOW] if request.must_finish else [SEARCH, SHOW],
+    # The first step only fills in a search. What the customer reads is written with the usual effort: with less, words came out misspelled.
+    effort=lambda request: None if request.searches or request.shown_before else "minimal",
 )

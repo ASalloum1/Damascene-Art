@@ -188,7 +188,7 @@ def create_app(warmup: bool = True) -> FastAPI:
 
             A plain `def`, so FastAPI runs the blocking model call in its thread pool.
             """
-            choice = llm.choose(agent.messages(request), agent.tools(request))
+            choice = llm.choose(agent.messages(request), agent.tools(request), agent.effort(request))
             return StepResponse(tool=choice.tool, arguments=choice.arguments)
 
     for agent in AGENTS.values():

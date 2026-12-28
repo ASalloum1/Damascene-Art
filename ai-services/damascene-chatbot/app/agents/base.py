@@ -32,6 +32,8 @@ class Agent:
     request: type[StepRequest]
     messages: Callable[[Any], list[dict]]
     tools: Callable[[Any], list[dict]]
+    # The thinking effort of a step, or None for the usual one.
+    effort: Callable[[Any], str | None] = lambda _request: None
 
 
 def tool(name: str, description: str, properties: dict, required: list[str]) -> dict:

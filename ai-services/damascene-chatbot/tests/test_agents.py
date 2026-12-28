@@ -81,6 +81,18 @@ def test_the_conversation_agent_knows_the_names_of_what_was_shown(make_client):
     assert answer == {"role": "assistant", "content": "هذه صناديق هادئة."}
 
 
+def test_filling_in_a_search_thinks_less_than_writing_to_the_customer(make_client):
+    llm = FakeLLMClient(tool_call=("search_products", {"words": "صندوق"}))
+    client = make_client(llm_client=llm)
+    first = {**STEP, "conversation_history": [], "shown_before": []}
+
+    client.post("/agents/products", json=first)
+    client.post("/agents/products", json={**first, "searches": [{"wish": {"words": "صندوق"}, "found": [BOX]}]})
+    client.post("/agents/products", json=STEP)
+
+    assert [call["reasoning_effort"] for call in llm.calls] == ["minimal", "low", "low"]
+
+
 def test_an_answer_and_a_step_have_a_limit_and_are_asked_once_only(make_client):
     llm = FakeLLMClient(tool_call=("show_products", {"reply": "", "picks": []}))
     client = make_client(llm_client=llm)
