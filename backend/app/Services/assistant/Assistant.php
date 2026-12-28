@@ -21,6 +21,7 @@ final class Assistant
         'products' => ProductAgent::class,
         'orders' => OrdersAgent::class,
         'person' => PersonAgent::class,
+        'picture' => PictureAgent::class,
     ];
 
     public function __construct(
@@ -30,14 +31,15 @@ final class Assistant
     ) {}
 
     /**
-     * @param  list<array{role: string, content: string, products?: list<int>, orders?: list<int>, asked?: bool, weak?: bool}>  $history
+     * @param  list<array{role: string, content: string, products?: list<int>, orders?: list<int>, asked?: bool, weak?: bool, picture?: array<string, mixed>}>  $history
      * @param  Customer|null  $customer  who asks, when they are signed in
+     * @param  int|null  $page  the product whose page is open beside the conversation
      * @return Answer|null null when the assistant cannot be reached
      */
-    public function answer(string $message, string $sessionId, array $history, ?Customer $customer = null): ?Answer
+    public function answer(string $message, string $sessionId, array $history, ?Customer $customer = null, ?int $page = null): ?Answer
     {
         $deadline = CarbonImmutable::now()->addSeconds((int) config('services.chatbot.timeout'));
-        $question = new Question($message, $sessionId, $history, $deadline, $this->finder->byIds(Question::shownIds($history)), $customer);
+        $question = new Question($message, $sessionId, $history, $deadline, $this->finder->byIds(Question::shownIds($history)), $customer, $page === null ? null : $this->finder->byIds([$page])[0] ?? null);
         $offered = array_values(array_intersect(array_keys(self::AGENTS), config('services.chatbot.agents')));
         $said = $this->chatbot->chat($question, $offered);
         if ($said === null) {

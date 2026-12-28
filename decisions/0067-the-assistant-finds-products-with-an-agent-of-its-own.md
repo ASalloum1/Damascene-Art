@@ -56,7 +56,15 @@ The model's sentence stays only over exactly the products that it picked.
 - Code offers a person too when the customer asks for one in plain words and the model missed it, and after two answers in a row that did not help.
 - A guest keeps the message, is asked to sign in, and hears the store's phone and WhatsApp.
 
-**Each agent can be turned off** (`CHATBOT_AGENTS`), so one that goes wrong in front of customers is gone without a new version. `orders` and `person` are off until the window can show an order and a message.
+**A picture of a product as the customer wishes it is offered, never made** (the owner, 2026-12-28): with a name on it, changed, or in their own room. The conversation agent says which product, what kind of picture, and what the customer has told already. Everything else is code (`PictureAgent`), and the answer is one card with the questions as fields: no chain of questions, because each answer takes seconds. Only a press of the customer makes a picture.
+
+- The words on the product stand letter for letter as the customer wrote them, or the field stays empty. A letter that the model corrected would end up on the product.
+- The letters (Naskh, Ruqaa, Kufic) and the way they are made (shell, laser) count only when the customer named them. Everything else they wish goes on in their own words; with one word that they did not say, their whole message takes its place.
+- Code never picks one of several products for the customer. The one they named, chose or have open is taken, or the only one that fits. Between several they choose in the rows, where the ones just shown come first.
+- A change («خلي الاسم أكبر») keeps what was chosen, and all wishes so far go along: every new picture starts from the product's own photo, because "bigger" was ignored when the last picture was the source.
+- What the picture will show is said by code, with the customer's words in quotation marks. A sentence of the model could promise something else than what is sent to the picture.
+
+**Each agent can be turned off** (`CHATBOT_AGENTS`), so one that goes wrong in front of customers is gone without a new version. `orders`, `person` and `picture` are off until the window can show what they answer with.
 
 **The browser keeps ids, never prices.** The conversation stays in the browser for seven days. Each row reads its product from the shop again, so an old conversation shows today's price, or that the product is gone. An answer about a customer's orders, and a message prepared for them, is kept with whose it is: on a shared computer nobody else is shown it, and it is not sent to the assistant with their questions.
 

@@ -12,9 +12,10 @@ final readonly class Question
     private const REMEMBERED = 9;
 
     /**
-     * @param  list<array{role: string, content: string, products?: list<int>, orders?: list<int>, asked?: bool, weak?: bool}>  $history
+     * @param  list<array{role: string, content: string, products?: list<int>, orders?: list<int>, asked?: bool, weak?: bool, picture?: array<string, mixed>}>  $history
      * @param  list<FoundProduct>  $shownBefore  the products of the answers before, as the shop has them now
      * @param  Customer|null  $customer  who is signed in
+     * @param  FoundProduct|null  $page  the product whose page is open beside the conversation
      */
     public function __construct(
         public string $message,
@@ -23,6 +24,7 @@ final readonly class Question
         public CarbonImmutable $deadline,
         public array $shownBefore = [],
         public ?Customer $customer = null,
+        public ?FoundProduct $page = null,
     ) {}
 
     public function secondsLeft(): float
@@ -56,18 +58,45 @@ final readonly class Question
     /** @return list<FoundProduct> what «a little cheaper» is measured against */
     public function shownLast(): array
     {
-        $ids = array_last(array_filter(array_column($this->history, 'products'))) ?? [];
+        $ids = array_last(array_filter(array_map(self::productsOf(...), $this->history))) ?? [];
+        $shown = array_column($this->shownBefore, null, 'id');
 
-        return array_values(array_filter($this->shownBefore, fn (FoundProduct $product): bool => in_array($product->id, $ids, true)));
+        return array_values(array_filter(array_map(fn (int $id): ?FoundProduct => $shown[$id] ?? null, $ids)));
     }
 
     /**
-     * @param  list<array{role: string, content: string, products?: list<int>}>  $history
+     * The last card for a picture (PictureCard), with what the customer chose on it. Without the product of a card
+     * that is no longer in the shop there is none.
+     *
+     * @return array{kind: string, product: int|null, text: string, hand: string|null, craft: string|null, wish: string}|null
+     */
+    public function lastPicture(): ?array
+    {
+        $card = array_last(array_filter(array_column($this->history, 'picture')));
+        $product = $card['product'] ?? null;
+        if ($card === null || ($product !== null && ! in_array($product, array_column($this->shownBefore, 'id'), true))) {
+            return null;
+        }
+
+        return ['kind' => $card['kind'], 'product' => $product, 'text' => $card['text'] ?? '', 'hand' => $card['hand'] ?? null, 'craft' => $card['craft'] ?? null, 'wish' => $card['wish'] ?? ''];
+    }
+
+    /**
+     * @param  array<string, mixed>  $turn
+     * @return list<int> the products in the rows and on the card of an answer
+     */
+    public static function productsOf(array $turn): array
+    {
+        return array_values(array_filter([...($turn['products'] ?? []), $turn['picture']['product'] ?? null]));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $history
      * @return list<int> the newest first
      */
     public static function shownIds(array $history): array
     {
-        $newestFirst = array_reverse(array_column($history, 'products'));
+        $newestFirst = array_reverse(array_map(self::productsOf(...), $history));
 
         return array_slice(array_values(array_unique(array_merge(...$newestFirst, ...[[]]))), 0, self::REMEMBERED);
     }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\shared\SendChatMessageRequest;
 use App\Http\Resources\Orders\AssistantOrderResource;
 use App\Http\Resources\Products\AssistantProductResource;
+use App\Http\Resources\Products\ShopProductResource;
 use App\Models\Customer;
 use App\Services\assistant\Assistant;
 use App\Services\shared\ChatbotService;
@@ -42,7 +43,7 @@ class ChatbotController extends Controller
     {
         $validated = $request->validated();
 
-        $answer = $this->assistant->answer($validated['message'], $validated['session_id'], $validated['conversation_history'] ?? [], $customer);
+        $answer = $this->assistant->answer($validated['message'], $validated['session_id'], $validated['conversation_history'] ?? [], $customer, $validated['page_product'] ?? null);
 
         if ($answer === null) {
             return $this->unavailable();
@@ -69,6 +70,21 @@ class ChatbotController extends Controller
                 'subject' => $answer->person->subject,
                 'message' => $answer->person->message,
                 'order_id' => $answer->person->order?->id,
+            ],
+            // A picture that the customer can have made with a press. Nothing is made before it.
+            'picture' => $answer->picture === null ? null : [
+                /** @var 'writing'|'change'|'room' */
+                'kind' => $answer->picture->kind,
+                // Without one, the customer chooses it among `products`.
+                'product' => $answer->picture->product === null ? null : ShopProductResource::make($answer->picture->product),
+                'text' => $answer->picture->text,
+                /** @var 'naskh'|'ruqaa'|'kufi'|null */
+                'hand' => $answer->picture->hand,
+                /** @var 'shell'|'laser'|null */
+                'craft' => $answer->picture->craft,
+                'wish' => $answer->picture->wish,
+                // Nothing is left to ask: the button is enough.
+                'ready' => $answer->picture->ready,
             ],
         ]);
     }

@@ -355,7 +355,7 @@ class AssistantAnswerTest extends TestCase
         $this->said = ['response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'language' => 'ar', 'handover' => null];
 
         $this->ask('كيف برجّع منتج؟')->assertOk()->assertExactJson([
-            'response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'also' => '', 'session_id' => 'browser-session', 'products' => [], 'orders' => [], 'sign_in' => false, 'asked' => false, 'weak' => false, 'person' => null,
+            'response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'also' => '', 'session_id' => 'browser-session', 'products' => [], 'orders' => [], 'sign_in' => false, 'asked' => false, 'weak' => false, 'person' => null, 'picture' => null,
         ]);
         $this->assertSame([['products', 'orders', 'person']], $this->offered);
         $this->assertSame([], $this->asked);

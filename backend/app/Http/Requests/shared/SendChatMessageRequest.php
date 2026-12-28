@@ -4,9 +4,11 @@ namespace App\Http\Requests\shared;
 
 use App\Http\Requests\ApiFormRequest;
 use App\Services\assistant\CustomerOrders;
+use App\Services\assistant\PictureCard;
 use App\Services\assistant\ProductAgent;
 use App\Services\shared\ChatbotService;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Validation\Rule;
 
 class SendChatMessageRequest extends ApiFormRequest
 {
@@ -34,6 +36,16 @@ class SendChatMessageRequest extends ApiFormRequest
             'conversation_history.*.asked' => ['sometimes', 'boolean'],
             // The answer did not help.
             'conversation_history.*.weak' => ['sometimes', 'boolean'],
+            // The card for a picture under an answer, with what the customer chose on it.
+            'conversation_history.*.picture' => ['sometimes', 'array'],
+            'conversation_history.*.picture.kind' => ['required_with:conversation_history.*.picture', 'string', Rule::in(PictureCard::KINDS)],
+            'conversation_history.*.picture.product' => ['nullable', 'integer'],
+            'conversation_history.*.picture.text' => ['nullable', 'string', 'max:'.PictureCard::LONGEST_TEXT],
+            'conversation_history.*.picture.hand' => ['nullable', 'string', Rule::in(PictureCard::HANDS)],
+            'conversation_history.*.picture.craft' => ['nullable', 'string', Rule::in(PictureCard::CRAFTS)],
+            'conversation_history.*.picture.wish' => ['nullable', 'string', 'max:'.PictureCard::LONGEST_WISH],
+            // The product whose page is open beside the conversation.
+            'page_product' => ['sometimes', 'nullable', 'integer'],
         ];
     }
 }

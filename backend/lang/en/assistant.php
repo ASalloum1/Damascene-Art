@@ -21,6 +21,7 @@ return [
         'products' => 'I could not search the products right now. You can look through them on [the shop page](:shop).',
         'orders' => 'I could not look at your orders right now. You find them in [My orders](:orders).',
         'person' => 'I could not prepare your message right now. You can write to the team from the [Contact us](:contact) page.',
+        'picture' => 'I could not prepare the picture just now. You can write what you want in a [custom order](:custom).',
     ],
     'elsewhere' => 'I cannot answer that precisely. The store’s team can help you from the [Contact us](:contact) page.',
     'size' => 'The product’s description does not state its size. The store’s team can tell you from the [Contact us](:contact) page.',
@@ -88,5 +89,29 @@ return [
             'complaint' => 'A complaint',
             'asked' => 'A message to the team',
         ],
+    ],
+    // A picture of a product as the customer wishes it. The words of the customer stand in the quotation marks.
+    'picture' => [
+        'which' => 'Which product do you mean? Tell me its kind, such as a tray or a box, or browse [all products](:shop).',
+        'none' => 'I did not find this product in the store now. You can browse [all products](:shop), or describe what you want in a [custom order](:custom).',
+        'choose' => [
+            'writing' => 'On which of these products should the words stand?',
+            'change' => 'Which of these products do you mean?',
+            'room' => 'Which of these products would you like to see in your room?',
+        ],
+        'others' => 'There are more on the [shop page](:shop).',
+        'writing' => 'With pleasure. How would you like the name?',
+        'room' => 'Add a photo of the place where you want to put the product, and I will show you how it looks there.',
+        'again' => [
+            'writing' => 'I will write “:text”:hand:craft:wish.',
+            'change' => 'I will show you the product :wish.',
+            'room' => 'I will show you the product in your room again, :wish.',
+        ],
+        'hand' => ['naskh' => ' in Naskh', 'ruqaa' => ' in Ruqaa', 'kufi' => ' in Kufic'],
+        'craft' => ['shell' => ', in mother-of-pearl', 'laser' => ', engraved by laser'],
+        'wish' => 'as you asked: “:wish”',
+        'with' => ', changed :wish',
+        'and' => ', ',
+        'guest' => 'To make the picture for you, I need you to sign in first.',
     ],
 ];

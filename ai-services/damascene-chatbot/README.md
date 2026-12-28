@@ -179,6 +179,8 @@ chose. Laravel carries the tool out, owns the loop and checks every word
   and what about them. It writes no text.
 - `person.py`: hands over to the store's team. It has no route: the topic and the
   customer's message come with the hand-over.
+- `picture.py`: offers a picture of a product as the customer wishes it. It has no route
+  either, and makes no picture: it only says which product, and what is known.
 
 A new agent needs its file, a line in `app/agents/__init__.py` and its class in
 Laravel (`backend/app/Services/assistant/`). To try the real models on the

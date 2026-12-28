@@ -43,6 +43,8 @@ class ChatRequest(BaseModel):
     conversation_history: list[dict] = Field(default_factory=list, max_length=20)
     # The agents that this question may be handed over to (app/agents). Unknown names are left out.
     agents: list[str] = Field(default_factory=list, max_length=10)
+    # The name of the product whose page the customer has open.
+    page_product: str | None = Field(None, max_length=255)
 
 
 class Handover(BaseModel):
@@ -173,7 +175,7 @@ def create_app(warmup: bool = True) -> FastAPI:
         amounts = store_amounts(messages[0]["content"])
         agents = [AGENTS[name] for name in request.agents if name in AGENTS]
         if agents:
-            messages[0]["content"] += f"\n\n{rules(agents, history)}"
+            messages[0]["content"] += f"\n\n{rules(agents, history, request.page_product)}"
         # In a thread: another customer's question, or an agent's step, does not wait for this model call.
         reply = await run_in_threadpool(llm.answer, messages, hand_over_tools(agents))
         handover = None

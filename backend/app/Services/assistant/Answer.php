@@ -15,6 +15,7 @@ final readonly class Answer
      * @param  list<Cart>  $orders  the customer's own
      * @param  bool  $signIn  it needs the customer to sign in first
      * @param  MessageToTeam|null  $person  the offer of a person: a message that is ready to be sent
+     * @param  PictureCard|null  $picture  the offer of a picture of a product as the customer wishes it
      * @param  bool  $weak  it did not help. After two of these a person is offered
      */
     public function __construct(
@@ -26,6 +27,7 @@ final readonly class Answer
         public bool $signIn = false,
         public ?MessageToTeam $person = null,
         public bool $weak = false,
+        public ?PictureCard $picture = null,
     ) {}
 
     /** @param  array<string, mixed>  $changes  by the name of the property */

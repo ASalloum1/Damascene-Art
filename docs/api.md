@@ -744,7 +744,7 @@ Configuration in `backend/.env`:
 | `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and all three routes return `503`. |
 | `CHATBOT_API_KEY` | Same value as the service's `API_KEY`. Leave both empty to turn auth off locally. |
 | `CHATBOT_TIMEOUT` | Optional, seconds, default `20`: for a whole question, all the calls it takes together. Each call has a limit of its own (`ChatbotService`). |
-| `CHATBOT_AGENTS` | Optional, default `products`: the agents that may answer, separated by commas. `orders` and `person` exist too, and stay off until the chat window can show an order and a prepared message. |
+| `CHATBOT_AGENTS` | Optional, default `products`: the agents that may answer, separated by commas. `orders`, `person` and `picture` exist too, and stay off until the chat window can show an order, a prepared message and the card for a picture. |
 | `CHATBOT_PER_MINUTE` | Optional, default `10`: messages per minute per IP on `POST /chat` and `POST /customers/chat` together. |
 
 These routes do not use the usual `{message, data}` envelope: the chat widget reads their success bodies as they are.
@@ -790,6 +790,8 @@ Validation:
 | `conversation_history.*.orders` | optional array of at most 3 order ids: the orders that this answer was about. An id that is not one of the customer's own means nothing |
 | `conversation_history.*.asked` | optional boolean: this answer ended in a question, so the next one does not ask again |
 | `conversation_history.*.weak` | optional boolean: this answer did not help |
+| `conversation_history.*.picture` | optional: the card for a picture under this answer, with what the customer chose on it: `kind` (required), `product` (its id, or `null` while the customer has not chosen one), `text` (at most 60 characters), `hand`, `craft` and `wish` (at most 1000 characters) |
+| `page_product` | optional integer: the product whose page is open beside the conversation |
 
 Notes:
 
@@ -811,14 +813,21 @@ Success `200`:
   "sign_in": false,
   "asked": false,
   "weak": false,
-  "person": null
+  "person": null,
+  "picture": null
 }
 ```
 
 - `products`: up to 3 products to show under `response`, in the shape of the shop's lists (shortened here) with a `reason`, which can be empty. An empty list for every other answer.
 - `orders`: up to 3 of the customer's own orders, to show under `response`: `id`, `order_number`, `status` (`new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`, `refused`) and `placed_at`. An empty list for every other answer.
-- `sign_in`: the answer needs a signed-in customer (an own order, or a message to the team) and nobody is signed in: offer the way to sign in.
+- `sign_in`: the answer needs a signed-in customer (an own order, a message to the team, or a picture) and nobody is signed in: offer the way to sign in.
 - `person`: a message to the team that is ready to be sent: `subject`, `message`, and `order_id` when it is clear which order it is about (that order is in `orders` too). Nothing has been sent: the customer reads it, changes it and sends it with `POST /customers/support-conversations`. `null` for every other answer.
+- `picture`: a picture that the customer can have made, or `null`. Nothing has been made: only a press of the customer sends `POST /customers/scene/customer-edit`.
+  - `kind`: `writing` (words on the product), `change` (something else about it is different) or `room` (in a photo of the customer's own place).
+  - `product`: the product, in the shape of the shop's lists. `null` when several fit: they are in `products` then, and the customer chooses one.
+  - `text`: the words for the product, letter for letter as the customer wrote them, or empty. `hand` (`naskh`, `ruqaa`, `kufi`) and `craft` (`shell`, `laser`) are `null` until the customer named them.
+  - `wish`: everything else that they asked for in this conversation, in their own words, a line for each time.
+  - `ready`: nothing is left to ask, so the button is enough. `false` asks for the words, the letters and the way they are made, or for the photo of the room.
 - `weak`: the answer did not help. After the second one in a row a person is offered.
 - `also`: the answer to a second question in the same message, to show under the rows, or empty.
 - `asked`: `response` ends in a question to the customer.

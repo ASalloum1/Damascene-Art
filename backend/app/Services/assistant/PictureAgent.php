@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Services\assistant;
+
+use App\Models\Product;
+use App\Services\customers\CustomerPortalService;
+use App\Services\search\SearchText;
+use Normalizer;
+
+/**
+ * Offers a customer a picture of a product as they wish it (#199). The conversation agent says which product, and what
+ * the customer has told already; here that is held against their own words, because a wrong letter would stand on the
+ * product. The answer is one card with all the questions. Nothing here makes a picture or asks the scene service.
+ */
+final class PictureAgent implements Agent
+{
+    /**
+     * How a customer names the letters and the way they are made (folded, SearchText::fold): what they did not name,
+     * the model made up.
+     */
+    private const NAMED = [
+        'naskh' => '/نسخ|naskh/u', 'ruqaa' => '/رقع|ruq/u', 'kufi' => '/كوف|kufi/u',
+        'shell' => '/صدف|عرق لولو|shell|pearl/u', 'laser' => '/ليزر|حفر|محفور|laser|engrav/u',
+    ];
+
+    public function __construct(
+        private readonly ProductFinder $finder,
+        private readonly CustomerPortalService $shop,
+    ) {}
+
+    /** @param  array<string, string>  $details  `kind`, `product`, `text`, `hand`, `craft` and `wish`, as the model wrote them */
+    public function answer(Question $question, string $language, array $details): Answer
+    {
+        $kind = in_array($details['kind'] ?? null, PictureCard::KINDS, true) ? $details['kind'] : 'change';
+        $last = $question->lastPicture();
+        $goesOn = $last !== null && ($last['kind'] === 'room') === ($kind === 'room');
+        $named = trim($details['product'] ?? '');
+        $products = $this->products($named, $question, $goesOn ? $last['product'] : null);
+        if ($products === []) {
+            return $named === ''
+                ? new Answer(Sentences::say('picture.which', $language), asked: true)
+                : new Answer(Sentences::say('picture.none', $language), weak: true);
+        }
+
+        $chosen = count($products) === 1 ? $products[0] : null;
+        // Another product than the one of the last card begins anew.
+        $before = $goesOn && in_array($last['product'], [null, $chosen], true) ? $last : null;
+        $card = $this->card($kind, $chosen, $details, $question, $before);
+
+        return $chosen === null ? $this->choice($card, $products, $language) : $this->offer($card, $language, $question->customer === null);
+    }
+
+    /**
+     * The one product that the customer means, or those that they have to choose from. Code never picks one of several
+     * for them.
+     *
+     * @param  int|null  $onCard  the product of the card that they go on about
+     * @return list<int> the ones that were just shown first
+     */
+    private function products(string $named, Question $question, ?int $onCard): array
+    {
+        $chosen = array_values(array_filter([$onCard, $question->page?->id]));
+        $shown = array_column($question->shownLast(), 'id');
+        if ($named === '') {
+            return $chosen === [] ? $shown : [$chosen[0]];
+        }
+
+        $name = SearchText::fold($named);
+        $exact = array_find([...array_filter([$question->page]), ...$question->shownBefore, ...$this->called($named)], fn (FoundProduct $product): bool => in_array($name, [SearchText::fold($product->name), SearchText::fold((string) $product->englishName)], true));
+        if ($exact !== null) {
+            return [$exact->id];
+        }
+
+        $found = array_column($this->called($named), 'id');
+
+        return array_slice(array_values(array_intersect($chosen, $found)), 0, 1) ?: [...array_values(array_intersect($shown, $found)), ...array_values(array_diff($found, $shown))];
+    }
+
+    /** @return list<FoundProduct> */
+    private function called(string $words): array
+    {
+        return array_values(array_filter($this->finder->find(ProductWish::fromModel(['words' => $words], [])), fn (FoundProduct $product): bool => $product->matched));
+    }
+
+    /**
+     * @param  array<string, string>  $details
+     * @param  array{kind: string, product: int|null, text: string, hand: string|null, craft: string|null, wish: string}|null  $before  the card that this one goes on from
+     */
+    private function card(string $kind, ?int $product, array $details, Question $question, ?array $before): PictureCard
+    {
+        $words = $question->customerWords();
+        $text = $kind === 'room' ? '' : (self::written($details['text'] ?? '', $words) ?: $before['text'] ?? '');
+        // What they chose before holds until they say otherwise now.
+        $now = $before === null ? $words : [$question->message];
+        $hand = self::named($details['hand'] ?? '', PictureCard::HANDS, $now) ?? $before['hand'] ?? null;
+        $craft = self::named($details['craft'] ?? '', PictureCard::CRAFTS, $now) ?? $before['craft'] ?? null;
+        $wish = self::wish($details['wish'] ?? '', $kind, $text, $question, $before['wish'] ?? '');
+        $kind = $kind === 'change' && ($text !== '' || ($before['kind'] ?? null) === 'writing') ? 'writing' : $kind;
+
+        return new PictureCard(
+            $kind,
+            $product === null ? null : $this->shop->productsByIds([$product])->first(),
+            $text,
+            $kind === 'room' || ($text !== '' && preg_match('/\p{Arabic}/u', $text) !== 1) ? null : $hand,
+            $kind === 'room' ? null : $craft,
+            $wish,
+            ready: $product !== null && match ($kind) {
+                'writing' => $text !== '' && ($before['product'] ?? null) !== null,
+                'change' => true,
+                'room' => $wish !== '' && ($before['product'] ?? null) !== null,
+            },
+        );
+    }
+
+    /** @param  list<int>  $products */
+    private function choice(PictureCard $card, array $products, string $language): Answer
+    {
+        $rows = $this->shop->productsByIds(array_slice($products, 0, ProductAgent::MOST_SHOWN))->each(fn (Product $product) => $product->setAttribute('reason', ''));
+        $others = count($products) > ProductAgent::MOST_SHOWN ? ' '.Sentences::say('picture.others', $language) : '';
+
+        return new Answer(Sentences::say("picture.choose.$card->kind", $language).$others, $rows->all(), asked: true, picture: $card);
+    }
+
+    private function offer(PictureCard $card, string $language, bool $isGuest): Answer
+    {
+        $say = fn (string $name, array $values = []): string => Sentences::say("picture.$name", $language, $values);
+        $wish = $say('wish', ['wish' => implode($say('and'), explode("\n", $card->wish))]);
+        $sentence = match (true) {
+            ! $card->ready => $say($card->kind),
+            $card->kind === 'writing' => $say('again.writing', [
+                'text' => $card->text,
+                'hand' => $card->hand === null ? '' : $say("hand.$card->hand"),
+                'craft' => $card->craft === null ? '' : $say("craft.$card->craft"),
+                'wish' => $card->wish === '' ? '' : $say('with', ['wish' => $wish]),
+            ]),
+            default => $say("again.$card->kind", ['wish' => $wish]),
+        };
+
+        return new Answer($sentence.($isGuest ? ' '.$say('guest') : ''), signIn: $isGuest, picture: $card);
+    }
+
+    /**
+     * The words for the product as the customer wrote them, or nothing: a letter that the model changed would be made.
+     *
+     * @param  list<string>  $words
+     */
+    private static function written(string $text, array $words): string
+    {
+        $text = mb_trim(self::plain($text), ' «»"“”\'');
+        if (mb_strlen($text) > PictureCard::LONGEST_TEXT || preg_match('/[\p{L}\p{N}]/u', $text) !== 1) {
+            return '';
+        }
+        foreach (array_reverse($words) as $said) {
+            // «لليان»: the letters before a name that only link it.
+            if (preg_match('/(?<![\p{L}\p{M}\p{N}])[ولب]{0,2}\K'.preg_quote($text, '/').'(?![\p{L}\p{M}\p{N}])/iu', self::plain($said), $found) === 1) {
+                return $found[0];
+            }
+        }
+
+        return '';
+    }
+
+    /** One way to write each letter, and one space between words. */
+    private static function plain(string $text): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', Normalizer::normalize(mb_scrub($text)) ?: ''));
+    }
+
+    /**
+     * @param  list<string>  $known
+     * @param  list<string>  $words
+     */
+    private static function named(string $value, array $known, array $words): ?string
+    {
+        return in_array($value, $known, true) && preg_match(self::NAMED[$value], implode(' ', SearchText::fold(implode(' ', $words)))) === 1 ? $value : null;
+    }
+
+    /** All that they have wished so far: every picture starts again from the product's own photo. */
+    private static function wish(string $wish, string $kind, string $text, Question $question, string $before): string
+    {
+        // «وخشبها» may lose the letter that only links it.
+        $said = ' '.implode(' ', SearchText::fold(implode(' ', $question->customerWords()))).' ';
+        $isTheirs = array_all(SearchText::fold($wish), fn (string $word): bool => preg_match("/ [وفبل]?$word /u", $said) === 1);
+        $new = self::plain($isTheirs && ($wish !== '' || $kind !== 'change' || $text !== '') ? $wish : $question->message);
+        // The name has a place of its own, where the customer can still change it.
+        $new = mb_trim(self::plain($text === '' ? $new : str_replace($text, '', $new)), ' .،,؛;«»"“”');
+        $lines = array_values(array_unique(array_filter([...explode("\n", $before), $new], filled(...))));
+        while (mb_strlen(implode("\n", $lines)) > PictureCard::LONGEST_WISH) {
+            array_shift($lines);
+        }
+
+        return implode("\n", $lines);
+    }
+}

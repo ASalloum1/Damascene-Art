@@ -41,6 +41,7 @@ class ChatbotService
         $answer = $this->ask('/chat', $question, [
             'conversation_history' => array_map(fn (array $turn): array => $this->turnWithNames($turn, $names), $question->history),
             'agents' => $agents,
+            'page_product' => $question->page?->name,
         ], self::LONGEST_ANSWER);
 
         if ($answer === null) {
@@ -92,17 +93,24 @@ class ChatbotService
     }
 
     /**
-     * What the conversation agent hears of the products under an answer: which ones, and never a price to repeat.
+     * What the conversation agent hears of the products under an answer: which ones, and never a price to repeat. Of a
+     * card for a picture it hears the product, and the words that the customer wants on it.
      *
-     * @param  array{role: string, content: string, products?: list<int>}  $turn
+     * @param  array<string, mixed>  $turn
      * @param  array<int, string>  $names  by the id of the product
-     * @return array{role: string, content: string, products_shown?: list<string>}
+     * @return array{role: string, content: string, products_shown?: list<string>, picture_shown?: array<string, string>}
      */
     private function turnWithNames(array $turn, array $names): array
     {
         $shown = array_values(array_intersect_key($names, array_flip($turn['products'] ?? [])));
 
-        return [...Arr::only($turn, ['role', 'content']), ...($shown === [] ? [] : ['products_shown' => $shown])];
+        $onCard = $names[$turn['picture']['product'] ?? 0] ?? null;
+
+        return [
+            ...Arr::only($turn, ['role', 'content']),
+            ...($shown === [] ? [] : ['products_shown' => $shown]),
+            ...($onCard === null ? [] : ['picture_shown' => ['product' => $onCard, 'kind' => $turn['picture']['kind'], 'text' => $turn['picture']['text'] ?? '']]),
+        ];
     }
 
     /**
