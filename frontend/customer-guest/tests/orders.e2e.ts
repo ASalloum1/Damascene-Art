@@ -32,7 +32,7 @@ test('a past order says in one line that it was delivered and on which day', { s
   await row.scrollIntoView();
   await shown(browser);
   await agent.assert(
-    'In the list of past orders, one entry shows a picture of a mirror. Under the picture stand, one below the other, the bold name Mosaic Mirror, then one line that starts with تم التسليم في and goes on with a day and a month, then the number of the order, then the amount $299. Each line is legible, none is cut off, and none overlaps the picture or another line.',
+    'In the list of past orders, one entry shows a picture of a mirror. Under the picture stand, one below the other, the bold name Mosaic Mirror, then one line that starts with تم التسليم في and goes on with a day and a month, then the number of the order, then the amount $299. Each line is easy to read, not pale or faint, none is cut off, and none overlaps the picture or another line.',
     { vision: 'only', timeout: 120_000 },
   );
 });
@@ -146,7 +146,7 @@ test('the amounts of a shipped order with a courier price are easy to tell apart
   const card = main.getByRole('listitem').filter({ hasText: 'ORD-COURIER' });
   await expect(card).toContainText('$190، وللمندوب $12.50', { timeout: 10_000 });
   await agent.assert(
-    'Under the large words في الطريق إليك, one line of the order names two amounts: $190 and, after the word وللمندوب, $12.50. Both amounts are fully legible, and the words between them make clear that $12.50 goes to the courier.',
+    'Under the large words في الطريق إليك, one line of the order names two amounts: $190 and, after the word وللمندوب, $12.50. Both amounts are easy to read, not pale or faint, and the words between them make clear that $12.50 goes to the courier.',
     { vision: true, timeout: 120_000 },
   );
 
@@ -156,7 +156,7 @@ test('the amounts of a shipped order with a courier price are easy to tell apart
   await expect(receipt(screen)).toContainText(/الإجمالي\s*\$190\s*الشحن \(للمندوب\)\s*\$12\.50\s*المبلغ الكلي\s*\$202\.50/);
   await receipt(screen).getByText('المبلغ الكلي').scrollIntoView();
   await agent.assert(
-    'The receipt lists الإجمالي $190, then الشحن (للمندوب) $12.50, then المبلغ الكلي $202.50 as its last amount. All three names and amounts are fully legible, each amount stands on the row of its name, and it is clear which amount is the grand total.',
+    'The receipt lists الإجمالي $190, then الشحن (للمندوب) $12.50, then المبلغ الكلي $202.50 as its last amount. All three names and amounts are easy to read, not pale or faint, each amount stands on the row of its name, and it is clear which amount is the grand total.',
     { vision: true, timeout: 120_000 },
   );
 });

@@ -125,7 +125,7 @@ test('the confirmation tells the customer where the invoice is going', { tags: [
   await expect(sentence).toBeVisible();
   await sentence.scrollIntoView();
   await agent.assert(
-    'Under the small word الفاتورة stands one calm sentence in Arabic saying that the order invoice is on its way to customer2@example.com. The sentence starts at the right edge like the word above it and reads easily, and neither it nor the email address is cut off or runs over anything else.',
+    'Under the small word الفاتورة stands one calm sentence in Arabic saying that the order invoice is on its way to customer2@example.com. The sentence starts at the right edge like the word above it and reads easily, not pale or faint, and neither it nor the email address is cut off or runs over anything else.',
     { vision: 'only', timeout: 120_000 },
   );
 });

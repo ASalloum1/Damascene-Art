@@ -13,7 +13,7 @@ test('the open filters of the shop show what is chosen and how to clear it', { t
   await expect(main.getByRole('button', 'مسح التصفية')).toBeVisible();
   await shown(browser);
   await agent.assert(
-    'An Arabic shop page with an open row of filters between the search field and the product cards. Among the ratings, the choice «4 فأكثر» is filled dark while the other ratings are not. The words «مسح التصفية» stand in the same area, underlined and with a small round arrow beside them, clearly legible. No text of the filters overlaps other text or is cut off.',
+    'An Arabic shop page with an open row of filters between the search field and the product cards. Among the ratings, the choice «4 فأكثر» is filled dark while the other ratings are not. The words «مسح التصفية» stand in the same area, underlined and with a small round arrow beside them. All words of the filters are easy to read, none of them pale or faint, and none overlaps other text or is cut off.',
     { vision: 'only', timeout: 120_000 },
   );
 });

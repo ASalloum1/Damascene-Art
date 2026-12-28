@@ -112,7 +112,7 @@ test('a customer without a password sees that a link is on its way on an Arabic 
       ?.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
   await agent.assert(
-    'A phone page in Arabic. A short sentence about signing in with Google is followed by a sentence that shows the email address customer1@example.com in bold, whole and not cut off, then by a sentence of help, and then by an outlined button إرسال رابط جديد. These words read easily, and the button covers none of them.',
+    'A phone page in Arabic. A short sentence about signing in with Google is followed by a sentence that shows the email address customer1@example.com in bold, whole and not cut off, then by a sentence of help, and then by an outlined button إرسال رابط جديد. These words read easily, none of them pale or faint, and the button covers none of them.',
     { vision: 'only', timeout: 120_000 },
   );
 });

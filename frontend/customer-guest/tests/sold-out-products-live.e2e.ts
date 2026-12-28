@@ -20,14 +20,14 @@ test('a sold-out product reads as an offer to make it, not as a purchase', { tag
   })).toBe(true);
   await shown(browser);
   await agent.assert(
-    'An Arabic page that lists products which are not available now: its large heading says so, and a short sentence beside or under the heading says that the customer can ask for one like them as a custom order. The one product card shows a name and a status, and no price. Among the outlined buttons between the heading and the card, one says المنتجات المتوفرة. All of this text is legible and nothing is cut off.',
+    'An Arabic page that lists products which are not available now: its large heading says so, and a short sentence beside or under the heading says that the customer can ask for one like them as a custom order. The one product card shows a name and a status, and no price. Among the outlined buttons between the heading and the card, one says المنتجات المتوفرة. All of this text is easy to read, none of it pale or faint, and nothing is cut off.',
     { vision: 'only', timeout: 120_000 },
   );
 
   await productLink(main, TEAPOT).tap();
   await expect(main.getByRole('heading', TEAPOT, { level: 1 })).toBeVisible();
   await agent.assert(
-    'A product page in Arabic. Under the product name, short bold words say that it is not available now, a sentence says that one like it can be made to order, and one dark filled button follows. There is no price, no quantity control, no button for the cart and no heart button. All text is legible and nothing overlaps.',
+    'A product page in Arabic. Under the product name, short bold words say that it is not available now, a sentence says that one like it can be made to order, and one dark filled button follows. There is no price, no quantity control, no button for the cart and no heart button. All text is easy to read, none of it pale or faint, and nothing overlaps.',
     { vision: 'only', timeout: 120_000 },
   );
 });
@@ -62,7 +62,7 @@ test('a sold-out product stands apart on an English dark page', { tags: ['live-m
     })).toBe(true);
     await shown(browser);
     await agent.assert(
-      'A shopping cart in English with two products on a dark background. One product shows its price in dollars. The other shows no dollar amount; a message on its line says that it is currently unavailable and has to be removed to place the order. The total equals the price of the first product. All of this text is legible and nothing overlaps.',
+      'A shopping cart in English with two products on a dark background. One product shows its price in dollars. The other shows no dollar amount; a message on its line says that it is currently unavailable and has to be removed to place the order. The total equals the price of the first product. All of this text is easy to read, none of it pale or faint, and nothing overlaps.',
       { vision: 'only', timeout: 120_000 },
     );
 
@@ -73,7 +73,7 @@ test('a sold-out product stands apart on an English dark page', { tags: ['live-m
     expect(await browser.evaluate(() => [...document.querySelectorAll('main [role=alert] a')].map((link) => getComputedStyle(link).textDecorationLine))).toEqual(['underline', 'underline', 'underline']);
     await browser.evaluate(() => document.querySelector('main [role=alert]')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await agent.assert(
-      'On a dark page, one block with a heading says that products are currently unavailable and names one product. Under the name, short sentences say to remove it from the cart, to order it separately, or to contact the store, and a link leads back to the cart. All text in the block is legible, and no line overlaps another.',
+      'On a dark page, one block with a heading says that products are currently unavailable and names one product. Under the name, short sentences say to remove it from the cart, to order it separately, or to contact the store, and a link leads back to the cart. All text in the block is easy to read, none of it pale or faint, and no line overlaps another.',
       { vision: 'only', timeout: 120_000 },
     );
   } finally {

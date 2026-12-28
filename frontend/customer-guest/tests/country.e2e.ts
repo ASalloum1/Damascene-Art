@@ -62,7 +62,7 @@ test('the country name is legible in the account address form', { session: 'cust
   await newAddress(app, screen);
   await chooseCountry(screen, 'ألمانيا');
   await agent.assert(
-    'On the sheet headed عنوان جديد, the first field has the label البلد above it. It shows a small German flag at its right side, then the name ألمانيا beside the flag, and a small arrow at its left end. The name is fully legible, with no clipping or overlap.',
+    'On the sheet headed عنوان جديد, the first field has the label البلد above it. It shows a small German flag at its right side, then the name ألمانيا beside the flag, and a small arrow at its left end. The name is easy to read, not pale or faint, with no clipping or overlap.',
     { vision: 'only', timeout: 120_000 },
   );
 });
@@ -73,7 +73,7 @@ test('the country name is legible in the checkout address form', { session: 'cus
   await chooseCountry(screen, 'سوريا');
   await countryField(screen).scrollIntoView();
   await agent.assert(
-    'On the sheet headed عنوان جديد, the field under the label البلد shows a small Syrian flag at its right side, then the name سوريا beside the flag, and a small arrow at its left end. The name is fully legible, with no clipping or overlap.',
+    'On the sheet headed عنوان جديد, the field under the label البلد shows a small Syrian flag at its right side, then the name سوريا beside the flag, and a small arrow at its left end. The name is easy to read, not pale or faint, with no clipping or overlap.',
     { vision: 'only', timeout: 120_000 },
   );
 });

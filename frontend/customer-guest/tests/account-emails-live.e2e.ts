@@ -42,7 +42,7 @@ test('a new email that waits for its link is clear on an Arabic phone', { tags: 
   // Everything about the waiting email in one screenshot.
   await browser.evaluate(() => document.querySelector('main .hm-waits')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await agent.assert(
-    'A phone page in Arabic. One sentence begins with البريد الجديد, shows a new email address in bold and ends with بانتظار التأكيد. The address is whole and not cut off. A short sentence of help follows, and then two outlined buttons, إرسال رابط جديد and إلغاء التغيير, with clear space between them. All of these words are easy to read and nothing covers them.',
+    'A phone page in Arabic. One sentence begins with البريد الجديد, shows a new email address in bold and ends with بانتظار التأكيد. The address is whole and not cut off. A short sentence of help follows, and then two outlined buttons, إرسال رابط جديد and إلغاء التغيير, with clear space between them. All of these words are easy to read, none of them pale or faint, and nothing covers them.',
     { vision: 'only', timeout: 120_000 },
   );
 });
