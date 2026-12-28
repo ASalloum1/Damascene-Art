@@ -23,18 +23,24 @@ class ChatbotService
     /** Matches the service's ChatRequest limit on conversation_history. */
     public const HISTORY_LIMIT = 20;
 
+    /** Seconds for one call. Nobody is asked twice: a second try would come after the customer has left. */
+    private const LONGEST_ANSWER = 10.0;
+
+    private const LONGEST_STEP = 8.0;
+
     /**
      * Asks the conversation agent, which may hand the question over to one of $agents (#199).
      *
      * @param  list<string>  $agents
-     * @return array{response: string, language: string, handover: array{agent: string, rest: string}|null, store_amounts: list<float>}|null
+     * @return array{response: string, language: string, handover: array{agent: string, also: string}|null, store_amounts: list<float>}|null
      */
     public function chat(Question $question, array $agents): ?array
     {
+        $names = array_column($question->shownBefore, 'name', 'id');
         $answer = $this->ask('/chat', $question, [
-            'conversation_history' => array_map(fn (array $turn): array => Arr::only($turn, ['role', 'content']), $question->history),
+            'conversation_history' => array_map(fn (array $turn): array => $this->turnWithNames($turn, $names), $question->history),
             'agents' => $agents,
-        ], $question->secondsLeft());
+        ], self::LONGEST_ANSWER);
 
         if ($answer === null) {
             return null;
@@ -52,7 +58,7 @@ class ChatbotService
         return [
             'response' => (string) ($answer['response'] ?? ''),
             'language' => ($answer['language'] ?? null) === 'en' ? 'en' : 'ar',
-            'handover' => $handedOver ? ['agent' => $agent, 'rest' => is_string($answer['handover']['rest'] ?? null) ? $answer['handover']['rest'] : ''] : null,
+            'handover' => $handedOver ? ['agent' => $agent, 'also' => is_string($answer['handover']['also'] ?? null) ? $answer['handover']['also'] : ''] : null,
             'store_amounts' => array_map(floatval(...), array_values(array_filter((array) ($answer['store_amounts'] ?? []), is_numeric(...)))),
         ];
     }
@@ -63,24 +69,39 @@ class ChatbotService
      * @param  array<string, mixed>  $data  what the specialist may know
      * @return array{tool: string, arguments: array<string, mixed>}|null
      */
-    public function step(string $agent, Question $question, string $language, array $data, bool $mustFinish, float $seconds): ?array
+    public function step(string $agent, Question $question, string $language, array $data, bool $mustFinish): ?array
     {
         $step = $this->ask("/agents/$agent", $question, [
-            'conversation_history' => $question->history,
+            'conversation_history' => array_map(fn (array $turn): array => Arr::only($turn, ['role', 'content', 'products']), $question->history),
             'language' => $language,
             'must_finish' => $mustFinish,
             ...$data,
-        ], $seconds);
+        ], self::LONGEST_STEP);
 
         return is_string($step['tool'] ?? null) && is_array($step['arguments'] ?? null) ? Arr::only($step, ['tool', 'arguments']) : null;
+    }
+
+    /**
+     * What the conversation agent hears of the products under an answer: which ones, and never a price to repeat.
+     *
+     * @param  array{role: string, content: string, products?: list<int>}  $turn
+     * @param  array<int, string>  $names  by the id of the product
+     * @return array{role: string, content: string, products_shown?: list<string>}
+     */
+    private function turnWithNames(array $turn, array $names): array
+    {
+        $shown = array_values(array_intersect_key($names, array_flip($turn['products'] ?? [])));
+
+        return [...Arr::only($turn, ['role', 'content']), ...($shown === [] ? [] : ['products_shown' => $shown])];
     }
 
     /**
      * @param  array<string, mixed>  $body
      * @return array<string, mixed>|null
      */
-    private function ask(string $path, Question $question, array $body, float $seconds): ?array
+    private function ask(string $path, Question $question, array $body, float $longest): ?array
     {
+        $seconds = min($longest, $question->secondsLeft());
         $request = $seconds < 1 ? null : $this->request($seconds);
 
         if ($request === null) {

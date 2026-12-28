@@ -5,28 +5,40 @@ namespace App\Services\assistant;
 use App\Services\search\SearchText;
 
 /**
- * Takes a sentence out of a model's answer when it holds an amount that neither the shop nor the customer
- * named (#199). A price that is one digit wrong looks as true as the right one, so a sentence goes too
- * soon rather than too late: the cards under it carry the names and the prices from the database.
+ * Whether a model's words can stand before a customer (#199). An amount that neither the shop nor the customer
+ * named, or an address that is not ours, cannot. A price that is one digit wrong looks as true as the right one,
+ * so words go too soon rather than too late: the cards carry the names and the prices from the database.
  */
 final readonly class AnswerCheck
 {
     /** Spelled numbers up to this one are ordinary words: «واحدة من أجمل», "one of the two". */
     private const ORDINARY = 10;
 
+    /** Where the store's own contact lines lead. */
+    private const CONTACT_HOSTS = ['wa.me', 'instagram.com', 'www.instagram.com'];
+
+    /** What only the store's policies can promise, in folded words: the product agent never read them. */
+    private const PROMISE = '/^[وبفل]?(?:توصيل.*|[نيت]وصل.*|شحن.*|[نيت]شحن.*|مجان.*|ضمان.*|[نيت]ضمن.*|مضمون.*|كفال.*|مكفول.*|ارجاع.*|[نيت]رجع.*|استرجاع.*|استرداد.*|استبدال.*|deliver.*|ship|ships|shipped|shipping|free|guarantee.*|warrant.*|refund.*|return.*|exchang.*)$/u';
+
+    private const DISCOUNT = '/^[وبفل]?(?:تخفيض.*|مخفض.*|خصم.*|خصومات|تنزيل.*|حسم.*|discount.*|sales?|reduced|reduction)$/u';
+
     /**
      * @param  list<float>  $allowed
      * @param  list<list<string>>|null  $names  the words of each name that may stand in quotation marks; null: anything
+     * @param  list<string>  $hosts  the sites that a link in an ordinary answer may lead to
      */
     private function __construct(
         private array $allowed,
-        private bool $everyNumber,
+        private bool $aboutProducts,
+        private bool $discounts = true,
         private ?array $names = null,
+        private array $hosts = [],
     ) {}
 
     /**
-     * Under cards, any number at all has to come from somewhere: a price, a size, a discount. And a name in
-     * quotation marks is the name of a product that the search found, or words of the customer.
+     * Beside cards, any number at all has to come from somewhere: a price, a size, a discount. A name in quotation
+     * marks is the name of a product that the search found, or words of the customer. One wrong sentence takes the
+     * whole text with it, because what is left could speak of what is gone.
      *
      * @param  list<FoundProduct>  $shown
      * @param  list<string>  $customerWords
@@ -39,7 +51,7 @@ final readonly class AnswerCheck
             $product->name, $product->englishName, $product->details, $product->detailsEn,
         ]), $shown);
 
-        return new self([...self::prices($shown), ...self::numbers([...$customerWords, ...$texts]), (float) count($shown)], true, $names);
+        return new self([...self::prices($shown), ...self::numbers([...$customerWords, ...$texts]), (float) count($shown)], true, array_filter(array_column($shown, 'was')) !== [], $names);
     }
 
     /**
@@ -48,10 +60,11 @@ final readonly class AnswerCheck
      * @param  list<string>  $customerWords
      * @param  list<FoundProduct>  $shownBefore
      * @param  list<float>  $storeAmounts  the amounts in the store's own texts that the model was given
+     * @param  string|null  $site  the host of the customer site
      */
-    public static function aboutTheStore(array $customerWords, array $shownBefore, array $storeAmounts = []): self
+    public static function aboutTheStore(array $customerWords, array $shownBefore, array $storeAmounts = [], ?string $site = null): self
     {
-        return new self([...self::prices($shownBefore), ...self::numbers($customerWords), ...$storeAmounts], false);
+        return new self([...self::prices($shownBefore), ...self::numbers($customerWords), ...$storeAmounts], false, hosts: [...self::CONTACT_HOSTS, (string) $site]);
     }
 
     public function keep(string $text): string
@@ -60,7 +73,11 @@ final readonly class AnswerCheck
         $sentences = preg_split('/(?<=[.!?؟؛])(?<!^\d\.)(?<!\n\d\.)(?=\s)|(?<=\n)/u', $text) ?: [];
         $kept = array_filter($sentences, $this->isHonest(...));
 
-        return count($kept) === count($sentences) ? $text : trim(implode('', $kept));
+        return match (true) {
+            count($kept) === count($sentences) => $text,
+            $this->aboutProducts => '',
+            default => trim(implode('', $kept)),
+        };
     }
 
     private function isHonest(string $sentence): bool
@@ -70,13 +87,29 @@ final readonly class AnswerCheck
                 return false;
             }
             $ordinary = $amount['spelled'] && $amount['value'] <= self::ORDINARY;
-            $matters = $amount['money'] !== null || ($this->everyNumber ? ! $ordinary : $amount['price'] && ! $amount['counted']);
+            $matters = $amount['money'] !== null || ($this->aboutProducts ? ! $ordinary : $amount['price'] && ! $amount['counted']);
             if ($matters && ! in_array($amount['value'], $this->allowed, true)) {
                 return false;
             }
         }
 
-        return $this->names === null || $this->quotesOnlyNames($sentence);
+        if (! $this->aboutProducts) {
+            return $this->linksOnlyToUs($sentence);
+        }
+
+        $words = SearchText::fold($sentence);
+
+        return preg_match('~https?://|www\.|\b[a-z0-9-]+\.[a-z]{2,}\b~iu', $sentence) === 0
+            && preg_grep(self::PROMISE, $words) === []
+            && ($this->discounts || preg_grep(self::DISCOUNT, $words) === [])
+            && $this->quotesOnlyNames($sentence);
+    }
+
+    private function linksOnlyToUs(string $sentence): bool
+    {
+        preg_match_all('~https?://[^\s<>()\[\]]+~iu', $sentence, $links);
+
+        return array_all($links[0], fn (string $link): bool => in_array(parse_url($link, PHP_URL_HOST), $this->hosts, true));
     }
 
     private function quotesOnlyNames(string $sentence): bool

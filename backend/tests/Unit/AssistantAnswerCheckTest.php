@@ -61,6 +61,19 @@ class AssistantAnswerCheckTest extends TestCase
             'عليها خصم 20%.',
             'قياسها 30 سم.',
             'هذه 3 من صوانينا.',
+            // What only the store's policies can promise.
+            'التوصيل علينا.',
+            'هذا الصندوق مجّاني اليوم.',
+            'مع ضمان مدى الحياة.',
+            'ويمكنك إرجاعه متى شئت.',
+            'Free shipping today.',
+            'It comes with a lifetime guarantee.',
+            'You can return it any time.',
+            // Neither product has a price from before.
+            'عليه تخفيض الآن.',
+            'It is on sale.',
+            'اطلبه من evil.example الآن.',
+            'اطلبه من https://evil.example/pay الآن.',
         ]);
     }
 
@@ -123,9 +136,9 @@ class AssistantAnswerCheckTest extends TestCase
     {
         $this->assertSame(
             "هذه هدية هادئة. تناسب أمك.\nوهي متوفرة الآن!",
-            $this->aboutProducts()->keep("هذه هدية هادئة. سعرها $85 فقط. تناسب أمك.\nوهي متوفرة الآن! وعليها خصم 20%."),
+            $this->aboutTheStore()->keep("هذه هدية هادئة. سعرها $85 فقط. تناسب أمك.\nوهي متوفرة الآن! وكان سعرها 90."),
         );
-        $this->assertSame('It is $95.00 now.', $this->aboutProducts()->keep('It is $95.00 now. Was $140.50 before.'));
+        $this->assertSame('It is $77.00 now.', $this->aboutTheStore()->keep('It is $77.00 now. Was $140.50 before.'));
     }
 
     public function test_an_amount_in_the_stores_own_texts_may_be_said(): void
@@ -180,5 +193,20 @@ class AssistantAnswerCheckTest extends TestCase
         $box = new FoundProduct(1, 'صندوق موزاييك مثمّن', 'Octagonal mosaic box', 95.0, null, true, null, null, null, 1, 'صناديق');
 
         $this->assertSame($left, AnswerCheck::aboutProducts([], ['بدي مبخرة كبيرة'], [$box])->keep($said));
+    }
+
+    public function test_a_discount_may_be_named_when_the_product_has_a_price_from_before(): void
+    {
+        $box = new FoundProduct(1, 'صندوق', 'Box', 95.0, 120.0, true, null, null, null, 1, 'صناديق');
+
+        $this->assertSame('عليه تخفيض: كان $120.', AnswerCheck::aboutProducts([$box], [])->keep('عليه تخفيض: كان $120.'));
+    }
+
+    public function test_one_wrong_sentence_about_products_takes_the_others_with_it_and_in_a_store_answer_only_itself(): void
+    {
+        $text = 'هذا صندوق هادئ. سعره 33 دولاراً. وهو هدية جميلة.';
+
+        $this->assertSame('', AnswerCheck::aboutProducts([], [])->keep($text));
+        $this->assertSame('هذا صندوق هادئ. وهو هدية جميلة.', AnswerCheck::aboutTheStore([], [])->keep($text));
     }
 }

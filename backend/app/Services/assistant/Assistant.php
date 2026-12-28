@@ -5,11 +5,13 @@ namespace App\Services\assistant;
 use App\Services\shared\ChatbotService;
 use App\Support\Storefront;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
  * The shop's assistant (#199, ADR 0067). The conversation agent answers from the store's own texts, or hands the
- * question over to a specialist. The models only choose; what they say is checked here before a customer reads it.
+ * question over to a specialist for this one answer. The models only choose; what they say is checked here before a
+ * customer reads it.
  */
 final class Assistant
 {
@@ -24,12 +26,13 @@ final class Assistant
     ) {}
 
     /**
-     * @param  list<array{role: string, content: string, products?: list<int>}>  $history
+     * @param  list<array{role: string, content: string, products?: list<int>, asked?: bool}>  $history
      * @return Answer|null null when the assistant cannot be reached
      */
     public function answer(string $message, string $sessionId, array $history): ?Answer
     {
-        $question = new Question($message, $sessionId, $history, CarbonImmutable::now()->addSeconds((int) config('services.chatbot.timeout', 55)));
+        $deadline = CarbonImmutable::now()->addSeconds((int) config('services.chatbot.timeout'));
+        $question = new Question($message, $sessionId, $history, $deadline, $this->finder->byIds(Question::shownIds($history)));
         $said = $this->chatbot->chat($question, array_keys(self::AGENTS));
         if ($said === null) {
             return null;
@@ -37,15 +40,12 @@ final class Assistant
 
         $agent = self::AGENTS[$said['handover']['agent'] ?? ''] ?? null;
         if ($agent === null) {
-            return new Answer($this->checked($said['response'], $question, $said) ?: $this->wayToTheShop($said['language']));
+            return new Answer($this->checked($said['response'], $question, $said['store_amounts']) ?: Sentences::say('elsewhere', $said['language']));
         }
 
-        $rest = $this->checked($said['handover']['rest'], $question, $said);
-        $answer = $this->fromAgent($agent, $question, $said['language']);
+        $answer = $this->fromAgent($agent, $question, $said['language']) ?? new Answer(Sentences::say('failed', $said['language']));
 
-        return $answer === null
-            ? $this->withoutAgent($question, $said['language'])
-            : new Answer(self::paragraphs($rest, $answer->text), $answer->products);
+        return new Answer($answer->text, $answer->products, $answer->asked, $this->checked($said['handover']['also'], $question, $said['store_amounts']));
     }
 
     /** @param  class-string<Agent>  $agent */
@@ -60,28 +60,14 @@ final class Assistant
         }
     }
 
-    /** What the assistant says without its specialists, and where the shop is. */
-    private function withoutAgent(Question $question, string $language): Answer
+    /** @param  list<float>  $storeAmounts */
+    private function checked(string $text, Question $question, array $storeAmounts): string
     {
-        $said = $this->chatbot->chat($question, []);
-        $text = $said === null ? '' : $this->checked($said['response'], $question, $said);
+        $kept = AnswerCheck::aboutTheStore($question->customerWords(), $question->shownBefore, $storeAmounts, parse_url(Storefront::url(), PHP_URL_HOST) ?: null)->keep($text);
+        if ($kept !== $text) {
+            Log::notice('Assistant::checked took a sentence out of an answer.', ['agent' => 'conversation']);
+        }
 
-        return new Answer(self::paragraphs($text, $this->wayToTheShop($language)));
-    }
-
-    /** @param  array{store_amounts: list<float>}  $said */
-    private function checked(string $text, Question $question, array $said): string
-    {
-        return AnswerCheck::aboutTheStore($question->customerWords(), $this->finder->byIds($question->shownIds()), $said['store_amounts'])->keep($text);
-    }
-
-    private function wayToTheShop(string $language): string
-    {
-        return trans('assistant.shop', ['shop' => Storefront::url('shop')], $language);
-    }
-
-    private static function paragraphs(string ...$texts): string
-    {
-        return implode("\n\n", array_filter($texts, filled(...)));
+        return $kept;
     }
 }

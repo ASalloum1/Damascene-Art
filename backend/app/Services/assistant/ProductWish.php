@@ -12,7 +12,10 @@ final readonly class ProductWish
 
     private const LONGEST_WORDS = 100;
 
-    /** @param  list<int>  $categoryIds */
+    /**
+     * @param  list<int>  $categoryIds
+     * @param  'cheaper'|'dearer'|null  $relative  the bound is the price of what was shown last, and nothing beyond it will do
+     */
     private function __construct(
         public string $words,
         public array $categoryIds,
@@ -20,25 +23,51 @@ final readonly class ProductWish
         public ?float $maxPrice,
         public bool $availableOnly,
         public string $order,
+        public ?string $relative = null,
     ) {}
 
     /**
      * @param  array<string, mixed>  $wish
      * @param  list<int>  $shopCategories  the ids of the categories that the model could choose from
+     * @param  list<FoundProduct>  $shownLast  what «a little cheaper» is measured against
+     * @param  self|null  $earlier  the search before this one, for the same question: its bounds hold, or the model would widen a budget by itself
      */
-    public static function fromModel(array $wish, array $shopCategories): self
+    public static function fromModel(array $wish, array $shopCategories, array $shownLast = [], ?self $earlier = null): self
     {
         $words = $wish['words'] ?? '';
         $categories = array_filter((array) ($wish['category_ids'] ?? []), is_numeric(...));
+        $prices = array_filter(array_column($shownLast, 'price'));
+        $relative = $earlier?->relative ?? (in_array($wish['relative'] ?? null, ['cheaper', 'dearer'], true) && $prices !== [] ? $wish['relative'] : null);
+        $bounded = $earlier?->hasPrice() ?? false;
 
         return new self(
             is_string($words) ? trim(mb_substr(mb_scrub($words), 0, self::LONGEST_WORDS)) : '',
             array_values(array_intersect($shopCategories, array_map(intval(...), $categories))),
-            self::price($wish['min_price'] ?? null),
-            self::price($wish['max_price'] ?? null),
+            match (true) {
+                $bounded => $earlier->minPrice,
+                $relative === 'dearer' => max($prices) + 0.01,
+                default => self::price($wish['min_price'] ?? null),
+            },
+            match (true) {
+                $bounded => $earlier->maxPrice,
+                $relative === 'cheaper' => min($prices) - 0.01,
+                default => self::price($wish['max_price'] ?? null),
+            },
             ($wish['available_only'] ?? true) !== false,
             in_array($wish['order'] ?? null, self::ORDERS, true) ? $wish['order'] : 'best',
+            $relative,
         );
+    }
+
+    public function hasPrice(): bool
+    {
+        return $this->minPrice !== null || $this->maxPrice !== null;
+    }
+
+    /** @param  'cheapest'|'dearest'  $order */
+    public function atAnyPrice(string $order): self
+    {
+        return new self($this->words, $this->categoryIds, null, null, $this->availableOnly, $order);
     }
 
     private static function price(mixed $price): ?float

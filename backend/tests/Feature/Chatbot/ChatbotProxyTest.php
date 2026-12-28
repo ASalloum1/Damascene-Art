@@ -44,8 +44,10 @@ class ChatbotProxyTest extends TestCase
             ->assertOk()
             ->assertExactJson([
                 'response' => 'نعم، نشحن إلى جميع أنحاء العالم.',
+                'also' => '',
                 'session_id' => 'browser-session-1',
                 'products' => [],
+                'asked' => false,
             ]);
 
         Http::assertSent(function (Request $request): bool {

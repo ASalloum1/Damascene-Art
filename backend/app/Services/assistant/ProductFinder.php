@@ -13,8 +13,12 @@ final class ProductFinder
     /** The most products that the model chooses from. */
     public const MOST = 24;
 
-    /** With fewer products within the budget than one answer shows, the nearest outside it come too. */
+    /** With fewer products within the budget than one answer shows, the nearest outside it come too: a few, and not far. */
     private const ENOUGH = 3;
+
+    private const NEAREST = 2;
+
+    private const NEAR = 0.25;
 
     public function __construct(
         private readonly CustomerPortalService $shop,
@@ -29,7 +33,7 @@ final class ProductFinder
         $products = $byName ? $named : $this->shelf($wish, '');
 
         $within = $products->filter(fn (FoundProduct $product): bool => $this->isWithin($product, $wish));
-        $nearest = $within->count() < self::ENOUGH ? $this->nearest($products, $wish)->take(self::ENOUGH) : collect();
+        $nearest = $within->count() < self::ENOUGH && $wish->relative === null ? $this->nearest($products, $wish)->take(self::NEAREST) : collect();
 
         return $this->ordered($within, $wish->order, $byName)->concat($nearest)->take(self::MOST)->values()->all();
     }
@@ -80,10 +84,10 @@ final class ProductFinder
     private function nearest(Collection $named, ProductWish $wish): Collection
     {
         $above = $wish->maxPrice === null ? collect() : $named
-            ->filter(fn (FoundProduct $product): bool => $product->price > $wish->maxPrice)
+            ->filter(fn (FoundProduct $product): bool => $product->price > $wish->maxPrice && $product->price <= $wish->maxPrice * (1 + self::NEAR))
             ->sortBy('price')->map(fn (FoundProduct $product): FoundProduct => $product->outside('above'));
         $below = $wish->minPrice === null ? collect() : $named
-            ->filter(fn (FoundProduct $product): bool => $product->price < $wish->minPrice)
+            ->filter(fn (FoundProduct $product): bool => $product->price < $wish->minPrice && $product->price >= $wish->minPrice * (1 - self::NEAR))
             ->sortByDesc('price')->map(fn (FoundProduct $product): FoundProduct => $product->outside('below'));
 
         return $above->concat($below);

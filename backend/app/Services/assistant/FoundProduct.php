@@ -28,6 +28,7 @@ final readonly class FoundProduct
         public ?int $categoryId,
         public ?string $category,
         public string $budget = 'within',
+        public ?string $categoryEn = null,
     ) {}
 
     /** @param  array<string, mixed>  $product  as the shop's lists give it (ShopProductResource) */
@@ -49,6 +50,7 @@ final readonly class FoundProduct
             $product['details_en'],
             $product['category']['id'] ?? null,
             $product['category']['name'] ?? null,
+            categoryEn: $product['category']['english_name'] ?? null,
         );
     }
 
@@ -64,7 +66,8 @@ final readonly class FoundProduct
             'price_before_usd' => $this->was,
             'available' => $this->available,
             'budget' => $this->budget,
-            'details' => Str::limit((string) ($this->details ?: $this->detailsEn), self::DETAILS),
+            // An address in a description could only lead a customer away.
+            'details' => Str::limit((string) preg_replace('~(?:https?://|www\.)\S+~iu', '', (string) ($this->details ?: $this->detailsEn)), self::DETAILS),
         ];
     }
 

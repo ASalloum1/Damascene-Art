@@ -57,23 +57,28 @@ class ProductFinderTest extends TestCase
 
     public function test_nothing_within_the_budget_gives_the_nearest_ones_and_says_that_they_are_above_it(): void
     {
-        $found = $this->find(['words' => 'صندوق', 'max_price' => 80]);
-
-        $this->assertSame([[1, 'above'], [2, 'above'], [3, 'above']], array_map(fn (FoundProduct $one): array => [$one->id, $one->budget], $found));
+        $this->assertSame([[1, 'above']], $this->marked(['words' => 'صندوق', 'max_price' => 80]));
     }
 
-    public function test_few_products_within_the_budget_come_first_and_the_nearest_above_it_follow(): void
+    public function test_few_products_within_the_budget_come_first_and_two_at_most_that_are_near_above_it_follow(): void
     {
-        $found = $this->find(['words' => 'صندوق', 'max_price' => 100, 'order' => 'dearest']);
+        $this->product(7, 'صندوق محفور', 110, 'boxes');
+        $this->product(8, 'صندوق مربّع', 120, 'boxes');
+        $this->product(9, 'صندوق بقفل', 122, 'boxes');
 
-        $this->assertSame([[1, 'within'], [2, 'above'], [3, 'above']], array_map(fn (FoundProduct $one): array => [$one->id, $one->budget], $found));
+        $this->assertSame([[1, 'within'], [7, 'above'], [8, 'above']], $this->marked(['words' => 'صندوق', 'max_price' => 100, 'order' => 'dearest']));
+    }
+
+    public function test_a_price_more_than_a_quarter_away_is_not_near(): void
+    {
+        $this->assertSame([[1, 'above']], $this->marked(['words' => 'صندوق', 'max_price' => 76]));
+        $this->assertSame([], $this->marked(['words' => 'صندوق', 'max_price' => 75]));
     }
 
     public function test_nothing_above_a_lowest_price_gives_the_nearest_ones_below_it(): void
     {
-        $found = $this->find(['words' => 'صينية', 'min_price' => 500]);
-
-        $this->assertSame([[4, 'below'], [5, 'below']], array_map(fn (FoundProduct $one): array => [$one->id, $one->budget], $found));
+        $this->assertSame([[4, 'below']], $this->marked(['words' => 'صينية', 'min_price' => 100]));
+        $this->assertSame([], $this->marked(['words' => 'صينية', 'min_price' => 500]));
     }
 
     public function test_words_that_name_nothing_in_the_shop_do_not_empty_the_answer(): void
@@ -155,6 +160,15 @@ class ProductFinderTest extends TestCase
     private function find(array $wish): array
     {
         return app(ProductFinder::class)->find(ProductWish::fromModel($wish, app(CategoryService::class)->all()->modelKeys()));
+    }
+
+    /**
+     * @param  array<string, mixed>  $wish
+     * @return list<array{int, string}>
+     */
+    private function marked(array $wish): array
+    {
+        return array_map(fn (FoundProduct $one): array => [$one->id, $one->budget], $this->find($wish));
     }
 
     /**

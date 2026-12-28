@@ -34,7 +34,8 @@ return [
     'chatbot' => [
         'url' => env('CHATBOT_URL', ''),
         'api_key' => env('CHATBOT_API_KEY', ''),
-        'timeout' => (int) env('CHATBOT_TIMEOUT', 55),
+        // Seconds for a whole question, all the calls that it takes together (ChatbotService limits each one).
+        'timeout' => (int) env('CHATBOT_TIMEOUT', 20),
         'health_timeout' => (int) env('CHATBOT_HEALTH_TIMEOUT', 5),
         // Messages per minute per IP on POST /api/chat.
         'per_minute' => (int) env('CHATBOT_PER_MINUTE', 10),

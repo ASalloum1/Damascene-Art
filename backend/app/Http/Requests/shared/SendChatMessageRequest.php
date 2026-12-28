@@ -26,6 +26,8 @@ class SendChatMessageRequest extends ApiFormRequest
             // The products that an answer showed, so that «the second one, but cheaper» can be understood (#199).
             'conversation_history.*.products' => ['sometimes', 'array', 'max:'.ProductAgent::MOST_SHOWN],
             'conversation_history.*.products.*' => ['integer'],
+            // The answer ended in a question to the customer.
+            'conversation_history.*.asked' => ['sometimes', 'boolean'],
         ];
     }
 }

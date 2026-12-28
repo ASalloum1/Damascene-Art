@@ -37,9 +37,13 @@ class ChatbotController extends Controller
 
         return response()->json([
             'response' => $answer->text,
+            // The answer to another part of the question, under the products.
+            'also' => $answer->also,
             // The one that the browser made, so it keeps it.
             'session_id' => (string) $validated['session_id'],
             'products' => AssistantProductResource::collection($answer->products),
+            // It ends in a question. The browser sends it back, so that the next answer does not ask again.
+            'asked' => $answer->asked,
         ]);
     }
 
