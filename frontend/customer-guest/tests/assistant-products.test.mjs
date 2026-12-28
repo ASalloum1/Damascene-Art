@@ -33,7 +33,8 @@ test('the conversation keeps which products were shown and why, without their pr
   const [, answer] = kept();
   assert.deepEqual(answer.products, [{ id: 7, reason: 'خشب ملوّن بنقش هندسي' }]);
   assert.equal(answer.also, 'التوصيل يختلف حسب المدينة.');
-  assert.doesNotMatch(JSON.stringify(kept()), /95|120/);
+  // Without the random ids and the time, which can hold these digits by chance.
+  assert.doesNotMatch(JSON.stringify(kept(), (key, value) => (key === 'id' || key === 'createdAt' ? undefined : value)), /95|120|price/);
 });
 
 test('a number in a reason is written in the digits of the site', async () => {
