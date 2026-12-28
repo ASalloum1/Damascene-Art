@@ -112,8 +112,8 @@ export function Shop() {
       <div className="shop-tools">
         <div className="shop-find">
           {!away && (
-            <label className="find"><Search aria-hidden /><span className="sr">{t('ابحث باسم المنتج', 'Search by product name')}</span>
-              <input ref={field} type="search" dir={typed ? 'auto' : undefined} enterKeyHint="search" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder={t('ابحث باسم المنتج…', 'Search by product name…')} />
+            <label className="find"><Search aria-hidden />
+              <input ref={field} type="search" aria-label={t('ابحث باسم المنتج', 'Search by product name')} dir={typed ? 'auto' : undefined} enterKeyHint="search" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder={t('ابحث باسم المنتج…', 'Search by product name…')} />
               {typed && <button onClick={() => { setTyped(''); field.current?.focus(); }} aria-label={t('امسح البحث', 'Clear the search')}><X aria-hidden /></button>}
             </label>
           )}
