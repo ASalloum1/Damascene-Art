@@ -159,7 +159,7 @@ _Avoid_: **Restoration** (the customer's own attempt on the page), طلب مخص
 
 **Follow-up stage**
 
-Where a **Custom order** or **Wholesale request** stands before the admin decides: جديد، قيد المعالجة، تم الرد (a general answer, such as about sizes)، بانتظار التسعير (the team owes a **Quote**)، بانتظار موافقة العميل (the **Quote** was sent). It moves by itself with what the admin and the customer do, never by hand. The customer sees every follow-up stage as بانتظار الموافقة.
+Where a **Custom order** or **Wholesale request** stands before the admin decides: جديد، قيد المعالجة، تم الرد (a general answer, such as about sizes)، بانتظار التسعير (the team owes a **Quote**)، بانتظار موافقة العميل (the **Quote** was sent). It moves by itself with what the admin and the customer do, never by hand. The customer sees every follow-up stage as وصلنا طلبك.
 _Avoid_: بانتظار موافقة العميل على السعر (the old, longer name)
 
 **Whose turn**
