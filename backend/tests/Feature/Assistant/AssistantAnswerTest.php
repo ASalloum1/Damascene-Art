@@ -4,6 +4,7 @@ namespace Tests\Feature\Assistant;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\Storefront;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -226,9 +227,9 @@ class AssistantAnswerTest extends TestCase
         $this->ask('بدي المثمّن')->assertOk();
         $this->assertStringNotContainsString('evil', json_encode($this->asked));
 
-        $this->said = ['response' => 'راسلنا على https://wa.me/963937257257 أو +963 937 257 257. وانستغرام: https://www.instagram.com/damascene.art/ . وهذا موقع آخر: https://evil.example/pay', 'language' => 'ar', 'handover' => null];
+        $this->said = ['response' => 'راسلنا على واتساب {whatsapp}، أو [تصفح المتجر]('.Storefront::url('products').'). أو على https://wa.me/963900000000 الآن. وهذا موقع آخر: https://evil.example/pay', 'language' => 'ar', 'handover' => null];
         $this->ask('شو رقم الواتساب؟')->assertOk()
-            ->assertJsonPath('response', 'راسلنا على https://wa.me/963937257257 أو +963 937 257 257. وانستغرام: https://www.instagram.com/damascene.art/ .');
+            ->assertJsonPath('response', 'راسلنا على واتساب {whatsapp}، أو [تصفح المتجر]('.Storefront::url('products').').');
     }
 
     public function test_it_may_search_once_more_and_then_has_to_answer(): void

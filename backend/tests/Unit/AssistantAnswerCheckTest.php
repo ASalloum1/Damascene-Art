@@ -151,6 +151,19 @@ class AssistantAnswerCheckTest extends TestCase
         $this->assertSame('كل $25 تعطيك نقطة.', $check->keep('كل $25 تعطيك نقطة. وعند $300 هدية.'));
     }
 
+    /** The model knows no number and no address of the store: it writes {phone}, and the window puts the line there. */
+    public function test_a_phone_number_or_an_email_that_the_customer_did_not_write_goes(): void
+    {
+        $check = AnswerCheck::aboutTheStore(['رقمي ٠٩٣٣ ١٢٣ ٤٥٦ وبريدي rama@example.com'], []);
+
+        foreach (['اتصل بنا على {phone}.', 'Write to {email} or {whatsapp}.', 'سنذكر رقمك 0933-123-456.', 'هل بريدك rama@example.com؟', 'رقم طلبك 2026-12-28.'] as $said) {
+            $this->assertSame($said, $check->keep($said));
+        }
+        foreach (['اتصل على +963 11 999 8888.', 'واتساب: ٠٩٣٧٠٠٠٠٠٠', 'Call 0937-000-000 now.', 'راسلنا على shop@example.com اليوم.'] as $said) {
+            $this->assertSame('', $check->keep($said));
+        }
+    }
+
     private function aboutProducts(): AnswerCheck
     {
         return AnswerCheck::aboutProducts([

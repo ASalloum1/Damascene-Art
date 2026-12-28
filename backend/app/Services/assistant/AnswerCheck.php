@@ -14,8 +14,10 @@ final readonly class AnswerCheck
     /** Spelled numbers up to this one are ordinary words: «واحدة من أجمل», "one of the two". */
     private const ORDINARY = 10;
 
-    /** Where the store's own contact lines lead. */
-    private const CONTACT_HOSTS = ['wa.me', 'instagram.com', 'www.instagram.com'];
+    /** The model knows neither for the store: it writes {phone}, and the window puts the store's line there. */
+    private const PHONE = '/\d(?:[ .\-]?\d){8,}/u';
+
+    private const EMAIL = '/[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+/u';
 
     /** What only the store's policies can promise, in folded words: the product agent never read them. */
     private const PROMISE = '/^[وبفل]?(?:توصيل.*|[نيت]وصل.*|شحن.*|[نيت]شحن.*|مجان.*|ضمان.*|[نيت]ضمن.*|مضمون.*|كفال.*|مكفول.*|ارجاع.*|[نيت]رجع.*|استرجاع.*|استرداد.*|استبدال.*|deliver.*|ship|ships|shipped|shipping|free|guarantee.*|warrant.*|refund.*|return.*|exchang.*)$/u';
@@ -29,7 +31,8 @@ final readonly class AnswerCheck
      * @param  list<float>  $allowed
      * @param  list<float>  $prices  of the products shown
      * @param  list<list<string>>|null  $names  the words of each name that may stand in quotation marks; null: anything
-     * @param  list<string>  $hosts  the sites that a link in an ordinary answer may lead to
+     * @param  string|null  $site  the host that a link in an ordinary answer may lead to
+     * @param  list<string>  $said  the customer's own words
      */
     private function __construct(
         private array $allowed,
@@ -37,7 +40,8 @@ final readonly class AnswerCheck
         private array $prices = [],
         private bool $discounts = true,
         private ?array $names = null,
-        private array $hosts = [],
+        private ?string $site = null,
+        private array $said = [],
     ) {}
 
     /**
@@ -69,7 +73,7 @@ final readonly class AnswerCheck
      */
     public static function aboutTheStore(array $customerWords, array $shownBefore, array $storeAmounts = [], ?string $site = null): self
     {
-        return new self([...self::prices($shownBefore), ...self::numbers($customerWords), ...$storeAmounts], false, hosts: [...self::CONTACT_HOSTS, (string) $site]);
+        return new self([...self::prices($shownBefore), ...self::numbers($customerWords), ...$storeAmounts], false, site: $site, said: $customerWords);
     }
 
     public function keep(string $text): string
@@ -103,7 +107,7 @@ final readonly class AnswerCheck
         }
 
         if (! $this->aboutProducts) {
-            return $this->linksOnlyToUs($sentence);
+            return $this->linksOnlyToUs($sentence) && $this->givesNoNumberOrEmail($sentence);
         }
 
         return preg_match('~https?://|www\.|\b[a-z0-9-]+\.[a-z]{2,}\b~iu', $sentence) === 0
@@ -116,7 +120,18 @@ final readonly class AnswerCheck
     {
         preg_match_all('~https?://[^\s<>()\[\]]+~iu', $sentence, $links);
 
-        return array_all($links[0], fn (string $link): bool => in_array(parse_url($link, PHP_URL_HOST), $this->hosts, true));
+        return array_all($links[0], fn (string $link): bool => $this->site !== null && parse_url($link, PHP_URL_HOST) === $this->site);
+    }
+
+    /** One that the customer wrote may be repeated to them. */
+    private function givesNoNumberOrEmail(string $sentence): bool
+    {
+        $digits = fn (string $text): string => (string) preg_replace('/\D+/', '', implode('', SearchText::fold($text)));
+        preg_match_all(self::PHONE, $sentence, $phones);
+        preg_match_all(self::EMAIL, $sentence, $emails);
+
+        return array_all($phones[0], fn (string $phone): bool => array_any($this->said, fn (string $words): bool => str_contains($digits($words), $digits($phone))))
+            && array_all($emails[0], fn (string $email): bool => array_any($this->said, fn (string $words): bool => mb_stripos($words, $email) !== false));
     }
 
     private function quotesOnlyNames(string $sentence): bool
