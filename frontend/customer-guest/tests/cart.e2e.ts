@@ -41,6 +41,7 @@ test('a product added after the session ended is in the cart after signing in ag
   await app.open('/login');
   await signInAs(screen, 'customer');
   await expect(accountButton(screen, 'Rama')).toBeVisible({ timeout: 10_000 });
+  await expect(browser).toHaveURL('/account'); // the header knows the customer a moment earlier
   await goTo(screen, 'المتجر');
   await productLink(screen).tap();
   await expect(mainOf(screen).getByRole('heading', PRODUCT, { level: 1 })).toBeVisible({ timeout: 10_000 });
