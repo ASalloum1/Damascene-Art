@@ -29,4 +29,5 @@ def parts(photo: Image.Image) -> Iterator[Image.Image]:
         for row in range(steps):
             for column in range(steps):
                 left, top = (width - w) * column / (steps - 1), (height - h) * row / (steps - 1)
-                yield photo.crop((int(left), int(top), int(left + w), int(top + h)))
+                # At least one pixel, also of a photo that has no more.
+                yield photo.crop((int(left), int(top), max(int(left) + 1, int(left + w)), max(int(top) + 1, int(top + h))))
