@@ -125,6 +125,7 @@ test('a word under the flower says once where the assistant is, and lies over no
   await browser.reload();
   await expect(button(screen)).toBeVisible({ timeout: 10_000 });
   await expect(here(screen)).toHaveCount(0);
+  await emptyCart(browser);
 });
 
 test('on a phone the large buttons are as wide as their column', { session: 'customer', timeout: 90_000 }, async ({ app, browser, screen }) => {
@@ -153,6 +154,7 @@ test('on a phone the large buttons are as wide as their column', { session: 'cus
     // It shares its line with the heart: nothing lies between the two, and it reaches the edge of the column.
     await expect.poll(async () => Math.min(...(await beside('.buy-add'))!)).toBe(0);
   }
+  await emptyCart(browser);
 });
 
 test('on a phone the button that signs in is as wide as its form', async ({ app, browser }) => {
