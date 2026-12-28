@@ -41,6 +41,17 @@ def test_the_store_is_called_damascene_art_in_arabic_too():
     assert named == []
 
 
+def test_3d_models_are_named_only_to_a_customer_who_asks_for_them():
+    """The owner's decision of 2026-12-28 (#402): the store usually has none, and tries to get them for whoever contacts it."""
+    models = re.compile(r"3D|(?:نماذج|تصاميم) ثلاثية|three-dimensional (?:model|render|design)")
+    naming = {entry["id"]: entry for entry in KB if models.search(entry["answer_ar"] + entry["answer_en"])}
+    assert set(naming) == {"SVC-115", "CST-133"}
+    for entry in naming.values():
+        assert "3D" in entry["question_ar"] and "3D" in entry["question_en"]
+        assert "عادةً" in entry["answer_ar"] and "تواصلوا معنا" in entry["answer_ar"]
+        assert "do not usually" in entry["answer_en"] and "contact us" in entry["answer_en"]
+
+
 @pytest.mark.parametrize("entry_id", ["CAT-012", "ORD-011", "SVC-121"])
 def test_currency_answers_explain_the_dollar_prefix(entry_id):
     entry = next(e for e in KB if e["id"] == entry_id)
