@@ -7,6 +7,7 @@ use App\Models\ProductImage;
 use App\Services\customers\ProductShapeRanking;
 use App\Services\shared\GalleryImageReader;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -43,7 +44,11 @@ class SyncProductImagesToVisualSearch extends Command
 
         $serviceUrl = rtrim((string) config('services.visual_search.url'), '/');
         if ($serviceUrl !== '') {
-            Cache::lock(self::LOCK_NAME, self::LOCK_LEASE_SECONDS)->get(fn () => $this->queueWhatTheIndexLacks($serviceUrl));
+            try {
+                Cache::lock(self::LOCK_NAME, self::LOCK_LEASE_SECONDS)->block(2, fn () => $this->queueWhatTheIndexLacks($serviceUrl));
+            } catch (LockTimeoutException) {
+                // Another run is sending photos. It has asked before that.
+            }
         }
         $failed = 0;
         $processed = 0;
