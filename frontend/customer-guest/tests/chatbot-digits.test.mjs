@@ -1,9 +1,12 @@
 // The owner's 2026-12-11 rule (ADR 0037) covers the assistant's replies too:
 // the model may answer with Eastern Arabic or Persian digits, and the chat shows 0-9.
 import assert from 'node:assert/strict';
-import test from 'node:test';
-import { parseMarkdown } from '../src/components/chatbot/chatbotMarkdown.js';
-import { toLatinDigits } from '../src/utils/locale.js';
+import { after, test } from 'node:test';
+import { toLatinDigits } from '../../shared/toLatinDigits.mjs';
+import { close, load } from './load.mjs';
+
+after(close);
+const { parseMarkdown } = await load('assistant/markdown.ts');
 
 const textOf = (nodes) =>
   nodes.map((node) => (node.type === 'text' || node.type === 'code' || node.type === 'money' ? node.value : textOf(node.children))).join('');

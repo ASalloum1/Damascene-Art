@@ -5,10 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const PAGES = 'frontend/customer-guest/src/pages/customerAccount';
+const PAGES = 'frontend/customer-guest/src';
 const STATED = /\d+ ساعة|(?<=لمدة )ساعة|\d+ hours?|(?<=for )one hour/g;
 
-// As text: accountCopy.js cannot be imported outside a browser.
 const read = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 
 function backendNumber(path, pattern) {
@@ -38,7 +37,7 @@ test('every text about a link that proves an address gives the time of OneTimeLi
     assertStates(emailTexts('ar', email), [ar], `the Arabic ${email} email`);
     assertStates(emailTexts('en', email), [en], `the English ${email} email`);
   }
-  for (const copy of ['activation/activationCopy.js', 'emailChange/confirmEmailCopy.js', 'account/accountCopy.js']) {
+  for (const copy of ['sign-in/words/activation.ts', 'sign-in/words/confirm-email.ts', 'account/words/account.ts']) {
     assertStates(read(`${PAGES}/${copy}`), [ar, en], copy);
   }
 });
@@ -50,5 +49,5 @@ test('every text about a password link gives the time of the password broker', (
 
   assertStates(emailTexts('ar', 'password_reset'), [ar], 'the Arabic password email');
   assertStates(emailTexts('en', 'password_reset'), [en], 'the English password email');
-  assertStates(read(`${PAGES}/password/passwordCopy.js`), [ar, en], 'passwordCopy.js');
+  assertStates(read(`${PAGES}/sign-in/words/password.ts`), [ar, en], 'password.ts');
 });

@@ -1,7 +1,7 @@
-/* global AbortController, File, FormData, Response */
 import assert from 'node:assert/strict';
-import { after, afterEach, test } from 'node:test';
+import { after, test } from 'node:test';
 import { close, load } from './load.mjs';
+import { standIn } from './support/customer.mjs';
 
 after(close);
 const { makeScene, missing, photoProblem, refusedAt, sceneError, sceneName } = await load('room/scenes.ts');
@@ -42,6 +42,15 @@ test('a failure that is about no slot is said once, and never as a missing text'
   assert.doesNotMatch(sceneError(new ApiError(429, 'rate_limited', '', {}, 30), 'en'), /tomorrow/);
 });
 
+test('why a picture was not made follows the language, and the server text is never shown', () => {
+  const said = 'خدمة توليد المشاهد غير متاحة حالياً.', failed = (status, code) => new ApiError(status, code, said, { message: said });
+  assert.equal(sceneError(failed(503, 'scene.unavailable'), 'ar'), 'لا نستطيع صنع الصور الآن. أعد المحاولة بعد قليل.');
+  assert.equal(sceneError(failed(503, 'scene.unavailable'), 'en'), 'We cannot make pictures right now. Try again shortly.');
+  assert.match(sceneError(failed(429, 'rate_limited'), 'en'), /^Too many/);
+  assert.match(sceneError(failed(422, 'validation'), 'en'), /photo/);
+  assert.match(sceneError(failed(500, 'something_new'), 'en'), /^The picture was not made/);
+});
+
 test('a reload keeps the product and the text, and says that the photo is gone', () => {
   const back = fromKept(toKeep({ ...EMPTY, piece: box, place: room, description: 'قرب النافذة' }));
   assert.deepEqual([back.piece.id, back.description, back.place, back.placeLost], [7, 'قرب النافذة', null, true]);
@@ -70,16 +79,11 @@ test('a picture is called by its text, or by a name of its own', () => {
   }
 });
 
-const realFetch = globalThis.fetch;
-afterEach(() => { globalThis.fetch = realFetch; delete globalThis.document; });
-test('the server gets the number of the product and the photo of the place, and no picture of the product', async () => {
-  let form = null;
-  globalThis.document = { documentElement: { lang: 'ar' }, cookie: 'XSRF-CUSTOMER=x', addEventListener() {} };
-  globalThis.fetch = async (address, options = {}) => {
-    if (options.body instanceof FormData) { form = options.body; return Response.json({ id: 4, image_url: 'http://api.test/scenes/4?signature=s' }); }
-    return Response.json({ data: { user: null } });
-  };
+test('the server gets the number of the product and the photo of the place, and no picture of the product', async (t) => {
+  const { calls } = standIn(t, () => Response.json({ id: 4, image_url: 'http://api.test/scenes/4?signature=s' }));
   const made = await makeScene(box, room, '  ', new AbortController().signal);
+  const [{ path, method, body: form }, ...more] = calls;
+  assert.deepEqual([path, method, more], ['/api/customers/scene/customer-edit', 'POST', []]);
   assert.deepEqual([...form.keys()].sort(), ['place', 'prompt', 'source_product_id', 'source_type']);
   assert.deepEqual([form.get('source_type'), form.get('source_product_id'), form.get('prompt'), form.get('place').size], ['catalog', '7', '', 4]);
   assert.deepEqual(made, { id: 4, address: '/scenes/4?signature=s', prompt: '' });
