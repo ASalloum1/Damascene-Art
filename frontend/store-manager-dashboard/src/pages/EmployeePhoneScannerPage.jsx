@@ -23,6 +23,7 @@ const FEEDBACK_ICON = { success: CheckCircle2, warning: AlertTriangle, error: XC
 
 /** R-PH (#90) phone banner: a kind-coloured title with one line of detail. */
 const note = (kind, title, detail = '') => ({ kind, title, detail });
+const storeBusy = (english) => (english ? 'The store is busy right now.' : 'المتجر مشغول الآن.');
 
 function readinessReasonMessage(readiness, lang = 'ar') {
   const isEn = lang === 'en';
@@ -30,7 +31,7 @@ function readinessReasonMessage(readiness, lang = 'ar') {
     case 'review':
       return isEn
         ? 'Laptop POS is currently reviewing invoice prices. Finish or return to the invoice before scanning.'
-        : 'شاشة البيع الحضوري في مرحلة مراجعة الأسعار حالياً. رُفض المسح بأمان حتى تعود للفاتورة.';
+        : 'اللابتوب الآن في مراجعة الأسعار. لم يُضف المنتج: عُد إلى الفاتورة على اللابتوب، ثم أعد المسح.';
     case 'receipt':
       return isEn
         ? 'Laptop POS is displaying a printed receipt. Start a new sale on the laptop before scanning.'
@@ -41,16 +42,16 @@ function readinessReasonMessage(readiness, lang = 'ar') {
         : 'تم تثبيت الفاتورة السابقة على اللابتوب. اضغط «بيع جديد» هناك قبل مسح منتجات جديدة.';
     case 'away':
       return isEn
-        ? 'In-Store Sale is not open on the laptop. Open it before scanning.'
+        ? 'Point of Sale is not open on the laptop. Open it before scanning.'
         : 'شاشة «البيع الحضوري» غير مفتوحة على اللابتوب حالياً. افتح شاشة البيع أولاً ثم أعد المسح.';
     case 'logged_out':
       return isEn
         ? 'Laptop session is signed out. Your 7-day pairing stays saved, and scanning resumes once the manager signs in and opens POS.'
-        : 'جلسة اللابتوب مسجّلة خروجاً حالياً. يبقى ربطك الأسبوعي محفوظاً، ويُقبل المسح فور عودة المدير وفتح «البيع الحضوري».';
+        : 'سُجّل الخروج من اللابتوب. يبقى هاتفك مربوطاً، ويعود المسح بعد تسجيل الدخول وفتح «بيع حضوري».';
     case 'offline':
       return isEn
         ? 'The laptop has lost its live connection. Wait for it to reconnect before scanning.'
-        : 'انقطع الاتصال المباشر على اللابتوب. انتظر عودة الاتصال قبل المسح.';
+        : 'انقطع اتصال اللابتوب بالإنترنت. انتظر حتى يعود، ثم أعد المسح.';
     default:
       return isEn ? 'Waiting for the laptop POS.' : 'بانتظار شاشة البيع على اللابتوب.';
   }
@@ -198,7 +199,9 @@ export default function EmployeePhoneScannerPage() {
     automaticDeviceName()
       .then((deviceName) => phoneRequest('phone-pairings', null, { method: 'POST', body: { code, label, device_name: deviceName } }))
       .then((data) => { localStorage.setItem(TOKEN_KEY, data.token); setToken(data.token); })
-      .catch(() => setFeedback(note('error', english ? 'Pairing code is invalid or expired.' : 'رمز الاقتران غير صالح أو انتهت صلاحيته.', english ? 'Open a new pairing QR on the laptop.' : 'افتح رمز اقتران جديداً على اللابتوب.')));
+      .catch((error) => setFeedback(error.status === 503
+        ? note('warning', storeBusy(english), english ? 'The code still works. Scan it again.' : 'الرمز ما زال صالحاً. امسحه مرة أخرى.')
+        : note('error', english ? 'This code does not work or has expired.' : 'هذا الرمز لا يعمل أو انتهت مدته.', english ? 'Open a new code on the laptop and scan it.' : 'افتح رمزاً جديداً على اللابتوب ثم امسحه.')));
   }, [english]);
 
   useEffect(() => {
@@ -287,7 +290,9 @@ export default function EmployeePhoneScannerPage() {
       if (error.readiness) return notReady(error.readiness);
       if (sequence !== feedbackSequenceRef.current) return;
       if (error.status === 401) { localStorage.removeItem(TOKEN_KEY); setToken(null); setDevice(null); setScanHistory([]); }
-      setFeedback(note('error', english ? 'Scan could not be accepted' : 'تعذّر قبول المسح', english ? 'Check the laptop POS.' : 'تحقق من شاشة البيع على اللابتوب.'));
+      setFeedback(error.status === 503
+        ? note('warning', storeBusy(english), english ? 'The product was not added. Scan it again.' : 'لم يُضف المنتج. امسحه مرة أخرى.')
+        : note('error', english ? 'Scan could not be accepted' : 'تعذّر قبول المسح', english ? 'Check the laptop POS.' : 'تحقق من شاشة البيع على اللابتوب.'));
     }
   }, [english, token, unlockAudio]);
 
@@ -381,10 +386,10 @@ export default function EmployeePhoneScannerPage() {
           <div className={styles.cameraStageTop}><span className={styles.cameraLivePill}><span className={`${styles.liveDot} ${paused ? styles.liveDotOff : ''}`} />{paused ? (english ? 'Camera released' : 'الكاميرا متوقفة') : (english ? 'Continuous scan' : 'مسح متتالي')}</span></div>
           {paused ? <div className={styles.cameraPausedOverlay} role="group" aria-label={english ? 'Camera released' : 'الكاميرا متوقفة'}>
             <CameraOff size={28} aria-hidden="true" />
-            <strong>{pauseReason === 'background' ? (english ? 'Camera released automatically' : 'تم تحرير الكاميرا تلقائياً') : (english ? 'Camera paused to save battery' : 'الكاميرا متوقفة مؤقتاً')}</strong>
+            <strong>{pauseReason === 'background' ? (english ? 'The camera stopped by itself' : 'توقفت الكاميرا وحدها') : (english ? 'Camera paused to save battery' : 'الكاميرا متوقفة مؤقتاً')}</strong>
             <p>{pauseReason === 'background'
-              ? (english ? 'You switched apps or locked the screen. Your 7-day pairing is still saved.' : 'عند الخروج لتطبيق آخر أو إغلاق الشاشة تتوقف الكاميرا تلقائياً ويبقى الربط الأسبوعي محفوظاً.')
-              : (english ? 'The camera is off while your 7-day branch pairing stays active.' : 'الكاميرا مغلقة لتوفير البطارية مع بقاء الربط الأسبوعي محفوظاً.')}</p>
+              ? (english ? 'It stops when you open another app or lock the screen. The phone stays paired.' : 'تتوقف الكاميرا حين تفتح تطبيقاً آخر أو تقفل الشاشة. يبقى الهاتف مربوطاً.')
+              : (english ? 'It is off to save the battery. The phone stays paired.' : 'أُوقفت لتوفير البطارية. يبقى الهاتف مربوطاً.')}</p>
             <Button size="sm" icon={Play} onClick={resume}>{english ? 'Resume Scanning' : 'استئناف المسح'}</Button>
           </div> : null}
           <div className="employeeCameraView" hidden={paused}>{stockAlert ? <div className="employeeStockAlert" role="alert"><AlertTriangle size={21} aria-hidden="true" /><div><strong>{stockAlert}</strong><span>{english ? 'Reached available quantity at this branch' : 'وصلت إلى الكمية المتاحة في هذا الفرع'}</span></div></div> : null}<video ref={videoRef} muted playsInline aria-label={english ? 'Live camera view' : 'عرض الكاميرا المباشر'} /><div className={`${styles.reticleCorners} employeeReticle`} aria-hidden="true"><span /><span /><span /><span /></div></div>
@@ -393,14 +398,14 @@ export default function EmployeePhoneScannerPage() {
         {cameraError ? <p role="alert">{cameraError}</p> : null}
       </> : <div className={styles.unpairedPhoneState}>
         <div className={styles.unpairedIconCircle} aria-hidden="true"><WifiOff size={28} /></div>
-        <h2>{english ? 'Phone not paired yet' : 'الهاتف غير مقترن حالياً'}</h2>
-        <p>{english ? 'Scan the 120-second single-use QR code from the laptop POS to link this phone for 7 days to scan products and enter coupon codes.' : 'امسح رمز QR المؤقت (120 ثانية) من شاشة «البيع الحضوري» على اللابتوب لربط هذا الهاتف لمدة 7 أيام لمسح المنتجات وإدخال رموز الكوبونات دون تسجيل دخول المدير.'}</p>
+        <h2>{english ? 'Phone not paired yet' : 'الهاتف غير مربوط بعد'}</h2>
+        <p>{english ? 'On the laptop, open Point of Sale and press “Pair phone scanner”. Then point this phone’s camera at the code that appears.' : 'على اللابتوب افتح «بيع حضوري» واضغط «ربط الهاتف كقارئ»، ثم وجّه كاميرا هذا الهاتف إلى الرمز الذي يظهر.'}</p>
         <ul className={styles.unpairedPoints}>
-          <li><ShieldCheck size={15} aria-hidden="true" /><span>{english ? 'No prices, manual discounts or invoice confirmation on the phone' : 'بدون عرض الأسعار أو حسم يدوي أو تثبيت الفاتورة على الهاتف'}</span></li>
-          <li><BatteryCharging size={15} aria-hidden="true" /><span>{english ? 'The camera is released when you leave the page' : 'تُحرَّر الكاميرا تلقائياً عند مغادرة الصفحة أو قفل الشاشة'}</span></li>
+          <li><ShieldCheck size={15} aria-hidden="true" /><span>{english ? 'It stays paired for 7 days. It scans products and enters a coupon: no prices and no confirming a sale' : 'يبقى مربوطاً 7 أيام. يمسح المنتجات ويُدخل الكوبون: لا أسعار ولا تثبيت بيع'}</span></li>
+          <li><BatteryCharging size={15} aria-hidden="true" /><span>{english ? 'The camera stops when you leave the page or lock the screen' : 'تتوقف الكاميرا عند الخروج من الصفحة أو قفل الشاشة'}</span></li>
         </ul>
         <Button fullWidth icon={QrCode} onClick={openPairing}>
-          {english ? 'Open Pairing QR on Laptop' : 'فتح رمز الاقتران على اللابتوب'}
+          {english ? 'Open the code on the laptop' : 'فتح الرمز على اللابتوب'}
         </Button>
       </div>}
       {feedback ? <div className={`${styles.phoneFeedbackBanner} ${FEEDBACK_CLASS[feedback.kind]}`} role={feedback.kind === 'error' ? 'alert' : 'status'}><div className={styles.feedbackIcon} aria-hidden="true"><FeedbackIcon size={18} /></div><div className={styles.feedbackText}><strong>{feedback.title}</strong>{feedback.detail ? <span>{feedback.detail}</span> : null}</div></div> : null}
@@ -422,7 +427,7 @@ export default function EmployeePhoneScannerPage() {
         title={english ? 'End pairing' : 'إنهاء الربط'}
         message={english
           ? 'End pairing for this phone? You will need a new QR from the laptop to reconnect.'
-          : 'إنهاء الربط لهذا الهاتف؟ ستحتاج لمسح رمز QR جديد من اللابتوب لإعادة الربط.'}
+          : 'هل تنهي ربط هذا الهاتف؟ لربطه من جديد تمسح رمزاً جديداً من اللابتوب.'}
         confirmLabel={english ? 'Confirm end pairing' : 'تأكيد إنهاء الربط'}
         cancelLabel={english ? 'Cancel' : 'تراجع'}
         loading={disconnecting}

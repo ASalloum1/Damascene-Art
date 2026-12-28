@@ -14,7 +14,7 @@
   max-width: 100%;
   padding-inline: 8px;
   border-start-start-radius: 6px;
-  font-size: 11px;
+  font-size: var(--map-credit-size, var(--font-size-xs));
   background: var(--map-credit-bg);
   color: var(--map-credit-text);
 }
@@ -26,6 +26,7 @@
   margin-block-start: -4px;
   border-radius: 50%;
   font: bold 16px/1 var(--font-arabic);
+  font-feature-settings: inherit;
   background: var(--color-navy-deep);
   color: var(--color-ivory);
   border: 2px solid var(--color-ivory);

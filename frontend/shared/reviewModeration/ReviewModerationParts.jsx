@@ -1,24 +1,25 @@
-// Parts of the review moderation board: status and deadline chips, the review text,
-// the public reply (view and composer), the conversation composer, the summary cards
-// and the moderation log. Each app passes its own UI kit (Button, Badge, TextArea…),
-// as CouponsWorkspace does.
+// Parts of the review pages: the stars, the state with its deadline, the public reply (view and composer), the
+// conversation composer, the page's figures and the moderation log.
 
 import { inlineValue } from '../inlineValue.jsx';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  AlarmClock, Clock3, Eye, EyeOff, History, MessageCircle, MessageSquareOff, MessageSquareReply,
-  MessageSquareText, PencilLine, RotateCcw, Sparkles, Star, Store, Trash2, Zap,
+  ClockAlert, Eye, EyeOff, History, MessageCircle, MessageSquareOff, MessageSquareText, PencilLine, RotateCcw, Sparkles, Star, Trash2, Zap,
 } from 'lucide-react';
 import SendIcon from '../SendIcon.jsx';
 import {
-  queueFilterLabel,
+  HIDE_REASONS,
   actorLabel,
+  customerName,
   deadlineLabel,
   deadlineState,
+  decidedAt,
   eventLabel,
   formatDateTime,
   localDigits,
   moderationCopy,
+  queueFilterLabel,
+  reasonHint,
   reasonLabel,
   replyVisibilityHint,
   reviewKey,
@@ -30,12 +31,22 @@ import {
 import { useReviewRules } from './reviewRulesContext.js';
 import LoadFailure from '../LoadFailure.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
+import { countWords } from '../countWords.mjs';
 import { focusFirstInvalid } from '../focusFirstInvalid.mjs';
+import { fullDateText } from '../staffDateTime.mjs';
 import look from '../tabLook.module.css';
+import ActionMenu from '../ui/ActionMenu.jsx';
+import Badge from '../ui/Badge.jsx';
+import Button from '../ui/Button.jsx';
+import ConfirmModal from '../ui/ConfirmModal.jsx';
+import EmptyState from '../ui/EmptyState.jsx';
+import InputField from '../ui/InputField.jsx';
+import Peek from '../ui/Peek.jsx';
+import TextArea from '../ui/TextArea.jsx';
 import { useUnsavedChanges } from '../unsavedChanges.js';
 import styles from './ReviewModeration.module.css';
 
-const STATUS_VARIANT = { published: 'success', pending: 'warning', rejected: 'danger' };
+const STATUS_VARIANT = { published: 'success', rejected: 'danger' };
 
 export function ReviewStars({ rating, english, size = 14 }) {
   const copy = moderationCopy(english);
@@ -49,32 +60,29 @@ export function ReviewStars({ rating, english, size = 14 }) {
   );
 }
 
-/** Status badge; a hidden review carries its reason in the same badge. */
-export function StatusBadge({ review, english, ui }) {
-  const { Badge } = ui;
-  const copy = moderationCopy(english);
-  const hiddenReason = review.status === 'rejected' && review.moderation?.reason;
-  const text = hiddenReason ? copy.hiddenBecause(reasonLabel(review.moderation.reason, english)) : copy.status[review.status] ?? review.status_label;
-  return <Badge text={text} variant={STATUS_VARIANT[review.status] ?? 'default'} />;
-}
-
-/** The 72-hour clock, the overdue badge, or the auto-published marker. */
-export function DeadlineChip({ review, english, now, showAutoIn = false }) {
+/** Whose turn it is and until when; for a decided review its state and the day it got it. */
+export function ReviewState({ review, english, now }) {
   const copy = moderationCopy(english);
   const rules = useReviewRules();
   const state = deadlineState(review, now);
-  if (state.kind === 'decided') return null;
-  const Icon = state.kind === 'auto' ? Zap : state.kind === 'overdue' ? AlarmClock : Clock3;
-  const autoIn = state.autoIn === null ? null : copy.autoIn(spanText(state.autoIn, english));
-  const dueAt = formatDateTime(review.decision_due_at, english);
-  const title = state.kind === 'auto' ? copy.autoPublishedHint(rules.auto_publish_days) : autoIn ? `${autoIn} · ${dueAt}` : dueAt;
+  if (review.status === 'pending') {
+    const autoIn = state.autoIn === null ? null : copy.autoIn(spanText(state.autoIn, english));
+    return (
+      <span className={styles.state} title={`${copy.dueHint}: ${formatDateTime(review.decision_due_at, english)}`}>
+        {state.kind === 'overdue'
+          ? <><strong className={styles.late}><ClockAlert size={14} strokeWidth={2} aria-hidden="true" />{deadlineLabel(state, english)}</strong>{autoIn ? <small>{autoIn}</small> : null}</>
+          : <Badge text={deadlineLabel(state, english)} variant="warning" />}
+      </span>
+    );
+  }
+  const reason = review.status === 'rejected' && review.moderation?.reason;
+  const text = state.kind === 'auto' ? copy.autoPublished
+    : reason ? copy.hiddenBecause(reasonLabel(reason, english)) : copy.status[review.status] ?? review.status_label;
+  const at = decidedAt(review);
   return (
-    <span className={styles.deadline} data-tone={state.tone} title={title}>
-      <Icon size={13} strokeWidth={2.2} aria-hidden="true" />
-      <span>{deadlineLabel(state, english)}</span>
-      {showAutoIn && autoIn && state.kind === 'overdue' ? (
-        <span className={styles.deadlineSub}>· {autoIn}</span>
-      ) : null}
+    <span className={styles.state} title={state.kind === 'auto' ? copy.autoPublishedHint(rules.auto_publish_days) : undefined}>
+      <Badge text={text} variant={STATUS_VARIANT[review.status] ?? 'default'} />
+      {at ? <small><time dateTime={at} title={formatDateTime(at, english)}>{fullDateText(at)}</time></small> : null}
     </span>
   );
 }
@@ -84,71 +92,43 @@ export function EditedMarker({ review, english }) {
   const copy = moderationCopy(english);
   return (
     <span className={styles.edited} title={copy.editedHint}>
-      <PencilLine size={12} aria-hidden="true" />
-      {copy.edited} · {timeAgo(review.edited_at, english)}
+      <PencilLine size={14} aria-hidden="true" />
+      {copy.edited} {timeAgo(review.edited_at, english)}
     </span>
   );
 }
 
-export function SourceLabel({ review, english }) {
+/** Hiding needs one of the listed reasons (ADR 0031), so its button asks for the reason and the choice hides. */
+export function HideMenu({ review, english, look: buttonLook, size, disabled, onHide }) {
   const copy = moderationCopy(english);
-  return review.source === 'customer'
-    ? <span className={styles.source}><Store size={12} aria-hidden="true" />{copy.storeExperience}</span>
-    : <span className={styles.source}>{review.source === 'product' && review.product ? <bdi>{review.product}</bdi> : reviewSubject(review, english)}</span>;
-}
-
-/** Customer text, never edited. Long text folds behind «اقرأ الكل». */
-export function ReviewText({ text, english, clamp = 3 }) {
-  const copy = moderationCopy(english);
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  if (!text) return null;
-  const long = text.length > 160;
   return (
-    <div className={styles.textWrap}>
-      <p id={id} className={styles.text} data-clamped={long && !open ? 'true' : undefined} style={{ '--clamp': clamp }} dir="auto">{text}</p>
-      {long ? (
-        <button type="button" className={styles.linkBtn} aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
-          {open ? copy.readLess : copy.readMore}
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
-/** Who decided and when, under a decided review. */
-export function DecisionLine({ review, english }) {
-  const copy = moderationCopy(english);
-  const m = review.moderation;
-  if (!m || review.status === 'pending') return null;
-  const when = timeAgo(m.at, english);
-  return (
-    <p className={styles.decision} data-action={m.action}>
-      {m.action === 'hidden' ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
-      {m.action === 'hidden' ? inlineValue(copy.hiddenBy, <bdi>{m.by}</bdi>, when) : inlineValue(copy.publishedBy, <bdi>{m.by}</bdi>, when)}
-    </p>
+    <ActionMenu
+      text={copy.hide}
+      label={copy.hideOf(customerName(review, english))}
+      title={copy.hideReasonLegend}
+      look={buttonLook}
+      size={size}
+      disabled={disabled}
+      actions={HIDE_REASONS.map((reason) => ({
+        label: reasonLabel(reason, english), hint: reasonHint(reason, english), onClick: () => onHide(reason),
+      }))}
+    />
   );
 }
 
 /** The store's public reply as it appears under the review. */
-export function PublicReplyView({ reply, english, clamp }) {
+export function PublicReplyView({ reply, english }) {
   const copy = moderationCopy(english);
-  if (!reply) return null;
   return (
     <div className={styles.reply}>
-      <p className={styles.replyHead}>
-        <MessageSquareReply size={14} aria-hidden="true" />
-        <span>{copy.publicReplyTitle}</span>
-        <span className={styles.replyMeta}>{inlineValue(copy.publicReplyBy, <bdi>{reply.by}</bdi>, timeAgo(reply.at, english))}</span>
-      </p>
-      <ReviewText text={reply.text} english={english} clamp={clamp ?? 4} />
+      <p dir="auto">{reply.text}</p>
+      <small>{inlineValue(copy.publicReplyBy, <bdi>{reply.by}</bdi>, timeAgo(reply.at, english))}</small>
     </div>
   );
 }
 
 /** Compose or edit the public reply. Shows its own counter in the page language. */
-export function PublicReplyComposer({ review, english, ui, saving, serverError, onSubmit, onCancel, label }) {
-  const { Button, TextArea } = ui;
+export function PublicReplyComposer({ review, english, saving, serverError, onSubmit, onCancel, label }) {
   const copy = moderationCopy(english);
   const { public_reply_max: max } = useReviewRules();
   const [text, setText] = useState(review.public_reply?.text ?? '');
@@ -158,6 +138,8 @@ export function PublicReplyComposer({ review, english, ui, saving, serverError, 
   const edited = text !== (review.public_reply?.text ?? '');
   const { requestClose } = useUnsavedChanges(edited, onCancel);
   const form = useRef(null);
+  // The box opens because somebody pressed «reply», so what they type next belongs in it.
+  useEffect(() => { form.current.querySelector('textarea')?.focus(); }, []);
 
   function submit(event) {
     event.preventDefault();
@@ -204,8 +186,7 @@ export function PublicReplyComposer({ review, english, ui, saving, serverError, 
  * Start a private support conversation from a review. Same channel as the chat a
  * customer opens from their account: the message lands in their Messages page.
  */
-export function ConversationComposer({ review, english, ui, saving, serverError, onSubmit, onCancel }) {
-  const { Button, InputField, TextArea } = ui;
+export function ConversationComposer({ review, english, saving, serverError, onSubmit, onCancel }) {
   const copy = moderationCopy(english);
   const { conversation_subject_max: subjectMax, conversation_body_max: bodyMax } = useReviewRules();
   const [firstSubject] = useState(() => copy.conversationSubjectFor(reviewSubject(review, english)));
@@ -215,6 +196,8 @@ export function ConversationComposer({ review, english, ui, saving, serverError,
   const edited = Boolean(body.trim()) || subject !== firstSubject;
   const { requestClose } = useUnsavedChanges(edited, onCancel);
   const form = useRef(null);
+  // The subject is written already, so the message is what is left to type.
+  useEffect(() => { form.current.querySelector('textarea')?.focus(); }, []);
 
   function submit(event) {
     event.preventDefault();
@@ -256,52 +239,29 @@ export function ConversationComposer({ review, english, ui, saving, serverError,
   );
 }
 
-/**
- * The page's figures: one card with the average, the reviews awaiting a decision and
- * the total, and (admin) a smaller card with the star distribution as five thin bars.
- * Replaces the tall stat cards and the distribution card (owner, 2026-12-10).
- */
-export function ReviewSummaryStrip({ summary, english, showDistribution = true }) {
+/** The average and the number of the reviews; for the Admin it opens into the five kinds of stars. */
+export function ReviewFigures({ summary, english, showDistribution = false }) {
   const copy = moderationCopy(english);
-  const stats = [
-    { key: 'average', icon: Star, tone: 'gold', value: localDigits(summary.average.toFixed(1), english), of: localDigits(5, english), label: copy.summaryAverage },
-    { key: 'pending', icon: Clock3, tone: 'warning', value: localDigits(summary.pending, english), label: copy.summaryNew },
-    { key: 'total', icon: MessageSquareText, tone: 'info', value: localDigits(summary.total, english), label: copy.summaryTotal },
-  ];
+  if (!summary.total) return null;
+  const figures = (
+    <span className={styles.figures}>
+      <Star size={16} strokeWidth={1.75} aria-hidden="true" className={styles.starOn} />
+      <strong>{summary.average.toFixed(1)}</strong>
+      <span>{english ? 'of 5' : 'من 5'} · {countWords('review', summary.total, english ? 'en' : 'ar')}</span>
+    </span>
+  );
+  if (!showDistribution) return figures;
   return (
-    <div className={styles.summaryPair} data-wide={showDistribution ? 'true' : undefined}>
-      <section className={styles.summary} aria-label={english ? 'Review figures' : 'أرقام التقييمات'}>
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <div key={stat.key} className={styles.summaryStat}>
-              <span className={styles.summaryIcon} data-tone={stat.tone}><Icon size={24} aria-hidden="true" /></span>
-              <span className={styles.summaryText}>
-                <span className={styles.summaryValue}>
-                  {stat.value}
-                  {stat.of ? <span className={styles.summaryOf}> / {stat.of}</span> : null}
-                </span>
-                <span className={styles.summaryLabel}>{stat.label}</span>
-              </span>
-            </div>
-          );
-        })}
-      </section>
-      {showDistribution ? (
-        <section className={styles.distCard} aria-labelledby="rm-dist-title">
-          <h2 id="rm-dist-title" className={styles.distTitle}>{copy.summaryDistribution}</h2>
-          <dl className={styles.dist}>
-            {summary.dist.map((row) => (
-              <div key={row.stars} className={styles.distRow}>
-                <dt className={styles.distStars}>{localDigits(row.stars, english)}<Star size={10} aria-hidden="true" className={styles.starOn} /></dt>
-                <dd className={styles.distBar} data-stars={row.stars}><span style={{ inlineSize: `${row.pct}%` }} /></dd>
-                <dd className={styles.distPct}>{localDigits(`${row.pct}%`, english)}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ) : null}
-    </div>
+    <Peek
+      name={copy.summaryDistribution}
+      parts={summary.dist.map(({ stars, count, pct }) => ({
+        key: stars,
+        label: <span className={styles.distStars}>{stars}<Star size={14} aria-hidden="true" className={styles.starOn} /></span>,
+        value: <span className={styles.dist}><span className={styles.distBar} aria-hidden="true"><span style={{ inlineSize: `${pct}%` }} /></span><bdi dir="ltr">{pct}%</bdi><small>{count}</small></span>,
+      }))}
+    >
+      {figures}
+    </Peek>
   );
 }
 
@@ -375,7 +335,7 @@ export function ModerationLog({ review, api, english }) {
         const Icon = EVENT_ICON[event.action] ?? History;
         return (
           <li key={`${event.action}-${event.at}-${index}`} className={styles.logItem} data-action={event.action}>
-            <span className={styles.logIcon}><Icon size={14} aria-hidden="true" /></span>
+            <span className={styles.logIcon}><Icon size={16} strokeWidth={1.75} aria-hidden="true" /></span>
             <span className={styles.logBody}>
               <span className={styles.logLabel}>{eventLabel(event, english)}</span>
               <span className={styles.logMeta}>
@@ -389,9 +349,8 @@ export function ModerationLog({ review, api, english }) {
   );
 }
 
-/** Confirms removing the public reply, in the review dialogs' theme. */
-export function RemoveReplyDialog({ english, ui, saving, serverError, onClose, onConfirm }) {
-  const { ConfirmModal } = ui;
+/** Confirms removing the public reply. */
+export function RemoveReplyDialog({ english, saving, serverError, onClose, onConfirm }) {
   const copy = moderationCopy(english);
   return (
     <ConfirmModal
@@ -406,14 +365,13 @@ export function RemoveReplyDialog({ english, ui, saving, serverError, onClose, o
       cancelLabel={copy.cancel}
       confirmLabel={copy.publicReplyRemove}
     >
-      {serverError ? <p className={styles.dialogError} data-review-moderation="" role="alert">{serverError}</p> : null}
+      {serverError ? <p className={styles.error} role="alert">{serverError}</p> : null}
     </ConfirmModal>
   );
 }
 
-/** List-level loading, empty and error states. */
-export function ListState({ status, error, english, ui, onRetry }) {
-  const { EmptyState } = ui;
+/** The list while it loads, when it failed, and before the first review. */
+export function ListState({ status, error, english, onRetry }) {
   const copy = moderationCopy(english);
   if (status === 'error') {
     return (
@@ -424,35 +382,17 @@ export function ListState({ status, error, english, ui, onRetry }) {
       />
     );
   }
-  if (status === 'loading') {
-    return (
-      <div className={styles.listState} role="status">
-        <EmptyState icon={Star} title={copy.listLoading} />
-      </div>
-    );
-  }
-  return (
-    <div className={styles.listState}>
-      <EmptyState icon={Star} title={copy.listEmpty} description={copy.listEmptyHint} />
-    </div>
-  );
+  return <div role="status"><EmptyState icon={Star} title={status === 'loading' ? copy.listLoading : copy.listEmpty} /></div>;
 }
 
-/** Segmented queue filter for a toolbar: need a decision, overdue, all. */
+/** Which reviews the list shows: those that need a decision, the late ones, or by what was decided. */
 export function QueueFilter({ value, onChange, counts, english, keys }) {
   return (
     <div className={styles.filters} role="group" aria-label={english ? 'Show' : 'عرض'}>
       {keys.map((key) => (
-        <button
-          key={key}
-          type="button"
-          className={`${styles.filter} ${look.chip}`}
-          aria-pressed={value === key}
-          data-tone={key === 'overdue' && counts.overdue > 0 ? 'danger' : undefined}
-          onClick={() => onChange(key)}
-        >
+        <button key={key} type="button" className={look.chip} aria-pressed={value === key} onClick={() => onChange(key)}>
           {queueFilterLabel(key, english)}
-          <span className={`${styles.filterCount} ${look.count}`}>{localDigits(counts[key], english)}</span>
+          <span className={look.count}>{localDigits(counts[key], english)}</span>
         </button>
       ))}
     </div>

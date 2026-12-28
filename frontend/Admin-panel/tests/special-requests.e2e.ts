@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
+import { closeRequest, openRequest, requestCard, requestPanel } from '../../tests/support/requestsPage.mjs';
 import { signInCustomer } from './support/customerApi.ts';
 import { signInStaff } from './support/staffSignIn';
 
@@ -74,31 +75,32 @@ test('an admin opens a new custom order from its notification and sees every fie
   await screen.getByRole('button', /^الإشعارات/).tap();
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(popover).toBeVisible({ timeout: 10_000 });
-  await popover.getByRole('button', { name: new RegExp(`طلب مخصص جديد #${id} `) }).first().tap();
+  await popover.getByRole('button', { name: new RegExp(`طلب مخصص جديد \u2066#${id}\u2069`) }).first().tap();
 
   await expect(browser).toHaveURL(new RegExp(`/special-requests\\?request=${id}$`), { timeout: 15_000 });
-  const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'الطلبات المخصصة والجملة', { level: 1 })).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByRole('navigation', 'مسار الصفحة').getByText(`طلب مخصص #${id}`)).toBeVisible();
-  await expect(main.getByRole('heading', CUSTOMER_NAME, { level: 2 })).toBeVisible();
+  const panel = requestPanel(screen);
+  await expect(panel.getByRole('heading', CUSTOMER_NAME)).toBeVisible({ timeout: 15_000 });
+  await expect(panel).toContainText(`طلب مخصص #${id}`);
 
-  const items = main.getByRole('table', 'المنتجات المطلوبة');
-  await expect(items.getByRole('row', /Copper Tray/)).toContainText('Engrave the family name in the middle.');
-  await expect(items.getByRole('row', /Copper Tray/)).toContainText('2');
-  await expect(items.getByRole('row', /^أخرى/)).toContainText(description);
-  await expect(items.getByRole('row', /^المجموع/)).toContainText('3');
+  const items = panel.getByRole('region', 'المنتجات المطلوبة').getByRole('listitem');
+  await expect(items.filter({ hasText: 'Copper Tray' })).toContainText('Engrave the family name in the middle.');
+  await expect(items.filter({ hasText: 'Copper Tray' })).toContainText('الكمية 2');
+  // A product the store does not have is named by what the customer wrote.
+  await expect(items.filter({ hasText: description })).toContainText('غير موجود في المتجر');
+  await expect(items.filter({ hasText: 'المجموع' })).toContainText('3');
 
-  const details = main.getByRole('region', 'تفاصيل الطلب');
+  const details = panel.getByRole('region', 'تفاصيل الطلب');
   await expect(details.getByText('$450')).toBeVisible();
   // The account phone shows once, in the contact block (owner, round 5).
-  await expect(details.getByRole('link', CUSTOMER_PHONE)).toHaveCount(0);
-  await expect(main.getByRole('region', 'التواصل مع العميل').getByRole('link', CUSTOMER_PHONE)).toHaveAttribute('href', `tel:${CUSTOMER_PHONE}`);
+  const contact = panel.getByRole('region', 'التواصل مع العميل');
+  await expect(contact.getByRole('link', CUSTOMER_PHONE)).toHaveAttribute('href', `tel:${CUSTOMER_PHONE}`);
+  await expect(panel.getByRole('link', CUSTOMER_PHONE)).toHaveCount(1);
 
   const photoAlt = `صورة مرجعية أرفقها ${CUSTOMER_NAME}`;
-  await expect(main.getByRole('region', 'الصورة المرجعية').getByRole('img', photoAlt)).toBeVisible({ timeout: 15_000 });
-  // The stored photo really loads: a broken one is replaced by «تعذّر تحميل الصورة المرجعية».
+  await expect(panel.getByRole('region', 'الصورة المرجعية').getByRole('img', photoAlt)).toBeVisible({ timeout: 15_000 });
+  // The stored photo really loads: a broken one is replaced by «تعذّر تحميل الصورة المرفقة».
   expect(await photoLoaded(browser, photoAlt)).toBe(true);
-  await expect(main.getByRole('region', 'التواصل مع العميل').getByRole('link', 'customer1@example.com')).toBeVisible();
+  await expect(contact.getByRole('link', 'customer1@example.com')).toBeVisible();
 
   // Opening it marks it read on the server.
   const unread = await browser.evaluate(async (requestId: number) => {
@@ -107,16 +109,18 @@ test('an admin opens a new custom order from its notification and sees every fie
   }, id);
   expect(unread).toBe(false);
 
-  // Back on the board, the request waits on us («بانتظارنا»), with the custom orders sent before
+  // Beside the request stands the board: it waits on us («بانتظارنا»), with the custom orders sent before
   // #258. Opening it moved it from «جديد» to «قيد المعالجة» (round 4's automatic rule).
-  await main.getByRole('button', 'العودة إلى اللوحة').tap();
+  await closeRequest(screen);
   await expect(browser).toHaveURL(/\/special-requests$/);
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'الطلبات المخصصة والجملة', { level: 1 })).toBeVisible();
   const ours = main.getByRole('region', 'بانتظارنا');
-  const card = ours.getByRole('article').filter({ hasText: `#${id}` });
+  const card = requestCard(browser, ours, id);
   await expect(card).toContainText(CUSTOMER_NAME, { timeout: 15_000 });
   await expect(card).toContainText('قيد المعالجة');
   await expect(card).not.toContainText('جديد');
-  await expect(ours.getByRole('button', /Custom handcrafted mirror frame/)).toBeVisible();
+  await expect(ours.getByRole('article').filter({ hasText: 'Custom handcrafted mirror frame' })).toBeVisible();
 });
 
 test('the board is in the admin navigation and closed to a branch manager', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -168,47 +172,48 @@ test('«مغلق» and «مرفوض» are separate ends, off the board, in Arabi
   const ids = await endTwoRequests(browser);
   await openArabic({ app, browser }, '/special-requests');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('region', 'بانتظارنا').getByRole('button', /Custom handcrafted mirror frame/)).toBeVisible({ timeout: 15_000 });
+  const open = main.getByRole('region', 'بانتظارنا').getByRole('article').filter({ hasText: 'Custom handcrafted mirror frame' });
+  await expect(open).toBeVisible({ timeout: 15_000 });
   // Both ended: neither is on the board.
-  await expect(main.getByRole('button', /Custom engraved tray/)).toHaveCount(0);
-  await expect(main.getByRole('button', /Holiday gift basket/)).toHaveCount(0);
+  await expect(main.getByRole('article').filter({ hasText: 'Custom engraved tray' })).toHaveCount(0);
+  await expect(main.getByRole('article').filter({ hasText: 'Holiday gift basket' })).toHaveCount(0);
   expect(ids.closed).toBeTruthy();
   expect(ids.rejected).toBeTruthy();
 
-  // An open request's band offers the next step, and rejecting and closing as separate buttons
+  // An open request offers the next step, and rejecting and closing as separate buttons
   // (special-request-stages.e2e.ts uses them).
-  await main.getByRole('region', 'بانتظارنا').getByRole('button', /Custom handcrafted mirror frame/).tap();
-  let band = main.getByRole('region', 'حالة الطلب');
+  const panel = await openRequest(screen, open);
   for (const name of ['أرسل السعر للعميل', 'رفض الطلب', 'إغلاق الطلب']) {
-    await expect(band.getByRole('button', name)).toBeEnabled({ timeout: 15_000 });
+    await expect(panel.getByRole('button', name)).toBeEnabled({ timeout: 15_000 });
   }
 
   // «مغلق»: ended before a decision, in neutral grey, with its date and note, and in the log.
   await app.open(`/special-requests?request=${ids.closed}`);
-  await expect(band).toContainText('أُغلق الطلب', { timeout: 15_000 });
-  await expect(band).toContainText('أُغلق قبل القرار في');
-  await expect(band).toContainText('قررت الزبونة عدم المتابعة');
-  await expect(band).toContainText('يراه العميل «مغلق»');
-  await expect(band).toContainText('في السجلّ');
-  await expect(band.getByRole('button', 'أرسل السعر للعميل')).toHaveCount(0);
-  await expect(band).not.toContainText('رُفض');
+  const status = panel.getByRole('region', 'حالة الطلب');
+  await expect(status).toContainText('أُغلق في', { timeout: 15_000 });
+  await expect(panel).toContainText('مغلق');
+  await expect(status).toContainText('قررت الزبونة عدم المتابعة');
+  await expect(status).toContainText('يراه العميل «مغلق»');
+  await expect(status).toContainText('في السجلّ');
+  await expect(panel.getByRole('button', 'أرسل السعر للعميل')).toHaveCount(0);
+  await expect(panel).not.toContainText(/رُفض|مرفوض/);
 
   // «مرفوض»: the store declined it; this one has no date and no reason.
   await app.open(`/special-requests?request=${ids.rejected}`);
-  await expect(band).toContainText('رُفض الطلب', { timeout: 15_000 });
-  await expect(band).toContainText('لم يُكتب سبب للرفض.');
-  await expect(band).toContainText('يراه العميل «مرفوض» في «طلباتي».');
-  await expect(band).not.toContainText('أُغلق');
+  await expect(status).toContainText('لم يُكتب سبب.', { timeout: 15_000 });
+  await expect(panel).toContainText('مرفوض');
+  await expect(status).toContainText('يراه العميل «مرفوض» في «طلباتي».');
+  await expect(status).not.toContainText('رُفض في');
+  await expect(panel).not.toContainText(/أُغلق|مغلق/);
 
   await openIn('en', { app, browser }, `/special-requests?request=${ids.closed}`);
-  band = main.getByRole('region', 'Request status');
-  await expect(band).toContainText('Request closed', { timeout: 15_000 });
-  await expect(band).toContainText('Closed before a decision on');
-  await expect(band).toContainText('قررت الزبونة عدم المتابعة');
-  await expect(band).toContainText('The customer sees Closed');
+  const englishStatus = panel.getByRole('region', 'Request status');
+  await expect(englishStatus).toContainText('Closed on', { timeout: 15_000 });
+  await expect(englishStatus).toContainText('قررت الزبونة عدم المتابعة');
+  await expect(englishStatus).toContainText('The customer sees Closed');
   await app.open(`/special-requests?request=${ids.rejected}`);
-  await expect(band).toContainText('Request rejected', { timeout: 15_000 });
-  await expect(band).toContainText('No reason was written.');
+  await expect(englishStatus).toContainText('No reason was written.', { timeout: 15_000 });
+  await expect(englishStatus).toContainText('The customer sees Rejected');
 });
 
 /**
@@ -224,11 +229,11 @@ async function boardLayout(browser) {
     const box = board.getBoundingClientRect();
     const lanes = Array.from(board.querySelectorAll(':scope > section'))
       .filter((lane) => getComputedStyle(lane).display !== 'none')
-      .map((lane) => lane.getBoundingClientRect());
+      .map((lane) => ({ empty: lane.hasAttribute('data-empty'), rect: lane.getBoundingClientRect() }));
     return {
       content: Math.round(document.querySelector('main').getBoundingClientRect().width * 100) / 100,
       inner: { left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight) },
-      lanes: lanes.map((rect) => ({ top: Math.round(rect.top), left: rect.left, right: rect.right, width: rect.width })),
+      lanes: lanes.map(({ empty, rect }) => ({ empty, top: Math.round(rect.top), left: rect.left, right: rect.right, width: rect.width })),
       pageScrollsSideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     };
   });
@@ -243,19 +248,40 @@ function expectLanesSpanTheBoard(layout, label: string) {
   const right = Math.max(...layout.lanes.map((lane) => lane.right));
   expect(Math.abs(left - layout.inner.left)).toBeLessThanOrEqual(1);
   expect(Math.abs(right - layout.inner.right)).toBeLessThanOrEqual(1);
-  const widths = layout.lanes.map((lane) => lane.width);
+  // Columns that hold requests share the width; an empty one leaves them most of its own.
+  const widths = layout.lanes.filter((lane) => !lane.empty).map((lane) => lane.width);
   expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+  for (const lane of layout.lanes.filter((each) => each.empty)) expect(lane.width).toBeLessThan(Math.min(...widths));
   expect(layout.pageScrollsSideways).toBe(false);
+}
+
+/** Answers the board's list with a request in every column, so the seeded ones stay as they are. */
+async function fillEveryColumn(browser) {
+  const statuses = ['in_progress', 'awaiting_customer', 'processing'];
+  await browser.route(/\/api\/admin\/special-requests(\?.*)?$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.data.requests = body.data.requests.map((request, index: number) => ({ ...request, status: statuses[index % statuses.length] }));
+    await route.fulfill({ status: response.status, json: body });
+  });
 }
 
 // Round 4 (#245): «بانتظارنا», «بانتظار العميل» and «قيد التنفيذ» fill the board's width at
 // every desktop width, including the owner's (a 1614 px content area); a phone shows one.
 test('the three columns span the board at 1280, 1440, 1920 and a 1614 px content area, and a phone shows one', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
+  // As seeded, no request waits for the customer or is being made.
+  await openArabic({ app, browser }, '/special-requests');
+  await expect(main.getByRole('region', 'بانتظارنا')).toBeVisible({ timeout: 15_000 });
+  expectLanesSpanTheBoard(await boardLayout(browser), 'as seeded');
+
+  await fillEveryColumn(browser);
   for (const width of [1280, 1440, 1920]) {
     await openArabic({ app, browser }, '/special-requests', { width, height: 900 });
     await expect(main.getByRole('region', 'بانتظارنا')).toBeVisible({ timeout: 15_000 });
-    expectLanesSpanTheBoard(await boardLayout(browser), `viewport ${width}`);
+    const layout = await boardLayout(browser);
+    expect(layout.lanes.some((lane) => lane.empty)).toBe(false);
+    expectLanesSpanTheBoard(layout, `viewport ${width}`);
   }
 
   // The viewport that leaves the owner's 1614 px content area beside the sidebar.

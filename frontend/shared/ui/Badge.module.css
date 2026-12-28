@@ -1,0 +1,29 @@
+.state {
+  --state: var(--wb-ink-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--wb-ink-body);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-tight);
+  white-space: nowrap;
+}
+.state::before { content: ''; flex: none; block-size: 8px; inline-size: 8px; border-radius: 50%; background: var(--state); }
+.success { --state: var(--color-green); }
+.danger { --state: var(--color-red); }
+.warning { --state: var(--color-orange); }
+.info { --state: var(--color-blue); }
+.purple { --state: var(--color-purple); }
+/* Its words are the longest, so they take a second line where a table is short of room. */
+.calm { --state: var(--wb-ink-muted); min-inline-size: 140px; overflow-wrap: normal; text-wrap: balance; white-space: normal; }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--wb-surface-hover);
+  color: var(--wb-ink-body);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-text);
+  white-space: nowrap;
+}

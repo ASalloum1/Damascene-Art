@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { closeRequest, requestCard, requestPanel } from '../../tests/support/requestsPage.mjs';
 import { signInCustomer } from './support/customerApi.ts';
 
 // #259: a wholesale request («طلب جملة») a customer sends reaches the admin's board with
@@ -61,34 +62,33 @@ test('an admin opens a new wholesale request from its notification and sees the 
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(popover).toBeVisible({ timeout: 10_000 });
   // ADR 0039: each name sits in a Unicode isolate.
-  await popover.getByRole('button', { name: new RegExp(`طلب جملة جديد #${id} من \u2068${CUSTOMER_NAME}\u2069: \u2068${organization}\u2069`) }).first().tap();
+  await popover.getByRole('button', { name: new RegExp(`طلب جملة جديد \u2066#${id}\u2069 من \u2068${CUSTOMER_NAME}\u2069: \u2068${organization}\u2069`) }).first().tap();
 
   await expect(browser).toHaveURL(new RegExp(`/special-requests\\?request=${id}$`), { timeout: 15_000 });
-  const main = screen.getByRole('main');
-  await expect(main.getByRole('navigation', 'مسار الصفحة').getByText(`طلب جملة #${id}`)).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByRole('heading', organization, { level: 2 })).toBeVisible();
-  await expect(main.getByText('طلب جملة', { exact: true }).first()).toBeVisible();
+  const panel = requestPanel(screen);
+  await expect(panel.getByRole('heading', organization)).toBeVisible({ timeout: 15_000 });
+  await expect(panel).toContainText(`طلب جملة #${id}`);
 
-  const items = main.getByRole('table', 'المنتجات المطلوبة');
-  await expect(items.getByRole('row', /Damascus Lantern/)).toContainText('Dark copper finish for the lobby');
-  await expect(items.getByRole('row', /Damascus Lantern/)).toContainText('40');
-  await expect(items.getByRole('row', /Copper Tray/)).toContainText('25');
-  await expect(items.getByRole('row', /^المجموع/)).toContainText('65');
+  const items = panel.getByRole('region', 'المنتجات المطلوبة').getByRole('listitem');
+  await expect(items.filter({ hasText: 'Damascus Lantern' })).toContainText('Dark copper finish for the lobby');
+  await expect(items.filter({ hasText: 'Damascus Lantern' })).toContainText('الكمية 40');
+  await expect(items.filter({ hasText: 'Copper Tray' })).toContainText('الكمية 25');
+  await expect(items.filter({ hasText: 'المجموع' })).toContainText('65');
 
-  const details = main.getByRole('region', 'تفاصيل الطلب');
-  await expect(details.getByText(organization)).toBeVisible();
-  await expect(details.getByText('فندق', { exact: true })).toBeVisible();
-  await expect(details.getByText(CUSTOMER_NAME)).toBeVisible();
-  await expect(details.getByRole('link', PHONE)).toHaveAttribute('href', 'tel:+963944123456');
-  await expect(details.getByText('حلب')).toBeVisible();
-  await expect(details.getByText('$35 للمنتج')).toBeVisible();
-  await expect(details.getByText('شعار الجهة على المنتجات')).toBeVisible();
-  await expect(details.getByText('بطاقة إهداء مطبوعة')).toBeVisible();
+  const details = panel.getByRole('region', 'تفاصيل الطلب');
+  await expect(details).toContainText(`${organization} · فندق`);
+  await expect(details).toContainText(CUSTOMER_NAME);
+  await expect(details).toContainText('حلب');
+  await expect(details).toContainText('$35 للمنتج');
+  await expect(details).toContainText('شعار الجهة على المنتجات، بطاقة إهداء مطبوعة');
+  // The phone written for this request, once, where the customer is reached.
+  await expect(panel.getByRole('region', 'التواصل مع العميل').getByRole('link', PHONE)).toHaveAttribute('href', 'tel:+963944123456');
+  await expect(panel.getByRole('link', PHONE)).toHaveCount(1);
 
-  // Back on the board: the card waits on us («بانتظارنا») with the wholesale tag.
-  await main.getByRole('button', 'العودة إلى اللوحة').tap();
+  // On the board beside it, the card waits on us («بانتظارنا») with the wholesale tag.
+  await closeRequest(screen);
   await expect(browser).toHaveURL(/\/special-requests$/);
-  const card = main.getByRole('region', 'بانتظارنا').getByRole('button', new RegExp(`#${id}(?!\\d)`));
+  const card = requestCard(browser, screen.getByRole('main').getByRole('region', 'بانتظارنا'), id);
   await expect(card).toContainText(organization);
   await expect(card).toContainText('جملة');
 });
@@ -101,9 +101,9 @@ test('the board\'s type chips show the wholesale requests alone, then the custom
   await openArabic({ app, browser }, '/special-requests');
   const main = screen.getByRole('main');
   const ours = main.getByRole('region', 'بانتظارنا');
-  const wholesaleCard = ours.getByRole('button', new RegExp(`#${id}(?!\\d)`));
+  const wholesaleCard = requestCard(browser, ours, id);
   // A custom order sent before #258, in the seeded data.
-  const customCard = ours.getByRole('button', /Custom handcrafted mirror frame/);
+  const customCard = ours.getByRole('article').filter({ hasText: 'Custom handcrafted mirror frame' });
   await expect(wholesaleCard).toBeVisible({ timeout: 15_000 });
   await expect(customCard).toBeVisible();
 

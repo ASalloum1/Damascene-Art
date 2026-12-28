@@ -1,0 +1,49 @@
+.list { margin: 0; padding: 0; list-style: none; }
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 58px;
+  padding: 6px 8px;
+  border-block-end: 1px solid var(--wb-border);
+}
+.row:last-child { border-block-end-color: transparent; }
+
+.words { flex: 1; min-inline-size: 0; }
+.words strong { display: block; color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); line-height: var(--line-tight); overflow-wrap: anywhere; }
+.words > span { color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.words bdi[dir] { white-space: nowrap; }
+
+.taken { flex: none; color: var(--color-green); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); white-space: nowrap; }
+.price { flex: none; color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+
+/* The plus shows where to press; the whole row is pressed. */
+.add {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--wb-surface);
+  color: var(--wb-ink);
+  cursor: pointer;
+}
+.add::after { position: absolute; inset: 0; content: ''; }
+.add:focus-visible { outline: 0; }
+.add:focus-visible::after { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.row:hover:has(.add:not(:disabled)), .row:has(.add:focus-visible) { background: var(--wb-surface-hover); }
+.row:active:has(.add:not(:disabled)) { background: var(--wb-gold-bg); }
+.row:hover .add:not(:disabled) { border-color: var(--color-main); background: var(--color-main); color: var(--color-on-main); }
+
+.add:disabled { cursor: default; opacity: .45; }
+.row[data-off='true'] .words strong, .row[data-off='true'] .price { color: var(--wb-ink-muted); }
+
+@media (max-width: 760px) {
+  .row { gap: 10px; padding-inline: 0; }
+  .taken { display: none; }
+}

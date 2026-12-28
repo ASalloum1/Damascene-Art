@@ -8,6 +8,7 @@ import { useAdmin } from './context/adminContext.js';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import Direction from '../../shared/ui/Direction.jsx';
 import StaffSessionHold from '../../shared/StaffSessionHold.jsx';
 import UnsavedChangesProvider from '../../shared/UnsavedChangesProvider.jsx';
 import StaffRouteStatus, { StaffForbiddenPage } from '../../shared/StaffRouteStatus.jsx';
@@ -22,6 +23,7 @@ import {
   resolveStaffRoute,
 } from '../../shared/staffRouter.mjs';
 import useDraftNavigation from '../../shared/staff-orders/useDraftNavigation.js';
+import useQueryChange from '../../shared/useQueryChange.js';
 import {
   ADMIN_FORBIDDEN_SLUGS,
   ADMIN_LEGACY_ALIASES,
@@ -131,7 +133,7 @@ function AdminShell() {
     }
   }, [routeState]);
 
-  const { draftGuard, revision, navigate, leave } = useDraftNavigation(routeState, setLocationTick);
+  const { draftGuard, revision, navigate, leave, back } = useDraftNavigation(routeState, setLocationTick);
 
   const portalTitle = english ? 'Stores Manager' : 'لوحة مدير المتاجر';
   const pageTitle = routeState.status === 'ok'
@@ -175,17 +177,7 @@ function AdminShell() {
     navigate(nextUrl);
   }, [navigate, basePath]);
 
-  const replaceQuery = useCallback((nextQuery = {}) => {
-    if (routeState.status !== 'ok') return;
-    const merged = { ...routeState.query, ...nextQuery };
-    for (const key of Object.keys(merged)) {
-      if (merged[key] === undefined || merged[key] === null || merged[key] === '') {
-        delete merged[key];
-      }
-    }
-    const nextUrl = buildRouteUrl(basePath, routeState.route.slug, merged);
-    navigate(nextUrl, { replace: true });
-  }, [navigate, basePath, routeState]);
+  const replaceQuery = useQueryChange({ routeState, basePath, navigate, back });
 
   const handleTabChange = useCallback((tabId) => {
     replaceQuery({ tab: tabId });
@@ -228,6 +220,7 @@ function AdminShell() {
         onSelectNotification={handleSelectNotification}
         adminName={profile?.full_name || (english ? 'Stores Manager' : 'مدير المتاجر')}
         adminId={profile?.id ?? null}
+        adminPhoto={profile?.profile_photo_url}
         broadcastChannelKey={broadcastChannelKey}
         onLogout={() => leave(logout)}
         navigationKey={navigationKey}
@@ -304,5 +297,5 @@ function AppContent() {
 }
 
 export default function App() {
-  return <AuthPreferencesProvider scope="staff"><AppContent /></AuthPreferencesProvider>;
+  return <AuthPreferencesProvider scope="staff"><Direction><AppContent /></Direction></AuthPreferencesProvider>;
 }

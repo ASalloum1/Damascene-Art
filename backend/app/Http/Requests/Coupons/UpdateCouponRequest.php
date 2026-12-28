@@ -28,7 +28,7 @@ class UpdateCouponRequest extends CouponRequest
             'name' => ['sometimes', 'string', 'max:255'],
             'code' => ['sometimes', 'string', Coupon::CODE_RULE, $this->uniqueCode($this->route('audience'), $stored->id)],
             'type' => ['sometimes', 'in:fixed,percentage'],
-            /** At most 100 for a percentage. */
+            /** From 1 to 100 for a percentage. */
             'value' => ['sometimes', ...$this->valueRules($this->input('type', $stored->type))],
             /** Only for a VIP coupon. */
             'customer_ids' => $this->route('audience') === 'vip' ? ['sometimes', 'array', 'size:1'] : ['exclude'],

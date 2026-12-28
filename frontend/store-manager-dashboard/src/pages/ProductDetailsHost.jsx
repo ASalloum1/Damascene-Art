@@ -3,18 +3,21 @@
 import { useCallback, useId } from 'react';
 import styles from '../../../shared/ProductDetailsDialog.module.css';
 import ProductDetailsDialog from '../../../shared/ProductDetailsDialog.jsx';
+import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
+import sourceSwitch from '../../../shared/sourceSwitch.js';
 import { useProductGallery } from '../../../shared/useProductGallery.js';
 import VisibilitySwitch from '../../../shared/VisibilitySwitch.jsx';
-import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 
-/** @param actions the prototype's detail actions `{ label, icon, disabled, disabledReason, onClick }[]` (everything but "View") */
-export default function ProductDetailsHost({ product, english, onlineManager, visibility, actions, onClose }) {
+/**
+ * @param list, onSelect, requested — see ProductDetailsDialog
+ * @param actions the prototype's detail actions `{ label, disabled, disabledReason, onClick }[]` (everything but "View")
+ */
+export default function ProductDetailsHost({ product, list, onSelect, requested, english, onlineManager, visibility, actions, onClose }) {
   const reasonId = useId();
-  const warehouseLabel = english ? 'Warehouse allowance' : 'منحة المستودع';
   const { request } = useStoreManager();
   const loadGallery = useCallback((productId, signal) => request('productImages', productId, signal), [request]);
   // The window keeps the card photo when the gallery cannot load.
@@ -22,34 +25,40 @@ export default function ProductDetailsHost({ product, english, onlineManager, vi
   const images = gallery?.length
     ? gallery.map((image) => ({ ...image, image_url: resolveImageUrl(image.image_url) }))
     : null;
+  // The online manager sees what the warehouse gives, not what it holds (ADR 0006).
+  function placeRow(site) {
+    const source = product.sources?.find((item) => item.store_id === site.key);
+    const label = source ? storeDisplayName(source, english) : (english ? site.nameEn : site.name);
+    return {
+      id: site.key,
+      name: label,
+      note: source?.kind === 'warehouse' ? (english ? 'Warehouse allowance' : 'منحة المستودع') : null,
+      quantity: site.quantity,
+      online: source ? sourceSwitch({
+        product, source, label, english,
+        busy: visibility.savingKey === `product-${product.id}-${source.store_id}`,
+        onChange: () => visibility.toggleProductSource(product, source),
+      }) : 'always',
+    };
+  }
+
   return (
     <ProductDetailsDialog
       Modal={Modal}
-      Badge={Badge}
       product={{ ...product, category: product.categoryName }}
+      list={list}
+      onSelect={onSelect}
+      requested={requested}
       imageSrc={resolveImageUrl(product.image)}
       images={images}
       english={english}
-      size={onlineManager ? 'xl' : 'lg'}
-      stockTitle={onlineManager ? (english ? 'Stock by Store' : 'الأرصدة حسب المتجر') : (english ? 'Branch Stock' : 'رصيد الفرع')}
-      rows={product.locations.map((site) => ({ id: site.key, name: english ? site.nameEn : site.name, quantity: site.quantity }))}
-      visibility={onlineManager ? (product.sources ?? []).map((source) => {
-        const label = source.kind === 'warehouse' ? warehouseLabel : source.name;
-        return {
-          id: source.store_id,
-          label,
-          name: english ? `Online visibility of ${product.name} from ${label}` : `ظهور ${product.name} من ${label} أونلاين`,
-          checked: product.onlineVisible && source.enabled && source.visible,
-          disabled: !product.onlineVisible || !source.enabled,
-          disabledText: !product.onlineVisible ? (english ? 'Product hidden' : 'المنتج مخفي بالكامل') : (english ? 'Store hidden' : 'المتجر مخفي بالكامل'),
-          busy: visibility.savingKey === `product-${product.id}-${source.store_id}`,
-          onChange: () => visibility.toggleProductSource(product, source),
-        };
-      }) : null}
+      stockLabel={onlineManager ? (english ? 'Available online' : 'المتاح أونلاين') : (english ? 'Branch Stock' : 'رصيد الفرع')}
+      stockTitle={english ? 'Stock by Store' : 'الأرصدة حسب المتجر'}
+      rows={onlineManager ? product.locations.map(placeRow) : []}
       productSwitch={onlineManager ? (
         <VisibilitySwitch
           english={english}
-          label={product.onlineVisible ? (english ? 'Hide Product' : 'إخفاء المنتج') : (english ? 'Show Product' : 'إظهار المنتج')}
+          label={product.onlineVisible ? (english ? 'Online visible' : 'ظاهر أونلاين') : (english ? 'Hidden online' : 'مخفي أونلاين')}
           name={english ? `Online visibility of ${product.name}` : `ظهور ${product.name} أونلاين`}
           checked={product.onlineVisible}
           busy={visibility.savingKey === `product-${product.id}`}
@@ -58,11 +67,11 @@ export default function ProductDetailsHost({ product, english, onlineManager, vi
       ) : null}
       actions={actions.map((action, index) => action.disabledReason ? (
         <div className={styles.disabledAction} key={action.label}>
-          <Button variant="outline" icon={action.icon} disabled aria-describedby={`${reasonId}-${index}`}>{action.label}</Button>
+          <Button size="sm" variant="outline" disabled aria-describedby={`${reasonId}-${index}`}>{action.label}</Button>
           <small id={`${reasonId}-${index}`}>{action.disabledReason}</small>
         </div>
       ) : (
-        <Button key={action.label} variant="outline" icon={action.icon} disabled={action.disabled} onClick={() => { onClose(); action.onClick(); }}>{action.label}</Button>
+        <Button key={action.label} size="sm" variant="outline" disabled={action.disabled} onClick={action.onClick}>{action.label}</Button>
       ))}
       onClose={onClose}
     />

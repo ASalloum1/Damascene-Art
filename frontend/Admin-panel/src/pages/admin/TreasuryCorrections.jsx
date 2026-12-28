@@ -3,43 +3,18 @@
 // modal's count/variance section, ReverseMovementForm and the ledger's reverse action. The store
 // statement ("كشف") is the shared workbench site audit popup.
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
-import { inlineValue, isolateMoney } from '../../../../shared/inlineValue.jsx';
+import { inlineValue, isolateMoney, nameAndMoney } from '../../../../shared/inlineValue.jsx';
 import { useRef, useState } from 'react';
 import { Scale, Undo2 } from 'lucide-react';
 import { createTreasuryReversal, createTreasuryVarianceAdjustment, describeApiError } from '../../api/adminApi.js';
+import Badge from '../../../../shared/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
-import { managementMovementMeta, treasuryMovementLabel } from '../../../../shared/treasuryMovementLabels.mjs';
+import { treasuryMovementLabel } from '../../../../shared/treasuryMovementLabels.mjs';
 import { cents, formatDateTime, money, newIdempotencyKey, signedMoneyCents } from './treasuryMoney.js';
 import { CORRECTION_COPY, correctionConflict } from './treasuryCorrectionsModel.js';
 import styles from './TreasuryManagement.module.css';
-
-const TONE_CLASSES = { gold: 'pillGold', info: 'pillInfo', warning: 'pillWarning', danger: 'pillDanger', success: 'pillSuccess' };
-
-export function TypePill({ type, english }) {
-  const tone = TONE_CLASSES[managementMovementMeta(type)?.tone];
-  return <span className={`${styles.pill} ${styles[tone] || styles.pillNeutral}`}>{treasuryMovementLabel(type, english ? 'en' : 'ar')}</span>;
-}
-
-// The store name keeps its own direction; each amount stays one LTR run with its sign.
-function storeInsufficientMessage(copy, storeName, balance, amount) {
-  const [before, after] = copy.storeInsufficient('\ufffc', balance, amount).split('\ufffc');
-  return <>{isolateMoney(before)}<bdi>{storeName}</bdi>{isolateMoney(after)}</>;
-}
-
-/** The prototype's cash-count status pill for a store row, from the API's cash_count_status. */
-export function CountStatusPill({ site, copy }) {
-  const status = site.cash_count_status;
-  const adjustment = site.latest_count?.adjustment_reference;
-  if (!status || status.state === 'none') return <span className={`${styles.pill} ${styles.pillNeutral}`}>{copy.noCount}</span>;
-  const diffCents = cents(status.current_diff);
-  if (status.state === 'matched') {
-    return <span className={`${styles.pill} ${styles.pillSuccess}`}>{adjustment ? <>{copy.closedLabel} · <bdi>{adjustment}</bdi></> : copy.matched}</span>;
-  }
-  if (status.state === 'stale') return <span className={`${styles.pill} ${styles.pillWarning}`}><bdi>{isolateMoney(copy.changed(signedMoneyCents(diffCents)))}</bdi></span>;
-  return <span className={`${styles.pill} ${styles.pillDanger}`}><bdi>{isolateMoney(copy.diff(signedMoneyCents(diffCents)))}</bdi></span>;
-}
 
 function useModalProps({ english, theme }) {
   return { theme, lang: english ? 'en' : 'ar', dir: english ? 'ltr' : 'rtl', closeLabel: english ? 'Close' : 'إغلاق' };
@@ -109,7 +84,7 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
         <p className={`${styles.notice} ${styles.noticeWarn}`}>{copy.reverseIntro}</p>
         <dl className={styles.kvList}>
           <div><dt>{copy.originalReference}</dt><dd><bdi dir="ltr">{target.reference}</bdi> · {formatDateTime(target.postedAt, english)}</dd></div>
-          <div><dt>{copy.movementType}</dt><dd><TypePill type={target.type} english={english} /></dd></div>
+          <div><dt>{copy.movementType}</dt><dd><Badge text={treasuryMovementLabel(target.type, english ? 'en' : 'ar')} /></dd></div>
           {storeName ? <div><dt>{copy.affectedStore}</dt><dd><bdi>{storeName}</bdi></dd></div> : null}
           <div><dt>{copy.originalNote}</dt><dd dir="auto">{target.note}</dd></div>
           {managementAfter !== null ? <div><dt>{copy.managementEffect}</dt><dd className={target.managementDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-management-effect"><bdi dir="ltr">{signedMoneyCents(target.managementDelta)} ({money(managementCents / 100)} → {money(managementAfter / 100)})</bdi></dd></div> : null}
@@ -117,7 +92,7 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
         </dl>
         {blocked ? <p className={styles.validation} role="alert">{managementInsufficient
           ? isolateMoney(copy.managementInsufficient(money(managementCents / 100), money(Math.abs(target.managementDelta) / 100)))
-          : storeInsufficientMessage(copy, storeName, money(storeBalanceCents / 100), money(Math.abs(target.storeDelta) / 100))}</p> : null}
+          : nameAndMoney(storeName, (name) => copy.storeInsufficient(name, money(storeBalanceCents / 100), money(Math.abs(target.storeDelta) / 100)))}</p> : null}
         <label className={styles.field}>
           <span>{copy.reverseReason}</span>
           <textarea className="growing-note" dir="auto" aria-label={copy.reverseReason} rows={1} maxLength={1000} required placeholder={copy.reverseReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />

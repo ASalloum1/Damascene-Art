@@ -32,7 +32,7 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await screen.getByRole('tab', 'المخزون والمستودع').tap();
   // #86: the tab leads with the approved inventory view over every location.
   const levels = main.getByRole('region', 'أرصدة المنتجات');
-  await expect(levels.getByRole('heading', 'أرصدة المستودع والفروع')).toBeVisible({ timeout: 10_000 });
+  await expect(levels).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', /^كل المنتجات/)).toHaveAttribute('aria-pressed', 'true');
   const mirrorStock = await browser.evaluate(async () => {
     const read = async (url) => (await (await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } })).json()).data;
@@ -43,9 +43,11 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await main.getByLabel('بحث في أرصدة المنتجات').fill(`qr-${mirrorStock.code}`);
   const stockRow = levels.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(stockRow).toContainText(mirrorStock.code);
-  await expect(stockRow.getByRole('cell').nth(1)).toHaveText(String(mirrorStock.total));
+  // The places stand before the total, one column each (#404).
+  const totalColumn = await browser.evaluate(() => [...document.querySelectorAll('main table thead th')].findIndex((head) => head.textContent?.trim() === 'المجموع'));
+  await expect(stockRow.getByRole('cell').nth(totalColumn)).toHaveText(String(mirrorStock.total));
   // The product name opens the approved details window; the stores manager sees every location.
-  await stockRow.getByRole('button', /^Mosaic Mirror/).tap();
+  await stockRow.getByRole('button', /^Mosaic Mirror DA-/).tap();
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
   await expect(details).toContainText(mirrorStock.code);
   await expect(details).toContainText('السعر الأساسي');
@@ -57,7 +59,8 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await main.getByLabel('بحث في أرصدة المنتجات').fill('');
 
   // Nothing in stock and nothing left of its grant: no row action, and not offered in the batch list.
-  await expect(levels.getByRole('button', 'تعديل المنحة: Fulfillment Test Bowl')).toBeDisabled();
+  await expect(levels.getByRole('button', 'تعديل المنحة: Fulfillment Test Bowl')).toHaveCount(0);
+  await expect(levels.getByRole('row').filter({ hasText: 'Fulfillment Test Bowl' })).toContainText('لا رصيد في المستودع');
   await screen.getByRole('button', 'منح المتجر الإلكتروني').tap();
   const offered = screen.getByRole('dialog', 'منح المتجر الإلكتروني من المستودع');
   await expect(offered.getByRole('article').filter({ hasText: 'Mosaic Mirror' })).toHaveCount(1);
@@ -115,13 +118,24 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await browser.setViewport({ width: 390, height: 844 });
   await expect(edit).toBeVisible();
   await expectRtlViewport(browser, 390);
-  // The action takes the third column, as the branch inventory does in the approved layout.
-  expect(await browser.evaluate(() => [...document.querySelectorAll('section[aria-label="أرصدة المنتجات"] thead th')].filter((cell) => cell.offsetWidth > 0).length)).toBe(3);
-  // Three tabs on the first row, the fourth centred below, as in the approved design.
+  // A product is one block on a phone: its count, and its button under it, stand whole inside the window.
+  expect(await browser.evaluate(() => {
+    const row = [...document.querySelectorAll('section[aria-label="أرصدة المنتجات"] tbody tr')].find((line) => line.textContent.includes('Mosaic Mirror'));
+    const [count, action] = [row.cells[1], row.querySelector('button[aria-label^="تعديل المنحة"]')].map((node) => node.getBoundingClientRect());
+    return action.top >= count.top && [count, action].every((box) => box.width > 0 && box.left >= 0 && box.right <= innerWidth);
+  })).toBe(true);
+  // The four tabs stay on one row, and the one that starts past the edge stands whole in sight once it is open.
+  const tabs = main.getByRole('tablist', 'أقسام إدارة المنتجات').getByRole('tab');
   const tabTops = await browser.evaluate(() => [...document.querySelectorAll('[role="tablist"] [role="tab"]')].map((tab) => tab.offsetTop));
-  expect(tabTops[1]).toBe(tabTops[0]);
-  expect(tabTops[2]).toBe(tabTops[0]);
-  expect(tabTops[3]).toBeGreaterThan(tabTops[0]);
+  expect(tabTops).toEqual(Array(4).fill(tabTops[0]));
+  await tabs.last().focus();
+  await expect.poll(() => browser.evaluate(() => {
+    const box = [...document.querySelectorAll('[role="tablist"] [role="tab"]')].at(-1).getBoundingClientRect();
+    return box.left >= 0 && box.right <= innerWidth;
+  })).toBe(true);
+  // The arrows open the tab they reach, so the stock is one press away again.
+  await tabs.nth(1).tap();
+  await expect(edit).toBeVisible();
   await app.screenshot('grant-row-action-ar-light-mobile');
 
   await edit.tap();

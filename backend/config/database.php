@@ -38,7 +38,8 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 250),
+            // SQLite only: how many milliseconds a request waits while somebody else saves, once and without more tries (ADR 0054).
+            'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 2000),
             'journal_mode' => null,
             'synchronous' => null,
             // For requests. A queue worker takes the write lock first and waits longer (AppServiceProvider).

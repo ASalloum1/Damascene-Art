@@ -13,10 +13,10 @@ test('a stores manager opens the selected warehouse product in the dark batch di
   await app.open('/products?tab=warehouse');
   const main = screen.getByRole('main');
   await main.getByLabel('بحث في أرصدة المنتجات').fill('DA-001');
-  await main.getByRole('button', /^Mosaic Mirror/).tap();
-  await screen.getByRole('dialog').getByRole('button', 'إضافة دفعة').tap();
+  await main.getByRole('button', /^Mosaic Mirror DA-/).tap();
+  await screen.getByRole('dialog').getByRole('button', 'إضافة كمية').tap();
 
-  const batch = screen.getByRole('dialog', 'إضافة دفعة لمنتج موجود');
+  const batch = screen.getByRole('dialog', 'إضافة كمية لمنتج موجود');
   await expect(batch.getByRole('heading', 'Mosaic Mirror')).toBeVisible();
   await expect(batch.getByRole('button', 'إضافة واعتماد مباشرة')).toBeVisible();
 });
@@ -27,7 +27,7 @@ test('a stores manager opens the transfer window for a product from its warehous
   await app.open('/products?tab=warehouse');
   const main = screen.getByRole('main');
   await main.getByLabel('بحث في أرصدة المنتجات').fill('Fulfillment Test Bowl');
-  await main.getByRole('button', /^Fulfillment Test Bowl/).tap();
+  await main.getByRole('button', /^Fulfillment Test Bowl DA-/).tap();
   await screen.getByRole('dialog').getByRole('button', 'نقل بضاعة').tap();
 
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');

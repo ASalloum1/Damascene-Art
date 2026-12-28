@@ -1,67 +1,23 @@
 /* R-IMG ProductIntakeCardsPrototype, plus R-QR variant A */
 .form, .editPanels { --font-size-xs: 12px; --font-size-tiny: 12px; }
-.form{display:flex;flex-direction:column;gap:18px;color:var(--color-navy)}
-.field{color:var(--color-text-primary);display:flex;flex-direction:column;gap:8px;font-size:14px}
-.field input,.field textarea,.field select{min-height:48px;padding:12px;border:1px solid var(--color-field-border);border-radius:var(--radius-sm);background:var(--color-white);color:var(--color-navy);width:100%}
-.field input[readonly]{background:var(--color-cream)}
+.form{display:flex;flex-direction:column;gap:18px;color:var(--wb-ink)}
+.field{color:var(--color-text-primary);display:flex;flex-direction:column;gap:6px;font-size:var(--font-size-base)}
+.field input,.field textarea,.field select{min-height:var(--control);padding:8px 12px;border:1px solid var(--color-field-border);border-radius:var(--radius-md);background:var(--wb-surface);color:var(--wb-ink-body);width:100%}
+.field input[readonly]{background:var(--wb-surface-subtle)}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .summary{display:flex;align-items:center;gap:20px;padding-block-end:20px;border-block-end:1px solid var(--color-cream-mid)}
 .summary>.photo{width:120px;height:120px;object-fit:contain}
-.summary h3{font-size:18px;line-height:1.8}
-.summary p{font-size:13px;line-height:1.9;margin-block-start:6px}
+.summary h3{font-size:var(--font-size-lg);line-height:1.8}
+.summary p{font-size:var(--font-size-sm);line-height:1.9;margin-block-start:6px}
 .formFooter{width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px}
-.formFooter>span{font-size:12px;color:var(--color-text-secondary)}
+.formFooter>span{font-size:var(--font-size-xs);color:var(--color-text-secondary)}
 .formFooter > button:disabled { opacity:1; background:var(--color-cream-dark); color:var(--color-text-primary); border-color:var(--color-cream-deep); }
 
-.inlineQrBox {
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-md);
-  background: var(--color-white);
-  overflow: hidden;
-}
-
-.inlineQrHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-}
-
-.inlineQrTitle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.inlineQrTitle strong {
-  display: block;
-  font-size: var(--font-size-md);
-}
-
-.inlineQrTitle small {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-}
-
-.qrToggleBtn {
-  min-height: 34px;
-  padding: 5px 14px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--color-cream-deep);
-  background: var(--color-cream);
-  color: var(--color-text-primary);
-  font: inherit;
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.qrToggleBtn[aria-pressed="true"] {
-  background: var(--color-gold);
-  border-color: var(--color-gold-dark);
-  color: var(--color-text-on-gold);
-}
+.qrChoice { display:flex; align-items:center; gap:12px; padding-block-start:16px; border-block-start:1px solid var(--wb-border); }
+.qrChoice > svg { flex:none; color:var(--wb-ink-muted); }
+.qrChoice > div { flex:1; min-inline-size:0; }
+.qrChoice strong { display:block; font-weight:var(--font-weight-medium); }
+.qrChoice small { display:block; color:var(--wb-ink-muted); font-size:var(--font-size-sm); line-height:1.6; }
 .field { min-inline-size:0; }
 .field :is(input,textarea,select) { font:inherit; }
 .fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -72,28 +28,30 @@
 .summaryQr { flex-shrink:0; display:grid; gap:var(--space-2); justify-items:center; margin-inline-start:auto; }
 .summaryQr bdi { white-space:nowrap; }
 .summaryQr img { background:var(--color-white); }
-.qrToggleBtn, .inlineQrTitle svg { flex:none; }
 .error { color:var(--color-danger-text); font-size:var(--font-size-sm); }
+@media (pointer: coarse) { .field :is(input, textarea, select) { min-height:44px; } }
 @media(max-width:850px) { .formFooter { align-items:stretch; flex-direction:column; } }
-.paired { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
+/* The rows of a pair line up, and an error that is not there takes no height: each cell carries its own distance. */
+.paired { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px; align-items:start; margin-block-end:-20px; }
 @media(max-width:600px) {
   .fields, .paired { grid-template-columns:minmax(0,1fr); }
   .summary { gap:12px; display:grid; grid-template-columns:90px minmax(0,1fr); }
   .summary>.photo { width:90px; height:100px; }
   .summaryQr { display:flex; flex-wrap:wrap; align-items:center; grid-column:1/-1; margin-inline-start:0; }
-  .inlineQrHeader,.inlineQrTitle { align-items:flex-start; }
-  .inlineQrHeader { flex-wrap:wrap; }
 }
 
 .form.editForm { grid-template-columns:minmax(0,1fr); display:grid; gap:20px; }
-.editForm .field { display:grid; gap:8px; }
-.editForm .field input,.editForm .field textarea { border:1px solid var(--color-field-border); border-radius:8px; padding:12px; background:var(--color-white); color:var(--color-text-primary); font:inherit; width:100%; }
 
 /* #264: the naming rule's hints under the Admin's name fields. */
 .hint { margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); font-weight:var(--font-weight-normal); line-height:1.5; }
 
 .editPanels { display:grid; grid-template-columns:minmax(0,1fr); gap:20px; }
-.paired .field, .paired .name { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:subgrid; grid-row:span 3; gap:8px; }
+/* The shorter of the two stays in sight while the longer one moves. */
+.beside { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:32px; align-items:start; }
+.beside > * { position:sticky; inset-block-start:0; min-inline-size:0; }
+.paired .field, .paired .name { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:subgrid; grid-row:span 3; gap:0; }
+.paired > * { margin-block-end:20px; }
+.paired .field > * + *, .paired .name > * + * { margin-block-start:6px; }
 .paired .field :is(input, select) { align-self:start; min-inline-size:0; }
 .paired .name { grid-row:span 4; min-inline-size:0; overflow-wrap:anywhere; }
 textarea.growingDetails[rows] { field-sizing:content; resize:none; min-inline-size:0; }

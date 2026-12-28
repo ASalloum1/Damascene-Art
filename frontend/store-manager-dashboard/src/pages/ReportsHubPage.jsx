@@ -5,6 +5,7 @@ import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import ReportTabs from '../../../shared/reports/ReportTabs.jsx';
 import styles from './HubTabs.module.css';
+import PageHead from '../../../shared/staffShell/PageHead.jsx';
 
 const FinancialReportsPage = lazy(() => import('./FinancialReportsPage.jsx'));
 const SalesReport = lazy(() => import('../../../shared/reports/SalesReport.jsx'));
@@ -43,7 +44,6 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
   const incomingSection = navigationOptions.section || '';
   const mergedFilters = {
     ...(navigationOptions.filters || {}),
-    view: navigationOptions.view,
     ...(incomingDate ? { date: incomingDate } : {}),
     ...(incomingFrom ? { from: incomingFrom } : {}),
     ...(incomingTo ? { to: incomingTo } : {}),
@@ -66,6 +66,7 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
       onFilterChange({
         tab: tabId,
         section: undefined,
+        open: undefined,
         settlement: undefined,
         settlementId: undefined,
         event: undefined,
@@ -84,13 +85,21 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
 
   return (
     <div className={styles.hub}>
-      <ReportTabs tabs={tabs} active={activeTab} onSelect={handleOuterTabChange} english={english} barClassName={styles.tabBar}>
+      <PageHead help={role === 'online'
+        ? (english
+          ? 'Online store sales only, with its treasury and the branches’ dues, for one day or a period. The entries themselves are in the Daily Log.'
+          : 'مبيعات المتجر الإلكتروني فقط، مع خزينته ومستحقّات الفروع، ليوم واحد أو لفترة. الحركات نفسها في «السجل اليومي».')
+        : (english
+          ? 'Your branch’s in-store sales, its treasury and its dues, for one day or a period. The entries themselves are in the Daily Log.'
+          : 'مبيعات فرعك الحضورية، مع خزينته ومستحقّاته، ليوم واحد أو لفترة. الحركات نفسها في «السجل اليومي».')} />
+      <ReportTabs tabs={tabs} active={activeTab} onSelect={handleOuterTabChange} english={english}>
         <Suspense fallback={fallback}>
           {activeTab === 'settlements' ? (
             <Receivables role={role} english={english} api={api} notify={showToast} userName={user?.fullName}
               navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
           ) : activeTab === 'sales' ? (
-            <SalesReport role={role} english={english} api={api} filters={mergedFilters} section={incomingSection} onFilterChange={onFilterChange} />
+            <SalesReport role={role} english={english} api={api} filters={mergedFilters} open={navigationOptions.open} section={incomingSection}
+              onFilterChange={onFilterChange} onNavigate={onNavigate} />
           ) : (
             <FinancialReportsPage
               embedded

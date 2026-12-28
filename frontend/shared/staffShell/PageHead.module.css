@@ -1,0 +1,27 @@
+.title { display: flex; align-items: center; gap: 4px; min-inline-size: 0; }
+.name {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--wb-ink);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  /* A long name takes two lines instead of losing its end. */
+  .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--font-size-lg); line-height: 1.25; white-space: normal; }
+  /* The name is not pressed itself, so the press area of its «i» lies over its end and leaves it the width. */
+  .title { position: relative; gap: 2px; }
+  .title > button { block-size: 44px; inline-size: 44px; margin-inline-start: -24px; justify-items: end; border-radius: 8px; }
+  .title > button:is(:hover, [data-popup-open]) { background: transparent; }
+}
+
+/* The narrowest phones have no room for the «i»: the whole name opens the explanation, and a dotted line says so. */
+@media (max-width: 380px) {
+  .title:has(> button) .name { padding-block: 6px; text-decoration: underline dotted var(--wb-ink-muted) 1.5px; text-underline-offset: 5px; }
+  .title > button { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; min-block-size: 44px; margin: auto 0; }
+  .title > button svg { display: none; }
+}

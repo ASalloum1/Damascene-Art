@@ -6,6 +6,7 @@ use App\Http\Resources\Returns\InStoreSaleRefResource;
 use App\Http\Resources\Returns\InStoreSaleReturnResource;
 use App\Models\DamagedInventoryUnit;
 use App\Models\InStoreSale;
+use App\Models\InStoreSaleItem;
 use App\Models\InStoreSaleReturn;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
@@ -40,9 +41,21 @@ class InStoreSaleReturnService
     {
         $now = CarbonImmutable::now();
 
-        return InStoreSale::where('store_id', $store->id)
+        $sales = InStoreSale::where('store_id', $store->id)
             ->whereBetween('confirmed_at', [ReturnWindow::opensFrom($now), $now])
-            ->latest('confirmed_at')->latest('id')->get()->map(fn (InStoreSale $sale): array => InStoreSaleRefResource::make($sale)->resolve())->all();
+            ->with(['items' => fn ($items) => $items->orderBy('id')])
+            ->latest('confirmed_at')->latest('id')->get();
+        $returned = DB::table('in_store_sale_acceptances')
+            ->whereIn('sale_item_id', $sales->flatMap(fn (InStoreSale $sale) => $sale->items->modelKeys())->all())
+            ->selectRaw('sale_item_id, count(*) as pieces')->groupBy('sale_item_id')->pluck('pieces', 'sale_item_id');
+
+        // A customer without the receipt is found by what they bought.
+        return $sales->map(fn (InStoreSale $sale): array => InStoreSaleRefResource::make($sale)->resolve() + [
+            'items' => $sale->items->map(fn (InStoreSaleItem $line): array => [
+                'product_id' => $line->product_id, 'product_name' => $line->product_name,
+                'quantity' => $line->quantity, 'returned' => (int) ($returned[$line->id] ?? 0),
+            ])->all(),
+        ])->all();
     }
 
     private function ensureOpen(Store $store, InStoreSale $sale, ?CarbonImmutable $now = null): void

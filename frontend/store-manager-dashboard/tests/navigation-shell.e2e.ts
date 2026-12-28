@@ -6,34 +6,34 @@ import { checkPageFocus } from '../../tests/support/pageFocus.mjs';
 import { checkPhoneHeader } from '../../tests/support/phoneHeader.mjs';
 
 for (const session of ['store-manager', 'online-manager']) {
-  test(`${session} phone header keeps a long title and three touch targets in one row`, { session }, async (fixtures) => {
+  test(`${session} phone header keeps a long title and four touch targets in one row`, { session }, async (fixtures) => {
     await checkPhoneHeader(fixtures, '/store/expenses-vendors', { ar: 'المصاريف والدفعات', en: 'Expenses & Payments' });
   });
 }
 
 const EXPECTED_BRANCH_SIDEBAR = [
   'الرئيسية',
-  'إدارة المنتجات',
-  'طلبات التجهيز',
   'بيع حضوري',
+  'طلبات التجهيز',
+  'الرسائل',
+  'إدارة المنتجات',
+  'توليد المشهد التسويقي',
   'السجل اليومي',
   'المصاريف والدفعات',
   'التقارير والإحصائيات',
-  'توليد المشهد التسويقي',
-  'الرسائل',
 ];
 
 const EXPECTED_ONLINE_SIDEBAR = [
   'الرئيسية',
-  'إدارة المنتجات',
   'طلبات العملاء',
+  'الرسائل',
+  'التقييمات والمراجعات',
+  'إدارة المنتجات',
+  'الكوبونات',
+  'توليد المشهد التسويقي',
   'السجل اليومي',
   'المصاريف والدفعات',
   'التقارير والإحصائيات',
-  'توليد المشهد التسويقي',
-  'التقييمات والمراجعات',
-  'الكوبونات',
-  'الرسائل',
 ];
 
 async function checkShell(screen, expected: string[], store: string, role: string) {
@@ -48,19 +48,20 @@ async function checkShell(screen, expected: string[], store: string, role: strin
   }
   await expect(nav.getByRole('link', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
   expect((await banner.boundingBox())?.height).toBe(64);
-  const title = banner.getByText('الرئيسية', { visible: true });
-  await expect(title).toBeVisible();
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible();
   // The phone drawer has the name too; its dialog comes after the rail.
   const brand = banner.getByText('Damascene Art').first();
   await expect(brand).toBeHidden();
   await nav.hover();
   await expect(brand).toBeVisible();
-  await banner.hover();
+  await banner.getByRole('button', 'قائمة الحساب').hover();
   await expect(brand).toBeHidden();
   await banner.getByRole('button', 'قائمة الحساب').tap();
   const account = banner.getByRole('group', 'قائمة الحساب');
   await expect(account.getByText(store)).toBeVisible();
-  await expect(account.getByText(role)).toBeHidden();
+  // The button names the branch of a branch manager, so the panel says the role; on the online manager's button it stands already (#404).
+  const told = expected.includes('بيع حضوري') ? account : banner.getByRole('button', 'قائمة الحساب');
+  await expect(told.getByText(role)).toBeVisible();
   await expect(account.getByRole('link', 'الملف الشخصي')).toBeVisible();
   await expect(account.getByRole('button', 'تسجيل الخروج')).toBeVisible();
   await banner.getByRole('button', 'قائمة الحساب').tap();
@@ -72,10 +73,10 @@ for (const session of ['store-manager', 'online-manager']) {
     await choosePreference(screen, 'المظهر', 'داكن');
     const requests = session === 'store-manager' ? 'requests' : 'my-requests';
     const pages = [
-      ['', '[data-daily-home]'],
+      ['', '[data-testid="daily-workbench"]'],
       ['products', '[data-auth-theme] > section[data-approved-theme]'],
       [`products?tab=${requests}`, '[data-auth-theme]'],
-      ['daily-log', 'section[aria-labelledby="daily-log-heading"]'],
+      ['daily-log', 'section.daily-log-page'],
     ];
     for (const [path, selector] of pages) {
       await app.open('/store/' + path);
@@ -83,7 +84,9 @@ for (const session of ['store-manager', 'online-manager']) {
       const layers = await browser.evaluate((wrapper) => {
         const main = document.querySelector('main')!;
         const backgrounds = [];
-        for (let node = main.querySelector(wrapper); node && node !== main; node = node.parentElement) {
+        // The page's own box paints the one background; nothing between it and the page's work paints another.
+        const page = main.querySelector('[data-page-body]')!;
+        for (let node = main.querySelector(wrapper); node && node !== page && node !== main; node = node.parentElement) {
           const color = getComputedStyle(node).backgroundColor;
           if (color !== 'rgba(0, 0, 0, 0)') backgrounds.push(color);
         }
@@ -99,7 +102,36 @@ test('a manager gets the font, the tab icon and Arabic hints on the right side',
 });
 
 test('a manager opens a page from the sidebar with the focus on it', { session: 'store-manager' }, async (fixtures) => {
-  await checkPageFocus({ ...fixtures, expect }, '/store/', ['بيع حضوري', 'السجل اليومي', 'الرسائل']);
+  await checkPageFocus({ ...fixtures, expect }, '/store/', ['طلبات التجهيز', 'السجل اليومي', 'الرسائل']);
+});
+
+// The till wants the keyboard for its search, but only when nobody else has it (#404).
+test('the till takes the focus for its search, never from somebody on the menu', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  const main = screen.getByRole('main');
+  const search = main.getByLabel('البحث عن منتج بالاسم');
+  const rail = screen.getByRole('navigation', 'القائمة الرئيسية');
+  const till = '**/src/pages/PosSalesPage.jsx*';
+  for (const waits of [true, false]) {
+    const release = Promise.withResolvers<void>();
+    await browser.route(till, async (route) => { await release.promise; await route.continue(); });
+    try {
+      await app.open('/store/');
+      await rail.getByRole('link', 'بيع حضوري').tap();
+      await expect(main).toHaveAttribute('aria-label', 'بيع حضوري');
+      await expect(main).toBeFocused();
+      if (!waits) await rail.getByRole('link', 'السجل اليومي').focus();
+    } finally {
+      release.resolve();
+    }
+    await expect(search).toBeVisible({ timeout: 15_000 });
+    // The list of the branch is there: whatever the till does at its start is done.
+    await expect(main.getByRole('button', 'إضافة Mosaic Mirror')).toBeEnabled({ timeout: 15_000 });
+    await expect(waits ? search : rail.getByRole('link', 'السجل اليومي')).toBeFocused();
+    await browser.unroute(till);
+  }
+  await browser.keyboard.press('Enter');
+  await expect(main).toHaveAttribute('aria-label', 'السجل اليومي');
 });
 
 test('branch manager sidebar (9 items), header controls, history sync, 403/404, and matrix', { session: 'store-manager' }, async ({ app, browser, screen }) => {
@@ -125,8 +157,8 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   await openFromRail(screen, 'السجل اليومي');
   await expect(browser).toHaveURL(/\/store\/daily-log$/);
   await expect(screen.getByRole('heading', 'السجل اليومي', { level: 1 })).toBeVisible();
-  await expect(screen.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
-  await expect(screen.getByRole('group', 'قسم السجل اليومي').getByRole('button')).toHaveCount(4);
+  await expect(screen.getByRole('tab', /^البيع والمرتجعات/)).toHaveAttribute('aria-selected', 'true');
+  await expect(screen.getByRole('tablist', 'قسم السجل اليومي').getByRole('tab')).toHaveCount(4);
   expect(await browser.evaluate(() => document.title)).toBe('السجل اليومي | لوحة الفرع: Damascene Art');
 
   // Back 1 -> Products with ?tab=transfers preserved!
@@ -207,7 +239,7 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   await drawer.getByRole('link', 'Products').tap();
   await expect(drawer).toBeHidden();
   await expect(browser).toHaveURL('/store/products');
-  await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Products', { level: 1 })).toBeVisible({ timeout: 10_000 });
   expect(await browser.evaluate(() => [
     getComputedStyle(document.documentElement).direction,
     getComputedStyle(document.body).direction,
@@ -251,8 +283,7 @@ test('online manager sidebar (10 items), history sync, and 403 on POS', { sessio
   await expect(browser).toHaveURL(/\/store\/coupons$/);
 
   await openFromRail(screen, 'السجل اليومي');
-  await expect(screen.getByRole('main').getByText('المتجر الإلكتروني')).toBeVisible();
-  await expect(screen.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
+  await expect(screen.getByRole('tab', /^البيع والمرتجعات/)).toHaveAttribute('aria-selected', 'true');
 
   // Direct URL 403 check on /store/pos -> zero calls to /api/store-manager/pos/**, session preserved.
   let posCalls = 0;

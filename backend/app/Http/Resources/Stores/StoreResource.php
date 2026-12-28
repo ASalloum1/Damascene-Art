@@ -10,7 +10,8 @@ use Illuminate\Http\Request;
 /** @mixin Store */
 class StoreResource extends ApiResource
 {
-    public function __construct(Store $store, private readonly int $ordersCount, private readonly float $monthlyRevenue)
+    /** @param  int  $toPrepareCount  online orders whose pieces this branch has not handed over yet (#404) */
+    public function __construct(Store $store, private readonly int $ordersCount, private readonly int $toPrepareCount, private readonly float $monthlyRevenue)
     {
         parent::__construct($store);
     }
@@ -44,6 +45,7 @@ class StoreResource extends ApiResource
             ] : null,
             'products_count' => $this->products->count(),
             'orders_count' => $this->ordersCount,
+            'orders_to_prepare_count' => $this->toPrepareCount,
             'monthly_revenue' => round($this->monthlyRevenue, 2),
             'employees_count' => $this->manager ? 1 : 0,
             'created_at' => $this->created_at,

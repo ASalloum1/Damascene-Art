@@ -44,7 +44,13 @@ export async function checkPhotoConfirmation({ browser, screen, gallery, expect 
         .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
         .map((animation) => animation.finished.catch(() => {})));
     }, label);
-    const before = await galleryLayout(browser);
+    // The window takes its new width a moment after the screen does.
+    let before: Awaited<ReturnType<typeof galleryLayout>> = [];
+    await expect.poll(async () => {
+      const last = JSON.stringify(before);
+      before = await galleryLayout(browser);
+      return JSON.stringify(before) === last;
+    }, { interval: 200 }).toBe(true);
     expect(before.length).toBeGreaterThan(1);
     for (const { card, actions } of before) {
       expect(card.height).toBeGreaterThan(0);

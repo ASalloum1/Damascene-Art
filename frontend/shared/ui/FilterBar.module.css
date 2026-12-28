@@ -1,0 +1,8 @@
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.search { flex: 1 1 260px; max-inline-size: 420px; }
+.choice { flex: 0 1 auto; min-inline-size: 132px; max-inline-size: 220px; }
+.choice[data-used] select { border-color: var(--wb-ink); background-color: var(--color-gold-bg); color: var(--wb-ink); }
+@media (max-width: 760px) {
+  .search { flex-basis: 100%; max-inline-size: none; }
+  .choice { flex: 1 1 40%; max-inline-size: none; }
+}

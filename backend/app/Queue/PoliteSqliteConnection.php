@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\Log;
 use PDOException;
 
 /**
- * The queue worker's connection to SQLite (ADR 0060). While the worker holds or waits for a lock, SQLite
- * refuses the first write of every request that has already read, and staff requests read first and write
- * last. So a transaction here starts in a moment when nobody else reads or writes: it takes the whole
+ * SQLite only: the queue worker's connection (ADR 0060). While the worker holds or waits for a lock, SQLite
+ * refuses the first write of every request that has already read, such as the session renewal of a page.
+ * So a transaction here starts in a moment when nobody else reads or writes: it takes the whole
  * file at once or nothing, and tries again a little later. Whoever comes meanwhile waits, readers too, but
  * only for `busy_timeout`: a transaction of the worker has to be short.
  *
@@ -28,9 +28,8 @@ class PoliteSqliteConnection extends SQLiteConnection
     private const ROOM = 20;
 
     /**
-     * Seconds after which the worker's work matters more than somebody else's write. A scene request reads, waits
-     * for its service and then saves a picture that was paid for (ADR 0054, "Not covered"). Nobody can commit
-     * while it waits, so a worker that insists earlier gains nothing.
+     * Seconds after which the worker's work matters more than somebody else's write. As long as the longest request
+     * could once hold the file, one that waited for a scene (ADR 0060). A scene holds nothing any more (ADR 0054).
      */
     public static function patience(): float
     {

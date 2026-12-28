@@ -111,6 +111,12 @@ class User extends Authenticatable
         return $this->hasOne(Customer::class);
     }
 
+    /** The link that waits in the inbox of a new address, or the last one that did (ADR 0055). */
+    public function emailChangeLink(): HasOne
+    {
+        return $this->hasOne(OneTimeLink::class)->where('purpose', OneTimeLink::EMAIL_CHANGE);
+    }
+
     public function storeManager(): HasOne
     {
         return $this->hasOne(StoreManager::class);

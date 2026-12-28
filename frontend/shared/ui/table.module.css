@@ -1,0 +1,103 @@
+/* One table for every staff page (#404): a light head that stays in sight, 44px rows, a 40px photo, amounts and
+   counts at the end of their column, and a hairline between rows. A page's own table takes these classes with
+   `composes: table from '…/shared/ui/table.module.css'`. */
+.card { min-inline-size: 0; border: 1px solid var(--wb-border); border-radius: var(--radius-card); background: var(--wb-surface); }
+/* relative: a name for screen readers in a far column stays inside the box and cannot widen the page. */
+.scroll { position: relative; inline-size: 100%; min-inline-size: 0; }
+/* A box that scrolls sideways would keep the head inside itself, so only narrow screens get one. */
+@media (max-width: 1023px) { .scroll { overflow-x: auto; overscroll-behavior-x: contain; } }
+/* The side where more columns wait is shaded; the cover moves with the content and hides the shade at the end. A box
+   of a page's own that scrolls sideways takes it with `composes: more`. */
+.more, .scroll {
+  --more: color-mix(in srgb, var(--wb-ink) 22%, transparent);
+  background:
+    linear-gradient(to right, var(--wb-surface) 50%, transparent) left / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--wb-surface) 50%, transparent) right / 40px 100% no-repeat local,
+    linear-gradient(to right, var(--more), transparent) left / 14px 100% no-repeat,
+    linear-gradient(to left, var(--more), transparent) right / 14px 100% no-repeat;
+}
+@media (max-width: 1023px) { .table thead th { background: none; } }
+
+.table { inline-size: 100%; border-collapse: separate; border-spacing: 0; color: var(--wb-ink-body); font-size: var(--font-size-base); font-variant-numeric: tabular-nums; text-align: start; }
+.table th {
+  padding: 8px 12px;
+  border-block-end: 1px solid var(--wb-border-strong);
+  background: var(--wb-surface);
+  color: var(--wb-ink-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-tight);
+  text-align: start;
+  white-space: nowrap;
+}
+.table thead th { block-size: 40px; }
+.table td { block-size: 44px; padding: 3px 12px; border-block-end: 1px solid var(--wb-border); line-height: var(--line-tight); text-align: start; vertical-align: middle; }
+.table tbody th { block-size: 44px; padding-block: 3px; border-block-end-color: var(--wb-border); background: none; color: var(--wb-ink); font-size: inherit; white-space: normal; }
+.table > :last-child > tr:last-child > :is(th, td) { border-block-end: 0; }
+.table tfoot :is(th, td) { block-size: 44px; border-block-start: 1px solid var(--wb-border-strong); background: none; color: var(--wb-ink); font-size: inherit; font-weight: var(--font-weight-semibold); }
+.table tbody :is(td, th) { overflow-wrap: break-word; }
+.table small { color: var(--wb-ink-muted); font-size: var(--font-size-xs); }
+.table :is(th, td):first-child { padding-inline-start: 16px; }
+.table :is(th, td):last-child { padding-inline-end: 16px; }
+.card .table thead tr:first-child th:first-child { border-start-start-radius: var(--radius-card); }
+.card .table thead tr:first-child th:last-child { border-start-end-radius: var(--radius-card); }
+/* What lies on the card keeps its round corners. */
+.card > .scroll:first-child { border-start-start-radius: inherit; border-start-end-radius: inherit; }
+.card > .scroll:last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
+.card > .scroll:last-child .table > :last-child > tr:last-child > :first-child { border-end-start-radius: var(--radius-card); }
+.card > .scroll:last-child .table > :last-child > tr:last-child > :last-child { border-end-end-radius: var(--radius-card); }
+
+/* The head sticks to the top edge of the page's own scroll box, over the page's padding. */
+.sticky thead th { position: sticky; inset-block-start: calc(var(--bar-above, 0px) - var(--page-top, 0px)); z-index: 2; }
+@media (max-width: 1023px) { .sticky thead th { position: static; } }
+
+/* A number is read from the left in both languages, so its last digit stands at the right edge, under the one above it. */
+.table .end { text-align: right; }
+.table .edge { inline-size: 1%; text-align: end; white-space: nowrap; }
+/* A switch or a button needs no more room than its name; the words of the row take the rest. */
+.table .fit { inline-size: 1%; }
+/* The same for a table written by hand: data-num='4 5' names its columns of numbers. */
+.table[data-num~='2'] :is(th, td):nth-child(2),
+.table[data-num~='3'] :is(th, td):nth-child(3),
+.table[data-num~='4'] :is(th, td):nth-child(4),
+.table[data-num~='5'] :is(th, td):nth-child(5),
+.table[data-num~='6'] :is(th, td):nth-child(6),
+.table[data-num~='7'] :is(th, td):nth-child(7) { text-align: right; }
+.table td:has(.photo) { padding-block: 1px; }
+.table tbody tr:hover > :is(td, th) { background: var(--wb-surface-subtle); }
+.table tbody tr:is([aria-selected='true'], [data-selected='true']) > :is(td, th) { background: var(--color-gold-bg); }
+
+/* A row that opens its record beside the list, wherever it is pressed. Its first cell holds the button that does the same. */
+.opens tbody tr { cursor: pointer; }
+.open { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: var(--font-weight-medium); text-align: start; cursor: pointer; }
+.opens tbody tr:hover .open { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+@media (hover: none) { .open { text-decoration: underline; text-decoration-color: var(--wb-border-strong); text-decoration-thickness: 1px; text-underline-offset: 4px; } }
+
+.sort { display: inline-flex; align-items: center; gap: 4px; min-block-size: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.sort:hover, .sort[data-on='true'] { color: var(--wb-ink); }
+.sort > svg { flex: none; opacity: .55; }
+.sort[data-on='true'] > svg { opacity: 1; }
+
+.check { inline-size: 1%; }
+.check input { display: block; block-size: 18px; inline-size: 18px; margin: 0; accent-color: var(--color-main); cursor: pointer; }
+
+.photo { display: grid; place-items: center; overflow: hidden; block-size: 40px; inline-size: 40px; border-radius: 8px; background: var(--wb-surface-hover); color: var(--wb-ink-muted); object-fit: cover; }
+.actions { display: inline-flex; align-items: center; gap: 4px; }
+
+.skeleton { block-size: 12px; border-radius: 8px; background: var(--wb-surface-hover); }
+.blank td { padding: 0; }
+
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-block-size: 48px; padding: 6px 16px; border-block-start: 1px solid var(--wb-border); color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.foot strong { color: var(--wb-ink); font-weight: var(--font-weight-medium); }
+.pager { display: flex; align-items: center; gap: 4px; }
+.pager label { display: inline-flex; align-items: center; gap: 8px; margin-inline-end: 12px; white-space: nowrap; }
+.pager select { min-block-size: var(--control-sm); padding-inline: 10px; border: 1px solid var(--color-field-border); border-radius: 8px; background-color: var(--wb-surface); color: var(--wb-ink-body); font: inherit; }
+.pageOf { min-inline-size: 56px; text-align: center; }
+/* On a phone the arrows need the room; the choice keeps its name for the reader. */
+@media (max-width: 480px) { .rowsWord { display: none; } .foot { padding-inline: 10px; } .pageOf { min-inline-size: 44px; } }
+.turn:dir(rtl) { transform: scaleX(-1); }
+
+/* What is chosen in a table, and what can be done with it: a line between the filters and the table. */
+.selection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-block-size: 48px; padding: 6px 8px 6px 16px; border: 1px solid var(--wb-gold-border); border-radius: var(--radius-card); background: var(--color-gold-bg); color: var(--wb-ink); font-weight: var(--font-weight-medium); }
+.selection:dir(rtl) { padding: 6px 16px 6px 8px; }
+.selection > :last-child { display: flex; align-items: center; gap: 4px; }

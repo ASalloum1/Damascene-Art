@@ -2,6 +2,7 @@
 
 namespace App\Services\backoffice;
 
+use App\Http\Resources\Stores\ReceiptStoreResource;
 use App\Models\CustomerReturnUnitAcceptance;
 use App\Models\InStoreSaleItem;
 use App\Models\InStoreSaleReturn;
@@ -11,6 +12,7 @@ use App\Models\ProductRequest;
 use App\Models\StockTransferEvent;
 use App\Models\Store;
 use App\Models\TreasuryMovement;
+use App\Services\backoffice\DailyLog\Totals;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
 
@@ -21,51 +23,57 @@ class DailyStockLogService
     /**
      * Return stock movements and daily activity for the manager's location.
      *
-     * @return array{date: string, timezone: string, store: array{id: int, name: string, system_key: ?string}, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>}
+     * @return array{date: string, timezone: string, store: array{id: int, name: string, address: ?string, english_address: string, phone: ?string, system_key: ?string}, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>, totals: array<string, mixed>}
      */
     public function forStore(Store $store, ?string $date = null): array
     {
         $day = $this->resolveDay($date);
+        $entries = $this->activity->entries($day, $store);
 
         return [
             'date' => $day->date(),
             'timezone' => BusinessDay::timezone(),
-            'store' => [
-                'id' => $store->id,
-                'name' => $store->name,
-                'system_key' => $store->system_key,
-            ],
+            'store' => $this->place($store),
             'movements' => $this->collectMovements($day, [$store->id]),
-            'entries' => $this->activity->entries($day, $store),
+            'entries' => $entries,
+            'totals' => Totals::of($entries),
         ];
     }
 
     /**
      * Return stock movements and daily activity across all locations or for one location.
      *
-     * @return array{date: string, timezone: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, system_key: ?string}>, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>}
+     * @return array{date: string, timezone: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, address: ?string, english_address: string, phone: ?string, system_key: ?string}>, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>, totals: array<string, mixed>}
      */
     public function forAdmin(?int $storeId = null, ?string $date = null): array
     {
         $day = $this->resolveDay($date);
         $stores = Store::query()
             ->orderBy('id')
-            ->get(['id', 'name', 'system_key']);
+            ->get();
 
         $storeIds = $storeId !== null ? [$storeId] : null;
+        $entries = $this->activity->entries($day, $storeId === null ? null : $stores->findOrFail($storeId));
 
         return [
             'date' => $day->date(),
             'timezone' => BusinessDay::timezone(),
             'selected_store_id' => $storeId,
-            'stores' => $stores->map(fn (Store $store): array => [
-                'id' => $store->id,
-                'name' => $store->name,
-                'system_key' => $store->system_key,
-            ])->values()->all(),
+            'stores' => $stores->map(fn (Store $store): array => $this->place($store))->values()->all(),
             'movements' => $this->collectMovements($day, $storeIds),
-            'entries' => $this->activity->entries($day, $storeId === null ? null : $stores->findOrFail($storeId)),
+            'entries' => $entries,
+            'totals' => Totals::of($entries),
         ];
+    }
+
+    /**
+     * A place of the log, with what the receipt of a sale prints of it.
+     *
+     * @return array{id: int, name: string, address: ?string, english_address: string, phone: ?string, system_key: ?string}
+     */
+    private function place(Store $store): array
+    {
+        return [...ReceiptStoreResource::make($store)->resolve(), 'system_key' => $store->system_key];
     }
 
     private function resolveDay(?string $date): BusinessDay
@@ -118,15 +126,18 @@ class DailyStockLogService
                 'actor' => $sale->confirmedBy
                     ? ApiPresenter::fullName($sale->confirmedBy->first_name, $sale->confirmedBy->last_name)
                     : '',
-                'reference' => $sale->sale_number ?? ('POS-'.$sale->id),
+                'reference' => $sale->invoiceNumber(),
             ]);
         }
 
-        // 2. Counted stock transfer receipts (physical stock moves at each receipt event, per ADR 0005)
+        // 2. Counted stock transfer receipts (physical stock moves at each receipt event, per ADR 0005). The missing pieces of
+        // an online order left their place with the order, which the fifth part counts. So their follow-up has only what comes
+        // back: into the online store's stock, or found at the place (ADR 0064).
         $receiptEvents = StockTransferEvent::query()
             ->with(['transfer.fromStore:id,name,system_key', 'transfer.toStore:id,name,system_key',
                 'transfer.product.productImages', 'actor:id,first_name,last_name'])
-            ->where('event_type', 'receipt')
+            ->where(fn ($query) => $query->where('event_type', 'receipt')
+                ->orWhere(fn ($found) => $found->where('event_type', 'found_released')->whereHas('transfer.orderPiece')))
             ->where('quantity', '>', 0)
             ->where('created_at', '>=', $start)
             ->where('created_at', '<', $end)
@@ -156,7 +167,10 @@ class DailyStockLogService
                 : '';
             $reference = $transfer->reference();
 
-            if ($storeIds === null || in_array($transfer->from_store_id, $storeIds, true)) {
+            $found = $event->event_type === 'found_released';
+            [$backAt, $backFrom] = $found ? [$transfer->fromStore, $transfer->toStore] : [$transfer->toStore, $transfer->fromStore];
+
+            if ($transfer->order_item_allocation_id === null && ($storeIds === null || in_array($transfer->from_store_id, $storeIds, true))) {
                 $rows->push([
                     'id' => 'transfer-out-'.$event->id,
                     'counterparty' => $transfer->toStore?->only(['name', 'system_key']),
@@ -174,10 +188,10 @@ class DailyStockLogService
                 ]);
             }
 
-            if ($storeIds === null || in_array($transfer->to_store_id, $storeIds, true)) {
+            if ($storeIds === null || in_array($backAt->id, $storeIds, true)) {
                 $rows->push([
                     'id' => 'transfer-in-'.$event->id,
-                    'counterparty' => $transfer->fromStore?->only(['name', 'system_key']),
+                    'counterparty' => $backFrom->only(['name', 'system_key']),
                     'occurred_at' => $occurredAt,
                     'type' => 'transfer_in',
                     'direction' => 'in',
@@ -185,8 +199,8 @@ class DailyStockLogService
                     'product_id' => $transfer->product_id,
                     'product_name' => $productName,
                     'image_urls' => $imageUrls,
-                    'store_id' => $transfer->to_store_id,
-                    'store_name' => $transfer->toStore?->name ?? '',
+                    'store_id' => $backAt->id,
+                    'store_name' => $backAt->name,
                     'actor' => $actorName,
                     'reference' => $reference,
                 ]);

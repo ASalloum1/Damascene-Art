@@ -134,6 +134,6 @@ final readonly class ShopStates
             $lists[$branch->name_en ?? $branch->name] = $this->office->notifications($branch, $branch->manager?->user);
         }
 
-        return array_map(fn (array $list): int => count(array_filter($list, fn (array $notification): bool => ! $notification['read'])), $lists);
+        return array_map(fn (array $list): int => count(array_filter($list['notifications'], fn (array $notification): bool => ! $notification['read'])), $lists);
     }
 }

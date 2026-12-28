@@ -1,87 +1,67 @@
-import { useState } from 'react';
-import { ArrowLeft, ArrowRight, CircleCheck, Package } from 'lucide-react';
+import { countWords } from './countWords.mjs';
 import { productCode } from './productCode.mjs';
+import { isLineOpen, qtyText } from './productRequestLabels.js';
+import { lineStateBadge } from './requestWords.mjs';
+import { TransferStatus } from './StockTransferParts.jsx';
 import { storeDisplayName } from './storeDisplayName.mjs';
-import { isLineOpen, lineStatusLabel, qtyText, requestDateText, requestStatusLabel } from './productRequestLabels.js';
+import Badge from './ui/Badge.jsx';
+import Thumb from './ui/Thumb.jsx';
+import table from './ui/table.module.css';
 import styles from './restockLine.module.css';
 
-const STATUS_CLASS = {
-  fulfilled: styles.statusSuccess,
-  awaiting_purchase: styles.statusPurple,
-  closed: styles.statusNeutral,
-};
-
-export function lineStatusClass(status) {
-  return `${styles.statusPill} ${STATUS_CLASS[status] || styles.statusWarning}`;
-}
-
-function LineImage({ src, alt }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) return <span className={styles.imagePlaceholder} aria-hidden="true"><Package size={22} /></span>;
-  return <img src={src} alt={alt} width={56} height={56} loading="lazy" onError={() => setFailed(true)} />;
-}
-
-/** One restock line of the approved #86 request dialog; `children` holds the reviewer actions. */
-export default function RestockLineSummary({ line, english, imageSrc, children }) {
-  const name = line.product?.name || (english ? 'Product card' : 'بطاقة منتج');
-  const references = (line.allocations ?? []).map((allocation) => allocation.transfer.reference);
-  const metric = (label, value) => <span className={styles.restockMetric}>{label}: <strong>{value}</strong></span>;
+/**
+ * One product of a refill request (#86): what was asked, what was sent for it, and where each transfer is.
+ *
+ * @param {boolean} [own] — the reader runs the place that asked
+ * @param {function} [onOpenTransfer] — takes a transfer's id
+ * @param {React.ReactNode} children — the decisions of the one who reviews it
+ */
+export default function RestockLineSummary({ line, english, imageSrc, own = false, onOpenTransfer, children }) {
+  const tx = (ar, en) => (english ? en : ar);
+  const name = line.product?.name || tx('بطاقة منتج', 'Product card');
+  const fact = (label, value) => <li>{label}: <strong>{value}</strong></li>;
 
   return (
-    <div className={styles.restockLine} role="group" aria-label={english ? `Restock line: ${name}` : `بند التعبئة: ${name}`}>
-      <div className={styles.restockLineHead}>
-        <div className={styles.restockProduct}>
-          <LineImage src={imageSrc} alt={name} />
-          <div>
-            <strong><bdi>{name}</bdi></strong>
-            {line.product?.id ? <div className={styles.productSku}><bdi dir="ltr">{productCode(line.product.id)}</bdi></div> : null}
-          </div>
+    <section className={styles.line} role="group" aria-label={english ? `Restock line: ${name}` : `بند التعبئة: ${name}`}>
+      <div className={styles.head}>
+        <Thumb src={imageSrc} size={48} />
+        <div>
+          <h3><bdi>{name}</bdi></h3>
+          <p>
+            {line.product?.id ? <><bdi dir="ltr">{productCode(line.product.id)}</bdi> · </> : null}
+            {line.current_balance > 0
+              ? tx(`${own ? 'رصيدك الآن' : 'عند الجهة الطالبة الآن'} ${countWords('piece', line.current_balance, 'ar')}`, `${countWords('piece', line.current_balance, 'en')} ${own ? 'in stock' : 'there'} now`)
+              : tx(own ? 'لا رصيد عندك' : 'لا رصيد عند الجهة الطالبة', own ? 'None in stock now' : 'None there now')}
+          </p>
         </div>
-        <span className={lineStatusClass(line.status)}>{lineStatusLabel(line, english)}</span>
+        <Badge {...lineStateBadge(line, english)} />
       </div>
 
-      <div className={styles.restockMetrics}>
-        {metric(english ? 'Requested' : 'المطلوب', line.quantity == null
-          ? (english ? 'No qty (Manager decides)' : 'بلا كمية (تقدير المدير)')
-          : qtyText(line.quantity, english))}
-        {line.transferred_quantity > 0 ? metric(english ? 'Transferred' : 'المحوّل', qtyText(line.transferred_quantity, english)) : null}
-        {line.received_quantity > 0 ? metric(english ? 'Received' : 'المستلم فعلياً', qtyText(line.received_quantity, english)) : null}
-        {line.remaining_quantity > 0 && isLineOpen(line) ? metric(english ? 'Remaining' : 'المتبقي', qtyText(line.remaining_quantity, english)) : null}
-        {line.closed_quantity > 0 ? metric(english ? 'Closed unmet' : 'المتبقي المغلق', qtyText(line.closed_quantity, english)) : null}
-        {references.length > 0 ? <span className={styles.restockMetric}>{english ? 'Transfers:' : 'تحويلات:'} <bdi dir="ltr">{references.join(', ')}</bdi></span> : null}
-      </div>
+      <ul className={styles.facts}>
+        {fact(tx('المطلوب', 'Requested'), line.quantity == null ? tx('بلا كمية (تقدير المدير)', 'No qty (Manager decides)') : qtyText(line.quantity, english))}
+        {line.transferred_quantity > 0 ? fact(tx('المحوّل', 'Transferred'), qtyText(line.transferred_quantity, english)) : null}
+        {line.received_quantity > 0 ? fact(tx('المستلم فعلياً', 'Received'), qtyText(line.received_quantity, english)) : null}
+        {line.transferred_quantity > 0 && line.remaining_quantity > 0 && isLineOpen(line) ? fact(tx('المتبقي', 'Remaining'), qtyText(line.remaining_quantity, english)) : null}
+        {line.closed_quantity > 0 ? fact(tx('المتبقي المغلق', 'Closed unmet'), qtyText(line.closed_quantity, english)) : null}
+      </ul>
 
-      {line.close_reason ? <p className={styles.closeReasonNote}>{english ? 'Close reason' : 'سبب الإغلاق'}: <strong><bdi>{line.close_reason}</bdi></strong></p> : null}
+      {line.allocations?.length ? (
+        <ul className={`${styles.transfers} ${table.opens}`} aria-label={tx('تحويلات البند', 'Transfers of this line')}>
+          {line.allocations.map(({ id, quantity, source, transfer }) => (
+            <li key={id}>
+              {onOpenTransfer
+                ? <button type="button" className={table.open} onClick={() => onOpenTransfer(transfer.id)}><bdi dir="ltr">{transfer.reference}</bdi></button>
+                : <bdi dir="ltr">{transfer.reference}</bdi>}
+              <span>{qtyText(quantity, english)} {tx('من', 'from')} <bdi>{storeDisplayName(source, english)}</bdi></span>
+              <TransferStatus transfer={transfer} english={english} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {line.close_reason ? <p className={styles.reason}>{tx('سبب الإغلاق', 'Close reason')}: <strong><bdi>{line.close_reason}</bdi></strong></p> : null}
 
       {children}
-    </div>
-  );
-}
-
-/** Requester, date, and open/closed state at the top of the approved restock dialog. */
-export function RestockRequestHead({ request, english }) {
-  return (
-    <div className={styles.restockModalHead}>
-      <p className={styles.restockModalMeta}>
-        {english ? 'Requested by' : 'جهة الطلب'}: <strong><bdi>{storeDisplayName(request.store, english)}</bdi></strong> · {requestDateText(request, english)}
-      </p>
-      <span className={styles.statusPill}>{requestStatusLabel(request, english)}</span>
-    </div>
-  );
-}
-
-export function RestockRequestFooter({ english, onBack }) {
-  const BackArrow = english ? ArrowLeft : ArrowRight;
-  return (
-    <div className={styles.footer} dir={english ? 'ltr' : 'rtl'}>
-      <span className={styles.footerHint}>
-        <CircleCheck size={18} aria-hidden="true" />
-        {english ? 'Every line action updates immediately in My Requests and Transfers.' : 'كل تعديل على بنود التعبئة يُحفظ فوراً ويظهر للفرع والتحويلات.'}
-      </span>
-      <button type="button" className={styles.primary} onClick={onBack}>
-        <BackArrow size={16} aria-hidden="true" />
-        {english ? 'Back to Requests' : 'العودة إلى الطلبات'}
-      </button>
-    </div>
+    </section>
   );
 }

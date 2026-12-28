@@ -5,7 +5,7 @@ import { deriveReceivables, STATUS, STATUS_ORDER } from './receivablesModel.js';
 import { tr, formatDateTime, formatMoney, formatMoneyCents } from './reportFormat.js';
 import { EmptyBlock, ErrorBlock, LoadingBlock, SendForm, SettlementActions, SettlementTimeline, StatusBadge } from './ReportParts.jsx';
 import { UnsavedChangesContext, useUnsavedChanges } from '../unsavedChanges.js';
-import { useTabKeys } from '../useTabKeys.js';
+import Tabs from '../ui/Tabs.jsx';
 import { useReportLoad } from './useReportLoad.js';
 import parts from './parts.module.css';
 import styles from './Receivables.module.css';
@@ -24,7 +24,7 @@ function BalancesTable({ model, role, english }) {
   const money = (cents) => formatMoneyCents(cents, english);
   return (
     <div className={parts.tableWrap} role="region" aria-label={t('أرصدة الفروع', 'Branch balances')} tabIndex={0}>
-      <table className={`${parts.table} ${parts.centered}`}>
+      <table className={parts.table}>
         <thead><tr>
           <th scope="col">{t('الفرع', 'Branch')}</th>
           <th scope="col" className={parts.num}>{t('دفعه عن مرتجعات', 'Paid for returns')}</th>
@@ -136,22 +136,12 @@ export default function Receivables({ role, english, api, notify, userName, navi
     onFilterChange(change);
   };
   const close = () => changeAddress({ settlement: undefined, settlementId: undefined, event: undefined });
-  const { listProps, tabProps } = useTabKeys({
-    active: mobileLane,
-    onSelect: (lane) => changeAddress({ lane: lane === 'in_transit' ? undefined : lane }),
-    panelId: lanePanelId,
-  });
 
   const title = role === 'branch' ? t('مستحقّاتي على الأونلاين', 'What online owes this branch') : t('مستحقّات الفروع', 'Branch dues');
 
   return (
     <section className={`${parts.surface} ${styles.page}`} aria-labelledby="report-recv-title" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-      <div className={parts.head}>
-        <div>
-          <h1 id="report-recv-title">{title}</h1>
-          <p>{t('كل دفعة في عمود حالتها. اختر دفعة لترى حركتها كاملة وما يمكنك فعله بها.', 'Every payment sits in the column of its state. Choose one to see its full movement and what you can do with it.')}</p>
-        </div>
-      </div>
+      <h2 id="report-recv-title" className="visually-hidden">{title}</h2>
       {load.status === 'error' ? <ErrorBlock error={load.error} english={english} onRetry={refresh} /> : null}
       {load.status === 'loading' && !model ? <LoadingBlock english={english} /> : null}
       {model ? (
@@ -167,15 +157,14 @@ export default function Receivables({ role, english, api, notify, userName, navi
           ) : null}
           {model.settlements.length ? (
             <div className={styles.workspace}>
-              <div {...listProps} className={styles.phoneLanes} aria-label={t('حالات الدفعات', 'Payment states')}>
-                {STATUS_ORDER.map((lane) => (
-                  <button key={lane} {...tabProps(lane)} data-lane={lane}>
-                    <span className={styles.laneDot} aria-hidden="true" />
-                    {STATUS[lane][english ? 'en' : 'ar']}
-                    <span className={`${styles.count} centred-digits`}>{model.byStatus[lane].length}</span>
-                  </button>
-                ))}
-              </div>
+              <Tabs
+                className={styles.phoneLanes}
+                tabs={STATUS_ORDER.map((lane) => ({ id: lane, label: STATUS[lane][english ? 'en' : 'ar'], count: model.byStatus[lane].length }))}
+                activeTab={mobileLane}
+                onChange={(lane) => changeAddress({ lane: lane === 'in_transit' ? undefined : lane })}
+                panelId={lanePanelId}
+                label={t('حالات الدفعات', 'Payment states')}
+              />
               <div className={styles.board}>
                 {STATUS_ORDER.map((lane) => (
                   <section

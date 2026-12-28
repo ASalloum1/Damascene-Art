@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { requestPanel } from '../../tests/support/requestsPage.mjs';
 import { customerApi, loadedPictures, sendRestoration } from './support/restorationRequests.ts';
 
 // #415, ADR 0027: whether the damage is easy to find, and whether the page looks finished without a proposal,
@@ -22,7 +23,7 @@ test('an enlarged photo of a patterned box lid with a red line around the damage
 }, async ({ app, agent, browser, screen }) => {
   const id = await sendRestoration(await customerApi(app.baseUrl), { withProposal: true, note: 'سقطت ثلاث نجوم من زاوية الغطاء.' });
   await openRequest({ app, browser }, id, 'ar', 'light');
-  await expect(screen.getByRole('main').getByRole('region', 'صور الطلب')).toBeVisible({ timeout: 15_000 });
+  await expect(requestPanel(screen).getByRole('region', 'صور الطلب')).toBeVisible({ timeout: 15_000 });
   expect(await loadedPictures(browser)).toHaveLength(3);
   await screen.getByRole('button', 'تكبير: مكان الكسر').tap();
   await expect(screen.getByRole('dialog', 'مكان الكسر')).toBeVisible();
@@ -37,10 +38,10 @@ test('two photos of a box and a sentence that there is no proposed restoration',
 }, async ({ app, agent, browser, screen }) => {
   const id = await sendRestoration(await customerApi(app.baseUrl), { withProposal: false, note: 'Please keep the original shell.' });
   await openRequest({ app, browser }, id, 'en', 'dark');
-  await expect(screen.getByRole('main').getByRole('region', 'Request pictures')).toBeVisible({ timeout: 15_000 });
+  await expect(requestPanel(screen).getByRole('region', 'Request pictures')).toBeVisible({ timeout: 15_000 });
   expect(await loadedPictures(browser)).toHaveLength(2);
   await agent.assert(
-    'An English page that is dark all over. The panel Request pictures holds two pictures side by side, named Original photo and Damaged area, and under them a readable sentence says that there is no proposed restoration. There is no empty frame and no broken-image symbol where a third picture could be.',
+    'In English, a dark panel with light text stands at the right side. Its part Request pictures holds two pictures side by side, named Original photo and Damaged area, and under them a readable sentence says that there is no proposed restoration. There is no empty frame and no broken-image symbol where a third picture could be.',
     { vision: 'only', timeout: 120_000 },
   );
 });

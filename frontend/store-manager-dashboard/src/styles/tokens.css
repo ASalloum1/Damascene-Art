@@ -5,27 +5,9 @@
 
 @import '../../../shared/palette.css';
 @import '../../../shared/workbenchTokens.css';
+@import '../../../shared/type.css';
 
 :root {
-  /* ─── Typography ─────────────────────────────────────────────── */
-  --font-arabic:       'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif;
-  --font-size-tiny:    12px; /* the smallest text on a staff screen (owner, 2026-12-22) */
-  --font-size-xs:      12px;
-  --font-size-sm:      12px;
-  --font-size-base:    13px;
-  --font-size-md:      14px;
-  --font-size-lg:      16px;
-  --font-size-xl:      18px;
-  --font-size-2xl:     22px;
-  --font-size-3xl:     28px;
-  --font-size-4xl:     36px;
-
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold:   700;
-  --font-weight-black:  800;
-
   /* ─── Spacing ────────────────────────────────────────────────── */
   --space-1:   4px;
   --space-2:   8px;
@@ -41,25 +23,25 @@
   /* ─── Radius ─────────────────────────────────────────────────── */
   --radius-sm:  6px;
   --radius-md:  10px;
-  --radius-lg:  14px;
-  --radius-xl:  20px;
+  --radius-lg:  10px;
+  --radius-xl:  14px;
   --radius-full: 9999px;
 
   /* ─── Shadows ────────────────────────────────────────────────── */
-  --shadow-xs:  0 1px 3px rgba(26,31,58,0.08);
-  --shadow-sm:  0 2px 8px  rgba(26,31,58,0.07);
-  --shadow-md:  0 4px 16px rgba(26,31,58,0.09);
-  --shadow-lg:  0 8px 32px rgba(26,31,58,0.12);
+  --shadow-xs:  0 1px 3px rgba(43,18,22,0.08);
+  --shadow-sm:  0 2px 8px  rgba(43,18,22,0.07);
+  --shadow-md:  0 4px 16px rgba(43,18,22,0.09);
+  --shadow-lg:  0 8px 32px rgba(43,18,22,0.12);
 
   /* Synced with Admin Panel — used by cards, dropdowns, modals */
-  --shadow-card:     0 2px 12px rgba(0, 0, 0, 0.06);
+  --shadow-card:     none;
   --shadow-dropdown: 0 4px 20px rgba(0, 0, 0, 0.12);
   --shadow-modal:    0 8px 32px rgba(0, 0, 0, 0.15);
 
   /* ─── Transitions ────────────────────────────────────────────── */
   --transition-fast:   120ms ease;
-  --transition-base:   200ms ease;
-  --transition-slow:   320ms ease;
+  --transition-base:   150ms ease;
+  --transition-slow:   150ms ease;
 
   --delay-1: 100ms;
   --delay-2: 200ms;

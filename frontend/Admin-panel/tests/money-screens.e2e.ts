@@ -56,6 +56,21 @@ test('a treasury amount with three decimals is refused under its field', { sessi
   await expect(dialog.getByRole('button', 'تأكيد الصرف')).toBeDisabled();
 });
 
+// #404: the wheel stepped a focused number field, so scrolling the window turned $50 into $49.99.
+test('scrolling over a typed amount never changes it', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const dialog = screen.getByRole('dialog');
+  await openTreasury(app, screen);
+  await screen.getByRole('main').getByRole('button', 'صرف', { exact: true }).tap();
+  const amount = dialog.getByLabel('المبلغ', { exact: true });
+  await amount.fill('50');
+  await amount.hover();
+  const scrolled = browser.evaluate(() => new Promise((done) => { document.addEventListener('wheel', () => setTimeout(done, 300), { once: true, passive: true }); }));
+  await browser.mouse.wheel(0, 120);
+  await scrolled;
+
+  expect(await amount.inputValue()).toBe('50');
+});
+
 test('the treasury tabs follow the arrow keys and stay in the address', { session: 'admin' }, async ({ app, browser, screen }) => {
   const chosen = screen.getByRole('main').getByRole('tab', { selected: true });
   await openTreasury(app, screen, '/treasury-management?tab=nonsense');
@@ -92,7 +107,7 @@ test('the expense sections and the coupon filter stay in the address', { session
 
 // A page that could not load says why. It shows dashes, never zeros or "nothing here".
 for (const page of [
-  { name: 'treasury management', address: '/treasury-management', api: /\/api\/admin\/treasury\/management(\?|$)/, title: 'تعذّر تحميل أرصدة الخزائن', back: /نقد الفرع/ },
+  { name: 'treasury management', address: '/treasury-management', api: /\/api\/admin\/treasury\/management(\?|$)/, title: 'تعذّر تحميل أرصدة الخزائن', back: /نقد المتاجر/ },
   { name: 'expenses', address: '/expenses-vendors', api: /\/api\/admin\/expenses-vendors(\?|$)/, title: 'تعذّر تحميل سجل المصاريف وفواتير التجار', back: /E2E Cedar Supplier/ },
   { name: 'coupons', address: '/coupons', api: /\/api\/admin\/coupons$/, title: 'تعذّر تحميل الكوبونات', back: /WELCOME10/ },
   { name: 'daily log', address: '/daily-log', api: /\/api\/admin\/daily-log(\?|$)/, title: 'تعذّر تحميل السجل اليومي', back: /المبيعات \$/ },
@@ -143,7 +158,8 @@ for (const correction of [
     await browser.route(/\/api\/admin\/expenses-vendors\/.*\/correction$/, (route) => route.fulfill({ status: 422, json: { message: 'refused', errors: { amount: ['refused'] } } }));
     await app.open(`/expenses-vendors?section=${correction.section}`);
     if (correction.invoice) await main.getByRole('button', correction.invoice).tap({ timeout: 15_000 });
-    await main.getByRole('button', correction.open).first().tap({ timeout: 15_000 });
+    const place = correction.invoice ? screen.getByTestId('invoice-panel') : main;
+    await place.getByRole('button', correction.open).first().tap({ timeout: 15_000 });
     const amount = dialog.getByLabel('المبلغ المصحح');
     await amount.fill('12');
     await dialog.getByLabel('سبب التصحيح').fill('Counted again');

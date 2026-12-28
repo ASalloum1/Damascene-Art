@@ -25,7 +25,6 @@ test('an online manager adds a card in a category chosen from the searchable lis
 
   const dialog = screen.getByRole('dialog', 'إضافة منتج جديد');
   await dialog.getByRole('region', 'صور المنتج').getByLabel('اختيار صور المعرض').setInputFiles([PHOTO]);
-  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('فانوس نحاسي مخرّم يدوياً');
   await dialog.getByLabel('السعر المقترح').fill('120');
@@ -38,7 +37,7 @@ test('an online manager adds a card in a category chosen from the searchable lis
   await picker.tap();
   const list = screen.getByRole('listbox');
   await expect(list.getByRole('option', /^غير مصنف/)).toBeVisible();
-  await screen.getByLabel('ابحث في التصنيفات').fill('Traditional');
+  await screen.getByRole('combobox', 'ابحث في التصنيفات').fill('Traditional');
   await expect(list.getByRole('option')).toHaveCount(1);
   await list.getByRole('option', new RegExp(`^${CATEGORY}`)).tap();
   await expect(picker).toContainText(CATEGORY);
@@ -87,7 +86,6 @@ test('an online manager changes a card category in the edit window', { session: 
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
 
   const dialog = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
-  await dialog.getByRole('tab', 'المعلومات').tap();
   const picker = dialog.getByLabel('التصنيف (اختياري)');
   await expect(picker).toContainText('ديكور يدوي');
   // The seeded card has no details, which the form requires.
@@ -95,13 +93,12 @@ test('an online manager changes a card category in the edit window', { session: 
   const limit = dialog.getByLabel('أقصى كمية بالطلب');
   await expect(limit).toHaveValue('');
   await limit.fill('0');
-  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await dialog.getByRole('button', 'حفظ التعديلات').tap();
   await expect(dialog.getByRole('alert').filter({ hasText: 'الحد العام' })).toBeVisible();
   await expect(limit).toBeFocused();
   await limit.fill('1');
   await picker.tap();
-  await screen.getByLabel('ابحث في التصنيفات').fill(CATEGORY);
+  await screen.getByRole('combobox', 'ابحث في التصنيفات').fill(CATEGORY);
   await screen.getByRole('listbox').getByRole('option', new RegExp(`^${CATEGORY}`)).tap();
   await expect(picker).toContainText(CATEGORY);
 

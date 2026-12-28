@@ -1,0 +1,6 @@
+.box { position: relative; inline-size: 100%; }
+.glass { position: absolute; inset-block: 0; inset-inline-start: 12px; margin-block: auto; color: var(--wb-ink-muted); pointer-events: none; }
+.input { composes: field from './controls.module.css'; }
+.box > .input { padding-inline: 36px; }
+.input::-webkit-search-cancel-button { display: none; }
+.clear { composes: icon from './controls.module.css'; position: absolute; inset-block: 0; inset-inline-end: 4px; margin-block: auto; }

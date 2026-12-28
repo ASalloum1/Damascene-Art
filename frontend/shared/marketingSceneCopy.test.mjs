@@ -18,7 +18,10 @@ test('error copy follows the interface language and never shows the server Engli
   const tooLarge = apiError(422, { error_code: 'scene.image_too_large', message: 'حجم الصورة يتجاوز 10 ميجابايت.' });
   assert.match(sceneErrorMessage(tooLarge, 'generate', true), /10 MB/);
   assert.match(sceneErrorMessage(tooLarge, 'generate', false), /10/);
-  assert.equal(sceneErrorMessage(apiError(429, { error_code: 'rate_limited' }), 'generate', true), 'Please wait before generating another scene.');
+  assert.equal(sceneErrorMessage(apiError(429, { error_code: 'rate_limited' }), 'generate', true), 'Several scenes were generated within a minute. Wait a minute, then try again.');
+  // The same scene pressed in a second tab (#404).
+  assert.equal(sceneErrorMessage(apiError(409, { error_code: 'scene.in_progress' }), 'generate', false), 'هذا المشهد قيد الرسم الآن. انتظر حتى يكتمل.');
+  assert.doesNotMatch(sceneErrorMessage(apiError(429), 'save', true), /scenes were generated/, 'a save that comes too fast is not about scenes');
   assert.match(sceneErrorMessage(apiError(503, { error_code: 'scene.unavailable' }), 'generate', false), /غير متاحة/);
   const full = apiError(422, { errors: { images: ['The product gallery already has 5 images.'] } });
   assert.doesNotMatch(sceneErrorMessage(full, 'save', false), /gallery already/);

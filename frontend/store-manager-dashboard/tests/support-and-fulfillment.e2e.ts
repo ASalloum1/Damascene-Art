@@ -136,14 +136,14 @@ test('online manager claims shared support thread reflected to admin, while bran
     await branchPage.waitForURL('**/store/**', { timeout: 15_000 });
 
     await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'الرسائل' }).click();
-    await branchPage.getByRole('banner').hover();
+    await branchPage.getByRole('button', { name: /قائمة الحساب/ }).hover();
     await branchPage.getByRole('tab', { name: /المحادثات الداخلية/ }).waitFor({ state: 'visible', timeout: 15_000 });
     // Verify Branch Manager ?tab=support URL is clamped to allowed internal tab without exposing Support.
     await branchPage.goto(`${baseOrigin}/store/messages?tab=support`);
     await branchPage.getByRole('tab', { name: /المحادثات الداخلية/ }).waitFor({ state: 'visible', timeout: 15_000 });
     expect(branchPage.url()).toMatch(/\/store\/messages\?.*tab=internal/);
     expect(await branchPage.getByRole('tab', { name: /دعم العملاء/ }).count()).toBe(0);
-    await branchPage.getByRole('button', { name: 'رسائل مهام التجهيز' }).click();
+    await branchPage.getByRole('tab', { name: 'رسائل مهام التجهيز' }).click();
     await branchPage.getByLabel('بحث في مهام التجهيز').waitFor({ state: 'visible', timeout: 10_000 });
 
     const branchDenials = await branchPage.evaluate(async (convId) => {
@@ -204,8 +204,9 @@ test('online manager claims shared support thread reflected to admin, while bran
     // Internal tab badge MUST show 1 unread (NOT auto-marked read while hidden on Support tab)!
     await expect(screen.getByRole('tab', /المحادثات الداخلية/).getByText('1')).toBeVisible({ timeout: 15_000 });
 
-    // Switch back to Internal tab -> message is now displayed and marked read!
+    // The internal tab lists the message, and opening its conversation marks it read.
     await screen.getByRole('tab', /المحادثات الداخلية/).tap();
+    await screen.getByRole('main').getByRole('button').filter({ hasText: hiddenDirectText }).tap();
     await expect(screen.getByText(hiddenDirectText).first()).toBeVisible({ timeout: 10_000 });
     await expect(screen.getByRole('tab', /المحادثات الداخلية/).getByText('1')).not.toBeVisible({ timeout: 10_000 });
 
@@ -246,7 +247,7 @@ test('online manager claims shared support thread reflected to admin, while bran
       const instances = (window as unknown as { Pusher?: { instances?: Array<{ disconnect: () => void }> } }).Pusher?.instances ?? [];
       for (const inst of instances) inst.disconnect();
     });
-    await expect(screen.getByText('جارٍ الاتصال…')).toBeVisible({ timeout: 10_000 });
+    await expect(screen.getByText('الاتصال المباشر منقطع. حدّث الصفحة لترى الجديد.')).toBeVisible({ timeout: 15_000 });
 
     const offlineMissedText = 'Offline-Missed-Message-2026';
     const sendOfflineStatus = await branchApiPage.evaluate(async ({ convId, body }) => {
@@ -329,8 +330,8 @@ test('online manager claims shared support thread reflected to admin, while bran
   } finally {
     await takeoverBrowser.close();
   }
+  // The address keeps the open conversation.
   await browser.reload();
-  await screen.getByRole('region', 'With a colleague').getByRole('button', new RegExp(subject)).tap();
   await expect(screen.getByText(/^This conversation is claimed by .+\. Replies are locked to prevent conflicts\.$/)).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByLabel('Support reply text')).toHaveCount(0);
   await expect(screen.getByRole('button', 'Claim conversation')).toHaveCount(0);
@@ -367,7 +368,7 @@ test('an Admin note on a fulfillment task reaches the open branch thread without
   if (!app.baseUrl) throw new Error('Store app base URL is unavailable.');
   await app.open('/store/messages');
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
-  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await screen.getByRole('tab', 'رسائل مهام التجهيز').tap();
   await screen.getByRole('button', /DA-E2E-70-001/).tap();
   await expect(screen.getByLabel('نص رسالة التجهيز')).toBeVisible({ timeout: 10_000 });
   const allocationId = await browser.evaluate(async () => {

@@ -41,19 +41,24 @@ function known(values) {
 
 const transferTitle = ({ title, reference }) => `${known(TRANSFER_TITLES)[title]} ${code(reference)}`;
 
-// Each kind's title and description. Every text starts with an English word: the screen takes a text's
+// Each kind's title and description: the title says what happened, with the number of its record, and the description
+// only what the title does not say. Every text starts with an English word: the screen takes a text's
 // direction from its first letter, which an Arabic name would turn.
 const SENTENCES = {
   new_order: ({ order_number, customer, amount }) => [
     `New order ${code(order_number)}`,
-    `New order received from ${customerName(customer)} for ${formatCurrency(amount)}.`,
+    `From ${customerName(customer)} for ${formatCurrency(amount)}.`,
   ],
   fulfillment_task: ({ order_number, with_order }) => (with_order
-    ? [`New order ${code(order_number)}`, 'You have a fulfilment task for this order, to send to the Online Store.']
-    : [`Fulfilment task for order ${code(order_number)}`, 'Your branch was assigned a fulfilment task for this order, to send to the Online Store.']),
+    ? [`New order ${code(order_number)}`, 'You have a fulfillment task for this order, to send to the Online Store.']
+    : [`Fulfillment task for order ${code(order_number)}`, 'Assigned to your branch, to send to the Online Store.']),
+  order_shortage: ({ order_number, source, product, quantity }) => [
+    `Shortage on order ${code(order_number)}`,
+    `Missing at ${name(source)}: ${pieces(quantity)} of ${name(product)}. Choose another source, or agree with the customer.`,
+  ],
   refused_parcel: ({ order_number }) => [
     `Parcel refused at delivery ${code(order_number)}`,
-    `The customer refused order ${code(order_number)} at delivery. The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.`,
+    'The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.',
   ],
   product_request: ({ type, branch, products }) => {
     const request = known(PRODUCT_REQUESTS)[type];
@@ -61,22 +66,22 @@ const SENTENCES = {
     const more = products.length - NAMED_PRODUCTS;
     return [
       `New ${request.toLowerCase()} request`,
-      `${request} request from ${name(branch)}${names && `: ${names}`}${more > 0 ? ` (+${more})` : ''}.`,
+      `From ${name(branch)}${names && `: ${names}`}${more > 0 ? ` (+${more})` : ''}.`,
     ];
   },
   contact_message: ({ subject, customer }) => [
     'New customer message',
     subject === null
-      ? `New message without a subject from ${customerName(customer)}.`
-      : `New message titled “${name(subject)}” from ${customerName(customer)}.`,
+      ? `Without a subject, from ${customerName(customer)}.`
+      : `About “${name(subject)}”, from ${customerName(customer)}.`,
   ],
-  special_request: ({ type, number, customer, organization }) => {
-    const title = known(SPECIAL_REQUESTS)[type];
-    return [title, `${title} #${number} from ${customerName(customer)}${organization === null ? '' : `: ${name(organization)}`}.`];
-  },
+  special_request: ({ type, number, customer, organization }) => [
+    `${known(SPECIAL_REQUESTS)[type]} ${code(`#${number}`)}`,
+    `From ${customerName(customer)}${organization === null ? '' : `: ${name(organization)}`}.`,
+  ],
   low_stock: ({ product, quantity }) => [
     'Low stock alert',
-    `Stock of “${name(product)}” is low. Remaining: ${pieces(quantity)}.`,
+    `Remaining: ${pieces(quantity)} of “${name(product)}”.`,
   ],
   settlement_sent: ({ reference, amount, branch }) => [
     `Settlement payment in transit ${code(reference)}`,
@@ -92,55 +97,65 @@ const SENTENCES = {
   ],
   transfer_shipped: ({ title, reference, product, quantity }) => [
     transferTitle({ title, reference }),
-    `Transfer ${code(reference)} was sent to you: ${name(product)}, ${pieces(quantity)}. Open it to confirm what you actually counted.`,
+    `Sent to you: ${name(product)}, ${pieces(quantity)}. Open it to confirm what you actually counted.`,
   ],
   transfer_received: ({ title, reference, product, received, quantity }) => [
     transferTitle({ title, reference }),
-    `Receipt of ${name(product)} in transfer ${code(reference)} is complete: ${received} of ${quantity} arrived.`,
+    `Receipt of ${name(product)} is complete: ${received} of ${quantity} arrived.`,
   ],
   transfer_received_short: ({ title, reference, product, received, remaining }) => [
     transferTitle({ title, reference }),
-    `Receipt recorded in transfer ${code(reference)}: ${pieces(received)} of ${name(product)}. Still reserved and under review: ${pieces(remaining)}.`,
+    `Receipt recorded: ${pieces(received)} of ${name(product)}. Still reserved and under review: ${pieces(remaining)}.`,
   ],
   transfer_short: ({ title, reference, product, quantity, received, remaining }) => [
     transferTitle({ title, reference }),
-    `Transfer ${code(reference)}: ${pieces(quantity)} of ${name(product)} sent, ${received} received. Under review: ${pieces(remaining)}.`,
+    `Sent: ${pieces(quantity)} of ${name(product)}. Received: ${received}. Under review: ${pieces(remaining)}.`,
   ],
   transfer_found_reported: ({ title, reference, product, found }) => [
     transferTitle({ title, reference }),
-    `You reported finding ${pieces(found)} of ${name(product)} in transfer ${code(reference)}. Waiting for the Stores Manager’s approval.`,
+    `You reported finding ${pieces(found)} of ${name(product)}. Waiting for the Stores Manager’s approval.`,
   ],
-  transfer_found_to_approve: ({ title, reference, product, found, sender }) => [
+  transfer_found_to_approve: ({ title, reference, product, found, sender, order_number }) => [
     transferTitle({ title, reference }),
-    `The sender at ${name(sender)} reported finding ${pieces(found)} of ${name(product)} in transfer ${code(reference)}. The release of the reserved stock needs your approval.`,
+    `The sender at ${name(sender)} reported finding ${pieces(found)} of ${name(product)}${order_number === null
+      ? '. Approving it returns this quantity to their available stock.'
+      : ` for order ${code(order_number)}. Waiting for your approval.`}`,
+  ],
+  transfer_never_left: ({ title, reference, product, sender, remaining, order_number }) => [
+    transferTitle({ title, reference }),
+    `Missing at ${name(sender)}: ${pieces(remaining)} of ${name(product)} for order ${code(order_number)}. Reserved and under review.`,
+  ],
+  transfer_never_left_resolved: ({ title, reference, product, found, lost, order_number }) => [
+    transferTitle({ title, reference }),
+    `The follow-up is closed. ${name(product)} for order ${code(order_number)}: ${found} found, ${lost} lost.`,
   ],
   transfer_resolved: ({ title, reference, quantity, received }) => [
     transferTitle({ title, reference }),
-    `Follow-up of transfer ${code(reference)} is closed: ${pieces(quantity)} sent, ${received} received. The rest was settled by the result of the review.`,
+    `The follow-up is closed: ${pieces(quantity)} sent, ${received} received. The rest was settled by the result of the review.`,
   ],
   transfer_cancelled: ({ title, reference, product, quantity }) => [
     transferTitle({ title, reference }),
-    `Transfer ${code(reference)} was cancelled before it was sent: ${name(product)}, ${pieces(quantity)}. No stock moved.`,
+    `Before it was sent: ${name(product)}, ${pieces(quantity)}. No stock moved.`,
   ],
   cash_count_variance: ({ count, amount, site }) => [
     'Cash count difference',
-    `Count no. ${count} recorded a difference of ${formatCurrency(amount)} at ${name(site)}.`,
+    `At ${name(site)}: ${formatCurrency(amount)}, in count no. ${count}.`,
   ],
   variance_adjustment: ({ actor, reference, site, amount, balance, reason }) => [
     'Treasury variance adjustment',
-    `Variance adjustment ${code(reference)} of ${signed(amount)} at ${name(site)} was recorded by ${actorName(actor)}. Book balance after the adjustment: ${formatCurrency(balance)}. Reason: ${name(reason)}`,
+    `At ${name(site)}: ${signed(amount)}, recorded by ${actorName(actor)}. Book balance after it: ${formatCurrency(balance)}. Reference ${code(reference)}. Reason: ${name(reason)}`,
   ],
   treasury_reversal: ({ actor, reference, original_reference, site, amount, balance, reason }) => [
     'Management treasury movement reversed',
-    `Reversal ${code(reference)} of movement ${code(original_reference)} at ${name(site)} for ${signed(amount)} was recorded by ${actorName(actor)}. Book balance after the reversal: ${formatCurrency(balance)}. Reason: ${name(reason)}`,
+    `At ${name(site)}: ${signed(amount)}, recorded by ${actorName(actor)}. Movement ${code(original_reference)}, reversal ${code(reference)}. Book balance after it: ${formatCurrency(balance)}. Reason: ${name(reason)}`,
   ],
   treasury_withdrawal: ({ actor, reference, site, amount, balance, note }) => [
     'Withdrawal to the management treasury',
-    `Withdrawal of ${formatCurrency(amount)} from ${name(site)} to the management treasury was recorded by ${actorName(actor)}. Remaining book balance: ${formatCurrency(balance)}. Reference ${code(reference)}.${typedNote(note)}`,
+    `From ${name(site)}: ${formatCurrency(amount)}, recorded by ${actorName(actor)}. Remaining book balance: ${formatCurrency(balance)}. Reference ${code(reference)}.${typedNote(note)}`,
   ],
   treasury_funding: ({ actor, reference, site, amount, balance, note }) => [
     'Funding from the management treasury',
-    `Funding of ${formatCurrency(amount)} from the management treasury to ${name(site)} was recorded by ${actorName(actor)}. Book balance after the funding: ${formatCurrency(balance)}. Reference ${code(reference)}.${typedNote(note)}`,
+    `To ${name(site)}: ${formatCurrency(amount)}, recorded by ${actorName(actor)}. Book balance after it: ${formatCurrency(balance)}. Reference ${code(reference)}.${typedNote(note)}`,
   ],
   support_message: ({ event, customer, preview }) => [
     `${known(SUPPORT_EVENTS)[event]} ${name(customer)}`,

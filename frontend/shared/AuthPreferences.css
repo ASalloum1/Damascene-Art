@@ -21,8 +21,8 @@
   padding-inline: var(--space-3, 12px);
   border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md, 8px);
-  background: var(--color-white);
-  color: var(--color-navy);
+  background: var(--wb-surface, var(--color-white));
+  color: var(--wb-ink-body, var(--color-navy));
   font: inherit;
   cursor: pointer;
 }

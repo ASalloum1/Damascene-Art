@@ -76,14 +76,11 @@ test('a branch manager adds a generated scene to a new product request', { sessi
   await expect(card(3)).toContainText('مشهد تسويقي');
   await expect(card(3).getByText('الصورة الأساسية')).toHaveCount(0);
   await expect(card(1).getByText('الصورة الأساسية')).toBeVisible();
-
-  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('مزهرية زجاجية مذهّبة');
   await dialog.getByLabel('السعر المقترح').fill('95');
   await dialog.getByLabel('الكمية المتاحة').fill('2');
   expect(ARABIC_INDIC_DIGITS.test(await dialog.textContent() ?? '')).toBe(false);
-  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await settleOn(browser, 'صور المنتج');
   await app.screenshot('branch-add-scene-ar-light-1280');
   await browser.setViewport({ width: 390, height: 844 });
@@ -122,7 +119,7 @@ test('a branch manager proposes a generated scene in an English dark edit reques
   await main.getByLabel('Search name or QR…').fill(productName);
   const row = main.getByRole('row').filter({ hasText: productName });
   await row.getByRole('button', 'Options').tap();
-  await row.getByRole('menuitem', 'Request Edit').tap();
+  await screen.getByRole('menuitem', 'Request Edit').tap();
   const dialog = screen.getByRole('dialog', `Request Edit: ${productName}`);
   // The window follows the English direction (LTR), not only its content.
   await expect(dialog).toHaveAttribute('dir', 'ltr');
@@ -181,12 +178,10 @@ test('an online manager fills the fifth photo with a generated scene in the add 
   await expect(scene.getByRole('button', 'إعادة التوليد')).toBeDisabled();
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 5')).toContainText('مشهد تسويقي');
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 1').getByText('الصورة الأساسية')).toBeVisible();
-  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('صندوق صدف دمشقي');
   await dialog.getByLabel('السعر المقترح').fill('130');
   await dialog.getByLabel('الكمية المتاحة').fill('1');
-  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await settleOnCard(browser, 'صورة المنتج رقم 5');
   await app.screenshot('online-add-scene-ar-light-1280');
 

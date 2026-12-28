@@ -1,29 +1,8 @@
-/* The pictures of a restoration request (#415). */
-
-.figure { display: grid; gap: 6px; min-inline-size: 0; margin: 0; }
-.figure figcaption { color: var(--rq-heading); font-size: 13px; font-weight: 700; }
-
-.picture {
-  position: relative;
-  display: block;
-  inline-size: 100%;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--rq-border);
-  border-radius: 12px;
-  background: var(--rq-sunk);
-  cursor: zoom-in;
-}
-
-.picture:hover { border-color: var(--rq-gold); }
-
+/* The pictures of a restoration request (#415): three in a row, one under the other on a phone. */
+.row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.figure { display: grid; flex: 1 1 150px; gap: 6px; min-inline-size: 0; max-inline-size: 260px; margin: 0; }
+.figure figcaption { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.figure > .picture { inline-size: 100%; }
 /* The photo's own shape; 4:3 holds its place until it loads. */
-.picture img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: auto 4 / 3; }
-
-.broken { margin: 0; }
-
-.missing { margin: 0; color: var(--rq-text); font-size: 13px; font-weight: 600; line-height: 1.7; }
-
-/* Three in a row, one under the other on a phone. A picture alone does not fill the panel. */
-.row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
-.row > .figure { flex: 1 1 180px; max-inline-size: 420px; }
+.figure > .picture img { inline-size: 100%; max-block-size: none; min-inline-size: 0; }
+@media (max-width: 500px) { .figure { flex-basis: 100%; max-inline-size: none; } }

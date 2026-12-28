@@ -1,0 +1,8 @@
+.inputBox { position: relative; inline-size: 100%; }
+/* A password is typed from the left in both languages, so its eye is always on the right. */
+.withEye { padding-inline-end: 44px; }
+.eye { position: absolute; inset-block: 0; inset-inline-end: 6px; display: flex; align-items: center; }
+.area { composes: field from './controls.module.css'; line-height: var(--line-text); resize: vertical; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.counter { margin-inline-start: auto; color: var(--wb-ink-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
+.counterMax { color: var(--color-red); }

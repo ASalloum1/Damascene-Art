@@ -62,7 +62,6 @@ async function fillAddWindow({ screen, main }, product: string, photos: string[]
   await expect(gallery.getByRole('article')).toHaveCount(photos.length);
   await expect(gallery.getByText(`${photos.length} / 5`, { exact: true })).toBeVisible();
   await expect(gallery.getByRole('alert')).toHaveCount(0);
-  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس مطروق');
   await dialog.getByLabel('السعر المقترح').fill('180');
@@ -80,7 +79,7 @@ test('a branch sends an add request with five photos at the size limit', { sessi
     dialog.getByRole('button', 'إرسال طلب الإضافة').tap(),
   ]);
   expect(response.status).toBe(201);
-  const request = main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
+  const request = main.getByRole('row').filter({ hasText: product });
   await expect(request.getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
 });
 
@@ -101,7 +100,7 @@ test('an online manager adds a card with five photos at the size limit and repla
   const row = main.getByRole('row').filter({ hasText: product });
   await expect(row).toBeVisible({ timeout: 10_000 });
   await row.getByRole('button', 'خيارات').tap();
-  await row.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
+  await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const gallery = screen.getByRole('dialog').getByRole('region', 'إدارة صور المنتج');
   await expect(gallery.getByRole('article')).toHaveCount(MAX_IMAGES, { timeout: 10_000 });
   await gallery.getByRole('button', 'حذف الصورة 5').tap();
@@ -134,7 +133,7 @@ test('a branch proposes a gallery photo at the size limit and the online manager
   const row = main.getByRole('row').filter({ hasText: product });
   await expect(row).toBeVisible({ timeout: 10_000 });
   await row.getByRole('button', 'خيارات').tap();
-  await row.getByRole('menuitem', 'طلب تعديل').tap();
+  await screen.getByRole('menuitem', 'طلب تعديل').tap();
   const editDialog = screen.getByRole('dialog', `طلب تعديل: ${product}`);
   const branchGallery = editDialog.getByRole('region', 'صور المنتج المقترحة');
   await expect(branchGallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
@@ -151,7 +150,7 @@ test('a branch proposes a gallery photo at the size limit and the online manager
   // The online manager adds another photo at the size limit in the review window, then approves.
   await openProductsAs({ app, browser, screen }, 'online');
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  const card = main.getByRole('article').filter({ hasText: requestNumber });
+  const card = main.getByRole('row').filter({ hasText: requestNumber });
   await expect(card.getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await card.getByRole('button', /مراجعة الطلب/).tap();
   const reviewDialog = screen.getByRole('dialog', /مراجعة الطلب/);

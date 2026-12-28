@@ -1,9 +1,5 @@
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import CouponsWorkspace from '../../../../shared/CouponsWorkspace.jsx';
-import Button from '../../components/ui/Button.jsx';
-import Modal from '../../components/ui/Modal.jsx';
-import InputField from '../../components/ui/InputField.jsx';
-import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   createCoupon,
@@ -12,8 +8,6 @@ import {
   fetchCoupons,
   updateCoupon,
 } from '../../api/adminApi.js';
-
-const UI = { Button, Modal, InputField, EmptyState };
 
 const COUPONS_API = {
   list: fetchCoupons,
@@ -30,11 +24,11 @@ export default function CouponsManagementPage({ navigationOptions, onFilterChang
   return (
     <CouponsWorkspace
       api={COUPONS_API}
-      ui={UI}
       english={preferences.language === 'en'}
       notify={showToast}
       audience={navigationOptions.audience}
-      onAudience={(audience) => onFilterChange({ audience })}
+      search={navigationOptions.q}
+      onFilterChange={onFilterChange}
     />
   );
 }

@@ -50,6 +50,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::get('users', [PortalController::class, 'users']);
     Route::post('users', [PortalController::class, 'storeUser']);
     Route::get('users/{user}', [PortalController::class, 'showUser']);
+    Route::get('users/{user}/disable-impact', [PortalController::class, 'userDisableImpact'])->whereNumber('user');
     Route::put('users/{user}', [PortalController::class, 'updateUser']);
     Route::post('users/{user}/status', [PortalController::class, 'updateUserStatus']);
     Route::post('users/{user}/reset-password', [PortalController::class, 'resetUserPassword']);
@@ -62,6 +63,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::put('warehouse-allowances', [PortalController::class, 'updateWarehouseAllowances']);
     Route::put('warehouse-allowances/{product}', [PortalController::class, 'updateWarehouseAllowance']);
     Route::get('transfers', [StockTransferController::class, 'adminIndex']);
+    Route::get('transfers/finished', [StockTransferController::class, 'finished']);
     Route::post('transfers', [StockTransferController::class, 'adminStore']);
     Route::post('transfers/{transfer}/ship', [StockTransferController::class, 'ship'])->whereNumber('transfer');
     Route::post('transfers/{transfer}/receipt', [StockTransferController::class, 'receive'])->whereNumber('transfer');
@@ -108,6 +110,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('orders/{order}/status', [PortalController::class, 'updateOrderStatus']);
     Route::get('order-fulfillment-tasks', [PortalController::class, 'orderFulfillmentTasks']);
     Route::post('order-fulfillment-tasks/{allocation}/handoff', [PortalController::class, 'handoffOrderFulfillmentTask']);
+    Route::post('order-fulfillment-tasks/{allocation}/undo-handoff', [PortalController::class, 'undoOrderFulfillmentHandoff']);
     Route::post('order-fulfillment-tasks/{allocation}/shortage', [PortalController::class, 'reportOrderFulfillmentShortage']);
     Route::post('order-fulfillment-tasks/{allocation}/messages', [PortalController::class, 'addOrderFulfillmentMessage']);
     Route::get('coupons', [PortalController::class, 'coupons']);

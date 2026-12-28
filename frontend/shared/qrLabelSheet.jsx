@@ -1,5 +1,8 @@
+import PrintLogo from './brand/PrintLogo.jsx';
 import { countWords } from './countWords.mjs';
+import { PAPER_COLORS } from './paperColors.mjs';
 import { formatCurrency } from './staffCurrency.mjs';
+import { STORE_NAME } from './storeBrand.mjs';
 // R-QR fc183b12, renderLabelPages. Scale the design coordinates to PDF points
 // before drawing text and real QR images. Paper colors stay fixed across UI themes.
 import { pdfTextStyle } from './textDirection.js';
@@ -7,16 +10,24 @@ import { labelName, MAX_LABEL_COPIES } from './useLabelQueue.js';
 
 const A4_PAGE = { width: 595.28, height: 841.89 };
 const THERMAL_PAGE = { width: 141.73, height: 85.04 };
-const print = {
-  paper: 'rgb(255, 255, 255)',
-  navy: 'rgb(26, 31, 58)',
-  secondary: 'rgb(110, 102, 96)',
-  gold: 'rgb(200, 164, 90)',
-  frame: 'rgb(229, 221, 208)',
-  ink: 'rgb(61, 56, 48)',
-  brand: 'rgb(160, 120, 48)',
-  cut: 'rgb(197, 184, 165)',
+const FONT = 'IBM Plex Sans Arabic';
+const NAME_FONT = { fontFamily: FONT, fontWeight: 600 };
+const NAME_LINES = 3;
+// The name on a thermal label, about 8 pt down to 6.8 (owner, 2026-12-27). The last size is the one it always had.
+const NAME_SIZES = [56, 54, 52, 50, 48];
+const PAPER = 'rgb(255, 255, 255)';
+// The staff panels' colours on an office printer's A4 sheet. A thermal roll prints black or nothing: a colour comes out
+// as grey dots, so its labels are black only.
+const A4_INK = {
+  name: PAPER_COLORS['--color-text-primary'],
+  soft: PAPER_COLORS['--color-text-secondary'],
+  brand: PAPER_COLORS['--color-gold-dark'],
+  badge: PAPER_COLORS['--color-navy'],
+  onBadge: PAPER_COLORS['--color-text-on-navy'],
+  edge: PAPER_COLORS['--color-line-strong'],
 };
+const BLACK = 'rgb(0, 0, 0)';
+const THERMAL_INK = { name: BLACK, brand: BLACK, badge: BLACK, onBadge: PAPER, edge: BLACK };
 
 function renderLabelPages({ items, format = 'a4', lang = 'ar' }) {
   const stickers = [];
@@ -57,116 +68,57 @@ function renderLabelPages({ items, format = 'a4', lang = 'ar' }) {
   return { pages, count: stickers.length, isThermal, size, scaleX, scaleY };
 }
 
-// Each app supplies its own lazy renderer and registers its bundled fonts.
+/**
+ * The largest size whose lines hold the name, and the name broken into those lines. A name that is too long for the
+ * smallest size comes back whole, and the label cuts it at its last line.
+ *
+ * @param {number} room — the width of a line, in the units of the sizes
+ * @param {(text: string) => number} widthOf — the printed width of a text at size 1
+ */
+function fitName(name, room, widthOf) {
+  for (const fontSize of NAME_SIZES) {
+    const fits = (text) => widthOf(text) * fontSize <= room;
+    const lines = [];
+    for (const word of name.split(/\s+/)) {
+      const longer = `${lines.at(-1)} ${word}`;
+      if (lines.length && fits(longer)) lines[lines.length - 1] = longer;
+      else lines.push(word);
+    }
+    if (lines.length <= NAME_LINES && lines.every(fits)) return { fontSize, lines };
+  }
+  return { fontSize: NAME_SIZES.at(-1), lines: [name] };
+}
+
+// Each app supplies its own lazy renderer and registers its bundled fonts. Wait for the document's `loadFonts` before
+// printing thermal labels: their names are measured with the font that prints them.
 export function createQrLabelsDocument(props) {
-  const { Document, Image, Page, StyleSheet, Text, View } = props;
+  const { Document, Font, Image, Page, Path, StyleSheet, Svg, Text, View } = props;
+  const nameWidth = (text) => {
+    const { data } = Font.getFont(NAME_FONT);
+    return data.layout(text).advanceWidth / data.unitsPerEm;
+  };
+  // Non-wrapping pages skip react-pdf's pagination pass (`paginate` in
+  // @react-pdf/layout 4.6.1 returns a `wrap={false}` page as it is). Absolute labels
+  // contribute no flow height, so give Yoga a minimum for each paper size.
+  const page = { position: 'relative', overflow: 'hidden', backgroundColor: PAPER, fontFamily: FONT };
   const styles = StyleSheet.create({
-    // Non-wrapping pages skip react-pdf's pagination pass (`paginate` in
-    // @react-pdf/layout 4.6.1 returns a `wrap={false}` page as it is). Absolute labels
-    // contribute no flow height, so give Yoga a minimum for each paper size.
-    a4Page: {
-      width: A4_PAGE.width,
-      minHeight: A4_PAGE.height,
-      position: 'relative',
-      overflow: 'hidden',
-      backgroundColor: print.paper,
-      fontFamily: 'Tajawal',
-    },
-    thermalPage: {
-      width: THERMAL_PAGE.width,
-      minHeight: THERMAL_PAGE.height,
-      position: 'relative',
-      overflow: 'hidden',
-      backgroundColor: print.paper,
-      fontFamily: 'Tajawal',
-    },
-    a4Header: {
-      position: 'absolute',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    a4Heading: {
-      color: print.navy,
-      fontFamily: 'Tajawal',
-      fontSize: 10.56,
-      fontWeight: 'bold',
-      lineHeight: 1.15,
-    },
-    a4PageMetadata: {
-      color: print.secondary,
-      fontFamily: 'Tajawal',
-      fontSize: 7.2,
-      fontWeight: 'bold',
-      lineHeight: 1.2,
-    },
-    a4Rule: {
-      position: 'absolute',
-      height: 1.2,
-      backgroundColor: print.gold,
-    },
-    label: {
-      position: 'absolute',
-      overflow: 'hidden',
-      backgroundColor: print.paper,
-    },
-    qrFrame: {
-      position: 'absolute',
-      backgroundColor: print.paper,
-      borderWidth: 0.48,
-      borderColor: print.frame,
-    },
-    qrImage: {
-      position: 'absolute',
-      objectFit: 'contain',
-    },
-    qrCode: {
-      position: 'absolute',
-      color: print.ink,
-      fontFamily: 'Courier',
-      fontWeight: 'bold',
-      textAlign: 'center',
-      lineHeight: 1.1,
-    },
-    brand: {
-      position: 'absolute',
-      color: print.brand,
-      fontFamily: 'Tajawal',
-      fontWeight: 'bold',
-      lineHeight: 1.15,
-      textAlign: 'left',
-    },
-    labelText: {
-      position: 'absolute',
-      display: 'flex',
-      flexDirection: 'column',
-    },
-    productName: {
-      color: print.navy,
-      fontFamily: 'Tajawal',
-      fontWeight: 'bold',
-      lineHeight: 1.25,
-    },
-    category: {
-      color: print.secondary,
-      fontFamily: 'Tajawal',
-      fontWeight: 'bold',
-      lineHeight: 1.2,
-    },
-    priceBadge: {
-      position: 'absolute',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: print.navy,
-    },
-    priceText: {
-      color: print.paper,
-      fontFamily: 'Tajawal',
-      fontWeight: 'bold',
-      textAlign: 'center',
-      lineHeight: 1.15,
-    },
+    a4Page: { ...page, width: A4_PAGE.width, minHeight: A4_PAGE.height },
+    thermalPage: { ...page, width: THERMAL_PAGE.width, minHeight: THERMAL_PAGE.height },
+    a4Header: { position: 'absolute', display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
+    a4Name: { display: 'flex', alignItems: 'center', gap: 6 },
+    a4Heading: { color: A4_INK.name, fontSize: 12, fontWeight: 600, lineHeight: 1.3 },
+    a4Detail: { color: A4_INK.soft, fontSize: 8, fontWeight: 500, lineHeight: 1.3 },
+    a4Rule: { position: 'absolute', height: 0.75, backgroundColor: A4_INK.badge },
+    label: { position: 'absolute', overflow: 'hidden', backgroundColor: PAPER },
+    qrImage: { position: 'absolute', objectFit: 'contain' },
+    qrCode: { position: 'absolute', fontWeight: 600, textAlign: 'center', lineHeight: 1.2 },
+    brand: { position: 'absolute', display: 'flex', alignItems: 'center' },
+    brandName: { fontWeight: 600, lineHeight: 1.2 },
+    labelText: { position: 'absolute', display: 'flex', flexDirection: 'column' },
+    productName: { fontWeight: 600, lineHeight: 1.3 },
+    category: { fontWeight: 500, lineHeight: 1.3 },
+    priceBadge: { position: 'absolute', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+    priceText: { fontWeight: 600, textAlign: 'center', lineHeight: 1.2 },
   });
 
   function formatPrice(price) {
@@ -175,20 +127,25 @@ export function createQrLabelsDocument(props) {
 
   function A4Header({ labelCount, pageNumber, pageCount, language, scaleX, scaleY }) {
     const isEnglish = language === 'en';
-    const textDirection = isEnglish ? 'ltr' : 'rtl';
+    const direction = isEnglish ? 'ltr' : 'rtl';
+    const row = isEnglish ? 'row' : 'row-reverse';
     const marginX = 96 * scaleX;
-    const title = isEnglish ? 'Damascene Art — QR Product Labels' : 'الفن الدمشقي — ورقة ملصقات المنتجات (QR)';
+    const title = isEnglish ? 'Product labels' : 'ملصقات المنتجات';
     const metadata = isEnglish
-      ? `${countWords('label', labelCount, 'en')} · A4 (3×7) · Page ${pageNumber}/${pageCount}`
+      ? `${countWords('label', labelCount, 'en')} · A4 · Page ${pageNumber} of ${pageCount}`
       : `${countWords('label', labelCount)} · مقاس A4 · صفحة ${pageNumber} من ${pageCount}`;
 
     return (
       <>
-        <View style={{ ...styles.a4Header, left: marginX, right: marginX, top: 84 * scaleY, height: 60 * scaleY, flexDirection: isEnglish ? 'row' : 'row-reverse' }}>
-          <Text style={{ ...styles.a4Heading, width: '58%', direction: textDirection, textAlign: isEnglish ? 'left' : 'right', maxLines: 1 }}>{title}</Text>
-          <Text style={{ ...styles.a4PageMetadata, width: '42%', direction: textDirection, textAlign: isEnglish ? 'right' : 'left', maxLines: 1 }}>{metadata}</Text>
+        <View style={{ ...styles.a4Header, left: marginX, right: marginX, top: 60 * scaleY, height: 88 * scaleY, flexDirection: row }}>
+          <View style={{ ...styles.a4Name, width: '60%', flexDirection: row }}>
+            <PrintLogo Svg={Svg} Path={Path} style={{ width: 88 * scaleX, height: 88 * scaleX }} />
+            <Text style={styles.a4Heading}>{STORE_NAME}</Text>
+            <Text style={{ ...styles.a4Detail, width: 120, direction, textAlign: isEnglish ? 'left' : 'right' }}>{title}</Text>
+          </View>
+          <Text style={{ ...styles.a4Detail, width: '40%', direction, textAlign: isEnglish ? 'right' : 'left', maxLines: 1 }}>{metadata}</Text>
         </View>
-        <View style={{ ...styles.a4Rule, left: marginX, right: marginX, top: 152 * scaleY }} />
+        <View style={{ ...styles.a4Rule, left: marginX, right: marginX, top: 164 * scaleY }} />
       </>
     );
   }
@@ -196,31 +153,32 @@ export function createQrLabelsDocument(props) {
   function Label({ item, scaleX, scaleY, x, y, width, height, isThermal, language }) {
     const isEnglish = language === 'en';
     const textDirection = isEnglish ? 'ltr' : 'rtl';
-    const innerPad = (isThermal ? 36 : 26) * scaleX;
-    const qrSize = (isThermal ? 370 : Math.min(height / scaleY - 96, 256)) * scaleX;
-    const qrBoxPad = (isThermal ? 16 : 12) * scaleX;
-    const qrAreaSize = qrSize + qrBoxPad * 2;
-    const qrLeft = isEnglish ? width - innerPad - qrAreaSize : innerPad;
-    const qrTop = (isThermal ? 40 : 28) * scaleY;
-    const gapBetween = (isThermal ? 34 : 24) * scaleX;
-    const maxTextWidth = width - innerPad * 2 - qrAreaSize - gapBetween;
-    const textLeft = isEnglish ? innerPad : innerPad + qrAreaSize + gapBetween;
-    const textTop = (isThermal ? 148 - 44 * 0.8 : 114 - 32 * 0.8) * scaleY;
-    const brandFontSize = (isThermal ? 28 : 22) * scaleX;
-    const nameFontSize = (isThermal ? 44 : 32) * scaleX;
-    const categoryFontSize = (isThermal ? 26 : 21) * scaleX;
-    const priceFontSize = (isThermal ? 50 : 36) * scaleX;
+    const ink = isThermal ? THERMAL_INK : A4_INK;
+    const innerPad = (isThermal ? 36 : 28) * scaleX;
+    // The image brings the empty border that a scanner needs, so it stands close to the label's edge, but not on its line.
+    const qrInset = (isThermal ? 14 : 9) * scaleX;
+    const qrSize = (isThermal ? 440 : 320) * scaleX;
+    const qrLeft = isEnglish ? width - qrInset - qrSize : qrInset;
+    const maxTextWidth = width - innerPad - qrInset - qrSize;
+    const textLeft = isEnglish ? innerPad : qrInset + qrSize;
+    const logoSize = (isThermal ? 76 : 50) * scaleX;
+    const brandTop = (isThermal ? 48 : 36) * scaleY;
+    const textTop = brandTop + logoSize + (isThermal ? 14 : 12) * scaleY;
+    const priceFontSize = (isThermal ? 66 : 42) * scaleX;
     const pricePaddingX = (isThermal ? 28 : 22) * scaleX;
-    const priceHeight = (isThermal ? 86 : 64) * scaleY;
+    const priceHeight = (isThermal ? 96 : 68) * scaleY;
     const name = labelName(item, isEnglish);
-    // Same rule as the name.
-    const category = (isEnglish && item.category_english_name)
+    const { fontSize: nameSize, lines: nameLines } = isThermal ? fitName(name, maxTextWidth / scaleX, nameWidth) : { fontSize: 34, lines: [name] };
+    // Same rule as the name. A thermal label has no room to print it large enough to read.
+    const category = isThermal ? '' : (isEnglish && item.category_english_name)
       || item.categoryName || item.category?.name || (typeof item.category === 'string' ? item.category : '');
     const priceText = formatPrice(item.price);
-    const priceWidth = Math.min(maxTextWidth, priceText.length * priceFontSize * 0.58 + pricePaddingX * 2);
-    const qrCodeFontSize = Math.min((isThermal ? 28 : 22) * scaleX, qrAreaSize / Math.max(String(item.qr_code).length * 0.62, 1));
+    const priceWidth = Math.min(maxTextWidth, priceText.length * priceFontSize * 0.62 + pricePaddingX * 2);
+    const qrCodeFontSize = Math.min((isThermal ? 40 : 26) * scaleX, qrSize / Math.max(String(item.qr_code).length * 0.62, 1));
+    const codeHeight = qrCodeFontSize * 1.2;
+    // This font's digits stand low in their line.
+    const raise = -0.1;
     const priceLeft = isEnglish ? textLeft : textLeft + maxTextWidth - priceWidth;
-    const directions = { direction: textDirection, textAlign: isEnglish ? 'left' : 'right' };
 
     return (
       <View
@@ -232,36 +190,34 @@ export function createQrLabelsDocument(props) {
           width,
           height,
           borderWidth: (isThermal ? 4 : 2.5) * scaleX,
-          borderColor: isThermal ? print.navy : print.cut,
+          borderColor: ink.edge,
           borderStyle: isThermal ? 'solid' : 'dashed',
           borderRadius: (isThermal ? 22 : 16) * scaleX,
         }}
       >
-        <View style={{ ...styles.qrFrame, left: qrLeft, top: qrTop, width: qrAreaSize, height: qrAreaSize, padding: qrBoxPad }}>
-          <Image src={item.qrImage} style={{ ...styles.qrImage, left: qrBoxPad, top: qrBoxPad, width: qrSize, height: qrSize }} />
-        </View>
-        <Text
-          style={{ ...styles.qrCode, left: qrLeft, top: qrTop + qrAreaSize + ((isThermal ? 38 : 30) - (isThermal ? 28 : 22) * 0.8) * scaleY, width: qrAreaSize, fontSize: qrCodeFontSize, direction: 'ltr', maxLines: 1 }}
-        >
+        <Image src={item.qrImage} style={{ ...styles.qrImage, left: qrLeft, top: qrInset, width: qrSize, height: qrSize }} />
+        <Text style={{ ...styles.qrCode, left: qrLeft, bottom: innerPad + (priceHeight - codeHeight) / 2 - raise * qrCodeFontSize, width: qrSize, color: ink.name, fontSize: qrCodeFontSize, direction: 'ltr', maxLines: 1 }}>
           {item.qr_code}
         </Text>
-        <Text
-          style={{ ...styles.brand, left: textLeft, top: (isThermal ? 76 - 28 * 0.8 : 58 - 22 * 0.8) * scaleY, width: maxTextWidth, fontSize: brandFontSize, maxLines: 1, ...directions }}
-        >
-          Damascene Art
-        </Text>
+        <View style={{ ...styles.brand, left: textLeft, top: brandTop, width: maxTextWidth, height: logoSize, gap: (isThermal ? 14 : 10) * scaleX, flexDirection: isEnglish ? 'row' : 'row-reverse' }}>
+          <PrintLogo Svg={Svg} Path={Path} black={isThermal} style={{ width: logoSize, height: logoSize }} />
+          <Text style={{ ...styles.brandName, color: ink.brand, fontSize: (isThermal ? 38 : 26) * scaleX }}>{STORE_NAME}</Text>
+        </View>
         <View style={{ ...styles.labelText, left: textLeft, top: textTop, width: maxTextWidth, maxHeight: height - textTop - priceHeight - innerPad }}>
-          <Text style={{ ...styles.productName, fontSize: nameFontSize, maxLines: 2, textOverflow: 'ellipsis', ...pdfTextStyle(name, textDirection) }}>
-            {name}
-          </Text>
+          {/* A line is a text of its own: a line break inside one garbles the Arabic letters beside it. */}
+          {nameLines.map((line, index) => (
+            <Text key={index} style={{ ...styles.productName, color: ink.name, fontSize: nameSize * scaleX, maxLines: nameLines.length > 1 ? 1 : NAME_LINES, textOverflow: 'ellipsis', ...pdfTextStyle(name, textDirection) }}>
+              {line}
+            </Text>
+          ))}
           {category ? (
-            <Text style={{ ...styles.category, marginTop: (isThermal ? 12 : 8) * scaleY, fontSize: categoryFontSize, maxLines: 1, ...pdfTextStyle(category, textDirection) }}>
+            <Text style={{ ...styles.category, marginTop: 4 * scaleY, color: A4_INK.soft, fontSize: 25 * scaleX, maxLines: 1, ...pdfTextStyle(category, textDirection) }}>
               {category}
             </Text>
           ) : null}
         </View>
-        <View style={{ ...styles.priceBadge, left: priceLeft, bottom: innerPad, width: priceWidth, height: priceHeight, paddingHorizontal: pricePaddingX, borderRadius: (isThermal ? 16 : 12) * scaleX }}>
-          <Text style={{ ...styles.priceText, width: '100%', fontSize: priceFontSize, direction: 'ltr', maxLines: 1 }}>
+        <View style={{ ...styles.priceBadge, left: priceLeft, bottom: innerPad, width: priceWidth, height: priceHeight, backgroundColor: ink.badge, borderRadius: (isThermal ? 16 : 12) * scaleX }}>
+          <Text style={{ ...styles.priceText, marginTop: raise * 2 * priceFontSize, color: ink.onBadge, fontSize: priceFontSize, direction: 'ltr', maxLines: 1 }}>
             {priceText}
           </Text>
         </View>
@@ -269,7 +225,7 @@ export function createQrLabelsDocument(props) {
     );
   }
 
-  return function QrLabelsDocument({ labels, format, language = 'ar' }) {
+  function QrLabelsDocument({ labels, format, language = 'ar' }) {
     const { pages, count, size, isThermal, scaleX, scaleY } = renderLabelPages({ items: labels, format, lang: language });
     return (
       <Document>
@@ -286,5 +242,7 @@ export function createQrLabelsDocument(props) {
         ))}
       </Document>
     );
-  };
+  }
+  QrLabelsDocument.loadFonts = () => Font.load(NAME_FONT);
+  return QrLabelsDocument;
 }

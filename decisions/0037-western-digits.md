@@ -25,7 +25,7 @@ Admin, branch managers and online managers read the same amounts in Arabic and E
 
 The staff screens showed dates in seven shapes and mixed 12-hour and 24-hour clocks, sometimes for the same role. English messages printed the month first, so 5 December read as 12 May. The owner chose the 12-hour clock.
 
-- **One shape each.** The time is `11:20 م` in Arabic and `11:20 PM` in English. The full date is `22/12/2026`, day first, in both languages. A short day is `22 كانون الأول` or `22 Dec`. This also applies where an approved page showed a 24-hour time.
+- **One shape each.** The time is `11:20 م` in Arabic and `11:20 PM` in English. The full date is `22/12/2026`, day first, in both languages. A short day is `22 كانون الأول` or `22 Dec`. The date of a record is always the full one, in a list and in a message too, because the records reach back years; the short day only names a day or a period, on a chart and in a report (2026-12-27, #404). This also applies where an approved page showed a 24-hour time.
 - **The store's time zone**, not the browser's ([ADR 0040](0040-business-day.md)). `frontend/shared/staffDateTime.mjs` builds every one of these texts. The notifications list keeps its long day headings («22 كانون الأول 2026»), in the same zone. Sorting, grouping, inputs and values sent to the server keep 24-hour or ISO values.
 - **A number and its noun come together** from `frontend/shared/countWords.mjs`, which knows the Arabic singular, dual and plural forms («قطعة واحدة», «قطعتان», «3 قطع», «11 قطعة»).
 - **Sentences written by the server** for staff take money, counts and times from `App\Support\StaffText`, which follows the same rules.

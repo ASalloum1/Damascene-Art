@@ -1,19 +1,18 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { waitForEmail } from '../../tests/support/capturedEmails.mjs';
+import { openReview, showKind } from '../../tests/support/reviewsPage.mjs';
 
 // #380: a staff reply leaves through the store's one email path. The stack keeps the email as a
 // file instead of sending it, so this reads what the customer would receive.
 test('a staff reply to a review reaches the customer by email', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/');
   await screen.getByRole('navigation').getByRole('link', 'التقييمات والمراجعات').tap();
-  await screen.getByRole('main').getByRole('group', 'نوع التقييم').getByRole('button', /^تقييمات خدمة المتجر/).tap();
-  const review = screen.getByRole('region', 'قائمة المراجعة').getByRole('button').filter({ hasText: 'Very nice customer support.' });
-  await expect(review).toBeVisible({ timeout: 10_000 });
-  await review.tap();
-  await screen.getByRole('article').getByRole('region', 'تواصل خاص').getByRole('button', 'بريد').tap();
+  await showKind(screen.getByRole('main'), 'store');
+  const panel = await openReview(screen, screen.getByRole('region', 'قائمة المراجعة'), 'Very nice customer support.');
+  await panel.getByRole('button', 'بريد').tap();
 
-  const dialog = screen.getByRole('dialog');
+  const dialog = screen.getByRole('dialog', 'الرد على التقييم بالبريد الإلكتروني');
   await dialog.getByLabel('الموضوع').fill('شكراً من فريق المتجر #380');
   await dialog.getByLabel('نص الرد').fill('شكراً على تقييمك، يسعدنا أن الخدمة نالت رضاك.');
   await dialog.getByRole('button', 'إرسال الرد').tap();

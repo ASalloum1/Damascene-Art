@@ -1,32 +1,14 @@
 // Shared staff «توليد المشهد التسويقي» workspace (#280) for Admin (/admin/marketing-scene)
 // and Online Manager (/store/marketing-scene).
-import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Sparkles } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { AlertCircle } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
-import { resolveEffectiveTheme } from '../dailyWorkbenchHelpers.mjs';
 import ImageLightbox from '../ImageLightbox.jsx';
 import { CatalogPhotosDialog } from './MarketingScenePrimitives.jsx';
 import MarketingSceneVariantA from './MarketingSceneVariantA.jsx';
 import { useMarketingSceneWorkspace } from './useMarketingSceneWorkspace.js';
 import styles from './MarketingScene.module.css';
-
-function usePrefersDark() {
-  const [prefersDark, setPrefersDark] = useState(() => (
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-color-scheme: dark)').matches
-      : false
-  ));
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (event) => setPrefersDark(event.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  return prefersDark;
-}
+import PageHead from '../staffShell/PageHead.jsx';
 
 export default function MarketingSceneWorkspace({
   products = [],
@@ -40,8 +22,6 @@ export default function MarketingSceneWorkspace({
 }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const prefersDark = usePrefersDark();
-  const effectiveTheme = resolveEffectiveTheme(preferences.theme, prefersDark);
 
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [lightbox, setLightbox] = useState(null);
@@ -64,7 +44,6 @@ export default function MarketingSceneWorkspace({
     return (
       <div
         className={styles.workbench}
-        data-theme={effectiveTheme}
         lang={english ? 'en' : 'ar'}
         dir={english ? 'ltr' : 'rtl'}
       >
@@ -78,23 +57,15 @@ export default function MarketingSceneWorkspace({
   }
 
   return (
+    // Leaving the page asks while a paid picture is on its way or would be lost.
     <div
       className={styles.workbench}
-      data-theme={effectiveTheme}
+      data-edited={ws.generating || ws.unkept}
+      data-edited-kind={ws.generating ? 'generating' : 'picture'}
       lang={english ? 'en' : 'ar'}
       dir={english ? 'ltr' : 'rtl'}
     >
-      <header className={styles.pageHeader}>
-        <div className={styles.pageHeadingGroup}>
-          <div className={styles.headerGlyph} aria-hidden="true">
-            <Sparkles size={26} />
-          </div>
-          <div className={styles.headerCopy}>
-            <h1 className={styles.pageTitle}>{t.pageTitle}</h1>
-            <p className={styles.pageSubtitle}>{t.pageSubtitle}</p>
-          </div>
-        </div>
-      </header>
+      <PageHead help={t.pageSubtitle} />
 
       <MarketingSceneVariantA
         ws={ws}
@@ -114,7 +85,6 @@ export default function MarketingSceneWorkspace({
         activeSourceUrl={ws.activeSourceUrl}
         resolveImageUrl={resolveImageUrl}
         onPickPhoto={ws.pickCatalogPhoto}
-        effectiveTheme={effectiveTheme}
         english={english}
         t={t}
       />

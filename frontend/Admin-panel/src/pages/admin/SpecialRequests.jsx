@@ -1,5 +1,5 @@
-// The admin's custom and wholesale requests (spec #245): the shared board and log over the
-// admin API. `?request=<id>` opens one request (a notification link carries it); `?view=log`
+// The admin's custom, wholesale and restoration requests (#245, #404): the shared board and log over the
+// admin API. `?request=<id>` opens one request beside them (a notification link carries it); `?view=log`
 // shows the log, `&period=` one of its weeks or months. `&q=`, `&type=` and `&turn=` keep the
 // board's search, its type and the column a phone shows, also while a request or the log is open.
 // «أرسل السعر للعميل» posts the price in the request's support conversation (#262); «تم التسليم»
@@ -41,21 +41,14 @@ export default function SpecialRequests({ onNavigate, navigationOptions, onFilte
   const type = ['custom', 'wholesale'].includes(navigationOptions?.type) ? navigationOptions.type : 'all';
   const turn = LANES.includes(navigationOptions?.turn) ? navigationOptions.turn : LANES[0];
   const filters = useMemo(() => ({ search, type, turn }), [search, type, turn]);
-  const changeFilters = useCallback((next) => {
-    const { search: q, type: nextType, turn: nextTurn } = { ...filters, ...next };
-    onFilterChange({ q, type: nextType === 'all' ? null : nextType, turn: nextTurn === LANES[0] ? null : nextTurn });
-  }, [filters, onFilterChange]);
-
-  const navigate = useCallback(({ view: nextView, period: nextPeriod, request }) => {
-    onNavigate('special-requests', {
-      ...(nextView === 'log' ? { view: 'log' } : {}),
-      ...(nextView === 'log' && nextPeriod ? { period: nextPeriod } : {}),
-      ...(request ? { request } : {}),
-      ...(search ? { q: search } : {}),
-      ...(type === 'all' ? {} : { type }),
-      ...(turn === LANES[0] ? {} : { turn }),
-    });
-  }, [onNavigate, search, type, turn]);
+  // A default leaves the address: «كل الطلبات», the first column, the board.
+  const change = useCallback(({ search: q, ...next }, options) => onFilterChange({
+    ...next,
+    ...(q === undefined ? {} : { q: q || null }),
+    ...(next.type === 'all' ? { type: null } : {}),
+    ...(next.turn === LANES[0] ? { turn: null } : {}),
+    ...(next.view === 'board' ? { view: null } : {}),
+  }, options), [onFilterChange]);
 
   const handlers = useMemo(() => ({
     ...STAGE_HANDLERS,
@@ -75,8 +68,7 @@ export default function SpecialRequests({ onNavigate, navigationOptions, onFilte
       periodKey={period}
       selectedId={selectedId}
       filters={filters}
-      onFilters={changeFilters}
-      onNavigate={navigate}
+      onChange={change}
       notify={showToast}
       handlers={handlers}
     />

@@ -34,7 +34,7 @@ class OnlineInventoryService
     {
         $products = Product::query()
             ->with(['category', 'productImages'])
-            ->orderBy('id')
+            ->orderByDesc('id')
             ->get();
 
         $onlineStore = $this->onlineStore();

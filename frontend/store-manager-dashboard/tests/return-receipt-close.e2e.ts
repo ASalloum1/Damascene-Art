@@ -30,7 +30,7 @@ test('closing a receipt during the final lookup cannot lose the returned order r
     await route.fulfill({ status, json: await response.json() });
   });
   try {
-    await receipt.getByRole('button', 'ردّ المبلغ').tap();
+    await receipt.getByRole('button', 'ردّ $0 للعميل').tap();
     await expect.poll(() => status).toBe(422);
     await receipt.press('Escape');
     await expect(receipt).toBeVisible();

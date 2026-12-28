@@ -1,0 +1,5 @@
+.fullWidth { inline-size: 100%; }
+.label { display: inline-flex; align-items: center; gap: 6px; }
+.loading { cursor: progress; }
+.spinner { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

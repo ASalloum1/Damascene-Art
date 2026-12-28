@@ -2,10 +2,12 @@
 
 namespace App\Services\backoffice;
 
+use App\Http\Resources\Accounts\StaffProfileResource;
 use App\Http\Resources\Accounts\UserResource;
 use App\Http\Resources\Categories\CategoryOptionResource;
 use App\Http\Resources\Coupons\CouponResource;
 use App\Http\Resources\Messages\ContactMessageResource;
+use App\Http\Resources\Notifications\NotificationPageResource;
 use App\Http\Resources\Notifications\StaffNotificationResource;
 use App\Http\Resources\Orders\StaffOrderResource;
 use App\Http\Resources\Products\StaffProductResource;
@@ -44,6 +46,7 @@ use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
+use App\Support\OrderJourney;
 use App\Support\OrderShare;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,6 +67,8 @@ class BackofficeService
         private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
         private readonly CategoryCreator $categoryCreator,
         private readonly OnlineOrderFulfillmentService $onlineFulfillment,
+        private readonly CouponUse $couponUse,
+        private readonly NotificationIndex $notificationIndex,
     ) {}
 
     private function orderDay(Cart $cart): ?BusinessDay
@@ -462,7 +467,8 @@ class BackofficeService
     public function products(array $filters = [], ?Store $store = null): array
     {
         return Product::query()
-            ->with('category')
+            ->with(['category', 'productImages'])
+            ->withCount('rateFeedbackProducts')
             ->when($store, fn ($query) => $query->with(['stockBalances' => fn ($balances) => $balances->where('store_id', $store->id)]))
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('name', 'like', '%'.$search.'%'))
             ->when(! $store && ($filters['store_id'] ?? null), fn ($query) => $query->whereHas('stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $filters['store_id'])))
@@ -583,7 +589,7 @@ class BackofficeService
         unset($data['image']);
 
         DB::transaction(function () use ($productId, $data, $categoryId, $price, $quantity, $requestedStatus, $images, $actor): void {
-            if (DB::connection()->getDriverName() === 'sqlite') {
+            if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                 DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);
             }
             $lockedProduct = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
@@ -624,7 +630,7 @@ class BackofficeService
         $product = $this->resolveProduct($productId, $store);
 
         DB::transaction(function () use ($product): void {
-            if (DB::connection()->getDriverName() === 'sqlite') {
+            if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                 DB::table('products')->where('id', $product->id)->update(['image' => DB::raw('image')]);
             }
             $lockedProduct = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
@@ -689,7 +695,8 @@ class BackofficeService
             throw new HttpException(404, 'Order not found.');
         }
 
-        return StaffOrderResource::make($cart, $store)->resolve();
+        // A branch sees its own lines of an order, not what the others did with it.
+        return [...StaffOrderResource::make($cart, $store)->resolve(), ...($store ? [] : ['journey' => OrderJourney::of($cart)])];
     }
 
     /**
@@ -798,17 +805,20 @@ class BackofficeService
      */
     public function coupons(): array
     {
+        $publicUse = $this->couponUse->of('public');
+        $vipUse = $this->couponUse->of('vip');
+
         $publicCoupons = Coupon::query()
             ->with('admin.user')
             ->latest('id')
             ->get()
-            ->map(fn (Coupon $coupon): array => CouponResource::make($coupon, 'public')->resolve());
+            ->map(fn (Coupon $coupon): array => CouponResource::make($coupon, 'public', $publicUse->get($coupon->id))->resolve());
 
         $vipCoupons = SpecialCoupon::query()
             ->with(['admin.user', 'customer.user'])
             ->latest('id')
             ->get()
-            ->map(fn (SpecialCoupon $coupon): array => CouponResource::make($coupon, 'vip')->resolve());
+            ->map(fn (SpecialCoupon $coupon): array => CouponResource::make($coupon, 'vip', $vipUse->get($coupon->id))->resolve());
 
         return $publicCoupons->concat($vipCoupons)->values()->all();
     }
@@ -868,7 +878,7 @@ class BackofficeService
                 'is_active' => $data['is_active'] ?? $coupon->is_active,
             ])->save();
 
-            return CouponResource::make($coupon->fresh(['admin.user', 'customer.user']), 'vip')->resolve();
+            return CouponResource::make($coupon->fresh(['admin.user', 'customer.user']), 'vip', $this->couponUse->of('vip')->get($coupon->id))->resolve();
         }
 
         $coupon->forceFill([
@@ -880,7 +890,7 @@ class BackofficeService
             'is_active' => $data['is_active'] ?? $coupon->is_active,
         ])->save();
 
-        return CouponResource::make($coupon->fresh('admin.user'), 'public')->resolve();
+        return CouponResource::make($coupon->fresh('admin.user'), 'public', $this->couponUse->of('public')->get($coupon->id))->resolve();
     }
 
     public function deleteCoupon(string $audience, int $couponId): void
@@ -1121,9 +1131,14 @@ class BackofficeService
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * Everything that the reader may see, the latest first, or one page of it when a filter is given.
+     *
+     * @param  array{per_page?: int|string, cursor?: string, read?: bool|int|string, category?: string}  $filters
+     * @return array{notifications: list<array<string, mixed>>, page: array<string, mixed>|null}
+     *
+     * @scramble-return array{notifications: list<StaffNotificationResource>, page: NotificationPageResource|null}
      */
-    public function notifications(?Store $store = null, ?User $actor = null): array
+    public function notifications(?Store $store = null, ?User $actor = null, array $filters = []): array
     {
         if ($store) {
             $this->notificationService->ensureStoreNotifications($store);
@@ -1131,25 +1146,40 @@ class BackofficeService
             $this->notificationService->ensureAdminNotifications();
         }
 
-        return $this->visibleNotificationsQuery($store ? 'store-manager' : 'admin', $store?->id, $actor?->id)
-            ->latest()
-            ->latest('id')
-            ->get()
-            ->map(fn (SystemNotification $notification): array => StaffNotificationResource::make($notification)->resolve())
-            ->values()
-            ->all();
+        return $this->notificationList($this->visibleNotificationsQuery($store ? 'store-manager' : 'admin', $store?->id, $actor?->id), $filters);
     }
 
-    /** @return array<int, array<string, mixed>> */
-    public function onlineManagerNotifications(?User $actor = null): array
+    /**
+     * @param  array{per_page?: int|string, cursor?: string, read?: bool|int|string, category?: string}  $filters
+     * @return array{notifications: list<array<string, mixed>>, page: array<string, mixed>|null}
+     *
+     * @scramble-return array{notifications: list<StaffNotificationResource>, page: NotificationPageResource|null}
+     */
+    public function onlineManagerNotifications(?User $actor = null, array $filters = []): array
     {
-        return $this->visibleNotificationsQuery('online-manager', null, $actor?->id)
-            ->latest()
-            ->latest('id')
-            ->get()
-            ->map(fn (SystemNotification $notification): array => StaffNotificationResource::make($notification)->resolve())
-            ->values()
-            ->all();
+        return $this->notificationList($this->visibleNotificationsQuery('online-manager', null, $actor?->id), $filters);
+    }
+
+    /**
+     * @param  Builder<SystemNotification>  $visible
+     * @param  array{per_page?: int|string, cursor?: string, read?: bool|int|string, category?: string}  $filters
+     * @return array{notifications: list<array<string, mixed>>, page: array<string, mixed>|null}
+     */
+    private function notificationList(Builder $visible, array $filters): array
+    {
+        if ($filters !== []) {
+            $page = $this->notificationIndex->page($visible, $filters);
+
+            return [...$page, 'page' => NotificationPageResource::make($page['page'])->resolve()];
+        }
+
+        return [
+            'notifications' => $visible->latest()->latest('id')->get()
+                ->map(fn (SystemNotification $notification): array => StaffNotificationResource::make($notification)->resolve())
+                ->values()
+                ->all(),
+            'page' => null,
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -1233,7 +1263,7 @@ class BackofficeService
     {
         $user->loadMissing(['admin', 'customer', 'storeManager.store']);
 
-        return UserResource::make($user)->resolve();
+        return StaffProfileResource::make($user)->resolve();
     }
 
     /**
@@ -1246,11 +1276,12 @@ class BackofficeService
             'first_name' => $data['first_name'] ?? $user->first_name,
             'last_name' => $data['last_name'] ?? $user->last_name,
             'email' => $data['email'] ?? $user->email,
-            'phone' => $data['phone'] ?? $user->phone,
-            'address' => $data['address'] ?? $user->address,
+            // Both may be emptied; only a form that leaves them out keeps them.
+            'phone' => array_key_exists('phone', $data) ? $data['phone'] : $user->phone,
+            'address' => array_key_exists('address', $data) ? $data['address'] : $user->address,
         ])->save();
 
-        return UserResource::make($user->fresh(['admin', 'customer', 'storeManager.store']))->resolve();
+        return StaffProfileResource::make($user->fresh(['admin', 'customer', 'storeManager.store']))->resolve();
     }
 
     public function updatePassword(User $user, string $currentPassword, string $password): void
@@ -1402,7 +1433,13 @@ class BackofficeService
             ->get()
             ->sum(fn (Cart $cart) => OrderShare::merchandise($cart, $store)[1]);
 
-        return StoreResource::make($store, $ordersCount, $monthlyRevenue)->resolve();
+        $toPrepareCount = Cart::query()
+            ->whereNotNull('status')
+            ->whereNotIn('status', ['in-progres', 'in_progress', 'cart', 'cancelled', 'canceled', 'ملغي'])
+            ->whereHas('productCarts.allocations', fn ($query) => $query->where('store_id', $store->id)->where('fulfillment_status', 'reserved'))
+            ->count();
+
+        return StoreResource::make($store, $ordersCount, $toPrepareCount, $monthlyRevenue)->resolve();
     }
 
     /** A contact's optional store address cannot override its conversation's audience. */
@@ -1622,7 +1659,7 @@ class BackofficeService
             ]);
         });
 
-        Cart::query()->where('status', '!=', 'in-progres')->latest('id')->limit(5)->get()->each(function (Cart $cart) use ($activities): void {
+        Cart::query()->with('customer.user')->where('status', '!=', 'in-progres')->latest('id')->limit(5)->get()->each(function (Cart $cart) use ($activities): void {
             $activities->push([
                 'time' => $cart->placed_at ?? $cart->created_at,
                 'user' => ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name),
@@ -1632,7 +1669,7 @@ class BackofficeService
             ]);
         });
 
-        ContactUs::query()->latest('id')->limit(5)->get()->each(function (ContactUs $contactUs) use ($activities): void {
+        ContactUs::query()->with('customer.user')->latest('id')->limit(5)->get()->each(function (ContactUs $contactUs) use ($activities): void {
             $activities->push([
                 'time' => $contactUs->created_at,
                 'user' => ApiPresenter::fullName($contactUs->customer?->user?->first_name, $contactUs->customer?->user?->last_name),

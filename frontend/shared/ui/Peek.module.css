@@ -1,0 +1,12 @@
+.trigger { display: inline-flex; align-items: center; gap: 4px; min-block-size: 28px; padding: 0 6px; margin-inline-end: -6px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.trigger > svg { flex: none; color: var(--wb-ink-muted); }
+.trigger:is(:hover, [data-popup-open]) { background: var(--wb-surface-hover); color: var(--wb-ink); }
+.positioner { z-index: 1100; outline: none; }
+.panel { min-inline-size: 220px; max-inline-size: 320px; padding: 12px 16px; border: 1px solid var(--wb-border); border-radius: 12px; background: var(--wb-surface); box-shadow: var(--shadow-elevated); color: var(--wb-ink-body); font-size: var(--font-size-base); outline: none; transition: opacity 100ms ease; }
+.panel[data-starting-style] { opacity: 0; }
+.panel dl { display: grid; margin: 0; }
+.panel dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding-block: 6px; }
+.panel dl > div + div { border-block-start: 1px solid var(--wb-border); }
+.panel dt { min-inline-size: 0; }
+.panel dd { margin: 0; color: var(--wb-ink); font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .trigger { min-block-size: 44px; } }

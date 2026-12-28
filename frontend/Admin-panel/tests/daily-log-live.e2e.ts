@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { staffXsrfToken } from './support/staffSignIn';
 
-test('all sites show distinct sales and return totals above the sales rows', {
+test('all sites show distinct sales and return totals under the sales rows', {
   session: 'admin', tags: ['live-model'],
 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -10,7 +10,7 @@ test('all sites show distinct sales and return totals above the sales rows', {
   const main = screen.getByRole('main');
   await expect(main.getByText('المبيعات $130')).toBeVisible();
   await agent.assert(
-    'In the Arabic daily log with كل المواقع selected, the section header clearly pairs المبيعات with $130 and المرتجعات with $0. The table below shows two distinct sales, $80 online and $50 at Downtown, each aligned with its own location and reference.',
+    'In the Arabic daily log with كل المواقع selected, the line at the foot of the table clearly pairs المبيعات with $130 and المرتجعات with $0. The table shows two distinct sales, $80 online and $50 at Downtown, each aligned with its own location and reference.',
     { vision: 'only', timeout: 120_000 },
   );
 });
@@ -22,16 +22,16 @@ test('the online sale details distinguish product quantity from the order amount
   await app.open('/daily-log?date=2024-06-11');
   const table = screen.getByRole('table', 'البيع والمرتجعات');
   await table.getByRole('button', 'DA-349-SPLIT').tap();
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const details = screen.getByTestId('entry-panel');
   await expect(details).toContainText('DA-349-SPLIT');
   await agent.assert(
-    'The open تفاصيل الحركة dialog clearly identifies the online sale DA-349-SPLIT. A quantity of 2 is aligned with Wooden Box and the $80 amount appears on its own labeled line. The title and close button are legible against the header.',
+    'The open panel at the side clearly identifies the online sale DA-349-SPLIT. A quantity of 2 is aligned with Wooden Box and the $80 amount appears on its own under the label قيمة الطلب. The title and close button are legible.',
     { vision: 'only', timeout: 120_000 },
   );
 });
 
 // The live model reads a test's name with its question, so a name says only what the picture shows.
-test('the gold image button in the sale details stands beside its own item', {
+test('the image button in the sale details stands beside its own item', {
   session: 'admin', tags: ['live-model'],
 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -51,10 +51,10 @@ test('the gold image button in the sale details stands beside its own item', {
 
   await app.open('/daily-log?date=2024-06-11');
   await screen.getByRole('table', 'البيع والمرتجعات').getByRole('button', /^POS-\d+$/).tap();
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const details = screen.getByTestId('entry-panel');
   await expect(details).toContainText('Wooden Box');
   await agent.assert(
-    'In تفاصيل الحركة a small gold picture icon inside a gold outlined button sits beside Mosaic Mirror, at the start of its line: in this right-to-left dialog the button is on the right of the product name, toward the dialog\'s right edge, and the name follows it to the left. Wooden Box has no photo button. Both quantities are legible and separate from the button.',
+    'In the open panel at the side a small picture icon sits beside Mosaic Mirror, at the start of its line: in this right-to-left panel the icon is on the right of the product name, toward the panel\'s right edge, and the name follows it to the left. Wooden Box has no such icon. Both quantities, prices and totals are legible and separate from the icon.',
     { vision: 'only', timeout: 120_000 },
   );
   await details.getByRole('button', 'عرض صور المنتج').tap();
@@ -71,10 +71,10 @@ test('the gold image button in the sale details stands beside its own item', {
   await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
   await app.open('/daily-log?date=2024-06-04');
   await screen.getByRole('table', 'Sales and returns').getByRole('button', /^POS-\d+$/).tap();
-  const lines = screen.getByRole('dialog', 'Entry details');
+  const lines = screen.getByTestId('entry-panel');
   await expect(lines.getByRole('button', 'View product photos')).toHaveCount(2);
   await agent.assert(
-    'The Entry details dialog lists three products on separate rows. The row of E2E Scene Gallery Product and the row of صينية نحاس each begin at the far left with a small gold picture button, and the product name follows right after it with only a small gap. No button floats in the middle of a row, away from its name. Damascus Lantern has no button. Every quantity is legible at the right end of its row.',
+    'The panel at the side lists three products on separate rows. The row of E2E Scene Gallery Product and the row of صينية نحاس each begin at the far left with a small picture icon, and the product name follows right after it with only a small gap. No icon floats in the middle of a row, away from its name. Damascus Lantern has no icon. Every quantity, price and total is legible in its own column.',
     { vision: 'only', timeout: 120_000 },
   );
 });

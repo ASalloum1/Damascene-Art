@@ -204,6 +204,31 @@ class PointOfSaleTest extends TestCase
         $this->assertDatabaseCount('treasury_movements', 1);
     }
 
+    public function test_the_receipt_of_a_sale_gets_the_branchs_address_and_phone_at_the_till_and_from_the_daily_log(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $store->update(['name' => 'فرع الحميدية', 'address' => 'سوق الحميدية', 'address_en' => 'Al Hamidiyah Souq', 'phone' => '+963 937 257 257']);
+        $product = $this->createLegacyProduct($store, 'Mosaic Mirror', oldPrice: 150, newPrice: 120, amount: 8);
+        StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => 3]);
+        $this->signInPortal($manager);
+
+        $sale = $this->confirmSale($manager, $store, [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ]);
+
+        $head = [
+            'id' => $store->id, 'name' => 'فرع الحميدية', 'address' => 'سوق الحميدية',
+            'english_address' => 'Al Hamidiyah Souq', 'phone' => '+963 937 257 257',
+        ];
+        $this->assertSame($head, $sale['store']);
+        $this->getJson('/api/store-manager/daily-log')->assertOk()->assertJsonPath('data.store', [...$head, 'system_key' => null]);
+        $stores = $this->signInPortal($this->createAdmin())->getJson('/api/admin/daily-log')->assertOk()->json('data.stores');
+        $this->assertSame([...$head, 'system_key' => null], collect($stores)->firstWhere('id', $store->id));
+        $warehouse = collect($stores)->firstWhere('system_key', 'central-warehouse');
+        $this->assertSame([null, '', null], [$warehouse['address'], $warehouse['english_address'], $warehouse['phone']]);
+    }
+
     public function test_insufficient_stock_leaves_every_sale_line_and_treasury_unchanged(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
@@ -321,7 +346,24 @@ class PointOfSaleTest extends TestCase
             ->assertJsonPath('data.products.0.image', 'mosaic-mirror.jpg')
             ->assertJsonPath('data.products.0.available_quantity', 2)
             ->assertJsonMissing(['id' => $foreign->id])
-            ->assertJsonMissing(['id' => $reserved->id]);
+            ->assertJsonMissing(['id' => $reserved->id])
+            ->assertJsonPath('data.total', 51);
+        $this->getJson('/api/store-manager/pos/products?page=2')->assertOk()
+            ->assertJsonPath('data.products.*.name', ['Available 50'])->assertJsonPath('data.total', 51);
+        $this->getJson('/api/store-manager/pos/products?search=Available&page=2')->assertOk()->assertJsonCount(1, 'data.products');
+    }
+
+    public function test_a_name_is_found_however_its_letters_are_typed(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $tray = $this->createLegacyProduct($store, 'صينيّة مثمّنة بالصدف');
+        StoreStockBalance::query()->create(['product_id' => $tray->id, 'store_id' => $store->id, 'quantity' => 1]);
+        $this->signInPortal($manager);
+
+        foreach (['صينيه', 'مثمنة', 'صينية مثمنه', 'صينيّة'] as $typed) {
+            $this->getJson('/api/store-manager/pos/products?search='.urlencode($typed))->assertOk()->assertJsonPath('data.products.*.id', [$tray->id]);
+        }
+        $this->getJson('/api/store-manager/pos/products?search='.urlencode('صندوق'))->assertOk()->assertJsonPath('data', ['products' => [], 'total' => 0]);
     }
 
     public function test_blank_product_search_is_rejected(): void

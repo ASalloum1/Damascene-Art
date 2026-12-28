@@ -9,6 +9,8 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
 use App\Models\User;
+use App\Services\search\SearchText;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -23,32 +25,39 @@ class PointOfSaleService
         return $sale ? InStoreSaleResource::make($sale)->resolve() : null;
     }
 
+    /** The most products of one answer. */
+    private const PAGE = 50;
+
     /**
-     * @return array<int, array{id:int,name:string,category:?string,category_english_name:?string,qr_enabled:bool,qr_code:?string,image:?string,price:float,available_quantity:int}>
+     * What the branch can sell, or what is found for a typed name or a code, a page at a time.
+     *
+     * @scramble-return array{products: list<array{id:int,name:string,category:?string,category_english_name:?string,qr_enabled:bool,qr_code:?string,image:?string,price:float,available_quantity:int}>, total: int}
      */
-    public function searchProducts(Store $store, ?string $search): array
+    public function searchProducts(Store $store, ?string $search, int $page = 1): array
     {
         $qrProductId = $search === null ? null : Product::idFromQrCode($search);
-
-        return Product::query()
-            ->with(['category', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
+        $branchProducts = Product::query()
             ->whereHas('stockBalances', fn ($query) => $query->where('store_id', $store->id))
             ->where(function ($query): void {
                 $query->whereNull('status')->orWhereNotIn('status', ['hidden', 'مخفي']);
-            })
-            ->when($search !== null, function ($query) use ($search, $qrProductId): void {
+            });
+        $matching = $branchProducts->clone()
+            ->when($search !== null, function ($query) use ($search, $qrProductId, $branchProducts): void {
                 if ($qrProductId !== null) {
                     $query->whereKey($qrProductId)->where('qr_enabled', true);
                 } else {
-                    $query->where('name', 'like', '%'.$search.'%');
+                    $query->whereKey($this->named($branchProducts, $search));
                 }
             })
             ->when($search === null, fn ($query) => $query->whereHas('stockBalances', fn ($balance) => $balance
                 ->where('store_id', $store->id)
-                ->whereColumn('quantity', '>', 'reserved_quantity')))
+                ->whereColumn('quantity', '>', 'reserved_quantity')));
+
+        $products = $matching->clone()
+            ->with(['category', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
             ->orderBy('name')
             ->orderBy('id')
-            ->limit(50)
+            ->forPage($page, self::PAGE)
             ->get()
             ->map(fn (Product $product): array => [
                 'id' => $product->id,
@@ -62,6 +71,24 @@ class PointOfSaleService
                 'available_quantity' => $product->stockBalances->first()?->availableQuantity() ?? 0,
             ])
             ->all();
+
+        return ['products' => $products, 'total' => $matching->count()];
+    }
+
+    /**
+     * The products with the typed text in their name, however people spell its letters: «صينيه» finds «صينيّة».
+     *
+     * @param  Builder<Product>  $products
+     * @return list<int>
+     */
+    private function named(Builder $products, string $typed): array
+    {
+        $words = implode(' ', SearchText::fold($typed));
+
+        return $products->clone()->get(['id', 'name'])
+            ->filter(fn (Product $product): bool => mb_stripos($product->name, $typed) !== false
+                || ($words !== '' && str_contains(implode(' ', SearchText::fold($product->name)), $words)))
+            ->modelKeys();
     }
 
     /**

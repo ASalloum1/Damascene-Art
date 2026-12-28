@@ -1,6 +1,7 @@
 import { afterEach, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
+import { openRequest, requestCard, requestDialog, requestPanel, requestRows } from '../../tests/support/requestsPage.mjs';
 import { customerApi, damageShown, loadedPictures, sendPhotoAndWords, sendRestoration } from './support/restorationRequests.ts';
 
 // #415: a restoration a customer sends to the store is a custom order that is called «طلب ترميم» on every
@@ -24,45 +25,44 @@ async function openIn(language: 'ar' | 'en', theme: 'light' | 'dark', { app, bro
 }
 
 const sidewaysScroll = (browser) => browser.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-/** How far the card's first line (the label, the number and the age) runs past the card's edge. */
-const cardLineOverflow = (browser, id: number) => browser.evaluate((number: string) => {
-  const reference = [...document.querySelectorAll('article button span')].find((part) => part.textContent === number);
-  const line = reference?.parentElement;
-  if (!line) return null;
-  const end = Math.max(...[...line.children].map((part) => part.getBoundingClientRect().right));
-  return Math.max(0, Math.round(end - line.getBoundingClientRect().right));
-}, `#${id}`);
+/** How far anything in the card (its label, its number, its age, its button) runs past the card's edge. */
+const cardOverflow = (browser, id: number) => browser.evaluate((number: number) => {
+  const card = document.querySelector(`[data-request="${number}"]`)?.closest('article');
+  if (!card) return null;
+  const { left, right } = card.getBoundingClientRect();
+  return Math.max(0, ...[...card.querySelectorAll('*')].map((part) => part.getBoundingClientRect())
+    .map((part) => Math.round(Math.max(part.right - right, left - part.left))));
+}, id);
 const uniqueText = (label: string) => `${label} ${Date.now()}`;
 
-test('the notification of a restoration opens its page with three named pictures and no products', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('the notification of a restoration opens it with three named pictures and no products', { session: 'admin' }, async ({ app, browser, screen }) => {
   const note = uniqueText('سقطت ثلاث نجوم من زاوية الغطاء.');
   const id = await sendRestoration(await customerApi(app.baseUrl), { withProposal: true, note });
 
   await openIn('ar', 'light', { app, browser }, '/');
   await screen.getByRole('button', /^الإشعارات/).tap();
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
-  await popover.getByRole('button', { name: new RegExp(`طلب ترميم جديد #${id} `) }).first().tap();
+  await popover.getByRole('button', { name: new RegExp(`طلب ترميم جديد \u2066#${id}\u2069`) }).first().tap();
 
-  const main = screen.getByRole('main');
-  const pictures = main.getByRole('region', 'صور الطلب');
-  await expect(main.getByRole('navigation', 'مسار الصفحة').getByText(`طلب ترميم #${id}`)).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByText('طلب ترميم', { exact: true })).toBeVisible();
+  const panel = requestPanel(screen);
+  const pictures = panel.getByRole('region', 'صور الطلب');
+  await expect(panel.getByText(new RegExp(`طلب ترميم #${id}`)).first()).toBeVisible({ timeout: 15_000 });
   expect(await loadedPictures(browser)).toEqual(['الصورة الأصلية', 'مكان الكسر', 'التصوّر المقترح']);
   expect(await damageShown(browser)).toEqual({ 'الصورة الأصلية': 'bare', 'مكان الكسر': 'outlined', 'التصوّر المقترح': 'whole' });
   await expect(pictures).not.toContainText('لا يوجد');
-  await expect(main.getByRole('region', 'ملاحظة العميل')).toContainText(note);
-  // A restoration has none of these, so the page does not name them.
-  await expect(main.getByRole('table')).toHaveCount(0);
-  await expect(main.getByText(/الميزانية|الكمية|الصورة المرجعية|طلب مخصص/)).toHaveCount(0);
+  await expect(panel.getByRole('region', 'ملاحظة العميل')).toContainText(note);
+  // A restoration has none of these, so its panel does not name them.
+  await expect(panel).not.toContainText(/المنتجات المطلوبة|الميزانية|الكمية|الصورة المرجعية|طلب مخصص/);
 
   // The pictures enlarge together, each under its name, and the keyboard returns to where it was.
   const marked = pictures.getByRole('button', 'تكبير: مكان الكسر');
   await marked.tap();
-  await expect(screen.getByRole('dialog', 'مكان الكسر')).toContainText('2 / 3 · مكان الكسر');
+  await expect(screen.getByRole('dialog', 'مكان الكسر')).toContainText('2 من 3 · مكان الكسر');
   await browser.keyboard.press('ArrowLeft');
-  await expect(screen.getByRole('dialog', 'التصوّر المقترح')).toContainText('3 / 3 · التصوّر المقترح');
+  await expect(screen.getByRole('dialog', 'التصوّر المقترح')).toContainText('3 من 3 · التصوّر المقترح');
   await browser.keyboard.press('Escape');
-  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  await expect(screen.getByRole('dialog', 'التصوّر المقترح')).toHaveCount(0);
+  await expect(panel).toBeVisible();
   await expect(marked).toBeFocused();
 });
 
@@ -73,7 +73,7 @@ test('a restoration goes from the board to the log like a custom order, under it
   await openIn('ar', 'dark', { app, browser }, '/special-requests');
   const main = screen.getByRole('main');
   const card = (lane: string) => main.getByRole('region', lane).getByRole('article').filter({ hasText: note });
-  const dialog = screen.getByRole('dialog');
+  const dialog = requestDialog(screen);
 
   await expect(card('بانتظارنا')).toContainText('ترميم', { timeout: 15_000 });
   await expect(card('بانتظارنا')).not.toContainText(/مخصص|الكمية|الميزانية/);
@@ -90,6 +90,7 @@ test('a restoration goes from the board to the log like a custom order, under it
   await card('بانتظار العميل').getByRole('button', 'العميل وافق').tap({ timeout: 15_000 });
   await dialog.getByRole('button', 'تأكيد: العميل وافق').tap();
   await card('قيد التنفيذ').getByRole('button', 'تم الشحن').tap({ timeout: 15_000 });
+  await dialog.getByRole('button', 'تأكيد الشحن').tap();
   // A button that just took another's place ignores presses for a moment (useSettledPress).
   await expect(card('قيد التنفيذ')).toContainText('تم الشحن', { timeout: 15_000 });
   await browser.reload();
@@ -99,10 +100,10 @@ test('a restoration goes from the board to the log like a custom order, under it
   await expect(notice).toContainText(`سُلّم طلب الترميم #${id}`, { timeout: 15_000 });
 
   await notice.getByRole('button', 'فتح السجلّ').tap();
-  const delivered = main.getByRole('region', 'السجلّ').getByRole('listitem').filter({ hasText: note }).filter({ hasText: 'قُبض عند التسليم' });
+  const delivered = requestRows(browser, main, id).filter({ hasText: 'قُبض عند التسليم' });
   await expect(delivered).toContainText('$450', { timeout: 15_000 });
   await expect(delivered).toContainText('ترميم');
-  await expect(delivered).toContainText(`#${id}`);
+  await expect(delivered).toContainText(note);
 
   // The customer reads the price under the same name.
   const { conversations } = (await (await api('/api/customers/support-conversations')).json()).data;
@@ -113,24 +114,22 @@ test('an English phone says that a restoration has no proposal', { session: 'adm
   const id = await sendRestoration(await customerApi(app.baseUrl), { withProposal: false });
   await openIn('en', 'dark', { app, browser }, '/special-requests', PHONE);
   const main = screen.getByRole('main');
-  // By the button's name: in a card's bare text «#1» and «2 min. ago» read «#12».
-  const card = main.getByRole('button', { name: new RegExp(`#${id} `) });
+  const card = requestCard(browser, main, id);
   await expect(card).toContainText('Restoration request', { timeout: 15_000 });
   await expect(card).toContainText('The customer wrote no note');
   expect(await sidewaysScroll(browser)).toBe(0);
   // The board's three columns are narrower than a phone just above the width where they become one.
   for (const width of [PHONE.width, 800, 1024]) {
     await browser.setViewport({ width, height: PHONE.height });
-    expect([width, await cardLineOverflow(browser, id)]).toEqual([width, 0]);
+    expect([width, await cardOverflow(browser, id)]).toEqual([width, 0]);
   }
   await browser.setViewport(PHONE);
-  await card.tap();
-
-  const pictures = main.getByRole('region', 'Request pictures');
-  await expect(main.getByRole('navigation', 'Breadcrumb').getByText(`Restoration request #${id}`)).toBeVisible({ timeout: 15_000 });
+  const panel = await openRequest(screen, card);
+  const pictures = panel.getByRole('region', 'Request pictures');
+  await expect(panel).toContainText(`Restoration request #${id}`, { timeout: 15_000 });
   expect(await loadedPictures(browser)).toEqual(['Original photo', 'Damaged area']);
   await expect(pictures).toContainText('There is no proposed restoration for this request.');
-  await expect(main.getByRole('region', 'Customer note')).toContainText('The customer wrote no note');
+  await expect(panel.getByRole('region', 'Customer note')).toContainText('The customer wrote no note');
   expect(await sidewaysScroll(browser)).toBe(0);
 });
 
@@ -138,9 +137,9 @@ test('a photo with words says what the customer did not send', { session: 'admin
   const note = uniqueText('انكسرت الزاوية العليا، ولا أعرف كيف أحدّد المكان على الصورة.');
   const id = await sendPhotoAndWords(await customerApi(app.baseUrl), note);
   await openIn('ar', 'light', { app, browser }, `/special-requests?request=${id}`);
-  const main = screen.getByRole('main');
-  const pictures = main.getByRole('region', 'صور الطلب');
-  await expect(main.getByRole('region', 'ملاحظة العميل')).toContainText(note, { timeout: 15_000 });
+  const panel = requestPanel(screen);
+  const pictures = panel.getByRole('region', 'صور الطلب');
+  await expect(panel.getByRole('region', 'ملاحظة العميل')).toContainText(note, { timeout: 15_000 });
   expect(await loadedPictures(browser)).toEqual(['الصورة الأصلية']);
   await expect(pictures).toContainText('لم يحدّد مكان الكسر على الصورة، ولا يوجد تصوّر مقترح.');
   await pictures.getByRole('button', 'تكبير: الصورة الأصلية').tap();
@@ -156,10 +155,10 @@ test('the daily log and a new conversation call a restoration by its name', { se
   const row = main.getByRole('table').getByRole('row').filter({ hasText: note });
   await expect(row).toContainText('Restoration request', { timeout: 15_000 });
   await row.getByRole('button', `#${id}`).tap();
-  await expect(screen.getByRole('dialog', 'Entry details')).toContainText('Restoration request');
+  await expect(screen.getByTestId('entry-panel')).toContainText('Restoration request');
 
   await app.open(`/special-requests?request=${id}`);
-  await main.getByRole('button', 'Message the customer on the site').tap({ timeout: 15_000 });
+  await requestPanel(screen).getByRole('button', 'Message the customer').tap({ timeout: 15_000 });
   const start = screen.getByRole('dialog', 'New support thread');
   await expect(start.getByText(`Restoration request #${id}`)).toBeVisible({ timeout: 15_000 });
   await start.getByLabel('Initial support message').fill('Could you send one more photo of the corner?');

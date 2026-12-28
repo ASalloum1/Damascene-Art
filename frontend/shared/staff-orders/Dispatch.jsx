@@ -1,47 +1,11 @@
-import { ClipboardList, ArrowLeft, UserRound } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useDesk } from './deskContext.js';
-import { contact, label } from './labels.js';
-import ProductLine, { ProductPhoto } from './ProductLine.jsx';
-
-function Status({ row }) {
-  const { t } = useDesk();
-  return (
-    <span className="od-status" data-status={row.status}>
-      {row.can_ship && row.can_cancel ? t('جاهز للشحن', 'Ready to ship') : label(t, row.status)}
-    </span>
-  );
-}
-
-function Summary({ row, select }) {
-  const { t, money } = useDesk();
-  return (
-    <section className="dispatch-preview">
-      <header className="od-line">
-        <h2>
-          <bdi dir="ltr">{row.order_number}</bdi>
-        </h2>
-        <Status row={row} />
-      </header>
-      <div className="od-actions">
-        <UserRound size={18} aria-hidden="true" />
-        <bdi>{contact(row).name}</bdi>
-      </div>
-      {row.items.map((item, i) => (
-        <ProductLine item={item} key={i} />
-      ))}
-      <div className="od-line">
-        <strong>{t('الإجمالي', 'Total')}</strong>
-        <strong>
-          <bdi dir="ltr">{money(row.amount)}</bdi>
-        </strong>
-      </div>
-      <button className="dispatch-open" onClick={() => select(row)}>
-        <ClipboardList size={18} aria-hidden="true" />
-        {t('تفاصيل الطلب', 'Order details')}
-      </button>
-    </section>
-  );
-}
+import { label, waits } from './labels.js';
+import { photoOf } from './ProductLine.jsx';
+import Thumb from '../ui/Thumb.jsx';
+import { countWords } from '../countWords.mjs';
+import { ageOf } from '../home/homeModel.mjs';
 
 function Back({ close }) {
   const { t } = useDesk();
@@ -53,45 +17,94 @@ function Back({ close }) {
   );
 }
 
-// D keeps a work queue beside the active order. On a phone the two panes are sequential.
-export function Queue({ rows, role, selected, select, close, details }) {
-  const { t, date, money } = useDesk();
-  const task = role === 'task',
-    admin = role === 'admin';
-  const active = selected ?? rows[0];
+/** The tasks of each order together, in the order in which they came: one order is one thing to do (#404). */
+export function byOrder(tasks) {
+  const orders = new Map();
+  for (const task of tasks) orders.set(task.order_number, [...(orders.get(task.order_number) ?? []), task]);
+  return [...orders].map(([number, products]) => ({ number, products }));
+}
+
+/** The orders as they are worked: those that wait for the shop first, the oldest of them on top, as on the home (#404). */
+export function inTurn(tasks) {
+  const since = (task) => Date.parse(task.reserved_at) || 0;
+  const waiting = tasks.filter(waits).sort((a, b) => since(a) - since(b) || a.id - b.id);
+  return byOrder([...waiting, ...tasks.filter((task) => !waits(task)).sort((a, b) => b.id - a.id)]);
+}
+
+/** An order in the queue: its number, since when it waits, and what to take from the shelf for it. */
+function QueueOrder({ order: { number, products }, current, onOpen }) {
+  const { t, english, catalog } = useDesk();
+  const lang = english ? 'en' : 'ar';
+  const waiting = products.find(waits);
+  const age = waiting ? ageOf(waiting.reserved_at, new Date(), lang) : null;
   return (
-    <div className="dispatch-desk" data-open={Boolean(selected && !admin)}>
-      <nav className="dispatch-queue" aria-label={t('قائمة الطلبات', 'Order queue')}>
-        {rows.map((row) => (
-          <div key={row.id} className="queue-entry" data-current={row === active}>
-            {task && <ProductPhoto item={row} />}
-            <button className="queue-select" aria-current={row === active} onClick={() => select(row)}>
-              <span className="queue-top">
-                <bdi dir="ltr">{row.order_number}</bdi>
-                {!task ? (
-                  <time>
-                    <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
-                  </time>
-                ) : null}
-              </span>
-              <strong>
-                <bdi>{task ? row.product_name : contact(row).name}</bdi>
-                {task && row.unit_price != null ? (
-                  <bdi dir="ltr">{money(row.quantity * row.unit_price)}</bdi>
-                ) : !task ? (
-                  <bdi dir="ltr">{money(row.amount)}</bdi>
-                ) : null}
-              </strong>
-              <span className="queue-foot">
-                <Status row={row} />
-              </span>
-            </button>
-          </div>
+    <div id={`queue-${number}`} className="queue-entry" data-current={current}>
+      <button className="queue-select" aria-current={current} onClick={onOpen}>
+        <span className="queue-top">
+          <bdi dir="ltr">{number}</bdi>
+          {age ? <span className="queue-age" data-late={age.late}>{age.text}</span> : null}
+        </span>
+        {products.map((task) => (
+          <span key={task.id} className="queue-product">
+            <Thumb size={44} src={photoOf(catalog, task)} />
+            <strong><bdi>{task.product_name}</bdi></strong>
+            <span className="queue-foot">
+              <span>{countWords('piece', task.quantity, lang)}</span>
+              <span className="od-status" data-status={task.status}>{label(t, task.status)}</span>
+            </span>
+          </span>
         ))}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * D keeps the queue of orders beside the open one. On a phone the two panes are sequential.
+ *
+ * @param rows — the tasks under the filter; `all` holds every task, for the open order that has just left the filter
+ * @param selected — the task that the address names; its whole order is open
+ */
+export function Queue({ rows, all, selected, select, close, details }) {
+  const { t, query } = useDesk();
+  const filter = `${query.status ?? ''}|${query.q ?? ''}`;
+  const [open, setOpen] = useState({ filter, number: null });
+  const orders = inTurn(rows);
+  const ofOrder = (number) => all.filter((task) => task.order_number === number).sort((a, b) => a.id - b.id);
+  // The open order stays open after it is handed over, though it leaves its place in the queue. Another filter starts again.
+  const kept = open.filter === filter && ofOrder(open.number).length ? open.number : null;
+  const active = selected?.order_number ?? kept ?? orders[0].number;
+  if (open.number !== active || open.filter !== filter) setOpen({ filter, number: active });
+  const following = orders.find(({ number, products }) => number !== active && products.some(waits));
+
+  // «التالي» goes away with the order it stood in, so the order it opens takes the focus.
+  const sheet = useRef(null);
+  const [movedTo, setMovedTo] = useState(null);
+
+  useEffect(() => {
+    document.getElementById(`queue-${active}`)?.scrollIntoView({ block: 'nearest' });
+    if (movedTo !== null && movedTo === active) sheet.current?.querySelector('article')?.focus();
+  }, [active, movedTo]);
+
+  function press({ number, products }) {
+    setMovedTo(null);
+    // A second press on the open order closes it.
+    select(selected?.order_number === number ? selected : products[0]);
+  }
+
+  function openNext() {
+    setMovedTo(following.number);
+    select(following.products[0]);
+  }
+
+  return (
+    <div className="dispatch-desk" data-open={Boolean(selected)}>
+      <nav className="dispatch-queue" aria-label={t('قائمة الطلبات', 'Order queue')}>
+        {orders.map((order) => <QueueOrder key={order.number} order={order} current={order.number === active} onOpen={() => press(order)} />)}
       </nav>
-      <div className="dispatch-sheet">
-        {!admin && <Back close={close} />}
-        {admin ? <Summary row={active} select={select} /> : details(active)}
+      <div className="dispatch-sheet" data-record-pane ref={sheet}>
+        <Back close={close} />
+        {details(ofOrder(active), following ? { name: following.number, open: openNext } : null)}
       </div>
     </div>
   );

@@ -23,7 +23,7 @@
 }
 
 .cameraRunningBar strong {
-  color: var(--color-navy);
+  color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -45,7 +45,7 @@
   height: 238px;
   overflow: hidden;
   border-radius: var(--radius-md);
-  background: #111827;
+  background: var(--dark-page);
 }
 
 .video {

@@ -39,27 +39,20 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await openFromRail(screen, 'بيع حضوري');
   await main.getByRole('button', 'الإرجاعات والتالف').tap();
   // The shell header names the returns desk; the desk itself has no h1 (approved port, 4f95fc67).
-  await expect(screen.getByRole('banner').getByText('الإرجاعات والتالف', { exact: true })).toBeVisible();
-  await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
-  // The approved desk (4f95fc67): pick the piece, toggle its condition and decision,
-  // confirm the decision, then pay out in the refund window.
+  await expect(screen.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('tablist', 'أقسام الإرجاع')).toBeVisible();
+  // One press on an answer takes the piece and decides it; then confirm, and pay out in the refund window.
   await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
   const firstUnit = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1');
   await expect(firstUnit).toBeVisible({ timeout: 10_000 });
-  await firstUnit.tap();
-  await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
-  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('button', 'قبول: سليمة إلى المخزون Mosaic Mirror، القطعة 1').tap();
   await main.getByRole('textbox', 'مبلغ الردّ Mosaic Mirror، القطعة 1').fill('10');
-  await main.getByRole('checkbox', 'Mosaic Mirror، القطعة 2').tap();
-  await main.getByRole('button', 'تالفة Mosaic Mirror، القطعة 2').tap();
-  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 2').tap();
+  await main.getByRole('button', 'قبول: تالفة إلى التالف Mosaic Mirror، القطعة 2').tap();
   await main.getByRole('textbox', 'مبلغ الردّ Mosaic Mirror، القطعة 2').fill('2.50');
-  await main.getByRole('checkbox', 'Mosaic Mirror، القطعة 3').tap();
-  await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 3').tap();
   await main.getByRole('button', 'رفض الإرجاع Mosaic Mirror، القطعة 3').tap();
+  await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 3').tap();
   await main.getByRole('button', 'تأكيد القرار').tap();
-  await expect(main.getByRole('status').filter({ hasText: 'حُفظت مسودة الفحص' })).toContainText('حُفظت مسودة الفحص', { timeout: 10_000 });
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   await expect(refund.getByRole('listitem')).toHaveCount(2);
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$12.50');
@@ -68,32 +61,32 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   expect(before.entries.filter(row => row.order_number === orderNumber)).toHaveLength(0);
   const confirmation = '**/api/store-manager/return-visits/*/confirm';
   const paidResponse = browser.waitForResponse(confirmation);
-  await refund.getByRole('button', 'ردّ المبلغ').tap();
+  await refund.getByRole('button', 'ردّ $12.50 للعميل').tap();
   const paid = (await (await paidResponse).json()).data.visit;
   expect(paid.actual_paid).toBe(12.5);
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسليم المبلغ' })).toBeVisible();
   await refund.press('Escape');
+  const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
+  await expect(toasts.filter({ hasText: 'رُدّ $12.50 للعميل' })).toBeVisible();
   await expect(main.getByLabel('رقم الطلب أو فاتورة بيع الفرع')).toHaveValue('');
 
   // The rejected piece remains eligible for a later receipt without a payout.
   await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
-  await main.getByRole('checkbox', 'Mosaic Mirror، القطعة 3').tap();
-  await main.getByRole('button', 'تالفة Mosaic Mirror، القطعة 3').tap();
-  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 3').tap();
+  await main.getByRole('button', 'قبول: تالفة إلى التالف Mosaic Mirror، القطعة 3').tap();
   await main.getByRole('textbox', 'مبلغ الردّ Mosaic Mirror، القطعة 3').fill('0');
   await main.getByRole('button', 'تأكيد القرار').tap();
   await expect(refund.getByRole('listitem')).toContainText('$0');
   const zeroResponse = browser.waitForResponse(confirmation);
-  await refund.getByRole('button', 'ردّ المبلغ').tap();
+  await refund.getByRole('button', 'ردّ $0 للعميل').tap();
   const zero = (await (await zeroResponse).json()).data.visit;
   expect(zero.actual_paid).toBe(0);
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);
-  await expect(main.getByRole('heading', 'قطع الطلب ' + orderNumber)).toHaveCount(0);
+  await expect(toasts.filter({ hasText: 'دون صرف مبلغ' })).toBeVisible();
+  await expect(main.getByRole('heading', 'منتجات الطلب ' + orderNumber)).toHaveCount(0);
 
   await openFromRail(screen, 'السجل اليومي');
   await expect(browser).toHaveURL(/\/store\/daily-log$/);
@@ -114,15 +107,18 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await expect(row.getByRole('cell').first()).toHaveText(time);
   await expect(row).toContainText('مرتجع أونلاين');
   await expect(row).toContainText('Mosaic Mirror قطعتان');
-  await expect(row).toContainText('$12.50');
-  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+  await expect(row).toContainText('−$12.50');
+  await expect(main.getByText('المرتجعات −$12.50')).toBeVisible();
   await expect(main.getByText('المبيعات $0')).toBeVisible();
   await row.getByRole('button', paidRef).tap();
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
-  await expect(details).toContainText('Mosaic Mirror 2');
-  await expect(details).toContainText('الطلب ' + orderNumber);
-  await expect(details).toContainText('المنفّذ Store Manager One');
-  await expect(details).toContainText('المبلغ $12.50');
+  const details = screen.getByTestId('entry-panel');
+  await expect(details.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('cell')).toHaveText(['2']);
+  await expect(details.getByRole('definition').filter({ hasText: orderNumber })).toBeVisible();
+  await expect(details.getByRole('definition').filter({ hasText: 'Store Manager One' })).toBeVisible();
+  await expect(details).toContainText('المبلغ المُعاد للعميل');
+  await expect(details.getByText('−$12.50', { exact: true })).toBeVisible();
+  // A branch has no page of online orders to open.
+  await expect(details.getByRole('button', 'فتح الطلب')).toHaveCount(0);
   await details.press('Escape');
   await expect(search).toHaveValue(orderNumber);
   await search.fill(zeroRef);
@@ -131,32 +127,32 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await expect(table).toContainText('$0');
   await expect(main.getByText('المرتجعات $0')).toBeVisible();
   await table.getByRole('button', zeroRef).tap();
-  await expect(details).toContainText('المبلغ $0');
+  await expect(details.getByText('$0', { exact: true })).toBeVisible();
   await details.press('Escape');
   await main.getByRole('button', 'ملخّص القسم').tap();
   const summary = screen.getByRole('dialog', 'البيع والمرتجعات');
-  await expect(summary).toContainText('المرتجعات $12.50');
-  await expect(summary).toContainText('مرتجع أونلاين $12.50');
+  await expect(summary).toContainText('المرتجعات −$12.50');
+  await expect(summary).toContainText('مرتجع أونلاين −$12.50');
   await summary.press('Escape');
   await expect(search).toHaveValue(zeroRef);
-  await main.getByRole('button', 'توريد المخزون').tap();
-  await expect(main.getByRole('status')).toContainText('لا توجد سجلات');
+  await main.getByRole('tab', /^توريد المخزون/).tap();
+  await expect(main.getByRole('status')).toContainText('لا حركات في هذا القسم');
 
   await switchStaff({ app, browser, screen }, credentials.user('online'));
   await app.open('/store/daily-log?store_id=' + log.store.id);
-  await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
+  await expect(screen.getByRole('button', 'قائمة الحساب')).toContainText('مدير متجر إلكتروني');
   await search.fill(paidRef);
   await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة');
   await switchStaff({ app, browser, screen }, credentials.user('admin'));
   await app.open('/admin/daily-log');
   await search.fill(paidRef);
   await expect(row).toContainText('Damascene Art Downtown');
-  await expect(row).toContainText('$12.50');
+  await expect(row).toContainText('−$12.50');
   await main.getByRole('combobox', 'الموقع').selectOption({ value: String(log.store.id) });
   await expect(search).toHaveValue('');
   await search.fill(orderNumber);
   await expect(table.getByRole('row')).toHaveCount(3);
-  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+  await expect(main.getByText('المرتجعات −$12.50')).toBeVisible();
 });
 
 test('a refused parcel shows each inspection result without a sale or refund', { session: 'online-manager' }, async ({ app, browser, screen }) => {
@@ -187,11 +183,12 @@ test('a refused parcel shows each inspection result without a sale or refund', {
   await expect(main.getByText('المبيعات $0')).toBeVisible();
   await expect(main.getByText('المرتجعات $0')).toBeVisible();
   await table.getByRole('button', vase.order_number).tap();
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const details = screen.getByTestId('entry-panel');
   for (const result of ['سليمة', 'تالفة', 'ناقصة']) {
-    await expect(details).toContainText('Online Parcel Vase · ' + result + ' 1');
+    await expect(details.getByRole('row').filter({ hasText: 'Online Parcel Vase · ' + result }).getByRole('cell')).toHaveText(['1']);
   }
   await expect(details).not.toContainText('المبلغ');
+  await expect(details).not.toContainText('$');
   await expect(details).toContainText('Online Manager');
   await details.press('Escape');
   await main.getByRole('button', 'ملخّص القسم').tap();

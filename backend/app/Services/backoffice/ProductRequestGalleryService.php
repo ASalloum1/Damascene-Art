@@ -408,6 +408,8 @@ class ProductRequestGalleryService
         }
 
         DB::transaction(function () use ($requestId, $plan, $product): void {
+            // SQLite only: it refuses a write after a read while anybody else saves, so the first statement is a write (ADR 0054).
+            DB::table('product_requests')->where('id', $requestId)->update(['status' => DB::raw('status')]);
             $locked = ProductRequest::query()->whereKey($requestId)->lockForUpdate()->firstOrFail();
             $proposal = $locked->proposal ?? [];
             if (($proposal['gallery_publication']['generation'] ?? null) !== ($plan['generation'] ?? null)) {
@@ -469,7 +471,7 @@ class ProductRequestGalleryService
     {
         if (is_array($proposal['gallery'] ?? null)) {
             $product = $request->resolvedProduct ?? $request->product;
-            $imagesById = collect($product ? $this->galleryService->snapshot($product)['images'] : [])->keyBy('id');
+            $imagesById = collect($product ? $this->galleryService->gallery($product) : [])->keyBy('id');
             $proposal['gallery'] = array_merge($proposal['gallery'], [
                 'entries' => array_map(function (array $entry) use ($request, $imagesById): array {
                     $image = isset($entry['product_image_id']) ? $imagesById->get((int) $entry['product_image_id']) : null;

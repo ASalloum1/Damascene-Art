@@ -75,6 +75,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::put('products/{product}/online-visibility', [PortalController::class, 'updateProductOnlineVisibility'])->whereNumber('product');
     Route::put('products/{product}/sources/{store}', [PortalController::class, 'updateProductSource']);
     Route::get('transfers', [StockTransferController::class, 'managerIndex']);
+    Route::get('transfers/finished', [StockTransferController::class, 'finished']);
     Route::post('transfers', [StockTransferController::class, 'managerStore']);
     Route::post('transfers/{transfer}/ship', [StockTransferController::class, 'ship'])->whereNumber('transfer');
     Route::post('transfers/{transfer}/receipt', [StockTransferController::class, 'receive'])->whereNumber('transfer');

@@ -36,7 +36,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   await navigation.getByRole('link', 'التقارير والإحصائيات').tap();
   await screen.getByRole('tab', 'مستحقّات الفروع').tap();
   expect((await initialSettlementsResponse).status).toBe(503);
-  const title = main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true });
+  const title = main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true });
   await expect(title).toBeVisible();
   await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات');
   await expect(main.getByRole('table')).toHaveCount(0);
@@ -136,7 +136,7 @@ async function screenshotFullPage(app, browser, label) {
     fullHeight: Math.max(
       document.body.scrollHeight,
       document.documentElement.scrollHeight,
-      (document.querySelector('main')?.scrollHeight ?? 0) + 64,
+      (document.querySelector('[data-page-body]')?.scrollHeight ?? 0) + 64,
     ),
   }));
   await browser.setViewport({ width: viewport.width, height: viewport.fullHeight });

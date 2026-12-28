@@ -1,361 +1,70 @@
-/* Accessible form & state primitives for /staff/login (#276). */
+/* The fields, the button and the states of the staff sign-in. Their look is ../ui/controls.module.css; here are
+   only the places, and what the sign-in alone has. */
 
-.form {
-  display: grid;
-  gap: var(--space-4);
-}
+.form { display: grid; gap: 20px; }
+.field { display: grid; gap: 6px; min-inline-size: 0; }
+.label { composes: label from '../ui/controls.module.css'; }
 
-.fields {
-  display: grid;
-  gap: var(--space-4);
-}
+/* 16px, so a phone does not zoom in on the field. */
+.input { composes: field from '../ui/controls.module.css'; min-block-size: 48px; padding-inline: 14px; font-size: var(--font-size-md); }
+.input::placeholder { color: var(--wb-ink-muted); opacity: .8; }
+.form .input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; }
 
-.field {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
+/* The eye stands at the right end in both languages, since the password runs left to right (ADR 0039). */
+.passwordShell { position: relative; }
+.passwordInput { composes: input; padding-right: 52px; }
+.passwordToggle { composes: icon from '../ui/controls.module.css'; position: absolute; top: 4px; right: 4px; block-size: 40px; inline-size: 40px; }
 
-.label {
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-bold);
-  color: var(--sl-text);
-  text-align: start;
-}
+.fieldError { composes: error from '../ui/controls.module.css'; margin: 0; }
+.fieldHint { composes: hint from '../ui/controls.module.css'; margin: 0; }
 
-.input,
-.passwordShell {
-  width: 100%;
-  min-height: 46px;
-  border: 1px solid var(--color-field-border);
-  border-radius: var(--radius-md);
-  background-color: var(--sl-input-bg);
-  color: var(--sl-text);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
+.remember { justify-self: start; }
 
-.input {
-  padding-block: var(--space-3);
-  padding-inline: var(--space-3);
-  font: inherit;
-  font-size: var(--font-size-base);
-  direction: ltr;
-  text-align: start;
-}
+.submitBtn { composes: primary lg from '../ui/controls.module.css'; inline-size: 100%; }
 
-.input::placeholder,
-.passwordInput::placeholder {
-  color: var(--sl-text-muted);
-  opacity: 0.78;
-}
+.notice { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 10px; color: var(--wb-ink); }
+.noticeError { composes: notice; background: color-mix(in srgb, var(--color-red) 10%, transparent); }
+.noticeError .noticeIcon { color: var(--color-red); }
+.noticeWarning { composes: notice; background: color-mix(in srgb, var(--color-orange) 13%, transparent); }
+.noticeWarning .noticeIcon { color: var(--color-orange); }
+.noticeIcon { flex: none; margin-block-start: 2px; }
+.notice a { color: inherit; font-weight: var(--font-weight-medium); text-underline-offset: 4px; }
+.notice [role='timer'] { font-variant-numeric: tabular-nums; font-weight: var(--font-weight-semibold); }
 
-.input:focus,
-.passwordShell:focus-within {
-  border-color: var(--sl-brand-gold);
-  box-shadow: 0 0 0 3px var(--color-gold-alpha-25);
-  outline: none;
-}
-
-.inputError {
-  border-color: var(--sl-error-border);
-}
-
-.inputError:focus,
-.passwordShell.inputError:focus-within {
-  border-color: var(--sl-error-text);
-  box-shadow: 0 0 0 3px var(--sl-error-bg);
-}
-
-.passwordShell {
-  display: flex;
-  align-items: stretch;
-  overflow: hidden;
-  /* Emails and passwords are Latin even in Arabic: the whole field runs left to right. */
-  direction: ltr;
-}
-
-.passwordInput {
-  flex: 1 1 auto;
-  min-width: 0;
-  /* The 1px borders moved to the shell. Keep the input's own hit area. */
-  padding-block: calc(var(--space-3) + 1px);
-  padding-inline: var(--space-3);
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: var(--font-size-base);
-  direction: ltr;
-  text-align: start;
-}
-
-/* The shell draws the focus ring; the surface's :focus-visible rule would add a second one inside it. */
-.passwordInput:focus,
-.passwordShell .passwordInput:focus-visible {
-  outline: none;
-}
-
-.passwordToggle {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  padding-inline: var(--space-2);
-  border: 0;
-  background: transparent;
-  color: var(--sl-text-muted);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: color var(--transition-fast), background-color var(--transition-fast);
-}
-
-.passwordToggle:hover {
-  color: var(--sl-text);
-  background-color: var(--color-gold-alpha-10);
-}
-
-.fieldError {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--sl-error-text);
-  text-align: start;
-}
-
-.remember {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 44px;
-  padding-block: var(--space-1);
-  cursor: pointer;
-  color: var(--sl-text);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-}
-
-.rememberControl {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.remember input {
-  inline-size: 18px;
-  block-size: 18px;
-  margin-block-start: 2px;
-  accent-color: var(--sl-brand-gold);
-  cursor: pointer;
-  flex: none;
-}
-
-.submitBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 48px;
-  padding-block: var(--space-3);
-  padding-inline: var(--space-5);
-  border: 0;
-  border-radius: var(--radius-md);
-  background-color: var(--sl-btn-bg);
-  color: var(--sl-btn-text);
-  font: inherit;
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
-}
-
-.submitBtn:hover:not(:disabled) {
-  background-color: var(--sl-btn-bg-hover);
-  color: var(--sl-btn-text-hover);
-}
-
-.submitBtn:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.submitBtn:disabled {
-  opacity: 0.72;
-  cursor: wait;
-}
-
-.spin {
-  animation: staffLoginSpin 900ms linear infinite;
-}
-
-@keyframes staffLoginSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spin {
-    animation: none;
-  }
-
-  .submitBtn:active:not(:disabled) {
-    transform: none;
-  }
-}
-
-.notice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-base);
-  line-height: 1.6;
-  text-align: start;
-}
-
-.noticeError {
-  composes: notice;
-  border: 1px solid var(--sl-error-border);
-  background-color: var(--sl-error-bg);
-  color: var(--sl-error-text);
-}
-
-.noticeWarning {
-  composes: notice;
-  border: 1px solid var(--sl-warning-border);
-  background-color: var(--sl-warning-bg);
-  color: var(--sl-warning-text);
-}
-
-.noticeIcon {
-  flex: none;
-  margin-block-start: 2px;
-}
-
-.notice a {
-  color: inherit;
-  font-weight: var(--font-weight-bold);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* The navy trigger stays local. All three apps import the shared selectLists.css picker. */
-.compactPrefs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.selectField {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
+.compactPrefs { display: flex; gap: 8px; }
+.selectField { position: relative; display: inline-flex; align-items: center; }
 .selectField select {
   field-sizing: content;
-  min-block-size: 44px;
-  padding-block: var(--space-2);
-  padding-inline-start: 30px;
-  padding-inline-end: var(--space-3);
-  border: 1px solid var(--color-field-border);
-  border-radius: var(--radius-md);
-  background-color: var(--sl-brand-navy-soft);
-  color: var(--sl-brand-ivory);
-  font-family: inherit;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  line-height: inherit;
+  min-block-size: 40px;
+  padding-inline: 32px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  border-radius: var(--radius-full);
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-size-sm);
   cursor: pointer;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
+/* Beside the link to the store on a narrow walnut side, in English too. */
+@media (max-width: 1000px) { .selectField select { padding-inline: 28px 8px; } }
+.selectField select:hover { background-color: color-mix(in srgb, currentColor 10%, transparent); }
+.selectLeadingIcon { position: absolute; inset-inline-start: 12px; pointer-events: none; }
 
-.selectField select:hover {
-  border-color: var(--color-gold-alpha-35);
-  background-color: var(--sl-brand-navy-mid);
-}
+/* What stands where the form stands: the session is being checked, or a page could not be reached. */
+.stateBox { display: grid; justify-items: start; gap: 8px; }
+.stateTitle { margin: 0; color: var(--wb-ink); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: var(--line-tight); }
+.stateText { margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-md); }
+.stateIdentity { margin: 0; overflow-wrap: anywhere; }
+.stateIcon { color: var(--wb-ink-muted); }
+.stateIconError { color: var(--color-red); }
+.stateAction { composes: primary from '../ui/controls.module.css'; min-block-size: 44px; margin-block-start: 12px; padding-inline: 24px; }
 
-.selectLeadingIcon {
-  position: absolute;
-  inset-inline-start: 10px;
-  color: var(--sl-brand-gold-light);
-  pointer-events: none;
-}
+/* Most checks end before a word could be read, so the words wait a moment. */
+.stateWaiting { composes: stateBox; animation: staffLoginAppear 200ms ease 350ms backwards; }
+@keyframes staffLoginAppear { from { opacity: 0; } }
 
-/* State views (checking, unavailable, destination unavailable) */
-.stateBox {
-  display: grid;
-  gap: var(--space-4);
-  justify-items: start;
-  text-align: start;
-}
+.spin { animation: staffLoginSpin 900ms linear infinite; }
+@keyframes staffLoginSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
 
-.stateIcon {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 44px;
-  block-size: 44px;
-  border-radius: var(--radius-md);
-  background-color: var(--color-gold-alpha-15);
-  color: var(--sl-link);
-}
-
-.stateIconError {
-  composes: stateIcon;
-  background-color: var(--sl-error-bg);
-  color: var(--sl-error-text);
-}
-
-.stateTitle {
-  margin: 0;
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-black);
-  color: var(--sl-text);
-  line-height: 1.3;
-}
-
-.stateText {
-  margin: 0;
-  font-size: var(--font-size-base);
-  color: var(--sl-text-muted);
-  line-height: 1.7;
-  max-width: 44ch;
-}
-
-.stateIdentity {
-  overflow-wrap: anywhere;
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background-color: var(--sl-subtle-bg);
-  color: var(--sl-text);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-}
-
-.stateActionLink {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding-inline: var(--space-5);
-  border-radius: var(--radius-md);
-  background-color: var(--sl-btn-bg);
-  color: var(--sl-btn-text);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-bold);
-  text-decoration: none;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-.stateActionLink:hover {
-  background-color: var(--sl-btn-bg-hover);
-  color: var(--sl-btn-text-hover);
-  text-decoration: none;
-}
+@media (pointer: coarse) { .selectField select { min-block-size: 44px; } }

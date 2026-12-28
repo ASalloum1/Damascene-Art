@@ -9,6 +9,7 @@ async function createPdf(items, format, english) {
     import('@react-pdf/renderer'),
     import('../../utils/pdf/QrLabelsDocument.jsx'),
   ]);
+  await QrLabelsDocument.loadFonts();
   const labels = await Promise.all(items.map(async ({ product, quantity }) => ({
     ...product,
     quantity,

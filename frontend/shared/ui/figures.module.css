@@ -1,0 +1,12 @@
+/* A few figures that belong together: one strip, divided by thin lines, instead of a row of cards. */
+.strip { display: flex; flex-wrap: wrap; gap: 1px; margin: 0; overflow: hidden; border: 1px solid var(--wb-border); border-radius: var(--radius-card); background: var(--wb-border); }
+.figure { display: grid; flex: 1 1 11rem; align-content: start; gap: 2px; min-inline-size: 0; padding: 12px 20px; background: var(--wb-surface); }
+.figure > :is(span, dt) { display: flex; align-items: center; gap: 6px; min-block-size: 24px; color: var(--wb-ink-muted); font-size: var(--font-size-base); font-weight: var(--font-weight-normal); }
+.figure > :is(strong, dd) { margin: 0; color: var(--wb-ink); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; line-height: var(--line-tight); overflow-wrap: anywhere; }
+/* What can be done with this figure, under it. */
+.figure > .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 8px; }
+.figure > small { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+/* The «i» beside a name does not make its line higher than the others. */
+.figure > :is(span, dt) > button { margin-block: -12px; }
+/* A count that asks for nobody. */
+.figure[data-quiet] > :is(strong, dd) { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); }

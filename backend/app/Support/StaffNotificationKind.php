@@ -14,6 +14,7 @@ enum StaffNotificationKind: string
 {
     case NewOrder = 'new_order';
     case FulfillmentTask = 'fulfillment_task';
+    case OrderShortage = 'order_shortage';
     case RefusedParcel = 'refused_parcel';
     case ProductRequest = 'product_request';
     case ContactMessage = 'contact_message';
@@ -26,9 +27,11 @@ enum StaffNotificationKind: string
     case TransferReceived = 'transfer_received';
     case TransferReceivedShort = 'transfer_received_short';
     case TransferShort = 'transfer_short';
+    case TransferNeverLeft = 'transfer_never_left';
     case TransferFoundReported = 'transfer_found_reported';
     case TransferFoundToApprove = 'transfer_found_to_approve';
     case TransferResolved = 'transfer_resolved';
+    case TransferNeverLeftResolved = 'transfer_never_left_resolved';
     case TransferCancelled = 'transfer_cancelled';
     case CashCountVariance = 'cash_count_variance';
     case VarianceAdjustment = 'variance_adjustment';
@@ -49,6 +52,7 @@ enum StaffNotificationKind: string
         return match ($this) {
             self::NewOrder => ['order_number', 'customer', 'amount'],
             self::FulfillmentTask => ['order_number', 'with_order'],
+            self::OrderShortage => ['order_number', 'source', 'product', 'quantity'],
             self::RefusedParcel => ['order_number'],
             self::ProductRequest => ['type', 'branch', 'products'],
             self::ContactMessage => ['subject', 'customer'],
@@ -61,9 +65,11 @@ enum StaffNotificationKind: string
             self::TransferReceived => ['title', 'reference', 'product', 'received', 'quantity'],
             self::TransferReceivedShort => ['title', 'reference', 'product', 'received', 'remaining'],
             self::TransferShort => ['title', 'reference', 'product', 'quantity', 'received', 'remaining'],
+            self::TransferNeverLeft => ['title', 'reference', 'product', 'sender', 'remaining', 'order_number'],
             self::TransferFoundReported => ['title', 'reference', 'product', 'found'],
-            self::TransferFoundToApprove => ['title', 'reference', 'product', 'found', 'sender'],
+            self::TransferFoundToApprove => ['title', 'reference', 'product', 'found', 'sender', 'order_number'],
             self::TransferResolved => ['title', 'reference', 'quantity', 'received'],
+            self::TransferNeverLeftResolved => ['title', 'reference', 'product', 'found', 'lost', 'order_number'],
             self::TransferCancelled => ['title', 'reference', 'product', 'quantity'],
             self::CashCountVariance => ['count', 'amount', 'site'],
             self::VarianceAdjustment => ['actor', 'reference', 'site', 'amount', 'balance', 'reason'],

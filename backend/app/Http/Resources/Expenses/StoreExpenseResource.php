@@ -15,7 +15,7 @@ class StoreExpenseResource extends ApiResource
     {
         return [
             'id' => $this->id,
-            'expense_number' => 'M-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT),
+            'expense_number' => StoreExpense::numberOf($this->id),
             'order_number' => $this->orderNumber(),
             'courier_paid_max' => $this->cart_id === null ? null : OrderRefusal::COURIER_PAID_MAX,
             'store' => ApiPresenter::storeRef($this->store),

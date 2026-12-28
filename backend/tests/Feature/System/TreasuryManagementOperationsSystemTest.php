@@ -20,6 +20,37 @@ class TreasuryManagementOperationsSystemTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    public function test_the_log_brings_every_movement_page_by_page_with_the_latest_first(): void
+    {
+        $admin = $this->createAdmin('treasury-log-pages@example.com');
+        $this->signInPortal($admin);
+        foreach (range(1, 12) as $number) {
+            $this->postJson('/api/admin/treasury/deposits', [
+                'amount' => $number, 'expected_balance' => (string) ($number * ($number - 1) / 2), 'idempotency_key' => "log-{$number}", 'note' => "Deposit {$number}",
+            ])->assertCreated();
+        }
+        $last = $this->getJson('/api/admin/treasury/management')->assertOk()->assertJsonCount(12, 'data.movements')
+            ->assertJsonPath('data.movements_page', ['page' => 1, 'per_page' => 25, 'total' => 12])
+            ->assertJsonPath('data.movements.0.note', 'Deposit 12')->assertJsonPath('data.movements.0.balance_after', '78.00')
+            ->json('data.movements.0.movement_id');
+        // A reversal stands over what it takes back, and names it.
+        $this->postJson('/api/admin/treasury/reversals', ['movement_id' => $last, 'management_expected_balance' => '78.00', 'reason' => 'Typed twice', 'idempotency_key' => 'log-back'])->assertCreated();
+
+        $first = $this->getJson('/api/admin/treasury/management?page=1&per_page=10')->assertOk()->assertJsonCount(10, 'data.movements')
+            ->assertJsonPath('data.movements_page.total', 13)
+            ->assertJsonPath('data.movements.0.type', 'movement_reversal')->assertJsonPath('data.movements.0.signed_amount', '-12.00')
+            ->assertJsonPath('data.movements.0.direction', 'outgoing')->assertJsonPath('data.movements.0.note', 'Typed twice')
+            ->assertJsonPath('data.movements.0.movement_id', null);
+        $this->assertSame($first->json('data.movements.0.reference'), $first->json('data.movements.1.reversed_by'));
+        $this->assertSame($first->json('data.movements.0.original_reference'), $first->json('data.movements.1.reference'));
+        $this->assertSame(
+            ['Deposit 3', 'Deposit 2', 'Deposit 1'],
+            $this->getJson('/api/admin/treasury/management?page=2&per_page=10')->assertOk()->json('data.movements.*.note'),
+        );
+        $this->getJson('/api/admin/treasury/management?page=0')->assertUnprocessable()->assertJsonValidationErrors('page');
+        $this->getJson('/api/admin/treasury/management?per_page=1000')->assertUnprocessable()->assertJsonValidationErrors('per_page');
+    }
+
     public function test_admin_can_spend_by_category_and_retries_do_not_post_twice(): void
     {
         $admin = $this->createAdmin('treasury-operations-spending-admin@example.com');
@@ -173,7 +204,7 @@ class TreasuryManagementOperationsSystemTest extends TestCase
         $this->assertSame($branch->id, $notification->store_id);
         $this->assertSame('تغذية من خزينة الإدارة', $notification->title);
         $this->assertStringContainsString('/store/?page=financial-reports', $notification->link);
-        $this->assertStringContainsString('بمبلغ $25 من', $notification->description);
+        $this->assertStringStartsWith('$25 إلى ', $notification->description);
 
         $movementCount = TreasuryMovement::query()->count();
         $notificationCount = SystemNotification::query()->count();
@@ -321,8 +352,11 @@ class TreasuryManagementOperationsSystemTest extends TestCase
         $this->createStoreManagerWithStore('treasury-cash-site-two@example.com', 'Branch Two');
         $this->createStoreManagerWithStore('treasury-cash-site-three@example.com', 'Branch Three');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $this->recordStoreMovement($legacyOpenBranch, $admin, 'opening_cash', 1, '100.10');
+        $this->recordStoreMovement(Store::query()->where('system_key', 'online-store')->firstOrFail(), $admin, 'opening_cash', 2, '0.25');
 
-        $response = $this->signInPortal($admin)->getJson('/api/admin/treasury/management')->assertOk();
+        $response = $this->signInPortal($admin)->getJson('/api/admin/treasury/management')->assertOk()
+            ->assertJsonPath('data.sites_total', '100.35');
         $sites = collect($response->json('data.sites'));
 
         $this->assertCount(4, $sites);

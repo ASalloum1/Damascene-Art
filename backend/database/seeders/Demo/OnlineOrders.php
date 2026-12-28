@@ -11,6 +11,7 @@ use App\Services\backoffice\ExpensesVendorsService;
 use App\Services\customers\CartService;
 use App\Services\customers\CustomerPortalService;
 use App\Services\customers\ProductCartService;
+use App\Services\inventory\StockTransferService;
 use App\Services\online\OnlineOrderFulfillmentService;
 use App\Services\online\OrderRefusalService;
 use App\Services\online\RefusedParcelService;
@@ -117,7 +118,10 @@ final readonly class OnlineOrders
             $this->floor->timeline->at($leaves, function () use ($order, $part, $customer, $fate, $dice, $lacking): void {
                 if ($lacking && $this->stockRooms->anotherSource($part) !== null) {
                     $this->reportShortage($part, 'نقشة القطع عندي مختلفة عن صورة الموقع، والأفضل أن تُرسل من مكان آخر.');
-                    $this->floor->timeline->at($this->officeTime($this->now(), 0.7), fn () => $this->replaceOrCancel($order, $part, $customer, $fate, $dice));
+                    $this->floor->timeline->at($this->officeTime($this->now(), 0.7), function () use ($order, $part, $customer, $fate, $dice): void {
+                        $this->replaceOrCancel($order, $part, $customer, $fate, $dice);
+                        $this->takeBack($part);
+                    });
                 } else {
                     $this->handOver($order, $part, $customer, $fate, $dice);
                 }
@@ -171,6 +175,18 @@ final readonly class OnlineOrders
             if ($isComplete) {
                 $this->sendToCustomer($order, $customer, $fate, $dice);
             }
+        });
+    }
+
+    /** The pieces were in the shop all along, and the order has others by now: the branch says so the next day, and the admin puts them back into its stock. */
+    private function takeBack(OrderItemAllocation $part): void
+    {
+        $transfers = app(StockTransferService::class);
+        $place = $this->sourceOf($part);
+        $record = $part->missingTransfer()->firstOrFail();
+        $this->floor->timeline->at($this->nextTime($place, $this->now()->addDay(), 0.5), function () use ($transfers, $place, $record): void {
+            $transfers->reportFound($this->floor->keeperOf($place), $record->id, $record->quantity, "demo-found-{$record->id}");
+            $this->floor->timeline->at($this->nextTime(ShopFloor::WAREHOUSE, $this->now(), 0.8), fn () => $transfers->resolveFound($this->floor->admin(), $record->id, $record->quantity, "demo-release-{$record->id}"));
         });
     }
 

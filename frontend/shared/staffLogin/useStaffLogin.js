@@ -15,6 +15,12 @@ function parseRetryAfter(response, body) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
+/** Whether the reader was on the way to a page of a panel, and not only to the panel's first page. */
+function asksForPage() {
+  const next = new URLSearchParams(window.location.search).get('next') ?? '';
+  return Boolean(/^\/(?:(?:admin|store)(?:\/|$))?([^/?#]*)/.exec(next)?.[1]);
+}
+
 /** Staff sign-in uses the staff-scoped session cookie and CSRF token (ADR 0014). */
 export function useStaffLogin({ standaloneRole, notify, lang }) {
   const [email, setEmailState] = useState('');
@@ -23,6 +29,7 @@ export function useStaffLogin({ standaloneRole, notify, lang }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [retryAfterSeconds, setRetryAfterSeconds] = useState(null);
+  const [refusals, setRefusals] = useState(0);
   const [fieldErrors, setFieldErrors] = useState({ email: '', password: '' });
   const [validationCount, setValidationCount] = useState(0);
   const [wrongPortal, setWrongPortal] = useState(false);
@@ -128,6 +135,16 @@ export function useStaffLogin({ standaloneRole, notify, lang }) {
     return () => controller.abort();
   }, [identity.status, identity.generation, identityKey, userType, goHome]);
 
+  // The wait counts down, and the form opens again by itself.
+  useEffect(() => {
+    if (!retryAfterSeconds) return undefined;
+    const tick = setTimeout(() => {
+      if (retryAfterSeconds === 1) setError('');
+      setRetryAfterSeconds(retryAfterSeconds === 1 ? null : retryAfterSeconds - 1);
+    }, 1000);
+    return () => clearTimeout(tick);
+  }, [retryAfterSeconds]);
+
   const notifyError = useCallback((key) => {
     notify({
       message: STAFF_LOGIN_COPY[lang].errors[key],
@@ -191,6 +208,7 @@ export function useStaffLogin({ standaloneRole, notify, lang }) {
         notifyError('disabled');
       } else if (response.status === 401) {
         notifyError('credentials');
+        setRefusals((count) => count + 1);
       } else {
         setError('unavailable');
       }
@@ -223,6 +241,8 @@ export function useStaffLogin({ standaloneRole, notify, lang }) {
     toggleShowPassword,
     error,
     retryAfterSeconds,
+    refusals,
+    returns: asksForPage(),
     fieldErrors,
     validationCount,
     wrongPortal,

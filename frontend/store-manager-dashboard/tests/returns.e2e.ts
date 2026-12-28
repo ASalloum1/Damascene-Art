@@ -81,27 +81,26 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await openFromRail(screen, 'بيع حضوري');
   await main.getByRole('button', 'الإرجاعات والتالف').tap();
   // The shell header names the returns desk; the desk itself has no h1 (approved port, 4f95fc67).
-  await expect(screen.getByRole('banner').getByText('الإرجاعات والتالف', { exact: true })).toBeVisible();
-  await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
-  // The approved desk (4f95fc67, #272 round 6): pieces are toggles, «تأكيد القرار» saves the
-  // draft and opens the refund window, and the receipt summary aside is gone.
+  await expect(screen.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('tablist', 'أقسام الإرجاع')).toBeVisible();
+  // «تأكيد القرار» saves the draft and opens the refund window (#272).
   await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
   await expect(main.getByText(/^طلب إرجاع مرتبط RET-/)).toBeVisible({ timeout: 10_000 });
   const piece1 = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1');
   const piece2 = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 2');
   const confirmDecision = main.getByRole('button', 'تأكيد القرار');
-  await main.getByRole('button', 'تحديد الكل').tap();
+  const all = main.getByRole('checkbox', 'تحديد الكل');
+  await all.tap();
   await expect(piece1).toBeChecked();
   await expect(piece2).toBeChecked();
   await expect(main.getByText(/^بقي استكمال \d+ من \d+ قطع مختارة\.$/)).toBeVisible();
-  await main.getByRole('button', 'إلغاء تحديد الكل').tap();
+  await all.tap();
   await expect(piece1).not.toBeChecked();
   await piece1.tap();
   await piece2.tap();
   await expect(confirmDecision).toBeDisabled();
-  await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
-  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('button', 'قبول: سليمة إلى المخزون Mosaic Mirror، القطعة 1').tap();
   await main.getByRole('button', 'إحضار لاحقاً Mosaic Mirror، القطعة 2').tap();
   const pieceRefund = main.getByRole('textbox', 'مبلغ الردّ Mosaic Mirror، القطعة 1');
   await expect(pieceRefund).toHaveValue('85.50');
@@ -110,17 +109,15 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(pieceRefund).toHaveAttribute('aria-invalid', 'true');
   await expect(confirmDecision).toBeDisabled();
   await pieceRefund.fill('12.35');
-  await expect(main.getByText('كل القطع جاهزة. راجع القرارات ثم أكّد.')).toBeVisible();
+  await expect(main.getByText('كل القطع جاهزة.')).toBeVisible();
   await app.screenshot('return-inspection-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
   await expect(main.getByText(/^القطع المختارة: 2، الجاهز: 2$/)).toBeVisible();
-  await expect(screen.getByRole('navigation', 'مراجعة الاختيارات')).toContainText('قطعتان مختارتان، الجاهز: 2');
   await app.screenshot('return-inspection-mobile');
   await browser.setViewport({ width: 1440, height: 900 });
   await confirmDecision.tap();
-  await expect(main.getByRole('status').filter({ hasText: 'حُفظت مسودة الفحص' })).toContainText('حُفظت مسودة الفحص', { timeout: 10_000 });
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   const invoiceLines = refund.getByRole('list', 'بنود فاتورة الإرجاع');
   await expect(invoiceLines).toContainText('Mosaic Mirror');
@@ -132,15 +129,16 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   // Review the restored decisions before opening the same invoice again.
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);
-  await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /^المسودات/).tap();
-  const savedDraft = main.getByRole('region', 'مسودات بانتظار التأكيد').getByRole('article').filter({ hasText: orderNumber });
-  await savedDraft.getByRole('button', 'فتح الفاتورة').tap();
-  await expect(main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1')).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByText('محفوظ في المسودات. أكّد الآن أو أكمله لاحقاً.')).toBeVisible();
+  await main.getByRole('tablist', 'أقسام الإرجاع').getByRole('tab', /^المسودات/).tap();
+  const savedDraft = main.getByRole('region', 'مسودات بانتظار التأكيد').getByRole('listitem').filter({ hasText: orderNumber });
+  await savedDraft.getByRole('button', 'فتح الفاتورة ' + orderNumber).tap();
+  await expect(main.getByRole('button', 'قبول: سليمة إلى المخزون Mosaic Mirror، القطعة 1')).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('button', 'إحضار لاحقاً Mosaic Mirror، القطعة 2')).toHaveAttribute('aria-pressed', 'true');
   await expect(pieceRefund).toHaveValue('12.35');
   await confirmDecision.tap();
   await expect(invoiceLines).toContainText('Mosaic Mirror', { timeout: 10_000 });
-  await expect(refund.getByText('قيمة القطع المقبولة')).toBeVisible();
+  await expect(refund.getByText('المبلغ المُعاد للعميل')).toBeVisible();
   await browser.evaluate(() => { document.querySelector('[aria-label="بنود فاتورة الإرجاع"]')?.scrollIntoView({ block: 'start' }); });
   await app.screenshot('return-reopened-invoice-desktop');
   await browser.setViewport({ width: 390, height: 844 });
@@ -153,41 +151,44 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   // Back to the pieces: the sellable piece becomes damaged, then the payout.
   await refund.getByRole('button', 'العودة لتعديل القطع').tap();
   await expect(refund).toHaveCount(0);
-  await main.getByRole('button', 'تالفة Mosaic Mirror، القطعة 1').tap();
-  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('button', 'قبول: تالفة إلى التالف Mosaic Mirror، القطعة 1').tap();
   await pieceRefund.fill('0');
   await confirmDecision.tap();
-  await expect(refund.getByText('قيمة القطع المقبولة')).toBeVisible({ timeout: 10_000 });
+  await expect(refund.getByText('المبلغ المُعاد للعميل')).toBeVisible({ timeout: 10_000 });
   await expect(invoiceLines).toContainText('تالفة');
   await expect(invoiceLines).toContainText('$0');
   await refund.getByLabel(/^(ملاحظة المدير|تفاصيل السبب)/).fill('استلام دون صرف');
   // #179: a typed note asks before it is lost; the payout saves it, so nothing asks after it.
   expect(await unsavedForms(browser)).toBeGreaterThan(0);
-  await refund.getByRole('button', 'ردّ المبلغ').tap();
+  await refund.getByRole('button', 'ردّ $0 للعميل').tap();
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
   expect(await unsavedForms(browser)).toBe(0);
-  await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);
+  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'دون صرف مبلغ' })).toBeVisible();
   await expect(main.getByLabel('رقم الطلب أو فاتورة بيع الفرع')).toHaveValue('');
-  await expect(main.getByRole('heading', 'قطع الطلب ' + orderNumber)).toHaveCount(0);
-  await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /^التالف/).tap();
+  await expect(main.getByRole('heading', 'منتجات الطلب ' + orderNumber)).toHaveCount(0);
+  await main.getByRole('tablist', 'أقسام الإرجاع').getByRole('tab', /^التالف/).tap();
   await expect(main.getByRole('heading', /^سجل التالف المشترك/)).toBeVisible();
   const damagedInventory = main.getByRole('region', /^سجل التالف المشترك/);
-  const damagedRecord = damagedInventory.getByRole('article').filter({ hasText: 'Mosaic Mirror' });
-  await expect(damagedRecord).toContainText('بانتظار الإصلاح والفحص', { timeout: 10_000 });
+  const damagedRecord = damagedInventory.getByRole('listitem').filter({ hasText: 'Mosaic Mirror' });
+  // The register keeps the pieces that wait apart from those that went back to sale.
+  await expect(damagedInventory.getByRole('heading', /^بانتظار الإصلاح والفحص/)).toBeVisible({ timeout: 10_000 });
+  await expect(damagedRecord).toContainText('الموقع الحالي');
   await expect(damagedRecord).toContainText('Store Manager One');
   await damagedRecord.getByRole('button', 'استلام بعد الإصلاح').tap();
-  await expect(damagedRecord).toContainText('عادت إلى المخزون السليم', { timeout: 10_000 });
+  await expect(damagedInventory.getByRole('heading', /^عادت إلى المخزون السليم/)).toBeVisible({ timeout: 10_000 });
+  await expect(damagedRecord).toContainText('استلمها بعد الإصلاح');
+  await expect(damagedRecord.getByRole('button', 'استلام بعد الإصلاح')).toHaveCount(0);
   await expectRtlViewport(browser, 1440);
 
   await signOut(app, screen, main);
   await signInStaff({ app, browser, screen }, onlineManager);
   await openFromRail(screen, 'طلبات العملاء');
   await main.getByRole('tab', 'المرتجعات').tap();
-  await expect(main.getByRole('heading', 'المرتجعات', { level: 1 })).toBeVisible();
-  await main.getByRole('button', /قطع موعودة/).tap();
+  await expect(main.getByRole('tab', 'المرتجعات', { exact: true })).toHaveAttribute('aria-selected', 'true');
+  await main.getByRole('tab', /قطع موعودة/).tap();
   await main.getByRole('searchbox', 'بحث').fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
   await expect(main.getByRole('heading', /قطع موعودة/)).toBeVisible();
@@ -196,8 +197,8 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await followup.getByRole('button', 'احتفظ بها العميل (إغلاق)').tap();
   await followup.getByRole('button', 'تأكيد الإغلاق').tap();
   await expect(screen.getByRole('alert').filter({ hasText: 'أُغلقت متابعة القطعة' })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('لا توجد قطع موعودة مفتوحة.')).toBeVisible();
-  await main.getByRole('button', /طلبات الإرجاع/).tap();
+  await expect(main.getByText('لا قطع ينتظرها الفرع الآن')).toBeVisible();
+  await main.getByRole('tab', /طلبات الإرجاع/).tap();
   const request = main.getByRole('article').filter({ hasText: orderNumber });
   await expect(request.getByText('مغلق')).toBeVisible({ timeout: 10_000 });
   await expect(request.getByText('احتفظ بها العميل')).toBeVisible();
@@ -207,7 +208,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await screen.getByRole('button', 'فتح القائمة').tap();
   await openFromRail(screen, 'طلبات العملاء');
   await main.getByRole('tab', 'المرتجعات').tap();
-  await main.getByRole('button', /طلبات الإرجاع/).tap();
+  await main.getByRole('tab', /طلبات الإرجاع/).tap();
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
   await app.screenshot('return-followups-mobile');
@@ -220,8 +221,8 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   const main = screen.getByRole('main');
   await app.open('/store/returns');
   // The shell header names the returns desk; the desk itself has no h1 (approved port, 4f95fc67).
-  await expect(screen.getByRole('banner').getByText('الإرجاعات والتالف', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
+  await expect(screen.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tablist', 'أقسام الإرجاع')).toBeVisible();
   // The approved desk shows the branch cash balance only in the refund window.
   const treasury = screen.getByText('رصيد الخزينة الحالي');
   await expect.soft(treasury).toHaveCount(0);
@@ -253,22 +254,21 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
 
   notDelivered = false;
   await main.getByRole('button', 'بحث').tap();
-  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', `منتجات الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   await expect(treasury).toHaveCount(0);
   await expect.soft(main.getByText('طلب مسلّم للعميل.', { exact: true })).toBeVisible();
   await expect.soft(orderField).not.toHaveAttribute('aria-invalid', 'true');
 
   // A refused draft save is an operation error: the app's toast says why (17.3, Q52).
   const unitLabel = await browser.evaluate(() => {
-    const input = [...document.querySelectorAll('.piece input[type="checkbox"]')]
+    const input = [...document.querySelectorAll('main article input[type="checkbox"]')]
       .find((box) => !(box as HTMLInputElement).disabled);
     return input ? document.querySelector(`label[for="${input.id}"]`)?.textContent ?? '' : '';
   });
   expect(unitLabel).toBeTruthy();
   const unitCheckbox = main.getByRole('checkbox', unitLabel);
-  await unitCheckbox.tap();
-  await main.getByRole('button', `سليمة ${unitLabel}`).tap();
   await main.getByRole('button', `رفض الإرجاع ${unitLabel}`).tap();
+  await main.getByRole('button', `سليمة ${unitLabel}`).tap();
   await browser.route('**/api/store-manager/return-visits', async (route) => {
     if (route.request.method !== 'POST') return route.continue();
     await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { order_status: ['Only delivered orders can be returned.'] } } });
@@ -281,9 +281,9 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   await unitCheckbox.tap();
 
   // In-store damage is recorded from «التالف» through the product picker.
-  const sections = main.getByRole('navigation', 'أقسام الإرجاع');
-  await sections.getByRole('button', /^التالف/).tap();
-  await main.getByRole('button', 'إتلاف منتج').tap();
+  const sections = main.getByRole('tablist', 'أقسام الإرجاع');
+  await sections.getByRole('tab', /^التالف/).tap();
+  await main.getByRole('button', 'تسجيل قطعة تالفة').tap();
   const damageDialog = screen.getByRole('dialog', 'تسجيل تلف داخل الفرع');
   await damageDialog.getByRole('button', 'اختر المنتج').tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
@@ -293,7 +293,7 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   expect.soft(await growingNoteProblems(browser, damageDialog.getByLabel('ملاحظة اختيارية'))).toEqual([]);
   await damageDialog.getByRole('button', 'تسجيل التالف وخصمه').tap();
   await expect(damageDialog).toHaveCount(0, { timeout: 10_000 });
-  const damaged = main.getByRole('region', /^سجل التالف المشترك/).getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' });
+  const damaged = main.getByRole('region', /^سجل التالف المشترك/).getByRole('listitem').filter({ hasText: 'Stock Transfer Test Tray' });
   await expect(damaged.first()).toBeVisible({ timeout: 10_000 });
   await expect.soft(damaged.first()).toContainText('تلف أثناء المناولة');
   await expect.soft(damaged.first()).not.toContainText('handling_damage');
@@ -310,35 +310,35 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   const visitId = created.payload.data.visit.id;
 
   await app.open('/store/returns');
-  await sections.getByRole('button', /^المسودات/).tap();
+  await sections.getByRole('tab', /^المسودات/).tap();
   const drafts = main.getByRole('region', 'مسودات بانتظار التأكيد');
-  const draft = drafts.getByRole('article').filter({ hasText: orderNumber });
+  const draft = drafts.getByRole('listitem').filter({ hasText: orderNumber });
   await expect(draft).toHaveCount(1, { timeout: 10_000 });
   // A failed delete is an operation error: the app's toast, not the page alert (17.3, Q52).
   await browser.route(`**/api/store-manager/return-visits/${visitId}`, async (route) => {
     if (route.request.method !== 'DELETE') return route.continue();
     await route.fulfill({ status: 500, json: { message: 'Server Error' } });
   });
-  await draft.getByRole('button', 'حذف المسودة').tap();
+  await draft.getByRole('button', 'حذف المسودة ' + orderNumber).tap();
   await screen.getByRole('dialog', 'حذف مسودة الإرجاع').getByRole('button', 'حذف المسودة').tap();
   await expect.soft(toasts.filter({ hasText: 'تعذّر حذف المسودة. حاول مرة أخرى.' })).toBeVisible({ timeout: 10_000 });
   await expect.soft(main.getByRole('alert').filter({ hasText: 'تعذّر حذف المسودة' })).toHaveCount(0);
   await expect(draft).toHaveCount(1);
   await browser.unroute(`**/api/store-manager/return-visits/${visitId}`);
 
-  await draft.getByRole('button', 'حذف المسودة').tap();
+  await draft.getByRole('button', 'حذف المسودة ' + orderNumber).tap();
   const confirm = screen.getByRole('dialog', 'حذف مسودة الإرجاع');
   await expect(confirm).toContainText('لا يتغير المخزون أو الخزينة');
   await confirm.getByRole('button', 'حذف المسودة').tap();
-  await expect(main.getByRole('status').filter({ hasText: 'حُذفت مسودة الإرجاع' })).toBeVisible({ timeout: 10_000 });
+  await expect(toasts.filter({ hasText: 'حُذفت مسودة الإرجاع' })).toBeVisible({ timeout: 10_000 });
   await expect(draft).toHaveCount(0);
   const remaining = await browserApi(browser, '/api/store-manager/return-visits');
   expect(remaining.payload.data.drafts.map((visit) => visit.id)).not.toContain(visitId);
 });
 
-// in-store-return prototype at phone width: only the «مراجعة الاختيارات» bar is fixed. The decision
-// panel sits in the flow after the pieces, so it never covers a piece's controls.
-test('at phone width only the review bar is fixed and the decision panel covers no piece', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+// The decision bar keeps its place at the foot of the screen (#404; in the in-store-return prototype a second bar led to it).
+// Nothing else is pinned, and whatever the reader moves to stands clear of it.
+test('at phone width only the decision bar is pinned and it covers no control the reader moves to', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 390, height: 844 });
   const main = screen.getByRole('main');
   await app.open('/store/returns');
@@ -347,35 +347,30 @@ test('at phone width only the review bar is fixed and the decision panel covers 
     .find((number: string) => ORDER_NUMBER.test(number));
   await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
-  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
-  const units: string[] = await browser.evaluate(() => [...document.querySelectorAll('.piece input[type="checkbox"]')]
+  await expect(main.getByRole('heading', `منتجات الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
+  const units: string[] = await browser.evaluate(() => [...document.querySelectorAll('main article input[type="checkbox"]')]
     .filter((box) => !(box as HTMLInputElement).disabled)
     .map((box) => document.querySelector(`label[for="${box.id}"]`)?.textContent ?? ''));
   expect(units.length).toBeGreaterThan(1);
-  for (const unit of units.slice(0, 2)) {
-    await main.getByRole('checkbox', unit).tap();
-    await main.getByRole('button', `سليمة ${unit}`).tap();
-    await main.getByRole('button', `قبول الإرجاع ${unit}`).tap();
-  }
-  const review = screen.getByRole('navigation', 'مراجعة الاختيارات');
-  await expect(review).toContainText('قطعتان مختارتان، الجاهز: 2');
+  for (const unit of units.slice(0, 2)) await main.getByRole('button', `قبول: سليمة إلى المخزون ${unit}`).tap();
+  await expect(main.getByText(/^القطع المختارة: 2، الجاهز: 2$/)).toBeVisible();
 
-  const layout = await browser.evaluate(() => {
-    document.querySelector('.piece')!.scrollIntoView({ block: 'start' });
-    const visible = (node: Element) => node.getClientRects().length > 0;
-    const pinned = [...document.querySelectorAll('.receipt63 *')]
-      .filter((node) => visible(node) && ['fixed', 'sticky'].includes(getComputedStyle(node).position))
-      .map((node) => node.className);
-    const panel = document.querySelector('.decision-bar')!.getBoundingClientRect();
-    const covered = [...document.querySelectorAll('.piece button, .piece input')].filter((control) => {
+  const layout = await browser.evaluate(async () => {
+    const receipt = document.getElementById('return-title')!.closest('section')!;
+    const bar = [...receipt.querySelectorAll('button')].find((button) => button.textContent?.includes('تأكيد القرار'))!.closest('footer')!;
+    const pinned = [...receipt.querySelectorAll('*')]
+      .filter((node) => node.getClientRects().length > 0 && ['fixed', 'sticky'].includes(getComputedStyle(node).position));
+    const controls = [...receipt.querySelectorAll<HTMLElement>('article button, article input:not(:disabled)')];
+    const covered = [];
+    for (const control of controls) {
+      control.focus();
+      await new Promise(requestAnimationFrame);
       const box = control.getBoundingClientRect();
-      return box.height > 0 && box.bottom > panel.top && box.top < panel.bottom && box.right > panel.left && box.left < panel.right;
-    }).length;
-    return { pinned, covered };
+      if (box.bottom > bar.getBoundingClientRect().top + 0.5) covered.push(control.getAttribute('aria-label') ?? control.id);
+    }
+    return { pinned: pinned.map((node) => node === bar), controls: controls.length, covered, barInView: bar.getBoundingClientRect().bottom <= innerHeight + 0.5 };
   });
-  expect(layout).toEqual({ pinned: ['mobile-review'], covered: 0 });
-
-  // The bar's button still brings «تأكيد القرار» into view and focuses it.
-  await review.getByRole('button', 'مراجعة الاختيارات').tap();
-  await expect(main.getByRole('button', 'تأكيد القرار')).toBeFocused();
+  expect(layout).toEqual({ pinned: [true], controls: layout.controls, covered: [], barInView: true });
+  expect(layout.controls).toBeGreaterThan(6);
+  await expect(main.getByRole('button', 'تأكيد القرار')).toBeEnabled();
 });

@@ -1,27 +1,20 @@
-// The approved #86 online-visibility switch (ProductsManagementIntegrationPrototype, commit 24c50983).
-import { Power } from 'lucide-react';
-import styles from './productCatalog.module.css';
+// The online-visibility switch (#86): on the product, on a store and on a category.
+import Switch from './ui/Switch.jsx';
 
-export default function VisibilitySwitch({ label, name, checked, disabled = false, disabledText, iconOnly = false, english = false, busy = false, onChange }) {
+const STATES = {
+  shown: { ar: ['ظاهر', 'مخفي'], en: ['Shown', 'Hidden'] },
+  sells: { ar: ['يبيع', 'متوقف'], en: ['Selling', 'Stopped'] },
+};
+
+/**
+ * @param {React.ReactNode} [label] — what the switch belongs to; without it the switch says only its state
+ * @param {'shown'|'sells'|null} [states] — the pair of words for on and off, null where the label says the state itself
+ */
+export default function VisibilitySwitch({ label, name, checked, disabled = false, disabledText, states = label ? null : 'shown', english = false, busy = false, onChange }) {
   const titleText = disabled
     ? disabledText || (english ? 'Store hidden' : 'المتجر مخفي بالكامل')
     : checked
       ? (english ? 'Online visible' : 'ظاهر أونلاين')
       : (english ? 'Hidden online' : 'مخفي أونلاين');
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-label={name}
-      aria-checked={checked}
-      aria-busy={busy || undefined}
-      title={titleText}
-      disabled={disabled || busy}
-      className={`${styles.visibilitySwitch} ${iconOnly ? styles.iconOnly : ''}`}
-      onClick={onChange}
-    >
-      {!iconOnly && <span><strong>{label}</strong></span>}
-      <Power size={20} className={styles.powerIndicator} aria-hidden="true" />
-    </button>
-  );
+  return <Switch checked={checked} onChange={onChange} name={name} label={label} states={states ? STATES[states][english ? 'en' : 'ar'] : undefined} title={titleText} disabled={disabled} busy={busy} />;
 }

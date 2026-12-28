@@ -1,37 +1,33 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Check, LayoutGrid, Package, PackageCheck, ShieldAlert, Trash2 } from 'lucide-react';
+import { flushSync } from 'react-dom';
+import { Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
-import { focusFirstInvalid } from '../../../shared/focusFirstInvalid.mjs';
-import { isolateMoney } from '../../../shared/inlineValue.jsx';
-import { productCode } from '../../../shared/productCode.mjs';
-import StaffCatalogPicker, { PickerFooter } from '../../../shared/StaffCatalogPicker.jsx';
-import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
-import useProductPicker from '../../../shared/useProductPicker.js';
-import transferStyles from '../../../shared/stockTransfers.module.css';
+import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
+import { useDesk } from '../../../shared/staff-orders/deskContext.js';
+import Desk, { Resource } from '../../../shared/staff-orders/Desk.jsx';
+import { Parcels } from '../../../shared/staff-orders/Parcels.jsx';
+import Tabs from '../../../shared/ui/Tabs.jsx';
 import ProductsFailure from '../components/ProductsFailure.jsx';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
-import EmptyState from '../components/ui/EmptyState.jsx';
-import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
-import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, toLatinNum } from '../utils/formatters.js';
-import { resolveImageUrl } from '../utils/imageUrl.js';
-import styles from './ReturnsPage.module.css';
-
 import { useAuth } from '../context/AuthContext.jsx';
-import { useDesk } from '../../../shared/staff-orders/deskContext.js';
-import Desk, { Resource } from '../../../shared/staff-orders/Desk.jsx';
-import { Parcels } from '../../../shared/staff-orders/Refusals.jsx';
+import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
+import { formatCurrency, formatDate } from '../utils/formatters.js';
+import { matchingSales, readNumber } from '../utils/returnNumber.mjs';
+import DamageDialog from './returns/DamageDialog.jsx';
+import DamageRegister from './returns/DamageRegister.jsx';
+import Drafts from './returns/Drafts.jsx';
+import PosReturnReceipt from './returns/PosReturnReceipt.jsx';
+import RecentSales from './returns/RecentSales.jsx';
+import Refund from './returns/Refund.jsx';
+import ReturnReceipt from './returns/ReturnReceipt.jsx';
+import ReturnSearch from './returns/ReturnSearch.jsx';
+import { returnDone } from './returns/returnDone.js';
+import { expiredOrderMessage, visitItem } from './returnVisit.js';
 import useRefusedParcels from './useRefusedParcels.js';
-import '../../../shared/staff-orders/orders.css';
-import '../../../shared/staff-orders/refusals.css';
-import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
-import { expiredOrderMessage, expiredSaleMessage, visitItem } from './returnVisit.js';
-import PosReturnReceipt, { InvoiceSearch } from './PosReturnReceipt.jsx';
-import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
-import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
+import styles from './ReturnsPage.module.css';
 
 function returnLabels(t) {
   const DECISIONS = [
@@ -100,28 +96,12 @@ function returnLabels(t) {
       ),
     });
 
-  // What the last action did, by the key the page keeps.
-  const NOTICES = {
-    draftSaved: () => t('حُفظت مسودة الفحص. لم يتغير المخزون أو رصيد الخزينة.', 'Inspection draft saved. Stock and cash are unchanged.'),
-    draftDeleted: () => t('حُذفت مسودة الإرجاع. لم يتغير المخزون أو رصيد الخزينة.', 'Draft deleted. Stock and cash are unchanged.'),
-    confirmed: ({ paid }) => isolateMoney(`${t('تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:', 'Return confirmed. Actual payout')} ${formatCurrency(paid)}.`),
-    damageRecorded: () => t('نُقلت القطع المتاحة إلى سجل التالف.', 'Pieces moved to damaged inventory.'),
-    repairReceived: () => t('سُجل الاستلام بعد الفحص وأضيفت قطعة واحدة إلى رصيد هذا الفرع.', 'Inspected and received. One piece added to branch stock.'),
-  };
-
-  const QUANTITY_ERRORS = {
-    invalid: t('أدخل كمية صحيحة من 1 إلى 100.', 'Enter a whole number from 1 to 100.'),
-    unavailable: t('الكمية المتاحة بعد الحجوزات لا تكفي لهذا التالف.', 'Insufficient available stock after reservations.'),
-  };
-
   return {
     DECISIONS,
     REASONS,
     REQUEST_REASONS,
     DAMAGE_REASONS,
     NOT_DELIVERED,
-    NOTICES,
-    QUANTITY_ERRORS,
     windowEnded,
     lookupFailure,
   };
@@ -143,6 +123,8 @@ function restoreSelection(visit, previous = {}) {
       }[item.decision];
       return [key, {
         ...item,
+        // The server keeps that a piece was rejected, not in which condition: the decision stands without it.
+        kept: item.decision === 'rejected',
         amount: (item.refund_amount ?? item.refundable_amount).toFixed(2),
         selected: true,
         condition,
@@ -152,8 +134,20 @@ function restoreSelection(visit, previous = {}) {
   );
 }
 
+const NOTHING_OPEN = { receipt: null, invoice: null, posDraft: null };
+const openedIn = (query) => JSON.stringify([query.receipt ?? null, query.invoice ?? null, query.posDraft ?? null]);
+
 export default function ReturnsPage({ navigationOptions: query, onFilterChange, draftGuard }) {
   const { showToast } = useToast();
+  // The page starts anew for another record in the address, but not for the one it opened itself and only wrote there.
+  const address = openedIn(query);
+  // `left` counts how often Back took away what was open.
+  const [visit, setVisit] = useState({ address, written: address, id: 0, left: 0 });
+  if (visit.address !== address) {
+    const own = visit.written === address;
+    const back = !own && address === openedIn(NOTHING_OPEN);
+    setVisit({ address, written: address, id: own || back ? visit.id : visit.id + 1, left: visit.left + (back ? 1 : 0) });
+  }
   const catalog = useStoreResource('products');
   return (
     <Desk
@@ -164,29 +158,48 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
       kit={{ products: catalog.data?.products, showToast, Button, money: formatCurrency, date: formatDate }}
     >
       <ProductsFailure catalog={catalog} />
-      <BranchReturns key={JSON.stringify([query.receipt, query.invoice, query.posDraft])} catalog={catalog} />
+      <BranchReturns key={visit.id} catalog={catalog} left={visit.left} write={(record) => {
+        const next = { ...NOTHING_OPEN, ...record };
+        setVisit((current) => ({ ...current, written: openedIn(next) }));
+        onFilterChange(next);
+      }} />
     </Desk>
   );
 }
 
-function BranchReturns({ catalog }) {
-  const { t, english, theme, query, change, showToast, products = [] } = useDesk();
+const SECTIONS = ['receipt', 'parcels', 'drafts', 'damage'];
+
+/**
+ * @param {(record: { receipt?: string }) => void} write — keeps in the address what is open, as a step that Back undoes
+ * @param {number} left — goes up when Back took away what was open
+ */
+function BranchReturns({ catalog, write, left }) {
+  const { t, english, query, change, confirmDiscard, showToast, products = [] } = useDesk();
   const { user } = useAuth();
-  const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED, NOTICES, QUANTITY_ERRORS, windowEnded, lookupFailure } = returnLabels(t);
-  const [invoice, setInvoice] = useState(query.posDraft ? { draftId: query.posDraft } : null);
-  const sections = [
-    ['receipt', t('استلام الإرجاع', 'Receive return')],
-    ['parcels', t('طرود المندوب', 'Courier parcels')],
-    ['drafts', t('المسودات', 'Drafts')],
-    ['damage', t('التالف', 'Damage')],
-  ];
-  const section = sections.some(([key]) => key === query.section) ? query.section : query.open ? 'parcels' : 'receipt';
+  const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED, windowEnded, lookupFailure } = returnLabels(t);
+  const section = SECTIONS.includes(query.section) ? query.section : query.open ? 'parcels' : 'receipt';
   const refused = useRefusedParcels();
   const incoming = refused.parcels.filter((parcel) => !parcel.received_at).length;
+  const recent = useStoreResource('recentSales');
+  const sales = recent.data ?? [];
+  const recentList = useRef(null);
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
   const { request } = useStoreManager();
-  const [orderNumber, setOrderNumber] = useState(query.receipt || '');
+  // What stands in the search: the typed text, or the number of what is open.
+  const [arrival] = useState(query);
+  const [typed, setTyped] = useState(query.receipt || '');
+  // The opened in-store sale, `{ sale, draft, scanned, key }`, or the opened online order. Never both.
+  const [opened, setOpened] = useState(null);
+  const [saleDirty, setSaleDirty] = useState(false);
+  const [saleFailure, setSaleFailure] = useState(null);
+  const [reviewing, setReviewing] = useState(false);
+  const onPage = useRef(false);
+  useEffect(() => {
+    onPage.current = true;
+    return () => { onPage.current = false; };
+  }, []);
+  const counter = useRef(null);
   const [order, setOrder] = useState(null);
   const [selectedUnits, setSelectedUnits] = useState({});
   const [drafts, setDrafts] = useState([]);
@@ -196,25 +209,17 @@ function BranchReturns({ catalog }) {
   const [isSearching, setIsSearching] = useState(false);
   const [savingKey, setSavingKey] = useState('');
   const setError = (message) => showToast({ type: 'error', message });
-  // Why the entered order number cannot be opened: a field error, under «رقم الطلب» (#243, 17.3 and Q52).
+  // Why the entered order number cannot be opened: a field error under the search (#243, 17.3 and Q52).
   const [orderNumberError, setOrderNumberError] = useState(null);
-  const [notice, setNotice] = useState(null);
-  const noticeText = notice && NOTICES[notice.key](notice);
   const [currentVisit, setCurrentVisit] = useState(null);
   // The order could not reopen after a confirmed visit (#297: it became «مرتجع»); the payout window
   // stays open on the confirmed visit, and the order closes when the manager closes it.
   const reopenFailure = useRef(null);
   const [draftDirty, setDraftDirty] = useState(false);
-  const [quantityError, setQuantityError] = useState(null);
-  const [productId, setProductId] = useState('');
-  const [damageQuantity, setDamageQuantity] = useState('1');
-  const [damageReason, setDamageReason] = useState('in_store_damage');
-  const [damageNote, setDamageNote] = useState('');
-  const [damageModalOpen, setDamageModalOpen] = useState(false);
-  const damageForm = useRef(null);
-  const { picking, trigger: pickerTrigger, openPicker, closePicker } = useProductPicker();
+  const [recording, setRecording] = useState(false);
   const [repairNotes, setRepairNotes] = useState({});
   const [draftToDelete, setDraftToDelete] = useState(null);
+  const [repairElsewhere, setRepairElsewhere] = useState(null);
   const [refundChanges, setRefundChanges] = useState({});
 
   // Going back from the invoice unlocks the pieces even if the saved draft is unchanged.
@@ -227,13 +232,12 @@ function BranchReturns({ catalog }) {
         (value.choice === 'accept' && value.amount !== (item.refund_amount ?? item.refundable_amount).toFixed(2));
     })
   );
-  const damageEdited = Boolean(productId || damageNote || damageQuantity !== '1' || damageReason !== 'in_store_damage');
-  const edited = inspectionEdited || damageEdited || Object.values(repairNotes).some(Boolean)
+  const edited = inspectionEdited || saleDirty || Object.values(repairNotes).some(Boolean)
     || Object.keys(refundChanges).length > 0;
 
   const refreshOperations = useCallback(async () => {
-    const [draftData, damageData, sales] = await Promise.all([request('returnVisits'), request('damagedInventory'), request('posReturns')]);
-    setDrafts([...(draftData?.drafts ?? []), ...sales]);
+    const [draftData, damageData, returns] = await Promise.all([request('returnVisits'), request('damagedInventory'), request('posReturns')]);
+    setDrafts([...(draftData?.drafts ?? []), ...returns]);
     setDamagedItems(damageData?.items ?? []);
   }, [request]);
   // A save that succeeded must never read as failed because the follow-up list refresh failed:
@@ -258,20 +262,57 @@ function BranchReturns({ catalog }) {
     [refreshOperations, showToast, t],
   );
 
+  const named = Boolean(query.receipt || query.invoice || query.posDraft);
   const rejectLookup = useEffectEvent((number, error, expiredOn) => {
-    setOrderNumber(number);
-    closeOrder(error, expiredOn);
+    if (!named) return;
+    setTyped(number);
+    closeOrder(error, expiredOn, number);
   });
+  // What the address asked for has arrived. Back may have taken it out of the address on the way.
+  const showArrival = useEffectEvent((found, saleFound) => {
+    if (!named) return;
+    if (saleFound) {
+      setTyped(saleFound.failure?.number ?? saleFound.sale.sale_number);
+      setSaleFailure(saleFound.failure ?? null);
+      if (saleFound.sale) setOpened(saleFound);
+    }
+    if (found) showOrder(found.order, found.visit);
+  });
+
+  // Back from an opened purchase leads to the recent sales. A number the page itself took out of the address keeps its reason.
+  const leaveRecord = useEffectEvent(() => {
+    // Words typed for the list stay; the number of a purchase that is open, or was still on its way, goes.
+    if (named || !opened && !order && !saleFailure && !orderNumberError && typed !== arrival.receipt) return;
+    closeAll();
+    setTyped('');
+  });
+  useEffect(() => { if (left) leaveRecord(); }, [left]);
 
   useEffect(() => {
     let active = true;
     const visits = request('returnVisits');
+    const saleReturns = request('posReturns');
+    // A draft or the till names an in-store sale.
+    async function openSale() {
+      const linked = arrival.posDraft ? undefined : readNumber(arrival.receipt ?? '')?.sale;
+      const draft = arrival.posDraft || linked
+        ? (await saleReturns).find((row) => (linked ? row.sale_number === linked : String(row.id) === arrival.posDraft)) : undefined;
+      const number = draft?.sale_number ?? linked;
+      if (!number) return null;
+      try {
+        return { sale: await request('returnSale', number), draft };
+      } catch (error) {
+        return { failure: { number, draft, error } };
+      }
+    }
     async function openOrder() {
       // The draft identifies the order. A direct receipt link can load alongside both lists.
-      const visit = query.invoice
-        ? (await visits).drafts?.find((draft) => String(draft.id) === query.invoice)
+      const linked = readNumber(arrival.receipt ?? '');
+      const wanted = linked?.sale ? null : linked?.order ?? arrival.receipt;
+      const visit = arrival.invoice || wanted
+        ? (await visits).drafts?.find((draft) => (arrival.invoice ? String(draft.id) === arrival.invoice : draft.order_number === wanted))
         : null;
-      const number = visit?.order_number ?? query.receipt;
+      const number = visit?.order_number ?? wanted;
       if (!number || !active) return null;
       try {
         const { order } = await request('lookupReturnOrder', number);
@@ -287,21 +328,12 @@ function BranchReturns({ catalog }) {
         return null;
       }
     }
-    Promise.all([visits, request('damagedInventory'), request('posReturns'), openOrder()])
-      .then(([draftData, damageData, sales, initial]) => {
+    Promise.all([visits, request('damagedInventory'), saleReturns, openOrder(), openSale()])
+      .then(([draftData, damageData, returns, initial, initialSale]) => {
         if (!active) return;
-        setDrafts([...(draftData?.drafts ?? []), ...sales]);
+        setDrafts([...(draftData?.drafts ?? []), ...returns]);
         setDamagedItems(damageData?.items ?? []);
-        if (!initial) return;
-        setOrder(initial.order);
-        setOrderNumber(initial.order.order_number);
-        if (initial.visit) {
-          setCurrentVisit(initial.visit);
-          const restored = restoreSelection(initial.visit);
-          setSelectedUnits(restored);
-          // Keep the saved review for stale drafts and rejections whose inspected condition wasn't stored.
-          setDraftDirty(initial.visit.preview_valid && Object.values(restored).every(item => item.condition));
-        }
+        showArrival(initial, initialSale);
       })
       .catch((loadError) => {
         if (!active) return;
@@ -316,7 +348,7 @@ function BranchReturns({ catalog }) {
     return () => {
       active = false;
     };
-  }, [request, query.receipt, query.invoice, reload]);
+  }, [request, arrival, reload]);
 
   const requestItemsByUnit = useMemo(
     () =>
@@ -347,45 +379,134 @@ function BranchReturns({ catalog }) {
     }),
   );
 
-  // A rejected lookup closes the order it replaces, so no stale units stay selectable, and says why.
-  function closeOrder(lookupError, expiredOn) {
+  function closeAll() {
     setOrder(null);
-    setInvoice(null);
+    setOpened(null);
+    setSaleDirty(false);
+    setSaleFailure(null);
+    setOrderNumberError(null);
     setDraftDirty(false);
     setCurrentVisit(null);
     setSelectedUnits({});
-    setOrderNumberError({ error: lookupError, expiredOn });
+    reopenFailure.current = null;
   }
 
-  async function lookup(number) {
-    setOrderNumber(number);
-    setIsSearching(true);
+  // A rejected lookup closes the order it replaces, so no stale units stay selectable, and says why.
+  function closeOrder(lookupError, expiredOn, number) {
+    closeAll();
+    setOrderNumberError({ error: lookupError, expiredOn, number });
+  }
 
+  /** Shows an order, with the decisions of its saved draft when it has one. */
+  function showOrder(found, visit) {
+    setOrder(found);
+    setTyped(found.order_number);
+    if (!visit) return;
+    setCurrentVisit(visit);
+    setSelectedUnits(restoreSelection(visit));
+    // The pieces come first. Only a draft whose pieces changed since opens on the window that says so.
+    setDraftDirty(visit.preview_valid);
+  }
+
+  // The marks of unsaved text are gone before the address changes, so nobody is asked a second time.
+  function put(change, record) {
+    if (!onPage.current) return; // the answer came after somebody left for another page
+    flushSync(change);
+    write(record);
+  }
+
+  const mayLeave = async () => !(inspectionEdited || saleDirty) || await confirmDiscard();
+
+  /** Opens an invoice or an order, and goes on with its draft. `scanned` is the product whose scan found the sale. */
+  async function openNumber(number, { draft, scanned } = {}) {
+    if (!await mayLeave()) return;
+    setTyped(number.sale ?? number.order);
     setOrderNumberError(null);
-    setNotice(null);
+    setSaleFailure(null);
+    setIsSearching(true);
     try {
-      const result = await request('lookupReturnOrder', number);
-      const loadedOrder = result?.order;
-      if (!loadedOrder)
-        throw new Error(
-          t(
-            'لم نعثر على طلب بهذا الرقم. راجع الرقم وحاول مرة أخرى.',
-            'Order not found. Check the number and try again.',
-          ),
-        );
-      reopenFailure.current = null;
-      setOrder(loadedOrder);
-      setInvoice(null);
-      setOrderNumber(loadedOrder.order_number);
-      setCurrentVisit(null);
-      setDraftDirty(false);
-      setSelectedUnits({});
-    } catch (lookupError) {
-      console.error('ReturnsPage.lookup: failed to open the order', { status: lookupError?.status });
-      closeOrder(lookupError);
+      if (number.sale) {
+        const sale = await request('returnSale', number.sale);
+        const saved = draft ?? drafts.find((row) => row.sale_number === sale.sale_number);
+        put(() => {
+          closeAll();
+          setOpened({ sale, draft: saved, scanned, key: Date.now() });
+          setTyped(sale.sale_number);
+        }, { receipt: sale.sale_number });
+      } else {
+        const { order: found } = await request('lookupReturnOrder', number.order);
+        const saved = drafts.find((row) => row.order_number === found.order_number);
+        // A different piece on this order may have a promise that still permits lookup.
+        const expiredOn = found.return_window?.open === false && saved?.return_expired_on;
+        put(() => {
+          if (expiredOn) {
+            closeOrder(null, expiredOn, found.order_number);
+          } else {
+            closeAll();
+            showOrder(found, saved);
+          }
+        }, expiredOn ? {} : { receipt: found.order_number });
+      }
+    } catch (error) {
+      console.error('ReturnsPage.openNumber: failed to open the purchase', { status: error?.status });
+      put(() => {
+        closeOrder(error, null, number.order);
+        if (number.sale) {
+          setOrderNumberError(null);
+          setSaleFailure({ number: number.sale, draft, error });
+        }
+      }, {});
     } finally {
       setIsSearching(false);
     }
+  }
+
+  /** Back to the recent sales, with nothing open. */
+  async function showRecent(words = '') {
+    if (!await mayLeave()) return false;
+    put(() => {
+      closeAll();
+      setTyped(words);
+    }, {});
+    return true;
+  }
+
+  function openWords() {
+    const found = matchingSales(sales, typed);
+    if (!found.length) return false;
+    if (found.length === 1) openNumber({ sale: found[0].sale_number });
+    else if (opened || order) showRecent(typed);
+    else recentList.current?.querySelector('button')?.focus();
+    return true;
+  }
+
+  /** A scanned piece: it is ticked in what is open, or it finds the sale it came from. */
+  function takeProduct(code) {
+    const product = products.find((row) => row.qr_code?.toUpperCase() === code);
+    const say = (message) => showToast({ type: 'warning', message });
+    if (!product) {
+      say(t(`الرمز \u2068${code}\u2069 ليس لمنتج من منتجاتنا.`, `The code \u2068${code}\u2069 is not one of the store's products.`));
+      return;
+    }
+    if (opened || order) {
+      const taken = opened ? counter.current?.take(product.id) : takeOrdered(product.id);
+      const number = opened?.sale.sale_number ?? order.order_number;
+      // It says from which purchase: the next customer's piece may lie on the counter while the last receipt is still open.
+      if (taken) showToast({ type: 'info', message: t(`اختيرت قطعة «${product.name}» من \u2068${number}\u2069.`, `One “${product.name}” selected from \u2068${number}\u2069.`) });
+      else say(t(`لا قطعة أخرى من «${product.name}» لتُختار هنا.`, `There is no other “${product.name}” to select here.`));
+      return;
+    }
+    const found = sales.filter((sale) => sale.items.some((item) => item.product_id === product.id && item.returned < item.quantity));
+    if (found.length === 1) openNumber({ sale: found[0].sale_number }, { scanned: product.id });
+    else if (found.length) setTyped(product.name);
+    else say(t(`لم يُبع «${product.name}» في هذا الفرع خلال آخر 3 أيام.`, `“${product.name}” was not sold at this branch in the last 3 days.`));
+  }
+
+  function takeOrdered(productId) {
+    const entry = units.find(({ line, value, complete, closed }) => line.snapshot.product_id === productId && !value.selected && !complete && !closed);
+    if (!entry || locked) return false;
+    toggleUnit(entry.line, entry.unit, true);
+    return true;
   }
 
   function toggleUnit(line, unit, checked) {
@@ -451,7 +572,6 @@ function BranchReturns({ catalog }) {
     }
     setSavingKey('draft');
 
-    setNotice(null);
     try {
       const result =
         currentVisit?.status === 'draft'
@@ -464,11 +584,11 @@ function BranchReturns({ catalog }) {
               ...(order.return_request?.status === 'open' ? { return_request_id: order.return_request.id } : {}),
               items,
             });
+      await refreshAfterSave('saveDraft');
+      // The refund window opens when nothing is under way any more, so its first field can take the keyboard.
       setCurrentVisit(result?.visit ?? null);
       setDraftDirty(false);
       setRefundChanges({});
-      setNotice({ key: 'draftSaved' });
-      await refreshAfterSave('saveDraft');
     } catch (saveError) {
       console.error('ReturnsPage.saveDraft: failed to save the draft', {
         visitId: currentVisit?.id,
@@ -514,7 +634,6 @@ function BranchReturns({ catalog }) {
     if (!visit) return;
     setSavingKey(`confirm-${visit.id}`);
 
-    setNotice(null);
     try {
       let invoice = visit;
       if (Object.keys(changes).length) {
@@ -542,7 +661,6 @@ function BranchReturns({ catalog }) {
       // A confirmed receipt can close even while busy. Resolve the lookup before enabling dismissal.
       setCurrentVisit(confirmed ?? visit);
       setSelectedUnits({});
-      setNotice({ key: 'confirmed', paid: confirmed?.actual_paid ?? 0 });
       await refreshAfterSave('confirmVisit');
     } catch (confirmError) {
       if (confirmError?.status === 409) await refreshOperations().catch(() => {});
@@ -567,7 +685,6 @@ function BranchReturns({ catalog }) {
     if (!visit) return;
     setSavingKey(`delete-${visit.id}`);
 
-    setNotice(null);
     try {
       if (visit.sale_number) await request('deletePosReturn', visit.id, visit.revision);
       else await request('deleteReturnVisit', visit.id);
@@ -576,8 +693,9 @@ function BranchReturns({ catalog }) {
         setSelectedUnits({});
         setDraftDirty(false);
       }
+      if (visit.sale_number) setOpened((current) => current?.draft?.id === visit.id ? { ...current, draft: undefined, scanned: undefined } : current);
       setDraftToDelete(null);
-      setNotice({ key: 'draftDeleted' });
+      showToast({ type: 'success', message: t('حُذفت مسودة الإرجاع. لم يتغير المخزون أو رصيد الخزينة.', 'Draft deleted. Stock and cash are unchanged.') });
       await refreshAfterSave('deleteDraft');
     } catch (deleteError) {
       console.error('ReturnsPage.deleteDraft: failed to delete the draft', {
@@ -607,39 +725,21 @@ function BranchReturns({ catalog }) {
     }
   }
 
-  async function classifyDamage(event) {
-    event.preventDefault();
-    const quantity = Number(damageQuantity);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
-      setQuantityError('invalid');
-      focusFirstInvalid(damageForm);
-      return;
-    }
-    setQuantityError(null);
+  async function classifyDamage(damage) {
     setSavingKey('damage');
-
-    setNotice(null);
     try {
-      await request('classifyDamagedInventory', {
-        product_id: Number(productId),
-        quantity,
-        reason: damageReason,
-        note: damageNote.trim() || null,
-      });
-      resetDamageForm();
-      setNotice({ key: 'damageRecorded' });
+      await request('classifyDamagedInventory', damage);
+      setRecording(false);
+      showToast({ type: 'success', message: t('نُقلت القطع المتاحة إلى سجل التالف.', 'Pieces moved to damaged inventory.') });
       await refreshAfterSave('classifyDamage');
     } catch (damageError) {
-      if (damageError?.status === 409) {
-        setQuantityError('unavailable');
-        focusFirstInvalid(damageForm);
-      } else
-        setError(
-          t(
-            'تعذّر تسجيل التالف. راجع المنتج والكمية وحاول مرة أخرى.',
-            'Could not record damage. Check the product and quantity.',
-          ),
-        );
+      if (damageError?.status === 409) return 'unavailable';
+      setError(
+        t(
+          'تعذّر تسجيل التالف. راجع المنتج والكمية وحاول مرة أخرى.',
+          'Could not record damage. Check the product and quantity.',
+        ),
+      );
     } finally {
       setSavingKey('');
     }
@@ -648,11 +748,10 @@ function BranchReturns({ catalog }) {
   async function receiveRepair(item) {
     setSavingKey(`repair-${item.id}`);
 
-    setNotice(null);
     try {
       await request('receiveDamagedRepair', item.id, { note: repairNotes[item.id]?.trim() || null });
       setRepairNotes((current) => ({ ...current, [item.id]: '' }));
-      setNotice({ key: 'repairReceived' });
+      showToast({ type: 'success', message: t('سُجل الاستلام بعد الفحص وأضيفت قطعة واحدة إلى رصيد هذا الفرع.', 'Inspected and received. One piece added to branch stock.') });
       await refreshAfterSave('receiveRepair');
     } catch (repairError) {
       setError(
@@ -666,47 +765,120 @@ function BranchReturns({ catalog }) {
   }
 
   const locked = Boolean((currentVisit && !draftDirty && currentVisit.status === 'draft') || savingKey || isSearching);
-  const selectedDamageProduct = products.find((p) => String(p.id) === String(productId)) ?? null;
-  const openDamageModal = () => {
-    setQuantityError(null);
-    closePicker();
-    setDamageModalOpen(true);
-  };
-  const resetDamageForm = () => {
-    setDamageNote('');
-    setDamageReason('in_store_damage');
-    setDamageQuantity('1');
-    setProductId('');
-    closePicker();
-    setDamageModalOpen(false);
-  };
-  // A closed form keeps nothing, or the page would go on asking about text no one can see.
-  const damageChanges = useUnsavedChanges(damageEdited, resetDamageForm);
-  const openSale = useCallback(sale => {
-    setOrder(null);
-    setNotice(null);
-    setCurrentVisit(null);
-    setSelectedUnits({});
-    setOrderNumber('');
-    setDraftDirty(false);
-    setInvoice({ sale });
-  }, []);
-  const combined = {
-    sale: invoice?.sale, openSale, order, orderNumber, busy: isSearching, lookup,
-    close: () => setInvoice(null),
-    error: orderNumberError && lookupFailure(orderNumberError), clearError: () => setOrderNumberError(null),
-  };
-  const pos = section === 'receipt' && Boolean(invoice);
   const busy = Boolean(savingKey) || isSearching;
-  const sectionMeta = {
-    receipt: t('فحص إيصال العميل', 'Inspect customer receipt'),
-    parcels:
-      incoming > 0
-        ? t(`${toLatinNum(incoming)} بانتظار الاستلام`, `${toLatinNum(incoming)} awaiting`)
-        : t('طرود مرفوضة', 'Refused parcels'),
-    drafts: countWords('draft', drafts.length, english ? 'en' : 'ar'),
-    damage: countWords('piece', damagedItems.length, english ? 'en' : 'ar'),
-  };
+
+  // The sale is in the books. The address may still name it, and would open it again on a reload.
+  function finishSale() {
+    put(() => {
+      closeAll();
+      setTyped('');
+    }, {});
+    recent.refresh();
+  }
+
+  function closeRefund(changes) {
+    // Closing after the payout ends this receipt; closing before it reopens the pieces.
+    if (currentVisit.status === 'confirmed') {
+      const failure = reopenFailure.current;
+      showToast({ type: 'success', message: returnDone(t, formatCurrency, order.order_number, currentVisit.actual_paid) });
+      put(() => {
+        closeAll();
+        if (failure) setOrderNumberError({ error: failure });
+        else setTyped('');
+      }, {});
+      return;
+    }
+    setSelectedUnits(
+      restoreSelection({
+        ...currentVisit,
+        items: currentVisit.items.map((item) => ({ ...item, ...changes })),
+      }, selectedUnits),
+    );
+    setDraftDirty(true);
+    setRefundChanges({});
+  }
+
+  // The number that did not open is still in the field, and the recent sales under it are the next thing to look at.
+  const refusedNumber = Boolean(orderNumberError || saleFailure);
+  const refusedParcel = orderNumberError?.error?.body?.errors?.order_status
+    ? refused.parcels.find((parcel) => parcel.order_number === orderNumberError.number && (parcel.can_receive || parcel.received_at)) : undefined;
+  const waiting = damagedItems.filter((item) => item.status === 'damaged').length;
+  const words = (kind, count) => countWords(kind, count, english ? 'en' : 'ar');
+  const tabs = [
+    { id: 'receipt', label: t('استلام الإرجاع', 'Receive return') },
+    {
+      id: 'parcels', label: t('طرود المندوب', 'Courier parcels'), count: refused.loading || refused.error ? '—' : incoming, alert: incoming > 0,
+      countLabel: incoming ? t(`${incoming} بانتظار الاستلام`, `${incoming} awaiting`) : undefined,
+    },
+    { id: 'drafts', label: t('المسودات', 'Drafts'), count: drafts.length, countLabel: words('draft', drafts.length) },
+    { id: 'damage', label: t('التالف', 'Damage'), count: waiting, countLabel: words('piece', waiting) },
+  ];
+
+  const receipt = (
+    <div className={styles.returning}>
+      <ReturnSearch
+        typed={typed}
+        onType={(value) => { setTyped(value); setOrderNumberError(null); setSaleFailure(null); }}
+        busy={busy}
+        paused={reviewing || Boolean(order && currentVisit && !draftDirty)}
+        error={refusedParcel ? (
+          <>
+            {t('رفض العميل هذا الطلب عند التسليم، وطرده في «طرود المندوب».', 'The customer refused this order at delivery. Its parcel is in “Courier parcels”.')}{' '}
+            <button type="button" className={styles.lead} onClick={() => change({ section: 'parcels', open: String(refusedParcel.id) })}>{t('افتح الطرد', 'Open the parcel')}</button>
+          </>
+        ) : orderNumberError && lookupFailure(orderNumberError)}
+        failure={saleFailure}
+        onNumber={(number, draft) => openNumber(number, { draft })}
+        onWords={openWords}
+        onProduct={takeProduct}
+        onRecent={opened || order ? () => showRecent() : undefined}
+      />
+      {opened ? (
+        <PosReturnReceipt key={`${opened.sale.id}:${opened.key}`} ref={counter} opened={opened} onDraft={(draft) => setOpened((current) => current && { ...current, draft })} dirty={saleDirty} setDirty={setSaleDirty} setReviewing={setReviewing}
+          refresh={refreshAfterSave} setSavingKey={setSavingKey} onDone={finishSale} />
+      ) : order ? (
+        <ReturnReceipt
+          key={order.order_number}
+          order={order}
+          facts={(
+            <>
+              <span>{t('طلب مسلّم للعميل.', 'Order delivered to the customer.')}</span>
+              {order.return_window?.open ? <span>{t('آخر يوم للإرجاع', 'Last day for a return')} <bdi dir="ltr">{formatDate(order.return_window.ends_on)}</bdi></span> : null}
+              {order.return_request ? <span>{t('طلب إرجاع مرتبط', 'Linked return request')} <bdi dir="ltr">{order.return_request.reference_code}</bdi></span> : null}
+            </>
+          )}
+          units={units}
+          busy={savingKey === 'draft'}
+          toggleAll={toggleAllUnits}
+          toggle={toggleUnit}
+          update={updateUnit}
+          commit={saveDraft}
+          requestReasons={REQUEST_REASONS}
+          locked={locked}
+          saved={currentVisit?.status === 'draft' && !inspectionEdited}
+        >
+          {currentVisit && !draftDirty ? (
+            <Refund
+              key={currentVisit.id}
+              order={order}
+              visit={currentVisit}
+              reasons={REASONS}
+              changed={refundChanges}
+              setChanged={setRefundChanges}
+              busy={Boolean(savingKey)}
+              onClose={closeRefund}
+              onPay={confirmVisit}
+            />
+          ) : null}
+        </ReturnReceipt>
+      ) : (
+        <div ref={recentList}>
+          <RecentSales resource={recent} sales={refusedNumber ? sales : matchingSales(sales, typed)} typed={refusedNumber ? '' : typed} busy={busy} open={(sale) => openNumber({ sale: sale.sale_number })} />
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <Resource
       loading={isLoading}
@@ -717,465 +889,62 @@ function BranchReturns({ catalog }) {
         setReload(reload + 1);
       }}
     >
-      <div className="od-stack od-branch-returns" data-edited={edited}>
-        {/* The page's title shows in the shell's header only. */}
-        <h1 className="visually-hidden">{t('المرتجعات', 'Returns')}</h1>
-        <div className="parcel-sections parcel-sections-D od-receipt">
-          <nav className="od-return-nav" aria-label={t('أقسام الإرجاع', 'Return sections')}>
-            {sections.map(([key, title]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={section === key}
-                disabled={Boolean(savingKey) || isSearching}
-                onClick={() => change({ section: key, open: null, posDraft: null, invoice: key === 'receipt' ? query.invoice : null })}
-              >
-                <span className="return-nav-top">
-                  <strong>{title}</strong>
-                </span>
-                <small className="return-nav-meta">{sectionMeta[key]}</small>
-              </button>
-            ))}
-          </nav>
-          <div className="od-branch-returns-panel">
-            {section === 'parcels' && (
-              <Resource loading={refused.loading} error={refused.error} retry={refused.reload}>
-                <Parcels
-                  location={user.storeName}
-                  parcels={refused.parcels}
-                  receive={async (id, receipt) => {
-                    const done = await refused.receive(id, receipt);
-                    // A damaged piece joins the damage register below.
-                    if (done) await refreshAfterSave('receiveRefusedParcel');
-                    return done;
-                  }}
-                  pending={refused.pending}
-                />
-              </Resource>
-            )}
-            {section !== 'receipt' && notice && (
-              <p className={styles.notice} role="status">
-                <Check size={18} />
-                {noticeText}
-              </p>
-            )}
-            {pos && (
-              <PosReturnReceipt store={user.storeName} refresh={refreshAfterSave} setSavingKey={setSavingKey}
-                combined={combined}
-                initialDraft={drafts.find(draft => draft.sale_number && String(draft.id) === invoice?.draftId)} />
-            )}
-            {section === 'receipt' && !pos && (
-              <ReturnReceipt
-                title={order && t('إرجاع طلب أونلاين', 'Online order return')}
-                search={<InvoiceSearch key={order?.order_number} combined={combined} dirty={inspectionEdited} busy={busy}
-                  setBusy={setIsSearching} onSale={openSale} />}
-                store={user.storeName}
-                order={order}
-                units={units}
-                busy={Boolean(savingKey)}
-                toggleAll={toggleAllUnits}
-                toggle={toggleUnit}
-                update={updateUnit}
-                commit={saveDraft}
-                notice={noticeText}
-                requestReasons={REQUEST_REASONS}
-                locked={locked}
-              >
-                {order && currentVisit && !draftDirty && (
-                  <Refund
-                    key={currentVisit.id}
-                    order={order}
-                    visit={currentVisit}
-                    reasons={REASONS}
-                    changed={refundChanges}
-                    setChanged={setRefundChanges}
-                    busy={Boolean(savingKey)}
-                    onClose={(changes) => {
-                      // Closing after the payout ends this receipt; closing before it reopens the pieces.
-                      if (currentVisit.status === 'confirmed') {
-                        setCurrentVisit(null);
-                        if (reopenFailure.current) {
-                          closeOrder(reopenFailure.current);
-                          reopenFailure.current = null;
-                        } else {
-                          setOrder(null);
-                          setOrderNumber('');
-                          setNotice(null);
-                        }
-                        return;
-                      }
-                      setSelectedUnits(
-                        restoreSelection({
-                          ...currentVisit,
-                          items: currentVisit.items.map((item) => ({ ...item, ...changes })),
-                        }, selectedUnits),
-                      );
-                      setDraftDirty(true);
-                      setRefundChanges({});
-                      setNotice(null);
-                      requestAnimationFrame(() =>
-                        document.querySelector('.piece[data-selected="true"] input')?.focus(),
-                      );
-                    }}
-                    onPay={confirmVisit}
-                  />
-                )}
-              </ReturnReceipt>
-            )}
-        {section === 'drafts' &&
-          (drafts.length ? (
-            <section className={styles.drafts} aria-labelledby="drafts-heading">
-              <div className={styles.sectionTitle}>
-                <div>
-                  <h2 id="drafts-heading">{t('مسودات بانتظار التأكيد', 'Drafts awaiting confirmation')}</h2>
-                  <p>
-                    {t('يمكن استكمال الفاتورة هنا بعد حفظ المسودة.', 'Open a saved draft to complete the refund.')}
-                  </p>
-                </div>
-                <span>{toLatinNum(drafts.length)}</span>
-              </div>
-              {drafts.map((draft) => (
-                <article className={styles.draftRow} key={(draft.sale_number ? 'pos-' : 'online-') + draft.id}>
-                  <div>
-                    <strong>
-                      <bdi dir="ltr">{draft.sale_number ?? draft.order_number}</bdi>
-                    </strong>
-                    <span>
-                      {countWords('piece', draft.items.length, english ? 'en' : 'ar')} · {formatDate(draft.created_at)}
-                    </span>
-                    {draft.return_expired_on && (
-                      <p className="return-lookup-error">
-                        {draft.sale_number ? expiredSaleMessage(t) : expiredOrderMessage(t, draft.return_expired_on)}
-                      </p>
-                    )}
-                  </div>
-                  <div className={styles.draftActions}>
-                    {/* Owner review 2026-12-20: delete first, icon only, then «فتح الفاتورة». */}
-                    <button
-                      type="button"
-                      className={styles.draftDelete}
-                      aria-label={t('حذف المسودة', 'Delete draft')}
-                      title={t('حذف المسودة', 'Delete draft')}
-                      disabled={savingKey !== ''}
-                      onClick={() => setDraftToDelete(draft)}
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                    </button>
-                    <Button
-                      variant="outline"
-                      disabled={savingKey !== ''}
-                      aria-label={draft.sale_number ? t('فتح الفاتورة ', 'Open invoice ') + draft.sale_number : undefined}
-                      onClick={() => change(draft.sale_number
-                        ? { section: 'receipt', posDraft: String(draft.id), invoice: null, receipt: null }
-                        : { section: 'receipt', invoice: String(draft.id), receipt: null, posDraft: null })}
-                    >
-                      {t('فتح الفاتورة', 'Open invoice')}
-                    </Button>
-                  </div>
-                </article>
-              ))}
-            </section>
-          ) : (
-            <p className="od-state">{t('لا توجد مسودات', 'No saved drafts')}</p>
-          ))}
-        {section === 'damage' && (
-          <section className="od-section-card" aria-labelledby="damaged-inventory-heading">
-            <header className="od-card-head">
-              <div className="od-card-head-title">
-                <h2 id="damaged-inventory-heading">
-                  {t('سجل التالف المشترك', 'Shared damage register')} <small>({toLatinNum(damagedItems.length)})</small>
-                </h2>
-                <p className="od-card-desc">
-                  {t(
-                    'تظهر هوية من صنّف القطعة والفرع الحالي: لا تدخل القطع التالفة في المخزون المتاح للبيع.',
-                    'See who classified each piece and its current location: damaged goods stay out of available stock.',
-                  )}
-                </p>
-              </div>
-              <Button icon={ShieldAlert} onClick={openDamageModal}>
-                {t('إتلاف منتج', 'Record damaged product')}
-              </Button>
-            </header>
-
-            {isLoading ? (
-              <p className={styles.loading} role="status">
-                {t('جارٍ تحميل سجل التالف…', 'Loading damage register…')}
-              </p>
-            ) : null}
-            {!isLoading && damagedItems.length === 0 ? (
-              <div className="od-damage-list">
-                <EmptyState
-                  icon={PackageCheck}
-                  title={t('لا توجد قطع تالفة مسجلة', 'No damaged pieces')}
-                  description={t(
-                    'ستظهر هنا القطع المصنفة داخل أي فرع أو المستلمة كتالف من طلب مرتجع.',
-                    'Damaged goods from branches and returns will appear here.',
-                  )}
-                />
-              </div>
-            ) : null}
-            {damagedItems.length ? (
-              <div className="od-damage-list">
-                {damagedItems.map((item) => (
-                  <article className="od-damage-card" key={item.id}>
-                    <div className="od-damage-top">
-                      <ProductLine item={{ ...item, unit_price: item.unit_amount }}>
-                        <small>
-                          {DAMAGE_REASONS[item.classification_reason] ?? t('سبب غير محدد', 'Unspecified')}
-                          {item.created_at ? (
-                            <>
-                              {' · '}
-                              <bdi dir="ltr">{formatDate(item.created_at)}</bdi>
-                            </>
-                          ) : null}
-                        </small>
-                      </ProductLine>
-                      <span
-                        className="od-status"
-                        data-status={item.status === 'damaged' ? 'refused' : 'completed'}
-                      >
-                        {item.status === 'damaged'
-                          ? t('بانتظار الإصلاح والفحص', 'Awaiting repair and inspection')
-                          : t('عادت إلى المخزون السليم', 'Restocked')}
-                      </span>
-                    </div>
-                    {item.note ? (
-                      <p className="ret-item-note" dir="auto">
-                        {item.note}
-                      </p>
-                    ) : null}
-                    <dl className="od-damage-meta">
-                      <div>
-                        <dt>{t('صنّفها', 'Classified by')}</dt>
-                        <dd>
-                          {item.classified_by?.name ? (
-                            <bdi>{item.classified_by.name}</bdi>
-                          ) : (
-                            t('غير معروف', 'Unknown')
-                          )}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{t('فرع التصنيف', 'Classifying branch')}</dt>
-                        <dd>
-                          {item.classified_store?.name ? (
-                            <bdi>{storeDisplayName(item.classified_store, english)}</bdi>
-                          ) : (
-                            t('غير معروف', 'Unknown')
-                          )}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{t('الموقع الحالي', 'Current location')}</dt>
-                        <dd>
-                          {item.current_store?.name ? (
-                            <bdi>{storeDisplayName(item.current_store, english)}</bdi>
-                          ) : (
-                            t('غير معروف', 'Unknown')
-                          )}
-                        </dd>
-                      </div>
-                      {item.repair_received_by ? (
-                        <div>
-                          <dt>{t('استلمها بعد الإصلاح', 'Received after repair by')}</dt>
-                          <dd>
-                            <bdi>{item.repair_received_by.name}</bdi> ·{' '}
-                            <bdi>{storeDisplayName(item.repair_received_store, english)}</bdi>
-                          </dd>
-                        </div>
-                      ) : null}
-                    </dl>
-                    {item.status === 'damaged' ? (
-                      <div className="od-damage-repair">
-                        <label className="od-field">
-                          <span>{t('ملاحظة فحص الإصلاح', 'Repair inspection note')}</span>
-                          <input
-                            dir="auto"
-                            name={'repair-' + item.id}
-                            autoComplete="off"
-                            placeholder={t('ملاحظة اختيارية بعد الإصلاح…', 'Optional note after repair…')}
-                            value={repairNotes[item.id] ?? ''}
-                            onChange={(event) =>
-                              setRepairNotes((current) => ({ ...current, [item.id]: event.target.value }))
-                            }
-                            maxLength={1000}
-                          />
-                        </label>
-                        <Button
-                          loading={savingKey === `repair-${item.id}`}
-                          disabled={savingKey !== ''}
-                          onClick={() => receiveRepair(item)}
-                        >
-                          {t('استلام بعد الإصلاح', 'Receive after repair')}
-                        </Button>
-                      </div>
-                    ) : (
-                      <small className="od-muted">
-                        {t('أضيفت إلى رصيد', 'Restocked at')}{' '}
-                        <bdi>
-                          {storeDisplayName(item.repair_received_store ?? item.current_store, english) ||
-                            t('الفرع المستلم', 'Receiving branch')}
-                        </bdi>{' '}
-                        · <bdi dir="ltr">{formatDate(item.released_to_stock_at)}</bdi>
-                      </small>
-                    )}
-                  </article>
-                ))}
-              </div>
-            ) : null}
-          </section>
-        )}
-
-        <Modal
-          isOpen={damageModalOpen}
-          onClose={savingKey === 'damage' ? undefined : damageChanges.requestClose}
-          title={
-            picking
-              ? t('اختيار المنتج', 'Choose Product')
-              : t('تسجيل تلف داخل الفرع', 'Record in-store damage')
-          }
-          size="lg"
-          variant="approved-restock"
-          theme={theme}
-          dir={english ? 'ltr' : 'rtl'}
-          closeLabel={t('إغلاق', 'Close')}
-          footer={
-            picking ? (
-              <PickerFooter Button={Button} english={english} onBack={closePicker} />
-            ) : (
-              <div className="od-portal od-damage-modal-footer">
-                <Button type="button" variant="outline" disabled={savingKey === 'damage'} onClick={damageChanges.requestClose}>
-                  {t('إلغاء', 'Cancel')}
-                </Button>
-                <Button
-                  type="submit"
-                  form="branch-damage-form"
-                  icon={ShieldAlert}
-                  loading={savingKey === 'damage'}
-                  disabled={savingKey !== '' || !productId}
-                >
-                  {t('تسجيل التالف وخصمه', 'Record and deduct damage')}
-                </Button>
-              </div>
-            )
-          }
-        >
-          {picking ? (
-            <Resource loading={catalog.isLoading} error={catalog.error} retry={catalog.refresh}>
-              <StaffCatalogPicker
-                products={products}
-                selectedId={selectedDamageProduct?.id}
-                imageFor={resolveImageUrl}
-                english={english}
-                onPick={(product) => {
-                  setProductId(String(product.id));
-                  closePicker();
+      <div className={styles.page} data-record-pane>
+        <Tabs
+          tabs={tabs}
+          activeTab={section}
+          onChange={(key) => { if (!busy) change({ section: key, open: null }); }}
+          label={t('أقسام الإرجاع', 'Return sections')}
+          panelId={() => 'returns-panel'}
+          tabId={(id) => `returns-tab-${id}`}
+        />
+        <div role="tabpanel" id="returns-panel" className={styles.panel} data-edited={edited} aria-labelledby={`returns-tab-${section}`}>
+          {section === 'receipt' ? receipt : null}
+          {section === 'parcels' ? (
+            <Resource loading={refused.loading} error={refused.error} retry={refused.reload}>
+              <Parcels
+                location={user.storeName}
+                parcels={refused.parcels}
+                receive={async (id, parcel) => {
+                  const done = await refused.receive(id, parcel);
+                  // A damaged piece joins the damage register.
+                  if (done) await refreshAfterSave('receiveRefusedParcel');
+                  return done;
                 }}
+                pending={refused.pending}
               />
             </Resource>
-          ) : (
-            <form ref={damageForm} id="branch-damage-form" className="od-portal od-damage-modal-form" onSubmit={classifyDamage} noValidate>
-              <div className="od-damage-product">
-                {selectedDamageProduct ? (
-                  <>
-                    {resolveImageUrl(selectedDamageProduct.image) ? (
-                      <img
-                        src={resolveImageUrl(selectedDamageProduct.image)}
-                        alt=""
-                        width={46}
-                        height={46}
-                        loading="lazy"
-                      />
-                    ) : (
-                      <Package size={24} aria-hidden="true" />
-                    )}
-                    <span className={transferStyles.productSummary}>
-                      <strong>
-                        <bdi dir="auto">{selectedDamageProduct.name}</bdi>
-                      </strong>
-                      <small>
-                        <bdi dir="ltr" translate="no">
-                          {productCode(selectedDamageProduct.id)}
-                        </bdi>
-                      </small>
-                    </span>
-                  </>
-                ) : (
-                  <strong className="od-damage-product-empty">{t('المنتج', 'Product')}</strong>
-                )}
-                <button
-                  ref={pickerTrigger}
-                  className="od-damage-product-change"
-                  type="button"
-                  disabled={savingKey === 'damage'}
-                  onClick={openPicker}
-                >
-                  <LayoutGrid size={16} aria-hidden="true" />
-                  {selectedDamageProduct ? t('تغيير المنتج', 'Change product') : t('اختر المنتج', 'Choose product')}
-                </button>
-              </div>
-              <div className="od-damage-modal-row">
-                <label className="od-field">
-                  <span>{t('الكمية المتضررة', 'Damaged quantity')}</span>
-                  <input
-                    type="number"
-                    min="1"
-                    max="100"
-                    name="quantity"
-                    autoComplete="off"
-                    aria-invalid={Boolean(quantityError)}
-                    aria-describedby={quantityError ? 'damage-quantity-error' : undefined}
-                    value={damageQuantity}
-                    onChange={(event) => {
-                      setQuantityError(null);
-                      setDamageQuantity(event.target.value);
-                    }}
-                    required
-                  />
-                  {quantityError && (
-                    <span id="damage-quantity-error" className="od-error" role="alert">
-                      {QUANTITY_ERRORS[quantityError]}
-                    </span>
-                  )}
-                </label>
-                <label className="od-field">
-                  <span>{t('سبب التلف', 'Cause of damage')}</span>
-                  <select
-                    name="damageReason"
-                    autoComplete="off"
-                    value={damageReason}
-                    onChange={(event) => setDamageReason(event.target.value)}
-                  >
-                    <option value="in_store_damage">{t('تلف داخل الفرع', 'In-store damage')}</option>
-                    <option value="handling_damage">{t('تلف أثناء المناولة', 'Handling damage')}</option>
-                    <option value="other">{t('سبب آخر', 'Other')}</option>
-                  </select>
-                </label>
-              </div>
-              <label className="od-field" htmlFor="damage-note">
-                <span>{t('ملاحظة اختيارية', 'Optional note')}</span>
-                <textarea
-                  className="growing-note"
-                  dir="auto"
-                  placeholder=" "
-                  id="damage-note"
-                  name="damageNote"
-                  autoComplete="off"
-                  rows={1}
-                  maxLength={1000}
-                  value={damageNote}
-                  onChange={(event) => setDamageNote(event.target.value)}
-                />
-              </label>
-              <p className="od-damage-modal-note">
-                {t(
-                  'تُخصم الكمية من المتاح بعد الحجوزات، ولا يمكن تصنيف القطع المحجوزة كتالف.',
-                  'Only available stock can be classified as damaged. Reserved quantities are excluded.',
-                )}
-              </p>
-            </form>
-          )}
-        </Modal>
+          ) : null}
+          {section === 'drafts' ? (
+            <Drafts drafts={drafts} busy={busy} onDelete={setDraftToDelete}
+              onOpen={(draft) => change(draft.sale_number
+                ? { section: 'receipt', posDraft: String(draft.id), invoice: null, receipt: null }
+                : { section: 'receipt', invoice: String(draft.id), receipt: null, posDraft: null })} />
+          ) : null}
+          {section === 'damage' ? (
+            <DamageRegister items={damagedItems} storeId={user.storeId} reasons={DAMAGE_REASONS} notes={repairNotes} savingKey={savingKey} onRecord={() => setRecording(true)}
+              onRepair={(item) => (String(item.current_store?.id) === String(user.storeId) ? receiveRepair(item) : setRepairElsewhere(item))}
+              onNote={(id, note) => setRepairNotes((current) => ({ ...current, [id]: note }))} />
+          ) : null}
+        </div>
+
+        {recording ? (
+          <DamageDialog catalog={catalog} products={products} saving={savingKey === 'damage'} onSave={classifyDamage} onClose={() => setRecording(false)} />
+        ) : null}
+
+        <ConfirmModal
+          isOpen={Boolean(repairElsewhere)}
+          onClose={() => setRepairElsewhere(null)}
+          onConfirm={() => { receiveRepair(repairElsewhere); setRepairElsewhere(null); }}
+          title={t('القطعة مسجلة في موقع آخر', 'The piece is recorded at another location')}
+          danger={false}
+          message={repairElsewhere ? t(
+            `«\u2068${repairElsewhere.product_name ?? repairElsewhere.name}\u2069» مسجلة الآن في \u2068${repairElsewhere.current_store?.name ? storeDisplayName(repairElsewhere.current_store, false) : 'موقع غير معروف'}\u2069. إن كانت القطعة عندك وأُصلحت، تُضاف إلى رصيد فرعك.`,
+            `“\u2068${repairElsewhere.product_name ?? repairElsewhere.name}\u2069” is now recorded at \u2068${repairElsewhere.current_store?.name ? storeDisplayName(repairElsewhere.current_store, true) : 'an unknown location'}\u2069. If you have the repaired piece, it joins your branch stock.`,
+          ) : ''}
+          confirmLabel={t('القطعة عندي، استلمها', 'I have it, receive it')}
+          cancelLabel={t('تراجع', 'Cancel')}
+        />
 
         <ConfirmModal
           isOpen={Boolean(draftToDelete)}
@@ -1194,8 +963,6 @@ function BranchReturns({ catalog }) {
           cancelLabel={t('تراجع', 'Cancel')}
           loading={Boolean(draftToDelete) && savingKey === `delete-${draftToDelete.id}`}
         />
-          </div>
-        </div>
       </div>
     </Resource>
   );

@@ -2,6 +2,9 @@
 // the browser's is. The day comes before the month in both languages, the clock has 12 hours with
 // ص/م or AM/PM, and digits stay 0-9 (ADR 0037). A missing or broken value shows a dash.
 //
+// The date of a record is always the full one, `22/12/2026`, also in a list and in a message: the store's records reach back
+// years. The month is a word only where it names a day or a period: over the entries of one day, on a chart, in a report.
+//
 // Never sort, group, compare or put these texts in an <input>: take those values from siteParts().
 
 /** The store's zone (config/app.php `site_timezone`), for payloads that do not send their own. */
@@ -14,7 +17,7 @@ const CLOCK = /^(\d{2}):(\d{2})(?::\d{2})?$/;
 const SHAPES = {
   parts: { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
   shortDay: { day: 'numeric', month: 'short' },
-  shortDayWithYear: { day: 'numeric', month: 'short', year: 'numeric' },
+  weekday: { weekday: 'long' },
   dayHeading: { weekday: 'short', day: 'numeric', month: 'short' },
 };
 
@@ -72,24 +75,17 @@ export function dateTimeText(value, english, timeZone) {
   return parts ? `${parts.day}/${parts.month}/${parts.year} · ${clock(parts.hour, parts.minute, english)}` : EMPTY;
 }
 
-/** Short day, where the year is clear from the page: `22 كانون الأول` / `22 Dec`. */
+/** Short day, on a chart and in the name of a period: `22 كانون الأول` / `22 Dec`. */
 export function shortDayText(value, english, timeZone) {
   return named('shortDay', value, english, timeZone);
-}
-
-/** Short day in a list that reaches back years: `22 Dec`, and `22 Dec 2025` once the year is over. */
-export function listDayText(value, english, timeZone) {
-  const thisYear = siteParts(value, timeZone)?.year === siteParts(new Date(), timeZone).year;
-  return named(thisYear ? 'shortDay' : 'shortDayWithYear', value, english, timeZone);
-}
-
-/** Short day with time: `22 كانون الأول · 11:20 م`. */
-export function shortDayTimeText(value, english, timeZone) {
-  const day = shortDayText(value, english, timeZone);
-  return day === EMPTY ? EMPTY : `${day} · ${timeText(value, english, timeZone)}`;
 }
 
 /** Heading of one day in a list: `الثلاثاء، 22 كانون الأول` / `Tue 22 Dec`. */
 export function dayHeadingText(value, english, timeZone) {
   return named('dayHeading', value, english, timeZone);
+}
+
+/** The day's name: `السبت` / `Saturday`. */
+export function weekdayText(value, english, timeZone) {
+  return named('weekday', value, english, timeZone);
 }

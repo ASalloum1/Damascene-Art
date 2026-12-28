@@ -31,7 +31,8 @@ class SystemNotification extends Model
 
     /**
      * The one way to write a staff notification: its Arabic text goes in the row, and the values in
-     * that text go beside it for the English sentence.
+     * that text go beside it for the English sentence. The title says what happened, with the number of
+     * its record; the description says only what the title does not (#404), for they stand side by side.
      *
      * @param  array<string, mixed>  $values  every value of the kind
      * @param  array<string, mixed>  $row  audience, store_id, type, title, description, link

@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
 // #201, ADR 0027: a judgment a locator cannot state.
-test('the English dark treasury statement is one calm dark surface', {
+test('the English dark treasury statement reads easily', {
   session: 'store-manager', tags: ['live-model'],
 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -14,7 +14,7 @@ test('the English dark treasury statement is one calm dark surface', {
   await app.open('/store/reports?tab=treasury');
   await expect(screen.getByRole('main').getByText('Calculated balance').first()).toBeVisible();
   await agent.assert(
-    'The page is in English and dark all over. The Daily treasury statement panel is dark navy with light text that reads easily, and it is not white or cream. Its opening balance, in, out and calculated balance sit in one row, and the calculated balance stands out in gold. The date field and the actual amount field have a visible outline.',
+    'The page is in English. The large panel under the Treasury tab is dark brown with light text that reads easily, and it is not white or cream. Its opening balance, in, out and calculated balance sit in one row. Nothing in the panel is cut off or lies over something else.',
     { vision: 'only', timeout: 120_000 },
   );
 });

@@ -1,28 +1,3 @@
-/* Keep the #230 support footer's spacing. */
-.composer {
-  --im-composer-padding: 10px 12px;
-}
-
-/* Thread */
-
-.messages {
-  min-block-size: 0;
-  max-block-size: none;
-}
-
-.recordNote {
-  display: inline-flex;
-  align-items: center;
-  align-self: center;
-  gap: 6px;
-  margin: 0 0 4px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--im-surface-muted);
-  color: var(--im-text-muted);
-  font-size: 12px;
-}
-
 .banner {
   display: flex;
   flex-wrap: wrap;
@@ -31,9 +6,10 @@
   gap: 10px;
   padding: 12px 14px;
   border-block-start: 1px solid var(--im-border);
+  flex: none;
   background: var(--im-surface-subtle);
   color: var(--im-text);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   line-height: 1.6;
 }
 
@@ -47,15 +23,15 @@
 }
 
 .fieldLabel {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   color: var(--im-text);
 }
 
 .fieldError {
   color: var(--im-danger);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   line-height: 1.5;
 }
 

@@ -1,25 +1,38 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, CheckCircle2, ChevronDown, Mail, Phone, Search, Store, UserRound, X } from 'lucide-react';
-import SendIcon from '../../../shared/SendIcon.jsx';
-import { BranchReceivablesButton } from '../../../shared/DailyWorkbench.jsx';
+import { CheckCircle2, PackageOpen, Undo2 } from 'lucide-react';
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
 import { isolateMoney } from '../../../shared/inlineValue.jsx';
-import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import { useDesk } from '../../../shared/staff-orders/deskContext.js';
-import { Resource } from '../../../shared/staff-orders/Desk.jsx';
-import { Parcels } from '../../../shared/staff-orders/Refusals.jsx';
-import useRefusedParcels from './useRefusedParcels.js';
-import { locationLabel } from '../../../shared/staff-orders/labels.js';
-import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { branchDueAmount } from '../../../shared/reports/receivablesModel.js';
+import { Resource } from '../../../shared/staff-orders/Desk.jsx';
+import { useDesk } from '../../../shared/staff-orders/deskContext.js';
+import { locationLabel } from '../../../shared/staff-orders/labels.js';
+import { Parcels } from '../../../shared/staff-orders/Parcels.jsx';
+import { ProductPhoto } from '../../../shared/staff-orders/ProductLine.jsx';
 import { RefusalCount } from '../../../shared/staff-orders/Refusals.jsx';
-import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
-import '../../../shared/staff-orders/orders.css';
-import '../../../shared/staff-orders/refusals.css';
-import './receipt.css';
+import Hint from '../../../shared/ui/Hint.jsx';
+import SearchInput from '../../../shared/ui/SearchInput.jsx';
+import Tabs from '../../../shared/ui/Tabs.jsx';
+import { BranchReceivablesButton } from '../../../shared/WorkbenchPopups.jsx';
+import EmptyState from '../components/ui/EmptyState.jsx';
+import { useStoreManager } from '../context/StoreManagerContext.jsx';
+import styles from './ReturnFollowupsPage.module.css';
+import useRefusedParcels from './useRefusedParcels.js';
 
-const RECEIVABLES_ICONS = { ArrowDownToLine, ChevronDown, Send: SendIcon, X };
+function Panel({ title, about, action, children }) {
+  const { t } = useDesk();
+  return (
+    <section className={styles.card} aria-label={title}>
+      <header className={styles.head}>
+        <h2>{title}</h2>
+        <Hint label={`${t('شرح', 'About')} ${title}`}><p>{about}</p></Hint>
+        {action}
+      </header>
+      {children}
+    </section>
+  );
+}
 
 function Request({ item }) {
   const { t, money, date } = useDesk();
@@ -45,86 +58,44 @@ function Request({ item }) {
     other: t('سبب آخر', 'Other'),
   };
   return (
-    <article className="ret-request-card">
-      <header className="ret-request-head">
-        <div>
-          <h3>
-            <bdi dir="ltr">{item.reference_code}</bdi>
-          </h3>
-          <small>
-            {t('الطلب', 'Order')} <bdi dir="ltr">{item.order?.order_number}</bdi> ·{' '}
-            <bdi dir="ltr">{date(item.submitted_at)}</bdi>
-          </small>
-        </div>
+    <article className={styles.request} aria-label={`${t('طلب الإرجاع', 'Return request')} ${item.reference_code}`}>
+      <div className={styles.who}>
+        <h3><bdi dir="ltr">{item.reference_code}</bdi></h3>
         <span className="od-status" data-status={item.status === 'open' ? 'reserved' : 'completed'}>
           {item.status === 'open' ? t('قيد المتابعة', 'Open') : t('مغلق', 'Closed')}
         </span>
-      </header>
-      {item.customer && (
-        <div className="ret-customer-strip">
-          <span className="ret-meta-chip">
-            <UserRound size={13} aria-hidden="true" />
-            <strong>
-              <bdi>{item.customer.name}</bdi>
-            </strong>
-          </span>
-          {item.customer.phone ? (
-            <span className="ret-meta-chip">
-              <Phone size={13} aria-hidden="true" />
-              <bdi dir="ltr">{item.customer.phone}</bdi>
-            </span>
-          ) : null}
-          {item.customer.email ? (
-            <span className="ret-meta-chip">
-              <Mail size={13} aria-hidden="true" />
-              <bdi dir="ltr">{item.customer.email}</bdi>
-            </span>
-          ) : null}
-          <RefusalCount count={item.customer.no_defect_refusals} />
-        </div>
-      )}
-      <ul className="ret-request-items">
-        {item.items.map((unit) => (
-          <li className="requested-product" key={unit.id}>
-            <ProductLine item={unit.product}>
-              <small>
-                {t('القطعة', 'Piece')} {unit.unit_ordinal} · {reasons[unit.reason] || unit.reason}
-              </small>
-            </ProductLine>
-            <div className="ret-item-decision">
-              <span className="od-status" data-status={statusTone[unit.status] || 'reserved'}>
-                {status[unit.status] || unit.status}
-              </span>
-              {unit.note ? (
-                <p className="ret-item-note" dir="auto">
-                  {unit.note}
-                </p>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ul>
-      <footer className="ret-paid-footer">
-        <div className="od-line">
-          <span>{t('إجمالي ما دُفع للعميل في الفروع', 'Total refunded at branches')}</span>
-          <strong>
-            <bdi dir="ltr">{money(item.total_actual_paid ?? 0)}</bdi>
-          </strong>
-        </div>
-        {item.visits?.length > 0 ? (
-          <div className="ret-visits-list">
-            {item.visits.map((visit) => (
-              <small key={visit.id}>
-                <Store size={12} aria-hidden="true" />
-                <bdi>{visit.store?.name}</bdi> · <bdi dir="ltr">{money(visit.actual_paid)}</bdi> ·{' '}
-                <bdi dir="ltr">{date(visit.confirmed_at)}</bdi>
-              </small>
-            ))}
+        <p>{t('الطلب', 'Order')} <bdi dir="ltr">{item.order?.order_number}</bdi> · <bdi dir="ltr">{date(item.submitted_at)}</bdi></p>
+        {item.customer ? (
+          <div className={styles.customer}>
+            <strong><bdi>{item.customer.name}</bdi></strong>
+            {item.customer.phone ? <bdi dir="ltr">{item.customer.phone}</bdi> : null}
+            {item.customer.email ? <bdi dir="ltr">{item.customer.email}</bdi> : null}
+            <RefusalCount count={item.customer.no_defect_refusals} />
           </div>
-        ) : (
-          <small className="od-muted">{t('لم تُؤكّد زيارة صرف في فرع بعد.', 'No confirmed branch payout yet.')}</small>
-        )}
-      </footer>
+        ) : null}
+      </div>
+      <div className={styles.what}>
+        <ul>
+          {item.items.map((unit) => (
+            <li key={unit.id}>
+              <ProductPhoto item={unit.product} />
+              <div className={styles.words}>
+                <strong><bdi>{unit.product.product_name ?? unit.product.name}</bdi></strong>
+                <span>{t('القطعة', 'Piece')} {unit.unit_ordinal} · {reasons[unit.reason] || unit.reason}</span>
+                {unit.note ? <p dir="auto">{unit.note}</p> : null}
+              </div>
+              <span className="od-status" data-status={statusTone[unit.status] || 'reserved'}>{status[unit.status] || unit.status}</span>
+            </li>
+          ))}
+        </ul>
+        <div className={styles.paid}>
+          <span>{t('إجمالي ما دُفع للعميل في الفروع', 'Total refunded at branches')}</span>
+          <strong><bdi dir="ltr">{money(item.total_actual_paid ?? 0)}</bdi></strong>
+          {item.visits?.length > 0 ? item.visits.map((visit) => (
+            <small key={visit.id}><bdi>{visit.store?.name}</bdi> · <bdi dir="ltr">{money(visit.actual_paid)}</bdi> · <bdi dir="ltr">{date(visit.confirmed_at)}</bdi></small>
+          )) : <small>{t('لم تُؤكّد زيارة صرف في فرع بعد.', 'No confirmed branch payout yet.')}</small>}
+        </div>
+      </div>
     </article>
   );
 }
@@ -132,69 +103,38 @@ function Request({ item }) {
 function PromiseRow({ item, saving, onClose }) {
   const { t, Button } = useDesk();
   const [confirming, setConfirming] = useState(false);
-
   return (
-    <article className="ret-promise-card">
-      <div className="ret-promise-main">
-        <ProductLine item={{ ...item.product, unit_price: item.gross_unit_amount }}>
-          <small>
-            {t('القطعة', 'Piece')} {item.unit_ordinal} ·{' '}
-            <bdi dir="ltr">{item.order?.order_number}</bdi>
-            {item.return_request?.reference_code ? (
-              <>
-                {' · '}
-                <bdi dir="ltr">{item.return_request.reference_code}</bdi>
-              </>
-            ) : null}
-          </small>
-        </ProductLine>
-        <div className="ret-promise-meta">
-          {item.store?.name ? (
-            <span className="ret-meta-chip">
-              <Store size={13} aria-hidden="true" />
-              {t('سُجّل الوعد في:', 'Recorded at:')} <bdi>{locationLabel(t, item.store.name)}</bdi>
-            </span>
-          ) : null}
-          <span className="od-status" data-status="in_transit">
-            {t('بانتظار إحضار القطعة للفرع', 'Awaiting customer drop-off')}
-          </span>
+    <article className={styles.promise}>
+      <ProductPhoto item={item.product} />
+      <div className={styles.words}>
+        <strong><bdi>{item.product.product_name ?? item.product.name}</bdi></strong>
+        <span>
+          {t('القطعة', 'Piece')} {item.unit_ordinal} · <bdi dir="ltr">{item.order?.order_number}</bdi>
+          {item.return_request?.reference_code ? <> · <bdi dir="ltr">{item.return_request.reference_code}</bdi></> : null}
+        </span>
+        {item.note ? <p dir="auto">{item.note}</p> : null}
+      </div>
+      <span className={styles.place}>
+        {item.store?.name ? <>{t('سُجّل الوعد في:', 'Recorded at:')} <bdi>{locationLabel(t, item.store.name)}</bdi></> : null}
+      </span>
+      {!confirming ? (
+        <Button variant="outline" disabled={saving !== null} onClick={() => setConfirming(true)}>
+          {t('احتفظ بها العميل (إغلاق)', 'Customer kept piece')}
+        </Button>
+      ) : (
+        <div className={styles.sure}>
+          <span>{t('تأكيد أن العميل احتفظ بالقطعة ولن يُرجعها؟', 'Confirm customer kept this piece?')}</span>
+          <Button variant="ghost" disabled={saving !== null} onClick={() => setConfirming(false)}>{t('تراجع', 'Cancel')}</Button>
+          <Button icon={CheckCircle2} loading={saving === item.id} disabled={saving !== null} onClick={() => onClose(item.id)}>{t('تأكيد الإغلاق', 'Confirm closure')}</Button>
         </div>
-        {item.note ? (
-          <p className="ret-item-note" dir="auto">
-            {item.note}
-          </p>
-        ) : null}
-      </div>
-      <div className="ret-promise-action">
-        {!confirming ? (
-          <Button variant="outline" disabled={saving !== null} onClick={() => setConfirming(true)}>
-            {t('احتفظ بها العميل (إغلاق)', 'Customer kept piece')}
-          </Button>
-        ) : (
-          <div className="ret-confirm-inline">
-            <small>{t('تأكيد أن العميل احتفظ بالقطعة ولن يُرجعها؟', 'Confirm customer kept this piece?')}</small>
-            <div className="od-actions">
-              <Button variant="outline" disabled={saving !== null} onClick={() => setConfirming(false)}>
-                {t('تراجع', 'Cancel')}
-              </Button>
-              <Button
-                icon={CheckCircle2}
-                disabled={saving !== null}
-                onClick={() => onClose(item.id)}
-              >
-                {t('تأكيد الإغلاق', 'Confirm closure')}
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
+      )}
     </article>
   );
 }
 
 export default function ReturnFollowupsPage() {
   const { request } = useStoreManager();
-  const { t, english, theme, query, change, Button, money, showToast } = useDesk();
+  const { t, english, theme, query, change, money, showToast } = useDesk();
   const [result, setResult] = useState(null);
   const [saving, setSaving] = useState(null);
   const [search, setSearch] = useState(query.find ?? '');
@@ -274,10 +214,14 @@ export default function ReturnFollowupsPage() {
     }
   }
 
+  const find = (text) => change({ find: text.trim() || null, open: null });
+
   const loading = result?.find !== query.find || result?.version !== version;
   const { data, settlementsData, error } = result ?? {};
   const requests = data?.requests ?? [];
   const promises = data?.open_promises ?? [];
+  const requestsTotal = data?.requests_total ?? requests.length;
+  const promisesTotal = data?.open_promises_total ?? promises.length;
   const branches = settlementsData?.branches ?? [];
   const totalAccrued = branches.reduce((sum, branch) => sum + Number(branch.accrued_amount ?? 0), 0);
   const totalOwed = branches.reduce((sum, branch) => sum + branchDueAmount(branch), 0);
@@ -290,238 +234,125 @@ export default function ReturnFollowupsPage() {
     in_transit_amount: branch.in_transit_amount ?? 0,
     under_review_amount: branch.shortage_amount ?? 0,
   }));
-  const pages = {
-    parcels: t('طرود المندوب', 'Courier parcels'),
-    requests: t('طلبات الإرجاع', 'Return requests'),
-    promises: t('قطع موعودة', 'Promised pieces'),
-    totals: t('المبالغ المدفوعة', 'Branch receivables'),
-  };
   // Owner 2026-12-18: the online returns tab opens on its return requests; the parcels section stays one tap away.
-  const section = Object.hasOwn(pages, query.section) ? query.section : 'requests';
-  const sectionMeta = {
-    parcels: pendingParcels
-      ? t(`${pendingParcels} بانتظار الاستلام`, `${pendingParcels} awaiting`)
-      : refused.loading || refused.error ? '—' : countWords('parcel', refused.parcels.length, english ? 'en' : 'ar'),
-    requests: countWords('request', requests.length, english ? 'en' : 'ar'),
-    promises: countWords('piece', promises.length, english ? 'en' : 'ar'),
-    totals: (
-      <>
-        {t('مستحق', 'Owed')} <bdi dir="ltr">{money(totalOwed)}</bdi>
-      </>
-    ),
-  };
+  const section = ['parcels', 'promises', 'totals'].includes(query.section) ? query.section : 'requests';
+  const words = (kind, count) => countWords(kind, count, english ? 'en' : 'ar');
+  const tabs = [
+    {
+      id: 'parcels', label: t('طرود المندوب', 'Courier parcels'), count: refused.loading || refused.error ? '—' : pendingParcels, alert: pendingParcels > 0,
+      countLabel: pendingParcels ? t(`${pendingParcels} بانتظار الاستلام`, `${pendingParcels} awaiting`) : undefined,
+    },
+    { id: 'requests', label: t('طلبات الإرجاع', 'Return requests'), count: loading ? '—' : requestsTotal, countLabel: loading ? undefined : words('request', requestsTotal) },
+    { id: 'promises', label: t('قطع موعودة', 'Promised pieces'), count: loading ? '—' : promisesTotal, countLabel: loading ? undefined : words('piece', promisesTotal) },
+    { id: 'totals', label: t('المبالغ المدفوعة', 'Branch receivables'), count: loading || !totalOwed ? null : `${t('مستحق', 'Owed')} \u2066${money(totalOwed)}\u2069` },
+  ];
 
   const panels = {
-    parcels: (
-      <Resource loading={refused.loading} error={refused.error} retry={refused.reload}>
-        <Parcels
-          location="online"
-          parcels={refused.parcels}
-          search={query.find ?? ''}
-          receive={refused.receive}
-          pending={refused.pending}
-        />
-      </Resource>
-    ),
     requests: (
-      <section className="od-section-card ret-panel">
-        <header className="od-card-head">
-          <div className="od-card-head-title">
-            <h2>
-              {pages.requests} <small>({requests.length})</small>
-            </h2>
-            <p className="od-card-desc">
-              {t(
-                'طلبات إرجاع أرسلها العملاء من حساباتهم قبل زيارة الفرع: تتابع هنا قرار الفرع على كل قطعة وما دُفع للعميل فعلياً.',
-                'Return requests submitted by customers before visiting a branch: track each branch decision and confirmed payout here.',
-              )}
-            </p>
-          </div>
-        </header>
-        <div className="ret-panel-body">
-          {!requests.length ? (
-            <p className="od-muted">{t('لا توجد طلبات إرجاع مطابقة.', 'No matching return requests.')}</p>
-          ) : (
-            requests.map((item) => <Request key={item.id} item={item} />)
-          )}
-        </div>
-      </section>
+      <Panel title={t('طلبات الإرجاع', 'Return requests')} about={t(
+        'طلبات إرجاع أرسلها العملاء من حساباتهم قبل زيارة الفرع: تتابع هنا قرار الفرع على كل قطعة وما دُفع للعميل فعلياً.',
+        'Return requests submitted by customers before visiting a branch: track each branch decision and confirmed payout here.',
+      )}>
+        {requests.length ? requests.map((item) => <Request key={item.id} item={item} />)
+          : <EmptyState icon={Undo2} title={t('لا توجد طلبات إرجاع بعد', 'No return requests yet')} />}
+        {requestsTotal > requests.length ? <p className={styles.more}>{t(
+          `تظهر أحدث ${requests.length} من ${requestsTotal}. للوصول إلى الأقدم ابحث بمرجع الإرجاع أو رقم الطلب أو الاسم.`,
+          `The latest ${requests.length} of ${requestsTotal} are shown. Search by return, order or name for the older ones.`,
+        )}</p> : null}
+      </Panel>
     ),
     promises: (
-      <section className="od-section-card ret-panel">
-        <header className="od-card-head">
-          <div className="od-card-head-title">
-            <h2>
-              {pages.promises} <small>({promises.length})</small>
-            </h2>
-            <p className="od-card-desc">
-              {t(
-                'قطع لم يُحضرها العميل خلال زيارته للفرع ووعد بإحضارها لاحقاً: إذا تراجع العميل واحتفظ بالقطعة، أغلق المتابعة من هنا.',
-                'Pieces a customer promised to bring to a branch later: if they decide to keep a piece, close its follow-up here.',
-              )}
-            </p>
-          </div>
-        </header>
-        <div className="ret-panel-body">
-          {!promises.length ? (
-            <p className="od-muted">{t('لا توجد قطع موعودة مفتوحة.', 'No open promises.')}</p>
-          ) : (
-            promises.map((item) => <PromiseRow key={item.id} item={item} saving={saving} onClose={closePromise} />)
-          )}
-        </div>
-      </section>
+      <Panel title={t('قطع موعودة', 'Promised pieces')} about={t(
+        'قطع لم يُحضرها العميل خلال زيارته للفرع ووعد بإحضارها لاحقاً: إذا تراجع العميل واحتفظ بالقطعة، أغلق المتابعة من هنا.',
+        'Pieces a customer promised to bring to a branch later: if they decide to keep a piece, close its follow-up here.',
+      )}>
+        {promises.length ? promises.map((item) => <PromiseRow key={item.id} item={item} saving={saving} onClose={closePromise} />)
+          : <EmptyState icon={PackageOpen} title={t('لا قطع ينتظرها الفرع الآن', 'No promised pieces are awaited now')} />}
+        {promisesTotal > promises.length ? <p className={styles.more}>{t(
+          `تظهر أقدم ${promises.length} من ${promisesTotal}. للوصول إلى الأحدث ابحث بمرجع الإرجاع أو رقم الطلب.`,
+          `The oldest ${promises.length} of ${promisesTotal} are shown. Search by return or order for the newer ones.`,
+        )}</p> : null}
+      </Panel>
     ),
     totals: (
-      <section className="od-section-card ret-panel">
-        <header className="od-card-head">
-          <div className="od-card-head-title">
-            <h2>{pages.totals}</h2>
-            <p className="od-card-desc">
-              {t(
-                'ما صرفته الفروع نقداً للعملاء مقابل مرتجعات الأونلاين، وما تمّت تسويته، والمستحق المتبقي الذي يجب إرساله لكل فرع.',
-                'Online-return refunds paid out by each branch, amounts already settled, and the remaining balance owed to each branch.',
-              )}
-            </p>
-          </div>
+      <>
+        <dl className={styles.figures}>
+          <div data-lead><dt>{t('إجمالي المستحق المتبقي للفروع', 'Total still owed to branches')}</dt><dd><bdi dir="ltr">{money(totalOwed)}</bdi></dd></div>
+          <div><dt>{t('ما دفعته الفروع للعملاء (الزيارات المؤكدة)', 'Paid to customers by branches')}</dt><dd><bdi dir="ltr">{money(totalAccrued)}</bdi></dd></div>
+          <div><dt>{t('دفعات بالطريق', 'Settlements in transit')}</dt><dd><bdi dir="ltr">{money(totalInTransit)}</bdi></dd></div>
+        </dl>
+        <Panel title={t('مستحقات الإرجاع حسب الفرع', 'Return receivables by branch')} about={t(
+          'ما صرفته الفروع نقداً للعملاء مقابل مرتجعات الأونلاين، وما تمّت تسويته، والمستحق المتبقي الذي يجب إرساله لكل فرع.',
+          'Online-return refunds paid out by each branch, amounts already settled, and the remaining balance owed to each branch.',
+        )} action={(
           <BranchReceivablesButton
-            icons={RECEIVABLES_ICONS}
             receivables={receivables}
             language={english ? 'en' : 'ar'}
             theme={theme}
             onSendSettlement={sendSettlement}
           />
-        </header>
-        <div className="ret-panel-body ret-payouts-body">
-          <div className="ret-payout-stats">
-            <div className="ret-stat-box">
-              <span>{t('ما دفعته الفروع للعملاء (الزيارات المؤكدة)', 'Paid to customers by branches')}</span>
-              <strong>
-                <bdi dir="ltr">{money(totalAccrued)}</bdi>
-              </strong>
-            </div>
-            <div className="ret-stat-box" data-accent="true">
-              <span>{t('إجمالي المستحق المتبقي للفروع', 'Total still owed to branches')}</span>
-              <strong>
-                <bdi dir="ltr">{money(totalOwed)}</bdi>
-              </strong>
-            </div>
-            <div className="ret-stat-box">
-              <span>{t('دفعات بالطريق', 'Settlements in transit')}</span>
-              <strong>
-                <bdi dir="ltr">{money(totalInTransit)}</bdi>
-              </strong>
-            </div>
-          </div>
-          <div className="od-profile-orders">
-            <div className="ret-settlement-head">
-              <h3>{t('مستحقات الإرجاع حسب الفرع', 'Return receivables by branch')}</h3>
-            </div>
-            {!branches.length ? (
-              <p className="od-muted">{t('لا توجد فروع نشطة لعرض مستحقاتها.', 'No active branches to display.')}</p>
-            ) : (
-              <div className="od-profile-table-wrap">
-                <table className="od-profile-table ret-settlement-table">
-                  <thead>
-                    <tr>
-                      <th>{t('الفرع', 'Branch')}</th>
-                      <th className="od-col-end">{t('المدفوع للعملاء', 'Paid to customers')}</th>
-                      <th className="od-col-end">{t('المستحق المتبقي', 'Still owed')}</th>
-                      <th className="od-col-end">{t('بالطريق', 'In transit')}</th>
-                      <th className="od-col-end">{t('تم تسويته', 'Already settled')}</th>
+        )}>
+          {branches.length ? (
+            <div className={styles.scroll}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>{t('الفرع', 'Branch')}</th>
+                    <th>{t('المدفوع للعملاء', 'Paid to customers')}</th>
+                    <th>{t('المستحق المتبقي', 'Still owed')}</th>
+                    <th>{t('بالطريق', 'In transit')}</th>
+                    <th>{t('تم تسويته', 'Already settled')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {branches.map((branch) => (
+                    <tr key={branch.id}>
+                      <th scope="row">
+                        <bdi>{locationLabel(t, branch.name)}</bdi>
+                        {Number(branch.shortage_amount ?? 0) > 0 ? (
+                          <small className={styles.short}>{t('فرق قيد التحقق:', 'Shortage under review:')} <bdi dir="ltr">{money(branch.shortage_amount)}</bdi></small>
+                        ) : null}
+                      </th>
+                      <td><bdi dir="ltr">{money(branch.accrued_amount ?? 0)}</bdi></td>
+                      <td className={branchDueAmount(branch) > 0 ? styles.owed : undefined}><bdi dir="ltr">{money(branchDueAmount(branch))}</bdi></td>
+                      <td><bdi dir="ltr">{money(branch.in_transit_amount ?? 0)}</bdi></td>
+                      <td><bdi dir="ltr">{money(branch.received_amount ?? 0)}</bdi></td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {branches.map((branch) => (
-                      <tr key={branch.id}>
-                        <td>
-                          <div className="ret-branch-cell">
-                            <strong>
-                              <bdi>{locationLabel(t, branch.name)}</bdi>
-                            </strong>
-                            {Number(branch.shortage_amount ?? 0) > 0 ? (
-                              <small>
-                                {t('فرق قيد التحقق:', 'Shortage under review:')}{' '}
-                                <bdi dir="ltr">{money(branch.shortage_amount)}</bdi>
-                              </small>
-                            ) : null}
-                          </div>
-                        </td>
-                        <td className="od-col-end">
-                          <bdi dir="ltr">{money(branch.accrued_amount ?? 0)}</bdi>
-                        </td>
-                        <td className="od-col-end">
-                          <strong className={branchDueAmount(branch) > 0 ? 'ret-owed-strong' : undefined}>
-                            <bdi dir="ltr">{money(branchDueAmount(branch))}</bdi>
-                          </strong>
-                        </td>
-                        <td className="od-col-end">
-                          <bdi dir="ltr">{money(branch.in_transit_amount ?? 0)}</bdi>
-                        </td>
-                        <td className="od-col-end">
-                          <bdi dir="ltr">{money(branch.received_amount ?? 0)}</bdi>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <EmptyState title={t('لا توجد فروع نشطة لعرض مستحقاتها.', 'No active branches to display.')} />}
+        </Panel>
+      </>
     ),
   };
 
   return (
-    <div className="od-stack od-followups">
-      <h1>{t('المرتجعات', 'Returns')}</h1>
-      <form
-        className="od-actions od-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          change({ find: search.trim(), open: null });
-        }}
-      >
-        <label>
-          <Search size={16} aria-hidden="true" />
-          <input
-            dir="auto"
-            type="search"
-            autoComplete="off"
-            name="find"
-            aria-label={t('بحث', 'Search')}
-            placeholder={t('مرجع الإرجاع، الطلب، الاسم أو الهاتف…', 'Return, order, name or phone…')}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-        <Button type="submit">
-          {t('بحث', 'Search')}
-        </Button>
-      </form>
-      <Resource loading={loading} error={error} retry={refresh}>
-        <div className="parcel-sections parcel-sections-D">
-          <nav className="od-return-nav" aria-label={t('أقسام المرتجعات', 'Return sections')}>
-            {Object.entries(pages).map(([id, name]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={section === id}
-                onClick={() => change({ section: id, open: null })}
-              >
-                <span className="return-nav-top">
-                  <strong>{name}</strong>
-                </span>
-                <small className="return-nav-meta">
-                  {/* totals mixes a word with an amount that has its own LTR <bdi> (ADR 0039). */}
-                  {id === 'totals' ? sectionMeta[id] : <bdi dir="auto">{sectionMeta[id]}</bdi>}
-                </small>
-              </button>
-            ))}
-          </nav>
-          {panels[section]}
-        </div>
-      </Resource>
+    <div className={styles.page}>
+      <h2 className="visually-hidden">{t('المرتجعات', 'Returns')}</h2>
+      <div className={styles.top}>
+        <Tabs small tabs={tabs} activeTab={section} label={t('أقسام المرتجعات', 'Return sections')} onChange={(id) => change({ section: id, open: null })}
+          panelId={() => 'followups-panel'} tabId={(id) => `followups-tab-${id}`} />
+        <form role="search" onSubmit={(event) => { event.preventDefault(); find(search); }}>
+          <SearchInput value={search} onChange={(text) => { setSearch(text); if (!text) find(''); }} name="find" lang={english ? 'en' : 'ar'}
+            label={t('بحث', 'Search')} placeholder={t('مرجع الإرجاع، الطلب، الاسم أو الهاتف…', 'Return, order, name or phone…')} />
+          <button type="submit" className={styles.go}>{t('بحث', 'Search')}</button>
+        </form>
+      </div>
+      <div role="tabpanel" id="followups-panel" className={styles.panel} aria-labelledby={`followups-tab-${section}`}>
+        {section === 'parcels' ? (
+          <Resource loading={refused.loading} error={refused.error} retry={refused.reload}>
+            <Parcels
+              location="online"
+              parcels={refused.parcels}
+              search={query.find ?? ''}
+              receive={refused.receive}
+              pending={refused.pending}
+            />
+          </Resource>
+        ) : <Resource loading={loading} error={error} retry={refresh}>{panels[section]}</Resource>}
+      </div>
     </div>
   );
 }

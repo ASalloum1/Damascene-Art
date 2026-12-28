@@ -46,6 +46,9 @@ export function sortMovementsChronologically(movements = []) {
   });
 }
 
+/** A count that found the till right, and money that moved after it: one name for it on every screen. */
+export const MATCHED_THEN = { ar: 'مطابق وقت العدّ', en: 'Matched when counted' };
+
 export function describeCashCountStatus(site, lang = 'ar') {
   const status = site?.cash_count_status;
   const latest = site?.latest_count;
@@ -68,16 +71,21 @@ export function describeCashCountStatus(site, lang = 'ar') {
   const diff = Number(status.current_diff ?? 0);
 
   if (status.state === 'stale') {
+    // The sign is the till's own: money that came in after the count is a plus. A count that was short or over keeps
+    // saying so, whatever came and went after it.
+    const variance = Number(status.variance_at_count ?? 0);
+    const change = formatSignedMoney(status.change_since_count);
+    const found = variance === 0 ? '' : (lang === 'en' ? `, ${formatSignedMoney(variance)} from the balance` : ` بفرق ${formatSignedMoney(variance)}`);
     return {
       state: 'stale',
-      tone: 'warning',
-      hasAlert: true,
-      pill: lang === 'en'
-        ? `Changed (${formatSignedMoney(diff)})`
-        : `تغيّر الرصيد (${formatSignedMoney(diff)})`,
+      tone: variance === 0 ? 'calm' : 'danger',
+      hasAlert: variance !== 0,
+      pill: variance === 0
+        ? (lang === 'en' ? `${MATCHED_THEN.en} · ${change} since` : `${MATCHED_THEN.ar} · بعده ${change}`)
+        : (lang === 'en' ? `Diff ${formatSignedMoney(variance)}` : `فرق ${formatSignedMoney(variance)}`),
       detail: lang === 'en'
-        ? `Counted ${formatMoney(latest.actual_amount)} at ${time} · Balance later changed to ${formatMoney(calculated)} (current diff ${formatSignedMoney(diff)})`
-        : `عُدّ ${formatMoney(latest.actual_amount)} الساعة ${time} · تغيّر الرصيد بعد العدّ إلى ${formatMoney(calculated)} (فرق حالي ${formatSignedMoney(diff)})`,
+        ? `Counted ${formatMoney(latest.actual_amount)} at ${time}${found} · The balance is now ${formatMoney(calculated)} (${change})`
+        : `عُدّ ${formatMoney(latest.actual_amount)} الساعة ${time}${found} · الرصيد الآن ${formatMoney(calculated)} (${change})`,
     };
   }
 

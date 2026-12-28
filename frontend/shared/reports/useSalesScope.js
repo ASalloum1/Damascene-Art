@@ -16,7 +16,7 @@ export function useSalesScope({ role, api, filters = {}, onFilterChange }) {
     revision,
     refresh: () => setRevision((value) => value + 1),
     setPeriod: (range) => onFilterChange?.({ from: range.from, to: range.to, date: undefined }),
-    setStore: (value) => onFilterChange?.({ storeId: value || undefined }),
+    setStore: (value, options) => onFilterChange?.({ storeId: value || undefined }, options),
   };
 }
 

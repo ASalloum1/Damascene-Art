@@ -18,7 +18,7 @@ export const sourceName = (source, english) => (source.kind === 'warehouse' && !
 export function adminCatalogRows(products, stock, online) {
   const visibility = new Map((online?.products ?? []).map((product) => [product.id, product]));
   return products.map((product) => {
-    const allSites = adminLocationRows(stock ?? {}, product.id).map((site) => ({ key: site.id, name: site.name, nameEn: storeDisplayName(site, true), quantity: site.quantity, stocked: site.stocked }));
+    const allSites = adminLocationRows(stock ?? {}, product.id).map((site) => ({ key: site.id, kind: site.kind, name: site.name, nameEn: storeDisplayName(site, true), quantity: site.quantity, stocked: site.stocked }));
     return {
       ...product,
       ...productCategoryNames(product),
@@ -41,9 +41,11 @@ export function useAdminOnlineVisibility({ english, reload }) {
     try {
       await call();
       reload();
+      return true;
     } catch (runError) {
       console.error('useAdminOnlineVisibility.run: visibility update failed', { key, status: runError?.status });
       showToast({ message: describeApiError(runError, failure), type: 'error' });
+      return false;
     } finally {
       setBusyKey('');
     }

@@ -15,7 +15,7 @@ async function openPos({ app, browser, screen }) {
   await browser.reload();
   await openFromRail(screen, 'Point of Sale');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'In-Store Sale (POS)')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'Point of Sale', { level: 1 })).toBeVisible({ timeout: 15_000 });
   return main;
 }
 
@@ -41,14 +41,14 @@ test('the phone-width POS keeps the pairing control, fades expired QR and return
     await route.fulfill({ status: response.status, json: body });
   });
   await main.getByRole('button', 'Pair phone scanner').tap();
-  const dialog = screen.getByRole('dialog', 'Pair Employee Phone as QR Scanner');
-  await expect(dialog.getByText('Code expired')).toBeVisible({ timeout: 10_000 });
-  await expect(dialog.getByRole('img', 'Single-use phone pairing QR code')).toBeVisible();
+  const dialog = screen.getByRole('dialog', 'Pair a phone as a scanner');
+  await expect(dialog.getByText('The code has expired')).toBeVisible({ timeout: 10_000 });
+  await expect(dialog.getByRole('img', 'Phone pairing code')).toBeVisible();
   expect(await browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"] img')!).opacity)).toBe('0.16');
   await dialog.getByRole('button', 'Close').last().tap();
   await screen.getByRole('button', 'Open menu').tap();
   await openFromRail(screen, 'Products');
-  await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'Products', { level: 1 })).toBeVisible();
 });
 
 test('the badge counts only paired phones with a recent heartbeat', { session: 'store-manager' }, async ({ app, browser, screen }) => {
@@ -66,13 +66,13 @@ test('the badge counts only paired phones with a recent heartbeat', { session: '
 test('the paired-phones window follows the approved pairing design', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = await openPos({ app, browser, screen });
   await pairPhone({ app, browser }, () => main.getByRole('button', 'Pair phone scanner').tap(), 'Till phone');
-  const pairDialog = screen.getByRole('dialog', 'Pair Employee Phone as QR Scanner');
-  await expect(pairDialog.getByText('Phone paired for scans and coupon codes')).toBeVisible({ timeout: 10_000 });
-  await expect(pairDialog.getByText(/linked to .+ for 7 days/)).toBeVisible();
-  await pairDialog.getByRole('button', 'Manage Paired (1/5)').tap();
+  const pairDialog = screen.getByRole('dialog', 'Pair a phone as a scanner');
+  await expect(pairDialog.getByText('The phone is paired')).toBeVisible({ timeout: 10_000 });
+  await expect(pairDialog.getByText(/into the invoice of .+ for 7 days/)).toBeVisible();
+  await pairDialog.getByRole('button', 'Paired phones (1/5)').tap();
 
-  const manage = screen.getByRole('dialog', 'Paired Employee Phones');
-  await expect(manage.getByText(/^1 of 5 personal phones paired for /)).toBeVisible();
+  const manage = screen.getByRole('dialog', 'Paired phones');
+  await expect(manage.getByText(/^1 of 5 · /)).toBeVisible();
   await expect.soft(manage.getByText('Pixel 8')).toBeVisible();
   await expect(manage.getByText('No scans yet')).toBeVisible();
   await manage.getByRole('button', 'Rename Till phone').tap();
@@ -80,17 +80,17 @@ test('the paired-phones window follows the approved pairing design', { session: 
   await manage.getByRole('button', 'Cancel rename').tap();
   await expect(manage.getByLabel('Short phone label')).toHaveCount(0);
 
-  await manage.getByRole('button', 'Disconnect All').tap();
-  const disconnect = screen.getByRole('dialog', 'Disconnect All');
-  await expect(disconnect).toContainText('Disconnect all 1 paired phones immediately?');
+  await manage.getByRole('button', 'Disconnect all').tap();
+  const disconnect = screen.getByRole('dialog', 'Disconnect all');
+  await expect(disconnect).toContainText('Disconnect all 1 phones now?');
   await expect(screen.getByRole('dialog', { visible: true })).toHaveCount(1);
   await expect(disconnect.getByRole('button', 'Cancel')).toBeFocused();
   await browser.keyboard.press('Escape');
-  await expect(manage.getByRole('button', 'Disconnect All')).toBeFocused();
-  await manage.getByRole('button', 'Disconnect All').tap();
-  await disconnect.getByRole('button', 'Confirm Disconnect All').tap();
-  await expect(manage.getByText('No employee phones paired yet')).toBeVisible({ timeout: 10_000 });
-  await expect(manage.getByRole('button', 'Pair Phone Scanner')).toBeVisible();
+  await expect(manage.getByRole('button', 'Disconnect all')).toBeFocused();
+  await manage.getByRole('button', 'Disconnect all').tap();
+  await disconnect.getByRole('button', 'Disconnect all phones').tap();
+  await expect(manage.getByText('No phone is paired yet')).toBeVisible({ timeout: 10_000 });
+  await expect(manage.getByRole('button', 'Pair a phone')).toBeVisible();
 });
 
 // ADR 0034: a failed operation shows in the app's Toast, never inside the confirm that raised it.
@@ -111,10 +111,10 @@ test('a failed disconnect-all reports through the toast and keeps its confirm op
   });
   const main = await openPos({ app, browser, screen });
   await main.getByRole('button', '1 phone connected').tap();
-  const manage = screen.getByRole('dialog', 'Paired Employee Phones');
-  await manage.getByRole('button', 'Disconnect All').tap();
-  const disconnect = screen.getByRole('dialog', 'Disconnect All');
-  await disconnect.getByRole('button', 'Confirm Disconnect All').tap();
+  const manage = screen.getByRole('dialog', 'Paired phones');
+  await manage.getByRole('button', 'Disconnect all').tap();
+  const disconnect = screen.getByRole('dialog', 'Disconnect all');
+  await disconnect.getByRole('button', 'Disconnect all phones').tap();
   await failureAnswered;
   const toast = screen.getByRole('region', 'Notifications').getByRole('alert').filter({ hasText: 'Could not update paired phones.' });
   await expect(toast).toBeVisible();
@@ -149,8 +149,8 @@ test('an unpaired phone reads the not-paired panel in the dark theme', { session
   });
   expect(colours).toEqual([true, true]);
   const issued = browser.waitForResponse('**/api/store-manager/pos/pairing-codes');
-  await screen.getByRole('button', 'Open Pairing QR on Laptop').tap();
-  await expect(screen.getByRole('dialog', 'Pair Employee Phone as QR Scanner')).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('button', 'Open the code on the laptop').tap();
+  await expect(screen.getByRole('dialog', 'Pair a phone as a scanner')).toBeVisible({ timeout: 15_000 });
   const { code } = await (await issued).json();
   const response = await fetch(new URL('/api/pos/phone-pairings', app.baseUrl), {
     method: 'POST', headers: { 'content-type': 'application/json' },
@@ -161,7 +161,7 @@ test('an unpaired phone reads the not-paired panel in the dark theme', { session
   await screen.getByRole('dialog').getByRole('button', 'Close').last().tap();
   await screen.getByRole('button', 'Open menu').tap();
   await openFromRail(screen, 'Products');
-  await expect(screen.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible();
+  await expect(screen.getByRole('heading', 'Products', { level: 1 })).toBeVisible();
   await expect.poll(async () => (await (await fetch(new URL('/api/pos/phone', app.baseUrl), {
     headers: { authorization: 'Bearer ' + token },
   })).json()).ready, { timeout: 15_000 }).toBe(false);
@@ -199,7 +199,7 @@ test('an unpaired phone reads the not-paired panel in the dark theme', { session
   await screen.getByRole('dialog', 'End pairing').getByRole('button', 'Confirm end pairing').tap();
   await expect(screen.getByRole('heading', 'Phone not paired yet')).toBeVisible();
   await expect(screen.getByRole('list', 'Recent scans from this phone')).toHaveCount(0);
-  await screen.getByRole('button', 'Open Pairing QR on Laptop').tap();
+  await screen.getByRole('button', 'Open the code on the laptop').tap();
   await expect(screen.getByRole('status')).toContainText('On the laptop, open Point of Sale');
 
 });
@@ -207,13 +207,13 @@ test('an unpaired phone reads the not-paired panel in the dark theme', { session
 test('a branch with five paired phones sees the limit on the pair button', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = await openPos({ app, browser, screen });
   await pairPhone({ app, browser }, () => main.getByRole('button', 'Pair phone scanner').tap(), 'Phone 1');
-  const pairDialog = screen.getByRole('dialog', 'Pair Employee Phone as QR Scanner');
+  const pairDialog = screen.getByRole('dialog', 'Pair a phone as a scanner');
   for (let index = 2; index <= 5; index++) {
-    await expect(pairDialog.getByText('Phone paired for scans and coupon codes')).toBeVisible({ timeout: 10_000 });
-    await pairPhone({ app, browser }, () => pairDialog.getByRole('button', 'Pair Another Phone').tap(), `Phone ${index}`);
+    await expect(pairDialog.getByText('The phone is paired')).toBeVisible({ timeout: 10_000 });
+    await pairPhone({ app, browser }, () => pairDialog.getByRole('button', 'Pair another phone').tap(), `Phone ${index}`);
   }
-  await expect(pairDialog.getByRole('button', 'Manage Paired (5/5)')).toBeVisible({ timeout: 10_000 });
-  await pairDialog.getByRole('button', 'Manage Paired (5/5)').tap();
-  const manage = screen.getByRole('dialog', 'Paired Employee Phones');
-  await expect(manage.getByRole('button', 'Limit Reached (5/5)')).toBeDisabled();
+  await expect(pairDialog.getByRole('button', 'Paired phones (5/5)')).toBeVisible({ timeout: 10_000 });
+  await pairDialog.getByRole('button', 'Paired phones (5/5)').tap();
+  const manage = screen.getByRole('dialog', 'Paired phones');
+  await expect(manage.getByRole('button', 'No room for more (5/5)')).toBeDisabled();
 });

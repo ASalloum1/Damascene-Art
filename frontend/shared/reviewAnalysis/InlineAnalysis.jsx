@@ -1,157 +1,180 @@
-// Design A «داخل قائمة المراجعة», approved on #238 (d6b7cbe9) and finished in #122: the
-// analysis lives inside the #96 board, where #96 left room for it. A strip above the
-// board keeps product reviews and store ratings apart and holds the follow-up switch
-// and the emotion filter; each queue row carries its emotions; the panel shows the
-// analysis card before the decision.
+// The reviews page of both staff apps: the two kinds of review in tabs, the filters over the list, and the emotion
+// analysis inside each review (design A «داخل قائمة المراجعة» of #238, #122, #404).
 //
-// Filter rule (owner's rule 2 on #122): the review status and the emotion are
-// independent. A status alone shows every review in it, analysed or not; a status and
-// an emotion show only the reviews matching both. The emotion counts follow the queue's
-// status filter, and the status counts follow the emotion filter, so each count is
-// what a click shows. While the analysis service is down, stored results stay and the
-// filter keeps working on them (owner's rule 3).
+// Filter rule (owner's rule 2 on #122): the review's state and its emotion are independent. A state alone shows every
+// review in it, analysed or not; a state and an emotion show only the reviews matching both. The emotion counts follow
+// the state's filter, and the state counts follow the emotion filter, so each count is what a press shows. While the
+// analysis service is down, stored results stay and the filter keeps working on them (owner's rule 3).
 
-import { useMemo } from 'react';
-import { ChevronDown, Flag, HeartPulse, Package, Store } from 'lucide-react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { Flag } from 'lucide-react';
+import { countWords } from '../countWords.mjs';
+import ReviewEmailReplyModal from '../reviewModeration/ReviewEmailReplyModal.jsx';
 import ReviewModerationBoard from '../reviewModeration/ReviewModerationBoard.jsx';
-import { localDigits, matchesQueueFilter, STATUS_QUEUE_FILTERS } from '../reviewModeration/reviewModerationModel.js';
+import { ListState, QueueFilter, ReviewFigures } from '../reviewModeration/ReviewModerationParts.jsx';
+import {
+  emailSubject, matchesQueueFilter, matchesReviewSearch, moderationCopy, queueCounts, reviewKey, reviewSummary, STATUS_QUEUE_FILTERS,
+} from '../reviewModeration/reviewModerationModel.js';
+import { ReviewRulesContext } from '../reviewModeration/reviewRulesContext.js';
+import { useNow } from '../reviewModeration/useModerationActions.js';
+import PageHead from '../staffShell/PageHead.jsx';
 import look from '../tabLook.module.css';
-import { emotionLook, NEUTRAL } from './emotionMap.js';
+import bar from '../ui/FilterBar.module.css';
+import PageTabs, { TabActions } from '../ui/PageTabs.jsx';
+import SearchInput from '../ui/SearchInput.jsx';
+import SelectField from '../ui/SelectField.jsx';
+import { emotionLook } from './emotionMap.js';
 import {
   analysisCopy, emotionCounts, emotionFilterKeys, FOLLOW_UP, matchesEmotionFilter, PENDING, REVIEW_SOURCES,
 } from './reviewAnalysisModel.js';
-import {
-  AnalysisDetails, AnalysisServiceNotice, AnalysisSignal, EmotionBadge, FollowUpMark,
-} from './ReviewAnalysisParts.jsx';
+import { AnalysisDetails, AnalysisServiceNotice, AnalysisSignal } from './ReviewAnalysisParts.jsx';
 import { useReviewAnalysis } from './useReviewAnalysis.js';
-import boardStyles from '../reviewModeration/ReviewModerationBoard.module.css';
 import styles from './InlineAnalysis.module.css';
 
-const SOURCE_ICON = { product: Package, customer: Store };
+const RATINGS = ['5', '4', '3', '2', '1'];
 
 /**
- * The review screen with emotion analysis. `reviews` are the page's reviews after its own
- * filters; `catalog` is the list response's `analysis`; `renderSummary(reviews)` draws the
- * page figures for the kind shown; the rest goes to ReviewModerationBoard.
- * `chosen` holds the address's `source`, `emotion` and `queue`, and `onChoose(changes)` writes them;
- * an unknown value reads as the default.
+ * @param {'loading'|'error'|'empty'|'ready'} status — `empty` means that there is no review at all
+ * @param {object} catalog — the list response's `analysis`; `rules` its `rules` (the text limits and the days)
+ * @param {object} chosen — the address's `source`, `queue`, `emotion`, `rating`, `q` and `review`; `onChoose(changes)` writes
+ *   them, and an unknown value reads as the default
+ * @param {function} sendEmail — `(review, { subject, message }) => Promise`
+ * @param {boolean} [showDistribution] — the five kinds of stars, for the Admin only
  */
-export default function InlineAnalysis({ status, reviews, catalog, english, ui, chosen, onChoose, renderSummary, ...boardProps }) {
+export default function InlineAnalysis({
+  status, loadError, onRetry, reviews, catalog, rules, english, api, notify, chosen, onChoose, onUpdated, sendEmail, onOpenConversation, showDistribution = false,
+}) {
   const copy = analysisCopy(english);
+  const words = moderationCopy(english);
+  const now = useNow();
   const analysis = useReviewAnalysis(reviews, catalog);
   const { viewOf } = analysis;
+  const [emailTo, setEmailTo] = useState(null);
   const source = REVIEW_SOURCES.includes(chosen.source) ? chosen.source : 'product';
   const emotion = emotionFilterKeys(catalog).includes(chosen.emotion) ? chosen.emotion : '';
   const queueFilter = STATUS_QUEUE_FILTERS.includes(chosen.queue) ? chosen.queue : 'decide';
-  const setEmotion = (value) => onChoose({ emotion: value || null });
+  const rating = RATINGS.includes(chosen.rating) ? chosen.rating : '';
+  const search = chosen.q ?? '';
   const ready = status === 'ready';
 
-  const sourceCounts = useMemo(
-    () => Object.fromEntries(REVIEW_SOURCES.map((key) => [key, reviews.filter((review) => review.source === key).length])),
-    [reviews],
-  );
+  // A link can name a review that was written after the list loaded, or one that is gone: the list loads once more, and
+  // when that does not bring it, the page says so instead of opening nothing.
+  const missing = ready && chosen.review && !reviews.some((review) => reviewKey(review) === chosen.review) ? chosen.review : null;
+  const looked = useRef({});
+  const lookFor = useEffectEvent((key) => {
+    if (looked.current.key !== key) {
+      looked.current = { key, reviews };
+      onRetry();
+    } else if (looked.current.reviews !== reviews) {
+      looked.current = {};
+      notify({ type: 'error', message: words.reviewGone });
+      onChoose({ review: null });
+    }
+  });
+  useEffect(() => { if (missing) lookFor(missing); }, [missing, reviews]);
+
+  const waiting = useMemo(() => Object.fromEntries(REVIEW_SOURCES.map((key) => [
+    key, reviews.filter((review) => review.source === key && matchesQueueFilter(review, 'decide', now)).length,
+  ])), [reviews, now]);
   const ofSource = useMemo(() => reviews.filter((review) => review.source === source), [reviews, source]);
+  const found = useMemo(
+    () => ofSource.filter((review) => matchesReviewSearch(review, search) && (!rating || String(review.rating) === rating)),
+    [ofSource, search, rating],
+  );
   const counts = useMemo(
-    () => emotionCounts(ofSource.filter((review) => matchesQueueFilter(review, queueFilter)).map(viewOf), catalog),
-    [ofSource, queueFilter, viewOf, catalog],
+    () => emotionCounts(found.filter((review) => matchesQueueFilter(review, queueFilter, now)).map(viewOf), catalog),
+    [found, queueFilter, now, viewOf, catalog],
   );
   const shown = useMemo(
-    () => (emotion ? ofSource.filter((review) => matchesEmotionFilter(viewOf(review), emotion)) : ofSource),
-    [ofSource, emotion, viewOf],
+    () => (emotion ? found.filter((review) => matchesEmotionFilter(viewOf(review), emotion)) : found),
+    [found, emotion, viewOf],
   );
+  const emotionOptions = emotionFilterKeys(catalog).filter((key) => key !== FOLLOW_UP)
+    .map((key) => ({ value: key, label: `${key === PENDING ? copy.pending : emotionLook(key, english).label} (${counts[key]})` }));
 
   const slots = {
-    row: (review) => {
-      const view = analysis.viewOf(review);
-      return (
-        <span className={styles.rowSignals}>
-          {view.followUp ? <FollowUpMark english={english} compact /> : null}
-          <AnalysisSignal view={view} english={english} followUpKeys={analysis.followUp} />
-        </span>
-      );
-    },
-    badges: (review) => {
-      const view = analysis.viewOf(review);
-      const top = view.state === 'analysed' ? view.emotions[0] : null;
-      if (view.neutral) return <EmotionBadge emotion={NEUTRAL} english={english} />;
-      return top ? <EmotionBadge emotion={top.key} followUp={analysis.followUp.has(top.key)} english={english} /> : null;
-    },
-    details: (review) => <AnalysisCard review={review} view={analysis.viewOf(review)} english={english} followUpKeys={analysis.followUp} />,
+    row: (review) => <AnalysisSignal view={viewOf(review)} english={english} />,
+    details: (review) => <AnalysisDetails view={viewOf(review)} english={english} />,
   };
 
   return (
-    <div className={styles.layout}>
-      <div className={styles.strip}>
-        <div className={styles.sources} role="group" aria-label={english ? 'Kind of review' : 'نوع التقييم'}>
-          {REVIEW_SOURCES.map((key) => {
-            const Icon = SOURCE_ICON[key];
-            return (
-              <button key={key} type="button" className={`${styles.source} ${look.sectionTab}`} aria-pressed={source === key} onClick={() => onChoose({ source: key })}>
-                <Icon size={15} aria-hidden="true" />
-                {copy.source[key]}
-                {ready ? <span className={`${styles.sourceCount} ${look.count}`}>{localDigits(sourceCounts[key])}</span> : null}
-              </button>
-            );
-          })}
-        </div>
-
-        {ready ? (
-          <div className={styles.emotionTools}>
-            <button
-              type="button"
-              className={styles.followUpToggle}
-              aria-pressed={emotion === FOLLOW_UP}
-              onClick={() => setEmotion(emotion === FOLLOW_UP ? '' : FOLLOW_UP)}
-            >
-              <Flag size={14} strokeWidth={2.4} aria-hidden="true" />
-              {copy.followUp}
-              <span className={`${styles.toggleCount} centred-digits`}>{localDigits(counts[FOLLOW_UP])}</span>
-            </button>
-            <label className={styles.select}>
-              <HeartPulse size={15} aria-hidden="true" className={styles.selectIcon} />
-              <span className={styles.srOnly}>{copy.filterLabel}</span>
-              <select value={emotion === FOLLOW_UP ? '' : emotion} onChange={(event) => setEmotion(event.target.value)}>
-                <option value="">{copy.allEmotions}</option>
-                {emotionFilterKeys(catalog).filter((key) => key !== FOLLOW_UP).map((key) => (
-                  <option key={key} value={key}>
-                    {key === PENDING ? copy.pending : emotionLook(key, english).label} ({localDigits(counts[key])})
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={15} aria-hidden="true" className={styles.selectChevron} />
-            </label>
-          </div>
-        ) : null}
-      </div>
-
-      {ready && analysis.unavailable ? <AnalysisServiceNotice english={english} /> : null}
-
-      <ReviewModerationBoard
-        {...boardProps}
-        status={status}
-        reviews={shown}
-        summary={renderSummary(ofSource)}
-        ui={ui}
+    <>
+      <PageHead help={ready ? words.policy(rules.auto_publish_days) : undefined} />
+      <PageTabs
+        name="reviews"
+        label={english ? 'Kind of review' : 'نوع التقييم'}
         english={english}
-        analysis={slots}
-        queueFilter={queueFilter}
-        onQueueFilterChange={(queue) => onChoose({ queue })}
-      />
-    </div>
-  );
-}
+        active={source}
+        onSelect={(key) => onChoose({ source: key })}
+        tabs={REVIEW_SOURCES.map((key) => ({
+          id: key, ar: analysisCopy(false).kind[key], en: analysisCopy(true).kind[key], alert: true,
+          count: ready ? waiting[key] : undefined, countNoun: words.toDecide, countLabel: countWords('reviewToDecide', waiting[key], english ? 'en' : 'ar'),
+        }))}
+      >
+        {ready ? (
+          <ReviewRulesContext.Provider value={rules}>
+            <TabActions><ReviewFigures summary={reviewSummary(ofSource)} english={english} showDistribution={showDistribution} /></TabActions>
+            <div className={styles.page}>
+              <div className={styles.tools} role="search" aria-label={english ? 'Find reviews' : 'البحث في التقييمات'}>
+                <div className={bar.search}>
+                  <SearchInput lang={english ? 'en' : 'ar'} placeholder={english ? 'Search by customer, product or words…' : 'بحث بالعميل أو المنتج أو النص…'}
+                    label={english ? 'Search reviews' : 'بحث في التقييمات'} value={search} onChange={(q) => onChoose({ q })} />
+                </div>
+                <QueueFilter value={queueFilter} onChange={(queue) => onChoose({ queue })} counts={queueCounts(shown, now)} english={english} keys={STATUS_QUEUE_FILTERS} />
+                <div className={styles.end}>
+                  <button type="button" className={look.chip} aria-pressed={emotion === FOLLOW_UP} title={copy.followUpHint}
+                    onClick={() => onChoose({ emotion: emotion === FOLLOW_UP ? null : FOLLOW_UP })}>
+                    <Flag size={14} strokeWidth={2} aria-hidden="true" className={styles.flag} />
+                    {copy.followUp}
+                    <span className={look.count}>{counts[FOLLOW_UP]}</span>
+                  </button>
+                  <div className={bar.choice} data-used={Boolean(emotion && emotion !== FOLLOW_UP) || undefined}>
+                    <SelectField ariaLabel={copy.filterLabel} placeholder={copy.allEmotions} options={emotionOptions}
+                      value={emotion === FOLLOW_UP ? '' : emotion} onChange={(event) => onChoose({ emotion: event.target.value || null })} />
+                  </div>
+                  <div className={bar.choice} data-used={Boolean(rating) || undefined}>
+                    <SelectField ariaLabel={english ? 'Filter by rating' : 'تصفية حسب التقييم'} placeholder={english ? 'All stars' : 'كل النجوم'}
+                      options={RATINGS.map((value) => ({ value, label: countWords('star', Number(value), english ? 'en' : 'ar') }))}
+                      value={rating} onChange={(event) => onChoose({ rating: event.target.value || null })} />
+                  </div>
+                </div>
+              </div>
+              {analysis.unavailable ? <AnalysisServiceNotice english={english} /> : null}
+              <ReviewModerationBoard
+                key={[source, queueFilter, emotion, rating, search].join('|')}
+                reviews={shown}
+                all={reviews}
+                filter={queueFilter}
+                now={now}
+                english={english}
+                api={api}
+                notify={notify}
+                analysis={slots}
+                searched={Boolean(search.trim() || rating || emotion)}
+                onClear={() => onChoose({ q: null, rating: null, emotion: null })}
+                onShowAll={() => onChoose({ queue: 'all' })}
+                openKey={chosen.review}
+                onOpen={(review) => onChoose({ review })}
+                suspended={Boolean(emailTo)}
+                onUpdated={onUpdated}
+                onEmailReply={setEmailTo}
+                onOpenConversation={onOpenConversation}
+              />
+            </div>
+          </ReviewRulesContext.Provider>
+        ) : <ListState status={status} error={loadError} english={english} onRetry={onRetry} />}
+      </PageTabs>
 
-/** The analysis card in the review panel, between the review text and the decision. */
-function AnalysisCard({ review, view, english, followUpKeys }) {
-  const copy = analysisCopy(english);
-  const titleId = `ra-a-${review.source}-${review.id}`;
-  return (
-    <section className={boardStyles.card} aria-labelledby={titleId}>
-      <header className={boardStyles.cardHead}>
-        <span className={boardStyles.cardIcon} aria-hidden="true"><HeartPulse size={15} /></span>
-        <h3 id={titleId} className={boardStyles.cardTitle}>{copy.title}</h3>
-      </header>
-      <AnalysisDetails view={view} english={english} followUpKeys={followUpKeys} />
-    </section>
+      <ReviewEmailReplyModal
+        key={emailTo ? reviewKey(emailTo) : 'none'}
+        review={emailTo}
+        rules={rules}
+        english={english}
+        subjectFor={(review) => emailSubject(review, english)}
+        send={sendEmail}
+        notify={notify}
+        onClose={() => setEmailTo(null)}
+      />
+    </>
   );
 }

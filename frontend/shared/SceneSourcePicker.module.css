@@ -8,7 +8,7 @@
 
 .sourcePickerLabel {
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: inherit;
 }
 
@@ -25,7 +25,7 @@
   height: 54px;
   padding: 2px;
   border-radius: var(--radius-sm);
-  border: 2px solid var(--color-cream-deep);
+  border: 2px solid var(--color-line-strong);
   background: var(--color-white);
   overflow: hidden;
   cursor: pointer;
@@ -35,7 +35,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: 8px;
   display: block;
 }
 
@@ -53,7 +53,7 @@
   justify-content: center;
   width: 17px;
   height: 17px;
-  border-radius: 999px;
+  border-radius: 9999px;
   background: var(--color-gold);
   color: var(--color-text-on-gold);
 }
@@ -63,10 +63,10 @@
   inset-block-end: 3px;
   inset-inline-start: 3px;
   padding: 0 4px;
-  border-radius: 4px;
-  background: rgba(26, 31, 58, 0.82);
+  border-radius: 8px;
+  background: rgba(43, 18, 22, 0.82);
   color: var(--color-on-media);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }

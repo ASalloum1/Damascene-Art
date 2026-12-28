@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-// #243 13c: the QR label PDF embeds Tajawal from the app's own files. With Google Fonts unreachable
+// #243 13c: the QR label PDF embeds IBM Plex Sans Arabic from the app's own files. With Google Fonts unreachable
 // (a shop without internet, or a blocked CDN), «تنزيل PDF للمطبعة» and «طباعة» still make the PDF.
 test('QR label download and print work with Google Fonts blocked', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
@@ -27,10 +27,10 @@ test('QR label download and print work with Google Fonts blocked', { session: 'a
       click.call(this);
     };
   });
-  const pdfStartsAndEmbedsTajawal = (href: string) => browser.evaluate(async (url: string) => {
+  const pdfStartsAndEmbedsPlex = (href: string) => browser.evaluate(async (url: string) => {
     const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
     const text = new TextDecoder('latin1').decode(bytes);
-    return `${text.startsWith('%PDF') ? 'pdf' : 'not a pdf'} ${/Tajawal/.test(text) ? 'with Tajawal' : 'without Tajawal'}`;
+    return `${text.startsWith('%PDF') ? 'pdf' : 'not a pdf'} ${/IBMPlexSansArabic/.test(text) ? 'with Plex' : 'without Plex'}`;
   }, href);
 
   // Earlier flows can add products without a QR code at the top of the catalog.
@@ -48,7 +48,7 @@ test('QR label download and print work with Google Fonts blocked', { session: 'a
   await expect(toasts.filter({ hasText: 'تعذّر إنشاء ملف الملصقات' })).toHaveCount(0);
   const downloads = await browser.evaluate(() => (window as unknown as { __qrDownloads: string[] }).__qrDownloads);
   expect(downloads).toHaveLength(1);
-  expect(await pdfStartsAndEmbedsTajawal(downloads[0])).toBe('pdf with Tajawal');
+  expect(await pdfStartsAndEmbedsPlex(downloads[0])).toBe('pdf with Plex');
 
   await expect(qrReview).toHaveCount(0);
   await qrSelection.getByRole('button', 'مراجعة وطباعة (2)').tap();
@@ -56,12 +56,12 @@ test('QR label download and print work with Google Fonts blocked', { session: 'a
   const printFrame = () => browser.evaluate(() => (document.querySelector('iframe[title="معاينة طباعة ملصقات QR"]') as HTMLIFrameElement | null)?.src ?? '');
   await expect.poll(printFrame, { timeout: 30_000, message: 'the print frame holds the PDF' }).toMatch(/^blob:/);
   await expect(toasts.filter({ hasText: 'تعذّر إنشاء ملف الملصقات' })).toHaveCount(0);
-  expect(await pdfStartsAndEmbedsTajawal(await printFrame())).toBe('pdf with Tajawal');
+  expect(await pdfStartsAndEmbedsPlex(await printFrame())).toBe('pdf with Plex');
 
   // The fonts came from the app itself: nothing reached Google, and the font files answered.
-  expect(blocked.filter((url) => url.includes('tajawal'))).toEqual([]);
+  expect(blocked.filter((url) => /plex/i.test(url))).toEqual([]);
   const fontStatus = await browser.evaluate(async () => {
-    const response = await fetch('/fonts/Tajawal-Regular.ttf');
+    const response = await fetch('/fonts/IBMPlexSansArabic-SemiBold.ttf');
     const type = response.headers.get('content-type') ?? '';
     return response.ok && !type.includes('text/html') ? 'served' : `status ${response.status} ${type}`;
   });

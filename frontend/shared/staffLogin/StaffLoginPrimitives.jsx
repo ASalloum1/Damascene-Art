@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useRef } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import {
   CircleAlert,
   Clock,
@@ -12,6 +12,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
+import Switch from '../ui/Switch.jsx';
 import { STAFF_LOGIN_COPY } from './staffLoginCopy.js';
 import styles from './StaffLoginPrimitives.module.css';
 
@@ -28,7 +29,7 @@ export function StaffNotice({ tone = 'error', children }) {
   );
 }
 
-/** Compact language and theme selects rendered on the navy brand panel. */
+/** Language and theme, on the walnut side. */
 export function CompactPreferenceSelects() {
   const { preferences, setPreference } = useAuthPreferences();
   const lang = preferences.language === 'en' ? 'en' : 'ar';
@@ -70,10 +71,8 @@ export function StaffStatePanel({ login, lang }) {
 
   if (login.checking) {
     return (
-      <div className={styles.stateBox} role="status" aria-live="polite">
-        <span className={styles.stateIcon} aria-hidden="true">
-          <LoaderCircle size={22} className={styles.spin} />
-        </span>
+      <div className={styles.stateWaiting} role="status" aria-live="polite">
+        <LoaderCircle size={28} strokeWidth={1.75} className={`${styles.stateIcon} ${styles.spin}`} aria-hidden="true" />
         <h1 className={styles.stateTitle}>{copy.checkingTitle}</h1>
         <p className={styles.stateText}>{copy.checkingBody}</p>
       </div>
@@ -83,14 +82,12 @@ export function StaffStatePanel({ login, lang }) {
   if (login.unavailable) {
     return (
       <div className={styles.stateBox} role="alert">
-        <span className={styles.stateIconError} aria-hidden="true">
-          <CircleAlert size={22} />
-        </span>
+        <CircleAlert size={28} strokeWidth={1.75} className={styles.stateIconError} aria-hidden="true" />
         <h1 className={styles.stateTitle}>{copy.unavailableTitle}</h1>
         <p className={styles.stateText}>{copy.unavailableBody}</p>
         <button
           type="button"
-          className={styles.submitBtn}
+          className={styles.stateAction}
           onClick={login.retrySessionCheck}
           disabled={login.isRetrying}
         >
@@ -103,9 +100,7 @@ export function StaffStatePanel({ login, lang }) {
 
   return (
     <div className={styles.stateBox}>
-      <span className={styles.stateIconError} aria-hidden="true">
-        <CircleAlert size={22} />
-      </span>
+      <CircleAlert size={28} strokeWidth={1.75} className={styles.stateIconError} aria-hidden="true" />
       <h1 className={styles.stateTitle}>{copy.destinationTitle}</h1>
       {login.signedInName || login.signedInEmail ? (
         <p className={styles.stateIdentity}>
@@ -116,7 +111,7 @@ export function StaffStatePanel({ login, lang }) {
       ) : null}
       <p className={styles.stateText} role="alert">{copy.destinationBody}</p>
       {login.destinationUnavailable && login.destinationUnavailable !== 'unconfigured' ? (
-        <a className={styles.stateActionLink} href={login.destinationUnavailable}>
+        <a className={styles.stateAction} href={login.destinationUnavailable}>
           {copy.tryOpenAgain}
         </a>
       ) : null}
@@ -131,9 +126,24 @@ export function StaffCredentialsForm({ login, lang, customerLoginHref }) {
   const emailErrorId = useId();
   const passwordId = useId();
   const passwordErrorId = useId();
+  const passwordHintId = useId();
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
   const dir = lang === 'en' ? 'ltr' : 'rtl';
+  const [capsLock, setCapsLock] = useState(false);
+  const readCapsLock = (event) => setCapsLock(Boolean(event.getModifierState?.('CapsLock')));
+
+  // With a mouse and a keyboard the reader can type at once. On a phone a focus would raise the keyboard over the page.
+  useEffect(() => {
+    if (!document.activeElement?.matches('input, select, button, a') && window.matchMedia('(pointer: fine)').matches) emailRef.current?.focus();
+  }, []);
+
+  // After a refusal the password is what is typed again.
+  useEffect(() => {
+    if (!login.refusals) return;
+    passwordRef.current?.focus();
+    passwordRef.current?.select();
+  }, [login.refusals]);
 
   const focusFirstError = useEffectEvent(() => {
     if (login.fieldErrors.email) {
@@ -147,14 +157,17 @@ export function StaffCredentialsForm({ login, lang, customerLoginHref }) {
     if (login.validationCount) focusFirstError();
   }, [login.validationCount]);
 
-  const errorMessage = login.error === 'throttled'
-    ? copy.errors.throttled(login.retryAfterSeconds && <bdi key="wait" dir="ltr">{login.retryAfterSeconds}</bdi>)
+  const wait = login.error === 'throttled' ? login.retryAfterSeconds : null;
+  // A timer inside the alert is not read out every second.
+  const errorMessage = wait
+    ? copy.errors.wait(wait, <bdi key="wait" dir="ltr" role="timer">{wait}</bdi>)
     : login.error
       ? copy.errors[login.error]
       : '';
 
   const emailErrText = login.fieldErrors.email ? copy.fieldErrors[login.fieldErrors.email] : '';
   const passwordErrText = login.fieldErrors.password ? copy.fieldErrors[login.fieldErrors.password] : '';
+  const passwordHint = /[\u0600-\u06FF]/.test(login.password) ? copy.arabicKeys : capsLock ? copy.capsLock : '';
 
   return (
     <form className={styles.form} onSubmit={login.submit} noValidate lang={lang} dir={dir}>
@@ -170,86 +183,79 @@ export function StaffCredentialsForm({ login, lang, customerLoginHref }) {
         </StaffNotice>
       ) : null}
 
-      <div className={styles.fields}>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={emailId}>
-            {copy.emailLabel}
-          </label>
-          <input
-            ref={emailRef}
-            id={emailId}
-            name="email"
-            type="email"
-            dir="ltr"
-            inputMode="email"
-            autoComplete="username"
-            spellCheck={false}
-            placeholder={copy.emailPlaceholder}
-            value={login.email}
-            onChange={(event) => login.setEmail(event.target.value)}
-            className={`${styles.input} ${emailErrText ? styles.inputError : ''}`}
-            aria-invalid={emailErrText ? 'true' : undefined}
-            aria-describedby={emailErrText ? emailErrorId : undefined}
-            required
-          />
-          {emailErrText ? (
-            <p id={emailErrorId} className={styles.fieldError} role="alert">
-              {emailErrText}
-            </p>
-          ) : null}
-        </div>
-
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={passwordId}>
-            {copy.passwordLabel}
-          </label>
-          <div className={`${styles.passwordShell} ${passwordErrText ? styles.inputError : ''}`}>
-            <input
-              ref={passwordRef}
-              id={passwordId}
-              name="password"
-              type={login.showPassword ? 'text' : 'password'}
-              dir="ltr"
-              autoComplete="current-password"
-              value={login.password}
-              onChange={(event) => login.setPassword(event.target.value)}
-              className={styles.passwordInput}
-              aria-invalid={passwordErrText ? 'true' : undefined}
-              aria-describedby={passwordErrText ? passwordErrorId : undefined}
-              required
-            />
-            <button
-              type="button"
-              className={styles.passwordToggle}
-              onClick={login.toggleShowPassword}
-              aria-label={login.showPassword ? copy.hidePassword : copy.showPassword}
-              aria-pressed={login.showPassword}
-            >
-              {login.showPassword
-                ? <EyeOff size={18} aria-hidden="true" />
-                : <Eye size={18} aria-hidden="true" />}
-            </button>
-          </div>
-          {passwordErrText ? (
-            <p id={passwordErrorId} className={styles.fieldError} role="alert">
-              {passwordErrText}
-            </p>
-          ) : null}
-        </div>
+      <div className={styles.field}>
+        <label className={styles.label} htmlFor={emailId}>
+          {copy.emailLabel}
+        </label>
+        <input
+          ref={emailRef}
+          id={emailId}
+          name="email"
+          type="email"
+          dir="ltr"
+          inputMode="email"
+          autoComplete="username"
+          spellCheck={false}
+          placeholder={copy.emailPlaceholder}
+          value={login.email}
+          onChange={(event) => login.setEmail(event.target.value)}
+          className={styles.input}
+          aria-invalid={emailErrText ? 'true' : undefined}
+          aria-describedby={emailErrText ? emailErrorId : undefined}
+          required
+        />
+        {emailErrText ? (
+          <p id={emailErrorId} className={styles.fieldError} role="alert">
+            {emailErrText}
+          </p>
+        ) : null}
       </div>
 
-      <label className={styles.remember}>
-        <span className={styles.rememberControl}>
+      <div className={styles.field}>
+        <label className={styles.label} htmlFor={passwordId}>
+          {copy.passwordLabel}
+        </label>
+        <div className={styles.passwordShell}>
           <input
-            type="checkbox"
-            checked={login.remember}
-            onChange={(event) => login.setRemember(event.target.checked)}
+            ref={passwordRef}
+            id={passwordId}
+            name="password"
+            type={login.showPassword ? 'text' : 'password'}
+            dir="ltr"
+            autoComplete="current-password"
+            value={login.password}
+            onChange={(event) => login.setPassword(event.target.value)}
+            onKeyDown={readCapsLock}
+            onKeyUp={readCapsLock}
+            onBlur={() => setCapsLock(false)}
+            className={styles.passwordInput}
+            aria-invalid={passwordErrText ? 'true' : undefined}
+            aria-describedby={passwordErrText ? passwordErrorId : passwordHint ? passwordHintId : undefined}
+            required
           />
-          <span>{copy.rememberLabel}</span>
-        </span>
-      </label>
+          <button
+            type="button"
+            className={styles.passwordToggle}
+            onClick={login.toggleShowPassword}
+            aria-label={login.showPassword ? copy.hidePassword : copy.showPassword}
+            aria-pressed={login.showPassword}
+          >
+            {login.showPassword
+              ? <EyeOff size={18} aria-hidden="true" />
+              : <Eye size={18} aria-hidden="true" />}
+          </button>
+        </div>
+        {passwordErrText ? (
+          <p id={passwordErrorId} className={styles.fieldError} role="alert">
+            {passwordErrText}
+          </p>
+        ) : null}
+        <p id={passwordHintId} className={styles.fieldHint} role="status" hidden={!passwordHint}>{passwordHint}</p>
+      </div>
 
-      <button type="submit" className={styles.submitBtn} disabled={login.submitting}>
+      <Switch className={styles.remember} name={copy.rememberLabel} label={copy.rememberLabel} checked={login.remember} onChange={() => login.setRemember(!login.remember)} />
+
+      <button type="submit" className={styles.submitBtn} disabled={login.submitting || Boolean(wait)}>
         {login.submitting ? <LoaderCircle size={18} aria-hidden="true" className={styles.spin} /> : null}
         {login.submitting ? copy.submittingLabel : copy.submitLabel}
       </button>

@@ -1,17 +1,17 @@
-import { useContext, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import SendIcon from '../../../shared/SendIcon.jsx';
-import { AlertTriangle, Check, Package, Pencil, Plus, QrCode, Trash2, Truck, X } from 'lucide-react';
+import { AlertTriangle, Check, Plus, Trash2, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
 import { focusFirstInvalid } from '../../../shared/focusFirstInvalid.mjs';
+import { focusWasLost } from '../../../shared/focusWasLost.js';
 import { UnsavedChangesContext } from '../../../shared/unsavedChanges.js';
 import '../../../shared/approvedRestockTheme.css';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
 import Modal from '../components/ui/Modal.jsx';
-import StatCard from '../components/ui/StatCard.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
@@ -24,10 +24,13 @@ import InventoryTable, { ProductImage } from '../../../shared/InventoryTable.jsx
 import StaffCatalogPicker, { PickerFooter } from '../../../shared/StaffCatalogPicker.jsx';
 import useProductPicker from '../../../shared/useProductPicker.js';
 import { productCode } from '../../../shared/productCode.mjs';
-import { inventoryFilters } from '../../../shared/productFilters.mjs';
+import { inventoryFilters, inventoryList } from '../../../shared/productFilters.mjs';
+import StockRequested from '../../../shared/StockRequested.jsx';
+import { comingTransfers, openRestocks } from '../../../shared/openRestock.mjs';
+import { stockLevel, stockMark, waitedFor } from '../../../shared/stockLevel.mjs';
 
 const balanceFor = (product) => Number(product.own_stock ?? product.stock ?? 0);
-const stockVariant = (balance) => (balance === 0 ? 'danger' : balance <= 3 ? 'warning' : 'success');
+const BALANCE_VARIANTS = { waited: 'danger', low: 'warning' };
 const isInvalidQuantity = (value) => {
   const raw = String(value ?? '').trim();
   return raw !== '' && (!Number.isInteger(Number(raw)) || Number(raw) < 1);
@@ -50,7 +53,8 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   const { request } = useStoreManager();
   const { showToast } = useToast();
   const productsResource = useStoreResource('products');
-  const requestsResource = useStoreResource(onlineManager ? 'myProductRequests' : 'productRequests');
+  const transfersResource = useStoreResource('transfers');
+  const requestsResource = useStoreResource(onlineManager ? 'myOpenProductRequests' : 'openProductRequests');
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const [selectedIds, setSelectedIds] = useState(() => new Set(initialProductId ? [initialProductId] : []));
   const [quantities, setQuantities] = useState({});
@@ -58,25 +62,22 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   const { picking, trigger, openPicker, closePicker } = useProductPicker();
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
-  const [detailsId, setDetailsId] = useState(null);
-  // A notification link (`?product=`) opens that product's details once per navigation (#243).
-  const linkedProduct = navigationOptions.productId ? `${navigationOptions.productId}:${navigationOptions.navNonce}` : null;
-  const [openedLink, setOpenedLink] = useState(null);
-  if (linkedProduct !== openedLink) {
-    setOpenedLink(linkedProduct);
-    if (linkedProduct) setDetailsId(navigationOptions.productId);
-  }
-  // Filters and the details window keep this page with its quantities, so their address changes do not ask.
+  // The address names the opened product, so Back closes it and a notification's link opens it (#243, #404).
+  const openId = navigationOptions.productId ?? null;
+  // Filters and the opened product keep this page with its quantities, so their address changes do not ask.
   const guard = useContext(UnsavedChangesContext);
   const changeAddress = (change) => {
     guard?.release();
     onFilterChange?.(change);
   };
-  // Closing drops the product from the address, so a reload does not reopen it.
-  const closeDetails = () => {
-    setDetailsId(null);
-    if (navigationOptions.productId) changeAddress({ product: undefined, productId: undefined });
-  };
+  const openProduct = (product) => changeAddress({ product: product.id, productId: undefined });
+  const closeProduct = () => changeAddress({ product: undefined, productId: undefined });
+  // What was opened from a product goes with it when Back closes the product.
+  const [closedWith, setClosedWith] = useState(openId);
+  if (openId !== closedWith) {
+    setClosedWith(openId);
+    if (!openId) setModalOpen(false);
+  }
   const site = storeName || (onlineManager
     ? (english ? 'Online Store' : 'المتجر الإلكتروني')
     : (english ? 'Branch' : 'الفرع'));
@@ -108,8 +109,8 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   // Closing the window keeps the typed quantities for its next opening. Leaving the page loses them, so it asks.
   const typed = selectedProducts.some((product) => quantities[product.id]);
   const { rows: catalogRows, sources: storeSources } = useCatalogRows(productsResource.data, { onlineManager, storeName: site });
-  const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources });
-  const details = catalogRows.find((product) => product.id === detailsId) ?? null;
+  const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources, onError: (message) => showToast({ message, type: 'error' }) });
+  const details = catalogRows.find((product) => product.id === openId) ?? null;
   // Asked here, before the products hub records an action for a tab that then does not open.
   async function runElsewhere(action, id) {
     if (typed && !await guard.confirmDiscard()) return;
@@ -117,13 +118,12 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   }
   // The approved details actions (#86); the ones the products tab owns run there.
   const detailActions = (product) => [
-    { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => runElsewhere('print', product.id) },
-    { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => runElsewhere('batch', product.id) },
-    { label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => refill(product.id) },
-    { label: onlineManager ? (english ? 'Edit Card' : 'تعديل البطاقة') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => runElsewhere('edit', product.id) },
+    { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', disabled: !product.qr_code, onClick: () => runElsewhere('print', product.id) },
+    { label: english ? 'Add Stock' : 'إضافة كمية', onClick: () => runElsewhere('batch', product.id) },
+    { label: english ? 'Refill Request' : 'طلب تعبئة', onClick: () => refill(product.id) },
+    { label: onlineManager ? (english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره') : (english ? 'Request Edit' : 'طلب تعديل'), onClick: () => runElsewhere('edit', product.id) },
     {
       label: english ? 'Transfer Stock' : 'نقل بضاعة',
-      icon: Truck,
       disabledReason: balanceFor(product) === 0 ? (english ? 'No stock at this site' : 'لا رصيد في هذا الموقع') : null,
       onClick: () => runElsewhere('transfer', product.id),
     },
@@ -147,15 +147,15 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   }
 
   const restockForm = useRef(null);
+  const sent = useRef(false);
 
   function updateQuantity(id, value) {
     setQuantities({ ...quantities, [id]: value });
     setActionError('');
   }
 
-  // The details window's refill action: the restock window with this product in it.
+  // The product's refill action: the restock window with this product in it, in the product's place.
   function refill(id) {
-    setDetailsId(null);
     setActionError('');
     setSelectedIds((current) => new Set(current).add(id));
     setModalOpen(true);
@@ -202,6 +202,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
       setModalOpen(false);
       setSelectedIds(new Set());
       setQuantities({});
+      sent.current = true;
       requestsResource.refresh();
     } catch (error) {
       console.error('InventoryPage.submitRequest: restock request failed', { status: error?.status, message: error?.message });
@@ -211,20 +212,37 @@ export default function InventoryPage({ onProductAction, initialProductId = null
     }
   }
 
+  const filters = inventoryFilters(navigationOptions);
+  const list = inventoryList(inventory, filters, preferences.language);
+  const requested = useMemo(() => openRestocks(requestsResource.data?.requests), [requestsResource.data]);
+  // The bar that opened the window is gone once the request is sent: the focus goes to the search over the list.
+  useEffect(() => {
+    if (!sent.current) return;
+    sent.current = false;
+    if (focusWasLost()) document.querySelector('main input[type="search"]')?.focus();
+  }, [requested]);
+  const here = transfersResource.data?.current_location?.id;
+  const coming = useMemo(() => comingTransfers(transfersResource.data?.transfers), [transfersResource.data]);
+  const comingTo = (product) => (coming.get(product.id) ?? []).filter((transfer) => transfer.toId === here);
+  const waits = useMemo(() => waitedFor(transfersResource.data?.balances, requested), [transfersResource.data, requested]);
+  const waited = (product) => waits(product.id, here);
+  // The button leads where pieces run out and nobody has asked yet.
+  const wanted = (product) => stockLevel(product.stock) !== 'ok' && !requested.has(product.id);
+
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="" data-edited={typed}>
       <InventoryTable
-        products={inventory} site={storeDisplayName({ name: site, kind: onlineManager ? 'online' : 'branch' }, english)} english={english} loaded={Boolean(productsResource.data)}
+        list={list} openId={openId} waited={waited} requested={requested} comingTo={comingTo} site={storeDisplayName({ name: site, kind: onlineManager ? 'online' : 'branch' }, english)} english={english} loaded={Boolean(productsResource.data)}
         error={productsResource.error} onRetry={productsResource.refresh}
-        components={{ StatCard, DataTable, Badge, Button }} imageFor={resolveImageUrl}
-        toLatinNum={toLatinNum} onDetails={setDetailsId}
-        filters={inventoryFilters(navigationOptions)} onFilterChange={changeAddress}
-        actionColumn={{
+        components={{ DataTable, Badge, Button }} imageFor={resolveImageUrl}
+        toLatinNum={toLatinNum} onDetails={openProduct}
+        filters={filters} onFilterChange={changeAddress}
+        actionColumns={[{
           key: 'action', label: label.restock, render: (_, product) => {
             const added = selectedIds.has(product.id);
-            return <Button size="sm" variant={added ? 'primary' : 'outline'} icon={added ? Check : Plus} onClick={() => toggleProduct(product.id)}>{added ? label.added : label.add}</Button>;
+            return <Button size="sm" variant={added ? 'primary' : wanted(product) ? 'outline' : 'ghost'} icon={added ? Check : Plus} onClick={() => toggleProduct(product.id)}>{added ? label.added : label.add}</Button>;
           },
-        }}
+        }]}
       >
         {selectedProducts.length > 0 ? (
           <div className={styles.selectionBar} role="region" aria-label={label.selectionBar}>
@@ -243,14 +261,17 @@ export default function InventoryPage({ onProductAction, initialProductId = null
         ) : null}
       </InventoryTable>
 
-      {details ? (
+      {details && !modalOpen ? (
         <ProductDetailsHost
           product={details}
+          list={list.listed}
+          onSelect={openProduct}
+          requested={requested.get(details.id)}
           english={english}
           onlineManager={onlineManager}
           visibility={visibility}
           actions={detailActions(details)}
-          onClose={closeDetails}
+          onClose={closeProduct}
         />
       ) : null}
 
@@ -296,7 +317,8 @@ export default function InventoryPage({ onProductAction, initialProductId = null
                       <strong><bdi>{product.name}</bdi></strong>
                       <div className={styles.modalProductMeta}>
                         <small><bdi dir="ltr">{productCode(product.id)}</bdi></small>
-                        <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={stockVariant(balance)} />
+                        <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={BALANCE_VARIANTS[stockMark(balance, waited(product))]} />
+                        <StockRequested requests={requested.get(product.id)} english={english} />
                       </div>
                     </div>
                   </div>

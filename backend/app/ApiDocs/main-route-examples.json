@@ -832,8 +832,13 @@
                             "name": "المتجر الإلكتروني"
                         },
                         "status": "reserved",
-                        "status_label": "محجوز في المصدر",
+                        "status_label": "للتجهيز",
+                        "reserved_at": "2027-01-05T09:30:00.000000Z",
+                        "handed_off_at": null,
+                        "received_at": null,
+                        "shortage_reported_at": null,
                         "shortage_note": null,
+                        "missing_transfer": null,
                         "messages": []
                     }
                 ]
@@ -859,7 +864,12 @@
                     },
                     "status": "in_transit",
                     "status_label": "بالطريق إلى الأونلاين",
+                    "reserved_at": "2027-01-05T09:30:00.000000Z",
+                    "handed_off_at": "2027-01-05T09:30:00.000000Z",
+                    "received_at": null,
+                    "shortage_reported_at": null,
                     "shortage_note": null,
+                    "missing_transfer": null,
                     "messages": []
                 }
             }
@@ -886,6 +896,7 @@
                     "status_label": "مستلم لدى الأونلاين",
                     "order_cancelled": false,
                     "shortage_note": null,
+                    "missing_transfer": null,
                     "replacement_for": null,
                     "replacement": null,
                     "alternatives": [],
@@ -906,19 +917,13 @@
                     "id": 1,
                     "order_number": "ORD-20270105-0001",
                     "status": "shipped",
-                    "status_label": "تم الشحن",
                     "customer": {
                         "name": "Rama Ali",
                         "email": "customer@example.com",
                         "phone": "0999000003"
                     },
-                    "payment_method": "cash_on_delivery",
-                    "payment_method_label": "الدفع عند الاستلام",
-                    "payment_method_label_en": "Cash on delivery",
                     "item_total": 144,
-                    "shipping_fee": 0,
                     "wrapping_fee": 0,
-                    "total": 144,
                     "shipping": {
                         "id": 1,
                         "recipient_name": "Rama Ali",
@@ -936,29 +941,11 @@
                         "created_at": "2027-01-05T09:30:00.000000Z",
                         "updated_at": "2027-01-05T09:30:00.000000Z"
                     },
-                    "max_agreed_shipping_price": 9999999999.99,
                     "placed_at": "2027-01-05T09:30:00.000000Z",
-                    "shipped_at": "2027-01-05T09:30:00.000000Z",
-                    "cancelled_at": null,
-                    "parcel_count": 1,
-                    "delivered_at": null,
-                    "delivered_by": null,
                     "refusal": null,
                     "is_domestic": true,
                     "can_deliver": true,
                     "can_refuse": true,
-                    "refusal_destinations": [
-                        {
-                            "store_id": 2,
-                            "name": "المتجر الإلكتروني",
-                            "kind": "online"
-                        },
-                        {
-                            "store_id": 3,
-                            "name": "Bab Touma Branch",
-                            "kind": "physical"
-                        }
-                    ],
                     "customer_no_defect_refusals": 0,
                     "can_cancel": false,
                     "can_ship": false,
@@ -988,12 +975,37 @@
                                     "status_label": "مستلم لدى الأونلاين",
                                     "order_cancelled": false,
                                     "shortage_note": null,
+                                    "missing_transfer": null,
                                     "replacement_for": null,
                                     "replacement": null,
                                     "alternatives": [],
                                     "messages": []
                                 }
                             ]
+                        }
+                    ],
+                    "status_label": "تم الشحن",
+                    "payment_method": "cash_on_delivery",
+                    "payment_method_label": "الدفع عند الاستلام",
+                    "payment_method_label_en": "Cash on delivery",
+                    "shipping_fee": 0,
+                    "total": 144,
+                    "max_agreed_shipping_price": 9999999999.99,
+                    "shipped_at": "2027-01-05T09:30:00.000000Z",
+                    "cancelled_at": null,
+                    "parcel_count": 1,
+                    "delivered_at": null,
+                    "delivered_by": null,
+                    "refusal_destinations": [
+                        {
+                            "store_id": 2,
+                            "name": "المتجر الإلكتروني",
+                            "kind": "online"
+                        },
+                        {
+                            "store_id": 3,
+                            "name": "Bab Touma Branch",
+                            "kind": "physical"
                         }
                     ]
                 },
@@ -1010,19 +1022,13 @@
                     "id": 1,
                     "order_number": "ORD-20270105-0001",
                     "status": "completed",
-                    "status_label": "تم التسليم",
                     "customer": {
                         "name": "Rama Ali",
                         "email": "customer@example.com",
                         "phone": "0999000003"
                     },
-                    "payment_method": "cash_on_delivery",
-                    "payment_method_label": "الدفع عند الاستلام",
-                    "payment_method_label_en": "Cash on delivery",
                     "item_total": 144,
-                    "shipping_fee": 0,
                     "wrapping_fee": 0,
-                    "total": 144,
                     "shipping": {
                         "id": 1,
                         "recipient_name": "Rama Ali",
@@ -1040,32 +1046,11 @@
                         "created_at": "2027-01-05T09:30:00.000000Z",
                         "updated_at": "2027-01-05T09:30:00.000000Z"
                     },
-                    "max_agreed_shipping_price": 9999999999.99,
                     "placed_at": "2027-01-05T09:30:00.000000Z",
-                    "shipped_at": "2027-01-05T09:30:00.000000Z",
-                    "cancelled_at": null,
-                    "parcel_count": 1,
-                    "delivered_at": "2027-01-05T09:30:00.000000Z",
-                    "delivered_by": {
-                        "id": 3,
-                        "name": "Online Manager"
-                    },
                     "refusal": null,
                     "is_domestic": true,
                     "can_deliver": false,
                     "can_refuse": false,
-                    "refusal_destinations": [
-                        {
-                            "store_id": 2,
-                            "name": "المتجر الإلكتروني",
-                            "kind": "online"
-                        },
-                        {
-                            "store_id": 3,
-                            "name": "Bab Touma Branch",
-                            "kind": "physical"
-                        }
-                    ],
                     "customer_no_defect_refusals": 0,
                     "can_cancel": false,
                     "can_ship": false,
@@ -1095,12 +1080,40 @@
                                     "status_label": "مستلم لدى الأونلاين",
                                     "order_cancelled": false,
                                     "shortage_note": null,
+                                    "missing_transfer": null,
                                     "replacement_for": null,
                                     "replacement": null,
                                     "alternatives": [],
                                     "messages": []
                                 }
                             ]
+                        }
+                    ],
+                    "status_label": "تم التسليم",
+                    "payment_method": "cash_on_delivery",
+                    "payment_method_label": "الدفع عند الاستلام",
+                    "payment_method_label_en": "Cash on delivery",
+                    "shipping_fee": 0,
+                    "total": 144,
+                    "max_agreed_shipping_price": 9999999999.99,
+                    "shipped_at": "2027-01-05T09:30:00.000000Z",
+                    "cancelled_at": null,
+                    "parcel_count": 1,
+                    "delivered_at": "2027-01-05T09:30:00.000000Z",
+                    "delivered_by": {
+                        "id": 3,
+                        "name": "Online Manager"
+                    },
+                    "refusal_destinations": [
+                        {
+                            "store_id": 2,
+                            "name": "المتجر الإلكتروني",
+                            "kind": "online"
+                        },
+                        {
+                            "store_id": 3,
+                            "name": "Bab Touma Branch",
+                            "kind": "physical"
                         }
                     ]
                 }
@@ -1176,7 +1189,10 @@
                 "sale_number": "POS-000001",
                 "store": {
                     "id": 3,
-                    "name": "Bab Touma Branch"
+                    "name": "Bab Touma Branch",
+                    "address": "Damascus",
+                    "english_address": "",
+                    "phone": "0111111111"
                 },
                 "confirmed_by": "Store",
                 "confirmed_at": "2027-01-05T09:30:00+00:00",
@@ -1312,7 +1328,7 @@
             "data": {
                 "request": {
                     "id": 1,
-                    "reference_code": "RET-1-IPXYCZ",
+                    "reference_code": "RET-1-NJ3S44",
                     "status": "open",
                     "submitted_at": "2027-01-05T09:30:00.000000Z",
                     "closed_at": null,
@@ -1359,7 +1375,7 @@
                     },
                     "return_request": {
                         "id": 1,
-                        "reference_code": "RET-1-IPXYCZ",
+                        "reference_code": "RET-1-NJ3S44",
                         "status": "open",
                         "items": [
                             {
@@ -1538,16 +1554,25 @@
                     {
                         "id": 1,
                         "name": "المستودع المركزي",
+                        "address": null,
+                        "english_address": "",
+                        "phone": null,
                         "system_key": "central-warehouse"
                     },
                     {
                         "id": 2,
                         "name": "المتجر الإلكتروني",
+                        "address": null,
+                        "english_address": "",
+                        "phone": null,
                         "system_key": "online-store"
                     },
                     {
                         "id": 3,
                         "name": "Bab Touma Branch",
+                        "address": "Damascus",
+                        "english_address": "",
+                        "phone": "0111111111",
                         "system_key": null
                     }
                 ],
@@ -1576,7 +1601,7 @@
                         "store_id": 3,
                         "store_name": "Bab Touma Branch",
                         "actor": "Store Manager",
-                        "reference": "POS-1"
+                        "reference": "POS-000001"
                     },
                     {
                         "id": "pos-refund-2",
@@ -1626,6 +1651,7 @@
                         "occurred_at": "2027-01-05T09:30:00+00:00",
                         "reference": "RET-1",
                         "order_number": "ORD-20270105-0001",
+                        "order_id": 1,
                         "amount": "70.00",
                         "actor": "Store Manager",
                         "lines": [
@@ -1642,6 +1668,7 @@
                         "store_id": 2,
                         "occurred_at": "2027-01-05T09:30:00+00:00",
                         "reference": "ORD-20270105-0001",
+                        "order_id": 1,
                         "amount": "144.00",
                         "lines": [
                             {
@@ -1675,16 +1702,49 @@
                         "occurred_at": "2027-01-05T09:30:00+00:00",
                         "reference": "POS-000001",
                         "amount": "150.00",
+                        "subtotal": "150.00",
+                        "coupon_code": null,
+                        "coupon_discount": "0.00",
                         "actor": "Store Manager",
                         "lines": [
                             {
                                 "name": "صندوق صدف",
                                 "quantity": 2,
+                                "unit_price": "75.00",
+                                "line_total": "150.00",
                                 "image_urls": []
                             }
                         ]
                     }
-                ]
+                ],
+                "totals": {
+                    "sales": {
+                        "in": "294.00",
+                        "out": "145.00",
+                        "kinds": [
+                            {
+                                "type": "online_return",
+                                "amount": "70.00"
+                            },
+                            {
+                                "type": "online_sale",
+                                "amount": "144.00"
+                            },
+                            {
+                                "type": "pos_return",
+                                "amount": "75.00"
+                            },
+                            {
+                                "type": "pos_sale",
+                                "amount": "150.00"
+                            }
+                        ]
+                    },
+                    "expenses": {
+                        "out": "0.00",
+                        "kinds": []
+                    }
+                }
             }
         }
     },
@@ -1823,6 +1883,172 @@
                         "net_amount": "75.00"
                     }
                 },
+                "overview": {
+                    "step": "day",
+                    "sales_amount": "294.00",
+                    "refunds_amount": "145.00",
+                    "net_amount": "149.00",
+                    "sales_count": 2,
+                    "average_amount": "147.00",
+                    "refund_percent": 49.3,
+                    "before": null,
+                    "change": null,
+                    "points": [
+                        {
+                            "key": "2027-01-01",
+                            "sales_amount": "0.00",
+                            "refunds_amount": "0.00",
+                            "net_amount": "0.00",
+                            "sales_count": 0,
+                            "before_key": null,
+                            "before_sales_amount": null,
+                            "before_net_amount": null,
+                            "change": null
+                        },
+                        {
+                            "key": "2027-01-02",
+                            "sales_amount": "0.00",
+                            "refunds_amount": "0.00",
+                            "net_amount": "0.00",
+                            "sales_count": 0,
+                            "before_key": null,
+                            "before_sales_amount": null,
+                            "before_net_amount": null,
+                            "change": null
+                        },
+                        {
+                            "key": "2027-01-03",
+                            "sales_amount": "0.00",
+                            "refunds_amount": "0.00",
+                            "net_amount": "0.00",
+                            "sales_count": 0,
+                            "before_key": null,
+                            "before_sales_amount": null,
+                            "before_net_amount": null,
+                            "change": null
+                        },
+                        {
+                            "key": "2027-01-04",
+                            "sales_amount": "0.00",
+                            "refunds_amount": "0.00",
+                            "net_amount": "0.00",
+                            "sales_count": 0,
+                            "before_key": null,
+                            "before_sales_amount": null,
+                            "before_net_amount": null,
+                            "change": null
+                        },
+                        {
+                            "key": "2027-01-05",
+                            "sales_amount": "294.00",
+                            "refunds_amount": "145.00",
+                            "net_amount": "149.00",
+                            "sales_count": 2,
+                            "before_key": null,
+                            "before_sales_amount": null,
+                            "before_net_amount": null,
+                            "change": null
+                        }
+                    ],
+                    "sites": [
+                        {
+                            "store": {
+                                "id": 3,
+                                "name": "Bab Touma Branch",
+                                "kind": "physical"
+                            },
+                            "sales_amount": "150.00",
+                            "refunds_amount": "75.00",
+                            "net_amount": "75.00",
+                            "sales_count": 1,
+                            "average_amount": "150.00",
+                            "refund_percent": 50,
+                            "share_percent": 50,
+                            "before_net_amount": null,
+                            "change": null,
+                            "points": [
+                                {
+                                    "key": "2027-01-01",
+                                    "sales_amount": "0.00",
+                                    "before_key": null,
+                                    "before_sales_amount": null
+                                },
+                                {
+                                    "key": "2027-01-02",
+                                    "sales_amount": "0.00",
+                                    "before_key": null,
+                                    "before_sales_amount": null
+                                },
+                                {
+                                    "key": "2027-01-03",
+                                    "sales_amount": "0.00",
+                                    "before_key": null,
+                                    "before_sales_amount": null
+                                },
+                                {
+                                    "key": "2027-01-04",
+                                    "sales_amount": "0.00",
+                                    "before_key": null,
+                                    "before_sales_amount": null
+                                },
+                                {
+                                    "key": "2027-01-05",
+                                    "sales_amount": "150.00",
+                                    "before_key": null,
+                                    "before_sales_amount": null
+                                }
+                            ]
+                        },
+                        {
+                            "store": {
+                                "id": 2,
+                                "name": "المتجر الإلكتروني",
+                                "kind": "online"
+                            },
+                            "sales_amount": "144.00",
+                            "refunds_amount": "70.00",
+                            "net_amount": "74.00",
+                            "sales_count": 1,
+                            "average_amount": "144.00",
+                            "refund_percent": 48.6,
+                            "share_percent": 50,
+                            "before_net_amount": null,
+                            "change": null,
+                            "points": [
+                                {
+                                    "key": "2027-01-01",
+                                    "sales_amount": "0.00",
+                                    "before_key": null,
+                                    "before_sales_amount": null
+                                },
+                                {
+                                    "key": "2027-01-02",
+                                    "sales_amount": "0.00",
+                                    "before_key": null,
+                                    "before_sales_amount": null
+                                },
+                                {
+                                    "key": "2027-01-03",
+                                    "sales_amount": "0.00",
+                                    "before_key": null,
+                                    "before_sales_amount": null
+                                },
+                                {
+                                    "key": "2027-01-04",
+                                    "sales_amount": "0.00",
+                                    "before_key": null,
+                                    "before_sales_amount": null
+                                },
+                                {
+                                    "key": "2027-01-05",
+                                    "sales_amount": "144.00",
+                                    "before_key": null,
+                                    "before_sales_amount": null
+                                }
+                            ]
+                        }
+                    ]
+                },
                 "sales": [
                     {
                         "id": 1,
@@ -1840,7 +2066,7 @@
                     {
                         "id": 1,
                         "channel": "in_store",
-                        "reference": "POS-1",
+                        "reference": "POS-000001",
                         "amount": "150.00",
                         "business_date": "2027-01-05",
                         "sold_at": "2027-01-05T09:30:00+00:00",

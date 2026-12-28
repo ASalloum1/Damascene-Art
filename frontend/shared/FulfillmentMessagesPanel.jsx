@@ -1,17 +1,20 @@
-import LoadFailure from './LoadFailure.jsx';
-import NoSearchMatch from './NoSearchMatch.jsx';
-import TruncatedValue from './TruncatedValue.jsx';
-import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MessageSquare } from 'lucide-react';
+import ConversationBar from './ConversationBar.jsx';
+import LoadFailure from './LoadFailure.jsx';
+import TruncatedValue from './TruncatedValue.jsx';
+import { BackToList, ConversationRow, Talk, TalkHead } from './messages/Conversation.jsx';
+import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import { fetchFulfillmentMessages, sendFulfillmentMessage } from './internalMessagingApi.mjs';
 import { apiErrorMessage } from './apiErrorMessages.mjs';
+import { holdsWords } from './searchText.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
-import { shortDayTimeText } from './staffDateTime.mjs';
 import { useReplyDrafts } from './useReplyDrafts.js';
+import Button from './ui/Button.jsx';
+import EmptyList from './ui/EmptyList.jsx';
+import EmptyState from './ui/EmptyState.jsx';
 
 const sourceName = (thread, english) => storeDisplayName({ name: thread.source_store_name, kind: thread.source_store_kind }, english);
-
-const messageTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
 
 // Reloads the threads when a fulfillment task message arrives (#243). The event carries ids only:
 // the reload goes through the API, which returns only the tasks this staff member may open. It also
@@ -49,19 +52,17 @@ export default function FulfillmentMessagesPanel({
   broadcastChannelKey = null,
   useEcho,
   english,
-  icons,
+  openId: selectedAllocationId = null,
+  onOpen,
   onNavigate,
   notify,
 }) {
-  const { ArrowLeft, ArrowRight, Lock, MessageSquare } = icons;
   const [threads, setThreads] = useState([]);
-  const [selectedAllocationId, setSelectedAllocationId] = useState(null);
   const [search, setSearch] = useState('');
   const { body, setBody, clear: clearReply, edited: replyEdited } = useReplyDrafts(selectedAllocationId);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
-  const messagesEndRef = useRef(null);
 
   const loadThreads = useCallback(async (signal) => {
     try {
@@ -91,23 +92,13 @@ export default function FulfillmentMessagesPanel({
   }, [reloadThreads]);
 
   const filteredThreads = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return threads;
-    return threads.filter((t) => (
-      (t.order_number || '').toLowerCase().includes(q)
-      || (t.product_name || '').toLowerCase().includes(q)
-      || sourceName(t, english).toLowerCase().includes(q)
-    ));
+    return search.trim() ? threads.filter((t) => holdsWords([t.order_number, t.product_name, sourceName(t, english)], search)) : threads;
   }, [threads, search, english]);
 
   const activeThread = useMemo(
     () => threads.find((t) => t.allocation_id === selectedAllocationId) ?? null,
     [threads, selectedAllocationId],
   );
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [activeThread?.messages?.length, selectedAllocationId]);
 
   async function handleSend(event) {
     event.preventDefault();
@@ -127,7 +118,12 @@ export default function FulfillmentMessagesPanel({
     }
   }
 
-  const BackIcon = english ? ArrowLeft : ArrowRight;
+  const backLabel = english ? 'Back to tasks' : 'العودة إلى المهام';
+  const isOwn = (message) => Number(message.sender_user_id) === Number(currentUserId);
+  const groups = [
+    { key: 'written', title: english ? 'With messages' : 'فيها رسائل', items: filteredThreads.filter((thread) => thread.messages?.length) },
+    { key: 'silent', title: english ? 'Open, no messages yet' : 'مفتوحة بلا رسائل', items: filteredThreads.filter((thread) => !thread.messages?.length) },
+  ].filter((group) => group.items.length);
 
   return (
     <>
@@ -140,18 +136,12 @@ export default function FulfillmentMessagesPanel({
       ) : null}
       <div className="im-layout" data-mobile-view={selectedAllocationId ? 'thread' : 'list'} data-edited={replyEdited}>
         <section className="im-sidebar" aria-label={english ? 'Fulfillment task messages' : 'رسائل مهام التجهيز'}>
-          <div className="im-sidebar-top">
-            <input
-              dir="auto"
-              type="search"
-              className="im-search-input"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={english ? 'Search fulfillment tasks…' : 'بحث في مهام التجهيز…'}
-              aria-label={english ? 'Search fulfillment tasks' : 'بحث في مهام التجهيز'}
-            />
-          </div>
-
+          <ConversationBar
+            search={search}
+            onSearch={setSearch}
+            placeholder={english ? 'Search fulfillment tasks…' : 'بحث في مهام التجهيز…'}
+            searchLabel={english ? 'Search fulfillment tasks' : 'بحث في مهام التجهيز'}
+          />
           <div className="im-conv-list">
             {error ? (
               <LoadFailure
@@ -163,142 +153,80 @@ export default function FulfillmentMessagesPanel({
                 retrying={loading}
               />
             ) : null}
-            {filteredThreads.length > 0 ? (
-              <div role="list">
-                {filteredThreads.map((thread) => {
-                  const lastMsg = thread.messages?.at(-1) ?? null;
-                  return (
-                    <div key={thread.allocation_id} role="listitem">
-                      <button
-                        type="button"
-                        className="im-conv-item"
-                        data-active={selectedAllocationId === thread.allocation_id ? 'true' : 'false'}
-                        onClick={() => setSelectedAllocationId(thread.allocation_id)}
-                      >
-                        <div className="im-conv-top">
-                          <span className="im-conv-name"><bdi dir="ltr">{thread.order_number}</bdi> · <bdi>{thread.product_name}</bdi></span>
-                          <span className="im-conv-time">{messageTime(thread.last_message_at, english)}</span>
-                        </div>
-                        <div className="im-pill-row">
-                          <span className="im-pill" data-tone="link">
-                            {english ? 'Fulfillment task' : 'مهمة تجهيز'}
-                          </span>
-                          <span className="im-pill">
-                            <bdi>{sourceName(thread, english)}</bdi> × {thread.quantity}
-                          </span>
-                        </div>
-                        <div className="im-conv-preview-row">
-                          <p className="im-conv-preview">
-                            {lastMsg?.body ? <TruncatedValue>{lastMsg.body}</TruncatedValue> : (english ? 'No task messages yet' : 'لا توجد رسائل على المهمة بعد')}
-                          </p>
-                        </div>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : error ? null : loading ? (
-              <div className="im-empty-box" role="status">
-                <p>{english ? 'Loading fulfillment tasks…' : 'جارٍ تحميل مهام التجهيز…'}</p>
-              </div>
-            ) : search.trim() ? (
-              <NoSearchMatch>{english ? 'No tasks match your search' : 'لا توجد مهام مطابقة للبحث'}</NoSearchMatch>
-            ) : (
-              <div className="im-empty-box">
-                <MessageSquare size={28} />
-                <h2 className="im-empty-title">
-                  {english ? 'No fulfillment task messages' : 'لا توجد رسائل مهام تجهيز'}
+            {groups.map((group) => (
+              <section key={group.key} className="im-group" aria-label={group.title}>
+                <h2 className="im-group-head">
+                  <span>{group.title}</span>
+                  <span className="im-group-count">{group.items.length}</span>
                 </h2>
-                <p>
-                  {english
-                    ? 'Authorized fulfillment task discussions appear here alongside task cards.'
-                    : 'تظهر هنا رسائل مهام التجهيز المصرّح بها مع رابط مباشر لبطاقة المهمة.'}
-                </p>
-              </div>
+                <div role="list">
+                  {group.items.map((thread) => {
+                    const last = thread.messages?.at(-1);
+                    return (
+                      <ConversationRow
+                        key={thread.allocation_id}
+                        english={english}
+                        name={<TruncatedValue>{thread.product_name}</TruncatedValue>}
+                        second={<TruncatedValue><bdi dir="ltr">{thread.order_number}</bdi> · <bdi>{sourceName(thread, english)}</bdi> · <bdi dir="ltr">×{thread.quantity}</bdi></TruncatedValue>}
+                        at={thread.last_message_at}
+                        last={last}
+                        speaker={last ? (isOwn(last) ? (english ? 'You' : 'أنت') : <bdi>{last.sender_name}</bdi>) : null}
+                        open={selectedAllocationId === thread.allocation_id}
+                        onOpen={() => onOpen(thread.allocation_id)}
+                      />
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+            {groups.length || error ? null : loading ? (
+              <p className="im-talk-note" role="status">{english ? 'Loading fulfillment tasks…' : 'جارٍ تحميل مهام التجهيز…'}</p>
+            ) : (
+              <EmptyList
+                icon={MessageSquare}
+                english={english}
+                filtered={Boolean(search.trim())}
+                noMatch={english ? 'No tasks match your search' : 'لا توجد مهام مطابقة للبحث'}
+                onClear={() => setSearch('')}
+                none={english ? 'No fulfillment task messages' : 'لا توجد رسائل مهام تجهيز'}
+                hint={english ? 'The open tasks appear here, with what is written on their cards.' : 'تظهر هنا المهام المفتوحة وما يُكتب على بطاقاتها.'}
+              />
             )}
           </div>
         </section>
 
         <div className="im-thread-panel">
           {!activeThread ? (
-            <div className="im-empty-box">
-              <MessageSquare size={32} />
-              <h2 className="im-empty-title">
-                {english ? 'Select a fulfillment task' : 'اختر مهمة تجهيز لعرض رسائلها'}
-              </h2>
-              <p>
-                {english
-                  ? 'Messages sent here stay synchronized with the fulfillment task card.'
-                  : 'تبقى الرسائل المرسلة هنا متزامنة مع بطاقة مهمة التجهيز.'}
-              </p>
-            </div>
+            <>
+              {selectedAllocationId ? <BackToList english={english} onClick={() => onOpen(null)} label={backLabel} /> : null}
+              {loading || error ? null : <EmptyState icon={MessageSquare} title={english ? 'Select a task to read its messages' : 'اختر مهمة لعرض رسائلها'} />}
+            </>
           ) : (
             <>
-              <div className="im-thread-header">
-                <div className="im-thread-peer">
-                  <button
-                    type="button"
-                    className="im-secondary-btn im-back-btn"
-                    onClick={() => setSelectedAllocationId(null)}
-                    aria-label={english ? 'Back to tasks' : 'العودة إلى المهام'}
-                  >
-                    <BackIcon size={16} />
-                  </button>
-                  <div className="im-thread-peer-meta">
-                    <div className="im-conv-name">
-                      <bdi dir="ltr">{activeThread.order_number}</bdi> · <bdi>{activeThread.product_name}</bdi> (×{activeThread.quantity})
-                    </div>
-                    <div className="im-conv-role"><bdi>{sourceName(activeThread, english)}</bdi></div>
-                  </div>
-                </div>
-                <div className="im-thread-actions">
-                  {onNavigate && activeThread.target_page ? (
-                    <button
-                      type="button"
-                      className="im-secondary-btn"
-                      onClick={() => onNavigate(activeThread.target_page, {
-                        orderId: activeThread.order_id,
-                        allocationId: activeThread.allocation_id,
-                      })}
-                    >
-                      {english ? 'Open task card' : 'فتح بطاقة المهمة'}
-                    </button>
-                  ) : (
-                    <a className="im-secondary-btn" href={activeThread.task_link}>
-                      {english ? 'Open task card' : 'فتح بطاقة المهمة'}
-                    </a>
-                  )}
-                  <span className="im-immutable-note">
-                    <Lock size={13} />
-                    <span>{english ? 'Scoped task log' : 'سجل مهمة محصور النطاق'}</span>
-                  </span>
-                </div>
-              </div>
-
-              <div className="im-messages" aria-live="polite">
-                {(activeThread.messages ?? []).length === 0 ? (
-                  <div className="im-empty-box">
-                    <p>{english ? 'No messages on this fulfillment task yet.' : 'لا توجد رسائل على مهمة التجهيز بعد.'}</p>
-                  </div>
-                ) : (
-                  activeThread.messages.map((msg) => {
-                    const isOwn = Number(msg.sender_user_id) === Number(currentUserId);
-                    return (
-                      <div key={msg.id} className="im-msg-row" data-own={isOwn ? 'true' : 'false'}>
-                        <div className="im-bubble">
-                          <p dir="auto" className="im-msg-text">{msg.body}</p>
-                        </div>
-                        <span className="im-msg-meta">
-                          <bdi>{msg.sender_name || ''}</bdi> · {messageTime(msg.created_at, english)}
-                        </span>
-                      </div>
-                    );
-                  })
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-
+              <TalkHead
+                english={english}
+                title={<bdi>{activeThread.product_name}</bdi>}
+                meta={<span><bdi dir="ltr">{activeThread.order_number}</bdi> · <bdi>{sourceName(activeThread, english)}</bdi> · <bdi dir="ltr">×{activeThread.quantity}</bdi></span>}
+                back={() => onOpen(null)}
+                backLabel={backLabel}
+              >
+                <Button variant="outline" size="sm" onClick={() => onNavigate(activeThread.target_page, {
+                  orderId: activeThread.order_id,
+                  allocationId: activeThread.allocation_id,
+                })}>
+                  {english ? 'Open task card' : 'فتح بطاقة المهمة'}
+                </Button>
+              </TalkHead>
+              <Talk
+                english={english}
+                talk={activeThread.allocation_id}
+                thread={{ messages: activeThread.messages ?? [], loading: false, error: null }}
+                isOwn={isOwn}
+                nameOf={(message) => message.sender_name || ''}
+                none={english ? 'No messages on this fulfillment task yet.' : 'لا توجد رسائل على مهمة التجهيز بعد.'}
+              />
               <ReplyComposer
+                talk={activeThread.allocation_id}
                 className="im-composer"
                 english={english}
                 body={body}

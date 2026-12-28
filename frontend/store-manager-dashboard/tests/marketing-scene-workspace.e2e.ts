@@ -59,7 +59,7 @@ test('a scene without a product offers only download and zoom, downloads as a fi
   await expect(actions.getByRole('button', AR.zoom)).toBeVisible();
   await expect(main.getByRole('button', AR.save)).toHaveCount(0);
   await expect(main.getByRole('button', AR.discard)).toHaveCount(0);
-  await expect(main.getByRole('status')).toContainText('نتيجة بلا منتج لا تُحفظ على الخادم، يمكنك تنزيلها مباشرة.');
+  await expect(main.getByRole('status')).toContainText('بلا منتج لا يُحفظ هنا، ومعاينته تنتهي بعد 30 دقيقة، فنزّله.');
   await app.screenshot('scene-no-product-ar-light-1280');
 
   // The download is the scene itself, named after its draft, with its image type's extension.
@@ -123,7 +123,8 @@ test('a scene from a photo uploaded with + at the size limit is saved to the pro
     main.getByRole('button', AR.save).tap(),
   ]);
   expect(saved.status).toBe(200);
-  await expect(main.getByRole('button', AR.saved)).toBeDisabled({ timeout: 10_000 });
+  await expect(main.getByText(AR.saved, { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', AR.save)).toHaveCount(0);
   await expect(main.getByText(`${before.images.length + 1}/5 صور`)).toBeVisible({ timeout: 10_000 });
   const after = await productGallery(browser, 'Mosaic Mirror');
   // One new row, the generated scene; the uploaded source never enters the gallery.

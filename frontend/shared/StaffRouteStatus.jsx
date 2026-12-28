@@ -52,7 +52,7 @@ export default function StaffRouteStatus({ status = 'not-found', language = 'ar'
     >
       <div className="staff-route-status__card">
         <div className="staff-route-status__icon" aria-hidden="true">
-          <Icon size={28} strokeWidth={1.8} />
+          <Icon size={32} strokeWidth={1.6} />
         </div>
         <span className="staff-route-status__code"><bdi dir="ltr">{code}</bdi></span>
         <Heading id="staff-route-status-heading" className="staff-route-status__title">{heading}</Heading>

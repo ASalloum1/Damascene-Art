@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { staffHome } from '../shared/staffNavigation.mjs';
 import { buildNavigationOptions, notificationLocation, resolveStaffRoute } from '../shared/staffRouter.mjs';
+import { pagesOf } from '../shared/staffShell/quickSearch.mjs';
 import { ADMIN_FORBIDDEN_SLUGS, ADMIN_LEGACY_ALIASES, ADMIN_ROUTES, NAV_ITEMS } from '../Admin-panel/src/constants/navigation.js';
 import { STORE_FORBIDDEN_SLUGS, STORE_ROUTES, getStoreLegacyAliases, menuItems, onlineManagerMenuItems } from '../store-manager-dashboard/src/data/menuData.js';
 
@@ -136,5 +137,26 @@ test('settlement notifications select their settlement', () => {
     assert.equal(store.route, 'reports', role);
     assert.equal(store.tab, 'settlements', role);
     assert.equal(store.options.settlementId, 9, role);
+  }
+});
+
+const tabsOf = (route, role) => route.tabsByRole?.[role] ?? route.tabs ?? [];
+
+test('every page and part that the quick search names is one the role can open', () => {
+  for (const [role, routes, items] of [
+    ['admin', ADMIN_ROUTES, NAV_ITEMS], ['store-manager', STORE_ROUTES, menuItems], ['online-manager', STORE_ROUTES, onlineManagerMenuItems],
+  ]) {
+    const { pages, parts } = pagesOf(role, items, (_, en) => en);
+    for (const { go: [id, options], title } of [...pages, ...parts]) {
+      const route = routes.find((item) => item.id === id && item.roles.includes(role));
+      assert.ok(route, `${role}: ${id}`);
+      if (options) assert.ok(tabsOf(route, role).includes(options.tab), `${role}: ${id} ${options.tab}`);
+      else assert.equal(title, route.labels.en, `${role}: ${id}`);
+    }
+    // A tab that a role gets later must be found too. The one a page opens on may go by the page's name.
+    const named = parts.map(({ go: [id, { tab }] }) => `${id}/${tab}`);
+    const tabs = routes.filter((route) => route.roles.includes(role))
+      .flatMap((route) => tabsOf(route, role).filter((tab) => tab !== route.defaultTab).map((tab) => `${route.id}/${tab}`));
+    assert.deepEqual(tabs.filter((tab) => !named.includes(tab)), [], role);
   }
 });

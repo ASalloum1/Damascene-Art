@@ -1,0 +1,41 @@
+/* On the paired phone (R-PH): a panel with its own button. */
+.panel { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-md); background: var(--color-cream); color: var(--wb-ink); }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.heading > div { display: flex; align-items: baseline; gap: var(--space-2); }
+.heading h3 { margin: 0; font-size: var(--font-size-md); }
+.heading span { color: var(--color-text-secondary); font-size: var(--font-size-md); }
+.entry { display: flex; align-items: center; gap: var(--space-2); }
+.entry > button { flex-shrink: 0; }
+.entry input { flex: 1 1 auto; inline-size: 100%; min-inline-size: 0; min-block-size: 44px; padding-inline: var(--space-3); border: 1px solid var(--color-field-border); border-radius: var(--radius-md); background: var(--color-white); color: var(--wb-ink); font: inherit; }
+.entry input:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.entry input[aria-invalid='true'] { border-color: var(--color-error); }
+.entry input:disabled { background: var(--color-cream-dark); color: var(--color-stone-dark); }
+.error { margin: 0; color: var(--color-error); font-size: var(--font-size-md); }
+.applied { margin: 0; color: var(--color-green, var(--color-success)); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
+.remove { min-block-size: 32px; padding-inline: var(--space-2); border: 0; background: transparent; color: var(--wb-ink); font: inherit; font-weight: var(--font-weight-semibold); cursor: pointer; }
+.remove:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+:global(body[data-theme="dark"] .employeePhoneBody) .panel {
+  --color-navy: var(--color-cream);
+  --color-white: var(--color-navy-mid);
+  --color-text-secondary: var(--dark-muted);
+  --color-cream-dark: var(--color-navy-mid);
+  --color-stone-dark: var(--dark-muted);
+  background: transparent;
+}
+
+/* On the till: one line until somebody has a coupon. */
+.line { display: grid; gap: 4px; }
+.lineEntry { display: flex; align-items: center; gap: 8px; min-block-size: 40px; color: var(--wb-ink-muted); }
+@media (pointer: coarse) { .lineEntry { min-block-size: 44px; } }
+.lineEntry > svg { flex: none; }
+.lineEntry input { flex: 1; min-inline-size: 0; min-block-size: 40px; padding: 0 4px; border: 0; border-block-end: 1px solid transparent; background: transparent; color: var(--wb-ink); font: inherit; font-size: var(--font-size-base); text-align: start; }
+.lineEntry input::placeholder { color: var(--wb-ink-muted); opacity: 1; }
+.lineEntry input:not(:disabled):hover { border-block-end-color: var(--wb-border-strong); }
+.lineEntry input:focus { border-block-end-color: var(--color-focus); outline: 0; box-shadow: 0 1px 0 var(--color-focus); }
+.lineEntry input[aria-invalid='true'] { border-block-end-color: var(--color-red); box-shadow: 0 1px 0 var(--color-red); }
+/* The code is read from the left, the invitation to type it by the reading direction. */
+.lineEntry input:not(:placeholder-shown) { direction: ltr; text-align: left; }
+.lineEntry p { flex: 1; margin: 0; color: var(--color-green); font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
+.line .warning { margin: 0; color: var(--color-orange); font-size: var(--font-size-sm); }
+.line .error { color: var(--color-red); font-size: var(--font-size-sm); }

@@ -15,13 +15,14 @@ import {
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import Direction from '../../shared/ui/Direction.jsx';
 import { fetchInternalConversations, fetchSupportConversations } from '../../shared/internalMessagingApi.mjs';
 import { ensureStaffEcho } from './utils/staffEcho.js';
 import { useStaffNotifications } from '../../shared/useStaffNotifications.js';
 import UnsavedChangesProvider from '../../shared/UnsavedChangesProvider.jsx';
 import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
 import StaffShell from '../../shared/staffShell/StaffShell.jsx';
-import { Icon } from './components/SvgIcons.jsx';
+import { resolveImageUrl } from './utils/imageUrl.js';
 import StandaloneMain from './components/StandaloneMain.jsx';
 import { formatNumber } from './utils/formatters.js';
 import {
@@ -35,6 +36,7 @@ import {
 } from '../../shared/staffRouter.mjs';
 import { storeDisplayName } from '../../shared/storeDisplayName.mjs';
 import useDraftNavigation from '../../shared/staff-orders/useDraftNavigation.js';
+import useQueryChange from '../../shared/useQueryChange.js';
 import styles from './App.module.css';
 
 function StaffNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
@@ -129,7 +131,7 @@ function Dashboard() {
   }, [routeState]);
 
   // Subscribe to browser Back/Forward navigation.
-  const { draftGuard, revision, navigate, leave } = useDraftNavigation(routeState, setLocationTick);
+  const { draftGuard, revision, navigate, leave, back } = useDraftNavigation(routeState, setLocationTick);
 
   // Sync the document title on every route/preference change.
   const portalTitle = isOnlineManager
@@ -171,17 +173,7 @@ function Dashboard() {
     navigate(nextUrl);
   }, [navigate, basePath, isOnlineManager]);
 
-  const replaceQuery = useCallback((nextQuery = {}) => {
-    if (routeState.status !== 'ok') return;
-    const merged = { ...routeState.query, ...nextQuery };
-    for (const key of Object.keys(merged)) {
-      if (merged[key] === undefined || merged[key] === null || merged[key] === '') {
-        delete merged[key];
-      }
-    }
-    const nextUrl = buildRouteUrl(basePath, routeState.route.slug, merged);
-    navigate(nextUrl, { replace: true });
-  }, [navigate, basePath, routeState]);
+  const replaceQuery = useQueryChange({ routeState, basePath, navigate, back });
 
   const handleTabChange = useCallback((tabId) => {
     replaceQuery({ tab: tabId });
@@ -272,7 +264,7 @@ function Dashboard() {
     return true;
   }, [navigate, basePath, role, isOnlineManager]);
 
-  const loadNotifications = useCallback((signal) => request('notifications', signal), [request]);
+  const loadNotifications = useCallback((query, signal) => request('notifications', query, signal), [request]);
   const markNotificationRead = useCallback((id) => request('markNotificationRead', id), [request]);
   const markAllNotificationsRead = useCallback(() => request('markAllNotificationsRead'), [request]);
   const { showToast } = useToast();
@@ -296,6 +288,15 @@ function Dashboard() {
       window.dispatchEvent(new Event('support-messages-refresh'));
     }
   }, [isOnlineManager, refreshNotifications, refreshMessagesUnread]);
+
+  const search = useMemo(() => {
+    const lists = {
+      orders: () => request('orders').then((data) => data?.orders),
+      tasks: () => request('orderFulfillmentTasks').then((data) => data?.tasks),
+      products: () => request('products').then((data) => data?.products),
+    };
+    return { load: (list) => lists[list](), imageUrl: resolveImageUrl };
+  }, [request]);
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
   const ActivePage = activePageId ? PAGES[activePageId] : null;
@@ -352,18 +353,19 @@ function Dashboard() {
           navigate={navigateToPage}
           navigationKey={navigationKey}
           items={navigationItems}
-          MenuIcon={Icon}
           badges={{ messages: messagesUnreadCount }}
           identity={{
             role,
+            id: user?.id,
             name: user?.fullName,
+            photo: user?.avatarPath,
             store: storeDisplayName({ name: user?.storeName, kind: role === 'online-manager' ? 'online' : 'branch' }, english),
           }}
           logout={() => leave(logout)}
           formatNumber={formatNumber}
           showToast={showToast}
+          search={search}
           feed={feed}
-          contentClass={styles.content}
         >
           {page}
         </StaffShell>
@@ -393,7 +395,7 @@ export default function App() {
         <AuthProvider>
           <StoreManagerProvider>
             <ToastProvider>
-              <Dashboard />
+              <Direction><Dashboard /></Direction>
             </ToastProvider>
           </StoreManagerProvider>
         </AuthProvider>

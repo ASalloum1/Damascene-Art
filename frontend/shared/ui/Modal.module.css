@@ -1,0 +1,59 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--overlay-bg);
+  transition: opacity 120ms ease;
+}
+.backdrop[hidden] { display: none; }
+.backdrop[data-starting-style] { opacity: 0; }
+
+.dialog {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  inline-size: 100%;
+  max-block-size: min(90svh, 900px);
+  border-radius: 16px;
+  background: var(--wb-surface);
+  box-shadow: var(--shadow-elevated);
+  color: var(--wb-ink-body);
+  outline: none;
+}
+
+.header { display: flex; flex: none; align-items: center; gap: 16px; padding: 16px 24px 12px; }
+.heading { flex: 1; min-inline-size: 0; }
+.title { margin: 0; color: var(--wb-ink); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: var(--line-tight); overflow-wrap: anywhere; }
+/* A number such as RR-000007 stays in one piece on a phone. */
+.title bdi[dir='ltr'] { white-space: nowrap; }
+.subtitle { margin: 2px 0 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+
+.body { flex: 1; overflow-y: auto; min-block-size: 0; padding: 12px 24px 24px; overscroll-behavior: contain; }
+.footer { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-block-start: 1px solid var(--wb-border); }
+
+/* A record beside its list: the list stays in sight under a lighter veil, and a press on it closes the record. */
+.backdrop:has(> [data-variant='sheet']) { place-items: stretch end; padding: 0; background: color-mix(in srgb, var(--overlay-bg) 62%, transparent); }
+.dialog[data-variant='sheet'] { max-block-size: none; border-radius: 0; transition: translate 150ms cubic-bezier(.22, 1, .36, 1), opacity 150ms ease; }
+.dialog[data-variant='sheet'][data-starting-style] { opacity: 0; translate: 32px 0; }
+.dialog[data-variant='sheet'][data-starting-style]:dir(rtl) { translate: -32px 0; }
+.dialog[data-variant='sheet'] .header { align-items: flex-start; gap: 12px; padding: 14px 20px 12px; border-block-end: 1px solid var(--wb-border); }
+.dialog[data-variant='sheet'] .body { padding: 20px; }
+.dialog[data-variant='sheet'] .footer { padding: 12px 20px; }
+
+@media (max-width: 500px) {
+  .backdrop { align-items: end; padding: 8px; }
+  .header { padding: 12px 16px 8px; }
+  .body { padding: 8px 16px 16px; }
+  .footer { padding: 12px 16px; }
+}
+@media (max-width: 500px) {
+  .dialog[data-variant='sheet'] :is(.header, .body, .footer) { padding-inline: 16px; }
+  /* A message that appears over the record stays clear of its buttons. */
+  :global(body):has(.dialog[data-variant='sheet']) { --toast-block-end: 8rem; }
+  /* The main button comes last: on its own line it is as wide as the thumb needs. */
+  .dialog[data-variant='sheet'] .footer > * { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .backdrop, .dialog[data-variant='sheet'] { transition: none; } }

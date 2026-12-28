@@ -89,14 +89,12 @@ test('an online manager adds a new card with an ordered gallery and an independe
   await card(1).getByRole('button', /^تكبير الصورة 1:/).tap();
   await expect(screen.getByLabel('إغلاق المعاينة')).toBeVisible();
   await screen.getByLabel('إغلاق المعاينة').tap();
-
-  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('الاسم بالإنجليزية (اختياري)').fill('Pierced Brass Lantern');
+  await dialog.getByLabel('الوصف بالإنجليزية (اختياري)').fill('A brass lantern pierced by hand');
   await dialog.getByLabel('المادة والمواصفات').fill('فانوس نحاسي مخرّم يدوياً');
   await dialog.getByLabel('السعر المقترح').fill('120');
   await dialog.getByLabel('الكمية المتاحة').fill('3');
-  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await app.screenshot('online-add-gallery-ar-light-1280');
   await browser.setViewport({ width: 390, height: 844 });
   await expectNoHorizontalScroll(browser);
@@ -111,11 +109,12 @@ test('an online manager adds a new card with an ordered gallery and an independe
   expect(response.status).toBe(201);
   const created = (await response.json()).data.request;
   expect(created.resolved_product.id).toBeGreaterThan(0);
-  const englishName = await browser.evaluate(async (id: number) => {
+  const english = await browser.evaluate(async (id: number) => {
     const reply = await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } });
-    return (await reply.json()).data.products.find((row) => row.id === id)?.name_en;
+    const row = (await reply.json()).data.products.find((product) => product.id === id);
+    return [row?.name_en, row?.details_en];
   }, created.resolved_product.id);
-  expect(englishName).toBe('Pierced Brass Lantern');
+  expect(english).toEqual(['Pierced Brass Lantern', 'A brass lantern pierced by hand']);
 
   const persisted = await savedGallery(browser, created.resolved_product.id);
   expect(persisted.map((image) => image.sort_order)).toEqual([0, 1]);
@@ -138,7 +137,7 @@ test('the edit window explains a refused reorder entry in Arabic, never in the s
   });
 
   await productRow.getByRole('button', 'خيارات').tap();
-  await productRow.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
+  await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const gallery = screen.getByRole('dialog', 'تعديل المنتج وصوره: Mosaic Mirror').getByRole('region', 'إدارة صور المنتج');
   const initial = await savedGallery(browser, productId);
   await expect(gallery.getByRole('article')).toHaveCount(initial.length, { timeout: 10_000 });
@@ -193,7 +192,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   expect(initial.length).toBeLessThanOrEqual(2);
 
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'Edit Product & Photos').tap();
+  await screen.getByRole('menuitem', 'Edit Product & Photos').tap();
   const dialog = screen.getByRole('dialog', 'Edit Product & Photos: Mosaic Mirror');
   const gallery = dialog.getByRole('region', 'Manage Product Photos');
   const card = (position: number) => gallery.getByRole('article', `Product photo ${position}`);
@@ -248,7 +247,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   expect(persisted[0].is_primary).toBe(true);
   await dialog.getByRole('button', 'Close', { exact: true }).tap();
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'Edit Product & Photos').tap();
+  await screen.getByRole('menuitem', 'Edit Product & Photos').tap();
   await expect(gallery.getByRole('article')).toHaveCount(remaining.length);
   await expect(card(1).getByText('Primary Photo')).toBeVisible();
   expect((await savedGallery(browser, productId)).map((row) => [row.id, row.is_primary]))
@@ -264,7 +263,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
 
   // «مشهد تسويقي»: generate a preview, then add it only with the explicit gallery button.
   const scene = dialog.getByRole('region', 'Marketing Scene');
-  await expect(scene.getByText('Source photo ready for scene generation')).toBeVisible();
+  await expect(scene.getByText('Made from the primary photo.')).toBeVisible();
   const [generated] = await Promise.all([
     browser.waitForResponse('**/api/staff/scene/marketing'),
     scene.getByRole('button', 'Generate Scene').tap(),
@@ -321,7 +320,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   await dialog.getByRole('button', 'Close').tap();
   await expect(dialog).toHaveCount(0);
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'View Product').tap();
+  await screen.getByRole('menuitem', 'View Product').tap();
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
   await expect(details.getByLabel('Product photo gallery').getByRole('button')).toHaveCount(count);
 });

@@ -1,0 +1,19 @@
+.nav { display: flex; flex: none; align-items: center; gap: 2px; color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.nav > bdi { margin-inline-end: 6px; white-space: nowrap; }
+.step {
+  display: grid;
+  place-items: center;
+  block-size: 36px;
+  inline-size: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-ink);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.step[aria-disabled='false']:hover { background: var(--wb-surface-hover); }
+.step[aria-disabled='true'] { opacity: .35; cursor: default; }
+.step svg:dir(ltr) { transform: scaleX(-1); }
+@media (pointer: coarse) { .step { block-size: 44px; inline-size: 44px; } }

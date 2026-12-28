@@ -5,6 +5,7 @@ namespace App\Services\online;
 use App\Http\Resources\Orders\AllocationMessageResource;
 use App\Http\Resources\Orders\FulfillmentTaskResource;
 use App\Http\Resources\Orders\OnlineOrderResource;
+use App\Http\Resources\Orders\OnlineOrderRowResource;
 use App\Http\Resources\Orders\OrderAllocationResource;
 use App\Mail\OrderCancelledMail;
 use App\Mail\StoreRatingMail;
@@ -18,11 +19,14 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
 use App\Services\customers\OrderStockAllocator;
+use App\Services\inventory\StockTransferService;
 use App\Services\messaging\FulfillmentMessageService;
-use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
+use App\Support\OrderJourney;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -30,24 +34,42 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class OnlineOrderFulfillmentService
 {
+    private const ROW_RELATIONS = [
+        'customer.user', 'shipping', 'productCarts.product', 'productCarts.allocations.store', 'productCarts.allocations.missingTransfer', 'refusal.destinationStore',
+    ];
+
+    /** What an opened order shows beside its row. */
+    private const OPENED_RELATIONS = [
+        'productCarts.returnAcceptances', 'productCarts.allocations.messages', 'productCarts.allocations.replacedBy.store',
+        'productCarts.allocations.replacementFor.store', 'deliveredBy', 'refusal.refusedBy', 'refusal.receivedBy', 'refusal.units',
+    ];
+
     private const PAST_PREPARATION = ['cancelled', 'shipped', 'completed', 'returned', 'refused'];
 
     public function __construct(
         private readonly OrderStockAllocator $stockAllocator,
         private readonly FulfillmentMessageService $fulfillmentMessages,
         private readonly NotificationService $notifications,
-        private readonly FulfillmentStatusAnnouncer $statusAnnouncer,
+        private readonly OrderPieces $pieces,
+        private readonly StockTransferService $transfers,
         private readonly OrderRefusalService $refusals,
     ) {}
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * The rows of the list. `onlineOrder()` reads the whole of one.
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @scramble-return list<OnlineOrderRowResource>
+     */
     public function onlineOrders(): array
     {
-        $orders = $this->onlineOrderQuery()->get();
+        $orders = $this->onlineOrderQuery(self::ROW_RELATIONS)->get();
         $noDefectRefusals = NoDefectRefusalCounts::forCustomers($orders->pluck('customer_id'));
+        $alternatives = $this->alternativesIn($orders);
 
         return $orders
-            ->map(fn (Cart $cart): array => $this->present($cart, $noDefectRefusals))
+            ->map(fn (Cart $cart): array => OnlineOrderRowResource::make($cart, $alternatives, $noDefectRefusals)->resolve())
             ->values()
             ->all();
     }
@@ -55,7 +77,9 @@ class OnlineOrderFulfillmentService
     /** @return array<string, mixed> */
     public function onlineOrder(int $orderId): array
     {
-        return $this->present($this->findOnlineOrder($orderId));
+        $cart = $this->findOnlineOrder($orderId);
+
+        return $this->present($cart) + ['journey' => OrderJourney::of($cart)];
     }
 
     /** @return list<array<string, mixed>> */
@@ -69,8 +93,8 @@ class OnlineOrderFulfillmentService
             ->whereHas('productCart.cart', fn ($query) => $query
                 ->whereNotNull('status')
                 ->where('status', '!=', 'in-progres'))
-            ->with(['store', 'productCart.product', 'productCart.cart', 'messages'])
-            ->latest('id')
+            ->with(['store', 'productCart.product', 'productCart.cart', 'messages', 'missingTransfer'])
+            ->oldest('id')
             ->get()
             ->map(fn (OrderItemAllocation $allocation): array => FulfillmentTaskResource::make($allocation, $destination)->resolve())
             ->values()
@@ -99,23 +123,69 @@ class OnlineOrderFulfillmentService
                 'handed_off_by_user_id' => $actor->id,
                 'handed_off_at' => now(),
             ])->save();
+            $this->pieces->recordEvent($allocation, $actor, 'handed_off');
 
             return FulfillmentTaskResource::make($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore())->resolve();
         }, attempts: 3);
 
-        $this->announceStatus($changedOrderId);
+        $this->pieces->announceStatus($changedOrderId);
 
         return $result;
     }
 
-    /** @return array<string, mixed> */
-    public function reportShortage(Store $source, int $allocationId, User $actor, ?string $note): array
+    /**
+     * «تراجع عن التسليم»: the pieces are still at the place, until the online store says that it has them (ADR 0064). When
+     * the order was cancelled meanwhile nobody waits for them, so they go back into the place's own stock.
+     *
+     * @return array<string, mixed>
+     */
+    public function undoHandoff(Store $source, int $allocationId, User $actor): array
     {
         $changedOrderId = 0;
-        $result = DB::transaction(function () use ($source, $allocationId, $actor, $note, &$changedOrderId): array {
+        $result = DB::transaction(function () use ($source, $allocationId, $actor, &$changedOrderId): array {
             [$cart, $allocation] = $this->lockSourceAllocation($source, $allocationId);
             $changedOrderId = (int) $cart->id;
-            if ($allocation->fulfillment_status === 'shortage') {
+            if (in_array($allocation->fulfillment_status, ['reserved', 'cancelled_at_source'], true)) {
+                return FulfillmentTaskResource::make($allocation, $this->onlineStore())->resolve();
+            }
+            if ($allocation->fulfillment_status !== 'in_transit') {
+                if (! $allocation->handed_off_at) {
+                    throw new HttpException(409, 'These pieces were not handed over.');
+                }
+                $this->refuse('handover.already_received', 'The online store has received these pieces already.');
+            }
+
+            $this->pieces->recordEvent($allocation, $actor, 'handoff_undone');
+            $allocation->forceFill(['fulfillment_status' => 'reserved', 'handed_off_by_user_id' => null, 'handed_off_at' => null])->save();
+            if (ApiPresenter::normalizeOrderStatus($cart->status) === 'cancelled') {
+                $this->cancelReservedAllocation($allocation, $this->onlineStore());
+            }
+
+            return FulfillmentTaskResource::make($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore())->resolve();
+        }, attempts: 3);
+
+        $this->pieces->announceStatus($changedOrderId);
+
+        return $result;
+    }
+
+    /**
+     * «تبليغ نقص»: with a number, the good pieces stay to be prepared and only the missing ones wait for another source.
+     * What became of them is followed up as the shortage of a transfer (#71). A product without places in the books, or
+     * without its card, has nowhere to hold them.
+     *
+     * @param  ?int  $quantity  how many are missing; all of them when it is left out
+     * @param  ?string  $key  the press; the same one again changes nothing
+     * @param  ?int  $outOf  how many the page showed: two people who miss the same piece report it once
+     * @return array<string, mixed>
+     */
+    public function reportShortage(Store $source, int $allocationId, User $actor, ?string $note, ?int $quantity = null, ?string $key = null, ?int $outOf = null): array
+    {
+        $changedOrderId = 0;
+        $result = DB::transaction(function () use ($source, $allocationId, $actor, $note, $quantity, $key, $outOf, &$changedOrderId): array {
+            [$cart, $allocation] = $this->lockSourceAllocation($source, $allocationId);
+            $changedOrderId = (int) $cart->id;
+            if ($allocation->fulfillment_status === 'shortage' || $this->isRepeated($allocation, $key)) {
                 return FulfillmentTaskResource::make($allocation, $this->onlineStore())->resolve();
             }
             $this->assertBeforeShipment($cart);
@@ -123,66 +193,96 @@ class OnlineOrderFulfillmentService
                 throw new HttpException(409, 'لا يمكن الإبلاغ عن نقص بعد تسليم الحصة للنقل.');
             }
 
-            $allocation->forceFill([
+            if ($outOf !== null && $outOf !== $allocation->quantity) {
+                $this->refuse('handover.already_reported', 'Someone else has reported some of these pieces missing.');
+            }
+            $this->assertWithin($allocation, $quantity);
+            $missing = $this->pieces->splitOff($allocation, $quantity ?? $allocation->quantity);
+            $missing->forceFill([
                 'fulfillment_status' => 'shortage',
                 'shortage_reported_by_user_id' => $actor->id,
                 'shortage_reported_at' => now(),
                 'shortage_note' => $note,
             ])->save();
-            if ($allocation->stock_type === 'location') {
-                $this->restoreWarehouseAllowance(
-                    $allocation->productCart->product_id,
-                    (int) $allocation->store_id,
-                    (int) $allocation->quantity,
-                );
+            $this->pieces->recordEvent($allocation, $actor, 'shortage', $missing->quantity, $key);
+            if ($missing->stock_type === 'location' && $missing->productCart->product) {
+                $this->transfers->followUpAtItsPlace($missing, $actor);
             }
+            $this->notifications->notifyOrderShortage($missing);
 
             return FulfillmentTaskResource::make($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore())->resolve();
         }, attempts: 3);
 
-        $this->announceStatus($changedOrderId);
+        $this->pieces->announceStatus($changedOrderId);
 
         return $result;
     }
 
-    /** @return array<string, mixed> */
-    public function receive(int $orderId, int $allocationId, User $actor): array
+    /**
+     * «تأكيد الاستلام»: what was counted is here. What is missing gets a row of its own, waits for a source like every
+     * shortage, and is looked for as the shortage of a transfer (#71) while the product still has its card.
+     *
+     * @param  ?int  $quantity  how many were counted; all of them when it is left out
+     * @return array<string, mixed>
+     */
+    public function receive(int $orderId, int $allocationId, User $actor, ?int $quantity = null): array
     {
-        $result = DB::transaction(function () use ($orderId, $allocationId, $actor): array {
+        $result = DB::transaction(function () use ($orderId, $allocationId, $actor, $quantity): array {
             $cart = $this->findOnlineOrder($orderId, lock: true);
             $allocation = $this->lockOnlineAllocation($cart, $allocationId);
             $status = $allocation->fulfillment_status;
 
             if (in_array($status, ['received', 'cancelled_received'], true)) {
-                return OrderAllocationResource::make($allocation)->resolve();
+                if ($quantity !== null && $quantity !== $allocation->quantity) {
+                    $this->refuse('handover.already_counted', 'Someone else has confirmed another count of these pieces.');
+                }
+
+                return $this->presentPieces($allocation);
+            }
+            if (in_array($status, ['reserved', 'cancelled_at_source'], true)) {
+                $this->refuse('handover.taken_back', 'The place took its hand-over back. The pieces are still there.');
             }
             if ($status !== 'in_transit') {
                 throw new HttpException(409, 'لا يمكن تأكيد استلام هذه الحصة في حالتها الحالية.');
             }
 
-            if (ApiPresenter::normalizeOrderStatus($cart->status) === 'cancelled') {
-                $this->incrementOnlineBalance($allocation);
-                $allocation->forceFill([
-                    'fulfillment_status' => 'cancelled_received',
-                    'received_by_user_id' => $actor->id,
-                    'received_at' => now(),
-                ])->save();
-            } else {
+            $cancelled = ApiPresenter::normalizeOrderStatus($cart->status) === 'cancelled';
+            if (! $cancelled) {
                 $this->assertBeforeShipment($cart);
-                $allocation->forceFill([
-                    'fulfillment_status' => 'received',
-                    'received_by_user_id' => $actor->id,
-                    'received_at' => now(),
+            }
+            $this->assertWithin($allocation, $quantity);
+            $missing = $quantity === null || $quantity === $allocation->quantity
+                ? null
+                : $this->pieces->splitOff($allocation, $allocation->quantity - $quantity);
+
+            $allocation->forceFill([
+                'fulfillment_status' => $cancelled ? 'cancelled_received' : 'received',
+                'received_by_user_id' => $actor->id,
+                'received_at' => now(),
+            ])->save();
+            $this->pieces->recordEvent($allocation, $actor, 'received');
+            if ($cancelled) {
+                $this->incrementOnlineBalance($allocation);
+            } elseif (ApiPresenter::normalizeOrderStatus($cart->status) === 'new') {
+                $cart->update(['status' => 'processing', 'processing_at' => $allocation->received_at]);
+            }
+
+            if ($missing) {
+                $missing->forceFill([
+                    'fulfillment_status' => $cancelled ? 'cancelled_shortage' : 'shortage',
+                    'shortage_reported_by_user_id' => $actor->id,
+                    'shortage_reported_at' => now(),
                 ])->save();
-                if (ApiPresenter::normalizeOrderStatus($cart->status) === 'new') {
-                    $cart->update(['status' => 'processing', 'processing_at' => $allocation->received_at]);
+                $this->pieces->recordEvent($missing, $actor, 'missing');
+                if ($missing->productCart->product) {
+                    $this->transfers->followUpMissing($missing, $allocation->quantity, $actor);
                 }
             }
 
-            return OrderAllocationResource::make($allocation->fresh(['store', 'messages', 'replacedBy.store']))->resolve();
+            return $this->presentPieces($allocation->fresh(['store', 'messages', 'replacedBy.store']));
         }, attempts: 3);
 
-        $this->announceStatus($orderId);
+        $this->pieces->announceStatus($orderId);
 
         return $result;
     }
@@ -247,12 +347,12 @@ class OnlineOrderFulfillmentService
                 'replaced_at' => now(),
             ])->save();
 
-            return OrderAllocationResource::make($replacement->load(['store', 'messages', 'replacedBy.store']))->resolve();
+            return $this->presentPieces($replacement->load(['store', 'messages', 'replacedBy.store']));
         }, attempts: 3);
 
         // The replacement is a task assigned to its source after checkout (16.15).
         $this->notifications->notifyFulfillmentAssigned($replacement);
-        $this->announceStatus($orderId);
+        $this->pieces->announceStatus($orderId);
 
         return $result;
     }
@@ -298,7 +398,7 @@ class OnlineOrderFulfillmentService
             return $this->present($this->findOnlineOrder($orderId));
         }, attempts: 3);
 
-        $this->announceStatus($orderId);
+        $this->pieces->announceStatus($orderId);
 
         return $result;
     }
@@ -334,7 +434,7 @@ class OnlineOrderFulfillmentService
                 'shipped_by_user_id' => $actor->id,
                 'shipped_at' => now(),
             ])->save();
-            DB::afterCommit(fn () => $this->announceStatus($orderId));
+            $this->pieces->announceStatus($orderId);
 
             return ['order' => $this->present($this->findOnlineOrder($orderId)), 'parcel_count' => 1];
         }, attempts: 3);
@@ -349,7 +449,7 @@ class OnlineOrderFulfillmentService
             return $this->present($this->findOnlineOrder($orderId));
         }, attempts: 3);
 
-        $this->announceStatus($orderId);
+        $this->pieces->announceStatus($orderId);
 
         return $result;
     }
@@ -376,9 +476,22 @@ class OnlineOrderFulfillmentService
         }
     }
 
-    private function announceStatus(int $orderId): void
+    private function isRepeated(OrderItemAllocation $allocation, ?string $key): bool
     {
-        $this->statusAnnouncer->announce($orderId, 'OnlineOrderFulfillmentService.announceStatus');
+        return $key !== null && $allocation->events()->where('idempotency_key', $key)->exists();
+    }
+
+    private function assertWithin(OrderItemAllocation $allocation, ?int $quantity): void
+    {
+        if ($quantity > $allocation->quantity) {
+            throw ValidationException::withMessages(['quantity' => 'The number exceeds the pieces of this task.']);
+        }
+    }
+
+    /** A press that came too late. The page says why in its own words, by `error_code` (frontend/shared/handoverErrors.mjs). */
+    private function refuse(string $code, string $message): never
+    {
+        throw new HttpResponseException(response()->json(['message' => $message, 'error_code' => $code], 409));
     }
 
     /** @return array<string, mixed> */
@@ -416,34 +529,21 @@ class OnlineOrderFulfillmentService
         return AllocationMessageResource::make($message)->resolve();
     }
 
-    private function onlineOrderQuery(): Builder
+    /** @param  list<string>  $relations */
+    private function onlineOrderQuery(array $relations): Builder
     {
         return Cart::query()
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
             ->whereHas('productCarts.allocations')
-            ->with([
-                'customer.user',
-                'shipping',
-                'productCarts.product',
-                'productCarts.allocations.store',
-                'productCarts.allocations.messages',
-                'productCarts.allocations.replacedBy.store',
-                'productCarts.returnAcceptances',
-                'productCarts.allocations.replacementFor.store',
-                'deliveredBy',
-                'refusal.destinationStore',
-                'refusal.refusedBy',
-                'refusal.receivedBy',
-                'refusal.units',
-            ])
+            ->with($relations)
             ->orderByRaw('COALESCE(placed_at, created_at) DESC')
             ->latest('id');
     }
 
     private function findOnlineOrder(int $orderId, bool $lock = false): Cart
     {
-        $query = $this->onlineOrderQuery()->whereKey($orderId);
+        $query = $this->onlineOrderQuery([...self::ROW_RELATIONS, ...self::OPENED_RELATIONS])->whereKey($orderId);
         if ($lock) {
             $query->lockForUpdate();
         }
@@ -533,7 +633,7 @@ class OnlineOrderFulfillmentService
 
         $productCart = $allocation->productCart;
         $this->incrementStoreBalance((int) $productCart->product_id, (int) $allocation->store_id, (int) $allocation->quantity);
-        $this->restoreWarehouseAllowance($productCart->product_id, (int) $allocation->store_id, (int) $allocation->quantity);
+        $this->pieces->restoreWarehouseAllowance($productCart->product_id, (int) $allocation->store_id, (int) $allocation->quantity);
         $allocation->forceFill(['fulfillment_status' => 'cancelled_at_source'])->save();
     }
 
@@ -587,21 +687,6 @@ class OnlineOrderFulfillmentService
         $balance->increment('quantity', $quantity);
     }
 
-    private function restoreWarehouseAllowance(?int $productId, int $storeId, int $quantity): void
-    {
-        if (! $productId || Store::query()->whereKey($storeId)->value('system_key') !== 'central-warehouse') {
-            return;
-        }
-
-        $affected = OnlineWarehouseAllowance::query()
-            ->where('product_id', $productId)
-            ->where('consumed_quantity', '>=', $quantity)
-            ->decrement('consumed_quantity', $quantity, ['updated_at' => now()]);
-        if ($affected !== 1) {
-            throw new HttpException(409, 'تعذّرت إعادة منحة المستودع للرصيد.');
-        }
-    }
-
     private function consumeWarehouseAllowance(?int $productId, int $storeId, int $quantity): void
     {
         if (! $productId || Store::query()->whereKey($storeId)->value('system_key') !== 'central-warehouse') {
@@ -617,13 +702,31 @@ class OnlineOrderFulfillmentService
         }
     }
 
-    /**
-     * @param  array<int, int>|null  $noDefectRefusals  a list's preloaded counts (#303)
-     * @return array<string, mixed>
-     */
-    private function present(Cart $cart, ?array $noDefectRefusals = null): array
+    /** @return array<string, mixed> */
+    private function present(Cart $cart): array
     {
-        return OnlineOrderResource::make($cart, $this->refusals->destinations(), $noDefectRefusals)->resolve();
+        return OnlineOrderResource::make($cart, $this->onlineStore(), $this->refusals->destinations(), $this->alternativesIn(new Collection([$cart])))->resolve();
+    }
+
+    /** @return array<string, mixed> */
+    private function presentPieces(OrderItemAllocation $allocation): array
+    {
+        $alternatives = $allocation->fulfillment_status === 'shortage' ? $this->stockAllocator->suggestedAlternativeSources($allocation) : [];
+
+        return OrderAllocationResource::make($allocation, $this->onlineStore(), $alternatives)->resolve();
+    }
+
+    /**
+     * The other places that could send the pieces that these orders wait for, by the piece's id.
+     *
+     * @param  Collection<int, Cart>  $orders
+     * @return array<int, list<array{store_id: int, name: string, kind: string, available_quantity: int, stock_type: string}>>
+     */
+    private function alternativesIn(Collection $orders): array
+    {
+        $missing = $orders->flatMap->productCarts->flatMap->allocations->where('fulfillment_status', 'shortage');
+
+        return $this->stockAllocator->alternativesFor(new Collection($missing->values()->all()));
     }
 
     private function onlineStore(): Store

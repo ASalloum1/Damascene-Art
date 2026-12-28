@@ -21,8 +21,8 @@
   --wb-header-bg: var(--color-navy);
   --wb-header-border: var(--color-navy);
   --wb-header-icon-bg: var(--color-navy-light);
-  --wb-header-shadow: 0 4px 18px rgba(17, 21, 40, 0.16);
-  --wb-header-shadow-hover: 0 10px 30px rgba(17, 21, 40, 0.24), 0 2px 10px color-mix(in srgb, var(--color-gold) 18%, transparent);
+  --wb-header-shadow: 0 4px 18px rgba(43, 18, 22, 0.16);
+  --wb-header-shadow-hover: 0 10px 30px rgba(43, 18, 22, 0.24), 0 2px 10px color-mix(in srgb, var(--color-gold) 18%, transparent);
   --wb-on-gold: var(--dark-on-gold);
 
   --wb-danger: var(--color-red);
@@ -42,8 +42,8 @@
   --wb-info-border: color-mix(in srgb, var(--color-blue) 28%, transparent);
 
   --wb-focus-ring: var(--color-gold-dark);
-  --wb-shadow-sm: 0 2px 10px rgba(26, 31, 58, 0.06);
-  --wb-shadow-overlay: 0 12px 36px rgba(17, 21, 40, 0.18);
+  --wb-shadow-sm: 0 2px 10px rgba(43, 18, 22, 0.06);
+  --wb-shadow-overlay: 0 12px 36px rgba(43, 18, 22, 0.18);
 }
 
 /* On paper every page stays light. */

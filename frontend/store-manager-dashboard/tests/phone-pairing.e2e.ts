@@ -12,11 +12,11 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await browser.reload();
   await openFromRail(screen, 'Point of Sale');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'In-Store Sale (POS)')).toBeVisible();
+  await expect(main.getByRole('heading', 'Point of Sale')).toBeVisible();
   const pairingResponse = browser.waitForResponse('**/api/store-manager/pos/pairing-codes');
   await main.getByRole('button', 'Pair phone scanner').tap();
   const pairing = await (await pairingResponse).json();
-  await expect(screen.getByRole('dialog').getByRole('img', 'Single-use phone pairing QR code')).toBeVisible();
+  await expect(screen.getByRole('dialog').getByRole('img', 'Phone pairing code')).toBeVisible();
   await app.screenshot('pairing-desktop-en-dark');
 
   const redeem = () => fetch(new URL('/api/pos/phone-pairings', app.baseUrl), {
@@ -33,11 +33,11 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await screen.getByRole('dialog').getByRole('button', 'Close').last().tap();
   await expect(main.getByRole('button', '1 phone connected')).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', '1 phone connected').tap();
-  await expect(screen.getByRole('dialog', 'Paired Employee Phones').getByText('Counter phone')).toBeVisible();
-  await expect(screen.getByRole('dialog', 'Paired Employee Phones').getByText('Connected · Ready')).toBeVisible();
+  await expect(screen.getByRole('dialog', 'Paired phones').getByText('Counter phone')).toBeVisible();
+  await expect(screen.getByRole('dialog', 'Paired phones').getByText('Ready to scan')).toBeVisible();
   await expect.poll(() => browser.evaluate(() => document.querySelector('[role="dialog"]')?.getAnimations().every((animation) => animation.playState === 'finished'))).toBe(true);
   await app.screenshot('manage-desktop-en-dark');
-  await screen.getByRole('dialog', 'Paired Employee Phones').getByRole('button', 'Close').last().tap();
+  await screen.getByRole('dialog', 'Paired phones').getByRole('button', 'Close').last().tap();
   const requestId = crypto.randomUUID();
   const scanResponse = await fetch(new URL('/api/pos/phone/scans', app.baseUrl), {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
@@ -114,7 +114,7 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await expect.poll(() => browser.evaluate(() => {
     const message = document.querySelector('.employeePhoneBody > p[role="alert"]');
     return message ? getComputedStyle(message).color : '';
-  })).toBe('rgb(232, 213, 163)');
+  })).toBe('rgb(242, 209, 199)');
   await app.screenshot('phone-ar-dark');
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.staff.language.v1', 'en');
@@ -134,10 +134,10 @@ test('phone opens the issued QR and redeems it without a staff login', { session
   await browser.reload();
   await openFromRail(screen, 'Point of Sale');
   await screen.getByRole('main').getByRole('button', 'Pair phone scanner').tap();
-  await expect(screen.getByRole('img', 'Single-use phone pairing QR code')).toBeVisible();
+  await expect(screen.getByRole('img', 'Phone pairing code')).toBeVisible();
   const scannerUrl = await browser.evaluate(async () => {
     const { BrowserQRCodeReader } = await import(new URL('tests/browser-modules.js', document.baseURI).href);
-    const img = document.querySelector('img[alt="Single-use phone pairing QR code"]') as HTMLImageElement;
+    const img = document.querySelector('img[alt="Phone pairing code"]') as HTMLImageElement;
     await img.decode();
     const canvas = document.createElement('canvas');
     const bounds = img.getBoundingClientRect();

@@ -57,9 +57,9 @@ await stack.startBackend({
     // #415: finished restorations that the tests send to the store as requests.
     'E2ERestorationsSeeder',
     // Owner comparison previews only: users and branches in every state /users and /stores show, then the
-    // branch map's locations, hours and English (#363), a customer's countries (#374) and restoration requests in
-    // every state (#415). E2E runs leave them out.
-    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewAdminUsersStoresSeeder', 'OwnerPreviewBranchMapSeeder', 'OwnerPreviewCountriesSeeder', 'OwnerPreviewRestorationsSeeder'] : []),
+    // branch map's locations, hours and English (#363), a customer's countries (#374), restoration requests in every
+    // state (#415) and, for the staff look (#404), months of sales, a busy day and a full stock room. E2E runs leave them out.
+    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewAdminUsersStoresSeeder', 'OwnerPreviewBranchMapSeeder', 'OwnerPreviewCountriesSeeder', 'OwnerPreviewRestorationsSeeder', 'OwnerPreviewSeasonSeeder', 'OwnerPreviewBusyDaySeeder', 'OwnerPreviewStockRoomSeeder'] : []),
   ],
 });
 

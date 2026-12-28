@@ -5,6 +5,7 @@ namespace App\Services\customers;
 use App\Models\User;
 use Illuminate\Http\File;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -52,14 +53,12 @@ class ProfilePhotoService
         return $profile + ['profile_photo_url' => self::url($user)];
     }
 
-    /** Stores the new photo first, then deletes the one it replaces. */
+    /** Stores the new photo first, then deletes the one it replaces, once the account's change can no longer be undone. */
     public function replace(User $user, UploadedFile $photo): void
     {
         $previous = $user->profile_photo_path;
         $this->store($photo, fn (string $path): bool => $user->forceFill(['profile_photo_path' => $path, ...self::CUSTOMER_CHOSE])->save());
-        if ($previous) {
-            Storage::disk('public')->delete($previous);
-        }
+        $this->forget($previous);
     }
 
     /** A photo that the customer did not pick: only an account without one takes it. */
@@ -96,8 +95,13 @@ class ProfilePhotoService
         $previous = $user->profile_photo_path;
         $user->forceFill(['profile_photo_path' => null, ...self::CUSTOMER_CHOSE])->save();
 
-        if ($previous) {
-            Storage::disk('public')->delete($previous);
+        $this->forget($previous);
+    }
+
+    private function forget(?string $path): void
+    {
+        if ($path) {
+            DB::afterCommit(fn () => Storage::disk('public')->delete($path));
         }
     }
 }

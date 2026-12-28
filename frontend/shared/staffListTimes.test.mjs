@@ -5,29 +5,28 @@ import test from 'node:test';
 import { formatDateTime, moderationCopy } from './reviewModeration/reviewModerationModel.js';
 import { formatDate } from './specialRequests/requestsModel.js';
 import { toIsoDay } from './staff-orders/labels.js';
-import { formatSupportTime } from './supportInbox/supportInboxText.js';
+import { exactTimeText } from './messages/messageText.mjs';
 
 // A browser far from the store: 21:30 UTC is still the 22nd here and already the 23rd in Damascus.
 process.env.TZ = 'America/New_York';
 const LATE_EVENING = '2026-12-22T21:30:00Z';
-const THIS_YEAR = `${new Date().getFullYear()}-06-05T20:20:00Z`;
 
 test('a support conversation shows its time in the store', () => {
-  assert.equal(formatSupportTime(LATE_EVENING, true), '23 Dec · 12:30 AM');
-  assert.equal(formatSupportTime(LATE_EVENING, false), '23 كانون الأول · 12:30 ص');
-  assert.equal(formatSupportTime(null, true), '');
+  assert.equal(exactTimeText(LATE_EVENING, true), '23/12/2026 · 12:30 AM');
+  assert.equal(exactTimeText(LATE_EVENING, false), '23/12/2026 · 12:30 ص');
+  assert.equal(exactTimeText(null, true), undefined);
 });
 
 test('a review shows its time in the store', () => {
-  assert.equal(formatDateTime(LATE_EVENING, true), '23 Dec · 12:30 AM');
-  assert.equal(formatDateTime(LATE_EVENING, false), '23 كانون الأول · 12:30 ص');
+  assert.equal(formatDateTime(LATE_EVENING, true), '23/12/2026 · 12:30 AM');
+  assert.equal(formatDateTime(LATE_EVENING, false), '23/12/2026 · 12:30 ص');
   assert.equal(formatDateTime(null, false), '');
 });
 
 test('a special request shows its time after the day', () => {
-  assert.equal(formatDate(THIS_YEAR, true, true), '5 Jun · 11:20 PM');
-  assert.equal(formatDate(THIS_YEAR, false, true), '5 حزيران · 11:20 م');
-  assert.equal(formatDate('2020-06-05', true), '5 Jun 2020');
+  assert.equal(formatDate(LATE_EVENING, true, true), '23/12/2026 · 12:30 AM');
+  assert.equal(formatDate(LATE_EVENING, false, true), '23/12/2026 · 12:30 ص');
+  assert.equal(formatDate('2020-06-05', true), '05/06/2020');
 });
 
 test('the order day filter uses the store\'s day', () => {

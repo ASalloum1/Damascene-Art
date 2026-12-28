@@ -49,19 +49,19 @@ test('the admin is notified of a branch product request and opens the review pag
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
   const bell = screen.getByRole('button', /^الإشعارات/);
   const panel = screen.getByRole('dialog', 'لوحة الإشعارات');
-  for (const [title, label, names, number] of [
-    ['طلب تعديل جديد', 'طلب تعديل', `\u2068${product.name}\u2069`, edit],
-    ['طلب تعبئة جديد', 'طلب تعبئة', named(products.map(({ name }) => name), '، '), restock],
+  for (const [title, names, number] of [
+    ['طلب تعديل جديد', `\u2068${product.name}\u2069`, edit],
+    ['طلب تعبئة جديد', named(products.map(({ name }) => name), '، '), restock],
   ]) {
     await bell.tap();
     const entry = panel.getByRole('button').filter({ hasText: title }).filter({ hasText: product.name });
     await expect(entry).toHaveCount(1, { timeout: 10_000 });
     // ADR 0039: each name sits in a Unicode isolate.
-    await expect(entry).toContainText(`${label} من \u2068${BRANCH}\u2069: ${names}.`);
+    await expect(entry).toContainText(`${title} من \u2068${BRANCH}\u2069: ${names}.`);
     await entry.tap();
     await expect(browser).toHaveURL(/\/products\?(?=.*tab=requests)/, { timeout: 10_000 });
-    await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
-    await expect(main.getByRole('article').filter({ hasText: number })).toBeVisible();
+    // The bell opens the request itself beside its list (#404).
+    await expect(screen.getByRole('dialog')).toContainText(number, { timeout: 10_000 });
     await app.open('/');
   }
 
@@ -71,6 +71,6 @@ test('the admin is notified of a branch product request and opens the review pag
   const english = screen.getByRole('dialog', 'Notifications panel');
   // A product with an English name shows it here.
   const entry = (title: string) => english.getByRole('button').filter({ hasText: title }).filter({ hasText: product.english });
-  await expect(entry('New edit request')).toContainText(`Edit request from \u2068${BRANCH}\u2069: \u2068${product.english}\u2069.`);
-  await expect(entry('New restock request')).toContainText(`Restock request from \u2068${BRANCH}\u2069: ${named(products.map((item) => item.english), ', ')}.`);
+  await expect(entry('New edit request')).toContainText(`New edit request From \u2068${BRANCH}\u2069: \u2068${product.english}\u2069.`);
+  await expect(entry('New restock request')).toContainText(`New restock request From \u2068${BRANCH}\u2069: ${named(products.map((item) => item.english), ', ')}.`);
 });

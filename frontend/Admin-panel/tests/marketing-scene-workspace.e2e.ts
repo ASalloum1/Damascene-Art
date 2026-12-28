@@ -4,6 +4,7 @@ import { expect } from 'e2e';
 import { MAX_AI_PHOTO_BYTES } from '../../shared/aiPhoto.mjs';
 import { realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import {
+  ALLOWANCE,
   AR,
   ARABIC_INDIC_DIGITS,
   GENERATE,
@@ -68,7 +69,7 @@ test('a scene without a product offers only download and zoom, downloads as a fi
   await setPreferences(app, browser, 'ar', 'light', 'no-product-ar-light');
   const before = await galleryCounts(browser);
   const main = await openScenePage(screen);
-  const dropZone = main.getByRole('button', /اسحب صورة القطعة هنا/);
+  const dropZone = main.getByRole('button', /اسحب صورة المنتج هنا/);
 
   // Refused before sending: a file that is not JPEG, PNG or WebP, and a photo over 10 MB.
   await dropZone.setInputFiles('package.json');
@@ -78,7 +79,7 @@ test('a scene without a product offers only download and zoom, downloads as a fi
   await expect(main.getByRole('img', AR.original)).toHaveCount(0);
 
   // A dropped photo becomes the source, with no product linked.
-  await dropPhoto(browser, 'اسحب صورة القطعة هنا', SQUARE_PHOTO);
+  await dropPhoto(browser, 'اسحب صورة المنتج هنا', SQUARE_PHOTO);
   await expect(main.getByRole('img', AR.original)).toBeVisible();
   await expect(main.getByRole('alert')).toHaveCount(0);
   await expect(main.getByRole('group', AR.strip)).toHaveCount(0);
@@ -99,7 +100,7 @@ test('a scene without a product offers only download and zoom, downloads as a fi
   await expect(actions.getByRole('button', AR.zoom)).toBeVisible();
   await expect(main.getByRole('button', AR.save)).toHaveCount(0);
   await expect(main.getByRole('button', AR.discard)).toHaveCount(0);
-  await expect(main.getByRole('status')).toContainText('نتيجة بلا منتج لا تُحفظ على الخادم، يمكنك تنزيلها مباشرة.');
+  await expect(main.getByRole('status')).toContainText('بلا منتج لا يُحفظ هنا، ومعاينته تنتهي بعد 30 دقيقة، فنزّله.');
 
   // The switch and the buttons stay put between the 480x320 scene and the 8x8 original.
   const shapes = await browser.evaluate(() => [...document.querySelectorAll('main img')]
@@ -140,7 +141,7 @@ test('an expired preview link shows an inform-only toast instead of opening a ta
   await browser.setViewport({ width: 1280, height: 900 });
   await setPreferences(app, browser, 'ar', 'light', 'expired-ar-light');
   const main = await openScenePage(screen);
-  await main.getByRole('button', /اسحب صورة القطعة هنا/).setInputFiles(SQUARE_PHOTO);
+  await main.getByRole('button', /اسحب صورة المنتج هنا/).setInputFiles(SQUARE_PHOTO);
   await chooseTheme(main);
   await main.getByRole('button', AR.generate).tap();
   await expect(main.getByRole('img', AR.result)).toBeVisible({ timeout: 15_000 });
@@ -176,7 +177,7 @@ test('the English catalog shows English names, searches both names and fits 390 
 
   const main = await openScenePage(screen, true);
   await browser.setViewport({ width: 390, height: 844 });
-  expect(await browser.evaluate(() => document.querySelector('main h1')?.closest('[data-theme]')?.getAttribute('data-theme'))).toBe('dark');
+  expect(await browser.evaluate(() => document.querySelector('main h1')?.closest('[data-staff-theme]')?.getAttribute('data-staff-theme'))).toBe('dark');
   const catalog = await openCatalog(screen, true);
   await catalog.getByLabel('Search catalog').fill(`نحاس للمشهد ${stamp}`);
   await expect(catalog.getByRole('option')).toHaveCount(1);
@@ -239,7 +240,8 @@ test('a pending publication keeps the scene and its retry saves it once, and a f
     main.getByRole('button', 'إكمال نشر المشهد').tap(),
   ]);
   expect(retried.status).toBe(200);
-  await expect(main.getByRole('button', AR.saved)).toBeDisabled({ timeout: 10_000 });
+  await expect(main.getByText(AR.saved, { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', AR.save)).toHaveCount(0);
   await expect(main.getByText('2/5 صور')).toBeVisible({ timeout: 10_000 });
   const pendingAfter = await galleryOf(browser, pendingId);
   expect(pendingAfter.images.map((image) => [image.is_primary, image.source])).toEqual([[true, 'uploaded'], [false, 'marketing_scene']]);
@@ -251,11 +253,14 @@ test('a pending publication keeps the scene and its retry saves it once, and a f
   await tapCatalogProduct(catalog, fullName);
   await catalog.getByRole('listbox', fullName).getByRole('option').nth(0).tap();
   await expect(main.getByText('اكتمل المعرض بـ 5 صور. احذف صورة من صفحة المنتج قبل حفظ مشهد جديد.')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', AR.generate)).toBeEnabled({ timeout: 10_000 });
-  await main.getByRole('button', AR.generate).tap();
-  await expect(main.getByRole('img', AR.result)).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('button', AR.generateAnother)).toBeEnabled({ timeout: 10_000 });
+  await main.getByRole('button', AR.generateAnother).tap();
+  await expect(main.getByRole('button', AR.save)).toBeVisible({ timeout: 15_000 });
   await main.getByRole('button', AR.save).tap();
-  await expect(toasts(screen).getByRole('alert').filter({ hasText: 'اكتمل المعرض بخمس صور. احذف صورة ثم احفظ المشهد.' })).toBeVisible();
+  // The refusal stays by the scene until the next try, because a photo has to be deleted elsewhere first.
+  await expect(main.getByRole('alert')).toContainText('لم يُحفظ المشهد');
+  await expect(main.getByRole('alert')).toContainText('اكتمل المعرض بخمس صور. احذف صورة ثم احفظ المشهد.');
+  await expect(main.getByRole('img', AR.result)).toBeVisible();
   expect((await galleryOf(browser, fullId)).images).toHaveLength(5);
 });
 
@@ -282,19 +287,45 @@ test('theme failures retry, and the server limit, an outage and a refused role s
   await expect(main.getByRole('radio')).toHaveCount(7, { timeout: 10_000 });
   await browser.unroute('**/api/staff/scene/themes');
 
-  await main.getByRole('button', /اسحب صورة القطعة هنا/).setInputFiles(SQUARE_PHOTO);
+  await main.getByRole('button', /اسحب صورة المنتج هنا/).setInputFiles(SQUARE_PHOTO);
   await chooseTheme(main);
   await browser.route(GENERATE, (route) => route.fulfill({ status: 429, json: { error_code: 'scene.rate_limited', message: 'Too many attempts.' } }));
   await main.getByRole('button', AR.generate).tap();
-  await expect(toasts(screen).getByRole('alert').filter({ hasText: 'يرجى الانتظار قبل توليد مشهد جديد' })).toBeVisible();
+  // A failure stays on the stage, in the page's language, with the way to go on.
+  const failure = main.getByRole('alert');
+  await expect(failure).toContainText('انتظر دقيقة ثم حاول من جديد.');
+  await expect(failure).not.toContainText('محسوبة من حدّك');
+  await expect(toasts(screen).getByRole('alert')).toHaveCount(0);
+  await browser.unroute(GENERATE);
+  // The same scene from another tab: the true reason, no count, and no button that would pay for it again.
+  await expect(main.getByRole('button', AR.generate)).toBeEnabled({ timeout: 10_000 });
+  await browser.route(GENERATE, (route) => route.fulfill({ status: 409, json: { error_code: 'scene.in_progress', message: 'Being drawn.' } }));
+  await main.getByRole('button', AR.generate).tap();
+  await expect(failure).toContainText('هذا المشهد قيد الرسم الآن. انتظر حتى يكتمل.');
+  await expect(failure).not.toContainText('محسوبة من حدّك');
+  await expect(failure.getByRole('button', AR.retry)).toHaveCount(0);
   await browser.unroute(GENERATE);
   await expect(main.getByRole('button', AR.generate)).toBeEnabled({ timeout: 10_000 });
   await browser.route(GENERATE, (route) => route.fulfill({ status: 503, json: { error_code: 'scene.unavailable', message: 'upstream model error at http://scene.internal:18003' } }));
   await main.getByRole('button', AR.generate).tap();
-  const outage = toasts(screen).getByRole('alert').filter({ hasText: 'خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل.' });
-  await expect(outage).toBeVisible();
-  await expect(outage).not.toContainText('scene.internal');
+  await expect(failure).toContainText('خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل.');
+  await expect(failure).toContainText('محسوبة من حدّك');
+  await expect(failure).not.toContainText('scene.internal');
   await browser.unroute(GENERATE);
+
+  // The retry brings the scene. When the next one fails, the first stays on the stage.
+  await expect(failure.getByRole('button', AR.retry)).toBeEnabled({ timeout: 10_000 });
+  await failure.getByRole('button', AR.retry).tap();
+  await expect(main.getByRole('img', AR.result)).toBeVisible({ timeout: 15_000 });
+  await expect(failure).toHaveCount(0);
+  await browser.route(GENERATE, (route) => route.abort());
+  await expect(main.getByRole('button', AR.generateAnother)).toBeEnabled({ timeout: 10_000 });
+  await main.getByRole('button', AR.generateAnother).tap();
+  await expect(failure).toContainText('انقطع الاتصال قبل وصول المشهد.');
+  await expect(main.getByRole('img', AR.result)).toBeVisible();
+  await browser.unroute(GENERATE);
+  const actions = main.getByTestId('scene-stage-actions');
+  await browser.waitForDownload(() => actions.getByRole('button', AR.downloadScene).tap());
 
   // A role the server refuses sees a card in place of the workspace.
   await browser.route('**/api/staff/scene/themes', (route) => route.fulfill({ status: 403, json: { message: 'This action is not allowed for your account type.' } }));
@@ -308,14 +339,16 @@ test('keyboard focus stays on the catalog option while a toast leaves the screen
   await browser.setViewport({ width: 1280, height: 900 });
   await setPreferences(app, browser, 'ar', 'light', 'focus-ar-light');
   const main = await openScenePage(screen);
-  await main.getByRole('button', /اسحب صورة القطعة هنا/).setInputFiles(SQUARE_PHOTO);
+  await main.getByRole('button', /اسحب صورة المنتج هنا/).setInputFiles(SQUARE_PHOTO);
   await chooseTheme(main);
-  // A refused generation raises a toast that leaves after its 4 seconds.
-  await browser.route(GENERATE, (route) => route.fulfill({ status: 429, json: { error_code: 'scene.rate_limited', message: 'Too many attempts.' } }));
   await main.getByRole('button', AR.generate).tap();
+  await expect(main.getByRole('img', AR.result)).toBeVisible({ timeout: 15_000 });
+  // An ended preview raises a toast that leaves after its 4 seconds.
+  await browser.route(PREVIEW, (route) => route.fulfill({ status: 403, json: { message: 'Invalid signature.' } }));
+  await main.getByRole('button', AR.downloadScene).tap();
   const toast = toasts(screen).getByRole('alert');
   await expect(toast).toHaveCount(1);
-  await browser.unroute(GENERATE);
+  await browser.unroute(PREVIEW);
 
   const catalog = await openCatalog(screen);
   const search = catalog.getByLabel(AR.search);
@@ -328,4 +361,68 @@ test('keyboard focus stays on the catalog option while a toast leaves the screen
   await browser.keyboard.press('Enter');
   await expect(catalog).toHaveCount(0);
   await expect(main.getByRole('group', AR.strip)).toBeVisible();
+});
+
+test('#404 the cost and the scenes left are said before the press, and a used-up day closes the button', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1280, height: 900 });
+  await setPreferences(app, browser, 'ar', 'light', 'cost-ar-light');
+  const main = await openScenePage(screen);
+  await expect(main.getByText('كل توليد يكلّف المتجر، حتى إن لم تُستخدم النتيجة.')).toBeVisible();
+  const left = async () => Number((await main.getByText(/^بقي لك \d+ من \d+ خلال 24 ساعة\.$/).textContent())!.match(/\d+/)![0]);
+  const before = await left();
+  await main.getByRole('button', /اسحب صورة المنتج هنا/).setInputFiles(SQUARE_PHOTO);
+  await chooseTheme(main);
+  await main.getByRole('button', AR.generate).tap();
+  await expect(main.getByRole('img', AR.result)).toBeVisible({ timeout: 15_000 });
+  await expect.poll(left).toBe(before - 1);
+  await browser.waitForDownload(() => main.getByRole('button', AR.downloadScene).tap());
+
+  await browser.route(ALLOWANCE, (route) => route.fulfill({ status: 200, json: { daily_limit: 60, remaining: 0, resets_at: '2099-01-05T13:26:00.000000Z' } }));
+  await app.open('/marketing-scene');
+  await expect(main.getByText('استعملت حدّك لـ 24 ساعة: 60 مشهداً. يمكنك التوليد من جديد ابتداءً من 05/01/2099 · 04:26 م.')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', /اسحب صورة المنتج هنا/).setInputFiles(SQUARE_PHOTO);
+  await chooseTheme(main);
+  await expect(main.getByRole('button', AR.generate)).toBeDisabled();
+  await browser.unroute(ALLOWANCE);
+});
+
+test('#404 a scene that is running or not kept is not lost without a question, and stands beside its own photo', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1280, height: 900 });
+  await setPreferences(app, browser, 'ar', 'light', 'keep-ar-light');
+  const name = `علبة المقارنة ${Date.now()}`;
+  await createProduct(browser, { name, photos: [LANDSCAPE_PHOTO] });
+  const main = await openScenePage(screen);
+  const coupons = screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'الكوبونات');
+  await main.getByRole('button', /اسحب صورة المنتج هنا/).setInputFiles(SQUARE_PHOTO);
+  await chooseTheme(main);
+
+  let finish = () => {};
+  const held = new Promise<void>((resolve) => { finish = resolve; });
+  await browser.route(GENERATE, async (route) => { await held; await route.continue(); });
+  await main.getByRole('button', AR.generate).tap();
+  await expect(main.getByRole('status')).toContainText('إن غادرتها ضاعت النتيجة.');
+  await expect(main.getByRole('timer')).toHaveText(/^مضت (?!0)/, { timeout: 5_000 });
+  await coupons.tap();
+  await screen.getByRole('dialog', 'المشهد لم يكتمل بعد').getByRole('button', 'انتظار المشهد').tap();
+  finish();
+  await expect(main.getByRole('img', AR.result)).toBeVisible({ timeout: 15_000 });
+  await browser.unroute(GENERATE);
+
+  await coupons.tap();
+  await screen.getByRole('dialog', 'المشهد غير محفوظ').getByRole('button', 'العودة إلى المشهد').tap();
+  // Another product, and no source photo at all, leave the scene with the photo it was made from.
+  const catalog = await openCatalog(screen);
+  await tapCatalogProduct(catalog, name);
+  await expect(main.getByRole('group', AR.strip)).toBeVisible();
+  await main.getByRole('group', AR.toggle).getByRole('button', AR.compare).tap();
+  const stage = main.getByRole('group', AR.stage);
+  await expect(stage.getByRole('img', AR.original)).toBeVisible();
+  await expect(stage.getByRole('img', AR.result)).toBeVisible();
+  await expect.poll(() => browser.evaluate(() => [...document.querySelectorAll('figure img')].map((image) => (image as HTMLImageElement).naturalWidth))).toEqual([8, 480]);
+  await expect(main.getByRole('button', AR.save)).toHaveCount(0);
+
+  // Once it is downloaded, nothing would be lost.
+  await browser.waitForDownload(() => main.getByRole('button', AR.downloadScene).tap());
+  await coupons.tap();
+  await expect(browser).toHaveURL(/\/coupons$/);
 });

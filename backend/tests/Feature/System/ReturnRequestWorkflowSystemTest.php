@@ -185,6 +185,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
             ->assertJsonPath('data.requests.0.reference_code', $draft->json('data.visit.return_request.reference_code'))
             ->assertJsonPath('data.requests.0.order.order_number', $order->order_number)
             ->assertJsonPath('data.open_promises.0.id', $promiseItemId)
+            ->assertJsonPath('data.requests_total', 1)->assertJsonPath('data.open_promises_total', 1)
             ->assertJsonPath('data.open_promises.0.gross_unit_amount', 80)
             ->assertJsonPath('data.total_actual_paid', 0);
 

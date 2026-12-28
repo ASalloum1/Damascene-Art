@@ -51,6 +51,7 @@ import {
   setPrimaryImage,
 } from './productGallery.mjs';
 import './approvedRestockTheme.css';
+import { focusWasLost } from './focusWasLost.js';
 import styles from './ProductGalleryGrid.module.css';
 
 function MoveHandle({ index, total, english, busy, onMove, setActivatorNodeRef, listeners }) {
@@ -64,7 +65,7 @@ function MoveHandle({ index, total, english, busy, onMove, setActivatorNodeRef, 
   useEffect(() => {
     if (busy || !restoreAfterMove.current) return;
     restoreAfterMove.current = false;
-    if (document.activeElement === document.body) handle.current?.focus();
+    if (focusWasLost()) handle.current?.focus();
   }, [busy]);
 
   function close() {
@@ -386,12 +387,13 @@ function VariantAEditorialGrid({
     if (!request || busy || !grid) return;
     focusAfterDelete.current = null;
     const active = document.activeElement;
-    if (active && active !== document.body && !grid.contains(active)) return;
+    if (!focusWasLost() && !grid.contains(active)) return;
     const cards = Array.from(grid.children).filter((node) => node.tagName === 'ARTICLE');
     const kept = images.findIndex((image) => image.id === request.id);
     const card = cards[kept >= 0 ? kept : Math.min(request.index, cards.length - 1)];
     const controls = Array.from(grid.querySelectorAll('button, [role="button"]'))
-      .filter((node) => !node.closest('[role="group"]'));
+      // Not the menu or the question inside a card. The window around the gallery may be in a group of its own.
+      .filter((node) => !grid.contains(node.closest('[role="group"]')));
     const anchor = card ? controls.indexOf(card.querySelector(`.${styles.deleteIconBtn}`)) : controls.length - 1;
     const enabled = (node) => node && !node.disabled && node.getAttribute('aria-disabled') !== 'true';
     for (let distance = 0; distance < controls.length; distance += 1) {
@@ -466,7 +468,7 @@ function VariantAEditorialGrid({
                 <small className={styles.aDropMeta}>
                   {isEn
                     ? `JPEG, PNG, WebP · max 5 MB each · ${remaining} of ${maxImages} slots left`
-                    : `JPEG · PNG · WebP · حد أقصى 5 MB · متبقّي ${remaining} من ${maxImages}`}
+                    : `JPEG · PNG · WebP · حد أقصى 5\u00A0MB · متبقّي ${remaining} من ${maxImages}`}
                 </small>
                 {!dropDisabled && (
                   <span className={styles.aDropCta} aria-hidden="true">

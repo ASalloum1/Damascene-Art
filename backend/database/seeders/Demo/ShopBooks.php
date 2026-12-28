@@ -6,6 +6,7 @@ use App\Models\BranchSettlement;
 use App\Models\BranchSettlementEvent;
 use App\Models\DamagedInventoryUnit;
 use App\Models\OrderItemAllocation;
+use App\Models\StockTransfer;
 use App\Models\StockTransferEvent;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
@@ -90,7 +91,7 @@ final class ShopBooks
             $add($movement['product_id'], $movement['quantity_delta']);
         }
 
-        // The daily log has no row for the four below.
+        // The daily log has no row for the five below.
         $damagedHere = DamagedInventoryUnit::query()->where('classified_store_id', $store->id)
             ->whereNull('product_cart_id')->where('classification_reason', '!=', 'in_store_sale_return')->get();
         foreach ($damagedHere as $unit) {
@@ -100,9 +101,13 @@ final class ShopBooks
             $add($unit->product_id, 1);
         }
         $lost = StockTransferEvent::query()->with('transfer')->where('event_type', 'lost')
-            ->whereRelation('transfer', 'from_store_id', $store->id)->get();
+            ->whereHas('transfer', fn ($query) => $query->where('from_store_id', $store->id)->whereNull('order_item_allocation_id'))->get();
         foreach ($lost as $event) {
             $add($event->transfer->product_id, -$event->quantity);
+        }
+        // An order's missing pieces left with the order, and stand here again while somebody looks for them (ADR 0064).
+        foreach (StockTransfer::query()->whereNotNull('order_item_allocation_id')->where('from_store_id', $store->id)->get() as $transfer) {
+            $add($transfer->product_id, $transfer->outstandingQuantity());
         }
         // A cancelled order gives back what its source still had, and the online store keeps what it received.
         $returned = OrderItemAllocation::query()->with('productCart')

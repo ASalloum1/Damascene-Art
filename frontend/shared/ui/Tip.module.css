@@ -1,0 +1,2 @@
+.positioner { z-index: 1100; }
+.tip { max-inline-size: 260px; padding: 4px 10px; border-radius: 8px; background: var(--color-plate); color: var(--color-text-on-navy); font-size: var(--font-size-sm); line-height: var(--line-text); }

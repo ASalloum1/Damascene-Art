@@ -5,18 +5,18 @@ import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js
 import '../../../../shared/approvedRestockTheme.css';
 import ProductGalleryDraftEditor from '../../../../shared/ProductGalleryDraftEditor.jsx';
 import DraftMarketingScene from '../../../../shared/DraftMarketingScene.jsx';
-import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission, requiredPhotoMessage } from '../../../../shared/productGallery.mjs';
+import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission } from '../../../../shared/productGallery.mjs';
 import { directAddResultToast } from '../../../../shared/sceneSource.mjs';
 import * as sceneMarketingApi from '../../api/sceneMarketingApi.js';
 import { describeApiError, directAddProductRequest, fetchAdminCategories, fetchProductRequestLocations } from '../../api/adminApi.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 
-import ProductIntakeDialog, { FieldError } from '../../../../shared/ProductIntakeDialog.jsx';
+import ProductIntakeDialog from '../../../../shared/ProductIntakeDialog.jsx';
 import { draftChanged } from '../../../../shared/draftChanged.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { labelUi } from './AdminQrLabels.jsx';
 
-const INITIAL = { store_id: '', category_id: '', name: '', name_en: '', details: '', price: '', quantity: '', max_quantity_per_order: '' };
+const INITIAL = { store_id: '', category_id: '', name: '', name_en: '', details: '', details_en: '', price: '', quantity: '', max_quantity_per_order: '' };
 
 /** @param product the existing card for a batch, or null for a new card */
 export default function DirectAddStock({ product = null, onClose, onAdded }) {
@@ -32,7 +32,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
   const [images, setImages] = useState([]);
   const [qrEnabled, setQrEnabled] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState('');
+  const [photoRefused, setPhotoRefused] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
@@ -57,7 +57,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
 
   const changeImages = (next) => {
     setImages(next);
-    if (next.length) setActionError('');
+    if (next.length) setPhotoRefused(false);
   };
 
   // «مشهد تسويقي» (#131): an explicit «إضافة إلى المعرض» appends the scene last, never primary.
@@ -75,13 +75,8 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
   async function submit(event) {
     event.preventDefault();
     const gallery = product ? null : draftGallerySubmission(images);
-    if (gallery && gallery.files.length === 0) {
-      setActionError(requiredPhotoMessage(english));
-      return { photos: true };
-    }
     setErrors({});
     setBusy(true);
-    setActionError('');
     let body;
     if (product) {
       body = { store_id: Number(form.store_id), product_id: product.id, quantity: Number(form.quantity) };
@@ -92,6 +87,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       body.append('name', form.name.trim());
       body.append('name_en', form.name_en.trim());
       body.append('details', form.details.trim());
+      body.append('details_en', form.details_en.trim());
       body.append('price', form.price);
       body.append('max_quantity_per_order', form.max_quantity_per_order);
       body.append('quantity', form.quantity);
@@ -101,7 +97,9 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
     try {
       const result = await directAddProductRequest(body);
       // ADR 0011: the card may exist while its approved scene still awaits publication.
-      showToast(directAddResultToast(result, { english, success: { en: 'The quantity was added to the selected location.', ar: 'أُضيفت الكمية إلى الموقع المختار' } }));
+      showToast(directAddResultToast(result, { english, success: product
+        ? { en: 'The quantity was added to the selected location.', ar: 'أُضيفت الكمية إلى الموقع المختار' }
+        : { en: 'The product was added with its quantity.', ar: 'أُضيف المنتج مع كميته' } }));
       onAdded?.();
       onClose();
     } catch (error) {
@@ -127,11 +125,11 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       footerNote={english ? 'Direct addition to selected location' : 'إضافة مباشرة إلى الموقع المحدّد'}
       submitLabel={english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة'}
       locations={locations} loadError={loadError} retry={() => { setLoadError(false); setAttempt((value) => value + 1); }}
-      qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} withEnglishName theme={preferences.theme}
+      qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} withEnglish theme={preferences.theme}
       categories={categories}
+      missingPhoto={!product && draftGallerySubmission(images).files.length === 0} onMissingPhoto={() => setPhotoRefused(true)}
     >
-      <ProductGalleryDraftEditor images={images} onChange={changeImages} required busy={busy} productName={form.name.trim()} />
-      <FieldError message={actionError} />
+      <ProductGalleryDraftEditor images={images} onChange={changeImages} required refused={photoRefused} busy={busy} productName={form.name.trim()} />
       <DraftMarketingScene images={images} onAddScene={addScene} api={sceneMarketingApi} english={english} busy={busy} />
     </ProductIntakeDialog>
   );

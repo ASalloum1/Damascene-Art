@@ -26,8 +26,8 @@ test('report days and times use the store time zone and the 12-hour clock', () =
   assert.equal(formatTime(lastMinute, true), '11:59 PM');
   assert.equal(formatTime('2026-12-21T21:05:00Z', true), '12:05 AM');
   assert.equal(formatTime(lastMinute, true, 'UTC'), '08:59 PM');
-  assert.equal(formatDateTime(lastMinute, false), '22 كانون الأول · 11:59 م');
-  assert.equal(formatDateTime(lastMinute, true), '22 Dec · 11:59 PM');
+  assert.equal(formatDateTime(lastMinute, false), '22/12/2026 · 11:59 م');
+  assert.equal(formatDateTime(lastMinute, true), '22/12/2026 · 11:59 PM');
   assert.equal(formatShortDay('2026-12-22', true), '22 Dec');
   assert.equal(formatDay('2026-12-22', false), 'الثلاثاء، 22 كانون الأول');
   assert.equal(formatDateTime(null, true), '—');

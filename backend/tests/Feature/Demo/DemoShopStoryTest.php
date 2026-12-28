@@ -12,77 +12,33 @@ use App\Services\online\OnlineOrderFulfillmentService;
 use App\Support\SpecialOrderStatus;
 use Carbon\CarbonImmutable;
 use Database\Seeders\Demo\Demand;
-use Database\Seeders\Demo\DemoDatabase;
-use Database\Seeders\Demo\ProductPhotos;
 use Database\Seeders\Demo\ShopBooks;
 use Database\Seeders\Demo\ShopCalendar;
 use Database\Seeders\Demo\ShopPlan;
 use Database\Seeders\Demo\ShopSections;
 use Database\Seeders\Demo\ShopStates;
-use GuzzleHttp\Promise\PromiseInterface;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use PDO;
+use Tests\Support\DemoYear;
 use Tests\TestCase;
 
-/** What the demo shop holds after its months were played (#420). One build serves every test here. */
+/** What the demo shop holds after its months were played (#420). */
 class DemoShopStoryTest extends TestCase
 {
-    /** The defense is on this day, a Saturday early in its month. */
-    private const AS_OF = '2027-01-09 12:30';
-
     /** What the customer of the film writes in the end (#410). */
     private const FILM_REVIEW = 'مفاجأة رائعة! الصندوق يشبه صندوق جدتي تماماً، وأمي فرحت به كثيراً. صنعة متقنة تفوق ما توقعت، شكراً لكم.';
 
-    /** A machine that works for the real shop: each of these reaches a service when it is used. */
-    private const REAL_SETTINGS = [
-        'mail.default' => 'gmail',
-        'queue.default' => 'database',
-        'services.typesafe.api_key' => 'a-real-key',
-        'services.chatbot.url' => 'http://chatbot.test',
-        'services.chatbot.api_key' => 'a-real-key',
-        'services.visual_search.url' => 'http://photo-search.test',
-        'product_search.key' => 'a-real-key-of-the-search',
-    ];
-
-    private static ?string $folder = null;
-
-    /** @var list<string> */
-    private static array $reached = [];
+    private static string $folder;
 
     protected function setUp(): void
     {
         parent::setUp();
         Storage::fake('public');
         Storage::fake('local');
-        if (self::$folder === null) {
-            self::$folder = sys_get_temp_dir().'/damascene-story-'.bin2hex(random_bytes(6));
-            mkdir(self::$folder);
-            $this->useStandInPhotos();
-            config(self::REAL_SETTINGS);
-            Http::fake(function (Request $request): PromiseInterface {
-                self::$reached[] = $request->url();
-
-                return Http::response();
-            });
-            $this->artisan('demo:build', ['--database' => self::$folder.'/demo.sqlite', '--as-of' => self::AS_OF])->assertSuccessful();
-            if (config('mail.default') !== 'array') {
-                self::$reached[] = 'the mailer '.config('mail.default');
-            }
-            // Every test starts with its own disks, and only the build fills them.
-            $this->app->offsetUnset(ProductPhotos::class);
-        }
-        (new DemoDatabase(self::$folder.'/demo.sqlite'))->connect();
-        $this->travelTo(CarbonImmutable::parse(self::AS_OF, 'Asia/Damascus')->utc());
-    }
-
-    public static function tearDownAfterClass(): void
-    {
-        exec('rm -rf '.escapeshellarg((string) self::$folder));
-        self::$folder = null;
-        parent::tearDownAfterClass();
+        self::$folder = DemoYear::folder();
+        DemoYear::open(self::$folder.'/demo.sqlite');
+        $this->travelTo(DemoYear::moment());
     }
 
     public function test_the_figures_of_every_place_agree_and_every_stage_can_be_found(): void
@@ -154,13 +110,13 @@ class DemoShopStoryTest extends TestCase
 
     public function test_the_build_reaches_no_mailer_and_no_service_whatever_the_machine_is_set_to(): void
     {
-        $this->assertSame([], array_unique(self::$reached));
+        $this->assertSame([], array_unique(DemoYear::$reached));
         $this->assertSame(0, DB::table('jobs')->count());
     }
 
     public function test_a_shop_built_in_the_evening_for_the_next_morning_is_complete_and_can_be_put_back(): void
     {
-        $this->useStandInPhotos();
+        DemoYear::useStandInPhotos(self::$folder);
         $this->travelTo(CarbonImmutable::parse('2027-01-08 20:00', 'Asia/Damascus')->utc());
 
         $this->artisan('demo:check', ['--database' => self::$folder.'/demo.sqlite'])
@@ -175,7 +131,7 @@ class DemoShopStoryTest extends TestCase
         $writer->exec('BEGIN IMMEDIATE');
         $before = $this->content('demo.sqlite');
 
-        $this->artisan('demo:reset', ['--database' => self::$folder.'/demo.sqlite', '--as-of' => self::AS_OF])
+        $this->artisan('demo:reset', ['--database' => self::$folder.'/demo.sqlite', '--as-of' => DemoYear::AS_OF])
             ->expectsOutputToContain('Try again.')->assertFailed();
 
         $writer->exec('ROLLBACK');
@@ -184,12 +140,12 @@ class DemoShopStoryTest extends TestCase
 
     public function test_the_check_names_what_a_rehearsal_has_used_up(): void
     {
-        $this->useStandInPhotos();
+        DemoYear::useStandInPhotos(self::$folder);
         $this->artisan('demo:check', ['--database' => self::$folder.'/demo.sqlite'])
             ->expectsOutputToContain('its figures agree')->assertSuccessful();
 
         copy(self::$folder.'/demo.sqlite', self::$folder.'/used.sqlite');
-        (new DemoDatabase(self::$folder.'/used.sqlite'))->connect();
+        DemoYear::open(self::$folder.'/used.sqlite');
         DB::table('carts')->where('status', 'refused')->update(['status' => 'completed']);
         DB::table('store_stock_balances')->where('quantity', '>', 0)->limit(1)->update(['quantity' => 999]);
         DB::table('vendor_invoices')->update(['status' => 'closed']);
@@ -229,7 +185,7 @@ class DemoShopStoryTest extends TestCase
     public function test_the_products_come_in_waves_over_the_year(): void
     {
         $plan = ShopPlan::fromFile();
-        $today = CarbonImmutable::parse(self::AS_OF, 'Asia/Damascus')->startOfDay();
+        $today = CarbonImmutable::parse(DemoYear::AS_OF, 'Asia/Damascus')->startOfDay();
         $came = Product::query()->pluck('created_at', 'name')->map(fn (string $at): int => (int) CarbonImmutable::parse($at)->setTimezone($today->timezone)->startOfDay()->diffInDays($today));
 
         foreach ($plan->products as $key => $product) {
@@ -269,7 +225,7 @@ class DemoShopStoryTest extends TestCase
         $sales = DB::table('in_store_sales')->join('stores', 'stores.id', '=', 'store_id')
             ->selectRaw("stores.name AS branch, strftime('%Y-%m', confirmed_at, '+3 hours') AS month, COUNT(*) AS sales")->groupBy('branch', 'month')->get()->groupBy('branch');
         $plan = ShopPlan::fromFile();
-        $planned = (new Demand($plan, new ShopCalendar(CarbonImmutable::parse(self::AS_OF, 'Asia/Damascus'))))->sales;
+        $planned = (new Demand($plan, new ShopCalendar(CarbonImmutable::parse(DemoYear::AS_OF, 'Asia/Damascus'))))->sales;
         foreach ($plan->branches as $key => $branch) {
             $this->assertSame(array_slice($planned[$key], 0, 12), $sales[$branch['name']]->sortBy('month')->pluck('sales')->take(12)->values()->all());
         }
@@ -303,7 +259,7 @@ class DemoShopStoryTest extends TestCase
     public function test_the_story_of_the_film_can_be_played(): void
     {
         copy(self::$folder.'/demo.sqlite', self::$folder.'/film.sqlite');
-        (new DemoDatabase(self::$folder.'/film.sqlite'))->connect();
+        DemoYear::open(self::$folder.'/film.sqlite');
         $plan = ShopPlan::fromFile();
         $boxes = Product::query()->whereIn('name', array_map(fn (string $box): string => $plan->products[$box]['name'], $plan->filmBoxes))->orderBy('new_price')->get();
         $prices = $boxes->pluck('new_price')->map(fn ($price): float => (float) $price);
@@ -383,25 +339,20 @@ class DemoShopStoryTest extends TestCase
 
     public function test_a_reset_without_a_finished_copy_builds_the_same_shop_again(): void
     {
-        $this->useStandInPhotos();
+        DemoYear::useStandInPhotos(self::$folder);
         $before = $this->content('demo.sqlite');
         unlink(self::$folder.'/demo.sqlite.built');
 
-        $this->artisan('demo:reset', ['--database' => self::$folder.'/demo.sqlite', '--as-of' => self::AS_OF])
+        $this->artisan('demo:reset', ['--database' => self::$folder.'/demo.sqlite', '--as-of' => DemoYear::AS_OF])
             ->expectsOutputToContain('was built again')->assertSuccessful();
 
         $this->assertSame($before, $this->content('demo.sqlite'));
     }
 
-    private function useStandInPhotos(): void
-    {
-        $this->app->bind(ProductPhotos::class, fn (): StandInPhotos => new StandInPhotos(self::$folder.'/photos', self::$folder.'/photos'));
-    }
-
     /** @return array<string, string> a fingerprint of each table's rows, without the salted password hashes */
     private function content(string $name): array
     {
-        (new DemoDatabase(self::$folder.'/'.$name))->connect();
+        DemoYear::open(self::$folder.'/'.$name);
         $content = [];
         foreach (DB::table('sqlite_master')->where('type', 'table')->orderBy('name')->pluck('name') as $table) {
             $rows = DB::table($table)->get()->map(fn (object $row): array => array_diff_key((array) $row, ['password' => true]));

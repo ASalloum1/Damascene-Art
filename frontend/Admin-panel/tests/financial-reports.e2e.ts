@@ -2,8 +2,10 @@ import { openFromRail } from './support/navigation.ts';
 import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { salesOverview } from '../../tests/support/salesOverview.mjs';
 import { signedMoney } from '../../tests/support/signedMoney.mjs';
 import { signInStaff, staffXsrfToken } from './support/staffSignIn';
+import { notificationsAnswer } from '../../tests/support/notificationsAnswer.mjs';
 
 test('admin filters sales to the branch that paid an online refund', { session: 'admin' }, async ({ app, agent, browser, screen }) => {
   await app.open('/reports?tab=sales');
@@ -47,18 +49,22 @@ test('admin can distinguish an in-store refund from an online payout in the bran
   await signInStaff(browser, credentials.user('admin'));
   await app.open('/reports?tab=sales&section=returns');
   const main = screen.getByRole('main');
+  // An older link to the refunds opens them beside the page.
+  const refunds = screen.getByRole('dialog', 'المبالغ المردودة');
+  await expect(refunds.getByRole('row').filter({ hasText: invoice })).toContainText('$12.50');
+  await refunds.getByRole('button', 'إغلاق').tap();
+  await expect(refunds).toHaveCount(0);
   const store = main.getByLabel('المتجر', { exact: true });
   const coast = await store.getByRole('option', /Damascene Art Coast/).getAttribute('value');
   if (!coast) throw new Error('Missing Coast store ID');
   await store.selectOption({ value: coast });
   const summary = main.getByRole('region', 'ملخص الفترة');
   await expect(summary).toContainText('المبيعات الحضورية بعد المفاصلة');
-  await expect(main.getByRole('row').filter({ hasText: invoice })).toContainText('$12.50');
   await agent.assert(
     'في ملخص الفترة، تسمية مبلغ $12.50 وإشارته توضحان أنه ردّ بيع يُخصم من المبيعات الحضورية، بينما مبلغ $20 المدفوع عن مرتجعات الأونلاين مستحقّ للفرع. اعتبر عرض $12.50 كبيع جديد أو عرض $20 كخصم خطأً.',
     { vision: true, timeout: 120_000 },
   );
-  await expect(summary).toContainText('صافي المبيعات \u2066$27.50\u2069');
+  await expect(summary).toContainText('صافي المبيعات $27.50');
   await choosePreference(screen, 'اللغة', 'English');
   const english = main.getByRole('region', 'Period summary');
   await expect(english).toContainText('In-store sale refunds −$12.50');
@@ -66,22 +72,28 @@ test('admin can distinguish an in-store refund from an online payout in the bran
   await choosePreference(screen, 'Language', 'العربية');
 });
 
-test('new report record tabs follow the English preference', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('the refunds behind their figure follow the English preference, and Back closes them', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/reports');
   await choosePreference(screen, 'اللغة', 'English');
-  const refunds = screen.getByRole('main').getByRole('tab', /^Refunds \(\d+\)$/);
-  await expect(refunds).toBeVisible();
-  await refunds.tap();
-  await expect(browser).toHaveURL(/section=returns/);
+  const summary = screen.getByRole('main').getByRole('region', 'Period summary');
+  await summary.getByRole('button', /^Refunds, by refund date: −\$/).tap();
+  await expect(browser).toHaveURL(/open=refunds/);
+  const refunds = screen.getByRole('dialog', 'Refunds');
+  await expect(refunds.getByRole('columnheader', 'Refund recorded by')).toBeVisible();
+  await browser.back();
+  await expect(refunds).toHaveCount(0);
+  await expect(browser).not.toHaveURL(/open=/);
   await choosePreference(screen, 'Language', 'العربية');
 });
 
-test('admin sees all four site treasuries without selecting a branch', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('admin sees the treasury of every place that sells without selecting a branch', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/reports?tab=treasury');
   const main = screen.getByRole('main');
-  for (const name of ['المستودع المركزي', 'المتجر الإلكتروني', 'Damascene Art Downtown', 'Damascene Art Coast']) {
+  for (const name of ['المتجر الإلكتروني', 'Damascene Art Downtown', 'Damascene Art Coast']) {
     await expect(main.getByRole('region', `خزينة ${name}`, { exact: true })).toBeVisible();
   }
+  // The warehouse sells nothing and has no treasury (#404).
+  await expect(main.getByRole('region', 'خزينة المستودع المركزي', { exact: true })).toHaveCount(0);
   // The seeded Downtown balance is negative. In Arabic its minus is still drawn before the $, on the
   // left (ADR 0037), measured on screen rather than read from the text.
   const [balance] = await browser.evaluate(signedMoney, 'section[aria-label="خزينة Damascene Art Downtown"] strong');
@@ -126,6 +138,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
           in_store: { sales_amount: '85.30', refunds_amount: '0.00', net_amount: '85.30' },
         }, sales: [], returns: [], settlements: [], receivables: [],
         expenses: { expense_total: '0.00', vendor_payment_total: '0.00', items: [] },
+        overview: salesOverview({ sales: '585.55', refunds: '100.10', net: '485.45' }),
       } } });
       return;
     }
@@ -147,14 +160,14 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   });
 
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByRole('tab')).toHaveCount(3);
   await app.screenshot('spec127-admin-reports-one-tab-bar');
   await expect(main.getByRole('heading', 'Damascene Art Downtown')).toBeVisible();
   await expect(main.getByRole('status')).toBeHidden();
-  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('18/11/2026');
   expect(new URL(countListRequests[0]).searchParams.get('from')).toBe('2026-11-18');
   const loadedTreasuryRequests = [...treasuryRequests];
   const loadedCountListRequests = [...countListRequests];
@@ -168,7 +181,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   expect(countListRequests.slice(loadedCountListRequests.length).map((url) => new URL(url).searchParams.get('from'))).toEqual(['2026-11-18']);
   // Preserve old financial-summary bookmarks: the duplicate dues view now opens the dues tab.
   await app.open('/reports?tab=settlements&section=settlements');
-  await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true })).toBeVisible();
+  await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true })).toBeVisible();
   await expect(browser).toHaveURL(/tab=settlements/);
   await expect(browser).not.toHaveURL(/section=/);
 });
@@ -198,7 +211,7 @@ test('admin opens a cash-count notification without first loading an unrelated t
   await browser.route(/\/api\/admin\/notifications/, async (route) => {
     const url = new URL(route.request.url);
     if (route.request.method === 'GET' && url.pathname === '/api/admin/notifications') {
-      await route.fulfill({ status: 200, json: { message: 'Notifications', data: { notifications: [{
+      await route.fulfill({ status: 200, json: notificationsAnswer(route.request.url, [{
         id: 99,
         title: 'تدقيق خزينة',
         description: 'تم حفظ عدّ نقدي جديد.',
@@ -206,7 +219,7 @@ test('admin opens a cash-count notification without first loading an unrelated t
         timestamp: '2026-11-18T12:00:00+03:00',
         read: false,
         link: '/admin/financial-reports?countId=52',
-      }] } } });
+      }]) });
       return;
     }
     if (route.request.method === 'POST' && url.pathname === '/api/admin/notifications/99/read') {
@@ -257,7 +270,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
   const main = screen.getByRole('main');
   const count = {
     id: 52,
-    store: { id: 1, name: 'Damascene Art Downtown' },
+    store: { id: 3, name: 'Damascene Art Downtown' },
     actual_amount: '138.75',
     calculated_amount: '140.00',
     variance_amount: '-1.25',
@@ -276,7 +289,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
           message: 'Sites',
           data: {
             stores: [
-              { id: 1, name: 'Damascene Art Downtown', status: 'active' },
+              { id: 3, name: 'Damascene Art Downtown', status: 'active' },
               { id: 2, name: 'Online Store', status: 'active' },
             ],
           },
@@ -303,6 +316,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
             settlements: [],
             receivables: [],
             expenses: { expense_total: '0.00', vendor_payment_total: '0.00', items: [] },
+            overview: salesOverview({ sales: '585.55', refunds: '100.10', net: '485.45' }),
           },
         },
       });
@@ -313,7 +327,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
       return;
     }
     if (url.pathname === '/api/admin/treasury/counts' && route.request.method === 'GET') {
-      if (watchingDirectCount && (url.searchParams.get('from') !== '2026-11-18' || url.searchParams.get('store_id') !== '1')) {
+      if (watchingDirectCount && (url.searchParams.get('from') !== '2026-11-18' || url.searchParams.get('store_id') !== '3')) {
         untargetedOnDirectCount.push(url.pathname + url.search);
       }
       await route.fulfill({ status: 200, json: { message: 'Counts', data: { counts: [count] } } });
@@ -321,7 +335,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
     }
     if (url.pathname === '/api/admin/treasury' && route.request.method === 'GET') {
       const date = url.searchParams.get('date') || '2026-11-19';
-      if (watchingDirectCount && (date !== '2026-11-18' || url.searchParams.get('store_id') !== '1')) {
+      if (watchingDirectCount && (date !== '2026-11-18' || url.searchParams.get('store_id') !== '3')) {
         untargetedOnDirectCount.push(url.pathname + url.search);
       }
       await route.fulfill({
@@ -354,24 +368,24 @@ test('admin report nested tabs, filters, and direct countId query persist across
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
 
   const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
   await expect(browser).toHaveURL(/\/reports\?.*tab=treasury/);
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
 
-  await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
-  await main.getByLabel('الموقع').selectOption({ value: '1' });
+  await main.getByLabel('تاريخ كشف الخزينة').fill('18/11/2026');
+  await main.getByLabel('المتجر', { exact: true }).selectOption({ value: '3' });
   await expect(browser).toHaveURL(/date=2026-11-18/);
-  await expect(browser).toHaveURL(/storeId=1/);
+  await expect(browser).toHaveURL(/storeId=3/);
   await expect(browser).toHaveTitle(/التقارير والإحصائيات/);
 
   await browser.reload();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
-  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
-  await expect(main.getByLabel('الموقع')).toHaveValue('1');
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('18/11/2026');
+  await expect(main.getByLabel('المتجر', { exact: true })).toHaveValue('3');
 
   // Back returns to dashboard; Forward returns to persisted treasury filters.
   await app.back();
@@ -379,7 +393,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
   await browser.forward();
   await expect(browser).toHaveURL(/\/reports\?.*tab=treasury/);
   await expect(browser).toHaveURL(/date=2026-11-18/);
-  await expect(browser).toHaveURL(/storeId=1/);
+  await expect(browser).toHaveURL(/storeId=3/);
 
   // Direct ?countId=52 query (without tab) opens Treasury, shows count detail, and makes zero untargeted requests.
   watchingDirectCount = true;
@@ -432,7 +446,7 @@ test('the treasury report shows Arabic movement names and no raw timezone', { se
   });
 
   await app.open('/reports?tab=treasury&date=2026-11-18');
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const site = main.getByRole('region', `خزينة ${store.name}`);
   await expect(site.getByRole('heading', store.name)).toBeVisible({ timeout: 10_000 });
   const movements = site.getByRole('region', `حركات خزينة ${store.name}`);

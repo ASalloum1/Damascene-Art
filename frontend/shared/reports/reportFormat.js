@@ -33,7 +33,7 @@ export function formatMoney(value, english, options) {
 export {
   dayHeadingText as formatDay,
   shortDayText as formatShortDay,
-  shortDayTimeText as formatDateTime,
+  dateTimeText as formatDateTime,
   timeText as formatTime,
 } from '../staffDateTime.mjs';
 

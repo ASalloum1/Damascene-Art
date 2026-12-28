@@ -1,0 +1,13 @@
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; inline-size: 100%; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.form label { display: grid; align-content: start; gap: 6px; color: var(--wb-ink); font-weight: var(--font-weight-medium); }
+.input { composes: field from '../../../../shared/ui/controls.module.css'; }
+.form > p { margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.product { display: flex; align-items: center; gap: 14px; min-block-size: 48px; color: var(--wb-ink); }
+.product > span { min-inline-size: 0; }
+.product strong { display: block; font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
+.product small { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.pick { composes: outline from '../../../../shared/ui/controls.module.css'; margin-inline-start: auto; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.wrong { color: var(--color-red); font-size: var(--font-size-sm); }
+@media (max-width: 560px) { .pair { grid-template-columns: minmax(0, 1fr); } .product { flex-wrap: wrap; } }

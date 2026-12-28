@@ -59,6 +59,41 @@ class StaffSceneGenerationTest extends TestCase
         Storage::fake('local');
     }
 
+    // ── What is left, said before the press (#404) ─────────────────
+
+    public function test_the_allowance_falls_with_each_picture_and_reaches_nothing_with_the_limit(): void
+    {
+        $this->freezeSecond();
+        config(['services.scene.staff_per_day' => 2]);
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $allowance = fn (): TestResponse => $this->getJson('/api/staff/scene/allowance')->assertOk();
+
+        // Reading it costs nothing.
+        $allowance()->assertExactJson(['daily_limit' => 2, 'remaining' => 2, 'resets_at' => null]);
+        $allowance()->assertJsonPath('remaining', 2);
+
+        // The branch's requests and the scene page spend the same number.
+        $this->generateRequestScene($this->submitNewProductRequest())->assertOk();
+        $first = now();
+        $allowance()->assertExactJson(['daily_limit' => 2, 'remaining' => 1, 'resets_at' => $first->copy()->addDay()->toISOString()]);
+        $this->travel(5)->minutes();
+        $this->generateDirect()->assertOk();
+        $allowance()->assertExactJson(['daily_limit' => 2, 'remaining' => 0, 'resets_at' => $first->copy()->addDay()->toISOString()]);
+        $this->generateDirect()->assertStatus(429);
+        $allowance()->assertJsonPath('remaining', 0);
+
+        // The number belongs to the person.
+        $this->signInPortal($this->createAdmin());
+        $allowance()->assertJsonPath('remaining', 2);
+    }
+
+    public function test_customers_do_not_read_the_staff_allowance(): void
+    {
+        $this->getJson('/api/staff/scene/allowance')->assertUnauthorized();
+    }
+
     // ── Branch request route (path A) ──────────────────────────────
 
     public function test_branch_scene_generation_is_rate_limited_with_an_arabic_message(): void

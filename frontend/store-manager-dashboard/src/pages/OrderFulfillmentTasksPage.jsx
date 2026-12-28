@@ -8,7 +8,6 @@ import { ensureStaffEcho } from '../utils/staffEcho.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import Button from '../components/ui/Button.jsx';
 import ProductsFailure from '../components/ProductsFailure.jsx';
-import './receipt.css';
 import FulfillmentStatusSubscriber from '../../../shared/FulfillmentStatusSubscriber.jsx';
 import Desk, { Resource } from '../../../shared/staff-orders/Desk.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
@@ -23,14 +22,12 @@ function ManagerOrders({ user }) {
   const target = !query.open && !isLoading && !error && selectedRecord(tasks, query, 'task')?.id;
   useEffect(() => {
     if (!target) return;
-    const sheet = document.querySelector('.dispatch-sheet > .op-main');
+    const sheet = document.querySelector(`.dispatch-sheet [data-task="${target}"]`);
     if (!sheet) return;
     sheet.id = `dashboard-allocation-${target}`;
-    sheet.tabIndex = -1;
     focusDashboardRecord(sheet.id);
     return () => {
       sheet.removeAttribute('id');
-      sheet.removeAttribute('tabindex');
     };
   }, [target, query.navNonce]);
   const key = user.broadcastChannelKey;
@@ -45,7 +42,6 @@ function ManagerOrders({ user }) {
           records={tasks}
           role="task"
           notify={showToast}
-          titleInHeader
           request={request}
           refresh={refresh}
         />
@@ -54,7 +50,7 @@ function ManagerOrders({ user }) {
   );
 }
 
-export default function OrderFulfillmentTasksPage({ navigationOptions: query, onFilterChange, draftGuard }) {
+export default function OrderFulfillmentTasksPage({ navigationOptions: query, onNavigate, onFilterChange, draftGuard }) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const catalog = useStoreResource('products');
@@ -64,7 +60,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions: query, on
       query={query}
       variant="D"
       change={onFilterChange}
-      kit={{ products: catalog.data?.products, showToast, Button, money, date, shortageFirst: true }}
+      kit={{ products: catalog.data?.products, showToast, Button, money, date, onNavigate, shortageFirst: true }}
     >
       <ProductsFailure catalog={catalog} />
       <ManagerOrders user={user} />

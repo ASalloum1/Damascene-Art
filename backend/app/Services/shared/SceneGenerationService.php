@@ -3,14 +3,20 @@
 namespace App\Services\shared;
 
 use App\Exceptions\UnreadableGalleryImageException;
+use App\Http\Controllers\SceneController;
 use App\Models\Customer;
 use App\Models\CustomerSceneEdit;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\User;
+use App\Services\Auth\EnsurePortalGrant;
+use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +34,9 @@ use Throwable;
  * null so the controller can answer 503 without exposing the URL, the key or
  * the upstream error body. Generated images are stored on the public disk
  * under STORAGE_DIRECTORY; only their URL reaches the browser.
+ *
+ * A picture takes up to three minutes. Nobody may call this while a transaction
+ * is open: SQLite has one writer (ADR 0054).
  */
 class SceneGenerationService
 {
@@ -57,6 +66,7 @@ class SceneGenerationService
     public function __construct(
         private readonly ProductImageGalleryService $galleryService,
         private readonly GalleryImageReader $galleryImageReader,
+        private readonly SceneAllowance $allowance,
     ) {}
 
     /**
@@ -122,8 +132,10 @@ class SceneGenerationService
         $request = $this->request((int) config('services.scene.timeout'));
 
         return $request === null ? null : $this->drawCustomerEdit(
-            $this->attachUpload($request, 'image', $image, 'source'),
+            $request,
             $customer,
+            $image,
+            'image',
             ['prompt' => $prompt],
             $sourceType,
             $sourceProductId,
@@ -161,34 +173,30 @@ class SceneGenerationService
         }
 
         return $this->drawCustomerEdit(
-            $this->attachUpload($request, 'place', $place, 'place')
-                ->attach('image', $photo['bytes'], 'product.'.$photo['extension'], ['Content-Type' => $photo['mime']]),
+            $request->attach('image', $photo['bytes'], 'product.'.$photo['extension'], ['Content-Type' => $photo['mime']]),
             $customer,
+            $place,
+            'place',
             ['prompt' => $wish, 'product_name' => $product->name],
             'catalog',
             $productId,
         );
     }
 
-    private function attachUpload(PendingRequest $request, string $field, UploadedFile $photo, string $name): PendingRequest
-    {
-        return $request->attach(
-            $field,
-            (string) file_get_contents($photo->getRealPath()),
-            $name.'.'.($photo->guessExtension() ?: 'jpg'),
-            ['Content-Type' => (string) $photo->getMimeType()],
-        );
-    }
-
     /**
+     * @param  string  $field  what the photo of the customer shows: the `image` to change, or the `place` for a product
      * @param  array<string, string>  $fields
      *
      * @throws ValidationException when the service cannot open the photo of the place
      */
-    private function drawCustomerEdit(PendingRequest $request, Customer $customer, array $fields, string $sourceType, ?int $sourceProductId): ?CustomerSceneEdit
+    private function drawCustomerEdit(PendingRequest $request, Customer $customer, UploadedFile $photo, string $field, array $fields, string $sourceType, ?int $sourceProductId): ?CustomerSceneEdit
     {
+        $upload = (string) file_get_contents($photo->getRealPath());
+
         try {
-            $response = $request->post('/customer-edit', $fields);
+            $response = $this->askOnce(SceneAllowance::CUSTOMER_LIMITER, [$customer->user_id, 'customer-edit', $field, $fields['prompt'], $sourceType, $sourceProductId], $upload, fn (): Response => $request
+                ->attach($field, $upload, ($field === 'place' ? 'place.' : 'source.').($photo->guessExtension() ?: 'jpg'), ['Content-Type' => (string) $photo->getMimeType()])
+                ->post('/customer-edit', $fields));
         } catch (ConnectionException $exception) {
             Log::warning('SceneGenerationService::drawCustomerEdit could not reach the scene service.', [
                 'customer_id' => $customer->id,
@@ -247,16 +255,21 @@ class SceneGenerationService
             return null;
         }
 
-        return CustomerSceneEdit::query()->create([
-            'customer_id' => $customer->id,
-            'image_path' => $path,
-            'prompt' => $fields['prompt'],
-            'source_type' => $sourceType,
-            'source_product_id' => $sourceProductId,
-            'model' => is_string($response->json('model')) ? $response->json('model') : null,
-            'input_tokens' => (int) $response->json('input_tokens', 0),
-            'output_tokens' => (int) $response->json('output_tokens', 0),
-        ]);
+        try {
+            return app(EnsurePortalGrant::class)->save(request(), fn (): CustomerSceneEdit => CustomerSceneEdit::query()->create([
+                'customer_id' => $customer->id,
+                'image_path' => $path,
+                'prompt' => $fields['prompt'],
+                'source_type' => $sourceType,
+                'source_product_id' => $sourceProductId,
+                'model' => is_string($response->json('model')) ? $response->json('model') : null,
+                'input_tokens' => (int) $response->json('input_tokens', 0),
+                'output_tokens' => (int) $response->json('output_tokens', 0),
+            ]));
+        } catch (Throwable $exception) {
+            Storage::disk('public')->delete($path);
+            throw $exception;
+        }
     }
 
     public function imageUrl(CustomerSceneEdit $sceneEdit): string
@@ -282,9 +295,9 @@ class SceneGenerationService
         }
 
         try {
-            $response = $request
+            $response = $this->askOnce(SceneAllowance::LIMITER, [$actor->id, 'marketing', $themeId], $bytes, fn (): Response => $request
                 ->attach('image', $bytes, 'source.'.self::IMAGE_EXTENSIONS[$sourceMime], ['Content-Type' => $sourceMime])
-                ->post('/marketing', ['theme_id' => $themeId]);
+                ->post('/marketing', ['theme_id' => $themeId]));
         } catch (ConnectionException $exception) {
             Log::warning('SceneGenerationService::createMarketingDraftImage could not reach the scene service.', [
                 'user_id' => $actor->id,
@@ -390,6 +403,30 @@ class SceneGenerationService
     {
         if ($path && str_starts_with($path, self::MARKETING_DRAFT_DIRECTORY.'/')) {
             Storage::disk('local')->delete($path);
+        }
+    }
+
+    /**
+     * The service is paid for each picture. While it draws one, the same wish of the same person (a double press, a
+     * second tab, a closed one that is opened again) is refused, and is none of the pictures of the day.
+     *
+     * @param  string  $limiter  the limiter that has counted the press
+     * @param  list<int|string|null>  $wish  who asks, and for what
+     * @param  Closure(): Response  $ask
+     */
+    private function askOnce(string $limiter, array $wish, string $photo, Closure $ask): Response
+    {
+        // Longer than the request waits, so it ends by itself only for a server that was stopped meanwhile.
+        $booking = Cache::lock('scene:'.hash('sha256', json_encode([...$wish, hash('sha256', $photo)])), (int) config('services.scene.timeout') + 30);
+        if (! $booking->get()) {
+            $this->allowance->giveBack($limiter, request());
+            throw new HttpResponseException(response()->json(['error_code' => 'scene.in_progress', 'message' => SceneController::IN_PROGRESS_MESSAGE], 409));
+        }
+        try {
+            return $ask();
+        } finally {
+            // The picture has come: a busy database must not cost the person the answer.
+            rescue(fn () => $booking->release());
         }
     }
 

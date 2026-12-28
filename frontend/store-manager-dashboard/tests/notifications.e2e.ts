@@ -1,11 +1,12 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { notificationsAnswer } from '../../tests/support/notificationsAnswer.mjs';
 import { choosePreference } from './support/staffShell';
 import { browserApi, signInStaff, switchStaff } from './support/staffSignIn';
 
 for (const recipient of ['manager', 'online']) {
   const session = recipient === 'manager' ? 'store-manager' : 'online-manager';
-  const endpoint = `**/api/${session}/notifications`;
+  const endpoint = `**/api/${session}/notifications?*`;
 
   test(`the ${recipient} can retry a failed notification load`, { session }, async ({ app, browser, screen }) => {
     await browser.route(endpoint, route => route.abort());
@@ -24,7 +25,7 @@ for (const recipient of ['manager', 'online']) {
   });
 
   test(`the ${recipient} sees an empty inbox before any notifications arrive`, { session }, async ({ app, browser, screen }) => {
-    await browser.route(endpoint, route => route.fulfill({ json: { data: { notifications: [] } } }));
+    await browser.route(endpoint, route => route.fulfill({ json: notificationsAnswer(route.request.url, []) }));
     await app.open('/store/notifications');
     const main = screen.getByRole('main');
     await expect(main.getByRole('status')).toHaveText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.');
@@ -56,14 +57,13 @@ for (const recipient of ['manager', 'online']) {
     await expect(panel.getByRole('button', 'تحديد كمقروء')).toHaveCount(0);
     await panel.getByRole('link', 'جميع الإشعارات').tap();
     await expect(browser).toHaveURL('/store/notifications');
-    await expect(banner.getByText('الإشعارات')).toBeVisible();
     await expect(screen.getByRole('heading', { level: 1 })).toHaveCount(1);
     const main = screen.getByRole('main');
     const status = main.getByRole('group', 'حالة القراءة');
     const unread = status.getByRole('button', /^غير مقروءة \d+$/);
     const type = main.getByRole('combobox', 'نوع الإشعار');
     const allRead = main.getByRole('button', 'تحديد الكل كمقروء');
-    for (const control of [status, type, allRead]) expect((await control.boundingBox())?.height).toBe(42);
+    for (const control of [status, type, allRead]) expect((await control.boundingBox())?.height).toBe(40);
     await unread.tap();
     await type.selectOption({ label: 'الرسائل' });
     await expect(browser).toHaveURL(/\/store\/notifications\?(?=.*unread=1)(?=.*category=message)/);
@@ -72,7 +72,7 @@ for (const recipient of ['manager', 'online']) {
     await expect(type).toHaveValue('message');
     const day = main.getByRole('list').filter({ hasText: second });
     await expect(day).toContainText(first);
-    await expect(main.getByRole('heading', /[0-9]+ .+ [0-9]{4}/, { level: 2 })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText('غير مقروءة 2');
     await day.getByRole('listitem').filter({ hasText: first }).getByRole('button', 'تحديد كمقروء').tap();
     await expect(main.getByText(first)).toHaveCount(0);
     await expect(main.getByText(second)).toBeVisible();
@@ -90,17 +90,15 @@ for (const recipient of ['manager', 'online']) {
     await type.selectOption({ label: 'كل الأنواع' });
     await expect(browser).toHaveURL('/store/notifications');
     // Keep the delivered messages, but move their timestamps across local midnight.
-    await browser.route(endpoint, async route => {
-      const { data } = await (await route.fetch()).json();
-      const message = (body: string) => data.notifications.find(item => item.description === body);
-      const notifications = [
-        { ...message(second), timestamp: '2026-03-20T00:01:00+03:00' },
-        { ...message(first), timestamp: '2026-03-19T23:59:00+03:00' },
-      ];
-      await route.fulfill({ json: { data: { notifications } } });
-    });
+    const { data } = (await browserApi(browser, `/api/${session}/notifications`)).payload;
+    const message = (body: string) => data.notifications.find(item => item.description === body);
+    const notifications = [
+      { ...message(second), timestamp: '2026-03-20T00:01:00+03:00' },
+      { ...message(first), timestamp: '2026-03-19T23:59:00+03:00' },
+    ];
+    await browser.route(endpoint, route => route.fulfill({ json: notificationsAnswer(route.request.url, notifications) }));
     await browser.reload();
-    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['20 آذار 2026', '19 آذار 2026']);
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['الجمعة، 20 آذار', 'الخميس، 19 آذار']);
     await expect(main.getByRole('list')).toContainText([second, first]);
     await expect(main.getByRole('list')).toContainText(['12:01 ص', '11:59 م']);
     await expect(main.getByRole('list').first()).toContainText(/رسالة داخلية من \u2068[^\u2069]+\u2069/);
@@ -108,7 +106,7 @@ for (const recipient of ['manager', 'online']) {
     await choosePreference(screen, 'اللغة', 'English');
     await expect(main.getByRole('list')).toContainText([/Internal message from \u2068[^\u2069]+\u2069/, /Internal message from/]);
     await expect(main.getByRole('list')).toContainText([/12:01\sAM/, /11:59\sPM/]);
-    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['20 March 2026', '19 March 2026']);
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['Fri 20 Mar', 'Thu 19 Mar']);
     await main.getByText(second).tap();
     await expect(browser).toHaveURL(new RegExp('/store/messages\\?.*conversation=' + id + '(?:&|$)'));
     await expect(main.getByText(first).first()).toBeVisible();

@@ -23,6 +23,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CustomerReturnRequestService
 {
+    private const LISTED = 100;
+
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -126,8 +128,7 @@ class CustomerReturnRequestService
     public function managerIndex(?string $search): array
     {
         $query = trim((string) $search);
-        $requestQuery = CustomerReturnRequest::query()
-            ->with(['order', 'customer.user', 'items.productCart'])
+        $matching = CustomerReturnRequest::query()
             ->when($query === '', fn ($builder) => $builder->where('status', 'open'))
             ->when($query !== '', function ($builder) use ($query): void {
                 $like = '%'.$query.'%';
@@ -136,10 +137,8 @@ class CustomerReturnRequestService
                         ->orWhereHas('order', fn ($order) => $order->where('order_number', 'like', $like))
                         ->orWhereHas('customer.user', fn ($user) => $user->where('first_name', 'like', $like)->orWhere('last_name', 'like', $like)->orWhere('phone', 'like', $like)->orWhere('email', 'like', $like));
                 });
-            })
-            ->latest('submitted_at')
-            ->limit(100)
-            ->get();
+            });
+        $requestQuery = $matching->clone()->with(['order', 'customer.user', 'items.productCart'])->latest('submitted_at')->limit(self::LISTED)->get();
 
         $cartIds = $requestQuery->pluck('cart_id')->unique()->map(fn (int|string $id): int => (int) $id)->values();
         $paidByOrder = $cartIds->isEmpty()
@@ -163,7 +162,7 @@ class CustomerReturnRequestService
             });
         }
 
-        $openPromises = $openPromisesQuery->orderBy('created_at')->limit(100)->get();
+        $openPromises = $openPromisesQuery->clone()->orderBy('created_at')->limit(self::LISTED)->get();
         $storeBalances = DB::table('treasury_movements')
             ->selectRaw('store_id, SUM(signed_amount) as balance')
             ->groupBy('store_id')
@@ -183,6 +182,10 @@ class CustomerReturnRequestService
                 $visitsByOrder->get($request->cart_id, collect()),
                 $noDefectRefusals,
             )->resolve())->all(),
+            // The lists stop at a hundred: with these the page says that there are more.
+            /** @var int */
+            'requests_total' => $matching->count(),
+            'open_promises_total' => $openPromisesQuery->count(),
             'open_promises' => $openPromises->map(fn (CustomerReturnVisitItem $item): array => ReturnFollowUpResource::make($item)->resolve())->all(),
             'total_actual_paid' => (float) $paidByOrder->sum(),
             'treasury_by_store' => $treasuryByStore,

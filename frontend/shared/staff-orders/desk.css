@@ -1,74 +1,50 @@
-/* Scale of the merged staff home (#165, DailyWorkbench.module.css): page title 22px, section 16px,
-   body 13px, meta 12/11px, buttons 38px (0 14px, gap 7px, 13px/700), cards 16px 20px,
-   rows 15px 18px, section gap 20px. Inputs keep the app's 46px. */
-:is(.od, .od-portal) {
-  --od-fs-title: 22px;
-  --od-fs-section: 16px;
-  --od-fs-sub: 14px;
-  --od-fs-body: 13px;
-  --od-fs-meta: 12px;
+/* Scale of the staff home (#165, #404, DailyWorkbench.module.css): page title 20px, section 17px,
+   data 14px, meta 13px, buttons 40px, section gap 16px. Inputs keep the app's 46px. */
+.od {
+  --od-fs-title: 20px;
+  --od-fs-section: 18px;
+  --od-fs-sub: 16px;
+  --od-fs-body: 14px;
+  --od-fs-meta: 13px;
   --od-fs-micro: 12px;
   --od-fs-stat: 20px;
-  --od-btn-h: 38px;
+  --od-btn-h: 40px;
   --od-btn-h-sm: var(--od-btn-h);
-  --od-input-h: 46px;
+  --od-input-h: var(--control);
   --od-pad-card: var(--space-4) var(--space-5);
-  --od-pad-row: 15px 18px;
-  --od-gap: var(--space-5);
+  --od-pad-row: 13px 18px;
+  --od-gap: var(--space-4);
 }
 .od {
-  --paper: var(--color-white);
-  --wash: color-mix(in srgb, var(--color-cream) 88%, var(--color-white));
-  --line: color-mix(in srgb, var(--color-navy) 13%, var(--color-cream-deep));
-  --field-line: color-mix(in srgb, var(--color-navy) 52%, var(--color-white));
-  --ink: var(--color-navy);
-  --muted: color-mix(in srgb, var(--color-navy) 68%, var(--color-cream));
+  --paper: var(--wb-surface);
+  --wash: var(--wb-bg);
+  --line: var(--wb-border);
+  --field-line: var(--color-field-border);
+  --ink: var(--wb-ink);
+  --muted: var(--wb-ink-muted);
   /* gold-dark alone is 4.0:1 on white; a touch of navy keeps gold text at AA (≥4.5:1 on paper, wash and tint). */
-  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest, var(--color-navy)));
-  --danger: var(--color-red);
-  --rule: var(--line);
-  --quiet: var(--muted);
-  --tint: color-mix(in srgb, var(--color-gold) 13%, var(--color-white));
-  --deep: var(--color-navy);
-  --on-deep: var(--color-cream);
+  --accent: var(--wb-gold-text);
+  --danger: var(--wb-danger);
+  --rule: var(--wb-border);
+  --quiet: var(--wb-ink-muted);
+  --tint: var(--wb-gold-bg);
+  --deep: var(--color-main);
+  --on-deep: var(--color-on-main);
   color: var(--ink);
   font-size: var(--od-fs-body);
   line-height: 1.6;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--od-gap);
-  padding-block-end: 88px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   container-type: inline-size;
 }
 .od[data-dark='true'] {
-  --paper: var(--color-navy-light);
-  --wash: var(--color-navy);
-  --line: color-mix(in srgb, var(--color-cream) 18%, var(--paper));
-  --field-line: color-mix(in srgb, var(--color-cream) 46%, var(--paper));
-  --ink: var(--color-cream);
-  --muted: color-mix(in srgb, var(--color-cream) 72%, var(--paper));
-  --accent: var(--color-gold-light);
-  --danger: color-mix(in srgb, var(--color-red) 54%, var(--color-white));
-  --tint: color-mix(in srgb, var(--color-gold) 15%, var(--paper));
-  --deep: var(--color-navy-deepest, var(--wash));
-  --on-deep: var(--color-cream);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   .od[data-appearance='system'] {
-    --paper: var(--color-navy-light);
-    --wash: var(--color-navy);
-    --line: color-mix(in srgb, var(--color-cream) 18%, var(--paper));
-  --field-line: color-mix(in srgb, var(--color-cream) 46%, var(--paper));
-    --ink: var(--color-cream);
-    --muted: color-mix(in srgb, var(--color-cream) 72%, var(--paper));
-    --accent: var(--color-gold-light);
-    --danger: color-mix(in srgb, var(--color-red) 54%, var(--color-white));
-    --tint: color-mix(in srgb, var(--color-gold) 15%, var(--paper));
-    --deep: var(--color-navy-deepest, var(--wash));
-    --on-deep: var(--color-cream);
     color-scheme: dark;
   }
 }
@@ -82,12 +58,7 @@
 }
 .od h1 {
   font-size: var(--od-fs-title);
-  font-weight: 800;
-}
-@media (max-width: 768px) {
-  .od h1 {
-    font-size: 20px;
-  }
+  font-weight: var(--font-weight-semibold);
 }
 /* The tab's panel stacks its parts as the desk does. */
 .od-tab-panel {
@@ -97,30 +68,8 @@
   min-width: 0;
 }
 /* The hub's tab strip: the shared look (tabLook.module.css) in this desk's own sizes. */
-.od-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-lg);
-  background: var(--paper);
-}
-.od[data-dark='true'] .od-tabs {
-  border-color: var(--color-navy-mid);
-}
-.od .od-tab {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 40px;
-  padding: var(--space-2) var(--space-4);
-  border-width: 1px;
-  border-style: solid;
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-}
 .od h1 small {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   font-size: var(--od-fs-meta);
   color: var(--muted);
 }
@@ -159,7 +108,6 @@
   color: var(--muted);
 }
 .od :where(input[type='checkbox'], input[type='radio']) {
-  accent-color: var(--accent);
   inline-size: 16px;
   block-size: 16px;
 }
@@ -189,12 +137,12 @@
 }
 .od-field {
   gap: 7px;
-  font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 }
 .od-field :is(input, textarea, select) {
   width: 100%;
-  font-weight: 400;
+  font-weight: var(--font-weight-normal);
 }
 .od-line,
 .od-actions {
@@ -209,42 +157,32 @@
 .od-surface,
 .od-state {
   padding: var(--od-pad-card);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--paper);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
 }
 .od-state {
   padding-block: 44px;
   justify-items: center;
   text-align: center;
 }
-.od-control,
-.od-link {
+.od-control {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   min-height: var(--od-btn-h);
-  padding: 0 14px;
+  padding: 0 16px;
   font-size: var(--od-fs-body);
   line-height: 1.3;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--field-line);
-  border-radius: 10px;
-  font-weight: 600;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  border: 1px solid var(--color-field-border);
+  border-radius: 9999px;
+  font-weight: var(--font-weight-semibold);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
-.od-link {
-  padding-inline: 0;
-  color: inherit;
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  border: none;
-}
-.od-control:is(:hover, [aria-pressed='true']),
-.od-link:hover {
+.od-control:is(:hover, [aria-pressed='true']) {
   background: var(--color-gold-bg);
   border-color: var(--accent);
 }
@@ -260,49 +198,33 @@
    band on the page's cream (refusals.css). Dark mode takes the desk's dark paper and page wash. */
 .od-dialog {
   --dialog-inline-inset: var(--space-5);
-  --dialog-body: color-mix(in srgb, var(--paper) 75%, var(--color-cream));
-  --dialog-footer: var(--color-cream);
   color: var(--ink);
   background: var(--dialog-body);
   /* The gold line above the navy title bar, on the window itself so it follows the rounded corners. */
   border: 0;
-  border-block-start: 2px solid var(--staff-popup-trim);
   border-radius: 16px;
   width: min(680px, 94vw);
   max-width: none;
   margin: auto;
   max-height: 88dvh;
   padding: 0 var(--dialog-inline-inset) var(--space-5);
-  box-shadow: var(--shadow-modal);
   overscroll-behavior: contain;
-  scrollbar-color: var(--accent) var(--dialog-body);
+  --dialog-body: var(--wb-surface);
+  --dialog-footer: var(--wb-surface);
+  box-shadow: var(--shadow-elevated);
 }
 /* Invisible normally; contrast themes draw it as the window's edge. A focus ring still wins. */
 .od-dialog:not(:focus-visible) {
   outline: 1px solid transparent;
 }
-.od[data-dark='true'] .od-dialog {
-  --dialog-body: var(--paper);
-  --dialog-footer: var(--wash);
-}
 /* In dark the title bar no longer matches the body, so its navy bleeds to the popup's edges under
    the window's gold line, as the light title bar does. data-dark already resolves the system theme. */
-.od[data-dark='true'] .od-dialog > [data-staff-dialog-header] {
-  --staff-dialog-trim: '';
-}
 .od-dialog.od-dialog-photo {
   width: min(760px, 94vw);
-}
-.od-dialog.od-dialog-wide {
-  width: min(820px, 95vw);
-}
-.od-dialog::backdrop {
-  background: var(--color-navy-alpha-60, color-mix(in srgb, var(--color-navy) 65%, transparent));
 }
 .od-dialog > header {
   position: sticky;
   inset-block-start: 0;
-  background: var(--wash);
   padding-block: 16px;
   z-index: 3;
 }
@@ -328,31 +250,20 @@
 
 .od-record {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto 64px;
+  contain-intrinsic-block-size: auto 26px;
 }
 .od :is(input, textarea, select, button, summary, a) {
   scroll-margin-block: 72px;
 }
-.od:has(> .od-tally),
 .od:has(> span.od-actions) {
   padding-block-end: 0;
-}
-
-.od .od-secondary,
-.od button[class*='variant-outline'] {
-  color: var(--ink);
-}
-.od button[class*='variant-primary']:hover:not(:disabled) {
-  background: var(--color-gold-light);
-  color: var(--color-text-on-gold);
 }
 .od button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .od .od-control,
-.od .od-record,
-.od .od-link {
+.od .od-record {
   -webkit-tap-highlight-color: var(--color-gold-bg);
 }
 
@@ -367,46 +278,8 @@
 
 /* The app Button inside #272 matches the home page buttons (#165 .primaryBtn / .secondaryBtn /
    .smallBtn), the owner's reference «تسديد مستحقات الفروع». */
-:is(.od, .od-portal) button[class*='_btn_'] {
-  height: auto;
-  min-height: var(--od-btn-h);
-  padding: 0 14px;
-  gap: 7px;
-  border-radius: 10px;
-  font-size: var(--od-fs-body);
-  font-weight: 700;
-  line-height: 1.3;
-}
-:is(.od, .od-portal) button[class*='_btn_']:is([class*='_variant-outline_'], [class*='_variant-ghost_']) {
-  font-weight: 600;
-}
-:is(.od, .od-portal) button[class*='_btn_'][class*='_size-sm_'] {
-  min-height: var(--od-btn-h-sm);
-  padding: 0 12px;
-  font-size: var(--od-fs-meta);
-  border-radius: 8px;
-}
 
 /* Portalled dialogs (store Modal) sit outside .od: the backdrop's data-auth-theme swaps the
    --color-* tokens, so text and field edges must read from those tokens, not inherited body colour.
    navy 52% over white becomes cream 52% over the dark dialog surface under the swap. */
-.od-portal {
-  color: var(--color-text-primary);
-  --field-line: color-mix(in srgb, var(--color-navy) 52%, var(--color-white));
-  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest, var(--color-navy)));
-}
-[data-auth-theme='dark'] .od-portal {
-  --accent: var(--color-gold-light);
-}
-@media (prefers-color-scheme: dark) {
-  [data-auth-theme='system'] .od-portal {
-    --accent: var(--color-gold-light);
-  }
-}
 /* The app's outline Button draws gold (2.4:1) text on white; dialogs use ink text like .od pages do. */
-.od-portal button[class*='_btn_'][class*='_variant-outline_'] {
-  color: var(--color-navy);
-}
-.od [class*='_sectionTitle_'] > span {
-  color: var(--accent);
-}

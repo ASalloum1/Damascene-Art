@@ -16,8 +16,16 @@ test('an admin hands off only the warehouse allocation for an online order', { s
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
+  // On the home one press hands over, and the row takes it back until the online store has counted the piece (ADR 0064).
+  const row = main.getByTestId('dashboard-task-warehouse_allocations_awaiting_handoff').filter({ hasText: 'DA-E2E-70-001' });
+  await row.getByRole('button', /^تأكيد التسليم/).tap();
+  await expect(row).toContainText('سُلّم للأونلاين', { timeout: 10_000 });
+  await row.getByRole('button', /^تراجع/).tap();
+  await expect(row.getByRole('button', /^تأكيد التسليم/)).toBeFocused({ timeout: 10_000 });
+  await expect(row).not.toContainText('سُلّم للأونلاين');
+
   await openFromRail(screen, 'طلبات العملاء');
-  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible();
+  await expect(main.getByRole('tab', /^طلبات التجهيز/)).toHaveAttribute('aria-selected', 'true');
   const task = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(task).toContainText('Fulfillment Test Bowl');
   await expect(task).toContainText('المستودع المركزي');
@@ -32,14 +40,19 @@ test('an admin hands off only the warehouse allocation for an online order', { s
   await expect(task.getByText('الحصة جاهزة للنقل')).toBeVisible();
   await task.getByRole('button', 'تبليغ نقص').tap();
   expect.soft(await growingNoteProblems(browser, task.getByLabel('ملاحظة النقص (اختيارية)'))).toEqual([]);
-  await task.getByRole('button', 'تراجع').tap();
+  // One piece is there or is not: no number is asked.
+  await expect(task.getByRole('spinbutton')).toHaveCount(0);
+  await task.getByRole('button', 'إغلاق').tap();
+  await task.getByRole('button', 'تأكيد التسليم للنقل').tap();
+  await task.getByRole('button', 'تراجع عن التسليم').tap();
+  await expect(task.getByRole('button', 'تأكيد التسليم للنقل')).toBeFocused({ timeout: 10_000 });
   await task.getByRole('button', 'تأكيد التسليم للنقل').tap();
   await expect(task.getByText('بانتظار تأكيد استلام الأونلاين')).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
 
   // Open Messages -> Fulfillment tasks -> Open task card must navigate directly to and focus this exact allocation card!
   await openFromRail(screen, /الرسائل/);
-  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await screen.getByRole('tab', 'رسائل مهام التجهيز').tap();
   await screen.getByRole('button', /DA-E2E-70-001/).first().tap();
   // Hold the list so we see the loading state before the linked sheet takes focus.
   const releaseList = deferred();
@@ -83,7 +96,7 @@ test('warehouse fulfillment shows translated status labels instead of raw status
   });
 
   await app.open('/orders');
-  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', /^طلبات التجهيز/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const queue = main.getByRole('navigation', 'قائمة الطلبات');
   const card = (orderNumber: string) => queue.getByRole('button').filter({ hasText: orderNumber });
   await expect(card('DA-E2E-243-RCV')).toContainText('مستلم لدى الأونلاين');
@@ -100,7 +113,7 @@ test('a warehouse task changed in another session updates the open page without 
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/orders');
-  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', /^طلبات التجهيز/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const task = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(task).toContainText('Fulfillment Test Bowl', { timeout: 10_000 });
   await browser.evaluate(() => { (window as unknown as { __noReload?: boolean }).__noReload = true; });

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { ImagePlus, X } from 'lucide-react';
+import { focusWasLost } from '../focusWasLost.js';
 import SendIcon from '../SendIcon.jsx';
 import { toLatinDigits } from '../toLatinDigits.mjs';
 import styles from './ReplyComposer.module.css';
@@ -68,15 +69,33 @@ export function PhotoInput({ onPick, accept, label, title, fileLabel, className,
   );
 }
 
-/** Omit onPick for text-only threads. Enter sends, Shift+Enter breaks the line. */
+// On a touch screen a focused field opens the keyboard over the messages.
+const typesOnKeys = () => window.matchMedia('(pointer: fine)').matches;
+
+/**
+ * Omit onPick for text-only threads. Enter sends, Shift+Enter breaks the line.
+ *
+ * @param {number} [talk] — on the messages page: which conversation this answers. The field takes the focus when it opens
+ *   from the list, and where the pressed button went (sent, claimed, reopened, photo removed)
+ * @param {number} [claimed] — who claimed that conversation
+ */
 export function ReplyComposer({
-  body, onBodyChange, image, onPick, sending, onSend, accept, labels, english,
+  talk, claimed, body, onBodyChange, image, onPick, sending, onSend, accept, labels, english,
   imageSize, imageError, error, reopenNote, titles, className = '',
 }) {
   const errorId = useId();
   const imageErrorId = useId();
   const language = english ? 'en' : 'ar';
   const canSend = !sending && !imageError && (body.trim() || image);
+  const field = useRef(null);
+  useEffect(() => {
+    if (talk === undefined || sending || !typesOnKeys()) return undefined;
+    // After the closing window has given its focus back.
+    const frame = requestAnimationFrame(() => {
+      if (focusWasLost() || document.activeElement.closest('.im-sidebar')) field.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [talk, claimed, sending, image]);
   return (
     <form className={`${styles.composer} ${className}`} onSubmit={onSend}>
       {reopenNote ? <p className={styles.reopen} role="status">{reopenNote}</p> : null}
@@ -98,6 +117,7 @@ export function ReplyComposer({
           </PhotoInput>
         ) : null}
         <textarea
+          ref={field}
           className={styles.composerInput}
           rows={1}
           name="body"

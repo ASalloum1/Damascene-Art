@@ -1,0 +1,37 @@
+/* The letters of both staff apps (#404). One scale and three weights, so that size, weight and space make the
+   order on a page. A page takes a size by its work: text and tables 14px, what is read all day 16px, the second
+   line 13px, the smallest text on any staff screen 12px, the page's name 20px, the one key figure 28px. */
+:root {
+  --font-arabic: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', system-ui, sans-serif;
+  --digit-drop: .03em; /* Plex's digits sit .017em over the middle of their line (canvas metrics); for .centred-digits in base.css */
+
+  --font-size-tiny: 12px;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-base: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 28px;
+  --font-size-3xl: 28px;
+  --font-size-4xl: 36px;
+
+  /* The font has three weights. Bold and black are 600: a fourth step would not be seen. */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 600;
+  --font-weight-black: 600;
+
+  --line-text: 1.6;
+  --line-tight: 1.4;
+
+  /* The height of a control, and the corners of a card. */
+  --control: 40px;
+  --control-sm: 32px;
+  --radius-card: 12px;
+}
+
+/* Inside Arabic text Plex draws 0-9 smaller than elsewhere, and its small 0 reads like an Arabic-Indic five. With this switch of
+   the font off, a figure has one size everywhere. */
+body, button, input, select, textarea { font-feature-settings: 'locl' 0; }

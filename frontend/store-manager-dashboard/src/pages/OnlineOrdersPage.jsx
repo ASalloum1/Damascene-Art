@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEcho } from '@laravel/echo-react';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { ensureStaffEcho } from '../utils/staffEcho.js';
@@ -11,33 +11,41 @@ import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 
 export default function OnlineOrdersPage({ user }) {
   const { request } = useStoreManager();
-  const { data, isLoading, error, refresh } = useStoreResource('orders');
+  const { data, isLoading, error, refresh: refreshList } = useStoreResource('orders');
   const { query, showToast } = useDesk();
   const records = data?.orders ?? [];
   const selected = selectedRecord(records, query, 'online');
+  const selectedId = selected?.id;
   const [detail, setDetail] = useState(null);
+  const [version, setVersion] = useState(0);
   const focusedRef = useRef(null);
   const key = user.broadcastChannelKey;
   const ready = ensureStaffEcho(key ? user.role + ':' + user.id + ':' + key : null);
 
-  // The list includes allocations. Only overlay a detail response on the exact
-  // row it refreshed, never on a newer list from a live fulfilment event.
+  // The list and the opened order are read again together: a row of the list holds only what stands in it.
+  const refresh = useCallback(() => {
+    refreshList();
+    setDetail((shown) => (shown?.error ? null : shown));
+    setVersion((current) => current + 1);
+  }, [refreshList]);
+
   useEffect(() => {
-    if (!selected) return;
+    if (!selectedId) return;
     const controller = new AbortController();
-    request('order', selected.id, controller.signal)
+    request('order', selectedId, controller.signal)
       .then(({ order }) => {
-        if (!controller.signal.aborted) setDetail({ selected, order });
+        if (!controller.signal.aborted) setDetail({ id: selectedId, order });
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
-        console.error('OnlineOrdersPage.loadOrder', { orderId: selected.id, status: err.status });
-        setDetail({ selected, error: err });
+        console.error('OnlineOrdersPage.loadOrder', { orderId: selectedId, status: err.status });
+        setDetail({ id: selectedId, error: err });
       });
     return () => controller.abort();
-  }, [request, selected]);
+  }, [request, selectedId, version]);
 
-  const current = selected && detail?.selected === selected ? detail : null;
+  // Until a new answer comes, the opened order stays as it was, so the page does not jump.
+  const opened = selected && detail?.id === selectedId ? detail : null;
   const targetId = query.allocationId
     ? `dashboard-allocation-${query.allocationId}`
     : query.orderId ? `dashboard-order-${query.orderId}` : null;
@@ -47,19 +55,20 @@ export default function OnlineOrdersPage({ user }) {
       focusedRef.current = focusKey;
       focusDashboardRecord(targetId);
     }
-  }, [targetId, query.navNonce, current, selected]);
+  }, [targetId, query.navNonce, opened, selected]);
 
   return (
     <>
       {ready && key && (
         <FulfillmentStatusSubscriber broadcastChannelKey={key} useEcho={useEcho} onChange={refresh} />
       )}
-      <Resource loading={isLoading} error={error || current?.error} retry={refresh}>
+      <Resource loading={isLoading} error={error} retry={refresh}>
         <Orders
-          records={current?.order ? records.map((row) => row === selected ? current.order : row) : records}
+          records={opened?.order ? records.map((row) => (row === selected ? opened.order : row)) : records}
+          orderError={opened?.error}
+          orderLoading={Boolean(selected && !opened)}
           role="online"
           notify={showToast}
-          titleInHeader
           request={request}
           refresh={refresh}
         />

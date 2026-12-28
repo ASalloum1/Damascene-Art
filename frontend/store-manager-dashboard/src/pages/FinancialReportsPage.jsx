@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, WalletCards } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
 import { tr } from '../../../shared/reports/reportFormat.js';
@@ -16,6 +16,12 @@ import { isMoneyAmount, moneyAmountMessage } from '../../../shared/moneyAmount.m
 import { dateTimeText, fullDateText } from '../../../shared/staffDateTime.mjs';
 import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../shared/treasuryMovementLabels.mjs';
 import '../../../shared/staffSurface.css';
+import Hint from '../../../shared/ui/Hint.jsx';
+import figures from '../../../shared/ui/figures.module.css';
+import look from '../../../shared/ui/controls.module.css';
+import DateField from '../../../shared/ui/DateField.jsx';
+import { siteToday } from '../../../shared/ui/dayText.mjs';
+import { TabActions } from '../../../shared/ui/PageTabs.jsx';
 import styles from './FinancialReportsPage.module.css';
 
 const TABS = [
@@ -52,11 +58,14 @@ function movementTypeLabel(type, english) {
 // Site legs of management operations; they appear only in the management movements section.
 const MANAGEMENT_LEG_TYPES = new Set(['treasury_withdrawal', 'site_cash_funding', 'treasury_variance_adjustment', 'treasury_movement_reversal']);
 
+// Money and counts line up by their last digit (shared/ui/table.module.css).
+const numberColumns = (columns) => columns.map(({ key }, index) => (/(amount|balance|quantity)$/.test(key) ? index + 1 : null)).filter(Boolean).join(' ') || undefined;
+
 function MoneyTable({ label, rows, columns, emptyText }) {
   const t = tr(useAuthPreferences().preferences.language === 'en');
   return (
     <div className={styles.tableWrap} role="region" aria-label={label} tabIndex={0}>
-      <table className={styles.table}>
+      <table className={styles.table} data-num={numberColumns(columns)}>
         <thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
         <tbody>
           {rows?.length ? rows.map((row) => (
@@ -74,8 +83,8 @@ function PeriodFields({ from, to, onChange, english }) {
   const t = tr(english);
   return (
     <div className={styles.filters}>
-      <label>{t('من تاريخ', 'From')}<input aria-label={t('من تاريخ', 'From')} type="date" value={from} onChange={(event) => onChange('from', event.target.value)} /></label>
-      <label>{t('إلى تاريخ', 'To')}<input aria-label={t('إلى تاريخ', 'To')} type="date" value={to} onChange={(event) => onChange('to', event.target.value)} /></label>
+      <label>{t('من تاريخ', 'From')}<input className={look.field} aria-label={t('من تاريخ', 'From')} type="date" value={from} onChange={(event) => onChange('from', event.target.value)} /></label>
+      <label>{t('إلى تاريخ', 'To')}<input className={look.field} aria-label={t('إلى تاريخ', 'To')} type="date" value={to} onChange={(event) => onChange('to', event.target.value)} /></label>
     </div>
   );
 }
@@ -88,7 +97,7 @@ function ChannelSummary({ totals, english }) {
   ];
   return (
     <div className={styles.tableWrap} role="region" aria-label={t('ملخص المبيعات حسب القناة', 'Sales by channel')} tabIndex={0}>
-      <table className={styles.table}>
+      <table className={styles.table} data-num="2 3 4">
         <thead><tr><th scope="col">{t('القناة', 'Channel')}</th><th scope="col">{t('المبيعات', 'Sales')}</th><th scope="col">{t('المبالغ المردودة', 'Refunds')}</th><th scope="col">{t('الصافي', 'Net')}</th></tr></thead>
         <tbody>{rows.map((row) => <tr key={row.id}>
           <th scope="row">{row.channel}</th>
@@ -223,37 +232,34 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
 
   return (
     <div className={`${styles.page} staff-surface`}>
-      <header className={styles.header}>
-        <span className={styles.headerMark}><WalletCards size={22} aria-hidden="true" /></span>
-        <div><h1>{t('تقارير المبيعات والخزينة', 'Sales and treasury reports')}</h1><p>{t('تابع البيع الفعلي، المبالغ المردودة، وحركة النقد في الموقع. تظهر التسويات في سجل مستقل عن المبيعات.', 'Follow actual sales, refunds and cash at your location. Settlements have their own log, apart from sales.')}</p></div>
-      </header>
 
       {!embedded ? <div className={styles.tabRow}>
-        <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" label={t('أقسام التقرير', 'Report sections')} />
+        <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} small label={t('أقسام التقرير', 'Report sections')} />
       </div> : activeTab === 'sales' || activeTab === 'returns' ? <div className={styles.filters}>
-        <label>{english ? 'Record type' : 'نوع السجل'}<select aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
+        <label>{english ? 'Record type' : 'نوع السجل'}<select className={look.field} aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
           <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>
         </select></label>
       </div> : null}
 
       {activeTab === 'treasury' ? (
           <section className={styles.section} aria-labelledby="treasury-title" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-          <div className={styles.sectionHeader}>
-            <div><h2 id="treasury-title">{t('كشف الخزينة اليومي', 'Daily treasury statement')}</h2><p>{t('الرصيد الجاري حتى وقت العرض، أو رصيد اليوم السابق عند نهاية يومه.', 'Today’s balance up to now, or an earlier day’s closing balance.')}</p></div>
-            <label className={styles.dateField}>{t('التاريخ', 'Date')}<input aria-label={t('تاريخ كشف الخزينة', 'Treasury statement date')} lang="en" dir="ltr" type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label>
-          </div>
+          <h2 id="treasury-title" className="visually-hidden">{t('كشف الخزينة اليومي', 'Daily treasury statement')}</h2>
+          <TabActions>
+            <Hint>{t('الرصيد الجاري حتى وقت العرض، أو رصيد اليوم السابق عند نهاية يومه.', 'Today’s balance up to now, or an earlier day’s closing balance.')}</Hint>
+            <DateField name="date" label={t('تاريخ كشف الخزينة', 'Treasury statement date')} value={treasuryDate || treasury?.date || ''} max={siteToday()} onChange={handleTreasuryDateChange} />
+          </TabActions>
           {isLoading ? <p className={styles.loading} role="status">{t('جارٍ تحميل كشف الخزينة…', 'Loading treasury statement…')}</p> : null}
           {failureCard}
           {treasury && !error ? <>
             <dl className={styles.balanceLine}>
-              <div><dt>{t('رصيد بداية اليوم', 'Opening balance')}</dt><dd><bdi dir="ltr">{formatTreasuryCurrency(treasury.opening_balance)}</bdi></dd></div>
-              <div><dt><ArrowDownLeft size={16} aria-hidden="true" /> {t('داخل', 'In')}</dt><dd>{formatTreasuryCurrency(treasury.incoming_amount)}</dd></div>
-              <div><dt><ArrowUpRight size={16} aria-hidden="true" /> {t('خارج', 'Out')}</dt><dd>{formatTreasuryCurrency(treasury.outgoing_amount)}</dd></div>
-              <div className={styles.calculated}><dt>{t('الرصيد المحسوب', 'Calculated balance')}</dt><dd><bdi dir="ltr">{formatTreasuryCurrency(treasury.calculated_balance)}</bdi></dd></div>
+              <div className={figures.figure}><dt>{t('رصيد بداية اليوم', 'Opening balance')}</dt><dd><bdi dir="ltr">{formatTreasuryCurrency(treasury.opening_balance)}</bdi></dd></div>
+              <div className={figures.figure}><dt><ArrowDownLeft size={16} aria-hidden="true" /> {t('داخل', 'In')}</dt><dd>{formatTreasuryCurrency(treasury.incoming_amount)}</dd></div>
+              <div className={figures.figure}><dt><ArrowUpRight size={16} aria-hidden="true" /> {t('خارج', 'Out')}</dt><dd>{formatTreasuryCurrency(treasury.outgoing_amount)}</dd></div>
+              <div className={figures.figure}><dt>{t('الرصيد المحسوب', 'Calculated balance')}</dt><dd><bdi dir="ltr">{formatTreasuryCurrency(treasury.calculated_balance)}</bdi></dd></div>
             </dl>
             <form className={styles.countForm} onSubmit={saveCount} data-edited={countDraft !== ''} noValidate>
               <div><h3>{t('عدّ نقد الخزينة', 'Count treasury cash')}</h3><p>{t('أدخل المبلغ الفعلي. سيظهر الفرق قبل الحفظ، ويمكنك إعادة العدّ في أي وقت.', 'Enter the actual amount. The difference shows before you save, and you can count again at any time.')}</p></div>
-              <label>{t('المبلغ الفعلي', 'Actual amount')}<input aria-label={t('المبلغ الفعلي', 'Actual amount')} lang="en" dir="ltr" type="number" min="0" step="0.01" inputMode="decimal" value={countDraft} aria-invalid={countInvalid} aria-describedby={countInvalid ? 'treasury-count-error' : undefined} onChange={(event) => setCountDraft(event.target.value)} />
+              <label>{t('المبلغ الفعلي', 'Actual amount')}<input className={look.field} aria-label={t('المبلغ الفعلي', 'Actual amount')} lang="en" dir="ltr" type="number" min="0" step="0.01" inputMode="decimal" value={countDraft} aria-invalid={countInvalid} aria-describedby={countInvalid ? 'treasury-count-error' : undefined} onChange={(event) => setCountDraft(event.target.value)} />
                 {countInvalid ? <span id="treasury-count-error" className={styles.fieldError} role="alert">{moneyAmountMessage(english, { zero: true })}</span> : null}
               </label>
               <p className={variance === null || countInvalid ? styles.varianceHint : (variance === 0 ? styles.varianceMatch : styles.varianceMismatch)} aria-live="polite">
@@ -261,7 +267,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               </p>
               <Button type="submit" loading={isSavingCount} disabled={!countDraft || countInvalid || variance === null}>{t('حفظ العدّ', 'Save count')}</Button>
             </form>
-            <div className={styles.sectionHeader}><div><h3>{t('حركات الموقع', 'Location movements')}</h3><p><bdi>{storeDisplayName(treasury.store ?? {}, english)}</bdi> · <bdi dir="ltr">{fullDateText(treasury.date)}</bdi></p></div></div>
+            <div className={styles.sectionHeader}><div><h3>{t('حركات الخزينة', 'Till movements')}</h3><p><bdi>{storeDisplayName(treasury.store ?? {}, english)}</bdi> · <bdi dir="ltr">{fullDateText(treasury.date)}</bdi></p></div></div>
             <MoneyTable label={english ? 'Store treasury movements' : 'حركات الخزينة'} rows={siteMovements} columns={[
               { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value) => movementTypeLabel(value, english) },
               { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
@@ -315,7 +321,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               <MoneyTable label={t('تفاصيل المبيعات', 'Sales details')} rows={reportSales} columns={[
                 { key: 'channel', label: t('القناة', 'Channel'), render: (value) => value === 'online' ? t('أونلاين', 'Online') : t('حضوري', 'In store') },
                 { key: 'reference', label: t('المرجع', 'Reference'), render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
-                { key: 'store', label: t('الموقع', 'Location'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
+                { key: 'store', label: t('المتجر', 'Store'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
                 { key: 'amount', label: t('قيمة البيع', 'Sale amount'), render: formatCurrency },
                 { key: 'sold_at', label: t('تاريخ البيع', 'Sold on'), render: (value) => dateTimeText(value, english) },
               ]} emptyText={t('لا توجد مبيعات ضمن الفترة المحددة.', 'No sales in the selected period.')} />
@@ -323,7 +329,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               <p className={styles.inlineTotals}>{t('مصاريف:', 'Expenses:')} <bdi dir="ltr">{formatCurrency(report.expenses?.expense_total)}</bdi> · {t('دفعات التجار:', 'Vendor payments:')} <bdi dir="ltr">{formatCurrency(report.expenses?.vendor_payment_total)}</bdi></p>
               <MoneyTable label={t('المصاريف ودفعات التجار', 'Expenses and vendor payments')} rows={report.expenses?.items} columns={[
                 { key: 'kind', label: t('النوع', 'Type'), render: (value) => value === 'expense' ? t('مصروف', 'Expense') : t('دفعة تاجر', 'Vendor payment') },
-                { key: 'store', label: t('الموقع', 'Location'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
+                { key: 'store', label: t('المتجر', 'Store'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
                 { key: 'description', label: t('التفاصيل', 'Details'), render: (_, item) => <bdi>{expenseDescription(item, english) ?? '—'}</bdi> },
                 { key: 'amount', label: t('المبلغ', 'Amount'), render: formatCurrency },
                 { key: 'paid_at', label: t('تاريخ الدفع', 'Paid on'), render: (value) => dateTimeText(value, english) },

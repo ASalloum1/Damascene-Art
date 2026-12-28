@@ -1,8 +1,11 @@
-// Staff login (#276) uses the split brand panel from customer login (#250).
+// The staff sign-in (#276, new look #404). It brings its own colours, sizes and font: the storefront serves it.
 import { useEffect } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import '../fonts/plexArabic.js';
 import { useAuthPreferences } from '../authPreferencesContext.js';
-import { StoreMark, StoreName } from '../StoreBrand.jsx';
+import { StoreName } from '../StoreBrand.jsx';
+import StaffLogo from '../staffShell/StaffLogo.jsx';
+import { useStaffDark } from '../useStaffDark.js';
 import { InlayPattern } from './InlayPattern.jsx';
 import { STAFF_LOGIN_COPY } from './staffLoginCopy.js';
 import {
@@ -41,6 +44,7 @@ export default function StaffLoginPage({ standaloneRole, notify }) {
   const dir = lang === 'en' ? 'ltr' : 'rtl';
   const copy = STAFF_LOGIN_COPY[lang];
   const login = useStaffLogin({ standaloneRole, notify, lang });
+  const dark = useStaffDark(preferences.theme);
   const showState = login.checking || login.unavailable || Boolean(login.destinationUnavailable);
   const storeHref = resolveStoreHref(standaloneRole);
   const customerLoginHref = storeHref ? `${storeHref}login` : '/login';
@@ -56,21 +60,19 @@ export default function StaffLoginPage({ standaloneRole, notify }) {
       lang={lang}
       dir={dir}
       data-auth-theme={preferences.theme}
+      data-mode={dark ? 'dark' : 'light'}
     >
       <div className={styles.frame}>
         <aside className={styles.panel}>
-          <InlayPattern className={styles.pattern} />
           <div className={styles.panelUtility}>
             <BackToStoreLink href={storeHref} lang={lang} label={copy.backToStore} />
             <CompactPreferenceSelects />
           </div>
-          <div className={styles.panelBody}>
-            <p className={styles.brand}>
-              <StoreMark place="signIn" size={32} strokeWidth={1.5} className={styles.mark} />
-              <StoreName />
-            </p>
-            <p className={styles.line}>{copy.brandLine}</p>
-          </div>
+          <p className={styles.brand}>
+            <StaffLogo size={84} className={styles.logo} />
+            <StoreName />
+          </p>
+          <InlayPattern className={styles.pattern} scale={0.6} />
         </aside>
 
         <section className={styles.formSide} aria-label={copy.title}>
@@ -81,7 +83,7 @@ export default function StaffLoginPage({ standaloneRole, notify }) {
               <>
                 <header className={styles.header}>
                   <h1 className={styles.heading}>{copy.title}</h1>
-                  <p className={styles.subtitle}>{copy.subtitle}</p>
+                  <p className={styles.subtitle}>{login.returns ? copy.returnLine : copy.subtitle}</p>
                 </header>
                 <StaffCredentialsForm login={login} lang={lang} customerLoginHref={customerLoginHref} />
                 <p className={styles.footerNote}>

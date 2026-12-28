@@ -24,5 +24,13 @@ export function isolateMoney(text) {
   if (typeof text !== 'string') return text;
   const parts = text.split(/([+−-]?\$[\d,]+(?:\.\d+)?)/);
   if (parts.length === 1) return text;
-  return <span>{parts.map((part, index) => (index % 2 ? <bdi key={index} dir="ltr">{part}</bdi> : part))}</span>;
+  return <span>{parts.map((part, index) => (index % 2 ? <bdi key={index} dir="ltr" className="one-line">{part}</bdi> : part))}</span>;
+}
+
+// For copy that holds a name and amounts: `write` puts the name it is given into the sentence.
+// The name keeps its own direction and every amount stays one LTR run, inside one span as above.
+export function nameAndMoney(name, write) {
+  const marker = '\ufffc';
+  const [before, after = ''] = write(marker).split(marker);
+  return <span>{isolateMoney(before)}<bdi>{name}</bdi>{isolateMoney(after)}</span>;
 }

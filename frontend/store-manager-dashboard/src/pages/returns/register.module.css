@@ -1,0 +1,47 @@
+/* The lists of the returns page: drafts and damaged pieces. */
+.card { container: register / inline-size; min-inline-size: 0; border-radius: var(--radius-card); background: var(--wb-surface); }
+.head { display: flex; align-items: center; gap: 8px; min-block-size: 40px; padding: 12px 20px; border-block-end: 1px solid var(--wb-border-strong); }
+.head h3 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+.head > button:last-child:not([aria-haspopup]) { margin-inline-start: auto; }
+
+.group h4 { display: flex; gap: 8px; margin: 0; padding: 14px 20px 6px; color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.group + .group { border-block-start: 1px solid var(--wb-border-strong); }
+
+.rows { margin: 0; padding: 0; list-style: none; }
+.row { --thumb: 48px; display: flex; align-items: center; gap: 16px; min-block-size: 64px; padding: 8px 20px; border-block-end: 1px solid var(--wb-border); }
+.row:last-child { border-block-end: 0; }
+.words { flex: 1; min-inline-size: 0; }
+.words strong { display: block; color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); line-height: var(--line-tight); overflow-wrap: anywhere; }
+.words > span { display: block; color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.words p { margin: 2px 0 0; color: var(--wb-ink-body); font-size: var(--font-size-sm); }
+.words .wrong { color: var(--color-red); }
+
+.facts { display: grid; flex: none; grid-template-columns: 190px 190px; gap: 16px; margin: 0; }
+.facts dt { color: var(--wb-ink-muted); font-size: var(--font-size-xs); }
+.facts dd { margin: 0; color: var(--wb-ink-body); font-size: var(--font-size-sm); line-height: var(--line-tight); overflow-wrap: anywhere; }
+.facts small { display: block; color: var(--wb-ink-muted); font-size: var(--font-size-xs); }
+
+.actions, .repair { display: flex; flex: none; align-items: center; gap: 8px; }
+.repair { justify-content: flex-end; inline-size: 384px; }
+.noteField { composes: field from '../../../../shared/ui/controls.module.css'; }
+.repair input { inline-size: 220px; }
+.note, .delete { composes: icon from '../../../../shared/ui/controls.module.css'; }
+.delete:hover:not(:disabled) { background: var(--color-red-bg); color: var(--color-red); }
+
+@container register (max-width: 1040px) {
+  .row { flex-wrap: wrap; gap: 8px 16px; padding-inline: 16px; }
+  .facts { flex: 1; order: 3; grid-template-columns: 1fr 1fr; padding-inline-start: 64px; }
+  .repair { order: 2; inline-size: auto; }
+  .repair:has(input) { order: 4; flex-basis: 100%; padding-inline-start: 64px; }
+  .repair input { flex: 1; inline-size: auto; }
+  .facts { flex-basis: 100%; }
+}
+@container register (max-width: 560px) {
+  .head { flex-wrap: wrap; }
+  .facts { order: 2; padding-inline-start: 0; }
+  .words { flex-basis: 60%; }
+  .repair, .repair:has(input) { order: 3; flex-basis: 100%; padding-inline-start: 0; }
+  .repair > button[type='submit'] { flex: 1; }
+  .repair:has(input) { flex-wrap: wrap; }
+  .repair input { flex-basis: 100%; }
+}

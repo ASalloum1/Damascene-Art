@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -11,7 +11,9 @@ import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDial
 import { onlineLocationRows } from '../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
-import { requestFilters } from '../../../shared/productFilters.mjs';
+import { decisionText } from '../../../shared/requestWords.mjs';
+import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
+import useProductRequests from '../../../shared/useProductRequests.js';
 
 const REVIEW_TYPES = ['addition', 'modification'];
 
@@ -20,21 +22,21 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
   const english = preferences.language === 'en';
   const { request } = useStoreManager();
   const { showToast } = useToast();
-  const requestsResource = useStoreResource('productRequests');
   const productsResource = useStoreResource('products');
-  const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const categories = useMemo(() => productsResource.data?.categories ?? [], [productsResource.data]);
-  const filters = requestFilters(navigationOptions, REVIEW_TYPES);
-  const [requestSort, setRequestSort] = useState('newest');
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
-  const [selectedRequestId, setSelectedRequestId] = useState(null);
-
-  function openRequest(item) {
+  // The address names the opened request, so Back closes it, and the bell and the work list of the home link to it.
+  const loadRequests = useCallback((query, signal) => request('productRequests', query, signal), [request]);
+  const list = useProductRequests(loadRequests, { query: navigationOptions, types: REVIEW_TYPES, lang: english ? 'en' : 'ar' });
+  const { opened } = list;
+  const openRequest = (item) => {
     setActionError('');
-    setSelectedRequestId(item.id);
-  }
+    onFilterChange({ requestId: item?.id, request: undefined });
+  };
+  const closeRequest = () => openRequest(null);
+  const { closeSaved } = useUnsavedChanges(true, closeRequest);
 
   async function decide(item, payload) {
     setBusyId(item.id);
@@ -43,13 +45,11 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
     try {
       await request('reviewProductRequest', item.id, reviewRequestBody(payload));
       showToast({
-        message: payload.decision === 'reject'
-          ? (english ? 'Request rejected and the reason saved.' : 'رُفض الطلب مع حفظ السبب')
-          : (english ? 'Request resolved and its effect recorded once.' : 'حُسم الطلب وسُجّل أثره مرة واحدة'),
+        message: decisionText(item, payload.decision, english),
         type: 'success',
       });
-      setSelectedRequestId(null);
-      requestsResource.refresh();
+      closeSaved();
+      list.refresh();
       productsResource.refresh();
     } catch (error) {
       const invalid = productFieldErrors(error, english);
@@ -73,7 +73,7 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
   // The reviewer adds a request scene into the proposed gallery before deciding.
   async function addSceneToGallery(item) {
     await request('addProductRequestSceneToGallery', item.id);
-    await requestsResource.refresh();
+    list.refresh();
   }
 
   async function retryScenePublication(item) {
@@ -89,8 +89,8 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
         message: stillPending ? (english ? 'The product was approved, but the scene could not be published. Retry once storage is back.' : 'تم اعتماد المنتج، لكن تعذّر نشر المشهد. أعد المحاولة عند عودة التخزين.') : (english ? 'The marketing scene was published.' : 'اكتمل نشر المشهد التسويقي.'),
         type: stillPending ? 'warning' : 'success',
       });
-      setSelectedRequestId(null);
-      requestsResource.refresh();
+      closeSaved();
+      list.refresh();
       productsResource.refresh();
     } catch (error) {
       console.error('ProductRequestsPage.retryScenePublication: retry failed', {
@@ -105,34 +105,29 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      {requestsResource.error ? (
-        <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} compact={Boolean(requestsResource.data)} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} />
+      {list.error ? (
+        <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} compact={list.loaded} error={list.error} onRetry={list.refresh} english={english} />
       ) : null}
       {productsResource.error ? (
         <ProductLoadFailure title={english ? 'Could not load product cards' : 'تعذّر تحميل بطاقات المنتجات'} compact error={productsResource.error} onRetry={productsResource.refresh} english={english} />
       ) : null}
-      {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
-      {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
-      {requestsResource.data ? <ProductRequestQueue
-        requests={requests}
+      {actionError && !opened ? <p className={styles.error} role="alert">{actionError}</p> : null}
+      {!list.loaded && !list.error ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
+      {list.loaded ? <ProductRequestQueue
+        list={list}
         types={REVIEW_TYPES}
         lang={english ? 'en' : 'ar'}
-        typeFilter={filters.type}
-        statusFilter={filters.status}
         onFilterChange={onFilterChange}
-        sortBy={requestSort}
-        onSortByChange={setRequestSort}
-        openRequest={openRequest}
+        openId={opened?.id}
+        onOpen={openRequest}
         imageFor={resolveImageUrl}
       /> : null}
 
-      {(() => {
-        const item = requests.find((requestItem) => requestItem.id === selectedRequestId);
-        if (!item || item.type === 'restock') return null;
-        return <ProductRequestReviewDialog
-          key={item.id}
+      {opened ? (
+        <ProductRequestReviewDialog
+          key={opened.id}
           Modal={Modal}
-          item={item}
+          item={opened}
           english={english}
           theme={preferences.theme}
           products={products}
@@ -141,13 +136,12 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
           loadLocationStock={(productId) => request('locationStock', productId).then(onlineLocationRows)}
           busy={busyId !== null}
           error={actionError}
-          onDecide={(payload) => decide(item, payload)}
-          onRetryScene={() => retryScenePublication(item)}
-          onAddSceneToGallery={() => addSceneToGallery(item)}
-          onClose={() => setSelectedRequestId(null)}
-        />;
-      })()}
-
+          onDecide={(payload) => decide(opened, payload)}
+          onRetryScene={() => retryScenePublication(opened)}
+          onAddSceneToGallery={() => addSceneToGallery(opened)}
+          onClose={closeRequest}
+        />
+      ) : null}
     </div>
   );
 }

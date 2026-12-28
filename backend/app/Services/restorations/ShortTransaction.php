@@ -16,7 +16,7 @@ use Throwable;
 class ShortTransaction
 {
     /**
-     * Repeated while SQLite is busy with another writer.
+     * SQLite only: when it stays busy with another writer for longer than `busy_timeout`, the customer is asked to try again.
      *
      * @template T
      *
@@ -25,22 +25,18 @@ class ShortTransaction
      */
     public static function run(Closure $changes): mixed
     {
-        for ($attempt = 1; ; $attempt++) {
-            try {
-                return DB::transaction($changes);
-            } catch (Throwable $exception) {
-                // When SQLite refuses the COMMIT, Laravel counts the transaction as over and rolls nothing back on
-                // the last attempt (ManagesTransactions::handleCommitTransactionException). SQLite keeps it open.
-                if (DB::transactionLevel() === 0 && DB::getPdo()->inTransaction()) {
-                    DB::getPdo()->rollBack();
-                }
-                if (! (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)) {
-                    throw $exception;
-                }
-                if ($attempt === 3) {
-                    throw new RestorationRefused('store_busy', 503, headers: ['Retry-After' => 1]);
-                }
+        try {
+            return DB::transaction($changes);
+        } catch (Throwable $exception) {
+            // When SQLite refuses the COMMIT, Laravel counts the transaction as over and rolls nothing back on
+            // the last attempt (ManagesTransactions::handleCommitTransactionException). SQLite keeps it open.
+            if (DB::transactionLevel() === 0 && DB::getPdo()->inTransaction()) {
+                DB::getPdo()->rollBack();
             }
+            if (! (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)) {
+                throw $exception;
+            }
+            throw new RestorationRefused('store_busy', 503, headers: ['Retry-After' => 1]);
         }
     }
 }

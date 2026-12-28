@@ -1,5 +1,7 @@
 import { formatCurrency } from '../staffCurrency.mjs';
-import { listDayText, timeText } from '../staffDateTime.mjs';
+import { fullDateText, timeText } from '../staffDateTime.mjs';
+import { holdsPhone, holdsWords } from '../searchText.mjs';
+import { toLatinDecimal } from '../toLatinDigits.mjs';
 // The admin's board of custom («طلب مخصص»), wholesale («طلب جملة») and restoration («طلب ترميم»)
 // requests (specs #245, #412).
 // The stage list mirrors backend/app/Support/SpecialOrderStatus.php; `fromApi` maps the admin
@@ -18,21 +20,25 @@ export const STATUSES = ['new', 'in_progress', 'replied', 'awaiting_quote', 'awa
 export const LANES = ['ours', 'customer', 'execution'];
 
 export const LANE_META = {
-  ours: {
-    ar: 'بانتظارنا',
-    en: 'Our turn',
-    hint: { ar: 'جديد، أو نتواصل مع العميل ونسعّر.', en: 'New, or we are talking with the customer and pricing.' },
-  },
-  customer: {
-    ar: 'بانتظار العميل',
-    en: 'Customer’s turn',
-    hint: { ar: 'أرسلنا السعر، وننتظر موافقته.', en: 'We sent the price and are waiting for their approval.' },
-  },
-  execution: {
-    ar: 'قيد التنفيذ',
-    en: 'Being made',
-    hint: { ar: 'وافق العميل: تجهيز، ثم شحن، ثم تسليم.', en: 'The customer approved: prepare, ship, then deliver.' },
-  },
+  ours: { ar: 'بانتظارنا', en: 'Our turn' },
+  customer: { ar: 'بانتظار العميل', en: 'Customer’s turn' },
+  execution: { ar: 'قيد التنفيذ', en: 'Being made' },
+};
+
+/** What the three columns hold, for the «i» of the page: a sentence each. */
+export const BOARD_HELP = {
+  ar: [
+    '«بانتظارنا»: طلب جديد، أو نتواصل مع العميل ونسعّر. الجديد أولاً، ثم من ينتظر أطول.',
+    '«بانتظار العميل»: أرسلنا السعر وننتظر موافقته.',
+    '«قيد التنفيذ»: وافق العميل، فنجهّز الطلب ونشحنه ثم نسلّمه.',
+    'ما سُلّم أو رُفض أو أُغلق أو أُلغي يخرج من اللوحة ويظهر في السجلّ، ويجده البحث أيضاً.',
+  ],
+  en: [
+    '“Our turn”: a new request, or we are talking with the customer and pricing. New ones first, then who waits longest.',
+    '“Customer’s turn”: we sent the price and wait for approval.',
+    '“Being made”: the customer approved; we prepare, ship, then deliver.',
+    'A request that was delivered, rejected, closed or cancelled leaves the board and shows in the log. The search finds it too.',
+  ],
 };
 
 /** The route a request follows, as the request page's stepper shows it; `lane` is whose turn each step is. */
@@ -96,6 +102,12 @@ export const STATUS_META = {
   cancelled: { ar: 'ملغي', en: 'Cancelled' },
 };
 
+/** The colour of a status, as on every staff page (ui/Badge.jsx). */
+export const STATUS_LOOK = {
+  new: 'warning', in_progress: 'warning', awaiting_quote: 'warning', replied: 'info', awaiting_customer: 'info',
+  processing: 'info', shipped: 'info', completed: 'success', rejected: 'danger', cancelled: 'danger', closed: 'default',
+};
+
 /** Keyed by a request's kind (`requestKind`). */
 export const TYPE_META = {
   custom: { ar: 'طلب مخصص', en: 'Custom order', short: { ar: 'مخصص', en: 'Custom' } },
@@ -114,6 +126,9 @@ export const typeLabel = (type, english) => TYPE_META[type]?.[english ? 'en' : '
  * as one, that carries `restoration` (ADR 0061).
  */
 export const requestKind = (request) => (request.restoration ? 'restoration' : request.type);
+
+/** Whom a request is from: the organization, or the customer. */
+export const whoSent = (request) => request.organization?.name ?? request.customer.name;
 
 export const isOpen = (request) => STATUSES.includes(request.status);
 export const isExecuting = (request) => request.status === 'processing' || request.status === 'shipped';
@@ -144,6 +159,19 @@ export function quoteMessage(request, price) {
   const reference = QUOTE_REFERENCE[requestKind(request)];
   const amount = price === null || price === undefined ? '…' : formatMoney(price, false);
   return `السعر المقترح ل${reference} #${request.id}: ${amount}. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.`;
+}
+
+/** The staff member's own message after the price changed: the old price in it becomes the new one. */
+export function repriceMessage(message, from, to) {
+  if (from === null) return message.replace(': …', () => `: ${formatMoney(to)}`);
+  const old = formatMoney(from).replace(/[$.]/g, '\\$&');
+  return message.replace(new RegExp(`${old}(?!\\d|[.,]\\d)`, 'g'), () => formatMoney(to));
+}
+
+/** Whether a message names this amount, however it is written: «$1,450», «1450.00» or in Arabic digits. The request's own number is no price. */
+export function namesAmount(message, amount) {
+  const numbers = toLatinDecimal(message).replace(/#\s*\d+/g, ' ').replace(/(\d)[,٬](?=\d{3}(?!\d))/g, '$1').match(/\d+(?:\.\d+)?/g) ?? [];
+  return numbers.some((number) => Number(number) === amount);
 }
 
 // A move the request's current stage no longer allows (409 from the server, #260), keyed by its
@@ -239,9 +267,12 @@ export function fromApi(request) {
   };
 }
 
-/** Text the list search looks in. */
-export function searchText(request) {
-  return [
+/** Whether the typed words stand in the request: who sent it, what for, its kind, its number or the phone. */
+export function matchesRequest(request, typed) {
+  const { ar, en } = TYPE_META[requestKind(request)];
+  const words = [
+    ar,
+    en,
     request.customer?.name,
     request.customer?.email,
     request.organization?.name,
@@ -249,19 +280,15 @@ export function searchText(request) {
     request.restoration?.note,
     ...(request.items ?? []).flatMap((item) => [item.description, item.product?.name, item.product?.english_name, item.product_name]),
     `#${request.id}`,
-  ].filter(Boolean).join(' ').toLowerCase();
+  ];
+  return holdsWords(words, typed) || holdsPhone([request.customer?.phone, request.contact?.phone].filter(Boolean), typed);
 }
 
 /**
  * @param filters `{ type: 'all'|'custom'|'wholesale', search }`
  */
-export function filterRequests(requests, filters) {
-  const query = filters.search?.trim().toLowerCase() ?? '';
-  return requests.filter((request) => {
-    if (filters.type && filters.type !== 'all' && request.type !== filters.type) return false;
-    if (query && !searchText(request).includes(query)) return false;
-    return true;
-  });
+export function filterRequests(requests, { type = 'all', search = '' }) {
+  return requests.filter((request) => (type === 'all' || request.type === type) && matchesRequest(request, search));
 }
 
 /** Counts in one pass: per type and per lane, unread, and new-or-unread («تحتاج انتباهاً»). */
@@ -278,11 +305,31 @@ export function countRequests(requests) {
   return counts;
 }
 
-/** A lane's cards: in «بانتظارنا» the new ones first; otherwise the list's order (newest first). */
-export function laneRequests(requests, lane) {
-  const inLane = requests.filter((request) => laneOf(request) === lane);
-  if (lane !== 'ours') return inLane;
-  return [...inLane.filter((r) => r.status === 'new'), ...inLane.filter((r) => r.status !== 'new')];
+/** Since when a request stands in its column: sent by the customer, priced by us, or accepted. */
+export function laneSince(request) {
+  const at = { customer: request.quote?.at, execution: request.decision?.at }[laneOf(request)];
+  return at ?? request.date;
+}
+
+/**
+ * A column's cards: who waits longest comes first; in «بانتظارنا» the new ones before the others (owner, round 4).
+ * `held` holds the ids of requests that were new when they were opened here: they keep their place until the board is
+ * opened again.
+ */
+export function laneRequests(requests, lane, held = new Set()) {
+  const isNew = (request) => lane === 'ours' && (request.status === 'new' || held.has(request.id));
+  return requests.filter((request) => laneOf(request) === lane)
+    .sort((a, b) => Number(isNew(b)) - Number(isNew(a)) || new Date(laneSince(a)) - new Date(laneSince(b)) || a.id - b.id);
+}
+
+/** When a request left the board: delivered, rejected, closed or cancelled. */
+export const leftAt = (request) => request.cancellation?.at ?? request.collection?.at ?? request.decision?.at ?? request.date;
+
+/** The requests that left the board and match a search, the latest first. */
+export function leftRequests(requests, filters) {
+  if (!filters.search?.trim()) return [];
+  return filterRequests(requests.filter((request) => !onBoard(request)), filters)
+    .sort((a, b) => new Date(leftAt(b)) - new Date(leftAt(a)) || b.id - a.id);
 }
 
 /** «تحتاج انتباهاً»: new or unread requests on the board, for the sidebar badge. */
@@ -304,21 +351,8 @@ export const deliverySoon = (request) => request.type === 'wholesale'
 
 export function formatDate(iso, english, withTime = false) {
   if (!iso) return '';
-  const day = listDayText(iso, english);
+  const day = fullDateText(iso);
   return withTime ? `${day} · ${timeText(iso, english)}` : day;
-}
-
-/** «قبل ساعتين», "2 h ago". */
-export function formatAge(iso, english, now = Date.now()) {
-  if (!iso) return '';
-  const minutes = Math.max(1, Math.round((now - new Date(iso)) / 60000));
-  const rtf = new Intl.RelativeTimeFormat(english ? 'en' : 'ar-u-nu-latn', { numeric: 'auto', style: 'short' });
-  if (minutes < 60) return rtf.format(-minutes, 'minute');
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return rtf.format(-hours, 'hour');
-  const days = Math.round(hours / 24);
-  if (days < 14) return rtf.format(-days, 'day');
-  return formatDate(iso, english);
 }
 
 export function formatMoney(amount) {

@@ -1,0 +1,48 @@
+.foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; inline-size: 100%; }
+.foot > button:first-child:not(:last-child) { margin-inline-end: auto; }
+
+.dot { display: inline-block; flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--wb-ink-muted); }
+.dot[data-state='ready'] { background: var(--color-green); }
+.dot[data-state='waiting'] { background: var(--wb-warning); }
+
+/* What to do on one side, the code to point at on the other. */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 28px; align-items: center; }
+.steps { display: grid; gap: 18px; margin: 0; padding: 0; counter-reset: step; list-style: none; }
+.steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; color: var(--wb-ink); font-size: var(--font-size-md); line-height: var(--line-body, 1.6); counter-increment: step; }
+.steps li::before { display: grid; place-items: center; inline-size: 28px; block-size: 28px; border: 1px solid var(--wb-border-strong); border-radius: 50%; color: var(--wb-ink); font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); line-height: 1; content: counter(step); }
+.stage { display: grid; justify-items: center; gap: 12px; }
+/* The picture brings its own white margin, which a camera needs in every theme. */
+.code { position: relative; inline-size: 210px; block-size: 210px; overflow: hidden; border: 1px solid var(--wb-border-strong); border-radius: var(--radius-card); }
+.code img { display: block; image-rendering: pixelated; }
+.code[data-expired='true'] img { opacity: .16; }
+.over { position: absolute; inset: 0; display: grid; justify-items: center; gap: 6px; inline-size: fit-content; block-size: fit-content; margin: auto; padding: 12px 16px; border-radius: var(--radius-card); background: var(--wb-surface); color: var(--wb-ink); }
+.time { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-base); font-variant-numeric: tabular-nums; }
+.time strong { color: var(--wb-ink); font-size: var(--font-size-md); }
+.time[data-soon='true'] strong { color: var(--color-red); }
+.again { min-block-size: 36px; padding-inline: 8px; border: 0; border-radius: 8px; background: transparent; color: var(--wb-ink); font: inherit; font-weight: var(--font-weight-medium); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.again:hover { background: var(--wb-surface-hover); }
+.about { margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.pair .about { grid-column: 1 / -1; padding-block-start: 16px; border-block-start: 1px solid var(--wb-border); }
+.error { margin: 0 0 16px; color: var(--color-red); }
+
+.message { display: grid; justify-items: center; gap: 8px; padding-block: 20px; color: var(--wb-ink-muted); text-align: center; }
+.message strong { color: var(--wb-ink); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+.message p { max-inline-size: 44ch; margin: 0 0 8px; }
+.good { color: var(--color-green); }
+
+.phones { margin: 0 0 16px; padding: 0; list-style: none; }
+.phones li { display: flex; align-items: center; gap: 16px; padding-block: 12px; border-block-end: 1px solid var(--wb-border); }
+.phone { flex: 1; min-inline-size: 0; }
+.phone p { margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
+.phone p b { margin-inline-start: 6px; color: var(--wb-ink-body); font-weight: var(--font-weight-medium); }
+.name { display: flex; align-items: center; gap: 4px; min-block-size: 32px; }
+.name strong { color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
+.icon { composes: icon from '../../../shared/ui/controls.module.css'; }
+.rename { display: flex; align-items: center; gap: 4px; padding-block-end: 6px; }
+.field { composes: field from '../../../shared/ui/controls.module.css'; }
+.unlink.unlink { color: var(--color-red); }
+
+@media (max-width: 560px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .stage { order: -1; }
+}

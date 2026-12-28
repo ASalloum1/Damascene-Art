@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { refundPreview, visitItem } from '../src/pages/returnVisit.js';
+import { isDecided, refundPreview, visitItem } from '../src/pages/returnVisit.js';
 
 test('inspection and saved visit items keep the same refund and links on edits', () => {
   const saved = {
@@ -45,4 +45,12 @@ test('a local reason selection previews server-priced shipping without modifying
   assert.equal(refundPreview(saved, {}).payout, 128.10);
   assert.equal(refundPreview(saved, { reason: 'customer_preference' }).payout, 97.85);
   assert.equal(refundPreview({ ...draft, shipping_refund_by_reason: {} }, { reason: 'store_error' }).shipping, 0);
+});
+
+test('a rejected piece needs its condition, unless a draft kept only the rejection', () => {
+  const entry = (value) => ({ value, unit: { share: '10.00' }, amount: '10.00' });
+  assert.equal(isDecided(entry({ decision: 'rejected', choice: 'reject', condition: '' })), false);
+  assert.equal(isDecided(entry({ decision: 'rejected', choice: 'reject', condition: 'good' })), true);
+  assert.equal(isDecided(entry({ decision: 'rejected', choice: 'reject', condition: '', kept: true })), true);
+  assert.equal(isDecided(entry({ decision: 'accepted_sellable', choice: 'accept', condition: '', kept: true })), false);
 });

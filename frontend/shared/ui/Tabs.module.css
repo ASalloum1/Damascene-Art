@@ -1,0 +1,53 @@
+/* The names stand in one quiet box, as wide as they are, and the open one is raised in it (the owner, 2026-12-27). */
+.root { min-inline-size: 0; }
+.box { overflow: hidden; inline-size: fit-content; max-inline-size: 100%; border-radius: 14px; background: var(--color-tabs); }
+.strip { display: flex; gap: 2px; overflow-x: auto; padding: 4px; scrollbar-width: none; }
+/* With the page's actions at its end. They take a line of their own when both do not fit. */
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.row > .box { min-inline-size: 0; }
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 36px;
+  padding-inline: 18px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+.tab:hover { color: var(--wb-ink); }
+.tab:not([aria-selected='true']):hover { background: color-mix(in srgb, var(--color-tabs-open) 45%, transparent); }
+.tab:focus-visible { outline-offset: -2px; }
+.tab[aria-selected='true'] { background: var(--color-tabs-open); color: var(--wb-ink); font-weight: var(--font-weight-semibold); box-shadow: var(--shadow-tab); }
+.count { color: var(--color-text-secondary); font-size: var(--font-size-sm); font-weight: var(--font-weight-normal); font-variant-numeric: tabular-nums; }
+.alert { min-inline-size: 20px; block-size: 20px; padding-inline: 6px; border-radius: 10px; background: var(--color-gold); color: var(--color-text-on-gold); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+
+/* Five names and more leave room for what stands beside them. */
+.strip:has(> :nth-child(5)) > .tab { padding-inline: 14px; }
+
+/* In a panel, a window or a card, and for the parts of a part: the same box, smaller. */
+.small { border-radius: 12px; }
+.small .strip { padding: 3px; }
+.small .tab { min-block-size: 32px; padding-inline: 14px; border-radius: 9px; }
+
+@media (max-width: 760px) {
+  .tab { padding-inline: 14px; }
+  .strip:has(.noun) > .tab { gap: 6px; padding-inline: 10px; }
+  .tab:not([aria-selected='true']) .noun { display: none; }
+}
+@media (pointer: coarse) { .tab, .small .tab { min-block-size: 40px; } }
+
+/* A strip that is too long scrolls inside its box, and the names fade out where there are more. */
+.strip { --more: 36px; }
+.strip[data-more~='left'] { --left: var(--more); }
+.strip[data-more~='right'] { --right: var(--more); }
+.strip[data-more]:not([data-more='']) { mask-image: linear-gradient(to right, transparent, #000 var(--left, 0px), #000 calc(100% - var(--right, 0px)), transparent); }

@@ -1,6 +1,7 @@
 import { choosePreference, expectMobileDrawerClosed } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { couponAction, couponRow } from '../../tests/support/couponsPage.mjs';
 
 test('branch grouping has one navigation bar and opens My Requests directly', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
@@ -26,7 +27,7 @@ test('daily log separates transfers from intake and sale deductions and totals b
     await route.fulfill({ status: 200, json: { data: { date: '2026-12-03', timezone: 'Asia/Damascus', entries: [
       { id: 'pos_sale:1', type: 'pos_sale', amount: '50.00', reference: 'POS-1', occurred_at: '2026-12-03T09:00:00+03:00' },
       { id: 'pos_return:1', type: 'pos_return', amount: '12.50', reference: 'POS-RET-1', occurred_at: '2026-12-03T11:00:00+03:00' },
-    ], movements: [
+    ], totals: { sales: { in: '50.00', out: '12.50', kinds: [{ type: 'pos_return', amount: '12.50' }, { type: 'pos_sale', amount: '50.00' }] }, expenses: { out: '0.00', kinds: [] } }, movements: [
       { id: 'sent-1', type: 'transfer_out', direction: 'out', quantity_delta: -2, product_name: 'Box', counterparty: { name: 'Coast' }, reference: 'TR-2', occurred_at: '2026-12-03T11:00:00+03:00' },
       { id: 'intake-1', type: 'stock_intake', direction: 'in', quantity_delta: 3, product_name: 'Tray', reference: 'IN-1', occurred_at: '2026-12-03T10:00:00+03:00' },
       { id: 'sale-1', type: 'pos_sale', direction: 'out', quantity_delta: -2, product_name: 'Mosaic Mirror', reference: 'SALE-1', occurred_at: '2026-12-03T09:00:00+03:00' },
@@ -36,12 +37,12 @@ test('daily log separates transfers from intake and sale deductions and totals b
   await app.open('/store/daily-log');
   const main = screen.getByRole('main');
   await expect(main.getByText('المبيعات $50')).toBeVisible();
-  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+  await expect(main.getByText('المرتجعات −$12.50')).toBeVisible();
   await expect(main.getByRole('row')).toHaveCount(3);
-  await main.getByRole('button', 'توريد المخزون').tap();
+  await main.getByRole('tab', /^توريد المخزون/).tap();
   await expect(main.getByRole('row')).toHaveCount(2);
   await expect(main.getByRole('table')).toContainText('IN-1');
-  await main.getByRole('button', 'النقل بين المتاجر').tap();
+  await main.getByRole('tab', /^النقل بين المتاجر/).tap();
   await expect(main.getByText('الوارد 4 قطع')).toBeVisible();
   await expect(main.getByText('الصادر قطعتان')).toBeVisible();
   const rows = main.getByRole('row');
@@ -62,7 +63,7 @@ test('daily log separates transfers from intake and sale deductions and totals b
   await app.screenshot('spec127-daily-log-mobile');
 });
 
-test('online coupons use ticket cards and the add-edit popup pattern', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+test('online coupons use one table and the add-edit popup pattern', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/coupons');
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'الكوبونات', { exact: true })).toBeVisible();
@@ -72,7 +73,7 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   const expectBackdrop = (theme: 'light' | 'dark') => expect.poll(() => browser.evaluate(() => {
     const backdrop = document.querySelector('[role="dialog"]')?.parentElement;
     return backdrop ? getComputedStyle(backdrop).backgroundColor : '';
-  })).toBe(theme === 'dark' ? 'rgba(8, 11, 27, 0.78)' : 'rgba(17, 21, 40, 0.5)');
+  })).toBe(theme === 'dark' ? 'rgba(0, 0, 0, 0.62)' : 'rgba(28, 17, 17, 0.58)');
   await expectBackdrop('light');
   const code = `DESIGN${Date.now()}`;
   await dialog.getByLabel('اسم الكوبون').fill('Design pattern coupon');
@@ -80,16 +81,16 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await app.screenshot('spec127-coupon-popup-desktop');
   await dialog.getByRole('button', 'إضافة الكوبون').tap();
   await expect(dialog).toHaveCount(0);
-  const ticket = main.getByRole('listitem').filter({ hasText: code });
-  await expect(ticket).toContainText('10%');
-  await ticket.getByRole('button', `تعديل ${code}`).tap();
+  const row = couponRow(main, code);
+  await expect(row).toContainText('10%');
+  await row.getByRole('button', `تعديل ${code}`).tap();
   await dialog.getByLabel('قيمة الخصم').fill('15');
   await dialog.getByRole('button', 'حفظ التعديلات').tap();
-  await expect(ticket).toContainText('15%');
-  await ticket.getByRole('switch', `الكوبون ${code} نشط`).tap();
-  await expect(ticket).toContainText('معطّل');
+  await expect(row).toContainText('15%');
+  await row.getByRole('switch', `الكوبون ${code} نشط`).tap();
+  await expect(row.getByRole('switch', `الكوبون ${code} نشط`)).toHaveAttribute('aria-checked', 'false');
   await browser.setViewport({ width: 390, height: 844 });
-  await ticket.getByRole('button', `تعديل ${code}`).tap();
+  await row.getByRole('button', `تعديل ${code}`).tap();
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expectBackdrop('light');
   await app.screenshot('spec127-coupon-popup-mobile');
@@ -97,17 +98,17 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await browser.setViewport({ width: 1280, height: 720 });
   await choosePreference(screen, 'اللغة', 'English');
   await choosePreference(screen, 'Appearance', 'Dark');
-  await ticket.getByRole('button', `Edit ${code}`).tap();
+  await row.getByRole('button', `Edit ${code}`).tap();
   await expect(dialog.getByRole('heading', 'Edit coupon')).toBeVisible();
   await expect(dialog).toHaveAttribute('dir', 'ltr');
   await expect.poll(() => browser.evaluate(() => document.documentElement.dir)).toBe('ltr');
   await expectBackdrop('dark');
   await app.screenshot('spec127-coupon-popup-english-dark');
   await dialog.getByRole('button', 'Cancel', { exact: true }).tap();
-  await ticket.getByRole('button', `Delete ${code}`).tap();
-  await expect(ticket).toContainText(`Delete coupon ${code} for good?`);
-  await ticket.getByRole('button', 'Delete', { exact: true }).tap();
-  await expect(ticket).toHaveCount(0);
+  await couponAction(screen, row, 'Delete');
+  await expect(dialog).toContainText(`Coupon ${code} is deleted for good`);
+  await dialog.getByRole('button', 'Delete', { exact: true }).tap();
+  await expect(row).toHaveCount(0);
   await browser.route('**/api/online-manager/coupons', async (route) => {
     await route.fulfill({ status: 200, json: { data: { coupons: [] } } });
   });
@@ -115,10 +116,9 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await expect(main.getByRole('heading', 'No coupons available.')).toBeVisible();
   await expect(main.getByText('Add a coupon to get started.')).toBeVisible();
   await app.open('/store/reports');
-  const refunds = main.getByRole('tab', /^Refunds \(\d+\)$/);
-  await expect(refunds).toBeVisible();
-  await refunds.tap();
-  await expect(browser).toHaveURL(/section=returns/);
+  await main.getByRole('region', 'Period summary').getByRole('button', /^Refunds, by refund date: −\$/).tap();
+  await expect(browser).toHaveURL(/open=refunds/);
+  await screen.getByRole('dialog', 'Refunds').getByRole('button', 'Close').tap();
   await choosePreference(screen, 'Language', 'العربية');
   await choosePreference(screen, 'المظهر', 'النظام');
 });
@@ -141,7 +141,7 @@ for (const role of ['store-manager', 'online-manager']) {
     await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await app.screenshot(`${role}-settled-en-dark-mobile`);
     await home.getByTestId('open-treasury-popup').tap();
-    await expect(screen.getByTestId('centered-popup-dialog')).toBeVisible();
+    await expect(screen.getByTestId('till-panel')).toBeVisible();
     await app.screenshot(`${role}-treasury-en-dark-mobile`);
     await browser.setViewport({ width: 1280, height: 720 });
   });

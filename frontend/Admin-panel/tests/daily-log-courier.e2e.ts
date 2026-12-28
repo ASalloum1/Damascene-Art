@@ -2,28 +2,21 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { choosePreference } from './support/account.ts';
 
-// The buttons band and gold line of the open dialog named `name` (ADR 0049). browser.evaluate
-// sends this function as source text, so it must stay self-contained.
+// The surface, head and foot of the open dialog whose title starts with `name` (#404). browser.evaluate sends this
+// function as source text, so it must stay self-contained.
 function dialogLook(name: string) {
   const dialog = [...document.querySelectorAll('dialog[open], [role="dialog"]')].find((element) =>
     element.checkVisibility()
-    && document.getElementById(element.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() === name)!;
-  const footer = dialog.querySelector(':scope > footer, :scope > [data-staff-dialog-footer]');
-  const header = dialog.querySelector(':scope > [data-staff-dialog-header]')!;
+    && document.getElementById(element.getAttribute('aria-labelledby') ?? '')?.textContent?.trim().startsWith(name))!;
   const box = getComputedStyle(dialog);
-  const band = footer && getComputedStyle(footer);
+  const own = (colour: string) => (colour === 'rgba(0, 0, 0, 0)' ? box.backgroundColor : colour);
+  const head = getComputedStyle(dialog.querySelector('[data-staff-dialog-header]')!);
+  const foot = getComputedStyle(dialog.querySelector('[data-staff-dialog-footer]')!);
   return {
     surface: box.backgroundColor,
-    footer: band && { background: band.backgroundColor, border: `${band.borderTopWidth} ${band.borderTopStyle}` },
-    line: {
-      top: `${box.borderTopWidth} ${box.borderTopStyle} ${box.borderTopColor}`,
-      sides: [box.borderLeftWidth, box.borderRightWidth, box.borderBottomWidth],
-      corners: { rounded: parseFloat(box.borderTopLeftRadius) > 0, clips: box.overflowY !== 'visible' },
-      // Chrome reports a cascaded border on a pseudo-element without a box, so count only a drawn one.
-      headerTrim: (({ content, borderTopWidth }) => (content === 'none' || borderTopWidth === '0px' ? 'none' : borderTopWidth))(
-        getComputedStyle(header, '::before'),
-      ),
-    },
+    head: own(head.backgroundColor) === box.backgroundColor && head.borderTopWidth === '0px' && box.borderTopWidth === '0px' ? 'plain' : 'painted',
+    foot: { background: own(foot.backgroundColor), line: `${foot.borderTopWidth} ${foot.borderTopStyle} ${foot.borderTopColor}` },
+    clips: box.overflowY !== 'visible',
   };
 }
 
@@ -41,7 +34,7 @@ async function openInspectedParcel({ app, browser, screen }) {
       reference: order.order_number,
     };
   });
-  await date.fill(day);
+  await date.fill(day.split('-').reverse().join('/'));
   const parcel = main.getByRole('row').filter({ hasText: 'Inspected Parcel Plate' });
   const unpaid = 'لم ندفع شيئاً للمندوب';
   await expect(parcel).toContainText(unpaid);
@@ -49,7 +42,7 @@ async function openInspectedParcel({ app, browser, screen }) {
   async function correct(amount: string, reason: string) {
     await parcel.getByRole('button').tap();
     const action = 'تصحيح مبلغ المندوب';
-    await screen.getByRole('dialog', 'تفاصيل الحركة').getByRole('button', action).tap();
+    await screen.getByTestId('entry-panel').getByRole('button', action).tap();
     const dialog = screen.getByRole('dialog', action);
     await dialog.getByLabel('المبلغ المصحح').fill(amount);
     await dialog.getByLabel('سبب التصحيح').fill(reason);
@@ -60,7 +53,7 @@ async function openInspectedParcel({ app, browser, screen }) {
   return { main, day, reference, parcel, unpaid, correct };
 }
 
-// The refused-parcel details dialog against the correction dialog it opens (the shared Modal),
+// The panel of a refused parcel against the correction dialog it opens (the shared Modal),
 // in light and dark. Nothing is saved.
 async function compareWithCorrection({ app, browser, screen }) {
   const { parcel } = await openInspectedParcel({ app, browser, screen });
@@ -74,10 +67,10 @@ async function compareWithCorrection({ app, browser, screen }) {
     for (const theme of ['فاتح', 'داكن']) {
       await choosePreference(screen, 'المظهر', theme);
       await parcel.getByRole('button').tap();
-      const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+      const details = screen.getByTestId('entry-panel');
       const action = details.getByRole('button', 'تصحيح مبلغ المندوب');
       await expect(action).toBeVisible();
-      const mine = await browser.evaluate(dialogLook, 'تفاصيل الحركة');
+      const mine = await browser.evaluate(dialogLook, 'طرد مرفوض');
       await action.tap();
       const correction = screen.getByRole('dialog', 'تصحيح مبلغ المندوب');
       await expect(correction.getByLabel('المبلغ المصحح')).toBeVisible();
@@ -95,21 +88,15 @@ async function compareWithCorrection({ app, browser, screen }) {
   return looks;
 }
 
-test('the refused-parcel details footer is the cream buttons band of the correction dialog', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('the panel of a parcel has the head and the foot of the correction dialog', { session: 'admin' }, async ({ app, browser, screen }) => {
   for (const { theme, mine, reference } of await compareWithCorrection({ app, browser, screen })) {
-    // The line colour differs by design: the shared popup band draws --staff-popup-line, the Modal a gold gradient.
-    expect.soft(mine.footer, theme).toEqual(reference.footer);
-    expect.soft(mine.footer?.background, `${theme}: the band stands apart from the details`).not.toBe(mine.surface);
-  }
-});
-
-test('the details dialog has one gold line that follows its corners, like the correction dialog', { session: 'admin' }, async ({ app, browser, screen }) => {
-  for (const { theme, mine, reference } of await compareWithCorrection({ app, browser, screen })) {
-    expect.soft(reference.line.top, theme).toMatch(/^2px solid /);
-    expect.soft(mine.line.top, theme).toBe(reference.line.top);
-    expect.soft(mine.line.sides, theme).toEqual(reference.line.sides);
-    expect.soft(mine.line.headerTrim, theme).toBe('none');
-    expect.soft(mine.line.corners, theme).toEqual({ rounded: true, clips: true });
+    // One surface with a thin line over the buttons (#404).
+    expect.soft(mine.surface, theme).toBe(reference.surface);
+    expect.soft(mine.foot, theme).toEqual(reference.foot);
+    expect.soft(mine.foot.line, theme).toMatch(/^1px solid /);
+    expect.soft(mine.head, theme).toBe('plain');
+    expect.soft(reference.head, theme).toBe('plain');
+    expect.soft(mine.clips, theme).toBe(true);
   }
 });
 
@@ -138,7 +125,7 @@ test('an admin can void and restore courier payment from a received parcel in th
   await expect(parcel).toContainText(unpaid);
 });
 
-test('a refused parcel after its courier amount is corrected to zero', {
+test('a refused parcel in the daily log', {
   session: 'admin', tags: ['live-model'],
 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -146,7 +133,7 @@ test('a refused parcel after its courier amount is corrected to zero', {
   // The expense belongs to today, even though the parcel was received earlier.
   async function checkExpense(total: string) {
     await app.open('/daily-log?section=expenses');
-    await expect(main.getByRole('heading', 'المصاريف اليومية')).toBeVisible();
+    await expect(main.getByRole('table', 'المصاريف اليومية')).toBeVisible();
     await main.getByRole('searchbox').fill(reference);
     await expect(main.getByText(`المجموع $${total}`, { exact: true })).toBeVisible();
   }
@@ -162,16 +149,21 @@ test('a refused parcel after its courier amount is corrected to zero', {
     { vision: 'only', timeout: 120_000 },
   );
   await checkExpense('0');
-  await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة للبحث');
+  await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة');
 
-  // The tests above measure the gold line on top and the cream buttons band of this dialog (#348, owner
-  // 2026-12-22): the model called a white band cream. It judges only whether the dialog reads well.
+  // The tests above measure what the model cannot see, such as thin lines. It judges only whether the dialog reads well.
   await app.open(`/daily-log?date=${day}`);
   await parcel.getByRole('button').tap();
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const details = screen.getByTestId('entry-panel');
   await expect(details.getByRole('button', 'تصحيح مبلغ المندوب')).toBeVisible();
+  // Muted names and heavier values are too fine for the model, so they are measured.
+  const words = await browser.evaluate(() => ['dt', 'dd'].map((tag) => {
+    const { color, fontWeight } = getComputedStyle(document.querySelector(`[data-testid="entry-panel"] ${tag}`)!);
+    return `${color} ${fontWeight}`;
+  }));
+  expect(words).toEqual(['rgb(98, 72, 72) 400', 'rgb(70, 25, 31) 500']);
   await agent.assert(
-    'The open تفاصيل الحركة dialog is easy to scan: a dark navy title bar with light words, then a list where each grey label on the right has its value on the left in darker bold words, and one gold button تصحيح مبلغ المندوب at the bottom. Every value is clear dark text on white, and no part covers or cuts off another.',
+    'The panel at the side, titled طرد مرفوض, reads well. It holds a few lines of words, a small table of products, and at the bottom two buttons side by side, فتح الطلب and تصحيح مبلغ المندوب. All of it is clear dark text on a light surface, and no part covers or cuts off another.',
     { vision: 'only', timeout: 120_000 },
   );
 });

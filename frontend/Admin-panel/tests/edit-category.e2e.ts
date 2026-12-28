@@ -33,7 +33,6 @@ test('an admin changes a card category in the edit window and clears it again', 
     await row.getByRole('button', 'خيارات').tap();
     await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
     const dialog = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
-    await dialog.getByRole('tab', 'المعلومات').tap();
     return { dialog, picker: dialog.getByLabel('التصنيف (اختياري)') };
   };
   const save = async (dialog) => {
@@ -48,7 +47,7 @@ test('an admin changes a card category in the edit window and clears it again', 
   let { dialog, picker } = await openEdit();
   await expect(picker).toContainText('غير مصنف');
   await picker.tap();
-  await screen.getByLabel('ابحث في التصنيفات').fill(CATEGORY);
+  await screen.getByRole('combobox', 'ابحث في التصنيفات').fill(CATEGORY);
   await screen.getByRole('listbox').getByRole('option', new RegExp(`^${CATEGORY}`)).tap();
   await expect(picker).toContainText(CATEGORY);
   await save(dialog);

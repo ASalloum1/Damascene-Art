@@ -33,6 +33,20 @@ export function parsePositiveIntParam(value) {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
+/** The parts of the address that open a record: an order or a parcel, its customer, a product, a transfer, a product request, a branch, a purchase that is returned, a review, a custom request. */
+export const OPENERS = Object.freeze(['open', 'customer', 'product', 'productId', 'transfer', 'transferId', 'requestId', 'branch', 'receipt', 'invoice', 'posDraft', 'conversation', 'conversationId', 'task', 'review', 'request', 'user']);
+
+/** Whether two addresses differ only in what is open over the page, so the page under it stays as it is (#404). */
+export function samePageUnder(from, to) {
+  const under = (address) => {
+    const url = new URL(address, 'http://staff.local');
+    OPENERS.forEach((key) => url.searchParams.delete(key));
+    url.searchParams.sort();
+    return `${url.pathname}?${url.searchParams}`;
+  };
+  return under(from) === under(to);
+}
+
 export function buildNavigationOptions(routeState, navNonce = 0) {
   const query = { ...(routeState?.query || {}) };
   const conversationId = parsePositiveIntParam(query.conversationId) ?? parsePositiveIntParam(query.conversation);
@@ -41,12 +55,14 @@ export function buildNavigationOptions(routeState, navNonce = 0) {
   // Server links name the record `settlement=` and `product=`; the pages read the `…Id` options.
   const settlementId = parsePositiveIntParam(query.settlementId) ?? parsePositiveIntParam(query.settlement);
   const productId = parsePositiveIntParam(query.productId) ?? parsePositiveIntParam(query.product);
+  const transferId = parsePositiveIntParam(query.transferId) ?? parsePositiveIntParam(query.transfer);
 
   delete query.conversationId;
   delete query.orderId;
   delete query.allocationId;
   delete query.settlementId;
   delete query.productId;
+  delete query.transferId;
   delete query.navNonce;
 
   return {
@@ -57,6 +73,7 @@ export function buildNavigationOptions(routeState, navNonce = 0) {
     ...(allocationId !== null ? { allocationId } : {}),
     ...(settlementId !== null ? { settlementId } : {}),
     ...(productId !== null ? { productId } : {}),
+    ...(transferId !== null ? { transferId } : {}),
     navNonce,
   };
 }

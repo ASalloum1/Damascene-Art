@@ -1,3 +1,5 @@
+import { isMoneyAmount } from '../../../shared/moneyAmount.mjs';
+
 export function expiredSaleMessage(t) {
   return t('انتهت مهلة الإرجاع لهذه الفاتورة.', 'The return window for this invoice has closed.');
 }
@@ -36,4 +38,17 @@ export function refundPreview(visit, changes) {
     : visit.shipping_due_amount ?? 0;
   const payout = visit.status === 'confirmed' ? visit.actual_paid : (merchandiseCents + Math.round(shipping * 100)) / 100;
   return { reason, accepted, merchandiseCents, shipping, payout };
+}
+
+/** What the customer paid for this very piece. An in-store line calls it its share. */
+export const shareOf = (unit) => unit.share ?? unit.refundable_amount;
+
+export function wrongRefund({ value, amount, unit }) {
+  return value.choice === 'accept' && !isMoneyAmount(amount, { zero: true, max: shareOf(unit) });
+}
+
+/** Whether a chosen piece can go into the refund: a decision, its condition (a rejected piece's too, unless a draft kept only the rejection) and a possible amount. */
+export function isDecided(entry) {
+  const { condition, decision, kept } = entry.value;
+  return Boolean(decision && (condition || (kept && decision === 'rejected'))) && !wrongRefund(entry);
 }

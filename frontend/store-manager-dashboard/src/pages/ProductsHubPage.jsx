@@ -25,7 +25,7 @@ const ONLINE_TABS = [
 ];
 
 export default function ProductsHubPage({ onNavigate, navigationOptions = {}, onFilterChange }) {
-  const { user, storeName } = useAuth();
+  const { user } = useAuth();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const isOnlineManager = user?.role === 'online-manager';
@@ -36,12 +36,15 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
 
   // The approved quick "refill" product action opens the inventory request modal with that product.
   const [refillProductId, setRefillProductId] = useState(null);
-  // Details actions chosen in the inventory tab run where the products tab keeps them.
+  // Details actions chosen in the inventory tab run where the products tab keeps them. `from` is the address they
+  // were chosen at.
   const [productAction, setProductAction] = useState(null);
-  const openTab = (tab) => onFilterChange({ ...NO_PRODUCT_FILTERS, tab });
+  const openTab = (tab) => {
+    setProductAction(null);
+    onFilterChange({ ...NO_PRODUCT_FILTERS, tab });
+  };
   const selectTab = (tabId) => {
     setRefillProductId(null);
-    setProductAction(null);
     openTab(tabId);
   };
   const requestRefill = (productId) => {
@@ -50,31 +53,33 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
   };
   const runProductAction = (action, id) => {
     setRefillProductId(null);
-    setProductAction({ action, id });
+    const filters = Object.fromEntries(Object.keys(NO_PRODUCT_FILTERS).map((key) => [key, navigationOptions[key]]));
+    setProductAction({ action, id, from: { ...filters, tab: activeTab, product: navigationOptions.productId, productId: undefined } });
     const tab = action === 'transfer' ? 'transfers' : 'catalog';
-    // The details window closes first and drops a linked product; the tab change keeps it dropped (#243).
-    onFilterChange({ ...NO_PRODUCT_FILTERS, tab, product: undefined, productId: undefined });
+    onFilterChange({ ...NO_PRODUCT_FILTERS, tab });
   };
-
-  const subtitle = isOnlineManager
-    ? (english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR')
-    : (english ? <>Manage products &amp; QR labels for <bdi>{storeName}</bdi></> : <>عرض وتتبع منتجات <bdi>{storeName}</bdi> وملصقات QR</>);
+  // Closing the action's window leads back to the product in the inventory tab, with its search and filters.
+  const endProductAction = () => {
+    if (!productAction) return;
+    setProductAction(null);
+    onFilterChange(productAction.from);
+  };
 
   const fallback = (
     <div role="status">{english ? 'Loading section…' : 'جارٍ تحميل القسم…'}</div>
   );
 
   return (
-    <ProductsHubChrome english={english} subtitle={subtitle} tabs={tabs} activeTab={activeTab} onSelect={selectTab}>
+    <ProductsHubChrome english={english} tabs={tabs} activeTab={activeTab} onSelect={selectTab}>
       <Suspense fallback={fallback}>
         {activeTab === 'catalog' ? (
-          <ProductsPage key="catalog" embedded onTabChange={openTab} onFilterChange={onFilterChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
+          <ProductsPage key="catalog" embedded onTabChange={openTab} onProductAction={runProductAction} onFilterChange={onFilterChange} onRequestRefill={requestRefill} productAction={productAction?.action === 'transfer' ? null : productAction} onActionEnd={endProductAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
           <InventoryPage onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (
-          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={productAction?.action === 'transfer' ? productAction.id : null} />
+          <StockTransfersPage navigationOptions={navigationOptions} onFilterChange={onFilterChange} transferProductId={productAction?.action === 'transfer' ? productAction.id : null} />
         ) : activeTab === 'review-requests' && isOnlineManager ? (
-          <ProductRequestsPage onNavigate={onNavigate} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
+          <ProductRequestsPage navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : (
           <ProductsPage key="requests" embedded onTabChange={openTab} onFilterChange={onFilterChange} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'requests' }} />
         )}

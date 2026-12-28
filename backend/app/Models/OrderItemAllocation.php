@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class OrderItemAllocation extends Model
 {
@@ -31,6 +32,10 @@ class OrderItemAllocation extends Model
     {
         return [
             'quantity' => 'integer',
+            'handed_off_at' => 'datetime',
+            'received_at' => 'datetime',
+            'shortage_reported_at' => 'datetime',
+            'replaced_at' => 'datetime',
         ];
     }
 
@@ -49,6 +54,23 @@ class OrderItemAllocation extends Model
         return $this->hasMany(OrderFulfillmentMessage::class);
     }
 
+    public function events(): HasMany
+    {
+        return $this->hasMany(OrderItemAllocationEvent::class)->orderBy('id');
+    }
+
+    /** The record on which these pieces are looked for (ADR 0064). Pieces that were found can be missing once more. */
+    public function missingTransfer(): HasOne
+    {
+        return $this->hasOne(StockTransfer::class, 'order_item_allocation_id')->latestOfMany();
+    }
+
+    /** The place handed them over and the online store did not count them. Otherwise a shortage is the place's own report. */
+    public function wentMissingOnTheWay(): bool
+    {
+        return $this->handed_off_at !== null && $this->shortage_reported_at !== null;
+    }
+
     public function replacementFor(): BelongsTo
     {
         return $this->belongsTo(self::class, 'replacement_for_allocation_id');
@@ -57,5 +79,26 @@ class OrderItemAllocation extends Model
     public function replacedBy(): BelongsTo
     {
         return $this->belongsTo(self::class, 'replaced_by_allocation_id');
+    }
+
+    public function handedOffBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'handed_off_by_user_id');
+    }
+
+    public function receivedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by_user_id');
+    }
+
+    public function shortageReportedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'shortage_reported_by_user_id');
+    }
+
+    /** The person who chose another source for this missing piece; `replacedBy` is that other piece. */
+    public function replacementChosenBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'replaced_by_user_id');
     }
 }

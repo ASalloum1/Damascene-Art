@@ -10,7 +10,8 @@ import { isStoreLabel, notStoreLabelMessage } from '../utils/scanPresentation.js
 const RETRYABLE_SCAN_ERRORS = new Set(['NotFoundException', 'ChecksumException', 'FormatException']);
 
 export default function PosCameraScannerModal({ isOpen, onClose, onCode, total, totalUnits, english, theme }) {
-  const videoRef = useRef(null);
+  // The window draws its content one step after it opens, so the camera waits for the picture to stand in the page.
+  const [videoElement, setVideoElement] = useState(null);
   const onCodeRef = useRef(onCode);
   const lastCodeRef = useRef('');
   const missingSinceRef = useRef(null);
@@ -19,10 +20,9 @@ export default function PosCameraScannerModal({ isOpen, onClose, onCode, total, 
   onCodeRef.current = onCode;
 
   useEffect(() => {
-    if (!isOpen) return undefined;
+    if (!isOpen || !videoElement) return undefined;
     let disposed = false;
     let controls;
-    const videoElement = videoRef.current;
     lastCodeRef.current = '';
     missingSinceRef.current = null;
 
@@ -84,9 +84,9 @@ export default function PosCameraScannerModal({ isOpen, onClose, onCode, total, 
       controls?.stop();
       lastCodeRef.current = '';
       missingSinceRef.current = null;
-      videoElement?.srcObject?.getTracks().forEach((track) => track.stop());
+      videoElement.srcObject?.getTracks().forEach((track) => track.stop());
     };
-  }, [english, isOpen]);
+  }, [english, isOpen, videoElement]);
 
   return (
     <Modal
@@ -113,7 +113,7 @@ export default function PosCameraScannerModal({ isOpen, onClose, onCode, total, 
       <div className={styles.content} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
         <div className={styles.cameraFrame}>
           <div className={styles.videoRegion}>
-            <video ref={videoRef} className={styles.video} muted playsInline aria-label={english ? 'Live camera view' : 'عرض الكاميرا المباشر'} />
+            <video ref={setVideoElement} className={styles.video} muted playsInline aria-label={english ? 'Live camera view' : 'عرض الكاميرا المباشر'} />
             {cameraState !== 'ready' ? (
               <div className={styles.cameraState} role={cameraState === 'error' || cameraState === 'unavailable' ? 'alert' : 'status'}>
                 {cameraState === 'starting' ? <Camera size={23} aria-hidden="true" /> : <CircleAlert size={23} aria-hidden="true" />}

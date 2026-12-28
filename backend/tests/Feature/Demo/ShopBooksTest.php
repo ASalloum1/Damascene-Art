@@ -2,14 +2,21 @@
 
 namespace Tests\Feature\Demo;
 
+use App\Models\Cart;
+use App\Models\OrderItemAllocation;
 use App\Models\Product;
+use App\Models\ProductCart;
+use App\Models\StockTransfer;
 use App\Models\Store;
+use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
 use App\Models\User;
 use App\Services\backoffice\ExpensesVendorsService;
 use App\Services\backoffice\PointOfSaleService;
 use App\Services\backoffice\ProductRequestService;
+use App\Services\inventory\StockTransferService;
+use App\Services\online\OnlineOrderFulfillmentService;
 use App\Services\returns\DamagedInventoryService;
 use Database\Seeders\Demo\ShopBooks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,6 +64,74 @@ class ShopBooksTest extends TestCase
         $this->assertSame([], $this->differences());
         $this->assertSame(7, (int) StoreStockBalance::query()->sole()->quantity);
         $this->assertEquals(225, TreasuryMovement::query()->sum('signed_amount'));
+    }
+
+    /** They left the branch with the order, and stand there again, held, while somebody looks for them (ADR 0064). */
+    public function test_the_missing_pieces_of_an_order_agree_until_each_is_settled(): void
+    {
+        $orders = app(OnlineOrderFulfillmentService::class);
+        $transfers = app(StockTransferService::class);
+        [$order, $piece] = $this->orderOfFive();
+        $admin = User::query()->where('type', 'admin')->first();
+
+        $orders->handoff($this->branch, $piece->id, $this->manager);
+        $orders->receive($order->id, $piece->id, $admin, 1);
+        $this->assertSame([], $this->differences());
+
+        $transfer = StockTransfer::query()->sole()->id;
+        $online = User::factory()->create(['type' => 'online-manager', 'status' => 'active']);
+        Store::query()->where('system_key', 'online-store')->sole()->update(['store_manager_id' => StoreManager::query()->create(['user_id' => $online->id, 'status' => 'active'])->id]);
+        $transfers->receive($online, $transfer, 1, 'late');
+        $transfers->reportFound($this->manager, $transfer, 1, 'found');
+        $transfers->resolveFound($admin, $transfer, 1, 'back');
+        $transfers->resolveLost($admin, $transfer, 1, 'ضاعت في الطريق', 'lost');
+        $this->assertSame([], $this->differences());
+
+        $orders->cancelOrder($order->id, $admin);
+        $transfers->receive($online, $transfer, 1, 'after the end');
+        $this->assertSame([], $this->differences());
+        // Seven, less five in the order, and one of them was found.
+        $this->assertSame([3, 0], array_values(StoreStockBalance::query()->where('store_id', $this->branch->id)->sole()->only(['quantity', 'reserved_quantity'])));
+    }
+
+    /** What the branch reports missing itself: one is found for the order, one is lost, and one is found after the order is gone. */
+    public function test_the_pieces_that_a_branch_could_not_find_agree_until_each_is_settled(): void
+    {
+        $orders = app(OnlineOrderFulfillmentService::class);
+        $transfers = app(StockTransferService::class);
+        [$order, $piece] = $this->orderOfFive();
+        $admin = User::query()->where('type', 'admin')->first();
+
+        $orders->reportShortage($this->branch, $piece->id, $this->manager, null, 3, 'shelf');
+        $this->assertSame([], $this->differences());
+
+        $transfer = StockTransfer::query()->sole()->id;
+        $transfers->reportFound($this->manager, $transfer, 1, 'found');
+        $transfers->resolveFound($admin, $transfer, 1, 'for the order');
+        $this->assertSame([], $this->differences());
+        $transfers->resolveLost($admin, $transfer, 1, 'كُسرت', 'lost');
+        $this->assertSame([], $this->differences());
+
+        $orders->cancelOrder($order->id, $admin);
+        $transfers->reportFound($this->manager, $transfer, 1, 'found too');
+        $transfers->resolveFound($admin, $transfer, 1, 'into the stock');
+        $this->assertSame([], $this->differences());
+        // Seven, less the one that is lost.
+        $this->assertSame([6, 0], array_values(StoreStockBalance::query()->where('store_id', $this->branch->id)->sole()->only(['quantity', 'reserved_quantity'])));
+    }
+
+    /** @return array{Cart, OrderItemAllocation} an order that took five of the seven boxes, and what the branch prepares for it */
+    private function orderOfFive(): array
+    {
+        $order = Cart::query()->create([
+            'customer_id' => $this->createCustomer()[1]->id, 'status' => 'new', 'order_number' => 'DA-1', 'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(), 'total_price_before_coupon' => 500, 'total_price_after_coupon' => 500,
+        ]);
+        $line = ProductCart::query()->create(['cart_id' => $order->id, 'product_id' => $this->box->id, 'count' => 5, 'sum_price' => 500, 'product_snapshot' => ['name' => $this->box->name]]);
+        $piece = OrderItemAllocation::query()->create(['product_cart_id' => $line->id, 'store_id' => $this->branch->id, 'quantity' => 5, 'stock_type' => 'location', 'fulfillment_status' => 'reserved']);
+        StoreStockBalance::query()->sole()->decrement('quantity', 5);
+
+        return [$order, $piece];
     }
 
     public function test_stock_that_nothing_explains_is_named(): void

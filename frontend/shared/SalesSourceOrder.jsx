@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
+import StopSellingQuestion from './StopSellingQuestion.jsx';
 import VisibilitySwitch from './VisibilitySwitch.jsx';
 import catalog from './productCatalog.module.css';
 
-function StoreSource({ source, index, english, publication }) {
+function StoreSource({ source, index, english, publication, onToggle }) {
   const name = english ? source.nameEn : source.name;
   const busy = Boolean(publication.busyKey);
   const { setNodeRef, setActivatorNodeRef, listeners, transform, transition, isDragging } = useSortable({
@@ -33,10 +35,11 @@ function StoreSource({ source, index, english, publication }) {
       <VisibilitySwitch
         english={english}
         label={<bdi>{name}</bdi>}
+        states="sells"
         name={english ? `Online visibility for all ${name} products` : `ظهور كل منتجات ${name} أونلاين`}
         checked={source.enabled}
         busy={publication.busyKey === `source-${source.store_id}`}
-        onChange={() => publication.onToggleStore(source)}
+        onChange={() => onToggle(source)}
       />
     </li>
   );
@@ -45,6 +48,11 @@ function StoreSource({ source, index, english, publication }) {
 export default function SalesSourceOrder({ english, publication }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const ids = publication.sources.map((source) => source.store_id);
+  const [stopping, setStopping] = useState(null);
+  async function stop() {
+    await publication.onToggleStore(stopping);
+    setStopping(null);
+  }
   function drop({ active, over }) {
     if (!over || publication.busyKey || active.id === over.id) return;
     const from = ids.indexOf(active.id);
@@ -52,14 +60,17 @@ export default function SalesSourceOrder({ english, publication }) {
     if (from >= 0 && to >= 0) publication.onMoveStore(from, to - from);
   }
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
-      <SortableContext items={ids} strategy={rectSortingStrategy}>
-        <ol className={catalog.storeSwitches} aria-label={english ? 'Sales source priority' : 'أولوية مصادر البيع'}>
-          {publication.sources.map((source, index) => (
-            <StoreSource key={source.store_id} source={source} index={index} english={english} publication={publication} />
-          ))}
-        </ol>
-      </SortableContext>
-    </DndContext>
+    <>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
+        <SortableContext items={ids} strategy={rectSortingStrategy}>
+          <ol className={catalog.storeSwitches} aria-label={english ? 'Sales source priority' : 'أولوية مصادر البيع'}>
+            {publication.sources.map((source, index) => (
+              <StoreSource key={source.store_id} source={source} index={index} english={english} publication={publication} onToggle={source.enabled ? setStopping : publication.onToggleStore} />
+            ))}
+          </ol>
+        </SortableContext>
+      </DndContext>
+      <StopSellingQuestion name={stopping && (english ? stopping.nameEn : stopping.name)} english={english} loading={Boolean(publication.busyKey)} onClose={() => setStopping(null)} onConfirm={stop} />
+    </>
   );
 }
