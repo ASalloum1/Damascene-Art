@@ -1,3 +1,7 @@
+Noto Kufi Arabic (kufi.woff2)
+Copyright 2019-2022 Google LLC. All Rights Reserved.
+
+Noto Naskh Arabic (naskh.woff2) and the Noto Arabic project
 Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
