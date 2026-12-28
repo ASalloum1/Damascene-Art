@@ -1,80 +1,64 @@
-// #255, from the #252 prototype (round 6, owner, 2026-12-13): a toast only informs, with no action button, and every close X
-// the customer sees (toasts, popups, the photo lightbox, the assistant) is a plain thin X: no grey
-// native box, no border and no background, also on hover and in dark mode, with a visible focus ring.
-import { test } from '@e2e-dev/web';
+// The owner's rules of 2026-12-13 (#252, #255): a toast only informs, with no action button, and the X that closes a toast,
+// a dialog or a large photo is a plain thin X: no grey native box, no border and no background, also on hover and in
+// dark mode. The assistant's button has the word «إغلاق» beside its X, as in its approved picture (#402).
+import { test, type Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import type { Locator } from 'e2e';
+import { saveLook } from './support/looks.ts';
 import { showVisitorWishlistToast } from './support/toast.ts';
 
 const MATCHING_PHOTO = 'tests/fixtures/reference.png';
-const DROP = 'منطقة رفع الصورة. اضغط لاختيار صورة أو اسحب صورة من جهازك';
-const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 
-/** The look of the close button the selector finds, as the page computes it now. */
+/** The look of the close button the selector finds, as the page computes it now. With neither border nor background the browser draws no box of its own. */
 function closeLook(selector: string) {
-  const button = document.querySelector(selector);
-  if (!button) return null;
-  const style = getComputedStyle(button);
-  const icon = button.querySelector('svg');
+  const button = document.querySelector(selector)!, icon = button.querySelector('svg')!, style = getComputedStyle(button);
   return {
-    background: style.backgroundColor,
-    border: `${style.borderTopStyle} ${style.borderTopWidth}`,
-    appearance: style.appearance,
-    stroke: Number(icon?.getAttribute('stroke-width') ?? 2),
+    background: style.backgroundColor, border: style.borderTopWidth, ring: style.boxShadow,
+    thin: Number.parseFloat(getComputedStyle(icon).strokeWidth) <= 1.5, words: button.textContent,
   };
 }
 
-async function expectPlainX(browser, button, selector: string) {
-  const plain = { background: TRANSPARENT, appearance: 'none' };
-  const before = await browser.evaluate(closeLook, selector);
-  expect(before).toMatchObject(plain);
-  expect(['none 0px', 'solid 0px']).toContain(before.border);
-  expect(before.stroke).toBeLessThanOrEqual(1.5);
+async function expectPlainX(browser: Browser, button: Locator, selector: string) {
+  const plain = { background: 'rgba(0, 0, 0, 0)', border: '0px', ring: 'none', thin: true, words: '' };
+  expect(await browser.evaluate(closeLook, selector)).toEqual(plain);
   await button.hover();
-  const hovered = await browser.evaluate(closeLook, selector);
-  expect(hovered).toMatchObject(plain);
+  expect(await browser.evaluate(closeLook, selector)).toEqual(plain);
 }
 
 test('a toast only informs: its one button is the close X', async ({ app, screen }) => {
-  await app.open('/');
   const toast = await showVisitorWishlistToast(app, screen);
   await expect(toast).toBeVisible();
+  await expect(toast.getByRole('link')).toHaveCount(0);
   await expect(toast.getByRole('button')).toHaveCount(1);
   await expect(toast.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`in ${theme} mode the toast, lightbox and assistant close buttons are a plain thin X`, async ({ app, browser, screen }) => {
+  test(`in ${theme} mode a large photo and a toast close with a plain thin X, and the assistant has a focus ring`, async ({ app, browser, screen }) => {
     await browser.setViewport({ width: 1440, height: 900 });
     await browser.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-    await app.open('/');
-    await browser.evaluate((value) => {
-      localStorage.setItem('damascene.auth.customer.language.v1', 'ar');
-      localStorage.setItem('damascene.auth.customer.theme.v1', value);
-    }, theme);
+    await app.open('/faq');
+    await saveLook(browser, 'ar', theme);
 
     await app.open('/visual-search');
     const main = screen.getByRole('main');
-    await main.getByRole('button', DROP).setInputFiles(MATCHING_PHOTO);
+    await browser.locator('.ph input[type="file"]').first().setInputFiles(MATCHING_PHOTO);
     await expect(main.getByText('Copper Tray').first()).toBeVisible({ timeout: 20_000 });
     await main.getByRole('button', /^تكبير صورة /).first().tap();
-    const lightbox = screen.getByRole('dialog');
-    const lightboxClose = lightbox.getByRole('button', 'إغلاق');
-    await expect(lightboxClose).toBeVisible();
-    await expectPlainX(browser, lightboxClose, '[role="dialog"] button[aria-label="إغلاق"]');
-    await lightboxClose.tap();
-    await expect(lightbox).toBeHidden();
+    const large = screen.getByRole('dialog'), largeClose = large.getByRole('button', 'إغلاق');
+    await expectPlainX(browser, largeClose, 'dialog.pictures[open] button[aria-label="إغلاق"]');
+    await largeClose.tap();
+    await expect(large).toHaveCount(0);
 
-    const toastClose = (await showVisitorWishlistToast(app, screen)).getByRole('button', 'إغلاق الإشعار');
-    await expect(toastClose).toBeVisible();
-    await expectPlainX(browser, toastClose, '[role="status"] button[aria-label="إغلاق الإشعار"]');
-    await toastClose.tap();
+    const notice = (await showVisitorWishlistToast(app, screen)).getByRole('button', 'إغلاق الإشعار');
+    await expect(notice).toBeVisible();
+    await expectPlainX(browser, notice, '.toast button');
+    await notice.tap();
+    await expect(notice).toHaveCount(0);
 
     await screen.getByRole('button', 'المساعد الذكي، Damascene Art').tap();
-    const drawer = screen.getByRole('dialog', 'نافذة المساعد الذكي');
-    const chatClose = drawer.getByRole('button', 'إغلاق');
+    const chatClose = screen.getByRole('dialog', 'نافذة المساعد الذكي').getByRole('button', 'إغلاق');
     await expect(chatClose).toBeVisible();
-    await expectPlainX(browser, chatClose, '[role="dialog"] button[aria-label="إغلاق"]');
-
     // The keyboard leaves the button and comes back to it: the site's focus ring is drawn around it.
     await chatClose.focus();
     await browser.keyboard.press('Shift+Tab');
@@ -84,6 +68,21 @@ for (const theme of ['light', 'dark'] as const) {
     expect(await browser.evaluate(() => {
       const { outlineStyle, outlineWidth } = getComputedStyle(document.activeElement!);
       return `${outlineStyle} ${outlineWidth}`;
-    })).toBe('solid 2px');
+    })).toBe('solid 3px');
+    await chatClose.tap();
+    await expect(chatClose).toHaveCount(0);
   });
 }
+
+test('a dialog closes with a plain thin X in both themes', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const question = screen.getByRole('dialog', 'حذف العنوان'), close = question.getByRole('button', 'إغلاق');
+  await app.open('/faq');
+  for (const theme of ['light', 'dark'] as const) {
+    await saveLook(browser, 'ar', theme);
+    await app.open('/addresses');
+    await screen.getByRole('main').getByRole('button', /^حذف العنوان: /).first().tap();
+    await expectPlainX(browser, close, 'dialog.dialog button[aria-label="إغلاق"]');
+    await close.tap();
+    await expect(question).toHaveCount(0);
+  }
+});

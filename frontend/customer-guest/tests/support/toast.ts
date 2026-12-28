@@ -23,16 +23,13 @@ export function toasts(screen: Screen) {
 export const VISITOR_WISHLIST_TOAST = 'سجّل الدخول لتحفظ المنتجات في المفضلة.';
 
 /**
- * Shows a real Toast for a visitor: the heart on a product card asks a signed-out customer to
- * sign in (src/hooks/useWishlist.js). Opens the search results for one product. Returns the Toast.
+ * Shows a real notice to a visitor: the heart of a product asks them to sign in, and opens the sign-in page
+ * (src/account/useHeart.ts). Gives the notice back.
  */
 export async function showVisitorWishlistToast(app: App, screen: Screen) {
-  const main = screen.getByRole('main');
   await app.open('/search?q=Ceramic%20Vase');
-  // The card shows its heart on hover or focus; focus reaches it the same way a keyboard does.
-  const heart = main.getByRole('button', 'إضافة Ceramic Vase إلى المفضلة');
+  const heart = screen.getByRole('main').getByRole('button', 'إضافة Ceramic Vase إلى المفضلة');
   await expect(heart).toBeEnabled({ timeout: 10_000 });
-  await heart.focus();
   await heart.tap();
   return toast(screen, VISITOR_WISHLIST_TOAST);
 }
