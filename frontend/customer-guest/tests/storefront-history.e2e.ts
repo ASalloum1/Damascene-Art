@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { signInAs } from './support/account.ts';
-import { cartLink, fromAccount, goTo, guestButton, accountButton, banner, lookIn, openMenu, readIn, themeButton } from './support/header.ts';
+import { cartLink, fromAccount, goTo, guestButton, accountButton, banner, lookIn, openMenu, openSearch, readIn, themeButton } from './support/header.ts';
 import { confirmOrder } from './support/checkout.ts';
 import { problemsAtBothSizes } from './support/looks.ts';
 
@@ -197,9 +197,13 @@ test('filters, search words and the assistant add nothing to the history', async
   await browser.back();
   await expect(browser).toHaveURL('/');
 
-  // The words of a search are in the address, for a reload, and are no step back either.
-  await banner(screen).getByRole('link', 'البحث').tap();
-  await expect(browser).toHaveURL('/search');
+  // The search window is no step back. The words of the page with all the results are in its address, for a reload, and are none either.
+  const home = await address();
+  const field = await openSearch(screen);
+  await field.fill('Wooden');
+  expect(await address()).toEqual(home);
+  await field.press('Enter');
+  await expect(browser).toHaveURL('/search?q=Wooden');
   const before = await address();
   await main.getByRole('searchbox').fill(PRODUCT_NAME);
   await main.getByRole('button', 'ابحث').tap();

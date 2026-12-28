@@ -1,5 +1,6 @@
 import { Globe, LogIn, LogOut, Moon, Search, Sun, UserPlus } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router';
+import { openFind } from '../find/open';
 import { useLang } from '../lib/lang';
 import { wayIn } from '../lib/places';
 import { useSession } from '../lib/session';
@@ -20,6 +21,12 @@ function Theme() {
   const { t } = useLang();
   const dark = useDark(), name = dark ? t('الوضع الفاتح', 'Light theme') : t('الوضع الداكن', 'Dark theme');
   return <button type="button" className="icon hr-theme" onClick={swapTheme} aria-label={name} title={name}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />}</button>;
+}
+
+/** Opens the search window. So does Ctrl+K, on every page. */
+function Find() {
+  const { t } = useLang();
+  return <button type="button" className="icon hr-search" onClick={() => openFind()} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label={t('البحث', 'Search')}><Search aria-hidden /></button>;
 }
 
 /** The customer's own list, or the ways in for a guest. */
@@ -47,15 +54,4 @@ function Account() {
 }
 
 /** The language, the theme, the search, the account and the cart, in one frame at the end of the row. */
-export function Tools() {
-  const { t } = useLang();
-  return (
-    <div className="hr-tools">
-      <Language />
-      <Theme />
-      <Link className="icon hr-search" to="/search" aria-label={t('البحث', 'Search')}><Search aria-hidden /></Link>
-      <Account />
-      <CartLink />
-    </div>
-  );
-}
+export const Tools = () => <div className="hr-tools"><Language /><Theme /><Find /><Account /><CartLink /></div>;

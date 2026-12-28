@@ -12,6 +12,7 @@ import { STORE_CONTACT } from '../lib/contact';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { StoreAsks } from '../said/StoreAsks';
+import { FindWindow } from '../seek/FindWindow';
 
 /** Without scrolling: a plain focus moves the page. */
 const focusMain = () => document.getElementById('main')?.focus({ preventScroll: true });
@@ -39,6 +40,7 @@ export function Frame() {
       <Footer />
       <Assistant />
       <RepairNews />
+      <FindWindow />
       {/* Back returns to the place; a link to the shop opens it at its top, whatever was read there before. */}
       <ScrollRestoration getKey={placeKey} />
     </>

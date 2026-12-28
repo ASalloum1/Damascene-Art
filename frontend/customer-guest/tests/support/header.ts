@@ -36,6 +36,17 @@ export async function lookIn(screen: Screen, theme: 'light' | 'dark') {
   await expect(themeButton(screen, theme === 'dark' ? 'light' : 'dark')).toBeVisible();
 }
 
+/** The button that opens the search window, and the window (src/seek/FindWindow.tsx). */
+export const searchButton = (screen: Screen) => banner(screen).getByRole('button', /^(البحث|Search)$/);
+export const searchWindow = (screen: Screen) => screen.getByRole('dialog', /^(البحث|Search)$/);
+/** Opens it from the header and gives its field back. */
+export async function openSearch(screen: Screen) {
+  await searchButton(screen).tap();
+  const field = searchWindow(screen).getByRole('textbox', /^(البحث|Search)$/);
+  await expect(field).toBeFocused();
+  return field;
+}
+
 /** The cart: with this many products in it, or with any number. */
 export const cartLink = (screen: Screen, count?: number) => banner(screen).getByRole('link', count === undefined ? /^(السلة|Cart)/ : count === 0 ? /^(السلة|Cart)$/ : new RegExp(`^(السلة، فيها ${count}|Cart, ${count} in it)$`));
 

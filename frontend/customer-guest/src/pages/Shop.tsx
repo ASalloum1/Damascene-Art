@@ -2,7 +2,7 @@ import { RotateCcw, Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { countWords } from '@shared/countWords.mjs';
-import { shop, type Piece } from '../lib/api';
+import { newestFirst, shop, type Piece } from '../lib/api';
 import { amountTyped, useAddressField } from '../lib/field';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
@@ -18,8 +18,7 @@ const SORTS = [
   { id: 'rating', ar: 'الأعلى تقييماً', en: 'Best rated' },
 ];
 const order: Record<string, (a: Piece, b: Piece) => number> = {
-  newest: (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id,
-  'price-asc': (a, b) => a.price - b.price || a.id - b.id, 'price-desc': (a, b) => b.price - a.price || a.id - b.id, rating: (a, b) => (b.rate ?? 0) - (a.rate ?? 0) || a.id - b.id,
+  newest: newestFirst, 'price-asc': (a, b) => a.price - b.price || a.id - b.id, 'price-desc': (a, b) => b.price - a.price || a.id - b.id, rating: (a, b) => (b.rate ?? 0) - (a.rate ?? 0) || a.id - b.id,
 };
 const RATINGS = [0, 4, 3];
 /** A sold-out product has no price, so its section has no price order either (#375). */

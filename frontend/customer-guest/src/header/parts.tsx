@@ -2,6 +2,7 @@ import '../styles/header-parts.css';
 import { Camera, Globe, LogOut, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { searchPage } from '../find/open';
 import { photo, shop } from '../lib/api';
 import { STORE_CONTACT } from '../lib/contact';
 import { nameOf, useLang } from '../lib/lang';
@@ -89,7 +90,7 @@ export function Find({ id, onGo }: { id: string; onGo?: () => void }) {
     event.preventDefault();
     const words = String(new FormData(event.currentTarget).get('q')).trim();
     onGo?.();
-    void go(words ? `/search?q=${encodeURIComponent(words)}` : '/search');
+    void go(searchPage(words));
   };
   return (
     <form className="find" role="search" onSubmit={find}>
