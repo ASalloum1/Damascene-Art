@@ -156,7 +156,7 @@ test('the card of a picture is easy to understand', { session: 'customer', tags:
   await send(drawer, `بدي هاد مكتوب عليه محمد وسارة [picture:writing:${SHOWN_PRODUCT}:محمد وسارة]`);
   await expect(drawer.getByRole('button', 'أرني الصورة')).toBeVisible();
   await agent.assert(
-    'Under the last answer of the assistant there is one light sheet. From top to bottom it holds a row with a small photo and the name of a product, a text field with a name in it, a group of three boxes that show this name in three styles of letters, a group of two boxes with words, and one wide dark button. Exactly one box of each group is marked as chosen. The words in the boxes and on the button are complete: nothing covers them and nothing cuts them off.',
+    'Under the last answer of the assistant there is one light sheet. From top to bottom it holds a row with a small square picture, which can be of one plain colour, and the name of a product, a text field with a name in it, a group of three boxes that show this name in three styles of letters, a group of two boxes with words, and one wide dark button. Exactly one box of each group is marked as chosen. The words in the boxes and on the button are complete: nothing covers them and nothing cuts them off.',
     { vision: 'only', timeout: 120_000 },
   );
 });
