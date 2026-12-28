@@ -100,11 +100,11 @@ return [
             'PUT api/customers/addresses/{address}' => 'Change an address',
             'POST api/customers/addresses/delete' => 'Remove an address',
         ],
-        'Room photo editor' => [
+        'Pictures made for me' => [
             'GET api/customers/scene/themes' => 'List the room themes',
-            'POST api/customers/scene/customer-edit' => 'Place a product in my room photo',
-            'GET api/customers/scene/customer-edits' => 'List my latest room pictures',
-            'POST api/customers/scene/customer-edit/{sceneEdit}/used-in-order' => 'Mark a room picture as used in a request',
+            'POST api/customers/scene/customer-edit' => 'Make a picture of a product, in my room or as I wish it',
+            'GET api/customers/scene/customer-edits' => 'List my latest pictures',
+            'POST api/customers/scene/customer-edit/{sceneEdit}/used-in-order' => 'Mark a picture as used in a request',
         ],
         'Contact and support' => [
             'POST api/customers/contact-us' => 'Send a contact message',

@@ -128,7 +128,9 @@ final class FieldRules
             'required_unless' => "Required unless $other is $values.",
             'required_with', 'present_with' => "Required together with $other.",
             'required_without' => "Required without $other.",
+            'required_without_all' => 'Required without '.$words($parameters).'.',
             'prohibits' => "Not together with $other.",
+            'missing_with' => 'Not together with '.$words($parameters).'.',
             'after_or_equal' => "Not before $other.",
             'after' => self::saidIn($comment, $name), // it holds the date of this day
             'gt' => "More than $parameters[0].",

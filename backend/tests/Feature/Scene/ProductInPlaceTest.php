@@ -360,7 +360,7 @@ class ProductInPlaceTest extends TestCase
         Http::assertSent(fn (Request $request): bool => array_column($request->data(), 'contents', 'name') === ['prompt' => 'on a table', 'image' => self::png('mine')]
             || array_column($request->data(), 'contents', 'name') === ['image' => self::png('mine'), 'prompt' => 'on a table']);
         foreach (['image' => 'يرجى اختيار صورة.', 'prompt' => 'يرجى كتابة وصف التعديل المطلوب.'] as $field => $message) {
-            $this->ask(['place' => null, 'image' => $mine, 'prompt' => 'on a table', $field => null])->assertUnprocessable()->assertJsonPath("errors.{$field}", [$message]);
+            $this->ask(['place' => null, 'image' => $mine, 'prompt' => 'on a table', 'source_type' => 'upload', $field => null])->assertUnprocessable()->assertJsonPath("errors.{$field}", [$message]);
         }
     }
 

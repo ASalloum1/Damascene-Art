@@ -138,8 +138,8 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/staff/scene/allowance` | Every page that generates a marketing picture: how many are left of the 24 hours. Requires a staff session. |
 | `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor, and add-window scene drafts (admin, online manager, store manager); requires the staff session and an allowed actor type. |
 | `POST` | `/staff/scene/marketing/{draft}/save` | Approve and publish a marketing draft created by the same admin or online manager. |
-| `POST` | `/customers/scene/customer-edit` | Customer site scene editor (`src/room/scenes.ts`, `makeScene`). Customer session, rate-limited. |
-| `GET` | `/customers/scene/customer-edits` | Scene editor «توليداتي السابقة» (`listRecentCustomerEdits`): the customer's last 3 saved edits whose image still exists. Customer session. |
+| `POST` | `/customers/scene/customer-edit` | A picture of a product: in the customer's room (`src/room/scenes.ts`, `makeScene`), or as they wish it (`src/picture/making.ts`). Customer session, rate-limited. |
+| `GET` | `/customers/scene/customer-edits` | The customer's last 3 saved pictures whose image still exists: of a room, or with `purpose=wish` of a product as they wished it. Customer session. |
 | `POST` | `/customers/scene/customer-edit/{id}/used-in-order` | Customer scene editor hand-off. Customer session and scene ownership required. |
 
 ### Admin
@@ -916,10 +916,11 @@ Success `200`:
 
 ### POST `/customers/scene/customer-edit`
 
-Make a picture with the Gemini image model behind the service, in one of two ways. Both are for signed-in customers, share the limits below and wait for the picture (nothing is queued).
+Make a picture with the Gemini image model behind the service, in one of three ways. All are for signed-in customers, share the limits below and wait for the picture (nothing is queued).
 
-- **A photo and a text** (`image`, `prompt`): the text says how to change the photo. The scene editor of `frontend/customer-guest` uses it.
-- **A product in the customer's own place** (`place`, `source_type=catalog`, `source_product_id`, optional `prompt`): the server puts the product into the photo of the place and leaves the room as it is. The new customer site uses it.
+- **A product in the customer's own place** (`place`, `source_type=catalog`, `source_product_id`, optional `prompt`): the server puts the product into the photo of the place and leaves the room as it is.
+- **A product as the customer wishes it** (`source_type=catalog`, `source_product_id`, `prompt` or `text` or both, and neither `place` nor `image`): the server shows the product's own photo as if the workshop had already made the change, a name in mother-of-pearl or another colour. Every picture starts from that photo, so the request holds the whole wish, never only what changed since the last picture. The custom order and the assistant of `frontend/customer-guest` use it.
+- **A photo and a text** (`image`, `prompt`): the text says how to change the photo. The scene editor of the old customer site used it.
 
 Auth: customer cookie session
 
@@ -929,15 +930,18 @@ Body: `multipart/form-data`
 
 | Field | Rules |
 | --- | --- |
-| `image` | required without `place`: file, JPEG, PNG or WebP (checked by content), max 10 MB. Not used with `place` |
-| `prompt` | required without `place`: string, 1 to 1000 characters. With `place` it only says where the product should stand; without it the model takes the most natural spot |
+| `image` | required when `source_type` is `upload`: file, JPEG, PNG or WebP (checked by content), max 10 MB. Not used with `place` |
+| `prompt` | required without `place` and `text`: string, 1 to 1000 characters. With `place` it only says where the product should stand; without it the model takes the most natural spot |
+| `text` | optional, only without `image` and `place`: the words to read on the product, letter for letter, max 60 characters |
+| `hand` | optional, how `text` is written: `naskh`, `ruqaa` or `kufi` |
+| `craft` | optional, how `text` is made: `shell` (mother-of-pearl) or `laser` |
 | `place` | optional file, the photo of the customer's place: JPEG, PNG or WebP (checked by content), max 10 MB |
 | `source_type` | required, `upload` or `catalog`; always `catalog` with `place` |
 | `source_product_id` | required when `source_type` is `catalog`; must be a product customers can see (not hidden online, not in an inactive category), else `422` «المنتج المختار غير موجود.» |
 
-Without `place`, the catalog flow still sends the image itself: the editor downloads the product photo and uploads it, and `source_product_id` is only recorded.
+With `image` and `catalog`, the photo that was sent is changed, and `source_product_id` is only recorded.
 
-With `place`, the server reads the product's main gallery photo itself, as it was uploaded. A product without a usable photo is `422` at `source_product_id`, and a photo of a place that the service cannot open is `422` at `place`. The picture has the format (sides) of the photo of the place. That photo only passes through: it is not stored, not logged and not part of the saved edit. A picture made without a text is saved with an empty `prompt`, which the list below returns as `""`.
+In the two ways without `image`, the server reads the product's main gallery photo itself, as it was uploaded. A product without a usable photo is `422` at `source_product_id`, and a photo of a place that the service cannot open is `422` at `place`. The picture has the format (sides) of the photo of the place. That photo only passes through: it is not stored, not logged and not part of the saved edit. A picture made without a `prompt` is saved with an empty one, which the list below returns as `""`. `text`, `hand` and `craft` are not saved with the picture: the custom order carries them as words, because a name is never read from a picture.
 
 Success `200` (exactly these two fields):
 
@@ -954,9 +958,16 @@ Possible errors: `401`, `403`, `422`, `429`, `503`.
 
 ### GET `/customers/scene/customer-edits`
 
-The customer's last 3 saved edits, newest first, for the scene editor's «توليداتي السابقة» strip. The editor reads it on open and after every generation, so an edit that finished after the customer left the page still shows. An edit whose image file is gone from the `public` disk is skipped, and the next older edit takes its place. Three is a display limit: older edits stay saved, since one may back a custom order.
+The customer's last 3 saved pictures, newest first. Without a query they are the pictures of a room, for «الصور التي صنعتها». The page reads the list on open and after every picture, so one that finished after the customer left still shows. An edit whose image file is gone from the `public` disk is skipped, and the next older edit takes its place. Three is a display limit: older edits stay saved, since one may back a custom order.
 
 Auth: customer cookie session (only the customer's own edits)
+
+Query:
+
+| Field | Rules |
+| --- | --- |
+| `purpose` | optional: `scene` (the default) or `wish`, the pictures of a product as the customer wished it |
+| `product` | optional integer: only the pictures of this product |
 
 Rate limit: `SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE` (default 30) per customer, separate from the 30 a minute that the themes and used-in-order routes share.
 
