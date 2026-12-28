@@ -60,6 +60,12 @@ export function useWish(product: number) {
   return { saved: next ?? row !== undefined, busy: next !== undefined, toggle };
 }
 
+/** The hearts' list did not arrive. Without it a saved product looks as if it were not saved, so the page of one product says so. */
+export function useLostWishes() {
+  const { data, failed, retry } = useLoad(useKey(), askForHearts, Infinity);
+  return { lost: failed && !data, retry };
+}
+
 /** The whole list, without the products whose removal is on its way. Read again each time a page opens with it. */
 export function useWishes() {
   const key = useKey();
