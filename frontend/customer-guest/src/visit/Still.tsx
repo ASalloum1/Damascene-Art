@@ -46,7 +46,7 @@ export function Still({ still, chosen, onChoose, onHere, onBroken }: Props) {
         </picture>
       </div>
       <div ref={signs} className="vs-signs" style={frame}>
-        {still.signs.map(({ branch: { id, name, open }, x, y }) => <button key={id} type="button" data-branch={id} data-open={open || undefined} aria-pressed={id === chosen} style={at(x, y)} onClick={() => onChoose(id)}><span>{name}</span></button>)}
+        {still.signs.map(({ branch: { id, name, open }, x, y }) => <button key={id} type="button" data-branch={id} data-open={open || undefined} aria-pressed={id === chosen} style={at(x, y)} onClick={() => onChoose(id)}><span><bdi>{name}</bdi></span></button>)}
         <p dir="ltr"><a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></p>
       </div>
     </>

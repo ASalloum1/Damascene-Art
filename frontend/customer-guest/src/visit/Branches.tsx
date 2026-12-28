@@ -34,7 +34,7 @@ function OneBranch({ branch, tone, chosen, place }: { branch: Branch; tone: Surf
         {description && <p className="vs-door" dir="auto">{description}</p>}
       </div>
       <div className="vs-go">
-        <a className="solid" href={directions} target="_blank" rel="noreferrer">{t('دلّني على الطريق', 'Get directions')}<span className="sr"> {name}</span></a>
+        <a className="solid" href={directions} target="_blank" rel="noreferrer">{t('دلّني على الطريق', 'Get directions')}<span className="sr"> <bdi>{name}</bdi></span></a>
         <ul>{[[words.mobile, mobile], [words.landline, landline]].map(([kind, line]) => line && typeof line === 'object' && (
           <li key={String(kind)}>{String(kind)} <a className="link" href={line.href}><bdi dir="ltr">{line.text}</bdi></a></li>
         ))}</ul>
