@@ -275,4 +275,25 @@ journey('A coupon order goes from one branch to another for a return, then a sho
     }
     await check(page, 'order-treasury-' + role);
   }
+
+  // A failed refresh must neither offer old figures nor lose an unsent payment.
+  await online.goto('/store/reports?tab=settlements');
+  await payment.getByLabel('إلى الفرع').selectOption({ value: String(to) });
+  const draft = payment.getByLabel('مبلغ الدفعة إلى ' + receiver);
+  await draft.fill('5');
+  const resolved = online.getByRole('tab', { name: /حُسم النقص/ });
+  if (await resolved.isVisible()) await resolved.click();
+  await online.route('**/api/online-manager/settlements', route => route.abort('failed'), { times: 1 });
+  await online.getByRole('button').filter({ hasText: reference }).click();
+  const failed = online.getByRole('alert').filter({ hasText: 'تعذّر تحميل البيانات' });
+  await failed.waitFor();
+  assert.equal(await online.getByRole('dialog', { name: reference }).count(), 0);
+  await check(online, 'settlement-offline');
+  await failed.getByRole('button', { name: 'إعادة المحاولة' }).click();
+  const refreshed = online.getByRole('dialog', { name: reference });
+  await refreshed.waitFor();
+  await refreshed.press('Escape');
+  await draft.waitFor();
+  assert.equal(await draft.inputValue(), '5');
+  cashChange(-700, -3000);
 });

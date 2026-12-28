@@ -128,8 +128,9 @@ export default function Receivables({ role, english, api, notify, userName, navi
   const refresh = () => setRevision((value) => value + 1);
   // A receipt notification can open a payment while its old balance is still on the board.
   const { settlementId, event } = navigationOptions;
-  const load = useReportLoad(api.settlements, `${role}:${revision}:${settlementId ?? ''}:${event ?? ''}`, 'Receivables');
-  // Keep the new-payment draft mounted while loading, but only open details from the fresh response.
+  const key = `${role}:${revision}:${settlementId ?? ''}:${event ?? ''}`;
+  const load = useReportLoad(api.settlements, key, 'Receivables', { keepLastOnError: role === 'online' });
+  // Keep the new-payment draft mounted across retries. Only open details from a fresh response.
   const data = load.data ?? load.last;
   const model = useMemo(() => (data ? deriveReceivables(data, role) : null), [data, role]);
   const selected = load.data && model.settlements.find((item) => item.id === settlementId);
@@ -149,7 +150,7 @@ export default function Receivables({ role, english, api, notify, userName, navi
       {load.status === 'error' ? <ErrorBlock error={load.error} english={english} onRetry={refresh} /> : null}
       {load.status === 'loading' && !model ? <LoadingBlock english={english} /> : null}
       {model ? (
-        <div className={styles.body} aria-busy={load.status === 'loading'}>
+        <div hidden={load.status === 'error'} className={load.status === 'error' ? undefined : styles.body} aria-busy={load.status === 'loading'}>
           {model.branches.length ? (
             <div className={role === 'online' ? styles.topRow : undefined}>
               <div className={styles.card}><BalancesTable model={model} role={role} english={english} /></div>
