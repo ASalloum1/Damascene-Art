@@ -149,6 +149,11 @@ class SyncProductImagesToVisualSearch extends Command
                     ->where('revision', $change->revision)
                     ->where('action', $change->action)
                     ->delete();
+
+                // At the batch limit there is no next iteration to notice an empty outbox.
+                if ($processed === $limit && ! DB::table('product_image_visual_search_outbox')->exists()) {
+                    ProductShapeRanking::indexIsFull();
+                }
             } finally {
                 $lock->release();
             }
