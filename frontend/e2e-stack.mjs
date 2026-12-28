@@ -158,6 +158,8 @@ export async function createE2EStack({ databaseName }) {
       CACHE_STORE: 'file',
       CACHE_FILE_PATH: cachePath,
       LOG_CHANNEL: 'stderr',
+      // One request at a time, as on GitHub, whatever a developer's shell or backend/.env says.
+      PHP_CLI_SERVER_WORKERS: '1',
       // Links in emails open the customer site: this app here, its own server in the staff stacks.
       STOREFRONT_URL: `http://127.0.0.1:${appPort}`,
       BROADCAST_CONNECTION: 'reverb',

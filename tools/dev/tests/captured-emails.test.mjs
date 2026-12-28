@@ -14,7 +14,7 @@ const { databaseNames, databasePathFor, emailFolderFor } = await import(pathToFi
 
 test('no machine setting or app setting lets a stack reach Gmail, and its links open the storefront', (t) => {
   const { root: dir } = makeFixture({
-    ...Object.fromEntries(['frontend/e2e-database.mjs', 'frontend/e2e-stack.mjs', 'tools/dev/layout.mjs', 'tools/dev/php-server.mjs', 'tools/dev/scene-themes.mjs']
+    ...Object.fromEntries(['frontend/e2e-database.mjs', 'frontend/e2e-stack.mjs', 'tools/dev/env-file.mjs', 'tools/dev/layout.mjs', 'tools/dev/php-server.mjs', 'tools/dev/scene-themes.mjs']
       .map((file) => [file, readFileSync(path.join(root, file))])),
     'backend/vendor/autoload.php': '',
     'backend/artisan': '<?php exit(0);',

@@ -31,6 +31,8 @@ The optional AI gateway in `ai-services/serve_all.py` listens on port 8100, so i
 
 PHP's default upload limits (2 MB per file, 8 MB per request) reject the 10 MB photos that visual search and the scene editor accept, and full product forms (five images of 5 MB each). `php/uploads.ini` raises them. `php -d` flags do not reach the server process that `artisan serve` starts, so `tools/dev/php-server.mjs` loads `php/uploads.ini` through PHP's scan directory (`PHP_INI_SCAN_DIR`), checks the effective limits with PHP itself, and refuses to start when they are lower. It is the only place that starts `php artisan serve`: `node ../tools/dev/serve-backend.mjs`, `composer dev`, `npm run dev` and the three E2E stacks all go through it, and `tools/dev/tests/artisan-serve-sites.test.mjs` fails on any other. CI's servers are the E2E stacks', so the workflow keeps no copy of the limits.
 
+The same part lets the server answer several requests at once, so pages open while the assistant writes or a photo is searched. `SERVER_WORKERS` there is the number; `PHP_CLI_SERVER_WORKERS` in `.env` or in the shell sets another one, and 1 makes requests wait for each other. The E2E stacks always use 1.
+
 ### Visual search with real photos
 
 Set `VISUAL_SEARCH_SERVICE_URL` and the shared `VISUAL_SEARCH_API_KEY` (see `.env.example` and `ai-services/visual-search/.env.example`), then:

@@ -7,6 +7,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { lstatSync } from 'node:fs';
 import path from 'node:path';
+import { readEnvFile } from './env-file.mjs';
 import { createLayout } from './layout.mjs';
 
 export const BACKEND_DIR = createLayout().backend.dir;
@@ -78,14 +79,26 @@ export function linkPublicStorage(env = process.env) {
   }
 }
 
+// PHP's development server answers one request at a time unless it is told otherwise, and every
+// page waits while the assistant writes or a photo is searched. PHP_CLI_SERVER_WORKERS sets another
+// number, in the shell or in backend/.env (the shell wins, as in Laravel); 1 is PHP's own behaviour.
+export const SERVER_WORKERS = 4;
+
+function workersEnv(env) {
+  const name = 'PHP_CLI_SERVER_WORKERS';
+  const chosen = env[name] || readEnvFile(path.join(BACKEND_DIR, '.env')).values.get(name);
+  return { [name]: chosen || String(SERVER_WORKERS) };
+}
+
 // Starts `php artisan serve` on host:port. `--no-reload` matters: without it, and with a
 // backend/.env present, artisan serve drops environment variables it does not know from the
-// server process, which can include PHP_INI_SCAN_DIR. Restart the server after editing .env.
+// server process, which can include PHP_INI_SCAN_DIR, and starts a single worker. Restart the
+// server after editing .env.
 export function startBackendServer({ host = '127.0.0.1', port, env = process.env, stdio = 'inherit', iniDir = UPLOADS_INI_DIR }) {
   assertUploadLimits(env, { iniDir });
   return spawn('php', ['artisan', 'serve', `--host=${host}`, `--port=${port}`, '--no-reload'], {
     cwd: BACKEND_DIR,
-    env: phpEnv(env, { iniDir }),
+    env: { ...phpEnv(env, { iniDir }), ...workersEnv(env) },
     stdio,
   });
 }

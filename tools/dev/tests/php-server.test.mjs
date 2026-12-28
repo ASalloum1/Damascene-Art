@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { checkUploadLimits, startBackendServer } from '../php-server.mjs';
-import { scratchStorage } from './fixture.mjs';
+import { makeFixture, scratchStorage } from './fixture.mjs';
 
 const MiB = 1024 * 1024;
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
 function lowLimitIniDir() {
   const dir = mkdtempSync(path.join(tmpdir(), 'damascene-low-ini-'));
@@ -48,6 +51,32 @@ test('the backend server refuses to start with lower limits', () => {
     () => startBackendServer({ port: 1, env: process.env, iniDir: lowLimitIniDir() }),
     /upload_max_filesize is 2M/,
   );
+});
+
+// What `npm run dev` runs, with a stand-in for artisan that says how many workers it was asked for.
+function workersOfServeBackend(t, { dotEnv, shell } = {}) {
+  const { root: dir } = makeFixture({
+    ...Object.fromEntries(['backend/php/uploads.ini', 'tools/dev/env-file.mjs', 'tools/dev/layout.mjs', 'tools/dev/php-server.mjs', 'tools/dev/serve-backend.mjs']
+      .map((file) => [file, readFileSync(path.join(root, file))])),
+    'backend/artisan': '<?php if ($argv[1] === "serve") echo getenv("PHP_CLI_SERVER_WORKERS");',
+    'backend/.env': dotEnv,
+  });
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const { PHP_CLI_SERVER_WORKERS: _, ...env } = process.env;
+  const result = spawnSync(process.execPath, [path.join(dir, 'tools/dev/serve-backend.mjs')], {
+    env: shell === undefined ? env : { ...env, PHP_CLI_SERVER_WORKERS: shell },
+    encoding: 'utf8',
+    timeout: 30_000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim();
+}
+
+test('the server gets four workers, unless backend/.env or the shell names another number', (t) => {
+  assert.equal(workersOfServeBackend(t), '4');
+  assert.equal(workersOfServeBackend(t, { dotEnv: 'APP_NAME=Shop\n# PHP_CLI_SERVER_WORKERS=9\n' }), '4');
+  assert.equal(workersOfServeBackend(t, { dotEnv: 'PHP_CLI_SERVER_WORKERS=1\n' }), '1');
+  assert.equal(workersOfServeBackend(t, { dotEnv: 'PHP_CLI_SERVER_WORKERS=1\n', shell: '2' }), '2');
 });
 
 test('the started backend server itself runs with the upload limits', { timeout: 60_000 }, async (t) => {
