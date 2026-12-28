@@ -1,7 +1,7 @@
 /* What the shared staff sign-in form expects of its page: the palette, the font, its scale and a plain reset. */
-@import '../../../frontend/shared/palette.css';
-@import '../../../frontend/shared/base.css';
-@import '../../../frontend/shared/styles/selectLists.css';
+@import '../../../shared/palette.css';
+@import '../../../shared/base.css';
+@import '../../../shared/styles/selectLists.css';
 
 :root {
   --font-arabic: 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif;

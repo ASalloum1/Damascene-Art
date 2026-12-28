@@ -52,8 +52,10 @@ for (const [app, scope] of [['customer-guest', 'customer'], ['Admin-panel', 'sta
     const firstPaint = (stored, dark) => {
       const root = { dataset: {} };
       const read = typeof stored === 'function' ? stored : (key) => (key === `damascene.auth.${scope}.theme.v1` ? stored : null);
-      new Function('localStorage', 'matchMedia', 'document', script)({ getItem: read }, () => ({ matches: dark }), { documentElement: root });
-      return root.dataset.colorMode;
+      const address = { pathname: '/shop', search: '' };
+      new Function('localStorage', 'matchMedia', 'document', 'location', script)({ getItem: read }, () => ({ matches: dark }), { documentElement: root }, address);
+      // The customer site names its theme `data-theme`; the staff pages, with the shared palette, `data-color-mode`.
+      return root.dataset[scope === 'customer' ? 'theme' : 'colorMode'];
     };
     assert.equal(firstPaint('light', true), 'light');
     assert.equal(firstPaint('dark', false), 'dark');

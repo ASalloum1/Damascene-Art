@@ -170,7 +170,7 @@ test('a newly created address survives an older in-flight list response', { sess
   const initialReadHandled = new Promise<void>((resolve) => { markInitialReadHandled = resolve; });
   type AddressCreation = { status: number; id: number | string | null };
   let createdAddress: AddressCreation | null = null;
-  let markAddressCreated = (_created: AddressCreation) => {};
+  let markAddressCreated: (created: AddressCreation) => void = () => {};
   const addressCreated = new Promise<AddressCreation>((resolve) => { markAddressCreated = resolve; });
   let holdInitialRead = true;
 
@@ -267,7 +267,6 @@ test('a newly created address survives an older in-flight list response', { sess
 
   if (hasPrimaryError) {
     if (cleanupError) {
-      // eslint-disable-next-line no-console
       console.error('[account.e2e] cleanup failed after primary assertion error:', cleanupError);
     }
     throw primaryError;

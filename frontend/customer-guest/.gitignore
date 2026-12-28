@@ -1,12 +1,13 @@
-# The repository is public: photos, the logo, films and builds never enter it.
-# They live in ~/.local/share/damascene-art/redesign-from-zero-2/ and Vite reads them from there.
 node_modules/
 dist/
-public/
 .vite/
 *.log
 *.local
 .env*
+
+# The repository is public. Of the store's photographs, its logo and its films only the web-size files
+# that the site shows enter it, in public/ with their rights line (public/RIGHTS.txt, #403), and
+# tests/pictures.test.mjs refuses one that no page uses. Originals and working files stay outside.
 *.png
 *.jpg
 *.jpeg
@@ -19,5 +20,7 @@ public/
 *.mov
 *.psd
 *.bin
-# Google's own logo for its button: the same file the current site already has in this repository.
-!src/sign-in/google-g.png
+!/public/**
+!/tests/fixtures/**
+# Google's own logo for its button.
+!/src/sign-in/google-g.png

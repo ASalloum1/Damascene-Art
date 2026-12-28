@@ -70,7 +70,7 @@ test('a custom order explains a reference photo the server rejects', { session: 
 
 // ADR 0027: a judgment a locator cannot state. CI has no model, so it runs with --exclude-tag live-model.
 test('a custom order rejection tells the customer what to fix', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
-  const main = await sendRejectedCustomOrder({ app, browser, screen });
+  await sendRejectedCustomOrder({ app, browser, screen });
   await expect(toast(screen, PHOTO_ERROR)).toBeVisible({ timeout: 10_000 });
   await agent.assert('The custom order form tells the customer that their reference photo was not accepted.', { timeout: 120_000 });
 });

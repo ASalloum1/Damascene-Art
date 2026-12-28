@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { toLatinDecimal } from '@shared/toLatinDigits.mjs';
 
 /**
  * A field whose value lives in the address. Typing reaches the address a moment later, so Back returns to the same
@@ -19,6 +20,5 @@ export function useAddressField(value: string, send: (value: string) => void, wa
 }
 
 /** What was typed as an amount, with digits 0-9 only: Arabic digits are turned into them, and signs and spaces leave. */
-export const amountTyped = (text: string) => text
-  .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0))
-  .replace('٫', '.').replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').slice(0, 9);
+export const amountTyped = (text: string) => toLatinDecimal(text)
+  .replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1').slice(0, 9);

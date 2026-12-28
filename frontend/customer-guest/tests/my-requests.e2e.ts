@@ -84,7 +84,7 @@ test('a sent custom order shows in «طلباتي» as «بانتظار المو
   await expect(row.getByText(/السعر المتفق عليه/)).toHaveCount(0);
 });
 
-test('the customer sees an accepted request «قيد التجهيز» with its price, and rejected and closed ones as such', async ({ app, browser, screen }) => {
+test('the customer sees an accepted request «قيد التجهيز» with its price, and rejected and closed ones as such', async ({ app, screen }) => {
   const main = screen.getByRole('main');
 
   await app.open('/');

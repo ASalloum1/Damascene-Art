@@ -9,7 +9,7 @@ globalThis.addEventListener ??= () => {};
 // The site's modules as Vite builds them (TypeScript, JSX, `@shared`), for `node --test`. No browser and no server is needed.
 const vite = await createServer({
   // Not the cache of a dev server that may be running.
-  cacheDir: `${tmpdir()}/new-storefront-tests`,
+  cacheDir: `${tmpdir()}/damascene-customer-tests`,
   root: `${import.meta.dirname}/..`, server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] },
 });

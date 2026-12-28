@@ -37,7 +37,7 @@ test('each standalone frontend proxies the scoped backend endpoints', async (t) 
     await new Promise((resolve) => probe.close(resolve));
     process.env.PORT = String(availablePort);
     const root = fileURLToPath(new URL(`../../${app}/`, import.meta.url));
-    const server = await createServer({ root, configFile: `${root}/vite.config.js`, server: { port: availablePort, host: '127.0.0.1' }, logLevel: 'silent' });
+    const server = await createServer({ root, server: { port: availablePort, host: '127.0.0.1' }, logLevel: 'silent' });
     try {
       await server.listen();
       const port = server.httpServer.address().port;
