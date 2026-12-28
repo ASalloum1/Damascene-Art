@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { chooseCustomOrder, productButton } from './support/customOrderForm.ts';
 import { createStaffJar } from './support/staff-jar.mjs';
 
 // #264: in the request flow a product shows its name in the interface language. Staff write
@@ -64,30 +65,33 @@ test('the product list shows the English name in English and the saved name in A
 
 async function checkNames({ app, browser, screen }) {
   const main = screen.getByRole('main');
+  const option = (name: string) => picker.getByRole('button').filter({ hasText: name });
 
   // English: the staff's English name; the product without one keeps its saved name.
   await openForm({ app, browser }, 'en');
-  await main.getByRole('button', /^A product to your specifications/).tap({ timeout: 10_000 });
-  const line = main.getByRole('listitem').filter({ hasText: 'Product 1' });
-  await line.getByRole('button', /^Product/).tap();
-  let picker = screen.getByRole('dialog', 'Choose a product');
+  await main.getByRole('button', /One, as you describe it/).tap({ timeout: 10_000 });
+  const line = main.getByRole('group', 'Product 1', { exact: true });
+  await line.getByRole('button', /^Or choose a product like it from the shop/).tap();
+  let picker = screen.getByRole('dialog', 'Which product do we start from?');
   await picker.getByLabel('Search products').fill(String(stamp));
-  await expect(picker.getByRole('button', new RegExp(`^${englishName}`))).toBeVisible({ timeout: 10_000 });
-  await expect(picker.getByRole('button', new RegExp(`^${arabicOnly}`))).toBeVisible();
-  await expect(picker.getByText(arabicWithEnglish)).toHaveCount(0);
+  await expect(option(englishName)).toBeVisible({ timeout: 10_000 });
+  await expect(option(arabicOnly)).toBeVisible();
+  await expect(option(arabicWithEnglish)).toHaveCount(0);
 
-  // The chosen line names it in English too.
-  await picker.getByRole('button', new RegExp(`^${englishName}`)).tap();
+  // The chosen product is named in English too.
+  await option(englishName).tap();
   await expect(picker).toHaveCount(0);
-  await expect(line.getByRole('button', new RegExp(englishName))).toBeVisible();
+  await expect(line.getByRole('button', /Change the product$/)).toContainText(englishName);
 
   // Arabic: the saved name of both.
   await openForm({ app, browser }, 'ar');
-  await main.getByRole('button', /^منتج بمواصفاتك/).tap({ timeout: 10_000 });
-  await main.getByRole('listitem').filter({ hasText: 'المنتج 1' }).getByRole('button', /^المنتج/).tap();
-  picker = screen.getByRole('dialog', 'اختر منتجاً');
+  await chooseCustomOrder(main);
+  // What was chosen in English is still chosen, by its Arabic name.
+  await expect(productButton(main, 1)).toContainText(arabicWithEnglish);
+  await productButton(main, 1).tap();
+  picker = screen.getByRole('dialog', 'من أي منتج نبدأ؟');
   await picker.getByLabel('ابحث في المنتجات').fill(String(stamp));
-  await expect(picker.getByRole('button', new RegExp(`^${arabicWithEnglish}`))).toBeVisible({ timeout: 10_000 });
-  await expect(picker.getByRole('button', new RegExp(`^${arabicOnly}`))).toBeVisible();
-  await expect(picker.getByText(englishName)).toHaveCount(0);
+  await expect(option(arabicWithEnglish)).toBeVisible({ timeout: 10_000 });
+  await expect(option(arabicOnly)).toBeVisible();
+  await expect(option(englishName)).toHaveCount(0);
 }
