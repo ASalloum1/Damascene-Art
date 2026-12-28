@@ -2,8 +2,11 @@
 
 Every test uses fakes; no model weights or torch are needed.
 """
+import asyncio
+import threading
 from io import BytesIO
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -27,8 +30,12 @@ class FakeService:
         self.hits = hits or []
         self.added = []
 
-    def search(self, image, k=10):
+    def search(self, image, k=10, views="whole"):
+        self.views = views
         return list(self.hits)
+
+    def indexed_items(self):
+        return [hit.item_id for hit in self.hits]
 
     def add_image(self, image, item_id, revision=None):
         self.added.append((item_id, revision))
@@ -44,7 +51,7 @@ class FakeService:
         return True
 
     def get_stats(self):
-        return type("Stats", (), {"total_vectors": len(self.hits), "embedding_dim": 2, "model_name": "fake", "device": "cpu"})()
+        return type("Stats", (), {"total_vectors": len(self.hits), "embedding_dim": 2, "model_name": "fake", "preparation": "fake 1", "device": "cpu"})()
 
 
 def png_bytes(size=(4, 2)):
@@ -75,6 +82,7 @@ def search(client, headers=None, **form):
 def test_every_index_and_search_route_requires_the_internal_key(client, headers):
     assert search(client, headers=headers).status_code == 401
     assert client.get("/api/v1/index/stats", headers=headers).status_code == 401
+    assert client.get("/api/v1/index/items", headers=headers).status_code == 401
     assert client.delete("/api/v1/index/11", headers=headers).status_code == 401
     added = client.post(
         "/api/v1/index/add",
@@ -123,6 +131,45 @@ def test_an_authenticated_caller_can_override_min_score_to_read_raw_scores(clien
 
 def test_min_score_override_is_bounded(client):
     assert search(client, min_score="2").status_code == 422
+
+
+def test_a_search_looks_at_the_whole_photo_unless_the_caller_asks_for_its_parts_too(client):
+    search(client)
+    assert app.state.service.views == "whole"
+    search(client, views="auto")
+    assert app.state.service.views == "auto"
+    assert search(client, views="parts").status_code == 422
+
+
+def test_the_service_tells_which_photos_it_has_and_how_they_were_prepared(client):
+    body = client.get("/api/v1/index/items", headers={"X-API-Key": API_KEY}).json()
+
+    assert body == {"items": [11, 12, 13], "preparation": "fake 1"}
+
+
+def test_the_service_answers_its_health_while_a_photo_is_searched(client):
+    """The model works outside the event loop: a search takes about a second and nothing else may wait for it."""
+    answered = threading.Event()
+    waited = []
+
+    def slow(image, k=10, views="whole"):
+        waited.append(answered.wait(timeout=2))
+        return []
+
+    app.state.service.search = slow
+
+    async def both():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://service") as one_loop:
+            result = asyncio.create_task(one_loop.post(
+                "/api/v1/search", files={"file": ("query.png", png_bytes(), "image/png")}, headers={"X-API-Key": API_KEY},
+            ))
+            await asyncio.sleep(0.2)
+            health = await one_loop.get("/health")
+            answered.set()
+            return health.status_code, (await result).status_code
+
+    assert asyncio.run(both()) == (200, 200)
+    assert waited == [True]
 
 
 def test_unsupported_media_type_and_oversized_uploads_are_rejected(client):

@@ -12,9 +12,13 @@ import tempfile
 import uuid
 from pathlib import Path
 from threading import RLock
-from typing import TYPE_CHECKING, Callable, List, NamedTuple, Union
+from typing import TYPE_CHECKING, Callable, List, Literal, NamedTuple, Union
 
 import numpy as np
+
+from app.core.image_loading import load_rgb_image
+from app.core.photo_views import parts
+
 if TYPE_CHECKING:
     from PIL import Image
 
@@ -28,11 +32,19 @@ else:
     SearchResult = Any
 
 
+# From this similarity on, the whole photo is sure of its product and its parts are not looked at. Most customers
+# photograph the piece itself, as large as they can: for them nothing changes, and the answer comes at once (ADR 0069).
+WHOLE_IS_SURE = 0.65
+
+Views = Literal["auto", "whole"]
+
+
 class IndexStats(NamedTuple):
     """Snapshot of the current index state."""
     total_vectors: int
     embedding_dim: int
     model_name: str
+    preparation: str
     device: str
 
 
@@ -54,7 +66,7 @@ class VisualSearchService:
         """
         Args:
             encoder: a BaseEncoder instance (e.g., DinoV2Encoder).
-            index: a FaissIndex instance.
+            index: an empty FaissIndex instance. What was saved is loaded over it.
             index_path: where to persist the index on save().
         """
         if encoder.embedding_dim != index.embedding_dim:
@@ -70,14 +82,11 @@ class VisualSearchService:
         self._index_loader = index_loader or self._default_index_loader
         self._mutation_lock = RLock()
         self._available = True
-        if self._manifest_path.exists():
-            self._load_manifest_snapshot()
-        else:
-            # Existing installations may have a legacy FAISS index but no
-            # revision history. The application entry point starts those
-            # installations empty; Laravel's seeded outbox repopulates the
-            # authoritative gallery IDs. A legacy revision file is retained.
-            self._applied = self._load_revisions(self._legacy_revision_path)
+        if not self._manifest_path.exists():
+            # A legacy index from before the snapshots: its fingerprints are of an older preparation too.
+            self._applied = self._deletions(self._load_revisions(self._legacy_revision_path))
+            self._save_locked()
+        elif not self._load_manifest_snapshot():
             self._save_locked()
 
     # --- Indexing ---
@@ -130,47 +139,6 @@ class VisualSearchService:
 
             return True
 
-    def add_images_batch(
-        self,
-        images: List[Union[Image.Image, bytes, str, Path]],
-        item_ids: List[int],
-    ) -> None:
-        """
-        Encode and add multiple images at once.
-
-        Args:
-            images: list of images (any supported type).
-            item_ids: list of integer IDs, same length as images.
-        """
-        if len(images) != len(item_ids):
-            raise ValueError(
-                f"Length mismatch: {len(images)} images vs {len(item_ids)} IDs"
-            )
-        if len(images) == 0:
-            return
-
-        embeddings = self._encoder.encode_batch(images)  # (N, D)
-        with self._mutation_lock:
-            self._assert_available()
-            changed = False
-            try:
-                for embedding, item_id in zip(embeddings, item_ids):
-                    revision = self._next_revision(item_id)
-                    should_apply, accepted = self._version_decision(item_id, revision, "upsert")
-                    if not should_apply or not accepted:
-                        continue
-                    ids = np.array([item_id], dtype=np.int64)
-                    self._index.remove(ids)
-                    self._index.add(embedding.reshape(1, -1), ids)
-                    self._applied[item_id] = {"revision": revision, "action": "upsert"}
-                    changed = True
-                if changed:
-                    self._save_locked()
-            except BaseException:
-                if self._available:
-                    self._restore_committed_snapshot()
-                raise
-
     def remove_image(self, item_id: int, revision: int | None = None) -> bool:
         """
         Remove a single image from the index by its ID.
@@ -210,12 +178,19 @@ class VisualSearchService:
             current = self._applied.get(item_id)
             return int(current["revision"]) if current is not None else 0
 
+    def indexed_items(self) -> List[int]:
+        """The items that have a fingerprint, so that the caller can send what is missing."""
+        with self._mutation_lock:
+            self._assert_available()
+            return sorted(item_id for item_id, state in self._applied.items() if state["action"] == "upsert")
+
     # --- Searching ---
 
     def search(
         self,
         image: Union[Image.Image, bytes, str, Path],
         k: int | None = 10,
+        views: Views = "whole",
     ) -> List[SearchResult]:
         """
         Find the k most visually similar images to the query.
@@ -224,6 +199,9 @@ class VisualSearchService:
             image: query image (any supported type).
             k: number of results to return, or None for every vector present
                 when the search executes.
+            views: "whole" compares the whole photo. "auto" is for a customer's photo, where the piece can be small:
+                when the whole photo is not sure, its parts are compared too, and the best one counts. Without a
+                graphics card the parts are left out, because they take 20 seconds there.
 
         Returns:
             List of SearchResult, ordered by similarity (descending).
@@ -235,6 +213,22 @@ class VisualSearchService:
         if is_empty:
             return []
 
+        if views == "whole" or self._encoder.device == "cpu":
+            return self._nearest(image, k)
+
+        photo = load_rgb_image(image)
+        hits = self._nearest(photo, None)
+        if not hits or hits[0].score < WHOLE_IS_SURE:
+            best = {hit.item_id: hit for hit in hits}
+            for part in parts(photo):
+                for hit in self._nearest(part, None):
+                    if hit.item_id not in best or hit.score > best[hit.item_id].score:
+                        best[hit.item_id] = hit
+            ranked = sorted(best.values(), key=lambda hit: (-hit.score, hit.item_id))
+            hits = [hit._replace(rank=rank) for rank, hit in enumerate(ranked, start=1)]
+        return hits[:k]
+
+    def _nearest(self, image: Union[Image.Image, bytes, str, Path], k: int | None) -> List[SearchResult]:
         query_embedding = self._encoder.encode(image)
         with self._mutation_lock:
             self._assert_available()
@@ -259,7 +253,8 @@ class VisualSearchService:
             raise RuntimeError("The index implementation must provide a load(path, embedding_dim) method.")
         return loader(path, embedding_dim=self._index.embedding_dim)
 
-    def _load_manifest_snapshot(self) -> None:
+    def _load_manifest_snapshot(self) -> bool:
+        """Load what was saved. False when only its deletions could be taken over, because its fingerprints are of another preparation."""
         manifest = json.loads(self._manifest_path.read_text(encoding="utf-8"))
         if not isinstance(manifest, dict) or manifest.get("format_version") != 1:
             raise ValueError("Visual-search snapshot manifest has an unsupported format.")
@@ -274,10 +269,24 @@ class VisualSearchService:
         if not index_path.is_file() or not revision_path.is_file():
             raise FileNotFoundError("The committed visual-search snapshot is incomplete.")
 
+        applied = self._load_revisions(revision_path)
+        if manifest.get("preparation") != self._encoder.preparation:
+            # These fingerprints cannot be compared with new ones. The index starts empty, and Laravel sends every
+            # photo again (`product-images:sync-visual-search` asks for `indexed_items`).
+            print(f"The index was made with another preparation ({manifest.get('preparation')}); starting an empty one.")
+            self._applied = self._deletions(applied)
+            return False
+
         self._index = self._index_loader(index_path)
         if self._index.embedding_dim != self._encoder.embedding_dim:
             raise ValueError("Committed visual-search snapshot has an incompatible embedding dimension.")
-        self._applied = self._load_revisions(revision_path)
+        self._applied = applied
+        return True
+
+    @staticmethod
+    def _deletions(applied: dict[int, dict[str, Union[int, str]]]) -> dict[int, dict[str, Union[int, str]]]:
+        """A late upsert of a deleted photo must still be refused by an index that starts over."""
+        return {item_id: state for item_id, state in applied.items() if state["action"] == "delete"}
 
     def _restore_committed_snapshot(self) -> None:
         try:
@@ -368,6 +377,7 @@ class VisualSearchService:
                 "format_version": 1,
                 "index_file": generation_index.name,
                 "revision_file": generation_revisions.name,
+                "preparation": self._encoder.preparation,
             }
             handle, manifest_temporary = tempfile.mkstemp(
                 prefix=f".{self._manifest_path.name}.",
@@ -406,5 +416,6 @@ class VisualSearchService:
             total_vectors=self._index.size,
             embedding_dim=self._index.embedding_dim,
             model_name=self._encoder.model_name,
+            preparation=self._encoder.preparation,
             device=self._encoder.device,
         )

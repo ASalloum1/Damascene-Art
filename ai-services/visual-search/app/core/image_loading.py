@@ -10,9 +10,13 @@ from PIL import Image, ImageOps
 
 ImageInput = Union[Image.Image, str, Path, bytes]
 
+# The longest side that is kept. A part of 40% still has more pixels than the model looks at, and a phone's photo of
+# 48 megapixels is read in a tenth of the time.
+LONGEST = 1280
+
 
 def load_rgb_image(image: ImageInput) -> Image.Image:
-    """Decode an image, apply its EXIF orientation, and return it in RGB mode.
+    """Decode an image, apply its EXIF orientation, and return it in RGB mode, at most LONGEST on a side.
 
     Phone photos usually store pixels sideways with an EXIF orientation tag.
     Applying the tag here keeps index and query embeddings of the same photo
@@ -30,10 +34,13 @@ def load_rgb_image(image: ImageInput) -> Image.Image:
             "Expected PIL.Image, str, Path, or bytes."
         )
 
+    # A JPEG can be read at a half, a quarter or an eighth of its size. Other kinds ignore this.
+    pil.draft("RGB", (LONGEST, LONGEST))
     pil = ImageOps.exif_transpose(pil)
 
     # DINOv2 expects RGB. Convert grayscale, RGBA, etc. to RGB.
     if pil.mode != "RGB":
         pil = pil.convert("RGB")
 
+    pil.thumbnail((LONGEST, LONGEST))
     return pil

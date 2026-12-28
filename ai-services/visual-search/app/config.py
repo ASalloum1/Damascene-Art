@@ -48,9 +48,9 @@ class Settings(BaseSettings):
     api_key: str = Field("", validation_alias="VISUAL_SEARCH_API_KEY")
 
     # --- Search quality ---
-    # Cosine similarity below which a hit is dropped, so an unrelated photo
-    # returns no results. Placeholder until the live round calibrates it from
-    # the gap between "same product, other photo" and "no match" scores.
+    # Cosine similarity below which a hit is dropped, so that an unrelated photo
+    # returns no results. Measured in ADR 0069: 3 of 39 photos of rooms without a
+    # piece of ours still show something.
     min_score: float = Field(0.45, ge=-1.0, le=1.0, validation_alias="VISUAL_SEARCH_MIN_SCORE")
 
     # --- Environment ---
