@@ -200,9 +200,9 @@ def test_a_place_that_is_no_readable_photo_is_422_and_costs_nothing(api):
 
 
 def test_a_small_file_with_far_too_many_pixels_is_422(api, monkeypatch):
-    from app import place_photo
+    from app import photo as photos
 
-    monkeypatch.setattr(place_photo, "MAX_PIXELS", 400 * 300 - 1)
+    monkeypatch.setattr(photos, "MAX_PIXELS", 400 * 300 - 1)
     assert place_in(api, photo(fmt="PNG"), content_type="image/png").status_code == 422
     assert api.fake().calls == []
 
