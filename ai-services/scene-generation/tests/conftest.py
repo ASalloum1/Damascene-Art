@@ -22,6 +22,8 @@ os.environ["SCENE_SERVICE_API_KEY"] = TEST_API_KEY
 os.environ["GEMINI_MODEL"] = "gemini-3.1-flash-lite-image"
 os.environ["GEMINI_THINKING_LEVEL"] = "minimal"
 os.environ["GEMINI_MARKETING_THINKING_LEVEL"] = "minimal"
+os.environ["GEMINI_PLACE_MODEL"] = "gemini-nano-banana-3"
+os.environ["GEMINI_PLACE_THINKING_LEVEL"] = "medium"
 os.environ["CUSTOMER_EDIT_MAX_OUTPUT_BYTES"] = "2000000"
 os.environ["MAX_IMAGE_BYTES"] = str(10 * 1024 * 1024)
 

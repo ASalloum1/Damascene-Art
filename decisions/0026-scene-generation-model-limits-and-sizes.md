@@ -17,7 +17,9 @@ staff portal.
 
 ## Decision
 
-- The service reads one `GEMINI_MODEL` for both paths, default
+- The service reads one `GEMINI_MODEL` for both paths (a product in the
+  customer's place has a model of its own since 2026-12-28, see the last
+  update under Consequences), default
   `gemini-3.1-flash-lite-image`, and two thinking levels:
   `GEMINI_THINKING_LEVEL` for customer edits and
   `GEMINI_MARKETING_THINKING_LEVEL` for marketing scenes, both default
@@ -102,8 +104,8 @@ staff portal.
 - **Update 2026-12-28 (#402):** on the new customer site a customer chooses a
   product of the shop and uploads a photo of the place; the text is optional.
   `POST /customer-edit` of the service takes that photo as a second image,
-  `place`, with a prompt of its own, on the same model, thinking level, limits
-  and 2 MB output cap. Until now nothing set the format of a picture: with one
+  `place`, with a prompt of its own, under the same limits and 2 MB output cap
+  (and at first on the same model, see the next update). Until now nothing set the format of a picture: with one
   image the model keeps the format of that image. Google does not say which of
   two images it follows, so with `place` the service asks for the format
   itself (`image_config.aspect_ratio`): the nearest to the photo of the place
@@ -120,6 +122,34 @@ staff portal.
   pattern and the writing of the product every time. Its size, its spot and
   the room were wrong in six of them: a product far too large, a longer
   table, a closer camera, a box in the air. The prompt now gives usual sizes
-  and forbids those faults; its last wording is untried. Whether to try
-  `high` or a larger model is the owner's decision. Google's price page gives
-  0.0336 USD per 1K image of this model today, twice the figure above.
+  and forbids those faults. Google's price page gives 0.0336 USD per 1K image
+  of this model today, twice the figure above.
+- **Update 2026-12-28, a model of its own for the room (#402):** a second
+  trial the same day sent the last wording to `gemini-nano-banana-3`. At
+  `medium` the size, the spot and the room were right in 5 pictures of 5, in
+  21 to 34 s and for 0.056 to 0.068 USD each; at `minimal` in 2 of 2, but the
+  product looked pasted on
+  ([both trials](../docs/academic/room-picture/README.md)). The owner chose
+  `medium` for the room picture alone: `GEMINI_PLACE_MODEL` and
+  `GEMINI_PLACE_THINKING_LEVEL`, checked at startup like the others. Photo
+  edits and marketing scenes stay on `GEMINI_MODEL`. `/health` names both
+  models and every answer names the one that drew it. With `place` the service
+  also asks for the size it was tried with (`image_size="1K"`), since 4K costs
+  0.113 USD.
+  - **Time.** This gives up what `minimal` won on 2026-12-09, for this picture
+    only. The limits on the way stay as they are, because they already carry
+    more than five times 34 s: 170 s in the service, 180 s in Laravel, none in
+    the browser and in Vite's proxy, 300 s in the gateway of `ai-services`; PHP
+    does not count waiting on Linux. A server with nginx waits 60 s by default
+    and needs a longer limit until #227. The page says "about half a minute",
+    runs a clock, and says so when it takes longer than a minute.
+  - **Paid once.** The same wish of the same person is refused while it is
+    drawn (`409 scene.in_progress`). A page that was left, or lost its
+    connection because a phone was locked, waits for the picture that the
+    server finishes, instead of saying that none was made.
+  - **Five a day.** `SCENE_CUSTOMER_EDIT_PER_DAY` falls from 30 to 5 by
+    default (the owner, 2026-12-28), about 0.30 USD for a customer at most.
+    With so few, only what Google may bill counts: nothing for a form that is
+    refused, a service that is down, or an HTTP error of Google, for which its
+    [billing page](https://ai.google.dev/gemini-api/docs/billing) charges
+    nothing. The page says when the next picture is possible.

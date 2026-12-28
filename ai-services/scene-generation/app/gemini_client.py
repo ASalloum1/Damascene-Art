@@ -10,6 +10,7 @@ import logging
 from dataclasses import dataclass
 from functools import lru_cache
 
+import httpx
 from google import genai
 from google.genai import types
 from PIL import Image, UnidentifiedImageError
@@ -24,12 +25,14 @@ _FORMAT_MIMES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 
 class SceneGenerationError(Exception):
     """The model call failed or returned no usable image. Callers answer with a generic
-    error and log only `error_class` and `status`, never the message."""
+    error and log only `error_class` and `status`, never the message. `unbilled`: Google answered with an
+    HTTP error, for which it bills nothing (its billing page), or was never reached."""
 
-    def __init__(self, message: str, *, error_class: str | None = None, status: int | None = None):
+    def __init__(self, message: str, *, error_class: str | None = None, status: int | None = None, unbilled: bool = False):
         super().__init__(message)
         self.error_class = error_class or type(self).__name__
         self.status = status
+        self.unbilled = unbilled
 
 
 @dataclass(frozen=True)
@@ -55,7 +58,8 @@ def generation_config(thinking_level: str, aspect_ratio: str | None = None) -> t
     if thinking_level and thinking_level != "off":
         parts["thinking_config"] = types.ThinkingConfig(thinking_level=types.ThinkingLevel(thinking_level.upper()))
     if aspect_ratio:
-        parts["image_config"] = types.ImageConfig(aspect_ratio=aspect_ratio)
+        # The size is said too: a larger default of another model would cost more than three times as much.
+        parts["image_config"] = types.ImageConfig(aspect_ratio=aspect_ratio, image_size="1K")
     return types.GenerateContentConfig(**parts) if parts else None
 
 
@@ -122,6 +126,7 @@ def generate_image(
             f"model call failed ({type(exc).__name__}, status={status})",
             error_class=type(exc).__name__,
             status=status,
+            unbilled=status is not None or isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)),
         ) from exc
 
     out_bytes: bytes | None = None

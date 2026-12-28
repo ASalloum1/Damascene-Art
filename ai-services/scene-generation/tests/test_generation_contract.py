@@ -20,20 +20,22 @@ def decoded(body):
 
 # ── Model and thinking configuration ───────────────────────────────
 
-def test_defaults_are_flash_lite_with_minimal_thinking_on_both_paths(monkeypatch):
+def test_defaults_are_flash_lite_with_minimal_thinking_and_a_larger_model_for_a_place(monkeypatch):
     from app.config import Settings
 
-    for name in ("GEMINI_MODEL", "GEMINI_THINKING_LEVEL", "GEMINI_MARKETING_THINKING_LEVEL"):
+    for name in ("GEMINI_MODEL", "GEMINI_THINKING_LEVEL", "GEMINI_MARKETING_THINKING_LEVEL", "GEMINI_PLACE_MODEL", "GEMINI_PLACE_THINKING_LEVEL"):
         monkeypatch.delenv(name, raising=False)
     defaults = Settings(GEMINI_API_KEY="k", SCENE_SERVICE_API_KEY="s", _env_file=None)
 
     assert defaults.GEMINI_MODEL == "gemini-3.1-flash-lite-image"
     assert defaults.GEMINI_THINKING_LEVEL == "minimal"
     assert defaults.GEMINI_MARKETING_THINKING_LEVEL == "minimal"
+    assert defaults.GEMINI_PLACE_MODEL == "gemini-nano-banana-3"
+    assert defaults.GEMINI_PLACE_THINKING_LEVEL == "medium"
 
 
-def test_health_reports_the_active_model(api):
-    assert api.get("/health").json()["model"] == "gemini-3.1-flash-lite-image"
+def test_health_reports_the_active_models(api):
+    assert api.get("/health").json() == {"status": "ok", "model": "gemini-3.1-flash-lite-image", "place_model": "gemini-nano-banana-3"}
 
 
 def test_customer_edit_uses_minimal_thinking_and_the_configured_model(api):
@@ -84,22 +86,26 @@ def test_an_unknown_thinking_level_is_rejected_at_startup():
         Settings(GEMINI_API_KEY="k", SCENE_SERVICE_API_KEY="s", GEMINI_THINKING_LEVEL="extreme", _env_file=None)
 
 
-@pytest.mark.parametrize(("model", "field", "level"), [
-    ("gemini-3.1-flash-lite-image", "GEMINI_THINKING_LEVEL", "medium"),
-    ("gemini-3.1-flash-lite-image", "GEMINI_MARKETING_THINKING_LEVEL", "medium"),
-    ("gemini-3.1-flash-image", "GEMINI_MARKETING_THINKING_LEVEL", "low"),
-    ("gemini-nano-banana-2.1", "GEMINI_THINKING_LEVEL", "low"),
+@pytest.mark.parametrize(("setting", "model", "field", "level"), [
+    ("GEMINI_MODEL", "gemini-3.1-flash-lite-image", "GEMINI_THINKING_LEVEL", "medium"),
+    ("GEMINI_MODEL", "gemini-3.1-flash-lite-image", "GEMINI_MARKETING_THINKING_LEVEL", "medium"),
+    ("GEMINI_MODEL", "gemini-3.1-flash-image", "GEMINI_MARKETING_THINKING_LEVEL", "low"),
+    ("GEMINI_MODEL", "gemini-nano-banana-2.1", "GEMINI_THINKING_LEVEL", "low"),
+    ("GEMINI_PLACE_MODEL", "gemini-nano-banana-3", "GEMINI_PLACE_THINKING_LEVEL", "low"),
+    # The level of the place is there without being named: medium.
+    ("GEMINI_PLACE_MODEL", "gemini-3.1-flash-lite-image", "GEMINI_PLACE_THINKING_LEVEL", None),
 ])
-def test_a_level_the_known_model_rejects_stops_startup_with_a_clear_message(model, field, level):
+def test_a_level_the_known_model_rejects_stops_startup_with_a_clear_message(monkeypatch, setting, model, field, level):
     from pydantic import ValidationError
 
     from app.config import Settings
 
+    monkeypatch.delenv(field, raising=False)
     with pytest.raises(ValidationError) as error:
-        Settings(GEMINI_API_KEY="k", SCENE_SERVICE_API_KEY="s", GEMINI_MODEL=model, **{field: level}, _env_file=None)
+        Settings(GEMINI_API_KEY="k", SCENE_SERVICE_API_KEY="s", **{setting: model}, **({field: level} if level else {}), _env_file=None)
 
     message = str(error.value)
-    assert field in message and model in message and level in message
+    assert f"{field}={level or 'medium'}" in message and f"{setting}={model}" in message
 
 
 @pytest.mark.parametrize(("model", "level"), [
@@ -113,9 +119,10 @@ def test_supported_levels_and_unknown_models_start(model, level):
 
     configured = Settings(
         GEMINI_API_KEY="k", SCENE_SERVICE_API_KEY="s", GEMINI_MODEL=model,
-        GEMINI_THINKING_LEVEL=level, GEMINI_MARKETING_THINKING_LEVEL=level, _env_file=None,
+        GEMINI_THINKING_LEVEL=level, GEMINI_MARKETING_THINKING_LEVEL=level,
+        GEMINI_PLACE_MODEL=model, GEMINI_PLACE_THINKING_LEVEL=level, _env_file=None,
     )
-    assert configured.GEMINI_THINKING_LEVEL == level
+    assert configured.GEMINI_THINKING_LEVEL == configured.GEMINI_PLACE_THINKING_LEVEL == level
 
 
 # ── Output image type ───────────────────────────────────────────────
