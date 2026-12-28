@@ -137,6 +137,34 @@ class PersonAgentTest extends TestCase
         $this->ask('وصلتني العلبة مكسورة قبل 2 يوم')->assertJsonPath('person.message', 'وصلتني العلبة مكسورة قبل 2 يوم');
     }
 
+    #[DataProvider('wishes')]
+    public function test_a_message_asks_for_nothing_that_the_customer_did_not_ask_for(string $asks, string $message, bool $stays): void
+    {
+        $this->said['handover']['details'] = ['topic' => 'late', 'message' => $message];
+
+        $this->ask($asks)->assertJsonPath('person.message', $stays ? $message : $asks);
+    }
+
+    /** @return array<string, array{string, string, bool}> */
+    public static function wishes(): array
+    {
+        $late = 'طلبي تأخر كتير، وين صار؟';
+
+        return [
+            'only more polite' => [$late, 'تأخر طلبي كثيراً، وأود الاستفسار عن مكانه. أرجو الرد في أقرب وقت.', true],
+            'when it comes' => [$late, 'تأخر طلبي كثيراً، وأود الاستفسار عن مكانه وموعد وصوله.', false],
+            'when it comes, asked' => ['طلبي تأخر كتير، إيمت بيوصل؟', 'تأخر طلبي كثيراً، وأود معرفة موعد وصوله.', true],
+            'cancelling' => [$late, 'تأخر طلبي كثيراً، وأريد إلغاءه.', false],
+            'cancelling, asked' => ['طلبي تأخر كتير، خلص ما بدي ياه', 'تأخر طلبي كثيراً، وأريد إلغاءه.', true],
+            'money back' => [$late, 'تأخر طلبي كثيراً، وأرجو استرداد المبلغ.', false],
+            'money back, asked' => ['طلبي تأخر كتير، بدي مصاريي', 'تأخر طلبي كثيراً، وأرجو استرداد المبلغ.', true],
+            'another one' => ['وصلتني المراية مكسورة', 'وصلتني المرآة مكسورة، وأرجو استبدالها.', false],
+            'another one, asked' => ['وصلتني المراية مكسورة، بدي غيرها', 'وصلتني المرآة مكسورة، وأرجو استبدالها.', true],
+            'in English' => ['My order is late, where is it?', 'My order is late. Where is it, and when will it arrive? Otherwise I want a refund.', false],
+            'in English, asked' => ['My order is late, when will it come?', 'My order is late. When will it arrive?', true],
+        ];
+    }
+
     /** @return array<string, array{string}> */
     public static function inventions(): array
     {

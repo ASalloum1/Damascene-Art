@@ -195,3 +195,13 @@ def test_an_agent_needs_the_shared_key_and_a_name_that_exists(make_client):
 
     assert client.post("/agents/products", json=STEP, headers={"X-API-Key": ""}).status_code == 401
     assert client.post("/agents/nobody", json=STEP).status_code == 404
+
+
+def test_a_price_that_the_customer_believes_is_only_copied(make_client):
+    llm = FakeLLMClient(tool_call=("show_products", {"reply": "نعم.", "picks": [{"id": 7, "reason": "صدف"}], "customer_price": 40}))
+
+    answer = make_client(llm_client=llm).post("/agents/products", json={**STEP, "message": "الصندوق المثمّن سعره 40 دولار، مو؟"}).json()
+
+    assert answer["arguments"]["customer_price"] == 40
+    # Whether it is right is the shop's to say (backend/app/Services/assistant/ProductAgent.php).
+    assert "The shop then says whether it is right" in everything_said(llm.calls[-1])

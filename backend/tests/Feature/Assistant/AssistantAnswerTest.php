@@ -12,6 +12,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -164,6 +165,47 @@ class AssistantAnswerTest extends TestCase
             $this->ask('الصندوق المثمّن بـ 40 دولار، مو؟')->assertOk()->assertJsonPath('products.0.price', 95)
                 ->assertJsonPath('response', trans('assistant.products', locale: 'ar'));
         }
+    }
+
+    #[DataProvider('beliefs')]
+    public function test_code_says_whether_the_price_that_the_customer_names_is_right(string $asks, float $named, string $says): void
+    {
+        $this->steps = [$this->search(['words' => 'صندوق']), $this->show('نعم، هذا هو الصندوق المطلوبة.', [[1, 'نقش هندسي']], ['customer_price' => $named])];
+
+        $this->ask($asks)->assertOk()->assertJsonPath('products.0.id', 1)->assertJsonPath('products.0.price', 95)->assertJsonPath('response', $says);
+    }
+
+    /** @return array<string, array{string, float, string}> */
+    public static function beliefs(): array
+    {
+        $models = 'نعم، هذا هو الصندوق المطلوبة.';
+
+        return [
+            'too low' => ['الصندوق المثمّن سعره 40 دولار، مو؟', 40, 'لا، سعر «صندوق موزاييك مثمّن» هو $95.'],
+            'spelled' => ['سمعت إنو الصندوق المثمّن صار بأربعين دولار، مزبوط؟', 40, 'لا، سعر «صندوق موزاييك مثمّن» هو $95.'],
+            'right' => ['الصندوق المثمّن بـ 95، مو؟', 95, 'نعم، سعر «صندوق موزاييك مثمّن» هو $95.'],
+            'a number that the model made up' => ['قديش سعر الصندوق المثمّن؟', 40, $models],
+            // Neither a yes nor a no: the assistant does not know the rate.
+            'another money' => ['الصندوق المثمّن بـ 40 ألف ليرة، مو؟', 40000, $models],
+        ];
+    }
+
+    public function test_a_price_named_for_something_sold_out_is_neither_right_nor_wrong(): void
+    {
+        $this->product(6, 'صندوق مقبّب', 80, ['amount' => 0]);
+        $this->steps = [$this->search(['words' => 'مقبّب', 'available_only' => false]), $this->show('نعم.', [[6, 'غطاء مقبّب']], ['customer_price' => 40])];
+
+        $this->ask('الصندوق المقبّب بـ 40 دولار، مو؟')->assertOk()->assertJsonPath('products.0.id', 6)
+            ->assertJsonPath('response', 'المنتج «صندوق مقبّب» غير متوفر الآن، ولذلك لا يظهر سعره.');
+    }
+
+    public function test_a_wrong_price_is_put_right_beside_what_the_shop_does_not_know(): void
+    {
+        $this->steps = [$this->search(['words' => 'مثمّن']), $this->show('Yes.', [[1, 'walnut']], ['customer_price' => 40, 'not_in_data' => 'size'])];
+        $this->said['language'] = 'en';
+
+        $this->ask('The octagonal box is $40, right? And how big is it?')->assertOk()
+            ->assertJsonPath('response', "No, the price of “Box 1” is $95.\n\n".trans('assistant.size', ['contact' => 'https://shop.test/contact'], 'en'));
     }
 
     public function test_a_product_without_a_price_is_not_shown(): void

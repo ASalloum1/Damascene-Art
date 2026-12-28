@@ -30,6 +30,14 @@ final class PersonAgent implements Agent
 
     private const COMPLAINT = '/\b(?:شكو[يه]|[ات]شتكي|complain\p{L}*)\b/u';
 
+    /** What a message may ask of the team only when the customer asked for it, each with the ways in which they may say it. Letters as in plain(). */
+    private const WISHES = [
+        'the day' => ['/موعد|\bمتي\b|وقت (?:ال)?(?:وصول|تسليم|توصيل)|\bwhen (?:will|can|is|does)\b|\b(?:arrival|delivery) (?:date|time)/u', '/موعد|متي|يمت|امت[يا]|اي يوم|كم يوم|\bwhen\b|what day|how long|\bdate/u'],
+        'cancelling' => ['/الغا[ءئؤ]|[ان]لغي\b|\bcancel/u', '/[انتي]لغ|لغ[يو]|كنسل|ما (?:عاد )?بد|بطل|cancel|not want|don.?t want|no longer/u'],
+        'money' => ['/استرد|استرجاع (?:ال)?(?:مبلغ|ثمن|نقود|مال)|تعويض|\brefund|money back|\bcompensat/u', '/استرد|استرج|مصار|فلوس|نقود|مبلغ|ثمن|حق[هي]|عوض|refund|money|compensat/u'],
+        'another one' => ['/ستبد|تبديل|بديل|\breplac|\bexchang/u', '/بد[يا]?ل|غير|تاني|جديد|replac|exchang|another|new one/u'],
+    ];
+
     public function __construct(private readonly CustomerOrders $orders) {}
 
     /** @param  array<string, string>  $details  `topic` and `message`, as the model wrote them */
@@ -87,7 +95,7 @@ final class PersonAgent implements Agent
         return $meant !== null && $meant['orders']->count() === 1 ? $meant['orders'][0] : null;
     }
 
-    /** It goes out in the customer's name, so a number, an amount or an address that they did not write sends their own words instead. */
+    /** It goes out in the customer's name, so a number, an address or a wish that is not theirs sends their own words instead. */
     private static function checked(string $message, Question $question): string
     {
         $message = trim($message);
@@ -97,6 +105,7 @@ final class PersonAgent implements Agent
             'length' => $message === '' || mb_strlen($message) > self::LONGEST_MESSAGE,
             'number' => array_diff($numbers($message), $numbers(implode("\n", $said))) !== [],
             'address' => AnswerCheck::aboutTheStore($said, [], site: parse_url(Storefront::url(), PHP_URL_HOST) ?: null)->faults($message) !== [],
+            'wish' => array_any(self::WISHES, fn (array $wish): bool => preg_match($wish[0], self::plain($message)) === 1 && preg_match($wish[1], self::plain(implode("\n", $said))) !== 1),
         ]);
         if ($faults === []) {
             return $message;
@@ -104,5 +113,11 @@ final class PersonAgent implements Agent
         Log::notice('PersonAgent::checked put the customer\'s own words in place of a message.', ['agent' => 'person', 'faults' => array_keys($faults)]);
 
         return $question->message;
+    }
+
+    /** Without vowel marks, and with one alef. SearchText::fold would take «ال» off «إلغاءه» too. */
+    private static function plain(string $text): string
+    {
+        return strtr((string) preg_replace('/\p{Mn}|ـ/u', '', mb_strtolower($text)), ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ى' => 'ي']);
     }
 }

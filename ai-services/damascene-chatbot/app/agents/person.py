@@ -18,7 +18,7 @@ AGENT = Agent(
         },
         "message": {
             "type": "string",
-            "description": "The message to the team in the customer's own name (I ...), in their language, one to three short and polite sentences. Only what the customer told you in this conversation: no order number, date, amount or detail that they did not say, no promise and no question that they did not ask.",
+            "description": "The message to the team in the customer's own name (I ...), in their language, one to three short and polite sentences. Only what the customer told you in this conversation: no order number, date, amount or detail that they did not say, no promise, and nothing that they did not ask for: 'where is my order?' does not ask when it arrives, and 'it came broken' asks neither for another one nor for money. You may say it more politely.",
         },
     },
 )

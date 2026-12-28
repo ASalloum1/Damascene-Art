@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Services\customers\CategoryService;
 use App\Services\customers\CustomerPortalService;
 use App\Services\shared\ChatbotService;
+use App\Support\StaffText;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
@@ -89,7 +90,7 @@ final class ProductAgent implements Agent
     }
 
     /**
-     * @param  array<string, mixed>  $said  `reply`, `picks`, `ask` and `not_in_data`, as the model wrote them
+     * @param  array<string, mixed>  $said  `reply`, `picks`, `ask`, `customer_price` and `not_in_data`, as the model wrote them
      * @param  list<FoundProduct>  $known  everything that the model has seen
      * @param  list<FoundProduct>  $found  by the last search
      */
@@ -121,8 +122,10 @@ final class ProductAgent implements Agent
         });
 
         $reply = is_string($said['reply'] ?? null) ? trim($said['reply']) : '';
+        $verdict = self::verdict($said['customer_price'] ?? null, $chosen->first(), $question, $language);
         $sentence = match (true) {
-            $missing !== null => Sentences::say($missing, $language),
+            $missing !== null => implode("\n\n", array_filter([$verdict, Sentences::say($missing, $language)], filled(...))),
+            $verdict !== '' => $verdict,
             $chosen->isNotEmpty() && $chosen->doesntContain('budget', 'within') => Sentences::say('outside', $language),
             $order !== null && $chosen->isNotEmpty() => Sentences::say($order, $language),
             $chosen->keys()->all() === $picked->keys()->all() => $this->checked($reply, $check),
@@ -136,6 +139,24 @@ final class ProductAgent implements Agent
         $ask = $question->askedLast() ? '' : $this->checked($ask, $check);
 
         return new Answer(implode("\n\n", array_filter([$sentence, $ask], filled(...))), $this->cards($reasons->all()), $ask !== '', weak: $chosen->isEmpty() && $ask === '');
+    }
+
+    /**
+     * «سعره 40 دولار، مو؟» is answered by the shop's price. The model only copies the number that the customer believes,
+     * and one that they did not write is left out. In another money there is no yes or no: nobody here knows the rate.
+     */
+    private static function verdict(mixed $believed, ?FoundProduct $product, Question $question, string $language): string
+    {
+        $theirs = array_filter(Amounts::in($question->message), fn (array $amount): bool => $amount['money'] !== 'other' && is_numeric($believed) && $amount['value'] === (float) $believed);
+        if ($theirs === [] || $product === null) {
+            return '';
+        }
+
+        return Sentences::say('price.'.match ($product->price) {
+            null => 'none',
+            (float) $believed => 'right',
+            default => 'wrong',
+        }, $language, ['name' => $language === 'en' ? ($product->englishName ?? $product->name) : $product->name, 'price' => StaffText::money((float) $product->price)]);
     }
 
     /**

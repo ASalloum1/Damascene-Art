@@ -27,6 +27,12 @@ return [
     'size' => 'The product’s description does not state its size. The store’s team can tell you from the [Contact us](:contact) page.',
     'branch' => 'I cannot tell which branch has the product. You can ask the branch itself: the branches are on [the branches page](:branches).',
     'currency' => 'Prices in the shop are in US dollars. What is your budget in dollars?',
+    // To a customer who names a price that they believe. The figure is the shop's.
+    'price' => [
+        'right' => 'Yes, the price of “:name” is :price.',
+        'wrong' => 'No, the price of “:name” is :price.',
+        'none' => '“:name” is not available right now, so it shows no price.',
+    ],
     'reasons' => [
         'cheapest' => 'The lowest price',
         'dearest' => 'The highest price',
