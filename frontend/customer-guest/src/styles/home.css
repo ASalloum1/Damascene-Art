@@ -28,6 +28,7 @@ h1.hm-name[data-latin] { line-height: 1.06; }
 .hm-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(18px, 1.8vw, 28px); }
 .hm-lines .hm-says { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 22px; }
 .hm-lines .hm-says > p { font-size: clamp(1.375rem, 2.1vw, 2rem); line-height: 1.6; overflow-wrap: anywhere; min-inline-size: 0; }
+.hm-says [role='status'] { min-inline-size: 0; overflow-wrap: anywhere; }
 .hm-says > p strong { font-weight: 700; }
 .hm-says > :is(.hm-change, .hm-waits) { flex-basis: 100%; margin-block: 14px 18px; }
 .hm-said { font-weight: 650; }
