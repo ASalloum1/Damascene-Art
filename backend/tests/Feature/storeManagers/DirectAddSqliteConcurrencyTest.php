@@ -14,8 +14,7 @@ use Tests\TestCase;
 
 /**
  * On SQLite a direct `ProductRequestService::directAdd()` call waits for another writer instead of failing
- * with «database is locked». This covers the service only: over HTTP the staff session middleware's outer
- * transaction reads first, so the request still fails behind another writer.
+ * with «database is locked». StaffWritesOnSqliteTest covers the outer transaction for HTTP requests.
  */
 class DirectAddSqliteConcurrencyTest extends TestCase
 {
