@@ -1,13 +1,14 @@
 import '../styles/header-parts.css';
-import { Camera, Globe, LogOut, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User } from 'lucide-react';
+import { Camera, Globe, LogOut, MessageCircle, MessagesSquare, Moon, Phone, Search, ShoppingBag, Sun, User } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { openAssistant } from '../assistant/open';
 import { searchPage } from '../find/open';
 import { photo, shop } from '../lib/api';
 import { STORE_CONTACT } from '../lib/contact';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
-import { wayIn } from '../lib/places';
+import { choosesProduct, wayIn, WITH_YOUR_NAME } from '../lib/places';
 import { useSession } from '../lib/session';
 import { useSignOut } from '../lib/sign-out';
 import { swapTheme, useDark } from '../lib/theme';
@@ -68,18 +69,21 @@ export function CartLink() {
   );
 }
 
-/** The sections of the site: first what one can do here, then who we are. */
+/** The sections of the site: first what one can do here, then who we are. `here`: the page that is open is this one, or belongs to it. */
 export const useLinks = () => {
   const { t } = useLang();
+  const { pathname, search } = useLocation(), named = choosesProduct(search);
+  const here = (to: string) => (to === WITH_YOUR_NAME ? pathname === '/custom-order' && named : pathname === to ? !(to === '/custom-order' && named) : pathname.startsWith(`${to}/`));
   return [
     { to: '/shop', text: t('المتجر', 'Shop') },
     { to: '/custom-order', text: t('طلب مخصص', 'Custom order') },
     { to: '/repair', text: t('الترميم', 'Repair') },
     { to: '/scene-editor', text: t('المنتج في غرفتك', 'In your room') },
+    { to: WITH_YOUR_NAME, text: t('منتج باسمك', 'With your name') },
     { to: '/branches', text: t('الفروع', 'Branches') },
     { to: '/about', text: t('من نحن', 'About us') },
     { to: '/contact', text: t('تواصل معنا', 'Contact us') },
-  ];
+  ].map((link) => ({ ...link, here: here(link.to) }));
 };
 
 /** Search by words, or by a photo. */
@@ -143,11 +147,12 @@ export function MenuKinds({ onPress }: { onPress: () => void }) {
   return <Part title={t('التصنيفات', 'Categories')}><div className="hd-kinds">{data.map((one) => <Link key={one.id} to={`/shop?category=${one.id}`} onClick={onPress}>{nameOf(one, lang)}</Link>)}</div></Part>;
 }
 
-export function MenuHelp() {
+export function MenuHelp({ onPress }: { onPress: () => void }) {
   const { t } = useLang();
   return (
     <Part title={t('تحتاج مساعدة؟', 'Need help?')}>
       <div className="hd-pair">
+        <button type="button" className="outline" onClick={() => { onPress(); openAssistant(); }}><MessagesSquare aria-hidden /> {t('اسأل المساعد', 'Ask the assistant')}</button>
         <a className="outline" href={STORE_CONTACT.whatsapp.href} target="_blank" rel="noreferrer"><MessageCircle aria-hidden /> {t('واتساب', 'WhatsApp')}</a>
         <a className="outline" href={STORE_CONTACT.phone.href}><Phone aria-hidden /> {t('اتصل بنا', 'Call us')}</a>
       </div>

@@ -9,7 +9,7 @@ import {
 } from './support/round';
 import { budgetField, next } from '../tests/support/customOrderForm.ts';
 import { accountButton, goTo } from '../tests/support/header.ts';
-import { expectSceneInOrder, madePicture, makeButton, whereField } from '../tests/support/scene.ts';
+import { expectSceneInOrder, madePicture, makeButton, orderLink, pictured, whereField } from '../tests/support/scene.ts';
 
 // A value from the backend source that owns it, so the tests follow it when it changes.
 function fromBackend(file: string, pattern: RegExp): string {
@@ -50,6 +50,7 @@ test('path C: a product of the shop in a photo of a room becomes exactly one gen
   await goTo(screen, 'المنتج في غرفتك');
   await main.getByRole('region', 'المنتج', { exact: true }).getByRole('button', 'اختر منتجاً').tap();
   await firstProduct(screen, 'أي منتج تريد أن تراه؟').tap();
+  const product = await browser.evaluate(() => document.querySelector('.rm-slot > strong')!.textContent!);
   await main.getByRole('region', 'صورة المكان').getByRole('button', 'ارفع صورة المكان').setInputFiles(place.file);
   await expect(main.getByRole('img', 'صورة المكان التي اخترتها')).toBeVisible();
   await whereField(screen).fill(words);
@@ -82,8 +83,9 @@ test('path C: a product of the shop in a photo of a room becomes exactly one gen
   expect(statSync(download.absolutePath).size).toBeLessThanOrEqual(MAX_DOWNLOAD_BYTES);
   note('path C', { sceneId: scene.id, downloadBytes: bytes.length });
 
-  await main.getByRole('button', 'اطلب منتجاً كما في الصورة').tap();
-  await expectSceneInOrder(screen, words);
+  await expect(pictured(screen, product)).toBeVisible();
+  await orderLink(screen).tap();
+  await expectSceneInOrder(screen, product);
   await expect.poll(() => count('select count(*) c from customer_scene_edits where id = ? and used_in_order = 1', scene.id)).toBe(1);
   const ordersBefore = count('select count(*) c from special_orders where photo is not null');
   await budgetField(main).fill('500');

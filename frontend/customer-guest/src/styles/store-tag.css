@@ -4,20 +4,16 @@
 :root { --tag-below: calc(14px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 901px) { :root { --tag-below: calc(26px + env(safe-area-inset-bottom, 0px)); } }
 .st-tag {
-  /* What the assistant's jasmine takes at the left (assistant.css), with a little air. */
-  --flower: 90px;
   /* The thread hangs 9px out of the paper and stays inside the window. */
   --aside: calc(clamp(10px, 8.6vw - 17.5px, 16px) + env(safe-area-inset-right, 0px));
   --kraft: oklch(0.875 0.045 72); --ink: oklch(0.245 0.055 14); --soft: oklch(0.36 0.04 20); --line: oklch(0.285 0.07 14 / 0.35);
   --ground: var(--kraft); --raised: oklch(0.95 0.02 74); --fill: oklch(0.285 0.07 14); --on-fill: oklch(0.96 0.012 78); --bad: oklch(0.4 0.145 27);
-  position: fixed; z-index: 14; right: var(--aside); bottom: calc(var(--tag-below) + var(--over, 0px) + var(--rise, 0px)); inline-size: min(17rem, 100vw - var(--flower) - var(--aside));
+  position: fixed; z-index: 14; right: var(--aside); bottom: calc(var(--tag-below) + var(--rise, 0px)); inline-size: min(17rem, 100vw - 10px - var(--aside));
   color: var(--ink); color-scheme: light; font-size: 1.0625rem; line-height: 1.75;
   filter: drop-shadow(0 1px 1px oklch(0.2 0.05 30 / 0.3)) drop-shadow(0 12px 16px oklch(0.2 0.05 30 / 0.38));
   transform-origin: calc(100% - 21px) 50%; transition: opacity 240ms ease, translate 420ms var(--ease-out), rotate 420ms var(--ease-out);
 }
 @media (min-width: 901px) { .st-tag { --aside: calc(28px + env(safe-area-inset-right, 0px)); } }
-/* Somebody who reads with very large letters on a phone: beside the jasmine a line would hold one word, so the tag stands above it. */
-@media (max-width: 19em) { :root { --over: 86px; } .st-tag { --flower: 10px; } }
 @starting-style { .st-tag { opacity: 0; translate: 0 20px; rotate: 3deg; } }
 [data-theme='dark'] .st-tag { --kraft: oklch(0.82 0.05 70); --raised: oklch(0.91 0.03 74); filter: drop-shadow(0 1px 1px oklch(0.1 0.03 30 / 0.5)) drop-shadow(0 12px 18px oklch(0.08 0.03 30 / 0.6)); }
 /* Out of sight with what was typed: at once behind the open assistant and over the home page's first scene, and while the site asks who is signed in only if that takes long. */
@@ -65,19 +61,17 @@
 .st-foot button { position: relative; flex: none; font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 /* As large as a finger without making the tag larger: it reaches below the paper's edge. */
 .st-foot button::after { content: ''; position: absolute; inset: 0 -12px -18px; }
-/* On the narrowest phones the jasmine is right beside it. */
-@media (max-width: 374px) { .st-foot button::after { inset-inline: -12px 0; } }
 @media (hover: hover) and (pointer: fine) { .st-foot button:hover { text-decoration-thickness: 2px; } }
 
 /* A low window, very large letters or an open keyboard: the tag keeps inside the window and scrolls in itself. */
-@media (max-height: 26em) { .st-foot button::after { inset-block-end: -8px; } .st-paper { max-block-size: calc(100dvh - var(--head, 0px) - var(--tag-below) - var(--over, 0px) - 16px); overflow-y: auto; overscroll-behavior: contain; } }
+@media (max-height: 26em) { .st-foot button::after { inset-block-end: -8px; } .st-paper { max-block-size: calc(100dvh - var(--head, 0px) - var(--tag-below) - 16px); overflow-y: auto; overscroll-behavior: contain; } }
 /* The header lies over the tag, except while somebody writes in it: then there is no room for both. */
 .st-tag[data-risen] { z-index: 21; }
 .st-tag[data-risen] .st-paper { max-block-size: calc(var(--seen) - 16px); overflow-y: auto; overscroll-behavior: contain; }
 .st-tag[data-risen] .st-foot button::after { inset-block-end: -8px; }
 
-/* The tag covers nothing for good: the end of the page scrolls out from under it. Twice `.foot`, because the jasmine asks for less room there. */
-body:has(.st-tag) .foot.foot { padding-block-end: max(104px, calc(var(--tag-room, 7rem) + var(--tag-below) + var(--over, 0px) + 20px)); }
+/* The tag covers nothing for good: the end of the page scrolls out from under it. Twice `.foot`, because the jasmine of a laptop asks for less room there. */
+body:has(.st-tag) .foot.foot { padding-block-end: max(104px, calc(var(--tag-room, 7rem) + var(--tag-below) + 20px)); }
 @media (prefers-reduced-motion: reduce) { .st-tag, .st-tag * { transition: none; } .st-tag[data-at-once] { translate: none; transition: none; } .st-more { animation: none; } }
 @media (forced-colors: active) { .st-tag { border: 1px solid; } .st-stars label[data-lit] svg { fill: Highlight; } }
 @media print { .st-tag { display: none; } }

@@ -1,6 +1,7 @@
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import type { Screen } from 'e2e';
+import { productButton, wishField } from './customOrderForm.ts';
 
 // The page «المنتج في غرفتك» (src/in-room/), read in Arabic: a product of the shop, a photo of the place, and the
 // customer's words for where. Pictures come from the stack's stand-in (scripts/e2e-stack.js), never from a model.
@@ -48,14 +49,20 @@ export const picturePaths = async (browser: Browser, selector: string) => await 
 ), selector) as string[];
 export const shownPath = async (browser: Browser) => (await picturePaths(browser, MADE))[0] ?? null;
 
+/** The way from a picture to an order of its product. */
+export const orderLink = (screen: Screen) => screen.getByRole('main').getByRole('region', 'صورتك').getByRole('link', 'اطلبه باسمك أو بتعديل تريده');
+/** The product of the picture on show: a link to its page. */
+export const pictured = (screen: Screen, name: string | RegExp = SHOWN_PRODUCT) => screen.getByRole('main').getByRole('region', 'صورتك').getByRole('link').filter({ hasText: name });
+
 /**
- * The custom order that «اطلب منتجاً كما في الصورة» opens: the words of the picture stand in it, "next" goes on with
- * them as they are, and the picture is its photo.
+ * The custom order that the link beside a picture opens: the picture's product is chosen, nothing is said yet about what to
+ * change on it (the words of the picture say where it stands), and the picture is the photo.
  */
-export async function expectSceneInOrder(screen: Screen, words: string) {
+export async function expectSceneInOrder(screen: Screen, product = SHOWN_PRODUCT) {
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'ماذا نصنع لك؟')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('textbox', /^صِف ما تحتاجه/)).toHaveValue(words);
+  await expect(productButton(main, 1)).toContainText(product, { timeout: 10_000 });
+  await expect(wishField(main, 1)).toHaveValue('');
   await main.getByRole('button', 'التالي: الميزانية والصورة').tap();
   await expect(main.getByRole('heading', 'ما ميزانيتك تقريباً؟')).toBeVisible();
   await expect(main.getByText('أضفنا الصورة التي صنعتها للمنتج في غرفتك')).toBeVisible({ timeout: 10_000 });

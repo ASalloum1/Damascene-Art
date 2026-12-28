@@ -12,7 +12,7 @@ export function useScrolled(from: number) {
   return past;
 }
 
-/** Whether somebody is reading on, downwards. Upwards, at the top, or with the keyboard in the header, it is false. */
+/** Whether somebody is reading on, downwards. Upwards, at the top, or after the second function is called, it is false. */
 export function useReadingOn(after: number) {
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -27,5 +27,5 @@ export function useReadingOn(after: number) {
     addEventListener('scroll', look, { passive: true });
     return () => removeEventListener('scroll', look);
   }, [after]);
-  return on;
+  return [on, () => setOn(false)] as const;
 }

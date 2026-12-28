@@ -51,7 +51,8 @@ const AR = {
   // What can be done with one
   save: 'احفظ الصورة',
   saveFailed: 'تعذّر حفظ الصورة. أعد المحاولة.',
-  order: 'اطلب منتجاً كما في الصورة',
+  order: 'اطلبه باسمك أو بتعديل تريده',
+  orderChange: 'اطلبه بتعديل تريده',
   another: 'جرّب مكاناً آخر',
   // The last ones
   last: 'الصور التي صنعتها',
@@ -89,7 +90,7 @@ const EN: SceneWords = {
   photoType: 'Unsupported photo type. Supported types: JPEG, PNG, WebP',
   photoSize: 'The photo is larger than 10 MB. Choose a smaller one.',
   description: 'Where should we put it?',
-  descriptionExample: 'For example: on the table',
+  descriptionExample: 'For example: on the table by the window',
   descriptionHint: 'If you leave it empty, we put it in the spot that suits it best.',
   descriptionTooLong: 'The text is longer than 1000 characters. Make it a little shorter.',
   make: 'Make the picture',
@@ -103,7 +104,8 @@ const EN: SceneWords = {
   scene: 'The product in your room',
   save: 'Save the picture',
   saveFailed: 'The picture could not be saved. Try again.',
-  order: 'Ask for one as in the picture',
+  order: 'Order it with your name or a change',
+  orderChange: 'Order it with a change',
   another: 'Try another place',
   last: 'Pictures you made',
   showAgain: (name, at) => `Show the picture: ${name}${at ? ` (${at})` : ''}`,

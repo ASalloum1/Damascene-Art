@@ -79,7 +79,7 @@ test('the chosen shipping country controls whether the courier can record a refu
     await expect(main).toContainText(name);
     if (abroad) {
       await expect(main.getByText(CONTACT, { exact: true })).toBeVisible();
-      await expect(main.getByText('نتواصل معك قبل ذلك لنتفق على الشحن والدفع، ثم نشحنه.', { exact: true })).toBeVisible();
+      await expect(main.getByText('نشحن طلبك بعد أن نتفق معك.', { exact: true })).toBeVisible();
       await expect(main).not.toContainText('المندوب');
       await expect(main).not.toContainText('عند الاستلام');
       await readIn(screen, 'en');

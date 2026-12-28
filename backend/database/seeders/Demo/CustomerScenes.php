@@ -83,7 +83,7 @@ final readonly class CustomerScenes
             $this->floor->atPlace('salihiyah', 203, 0.6, fn () => $this->returns->visit($order, 'salihiyah', [['accepted_damaged', 'arrival_damage', 'خدش في زاوية الغطاء.']]));
         });
         $this->order($main, ['script-cup' => 2], ordered: 152, arrived: 149, shipped: 149, next: fn (Cart $order) => $this->floor->onDay(148, 0.6, fn () => $this->orders->refuse($order, ShopFloor::ONLINE, false, new Dice('the main customer refuses'))));
-        $this->order($main, ['petal-box' => 1, 'script-cup' => 1], ordered: 26, arrived: 24, shipped: 24, delivered: 23, coupon: 'LAYAN15');
+        $this->order($main, ['petal-box' => 1, 'script-cup' => 1], ordered: 26, arrived: 24, shipped: 24, delivered: 23, coupon: 'SHUKRAN15');
     }
 
     /** A branch that works today has the order in front of it, and talks with the online manager about it. */

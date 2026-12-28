@@ -22,7 +22,7 @@ test('two search results in a row read well on an Arabic phone', { tags: ['live-
   );
 });
 
-test('the three buttons under a tall picture read as its actions on a phone', { tags: ['live-model'], session: 'customer', timeout: 180_000 }, async ({ app, agent, browser, screen }) => {
+test('under a tall picture its product and three buttons read as one group on a phone', { tags: ['live-model'], session: 'customer', timeout: 180_000 }, async ({ app, agent, browser, screen }) => {
   const picture = '<svg xmlns="http://www.w3.org/2000/svg" width="576" height="1024"><rect width="100%" height="100%" fill="#1d6b52"/></svg>';
   await browser.route(/\/api\/customers\/scene\/customer-edit$/, (route) => route.fulfill({ status: 200, json: { id: 94576, image_url: '/test-scene-tall.svg' } }));
   await browser.route(/\/test-scene-tall\.svg$/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: picture }));
@@ -37,7 +37,7 @@ test('the three buttons under a tall picture read as its actions on a phone', { 
   await still(browser);
   // scene-editor-a-prime measures that the buttons lie over nothing of the picture; the model judges the look only.
   await agent.assert(
-    'Under a solid green picture stand three wide buttons, one under the other: a filled dark one that says اطلب منتجاً كما في الصورة, an outlined one that says احفظ الصورة with a download icon, and an outlined one that says جرّب مكاناً آخر. The words and the icon are clearly legible against their buttons, no word on the three buttons is cut off or covered, and they look like one group that belongs to the picture.',
+    'Under a solid green picture stands a row between two thin lines, with a small photo, the name of a product and its price in dollars. Under the row stand three wide buttons, one under the other: a filled dark one that says أضف إلى السلة with a bag icon, an outlined one that says احفظ الصورة with a download icon, and an outlined one that says جرّب مكاناً آخر. The words and the icons are clearly legible against their buttons, no word on the three buttons is cut off or covered, and they look like one group that belongs to the picture.',
     { vision: 'only', timeout: 120_000 },
   );
 });

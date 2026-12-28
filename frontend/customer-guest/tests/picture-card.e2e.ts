@@ -103,6 +103,29 @@ test('without a name nothing is made, and a name in Latin letters has no Arabic 
   expect((await kept(browser))[0].picture).toMatchObject({ text: 'Sara', hand: null, craft: 'shell' });
 });
 
+test('on copper a name is never offered in shell, and on painted tile not at all', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.addInitScript(() => {
+    const send = window.fetch;
+    window.fetch = (address, init) => {
+      if (init?.method === 'POST' && init.body instanceof FormData) sessionStorage.setItem('asked', JSON.stringify(Object.fromEntries(init.body.entries())));
+      return send(address, init);
+    };
+  });
+  const [tray] = await openCards(app, browser, ['Copper Tray', 'Ceramic Vase', SHOWN_PRODUCT], (all) => [
+    { id: 'copper', picture: { ...writing, product: all[0], craft: 'shell' } }, { id: 'tile', picture: { ...writing, product: all[1] } }, { id: 'which', picture: writing, among: all },
+  ]);
+  const copper = cardAt(screen), tile = cardAt(screen, 1), which = cardAt(screen, 2);
+  await expect(copper.getByRole('group', 'شكل الخط')).toBeVisible();
+  await expect(copper.getByRole('group', 'طريقة الكتابة')).toHaveCount(0);
+  await expect(tile.getByText(/^القيشاني لا يُحفر/)).toBeVisible();
+  await expect(tile.getByRole('link', /Ceramic Vase/)).toBeVisible();
+  await expect(show(tile)).toHaveCount(0);
+  await expect(which.getByRole('listitem')).toHaveCount(2);
+
+  await Promise.all([browser.waitForResponse(MAKE), show(copper).tap()]);
+  expect(await browser.evaluate(() => JSON.parse(sessionStorage.getItem('asked')!))).toEqual({ source_type: 'catalog', source_product_id: String(tray), text: 'محمد وسارة', hand: 'naskh' });
+});
+
 test('a guest can fill the card in, and signs in instead of asking for the picture', async ({ app, browser, screen }) => {
   await openCards(app, browser, [SHOWN_PRODUCT], ([id]) => [{ id: 'one', picture: { ...writing, product: id } }]);
   const card = cardAt(screen);

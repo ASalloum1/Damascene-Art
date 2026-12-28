@@ -94,6 +94,23 @@ class ProductInPlaceTest extends TestCase
         $this->assertSame([$this->customer->id, 'على الطاولة قرب النافذة', 'catalog', $this->product->id], [$edit->customer_id, $edit->prompt, $edit->source_type, $edit->source_product_id]);
     }
 
+    public function test_the_last_pictures_name_the_product_they_show(): void
+    {
+        $this->serviceDraws();
+        $this->ask()->assertOk();
+        $edits = fn (): array => array_column($this->getJson('/api/customers/scene/customer-edits')->assertOk()->json('edits'), 'product_id');
+
+        // Beside a picture its own product can be bought, whatever the page has chosen since.
+        $this->assertSame([$this->product->id], $edits());
+        // The number stays when the shop hides the product: what is on sale is the shop's own answer.
+        $this->product->update(['online_hidden' => true]);
+        $this->assertSame([$this->product->id], $edits());
+        // A product that is deleted leaves its pictures without a number.
+        $this->product->delete();
+        $this->assertModelMissing($this->product);
+        $this->assertSame([null], $edits());
+    }
+
     /** @param array<string, string> $fields */
     #[DataProvider('noText')]
     public function test_the_text_may_be_left_out(array $fields): void

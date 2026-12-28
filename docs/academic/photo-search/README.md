@@ -155,9 +155,28 @@ The shop's requirement is 2 seconds in the middle and 5 seconds for 95% of the s
 
 The earlier round with the owner's photos was repeated on its own data (214 photos of 210 products, [ADR 0030](../../../decisions/0030-live-ai-round-isolated-dataset.md)): the same photo came first in 10 of 10, another photo of the product was in the first five in 5 of 5, and 6 of 6 unrelated photos found nothing (the closest scored 0.18).
 
+## Real phone photos
+
+After the choice was made, the search was tried through the shop's own page with photos from a phone, on the same 67 products. Most of these pieces are not in the shop, so this is a look at how it behaves, not a measurement, and nothing was changed because of it.
+
+| Photos | What came |
+| --- | --- |
+| 11 of shell boxes | About 1 second each. All were answered with boxes |
+| One of them shows a box of the shop | That box came first, at 0.92 |
+| Another shows a box of the shop | That box came second at 0.91, behind another one at 0.92 |
+| Two of open boxes with a patterned lining (among the 11) | The lining led the search: domed boxes, at 0.68 and 0.72. With a frame around the outside of the box, the boxes with stars came first instead, at 0.66 each |
+| Three of bags | One found nothing. The other two scored 0.62 and 0.49; both have a mirror in the picture |
+| A small inlaid side table, and a round tray cut off by the edge of the photo | Mosaic boxes |
+
+What they show:
+
+- **Two pieces that look alike can change places** when their similarities are 0.01 apart. A second look at the parts was not added for that: on the shop photos it put fewer right products first (39 of 46 instead of 41).
+- **The inside of an open box counts as much as its outside.** The frame is the answer to that: the customer says which part they mean.
+- **A kind of piece that the shop hardly has** is answered with something of the same pattern.
+
 ## Limits of this study
 
-- **No real phone photos yet.** Large, half and small are composites. They stand for the size of the piece and the clutter around it, not for a real camera, a real hand or a real lamp. The order of the ways can be trusted more than the percentages. 20 to 30 photos of real pieces, taken by the owner, are still to be tried.
+- **Few real phone photos.** Large, half and small are composites. They stand for the size of the piece and the clutter around it, not for a real camera, a real hand or a real lamp. The order of the ways can be trusted more than the percentages. The real photos above are too few to give a percentage, and most of their pieces are not in the shop. 20 to 30 photos of pieces that are in the shop, taken by the owner, are still to be tried.
 - **Few photos.** With 46 shop photos, a difference of one or two is chance.
 - **Chosen and measured on the same photos.** The line of 0.65 and both limits were read from these sets, so they will look a little better here than elsewhere.
 - **"Kind" is the shop's category.** Two products of different categories can look alike to a customer.

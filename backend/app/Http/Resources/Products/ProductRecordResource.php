@@ -5,6 +5,7 @@ namespace App\Http\Resources\Products;
 use App\Http\Resources\ApiResource;
 use App\Http\Resources\Categories\CategoryRecordResource;
 use App\Models\Product;
+use App\Support\Lettering;
 use Illuminate\Http\Request;
 
 /**
@@ -29,6 +30,12 @@ class ProductRecordResource extends ApiResource
             'updated_at' => $this->updated_at,
             'details' => $this->details,
             'details_en' => $this->details_en,
+            /**
+             * Whether a name or other words can be put on it: in shell or by laser, not in shell (copper and brass), or not at all (painted tile).
+             *
+             * @var 'any'|'no_shell'|'none'
+             */
+            'lettering' => Lettering::on($this->resource),
             /** @var bool */
             'in_stock' => $this->in_stock,
             ...(array_key_exists('max_quantity', $this->resource->getAttributes()) ? [

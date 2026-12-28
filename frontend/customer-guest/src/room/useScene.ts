@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type RefObject } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type MouseEvent, type RefObject } from 'react';
+import { useSearchParams } from 'react-router';
 import { ApiError, errorText } from '../lib/answer';
 import { shop, type Piece } from '../lib/api';
 import { primeCsrf } from '../lib/customer';
@@ -77,8 +77,10 @@ export type SceneMaking = {
   /** The scene to look at: the one just made, or one of the last. */
   scene: Scene | null; show: (scene: Scene) => void;
   save: () => void;
-  /** Takes the scene and its text into a custom order. */
-  order: () => void;
+  /** For the link from a scene to a custom order of its product: the scene goes along. */
+  order: (event: MouseEvent) => void;
+  /** Another place for `piece`, the product of the scene, which may not be the chosen one. */
+  another: (piece: Piece | null) => void;
   /** The last scenes of this customer, the newest first, three at most. The one just made is among them. */
   last: { state: 'loading' | 'failed' | 'ready'; all: Scene[]; problem: string | null; retry: () => void };
   /** For the controls that choose the product and the photo of the place, for the field of the text, and for what holds the scene: it comes into sight when a scene is asked for or shown again. */
@@ -87,7 +89,7 @@ export type SceneMaking = {
 
 /** A picture of a product in the customer's own place. Behind sign-in. Sets the browser's title. */
 export function useScene(): SceneMaking {
-  const { lang } = useLang(), words = SCENE[lang], say = useToast(), go = useNavigate();
+  const { lang } = useLang(), words = SCENE[lang], say = useToast();
   const customer = useSession().user?.id ?? 0;
   const [draft, setDraft] = useState(() => draftOf(customer));
   const [wrong, setWrong] = useState<Wrong>({}), [failed, setFailed] = useState<{ error: unknown } | null>(null);
@@ -181,6 +183,8 @@ export function useScene(): SceneMaking {
     }
   };
 
+  // A scene that this tab has kept since before scenes named their product: the list knows it.
+  const shown = scene && { ...scene, product: scene.product ?? last.data?.all.find(({ id }) => id === scene.id)?.product ?? null };
   const said = (slot: keyof Wrong) => { const name = wrong[slot]; return name && words[name]; };
   return {
     piece, bringing: asked !== null && !brought && !notBrought,
@@ -198,9 +202,11 @@ export function useScene(): SceneMaking {
     make: () => void make(), busy, wait: busy ? 0 : pause.left, full: full && fullText(full, lang), arriving,
     failure: failed && sceneError(failed.error, lang),
     news: busy ? (slow ? words.slow : `${words.making} ${words.howLong}`) : arriving ? words.stillMaking : step === 'done' ? words.ready : '',
-    scene, show: (next) => { change({ scene: next }); setStep((now) => (now === 'done' ? 'idle' : now)); settle(); look(); },
+    scene: shown, show: (next) => { change({ scene: next }); setStep((now) => (now === 'done' ? 'idle' : now)); settle(); look(); },
     save: () => { if (scene) saveScene(scene).catch((error: unknown) => { console.error('useScene.save: the scene did not arrive', { scene: scene.id }, error); say({ text: words.saveFailed, kind: 'error' }); }); },
-    order: () => { if (!scene) return; handOverScene(scene.id, { url: scene.address, prompt: scene.prompt }); markUsed(scene); void go('/custom-order'); },
+    // Another tab does not get what this one keeps, and here it would wait for an order that has nothing to do with it.
+    order: ({ button, metaKey, ctrlKey, shiftKey, altKey }) => { if (!shown?.product || button || metaKey || ctrlKey || shiftKey || altKey) return; handOverScene({ address: shown.address, product: shown.product }); markUsed(shown); },
+    another: (of) => { if (of) { change({ piece: of }); settle('product'); } taker.current?.focus(); },
     last: { state: last.data ? 'ready' : last.failed ? 'failed' : 'loading', all: last.data?.all ?? [], problem: last.data || !last.failed ? null : errorText(last.error, lang), retry: last.retry },
     chooser, taker, field, answer,
   };

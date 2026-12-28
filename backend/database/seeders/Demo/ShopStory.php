@@ -16,13 +16,13 @@ use Ramsey\Uuid\UuidInterface;
  */
 final readonly class ShopStory
 {
-    public function __construct(private ShopPlan $plan, private ProductPhotos $photos) {}
+    public function __construct(private ShopPlan $plan, private ProductPhotos $photos, private AccountNames $names) {}
 
     public function playUntil(CarbonImmutable $now): void
     {
         $calendar = new ShopCalendar($now);
         $timeline = new Timeline($calendar->now);
-        $floor = new ShopFloor($this->plan, $calendar, new Demand($this->plan, $calendar), $timeline, $this->photos);
+        $floor = new ShopFloor($this->plan, $calendar, new Demand($this->plan, $calendar), $timeline, $this->photos, $this->names);
         $stockRooms = new StockRooms($floor);
         $management = new Management($floor, $stockRooms);
         $papers = new BranchPapers($floor, $management);

@@ -2,6 +2,7 @@ import { Minus, Plus, Trash2, Undo2 } from 'lucide-react';
 import { useId } from 'react';
 import { useLang } from '../lib/lang';
 import { photoProps } from '../lib/picture';
+import { PICTURE } from '../picture/words';
 import { enterStays, TEXT_MAX } from '../requests/lines';
 import type { CustomOrdering } from '../requests/useCustomOrder';
 import type { RequestProduct } from '../requests/useRequestProducts';
@@ -37,7 +38,7 @@ function Slab({ one: { control, wishField, ...one }, alone, wholesale, busy, awa
   const write = (
     <div className="wr-write" key="write">
       <label htmlFor={`${id}-wish`}>{wish}{!one.wishRequired && (own || wholesale) && <small> {t('(اختياري)', '(optional)')}</small>}</label>
-      <p className="field-hint" id={`${id}-wish-hint`}>{own ? (wholesale ? words.lineNoteWholesalePlaceholder : words.wishExamples) : t('مثلاً: النوع، المقاس، الألوان، النقشة، وأين ستستخدمه.', 'For example: the type, size, colors, pattern, and where you will use it.')}</p>
+      <p className="field-hint" id={`${id}-wish-hint`}>{own ? (wholesale ? words.lineNoteWholesalePlaceholder : `${words.wishExamples[own.lettering]}${own.lettering === 'none' ? ` ${PICTURE[lang].noWordsOnTile}` : ''}`) : t('مثلاً: النوع، المقاس، الألوان، النقشة، وأين ستستخدمه.', 'For example: the type, size, colors, pattern, and where you will use it.')}</p>
       <textarea ref={(field) => { wishField(field); if (wordsFirst) control(field); }} id={`${id}-wish`} className="wr-slab" value={one.wish} maxLength={TEXT_MAX} placeholder={t('اكتب هنا', 'Write here')} rows={3} dir={one.wish ? 'auto' : undefined}
         onChange={(event) => one.typeWish(event.target.value)} aria-invalid={wishProblem ? true : undefined} aria-describedby={`${id}-wish-hint${wishProblem ? ` ${id}-wish-error` : ''}`} />
       {one.wishNearlyFull && <small className="field-count"><bdi dir="ltr">{one.wish.length} / {TEXT_MAX}</bdi></small>}

@@ -22,10 +22,10 @@ import { leftToday, PICTURE, pictureError, written, writtenParts } from './words
 
 const HANDS: Hand[] = ['naskh', 'ruqaa', 'kufi'], CRAFTS: Craft[] = ['shell', 'laser'];
 
-/** What the picture is asked for with. Where the customer had a choice and made none, it is the one that the card shows as chosen. */
-function askedFor({ kind, text, hand, craft, wish }: Picture): Asked {
+/** What the picture is asked for with. Where the customer had a choice and made none, it is the one that the card shows as chosen. Shell belongs to wood, so copper and brass have no choice of how it is written. */
+function askedFor({ kind, text, hand, craft, wish }: Picture, shell: boolean): Asked {
   const words = plain(text), choice = kind === 'writing' && words !== '';
-  return { text: words, hand: words && hasArabic(words) ? hand ?? (choice ? HANDS[0] : null) : null, craft: words ? craft ?? (choice ? CRAFTS[0] : null) : null, wish: wish.trim() };
+  return { text: words, hand: words && hasArabic(words) ? hand ?? (choice ? HANDS[0] : null) : null, craft: !words || (!shell && craft === 'shell') ? null : craft ?? (choice && shell ? CRAFTS[0] : null), wish: wish.trim() };
 }
 
 /** A product by its number: from the shop's own list, or asked for by itself when it is not there. Undefined until it is here, null when the shop has it no more. */
@@ -41,10 +41,10 @@ function Product({ piece }: { piece: Piece }) {
   return <><i>{first && <img {...photoProps(first, '76px', hideBroken)} alt="" width={76} height={84} />}</i><span>{nameOf(piece, lang)}</span>{piece.in_stock && <strong><Money amount={piece.price} /></strong>}</>;
 }
 
-/** One of the products that the customer may mean. */
-function Candidate({ id, choose }: { id: number; choose: () => void }) {
+/** One of the products that the customer may mean. `named`: words are to stand on it, so painted tile is none of them. */
+function Candidate({ id, named, choose }: { id: number; named: boolean; choose: () => void }) {
   const { piece } = usePiece(id);
-  return piece ? <li><button type="button" className="pc-product" onClick={choose}><Product piece={piece} /></button></li> : null;
+  return piece && !(named && piece.lettering === 'none') ? <li><button type="button" className="pc-product" onClick={choose}><Product piece={piece} /></button></li> : null;
 }
 
 /** One of a few answers. The arrow keys go from one to the next, as in every group of radio buttons. */
@@ -68,6 +68,7 @@ function OneOf<T extends string>({ title, all, chosen, choose, say, children }: 
 export function PictureCard({ id, picture, change, among = [], signIn }: { id: string; picture: Picture; change: (fields: Partial<Picture>) => void; among?: number[]; signIn: ReactNode }) {
   const { lang } = useLang(), words = PICTURE[lang], go = useNavigate(), { state } = useSession(), by = `card:${id}`;
   const { kind, product } = picture, inRoom = kind === 'room', { piece, retry } = usePiece(product), name = piece ? nameOf(piece, lang) : '';
+  const named = kind === 'writing' || (kind === 'change' && plain(picture.text) !== ''), shell = piece?.lettering !== 'no_shell';
   const { going, elsewhere, made: fresh, failed } = usePicture(by), made = fresh ?? picture.made ?? null;
   const { left, full } = useAllowance(state === 'in' && !going && (inRoom || !made));
   const [wrong, setWrong] = useState<string | null>(null), field = useId();
@@ -82,7 +83,7 @@ export function PictureCard({ id, picture, change, among = [], signIn }: { id: s
   const set = (fields: Partial<Picture>) => { setWrong(null); if (failed) letGo(by); change(fields); };
   const ask = (place?: File) => {
     if (!product) return;
-    const asked = askedFor(picture), missing = place || asked.text ? null : kind === 'writing' ? words.nameMissing : asked.wish ? null : words.wishMissing;
+    const asked = askedFor(picture, shell), missing = place || asked.text ? null : kind === 'writing' ? words.nameMissing : asked.wish ? null : words.wishMissing;
     setWrong(missing);
     if (missing) { document.getElementById(field)?.focus(); return; }
     // What was only shown as chosen is chosen now, so the assistant knows it too.
@@ -114,15 +115,16 @@ export function PictureCard({ id, picture, change, among = [], signIn }: { id: s
         </div>
       </>
     );
-    if (product === null) return <><p className="pc-which">{words.which}</p><ul>{among.map((one) => <Candidate key={one} id={one} choose={() => { set({ product: one }); stay(); }} />)}</ul></>;
+    if (product === null) return <><p className="pc-which">{words.which}</p><ul>{among.map((one) => <Candidate key={one} id={one} named={named} choose={() => { set({ product: one }); stay(); }} />)}</ul></>;
     if (piece === null) return <p className="pc-which">{words.productGone}</p>;
     if (retry) return <p className="pc-which" role="alert">{words.productFailed} <button type="button" className="link" onClick={retry}>{words.tryAgain}</button></p>;
+    if (named && piece?.lettering === 'none') return <><Link className="pc-product" to={`/products/${piece.id}`}><Product piece={piece} /></Link><p className="pc-which">{words.noWordsOnTile}</p></>;
     const before = inRoom ? lastPlace() : null, asking = !picture.ready && !inRoom;
     return (
       <>
         {(asking || inRoom) && (piece ? <Link className="pc-product" to={`/products/${piece.id}`}><Product piece={piece} /></Link> : <span className="pc-product" aria-hidden="true"><i /></span>)}
         <div className="pc-in">
-          {asking && <Questions picture={picture} set={set} field={field} wrong={wrong} />}
+          {asking && <Questions picture={picture} shell={shell} set={set} field={field} wrong={wrong} />}
           {trouble && (failed || !asking) && <p className="pc-bad" role="alert">{trouble}</p>}
           {state === 'guest' ? signIn : (
             <>
@@ -146,14 +148,14 @@ export function PictureCard({ id, picture, change, among = [], signIn }: { id: s
 }
 
 /** What the assistant does not know yet, filled in with what it knows. */
-function Questions({ picture: { kind, text, hand, craft, wish }, set, field, wrong }: { picture: Picture; set: (fields: Partial<Picture>) => void; field: string; wrong: string | null }) {
+function Questions({ picture: { kind, text, hand, craft, wish }, shell, set, field, wrong }: { picture: Picture; shell: boolean; set: (fields: Partial<Picture>) => void; field: string; wrong: string | null }) {
   const { lang } = useLang(), words = PICTURE[lang], name = plain(text);
   if (kind === 'change') return name ? null : <Words id={field} label={words.wish} rows={2} maxLength={LONGEST_WISH} value={wish} onChange={({ target }) => set({ wish: target.value })} error={wrong} />;
   return (
     <>
       <Field id={field} label={words.name} value={text} maxLength={LONGEST_TEXT} autoComplete="off" onChange={({ target }) => set({ text: target.value })} error={wrong} />
       {(!name || hasArabic(name)) && <OneOf title={words.hand} all={HANDS} chosen={hand ?? HANDS[0]} choose={(one) => set({ hand: one })} say={words}>{(one) => <span className={`pc-${one}`} aria-hidden="true">{name || words.sample}</span>}</OneOf>}
-      <OneOf title={words.craft} all={CRAFTS} chosen={craft ?? CRAFTS[0]} choose={(one) => set({ craft: one })} say={words} />
+      {shell && <OneOf title={words.craft} all={CRAFTS} chosen={craft ?? CRAFTS[0]} choose={(one) => set({ craft: one })} say={words} />}
     </>
   );
 }

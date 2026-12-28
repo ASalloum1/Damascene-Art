@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Demo;
 
+use Database\Seeders\Demo\AccountNames;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /** What a build needs before it starts (#420). DemoShopStoryTest builds the shop itself. */
@@ -34,5 +36,39 @@ class DemoShopCommandsTest extends TestCase
             ->assertFailed();
 
         $this->assertSame([], glob($this->folder.'/*'));
+    }
+
+    /** @return array<string, array{?string, string}> what the file holds, and what the build says, with %s for its path */
+    public static function namesFilesThatCannotBeUsed(): array
+    {
+        return [
+            'no file' => [null, 'The names file %s (DEMO_NAMES_PATH) is missing or cannot be read.'],
+            'no list' => ['{"زمرّد": "الكاشف"}', 'The names file %s is not a JSON object with a list of `people`.'],
+            'an account the shop does not have' => ['{"people": [{"email": "customer999@example.com", "first_name": "زمرّد", "last_name": "الكاشف"}]}', 'The names file %s names an account that the demo shop does not have: customer999@example.com.'],
+            'half a name' => ['{"people": [{"email": "customer1@example.com", "first_name": "زمرّد", "last_name": " "}]}', 'The names file %s lacks the first_name or the last_name of customer1@example.com.'],
+        ];
+    }
+
+    #[DataProvider('namesFilesThatCannotBeUsed')]
+    public function test_a_names_file_that_cannot_be_used_stops_the_build_without_showing_a_name(?string $text, string $problem): void
+    {
+        $names = $this->folder.'/names.json';
+        if ($text !== null) {
+            file_put_contents($names, $text);
+        }
+        config(['demo.names_path' => $names, 'demo.photos_path' => $this->folder.'/nowhere']);
+
+        $this->artisan('demo:build', ['--database' => $this->path])
+            ->expectsOutputToContain(sprintf($problem, $names))
+            ->doesntExpectOutputToContain('زمرّد')
+            ->doesntExpectOutputToContain('الكاشف')
+            ->assertFailed();
+
+        $this->assertSame($text === null ? [] : [$names], glob($this->folder.'/*'));
+    }
+
+    public function test_without_a_names_file_everybody_keeps_the_name_that_is_written_in_the_repository(): void
+    {
+        $this->assertSame(['ليان', 'الحسيني'], AccountNames::read('', [])->of('customer1@example.com', 'ليان', 'الحسيني'));
     }
 }

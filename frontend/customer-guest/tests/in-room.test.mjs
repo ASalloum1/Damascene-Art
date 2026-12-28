@@ -59,11 +59,11 @@ test('the limit of the minute, and a day that still has pictures, are not the li
   assert.match(sceneError(new ApiError(429, 'rate_limited', 'x', {}, 30), 'en'), /^Too many/);
 });
 test('the last pictures come with what is left of the day', async (t) => {
-  const edits = [{ id: 9, image_url: 'http://api.test/scenes/9', prompt: null }, { id: 8, image_url: null, prompt: 'x' }];
+  const edits = [{ id: 9, image_url: 'http://api.test/scenes/9', prompt: null, product_id: 47 }, { id: 8, image_url: null, prompt: 'x', product_id: 47 }, { id: 7, image_url: 'http://api.test/scenes/7', prompt: 'x', product_id: null }];
   let left = allowance();
   standIn(t, () => Response.json({ edits, allowance: left }));
   const { all, full } = await lastScenes();
-  assert.deepEqual(all, [{ id: 9, address: '/scenes/9', prompt: '' }]);
+  assert.deepEqual(all, [{ id: 9, address: '/scenes/9', prompt: '', product: 47 }, { id: 7, address: '/scenes/7', prompt: 'x', product: null }]);
   assert.match(fullText(full, 'en'), /5 pictures.*7 hours/);
   left = allowance({ remaining: 1 });
   assert.equal((await lastScenes()).full, null);
@@ -126,5 +126,5 @@ test('the server gets the number of the product and the photo of the place, and 
   assert.deepEqual([path, method, more], ['/api/customers/scene/customer-edit', 'POST', []]);
   assert.deepEqual([...form.keys()].sort(), ['place', 'prompt', 'source_product_id', 'source_type']);
   assert.deepEqual([form.get('source_type'), form.get('source_product_id'), form.get('prompt'), form.get('place').size], ['catalog', '7', '', 4]);
-  assert.deepEqual(made, { id: 4, address: '/scenes/4?signature=s', prompt: '' });
+  assert.deepEqual(made, { id: 4, address: '/scenes/4?signature=s', prompt: '', product: 7 });
 });

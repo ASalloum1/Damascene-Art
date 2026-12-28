@@ -28,7 +28,7 @@ export function Placed() {
   const { number, amounts, address, abroad, payment, invoice, products, to } = order;
   const next: [string, string][] = [
     [stages.processing.name, t('نحن نحضّر منتجاتك للشحن. ليس عليك شيء الآن.', 'We make your products ready to ship. There is nothing for you to do now.')],
-    [stages.shipped.name, abroad ? t('نتواصل معك قبل ذلك لنتفق على الشحن والدفع، ثم نشحنه.', 'Before that we contact you to agree on the shipping and the payment. Then we ship it.') : t('نسلّم طلبك للمندوب، ويتصل بك.', 'We hand your order to the courier, who calls you.')],
+    [stages.shipped.name, abroad ? t('نشحن طلبك بعد أن نتفق معك.', 'We ship your order once we have agreed on it with you.') : t('نسلّم طلبك للمندوب، ويتصل بك.', 'We hand your order to the courier, who calls you.')],
     [stages.completed.ahead!, abroad ? t('تستلمه على العنوان الذي اخترته.', 'You receive it at the address you chose.') : t('أنت تدفع للمندوب نقداً: ثمن المنتجات، ثم أجرة التوصيل.', 'You pay the courier in cash: the price of the products, then the delivery.')],
   ];
   return (

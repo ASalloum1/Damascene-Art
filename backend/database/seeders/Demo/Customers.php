@@ -46,6 +46,17 @@ final class Customers
         $this->people = require database_path('demo/customers.php');
     }
 
+    /** @return list<string> the emails of everybody in the file, in its order */
+    public static function emails(): array
+    {
+        return array_map(self::emailOf(...), array_keys(require database_path('demo/customers.php')));
+    }
+
+    private static function emailOf(int $number): string
+    {
+        return 'customer'.($number + 1).'@example.com';
+    }
+
     public function plan(): void
     {
         $calendar = $this->floor->calendar;
@@ -85,7 +96,7 @@ final class Customers
     {
         if ($this->isNew($number)) {
             [$firstName, $lastName] = $this->people[$number];
-            $user = $this->floor->register('customer'.($number + 1).'@example.com', $firstName, $lastName, sprintf('0999%06d', self::FIRST_PHONE + $number), 'customers');
+            $user = $this->floor->register(self::emailOf($number), $firstName, $lastName, sprintf('0999%06d', self::FIRST_PHONE + $number), 'customers');
             $this->registered[$number] = $user->customer;
             $this->addAddress($number, array_slice($this->people[$number], 2));
         }

@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Password;
 use Tests\Feature\Demo\StandInPhotos;
 
 /** The demo shop with its whole year (#420), built once for every test that reads it. It is deleted when the tests end. */
@@ -27,6 +28,17 @@ final class DemoYear
         'services.chatbot.api_key' => 'a-real-key',
         'services.visual_search.url' => 'http://photo-search.test',
         'product_search.key' => 'a-real-key-of-the-search',
+    ];
+
+    /** What a private names file says: the people who are in the film have other names than database/demo gives them. These are invented too. */
+    public const NAMES = [
+        'customer1@example.com' => ['زمرّد', 'الكاشف'],
+        'customer6@example.com' => ['قتيبة', 'المرعي'],
+        'customer7@example.com' => ['شهلاء', 'العظمة'],
+        'customer9@example.com' => ['بشر', 'الصواف'],
+        'customer11@example.com' => ['وضاح', 'النابلسي'],
+        'customer121@example.com' => ['غيداء', 'السمان'],
+        'online.manager@example.com' => ['ضرار', 'الأتاسي'],
     ];
 
     private static ?string $folder = null;
@@ -57,7 +69,7 @@ final class DemoYear
         register_shutdown_function(fn () => exec('rm -rf '.escapeshellarg($folder)));
         self::useStandInPhotos($folder);
         $before = config()->all();
-        config(self::REAL_SETTINGS);
+        config([...self::REAL_SETTINGS, 'demo.names_path' => self::writeNames($folder.'/names.json', self::NAMES)]);
         Http::fake(function (Request $request): PromiseInterface {
             self::$reached[] = $request->url();
 
@@ -70,8 +82,23 @@ final class DemoYear
         // Only the build works with these.
         config($before);
         app()->offsetUnset(ProductPhotos::class);
+        // It keeps the connection it was made with, and a second build in the same test would lose a transaction to it.
+        app()->forgetInstance('auth.password');
+        Password::clearResolvedInstance('auth.password');
 
         return $folder;
+    }
+
+    /**
+     * @param  array<string, array{string, string}>  $names  the first and the last name by email
+     * @return string the path of the file
+     */
+    public static function writeNames(string $path, array $names): string
+    {
+        $people = array_map(fn (string $email, array $name): array => ['email' => $email, 'first_name' => $name[0], 'last_name' => $name[1]], array_keys($names), $names);
+        file_put_contents($path, json_encode(['people' => $people], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
+        return $path;
     }
 
     public static function open(string $path): void

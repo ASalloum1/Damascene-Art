@@ -1,27 +1,18 @@
-/* The assistant: the jasmine of the store's logo in the corner of every page, and the piece of wall that slides in from there. Both stand on the left in both languages. */
+/* The assistant: on a laptop the jasmine of the store's logo in the corner of every page, and the piece of wall that slides in from there. Both stand on the left in both languages. On a phone the jasmine is in the header (header-row.css). */
+/* It stands clear of the corner, and reaches a little over the margin of the page (`--gutter`), by about 21px. */
 .ask-button {
-  --jasmine: 72px;
-  position: fixed; z-index: 30; left: 14px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); inline-size: var(--jasmine); block-size: var(--jasmine); border-radius: 50%;
+  --jasmine: clamp(50px, var(--gutter) - 3px, 72px);
+  position: fixed; z-index: 30; left: 24px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); inline-size: var(--jasmine); block-size: var(--jasmine); border-radius: 50%;
   transition: transform 180ms var(--ease-out); -webkit-tap-highlight-color: transparent;
 }
-/* On a laptop it stands clear of the corner. It reaches a little over the margin of the page (`--gutter`), by about 21px. */
-@media (min-width: 60em) { .ask-button { --jasmine: clamp(50px, var(--gutter) - 3px, 72px); left: 24px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); } }
-/* Below that width it stands over the left edge of the page, in both languages. A main button as wide as the page, and the note under a room picture, end beside it, so they are never covered, wherever the page is scrolled to. The button at the top of the home page only moves up and away: it makes room where the screen is so short that they meet at first sight. */
-@media not (min-width: 60em) {
-  :root { --beside-jasmine: calc(90px - var(--gutter)); }
-  .auth :is(.auth-in, form, div) > :is(.solid, .outline, .google-button) { --beside: max(0px, min(var(--beside-jasmine), 90px - (100vw - 540px) / 2)); margin-left: var(--beside); inline-size: calc(100% - var(--beside)); }
-  .bill-in > .solid, :dir(rtl) > .bill-in > .coupon { margin-left: calc(var(--beside-jasmine) - 20px); }
-  .buy-add, .ph-do > :is(.solid, .outline), .rm-go > .solid, .rm :is(.rm-ways, .rm-true) { margin-left: var(--beside-jasmine); }
-  body:has(.ask-button) .rp-screen :is(.rp-do, .rp-tools, .rp-send) { padding-left: var(--beside-jasmine); }
-}
-@media (not (min-width: 60em)) and (max-height: 700px) { .hero-words > .hero-shop { margin-left: var(--beside-jasmine); inline-size: calc(100% - var(--beside-jasmine)); } }
+/* In Arabic the words and the price beside a room picture end at that margin: they end a little earlier, clear of it. */
+@media (min-width: 60em) { :dir(rtl) > .rm-answer figcaption > :not(.rm-ways, .link), :dir(rtl) > .rm-answer .rm-ways > p { padding-inline-end: 29px; } }
 .ask-button img { inline-size: 100%; block-size: 100%; max-inline-size: none; filter: drop-shadow(0 5px 9px oklch(0.24 0.09 15 / 0.38)); }
 [data-theme='dark'] .ask-button img { filter: drop-shadow(1px 0 0 #f3e6d2) drop-shadow(-1px 0 0 #f3e6d2) drop-shadow(0 1px 0 #f3e6d2) drop-shadow(0 -1px 0 #f3e6d2) drop-shadow(0 5px 8px oklch(0.05 0.02 20 / 0.6)); }
 @media (hover: hover) and (pointer: fine) { .ask-button:hover { transform: scale(1.05); } }
 .ask-button:focus-visible { outline-offset: 0; }
 .ask-button:active { transform: scale(0.94); }
 .ask-button[data-fresh] img { animation: ask-greet 900ms var(--ease-in-out) 1.4s 2; }
-@keyframes ask-greet { 40% { transform: rotate(-9deg) scale(1.07); } 75% { transform: rotate(5deg); } }
 /* At its end the page leaves room under the footer, so its last line is free. */
 body:has(.ask-button) .foot { padding-block-end: calc(104px + env(safe-area-inset-bottom, 0px)); }
 

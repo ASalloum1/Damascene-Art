@@ -1,6 +1,6 @@
 import { MessageCircleQuestionMark, Minus, PenLine, Plus, ShoppingBag, Sofa, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { countWords } from '@shared/countWords.mjs';
 import { Heart, HeartLost } from '../account/Heart';
 import { openAssistant } from '../assistant/open';
@@ -8,18 +8,15 @@ import { wordsOf } from '../assistant/words';
 import { NotFound } from '../edges/NotFound';
 import { ApiError, shop, type Piece } from '../lib/api';
 import { errorText } from '../lib/answer';
-import { customerSession, isSignedIn } from '../lib/customer';
 import { nameOf, useLang } from '../lib/lang';
-import { put, reload, useLoad } from '../lib/load';
+import { useLoad } from '../lib/load';
 import { Money } from '../lib/money';
 import { calm } from '../lib/near';
 import { photoProps } from '../lib/picture';
-import { useSession } from '../lib/session';
 import { usePageSurface, useSurface } from '../lib/surface';
 import { useTitle } from '../lib/title';
-import { contactPlace } from '../orders/checkoutFacts';
-import { LimitHint, StockRefusal } from '../orders/limits';
-import { CART_ERRORS } from '../orders/words';
+import { CartAnswer, LimitHint } from '../orders/limits';
+import { useAddToCart } from '../orders/useAddToCart';
 import { PieceItem } from '../parts/PieceCard';
 import { usePictures } from '../parts/Pictures';
 import { ProductReviews } from '../parts/Reviews';
@@ -118,23 +115,15 @@ function Asides({ piece }: { piece: Piece }) {
     <div className="buy-asides">
       <button type="button" className="link" onClick={() => openAssistant(true, nameOf(piece, lang))}><MessageCircleQuestionMark aria-hidden /> {wordsOf(lang).askAbout}</button>
       <Link className="link" to={`/scene-editor?product=${piece.id}`}><Sofa aria-hidden /> {t('شاهده في غرفتك', 'See it in your room')}</Link>
-      {piece.in_stock && <Link className="link" to={`/custom-order?product=${piece.id}`}><PenLine aria-hidden /> {t('اطلبه باسمك أو بتعديل تريده', 'Order it with your name or a change')}</Link>}
+      {piece.in_stock && <Link className="link" to={`/custom-order?product=${piece.id}`}><PenLine aria-hidden /> {piece.lettering === 'none' ? t('اطلبه بتعديل تريده', 'Order it with a change') : t('اطلبه باسمك أو بتعديل تريده', 'Order it with your name or a change')}</Link>}
     </div>
   );
 }
 
 function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
-  const { t, lang } = useLang();
-  const { add: addToCart } = useSession();
-  const go = useNavigate();
-  const [count, setCount] = useState(1);
-  const [step, setStep] = useState<'ready' | 'busy' | 'added'>('ready');
-  const running = useRef(false); // a second press before the answer does nothing, even in the same moment
-  const [refusal, setRefusal] = useState<unknown>(null);
+  const { t } = useLang();
+  const { count, choose, step, add, refusal, news } = useAddToCart(piece.id, `/products/${piece.id}`);
   const most = piece.max_quantity;
-  // It sold out while the customer was adding it: the focus moves from the button that is gone to the news.
-  const news = useRef<HTMLParagraphElement>(null), [soldOut, setSoldOut] = useState(false);
-  useEffect(() => { if (soldOut) news.current?.focus(); }, [soldOut]);
 
   if (!piece.in_stock) {
     return (
@@ -147,35 +136,6 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
       </div>
     );
   }
-  const change = (part: Partial<Piece>) => { put<Piece>(`piece:${piece.id}`, (now) => ({ ...now, ...part })); put<Piece[]>('pieces', (all) => all.map((one) => (one.id === piece.id ? { ...one, ...part } : one))); };
-  const send = async () => {
-    setRefusal(null);
-    const signIn = () => void go('/login', { state: { from: `/products/${piece.id}`, add: { product: piece.id, count } } });
-    setStep('busy');
-    // A press right after the page opened comes before the server has said who is signed in.
-    if (!(await isSignedIn())) { if (customerSession().status === 'ready') signIn(); else { setStep('ready'); setRefusal('nobody knows'); } return; }
-    try {
-      await addToCart(piece.id, count);
-      setStep('added'); setCount(1);
-      return;
-    } catch (error) {
-      setStep('ready');
-      const { code, status, body } = error instanceof ApiError ? error : { code: null, status: 0, body: {} };
-      if (status === 401) { signIn(); return; }
-      setRefusal(error);
-      if (code === 'sold_out') { change({ in_stock: false }); setSoldOut(true); }
-      if (code === 'product_unavailable') void reload(`piece:${piece.id}`); // the store hid it: the page says so
-      if (code === 'cart_quantity_limit' && Number.isInteger(body.max_quantity)) { const limit = body.max_quantity as number; change({ max_quantity: limit }); setCount((now) => Math.min(now, limit)); }
-    }
-  };
-  const add = async () => {
-    if (running.current || step === 'busy') return;
-    running.current = true;
-    await send();
-    running.current = false;
-  };
-  const choose = (next: number) => { setCount(next); setStep('ready'); setRefusal(null); };
-  const { code, body } = refusal instanceof ApiError ? refusal : { code: null, body: {} };
   return (
     <div className="buy">
       <p className="buy-price"><Money amount={piece.price} />{piece.was && <s aria-label={t('السعر السابق', 'Price before')}><Money amount={piece.was} /></s>}</p>
@@ -191,12 +151,10 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
         <Heart piece={piece} className="buy-heart" word />
       </div>
       <p className="buy-said" aria-live="polite">
-        {code === 'cart_quantity_limit' ? <>{t(`أقصى كمية في الطلب الواحد ${body.max_quantity}، وفي سلتك منه ${body.cart_count}.`, `The most in one order is ${body.max_quantity}, and your cart has ${body.cart_count}.`)} <Link to={contactPlace(piece.id)}>{t('تواصل معنا', 'Contact us')}</Link></>
-          : code === 'insufficient_stock' ? <StockRefusal product={piece.id} />
-            : refusal ? errorText(refusal, lang, CART_ERRORS.add)
-              : step === 'added' ? <>{t('صار في سلتك.', 'It is in your cart.')} <Link to="/cart">{t('افتح السلة', 'Open the cart')}</Link></>
-                : count > 1 ? <>{t('مجموع المنتجات', 'Subtotal')}: <strong><Money amount={Math.round(piece.price * 100) * count / 100} /></strong>{count === most && <>. <LimitHint product={piece.id} limit={most} /></>}</>
-                  : <>{t('الدفع عند الاستلام.', 'You pay when it arrives.')}{whole && most === 1 && <> <LimitHint product={piece.id} limit={most} /></>}</>}
+        <CartAnswer product={piece.id} of={{ step, refusal }}>
+          {count > 1 ? <>{t('مجموع المنتجات', 'Subtotal')}: <strong><Money amount={Math.round(piece.price * 100) * count / 100} /></strong>{count === most && <>. <LimitHint product={piece.id} limit={most} /></>}</>
+            : <>{t('الدفع عند الاستلام.', 'You pay when it arrives.')}{whole && most === 1 && <> <LimitHint product={piece.id} limit={most} /></>}</>}
+        </CartAnswer>
       </p>
       <HeartLost />
       <Asides piece={piece} />

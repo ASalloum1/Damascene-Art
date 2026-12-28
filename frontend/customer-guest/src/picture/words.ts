@@ -40,6 +40,7 @@ const AR = {
   productFailed: 'لم يصل المنتج من الخادم.',
   tryAgain: 'حاول مجدداً',
   productRefused: 'لا نستطيع صنع صورة لهذا المنتج الآن.',
+  noWordsOnTile: 'القيشاني لا يُحفر، لذلك لا نضع عليه اسماً ولا كتابة. نضعهما على الخشب أو النحاس.',
 };
 export type PictureWords = typeof AR;
 
@@ -71,6 +72,7 @@ const EN: PictureWords = {
   productFailed: 'The product did not arrive from the server.',
   tryAgain: 'Try again',
   productRefused: 'We cannot make a picture of this product right now.',
+  noWordsOnTile: 'Painted tile cannot be engraved, so no name or writing goes on it. We put them on wood, copper or brass.',
 };
 export const PICTURE: Record<Lang, PictureWords> = { ar: AR, en: EN };
 
@@ -91,6 +93,7 @@ export const writtenParts = (one: Writing, lang: Lang) => ({ name: inMarks(one.t
 /** Why no picture came, in the customer's language. `sent`: the server may have got the request. */
 export function pictureError({ error, sent }: { error: unknown; sent: boolean }, lang: Lang): string {
   if (!sent && !(error instanceof ApiError)) return errorText(error, lang);
+  if (error instanceof ApiError && error.code === 'scene.no_words_on_tile') return PICTURE[lang].noWordsOnTile;
   if (refusedField(error, ['source_product_id'])) return PICTURE[lang].productRefused;
   const { place, description } = refusedAt(error) ?? {}, wrong = place ?? description;
   if (wrong) return SCENE[lang][wrong];

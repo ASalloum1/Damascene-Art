@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { errorText } from '../lib/answer';
+import { ApiError } from '../lib/api';
 import { useLang } from '../lib/lang';
 import { contactPlace, limitHint, type LinkedText } from './checkoutFacts';
 import { LIMIT } from './checkoutWords';
-import { CART_CODES } from './words';
+import type { Adding } from './useAddToCart';
+import { CART_CODES, CART_ERRORS } from './words';
 
 // What a customer is told when a quantity or a product stops an order, on the cart, the product page and the checkout.
 
@@ -22,4 +25,13 @@ export function StockRefusal({ product, gone, children }: { product?: number | n
       <ContactLink product={product}>{gone || children ? t('تواصل معنا', 'Contact us') : t('تواصل معنا', 'contact us')}</ContactLink>
     </>
   );
+}
+
+/** What a press on "add to cart" came to. `children`: what stands there otherwise. */
+export function CartAnswer({ product, of: { step, refusal }, children }: { product: number; of: Pick<Adding, 'step' | 'refusal'>; children?: ReactNode }) {
+  const { t, lang } = useLang(), { code, body } = refusal instanceof ApiError ? refusal : { code: null, body: {} };
+  if (code === 'cart_quantity_limit') return <>{t(`أقصى كمية في الطلب الواحد ${body.max_quantity}، وفي سلتك منه ${body.cart_count}.`, `The most in one order is ${body.max_quantity}, and your cart has ${body.cart_count}.`)} <ContactLink product={product}>{t('تواصل معنا', 'Contact us')}</ContactLink></>;
+  if (code === 'insufficient_stock') return <StockRefusal product={product} />;
+  if (refusal) return errorText(refusal, lang, CART_ERRORS.add);
+  return step === 'added' ? <>{t('صار في سلتك.', 'It is in your cart.')} <Link to="/cart">{t('افتح السلة', 'Open the cart')}</Link></> : children;
 }
