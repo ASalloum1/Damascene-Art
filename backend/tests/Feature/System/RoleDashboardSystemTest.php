@@ -604,6 +604,36 @@ class RoleDashboardSystemTest extends TestCase
         ])->assertStatus(409);
     }
 
+    public function test_a_disabled_branch_keeps_its_sales_but_leaves_the_admin_treasury(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-26 14:00:00', config('app.timezone')));
+        $admin = $this->createAdmin('treasury-admin@example.com');
+        [$manager, , $branch] = $this->createStoreManagerWithStore('paused@example.com', 'Paused Branch');
+        $this->createSale($branch, $manager->id, '22.00', now()->subMinute());
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id,
+            'movement_type' => 'opening_cash',
+            'source_type' => 'opening_test',
+            'source_id' => 1,
+            'signed_amount' => '100.00',
+            'recorded_by_user_id' => $admin->id,
+            'posted_at' => now()->subDay(),
+        ]);
+
+        $branch->update(['status' => 'disabled']);
+        $dashboard = $this->signInPortal($admin)->getJson('/api/admin/dashboard')->assertOk()
+            ->assertJsonPath('data.workbench.totals.branch_pos_sales', '22.00')
+            ->assertJsonPath('data.workbench.totals.combined_treasury', '0.00');
+        foreach (['data.sites', 'data.workbench.sites'] as $sites) {
+            $this->assertNotContains($branch->id, collect($dashboard->json($sites))->pluck('store_id'));
+        }
+
+        $branch->update(['status' => 'active']);
+        $this->getJson('/api/admin/dashboard')->assertOk()
+            ->assertJsonPath('data.workbench.totals.branch_pos_sales', '22.00')
+            ->assertJsonPath('data.workbench.totals.combined_treasury', '100.00');
+    }
+
     public function test_branch_three_section_treasury_and_admin_sales_site_scope_exclude_warehouse(): void
     {
         $this->travelTo(Carbon::parse('2026-11-26 14:00:00', config('app.timezone')));
