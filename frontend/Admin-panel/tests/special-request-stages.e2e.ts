@@ -425,7 +425,8 @@ test('an opened request goes with its address: the arrows, a window over it and 
   const main = screen.getByRole('main');
   const panel = requestPanel(screen);
   const word = `Damask rose ${Date.now()}`;
-  const [priced, waiting, ended] = [await sendCustomOrder(app.baseUrl, `${word} one`), await sendCustomOrder(app.baseUrl, `${word} two`), await sendCustomOrder(app.baseUrl, `${word} three`)];
+  // `waiting` is sent and priced first, so it stands first also when both prices were saved in the same second.
+  const [waiting, priced, ended] = [await sendCustomOrder(app.baseUrl, `${word} one`), await sendCustomOrder(app.baseUrl, `${word} two`), await sendCustomOrder(app.baseUrl, `${word} three`)];
   await openIn('ar', { app, browser });
   await moveOnServer(browser, ended, 'close');
   await moveOnServer(browser, waiting, 'quote', { price: 60, message: 'السعر $60.' });
