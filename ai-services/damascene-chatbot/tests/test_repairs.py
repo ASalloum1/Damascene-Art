@@ -13,7 +13,7 @@ import pytest
 from app.prompts import get_system_prompt
 
 SERVICE = Path(__file__).resolve().parents[1]
-SITE = SERVICE.parents[1] / "new-storefront/src"
+SITE = SERVICE.parents[1] / "frontend/customer-guest/src"
 KB = {entry["id"]: entry for entry in json.loads((SERVICE / "damascene_knowledge_base.json").read_text(encoding="utf-8"))}
 
 # Every answer to somebody who asks whether a broken or old piece can be repaired. A box may be the piece in all of them.
@@ -34,7 +34,7 @@ def words_of(file, start):
 
 
 PAGE = words_of("repair/Repair.tsx", "رمّم صندوقك")
-MENU = words_of("parts/Frame.tsx", "الترميم")
+MENU = words_of("header/parts.tsx", "الترميم")
 CONTACT = {"ar": "تواصل معنا", "en": "Contact"}
 
 
