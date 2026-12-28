@@ -156,3 +156,18 @@ test('the prepared message is easy to understand', { tags: ['live-model'] }, asy
     { vision: 'only', timeout: 120_000 },
   );
 });
+
+test('what to press after signing in is easy to see', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  await browser.setViewport(PHONE);
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await app.open('/faq');
+  const drawer = await openChat(screen);
+  await send(drawer, 'وين صار طلبي؟ [orders:1:stage]');
+  await drawer.getByRole('link', 'سجّل الدخول').tap();
+  await signInAs(screen, 'returnWindow');
+  await expect(screen.getByRole('button', 'أجب عن سؤالي الآن')).toBeVisible();
+  await agent.assert(
+    'Under the answer of the assistant there is one short line of plain text, and below that line one wide dark button with light words on it. The words of the line and the words of the button are complete: nothing covers them and nothing cuts them off.',
+    { vision: 'only', timeout: 120_000 },
+  );
+});
