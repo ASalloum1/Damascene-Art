@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { card, cardNames, kindButton, kindList, productLink } from './support/shop.ts';
 import { createStaffJar } from './support/staff-jar.mjs';
 
 // #327: a category shows its name in the interface language: the staff's English name, else
@@ -60,54 +61,45 @@ test('categories show their English name in English and the Arabic name otherwis
 
 async function checkNames({ app, browser, screen }) {
   const main = screen.getByRole('main');
-  const card = (name: string) => main.getByRole('link', name, { exact: true });
-  const details = (name: string) => main.getByRole('article').filter({ hasText: name });
+  const kinds = async (shown: string[], hidden: string) => {
+    await kindButton(screen).tap({ timeout: 15_000 });
+    for (const name of shown) await expect(kindList(screen).getByRole('link', new RegExp(`^${name}`))).toBeVisible({ timeout: 15_000 });
+    await expect(kindList(screen).getByRole('link', new RegExp(hidden))).toHaveCount(0);
+  };
 
-  // English home cards: the translation; the category without one keeps its Arabic name.
+  // English, the lists of the home page and of the shop: the translation; the category without one keeps its Arabic name.
   await useLanguage({ app, browser }, 'en', '/');
-  await expect(card(ENGLISH)).toBeVisible({ timeout: 15_000 });
-  await expect(card(UNTRANSLATED)).toBeVisible();
-  await expect(card(TRANSLATED)).toHaveCount(0);
-
-  // The shop's category filter.
+  await kinds([ENGLISH, UNTRANSLATED], TRANSLATED);
   await app.open('/shop');
-  const filters = main.getByRole('complementary', 'Filters');
-  await filters.getByRole('button', 'Category All categories').tap();
-  await expect(filters.getByLabel(ENGLISH, { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(filters.getByLabel(UNTRANSLATED, { exact: true })).toBeVisible();
-  await expect(filters.getByLabel(TRANSLATED, { exact: true })).toHaveCount(0);
-  // Product and category each fall back independently. Equal old and current prices appear once.
-  await expect(details(LANTERN)).toContainText(UNTRANSLATED);
-  await expect(details(LANTERN).getByText('$150.50')).toHaveCount(1);
-  await expect(details(PRODUCTS[TRANSLATED])).toContainText(ENGLISH);
+  await kinds([ENGLISH, UNTRANSLATED], TRANSLATED);
+  // Equal old and current prices appear once.
+  await expect(card(browser, LANTERN).getByText('$150.50')).toHaveCount(1);
+  await expect(card(browser, PRODUCTS[UNTRANSLATED])).toHaveCount(0);
+  // The chosen category names the page and the button of the list.
+  await kindList(screen).getByRole('link', new RegExp(`^${ENGLISH}`)).tap();
+  await expect(main.getByRole('heading', ENGLISH, { level: 1 })).toBeVisible();
+  await expect(kindButton(screen)).toHaveText(`Category: ${ENGLISH}`);
+  await expect(cardNames(browser)).toHaveText([PRODUCTS[TRANSLATED]]);
 
-  // The category page title and its product card's category line.
+  // The page of the categories, the page of one, and the category over the name on the product's page.
   await app.open('/categories');
-  await card(ENGLISH).tap({ timeout: 15_000 });
+  await main.getByRole('link', new RegExp(`^${ENGLISH}`)).tap({ timeout: 15_000 });
   await expect(main.getByRole('heading', ENGLISH, { level: 1 })).toBeVisible({ timeout: 15_000 });
-  const product = details(PRODUCTS[TRANSLATED]);
-  await expect(product).toContainText(ENGLISH);
-  await expect(product).not.toContainText(TRANSLATED);
-  // The product page's breadcrumb names the category the same way.
-  await product.tap();
-  const trail = main.getByRole('navigation', 'Breadcrumb');
-  await expect(trail.getByRole('link', ENGLISH, { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(trail).not.toContainText(TRANSLATED);
+  await expect(main).not.toContainText(TRANSLATED);
+  await productLink(main, PRODUCTS[TRANSLATED]).tap();
+  await expect(main.getByRole('link', ENGLISH, { exact: true })).toHaveAttribute('href', /^\/categories\/\d+$/, { timeout: 15_000 });
+  await expect(main).not.toContainText(TRANSLATED);
 
   // Arabic: every place shows the Arabic name.
   await useLanguage({ app, browser }, 'ar', '/');
-  await expect(card(TRANSLATED)).toBeVisible({ timeout: 15_000 });
-  await expect(card(ENGLISH)).toHaveCount(0);
+  await kinds([TRANSLATED, UNTRANSLATED], ENGLISH);
   await app.open('/shop');
-  const arabicFilters = main.getByRole('complementary', 'الفلاتر');
-  await arabicFilters.getByRole('button', 'التصنيف كل التصنيفات').tap();
-  await expect(arabicFilters.getByLabel(TRANSLATED, { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(arabicFilters.getByLabel(ENGLISH, { exact: true })).toHaveCount(0);
-  await expect(details(PRODUCTS[UNTRANSLATED])).toContainText(UNTRANSLATED);
+  await kinds([TRANSLATED, UNTRANSLATED], ENGLISH);
+  await expect(card(browser, PRODUCTS[UNTRANSLATED])).toBeVisible();
   await app.open('/categories');
-  await card(TRANSLATED).tap({ timeout: 15_000 });
+  await main.getByRole('link', new RegExp(`^${TRANSLATED}`)).tap({ timeout: 15_000 });
   await expect(main.getByRole('heading', TRANSLATED, { level: 1 })).toBeVisible({ timeout: 15_000 });
-  const arabicProduct = details(PRODUCTS[TRANSLATED]);
-  await expect(arabicProduct).toContainText(TRANSLATED);
-  await expect(arabicProduct).not.toContainText(ENGLISH);
+  await expect(main).not.toContainText(ENGLISH);
+  await productLink(main, PRODUCTS[TRANSLATED]).tap();
+  await expect(main.getByRole('link', TRANSLATED, { exact: true })).toBeVisible({ timeout: 15_000 });
 }
