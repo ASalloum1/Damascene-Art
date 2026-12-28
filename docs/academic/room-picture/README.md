@@ -17,7 +17,7 @@ A picture that fails one of them can mislead a customer, so a picture counts as 
 
 ## What was compared
 
-**Pairs.** Three products of the shop and four photos of rooms under free licences (Wikimedia Commons).
+**Pairs.** Four products of the shop and four photos of rooms under free licences (Wikimedia Commons).
 
 | Pair | Product | Room | What the customer writes |
 | --- | --- | --- | --- |
@@ -25,6 +25,9 @@ A picture that fails one of them can mislead a customer, so a picture counts as 
 | Dark room | square box with white shell inlay | dark phone photo, television on a metal shelf | nothing |
 | Coffee table | the same square box | bright living room, dark coffee table with a tray on it | nothing |
 | Shelf | octagonal mosaic box | tall photo of a crowded wooden shelf | nothing |
+| Table | kidney-shaped coffee table with three legs and a star pattern in shell | the living room of the first pair | «على الأرض أمام المكتبة» (on the floor in front of the bookshelves) |
+
+The table is the last picture. It was made after the decision, through the finished page of the shop, because no large product had been tried.
 
 **Models.** Prices are Google's, for a picture of about 1,000 pixels, on 2026-12-28.
 
@@ -78,8 +81,9 @@ One of 7 pictures (number 5) was good as a whole. The trial cost $0.24.
 | 5 | Vase | `minimal` | 23.7 | $0.043 | yes, but not the writing | a little large | yes | yes |
 | 6 | Dark room | `minimal` | 13.6 | $0.043 | yes | yes | yes, with little shadow | yes |
 | 7 | Vase, repeated | `medium` | 30.5 | $0.058 | yes, but not the writing | yes | yes | yes |
+| 8 | Table, through the page | `medium` | 30.6 | about $0.06 | yes | yes | yes, with little shadow | yes |
 
-With `medium`, size, spot and room were right in 5 of 5 pictures, and the repeated vase came to the same spot. With `minimal` the spot was right too, but the product looks a little pasted on. The trial cost $0.386.
+With `medium`, size, spot and room were right in 6 of 6 pictures, and the repeated vase came to the same spot. With `minimal` the spot was right too, but the product looks a little pasted on. The trial cost about $0.45. The cost of picture 8 is an estimate: the shop's service does not keep the number of thinking tokens. Its seconds are those the customer waited, from the press to the answer.
 
 ### What the averages say
 
@@ -87,7 +91,7 @@ With `medium`, size, spot and room were right in 5 of 5 pictures, and the repeat
 | --- | --- | --- | --- | --- |
 | Flash Lite, `minimal`, wordings A to C | 7 | 8.8 | $0.035 | 1 of 7 |
 | Nano Banana 3, `minimal`, wording D | 2 | 18.7 | $0.043 | 2 of 2 |
-| Nano Banana 3, `medium`, wording D | 5 | 27.8 | $0.060 | 5 of 5 |
+| Nano Banana 3, `medium`, wording D | 6 | 28.3 | $0.060 | 6 of 6 |
 
 ## What failed, and why it matters
 
@@ -99,9 +103,9 @@ With `medium`, size, spot and room were right in 5 of 5 pictures, and the repeat
 ## Limits of these trials
 
 - **Model and wording changed together.** Wording D never got a picture from the first model, because that call had no connection. So a part of the gain can come from the words.
-- **Few pictures:** 7 and 7, four pairs, one pair repeated with the same settings. That shows a clear difference, not a rate of success.
+- **Few pictures:** 7 and 8, five pairs, one pair repeated with the same settings. That shows a clear difference, not a rate of success.
 - **One judge,** who knew which model had made each picture.
-- **Not tried:** a large product such as a table, a wish that is hard to fulfil, a larger picture of 2,000 pixels ($0.0504 before thinking and input), which may keep small writing better.
+- **Not tried:** more than one large product, a wish that is hard to fulfil, a larger picture of 2,000 pixels ($0.0504 before thinking and input), which may keep small writing better.
 - **Seconds are of one day** on one connection.
 
 ## The decision
