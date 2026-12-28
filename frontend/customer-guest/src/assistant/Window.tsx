@@ -58,6 +58,7 @@ function One({ one, words, busy }: { one: Said; words: Words; busy: boolean }) {
     <>
       <div className="as-answer" aria-busy={one.writing || undefined}><span className="sr">{words.its}</span><Answer>{one.text}</Answer></div>
       {one.products && <Products shown={one.products} />}
+      {one.also && <div className="as-answer"><Answer>{one.also}</Answer></div>}
     </>
   );
   return (

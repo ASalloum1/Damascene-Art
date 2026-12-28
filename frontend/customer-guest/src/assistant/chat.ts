@@ -10,8 +10,10 @@ import { calm } from '../lib/near';
 export type Trouble = 'too_long' | 'rate_limited' | 'server' | 'network';
 /** A product that an answer showed, and why. Its name and its price are read from the shop each time, so an old conversation never shows an old price. */
 export type Shown = { id: number; reason: string };
-type Answer = { response?: string; session_id?: string; products?: (Parameters<typeof toPiece>[0] & { reason: string })[] };
-export type Message = { id: string; role: 'user' | 'assistant' | 'system'; content: string; createdAt: number; error: { kind: Trouble; message: string } | null; products?: Shown[] };
+type Answer = { response?: string; session_id?: string; products?: (Parameters<typeof toPiece>[0] & { reason: string })[]; also?: string; asked?: boolean };
+/** What an answer brings besides its words. `also`: the answer to another part of the question, under the products. `asked`: it ends in a question, so the next one does not ask again. */
+type Extras = { products?: Shown[]; also?: string; asked?: true };
+export type Message = { id: string; role: 'user' | 'assistant' | 'system'; content: string; createdAt: number; error: { kind: Trouble; message: string } | null } & Extras;
 type State = {
   messages: Message[]; draft: string; offline: boolean;
   /** `down`: three attempts in a row reached no assistant (decisions/0025). */
@@ -38,7 +40,7 @@ function transcript(stored: string | null): Message[] {
   try {
     const list: unknown = JSON.parse(stored ?? '[]'), oldest = Date.now() - KEPT_FOR;
     if (!Array.isArray(list)) return [];
-    return (list as (Partial<Message> | null)[]).filter((one): one is Message => typeof one?.id === 'string' && typeof one.role === 'string' && typeof one.content === 'string' && typeof one.createdAt === 'number' && one.createdAt >= oldest && (one.products === undefined || Array.isArray(one.products))).slice(-KEPT);
+    return (list as (Partial<Message> | null)[]).filter((one): one is Message => typeof one?.id === 'string' && typeof one.role === 'string' && typeof one.content === 'string' && typeof one.createdAt === 'number' && one.createdAt >= oldest && (one.products === undefined || Array.isArray(one.products)) && (one.also === undefined || typeof one.also === 'string')).slice(-KEPT);
   } catch { return []; }
 }
 
@@ -62,14 +64,14 @@ let session = read(SESSION) || newId();
 write(SESSION, session);
 
 /** The question on its way, or the answer being written. */
-let current: { id: string; request: AbortController; answer: string | null; products?: Shown[]; frame: number } | null = null;
+let current: { id: string; request: AbortController; answer: string | null; extras: Extras; frame: number } | null = null;
 const listeners = new Set<() => void>();
 let kept: string | null = null, keeping = 0;
 function keep() {
   clearTimeout(keeping);
   keeping = 0;
   // An answer is kept whole, also while it is still being written out.
-  const now = JSON.stringify(state.messages.slice(-KEPT).map((one) => (current?.answer && one.id === current.id ? { ...one, content: current.answer, products: current.products } : one)));
+  const now = JSON.stringify(state.messages.slice(-KEPT).map((one) => (current?.answer && one.id === current.id ? { ...one, content: current.answer, ...current.extras } : one)));
   if (now === kept) return;
   kept = now;
   write(TRANSCRIPT, now);
@@ -101,7 +103,7 @@ export function stop() {
   cancelAnimationFrame(was.frame);
   was.request.abort();
   if (was.answer === null) change({ messages: state.messages.filter((one) => one.id !== was.id), status: 'idle' });
-  else { edit(was.id, { content: was.answer, products: was.products }); change({ status: 'idle' }); }
+  else { edit(was.id, { content: was.answer, ...was.extras }); change({ status: 'idle' }); }
 }
 
 /** The shop's list with the products as this answer has them, which is newer than the list. */
@@ -113,13 +115,14 @@ function withThese(all: Piece[], these: Piece[]) {
 function writeOut(mine: NonNullable<typeof current>, answer: string) {
   mine.answer = answer;
   const all = letters(answer), each = Math.max(1, Math.min(WRITING.letter, Math.floor(WRITING.most / Math.max(1, all.length)))), start = performance.now();
-  const end = () => { current = null; edit(mine.id, { content: answer, products: mine.products }); change({ status: 'idle' }); };
+  const end = () => { current = null; edit(mine.id, { content: answer, ...mine.extras }); change({ status: 'idle' }); };
   if (calm() || !all.length) { end(); return; }
   change({ status: 'writing' });
   const step = () => {
     const past = performance.now() - start, count = Math.floor(past / each) + 1;
     if (count >= all.length || past >= WRITING.most) { end(); return; }
-    edit(mine.id, { content: all.slice(0, count).join('') });
+    // The products stand there from the first letter on: they are what was asked for.
+    edit(mine.id, { content: all.slice(0, count).join(''), products: mine.extras.products });
     mine.frame = requestAnimationFrame(step);
   };
   mine.frame = requestAnimationFrame(step);
@@ -128,22 +131,24 @@ function writeOut(mine: NonNullable<typeof current>, answer: string) {
 async function ask(words: string) {
   stop();
   // A question that got no answer stays out as well: the assistant would answer it now.
-  const history = state.messages.filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content, products }) => ({ role, content, products: products?.map(({ id }) => id) }));
+  const history = state.messages.filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content, products, also, asked }) => ({ role, content: also ? `${content}\n\n${also}` : content, products: products?.map(({ id }) => id), asked }));
   const now = Date.now(), answer: Message = { id: newId(), role: 'assistant', content: '', createdAt: now, error: null };
-  const mine: NonNullable<typeof current> = { id: answer.id, request: new AbortController(), answer: null, frame: 0 };
+  const mine: NonNullable<typeof current> = { id: answer.id, request: new AbortController(), answer: null, extras: {}, frame: 0 };
   current = mine;
   change({ messages: [...state.messages, { id: newId(), role: 'user', content: words, createdAt: now, error: null }, answer], status: 'sending' });
   let late = false;
   const patience = setTimeout(() => { late = true; mine.request.abort(); }, PATIENCE);
   try {
-    const { response, session_id, products } = await api<Answer>('/chat', { method: 'POST', body: { message: words, session_id: session, conversation_history: history }, signal: mine.request.signal, guest: true });
+    const { response, session_id, products, also, asked } = await api<Answer>('/chat', { method: 'POST', body: { message: words, session_id: session, conversation_history: history }, signal: mine.request.signal, guest: true });
     if (current !== mine) return;
     failures = 0;
     if (session_id && session_id !== session) { session = session_id; write(SESSION, session); }
     if (products?.length) {
-      mine.products = products.map(({ id, reason }) => ({ id, reason }));
+      mine.extras.products = products.map(({ id, reason }) => ({ id, reason }));
       put<Piece[]>('pieces', (all) => withThese(all, products.map(toPiece)));
     }
+    if (also) mine.extras.also = also;
+    if (asked) mine.extras.asked = true;
     writeOut(mine, response ?? '');
   } catch (error) {
     if (current !== mine) return; // stopped by the customer

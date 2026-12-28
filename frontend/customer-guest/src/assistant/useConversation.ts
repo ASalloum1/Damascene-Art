@@ -17,8 +17,10 @@ export type Said = {
   writing: boolean;
   /** The question got no answer: `again` sends it once more, at the end. Undefined for everything else. */
   again?: () => void;
-  /** The products that this answer shows, once it is written. */
+  /** The products that this answer shows. */
   products?: Shown[];
+  /** The answer to another part of the question, once the first one is written. */
+  also?: string;
 };
 
 /**
@@ -48,7 +50,7 @@ export function useConversation({ covers }: { covers: boolean }) {
   useLayoutEffect(() => { const here = thread.current; if (here && atEnd.current && messages.length) here.scrollTop = here.scrollHeight; });
 
   const said: Said[] = messages.flatMap((one, i) => (one.error || (one.role === 'assistant' && !one.content) ? [] : [{
-    id: one.id, by: one.role === 'user' ? 'customer' as const : one.role === 'system' ? 'shop' as const : 'assistant' as const, text: one.content, writing: one.id === writing, products: one.products,
+    id: one.id, by: one.role === 'user' ? 'customer' as const : one.role === 'system' ? 'shop' as const : 'assistant' as const, text: one.content, writing: one.id === writing, products: one.products, also: one.also,
     again: one.role === 'user' && messages[i + 1]?.error ? () => { atEnd.current = true; thread.current?.focus(); resend(one.id); } : undefined,
   }]));
   const over = draft.length > MOST;
