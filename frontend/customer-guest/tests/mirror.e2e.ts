@@ -14,6 +14,47 @@ for (const [page, label] of [['/', 'جرّب بهذه الصينية'], ['/visua
   });
 }
 
+type CameraPage = Window & { allow?: () => void; stopped?: boolean };
+test('a late camera permission after leaving the mirror stops the stream immediately', async ({ app, browser, screen }) => {
+  await app.open('/');
+  await browser.evaluate(() => {
+    const page = window as CameraPage;
+    Object.defineProperty(navigator.permissions, 'query', { value: async () => ({ state: 'granted' }) });
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: () => new Promise((resolve) => {
+      page.allow = () => resolve({ getTracks: () => [{ stop: () => { page.stopped = true; } }] });
+    }) });
+  });
+  const mirror = screen.getByRole('region', 'المرآة');
+  await mirror.getByRole('button', 'انظر فيها').tap();
+  await expect.poll(() => browser.evaluate(() => Boolean((window as CameraPage).allow))).toBe(true);
+  await mirror.getByRole('link', 'تسوّق المنتجات').tap();
+  await expect(screen.getByRole('main').getByRole('heading', 'المتجر', { level: 1 })).toBeVisible();
+  await browser.evaluate(() => (window as CameraPage).allow!());
+  await expect.poll(() => browser.evaluate(() => Boolean((window as CameraPage).stopped))).toBe(true);
+});
+
+test('returning to products releases every photo preview made by the mirror', async ({ app, browser, screen }) => {
+  await browser.route('**/api/visual-search', (route) => route.fulfill({ json: { results: [] } }));
+  await app.open('/');
+  await browser.evaluate(() => {
+    const previews = new Set<string>(), make = URL.createObjectURL, drop = URL.revokeObjectURL;
+    Object.assign(window, { previews });
+    URL.createObjectURL = (file) => {
+      const url = make(file);
+      if (file instanceof File && file.name === 'try-this.jpg') previews.add(url);
+      return url;
+    };
+    URL.revokeObjectURL = (url) => { previews.delete(url); drop(url); };
+  });
+  const count = () => browser.evaluate(() => (window as Window & { previews: Set<string> }).previews.size);
+  await screen.getByRole('button', 'جرّب بهذه الصينية').tap();
+  const back = screen.getByRole('button', 'ارجع إلى المنتجات');
+  await expect(back).toBeVisible();
+  expect(await count()).toBeGreaterThan(0);
+  await back.tap();
+  await expect.poll(count).toBe(0);
+});
+
 test('the pictures of the mirror are asked for before the script, and without a graphics card the still mirror comes at once', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 860 });
   // The browser of the tests draws WebGL in software, one picture in a quarter of a second.
