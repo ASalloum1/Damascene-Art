@@ -14,15 +14,18 @@ export type Trouble = 'too_long' | 'rate_limited' | 'server' | 'network';
 export type Shown = { id: number; reason: string };
 /** A message to the store's team that is ready to be sent. Nothing sends it but the customer. */
 export type Prepared = { subject: string; message: string; order: number | null };
+/** What the customer wants a picture of. `product` is null until they have chosen one of the products of the answer; `text` stands on it; `wish` is everything else, in their own words; `ready`: nothing is left to ask. */
+export type Picture = { kind: 'writing' | 'change' | 'room'; product: number | null; text: string; hand: 'naskh' | 'ruqaa' | 'kufi' | null; craft: 'shell' | 'laser' | null; wish: string; ready: boolean };
 type Answer = {
   response?: string; session_id?: string; products?: (Parameters<typeof toPiece>[0] & { reason: string })[]; also?: string; asked?: boolean;
   orders?: { id: number }[]; sign_in?: boolean; weak?: boolean; person?: { subject: string; message: string; order_id: number | null } | null;
+  picture?: (Omit<Picture, 'product'> & { product: Parameters<typeof toPiece>[0] | null }) | null;
 };
 /**
  * What an answer brings besides its words. `also`: the answer to another part of the question, under the products. `asked`: it ends in a question, so the next one does not ask again.
  * `orders`: which of the customer's orders it is about. `owner`: the customer whose orders or message to the store it holds. `signIn`: it needs them to sign in. `weak`: it did not help.
  */
-type Extras = { products?: Shown[]; also?: string; asked?: true; orders?: number[]; owner?: number; signIn?: true; weak?: true; person?: Prepared };
+type Extras = { products?: Shown[]; also?: string; asked?: true; orders?: number[]; owner?: number; signIn?: true; weak?: true; person?: Prepared; picture?: Picture };
 export type Message = { id: string; role: 'user' | 'assistant' | 'system'; content: string; createdAt: number; error: { kind: Trouble; message: string } | null } & Extras;
 type State = {
   messages: Message[]; draft: string; offline: boolean;
@@ -73,15 +76,15 @@ let state: State = { messages: unanswered(transcript(read(TRANSCRIPT))), draft: 
 let session = read(SESSION) || newId();
 write(SESSION, session);
 
-/** The question on its way, or the answer being written. */
-let current: { id: string; request: AbortController; answer: string | null; extras: Extras; frame: number } | null = null;
+/** The question on its way, or the answer being written: `whole` is what stands there in the end, and everything but its words stands there from the start. */
+let current: { id: string; request: AbortController; whole: Pick<Message, 'content' | 'also'> | null; frame: number } | null = null;
 const listeners = new Set<() => void>();
 let kept: string | null = null, keeping = 0;
 function keep() {
   clearTimeout(keeping);
   keeping = 0;
   // An answer is kept whole, also while it is still being written out.
-  const now = JSON.stringify(state.messages.slice(-KEPT).map((one) => (current?.answer && one.id === current.id ? { ...one, content: current.answer, ...current.extras } : one)));
+  const now = JSON.stringify(state.messages.slice(-KEPT).map((one) => (current?.whole && one.id === current.id ? { ...one, ...current.whole } : one)));
   if (now === kept) return;
   kept = now;
   write(TRANSCRIPT, now);
@@ -112,8 +115,8 @@ export function stop() {
   current = null;
   cancelAnimationFrame(was.frame);
   was.request.abort();
-  if (was.answer === null) change({ messages: state.messages.filter((one) => one.id !== was.id), status: 'idle' });
-  else { edit(was.id, { content: was.answer, ...was.extras }); change({ status: 'idle' }); }
+  if (!was.whole) change({ messages: state.messages.filter((one) => one.id !== was.id), status: 'idle' });
+  else { edit(was.id, was.whole); change({ status: 'idle' }); }
 }
 
 /** The shop's list with the products as this answer has them, which is newer than the list. */
@@ -122,17 +125,18 @@ function withThese(all: Piece[], these: Piece[]) {
   return [...all.map((one) => newer.get(one.id) ?? one), ...these.filter((one) => one.in_stock && !all.some(({ id }) => id === one.id))];
 }
 
-function writeOut(mine: NonNullable<typeof current>, answer: string) {
-  mine.answer = answer;
+function writeOut(mine: NonNullable<typeof current>, answer: string, { also, ...extras }: Extras) {
+  const whole = mine.whole = { content: answer, also };
+  // The products and the orders stand there from the first letter on: they are what was asked for.
+  edit(mine.id, extras);
   const all = letters(answer), each = Math.max(1, Math.min(WRITING.letter, Math.floor(WRITING.most / Math.max(1, all.length)))), start = performance.now();
-  const end = () => { current = null; edit(mine.id, { content: answer, ...mine.extras }); change({ status: 'idle' }); };
+  const end = () => { current = null; edit(mine.id, whole); change({ status: 'idle' }); };
   if (calm() || !all.length) { end(); return; }
   change({ status: 'writing' });
   const step = () => {
     const past = performance.now() - start, count = Math.floor(past / each) + 1;
     if (count >= all.length || past >= WRITING.most) { end(); return; }
-    // The products and the orders stand there from the first letter on: they are what was asked for.
-    edit(mine.id, { ...mine.extras, content: all.slice(0, count).join(''), also: undefined });
+    edit(mine.id, { content: all.slice(0, count).join('') });
     mine.frame = requestAnimationFrame(step);
   };
   mine.frame = requestAnimationFrame(step);
@@ -154,33 +158,36 @@ async function answerTo(body: unknown, signal: AbortSignal): Promise<Answer & { 
   }
 }
 
+/** The product whose page is open beside the window. */
+const productOf = (path: string) => Number(/^\/products\/(\d+)\/*$/.exec(path)?.[1]) || undefined;
+
 async function ask(words: string) {
   stop();
   // A question that got no answer stays out as well: the assistant would answer it now.
-  const history = messagesFor(state.messages, customerSession().user?.id).filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content, products, also, asked, orders, weak }) => ({ role, content: also ? `${content}\n\n${also}` : content, products: products?.map(({ id }) => id), asked, orders, weak }));
+  const history = messagesFor(state.messages, customerSession().user?.id).filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content, products, also, asked, orders, weak, picture }) => ({ role, content: also ? `${content}\n\n${also}` : content, products: products?.map(({ id }) => id), asked, orders, weak, picture: picture && { ...picture, ready: undefined } }));
   const now = Date.now(), answer: Message = { id: newId(), role: 'assistant', content: '', createdAt: now, error: null };
-  const mine: NonNullable<typeof current> = { id: answer.id, request: new AbortController(), answer: null, extras: {}, frame: 0 };
+  const mine: NonNullable<typeof current> = { id: answer.id, request: new AbortController(), whole: null, frame: 0 }, extras: Extras = {};
   current = mine;
   change({ messages: [...state.messages, { id: newId(), role: 'user', content: words, createdAt: now, error: null }, answer], status: 'sending' });
   let late = false;
   const patience = setTimeout(() => { late = true; mine.request.abort(); }, PATIENCE);
   try {
-    const { response, session_id, products, also, asked, orders, owner, sign_in, weak, person } = await answerTo({ message: words, session_id: session, conversation_history: history }, mine.request.signal);
+    const { response, session_id, products, also, asked, orders, owner, sign_in, weak, person, picture } = await answerTo({ message: words, session_id: session, conversation_history: history, page_product: productOf(location.pathname) }, mine.request.signal);
     if (current !== mine) return;
     failures = 0;
     if (session_id && session_id !== session) { session = session_id; write(SESSION, session); }
-    if (products?.length) {
-      mine.extras.products = products.map(({ id, reason }) => ({ id, reason: toLatinDigits(reason) }));
-      put<Piece[]>('pieces', (all) => withThese(all, products.map(toPiece)));
-    }
-    if (also) mine.extras.also = also;
-    if (asked) mine.extras.asked = true;
-    if (orders?.length) mine.extras.orders = orders.map(({ id }) => id);
-    if (owner !== undefined && (orders?.length || person)) mine.extras.owner = owner;
-    if (sign_in) mine.extras.signIn = true;
-    if (weak) mine.extras.weak = true;
-    if (person) mine.extras.person = { subject: person.subject, message: person.message, order: person.order_id };
-    writeOut(mine, response ?? '');
+    if (products?.length) extras.products = products.map(({ id, reason }) => ({ id, reason: toLatinDigits(reason) }));
+    if (picture) extras.picture = { ...picture, product: picture.product?.id ?? null };
+    const pieces = [...(products ?? []), ...(picture?.product ? [picture.product] : [])].map(toPiece);
+    if (pieces.length) put<Piece[]>('pieces', (all) => withThese(all, pieces));
+    if (also) extras.also = also;
+    if (asked) extras.asked = true;
+    if (orders?.length) extras.orders = orders.map(({ id }) => id);
+    if (owner !== undefined && (orders?.length || person)) extras.owner = owner;
+    if (sign_in) extras.signIn = true;
+    if (weak) extras.weak = true;
+    if (person) extras.person = { subject: person.subject, message: person.message, order: person.order_id };
+    writeOut(mine, response ?? '', extras);
   } catch (error) {
     if (current !== mine) return; // stopped by the customer
     current = null;
@@ -192,6 +199,9 @@ async function ask(words: string) {
     clearTimeout(patience);
   }
 }
+
+/** What the customer chose or typed on the card of a picture. The next question tells the assistant. */
+export const setPicture = (id: string, fields: Partial<Picture>) => change({ messages: state.messages.map((one) => (one.id === id && one.picture ? { ...one, picture: { ...one.picture, ...fields } } : one)) });
 
 /** What is typed stays in this tab, also when the page is loaded again. */
 export function setDraft(draft: string) {
