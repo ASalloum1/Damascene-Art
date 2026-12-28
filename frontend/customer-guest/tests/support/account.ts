@@ -42,6 +42,14 @@ export async function signIn(screen: Screen, email: string, password: string) {
   await main.getByRole('button', 'تسجيل الدخول').tap();
 }
 
+/** Opens a page of the customer's own as a visitor. It says why it asks for signing in, and its link leads there and back. */
+export async function askToSignIn(app: App, screen: Screen, page: string, english = false) {
+  const main = screen.getByRole('main'), name = english ? 'Sign in' : 'تسجيل الدخول';
+  await app.open(page);
+  await main.getByRole('link', name).tap();
+  await expect(main.getByRole('heading', name, { level: 1 })).toBeVisible();
+}
+
 /** Signs in a seeded customer by the name e2e.config.ts gives them. */
 export function signInAs(screen: Screen, name: string) {
   const { username, password } = credentials.user(name);
