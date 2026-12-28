@@ -43,6 +43,27 @@ textarea.wr-slab { display: block; inline-size: 100%; min-block-size: 8.25rem; p
 :is(.wr-slab, .wr-slab input)::placeholder { font: 500 1.25rem/1.6 var(--text); letter-spacing: 0; color: var(--soft); opacity: 1; }
 :is(.wr-slab, .wr-niche):is([aria-invalid='true'], :has([aria-invalid='true'])) { box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.42), inset 0 0 0 2.5px var(--bad); }
 
+/* A picture of the wish: under its field on a phone, and beside the form on a laptop. */
+.wr-picture { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-block-start: 4px; }
+.wr-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-block-size: 3.25rem; }
+.wr-ask:focus { outline: none; }
+.wr-ask .outline { flex: none; padding-inline: 24px; }
+.wr-ask .outline svg { inline-size: 22px; block-size: 22px; }
+.wr-ask .outline[aria-disabled] { opacity: 0.55; cursor: not-allowed; }
+.wr-ask p { flex: 1 1 12rem; color: var(--soft); line-height: 1.6; }
+.wr-ask strong { color: var(--ink); font-size: 1.125rem; font-weight: 650; }
+.wr-ask strong bdi { margin-inline: 6px 10px; font-weight: 500; color: var(--soft); font-variant-numeric: tabular-nums; }
+:is(.wr-here, .wr-drawn) { margin: 0; }
+.wr-here { border-radius: 12px; overflow: clip; scroll-margin-block-end: 6rem; }
+.wr-here img { display: block; inline-size: 100%; block-size: auto; border-radius: 12px; }
+.wr-here figcaption { padding-block-start: 10px; color: var(--soft); line-height: 1.6; }
+.wr-drawn { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; container-type: size; }
+.wr-drawn:not([data-here]), .wr-here:not(.relief, [data-here]) { opacity: 0; }
+.wr-drawn > div { position: relative; --wide: min(max(100cqi, 100cqb * var(--shape)), min(100cqi, 100cqb * var(--shape)) * 1.08); inline-size: var(--wide); aspect-ratio: var(--shape); }
+.wr-drawn img { display: block; inline-size: 100%; block-size: 100%; }
+.wr-drawn figcaption { position: absolute; inset-inline: 0; inset-block-end: 0; padding: 44px calc(26px + max(0px, (var(--wide) - 100cqi) / 2)) calc(20px + max(0px, (var(--wide) / var(--shape) - 100cqb) / 2)); background: linear-gradient(transparent, rgb(20 6 4 / 0.66) 44px, rgb(20 6 4 / 0.86)); color: #fffaf0; font-size: 1.0625rem; line-height: 1.7; }
+@media (min-width: 901px) { .wr-here { display: none; } }
+
 .wr-from, .wr-photo { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 14px; min-inline-size: 0; }
 .wr-photo { gap: 10px; }
 /* One row that asks for a product or a photo. Once there is one, the row says which. */
@@ -93,7 +114,8 @@ textarea.wr-slab { display: block; inline-size: 100%; min-block-size: 8.25rem; p
 .wr-check dd > span { display: block; }
 .wr-check .wr-check-own { display: flex; align-items: start; gap: 14px; }
 .wr-check img { flex: none; inline-size: 56px; block-size: 70px; object-fit: cover; border-radius: 6px; }
-.wr-check .wr-check-own bdi { min-inline-size: 0; }
+.wr-check .wr-check-own :is(bdi, span) { min-inline-size: 0; }
+.wr-check small { display: block; font-size: 1.0625rem; font-weight: 500; }
 .wr-check .wr-check-wish { white-space: pre-line; }
 .wr-check .wr-check-count { font-size: 1.0625rem; font-weight: 500; }
 .wr-sent .mo-road h1 { font-size: clamp(3.5rem, min(7.6vw, 15svh), 8.25rem); }

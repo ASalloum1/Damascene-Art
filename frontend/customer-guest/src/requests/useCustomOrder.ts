@@ -3,27 +3,35 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Mous
 import { useLocation } from 'react-router';
 import { ApiError, shop } from '../lib/api';
 import { refusedField } from '../lib/answer';
-import { useLang } from '../lib/lang';
+import { useLang, type Lang } from '../lib/lang';
 import { useSession } from '../lib/session';
 import { useTitle } from '../lib/title';
+import type { Made } from '../picture/types';
+import { markUsed } from '../room/scenes';
 import { askedLines, checkStep, emptyForm, fieldTyped, lastStep, newLine, sendRequest, troubleOf, type RequestForm, type RequestKind, type RequestLine, type SentRequest, type Troubles } from './lines';
-import { troubleText } from './names';
-import { forgetScene, pictureFile, sceneHandedOver, type Scene } from './scene';
+import { troubleText, wishInWords } from './names';
+import { forgetScene, pictureFile, sceneHandedOver, wishHandedOver, type Scene } from './scene';
+import { useOrderPicture, type PictureAsking } from './useOrderPicture';
 import { focusPlace, useRequestProducts, type RequestProducts } from './useRequestProducts';
 import { useStepHistory } from './useStepHistory';
 import { REQUEST_COPY } from './words/request';
 
-/** Each kind has its own form, so changing the kind and back keeps what was typed in both. */
-/** `lost`: the kinds whose photo a reload took away, until another one is chosen. */
-type Draft = { kind: RequestKind | ''; custom: RequestForm; wholesale: RequestForm; fromScene: boolean; lost?: RequestKind[] };
+/**
+ * Each kind has its own form, so changing the kind and back keeps what was typed in both.
+ * `lost`: the kinds whose photo a reload took away, until another one is chosen. `photoFrom`: the photo of the custom order is
+ * a picture of the product in the customer's room, or as they wish it. That one is `picture`, which a reload does not lose.
+ * `from`: the address with the products that this order began with.
+ */
+type Draft = { kind: RequestKind | ''; custom: RequestForm; wholesale: RequestForm; photoFrom: 'room' | 'wish' | null; picture: Made | null; from?: string; lost?: RequestKind[] };
+const emptyDraft = (): Draft => ({ kind: '', custom: emptyForm('custom'), wholesale: emptyForm('wholesale'), photoFrom: null, picture: null });
 /** What each customer typed and did not send, until this tab is closed: another page and back does not lose it. */
 const drafts = new Map<number, Draft>();
 const KEPT = 'damascene.custom-order.v1.';
 /** A reload does not lose the words either: a phone can drop the page while the customer chooses a photo. Only the photo is gone then. */
 function keep(customer: number, draft: Draft) {
   drafts.set(customer, draft);
-  const lost = (['custom', 'wholesale'] as const).filter((kind) => draft[kind].photo || draft.lost?.includes(kind));
-  try { sessionStorage.setItem(`${KEPT}${customer}`, JSON.stringify({ ...draft, lost, fromScene: false, custom: { ...draft.custom, photo: null }, wholesale: { ...draft.wholesale, photo: null } })); } catch { /* without storage only a reload loses it */ }
+  const lost = (['custom', 'wholesale'] as const).filter((kind) => (draft[kind].photo && !(kind === 'custom' && draft.picture)) || draft.lost?.includes(kind));
+  try { sessionStorage.setItem(`${KEPT}${customer}`, JSON.stringify({ ...draft, lost, photoFrom: null, custom: { ...draft.custom, photo: null }, wholesale: { ...draft.wholesale, photo: null } })); } catch { /* without storage only a reload loses it */ }
 }
 function forget(customer: number) {
   drafts.delete(customer);
@@ -36,29 +44,43 @@ function keptOf(customer: number): Draft | null {
     const kept = JSON.parse(sessionStorage.getItem(`${KEPT}${customer}`) ?? 'null') as Draft | null;
     if (!kept) return null;
     const form = (kind: RequestKind): RequestForm => ({ ...emptyForm(kind), ...kept[kind], lines: kept[kind].lines.map((line) => ({ ...line, key: newLine(kind).key })) });
-    return { kind: kept.kind, custom: form('custom'), wholesale: form('wholesale'), fromScene: false, lost: kept.lost };
+    return { kind: kept.kind, custom: form('custom'), wholesale: form('wholesale'), photoFrom: null, picture: kept.picture ?? null, from: kept.from, lost: kept.lost };
   } catch { return null; }
 }
 
-function begin(customer: number, search: string): { draft: Draft; scene: Scene | null; step: number } {
+/** The product of a line, also while it is on its way. */
+const productOf = (line: RequestLine) => (line.choice ? line.product?.id : line.asked?.id);
+
+function begin(customer: number, search: string, lang: Lang): { draft: Draft; scene: Scene | null; step: number } {
   const query = new URLSearchParams(search), type = query.get('type'), wholesale = type === 'wholesale';
-  const kept = keptOf(customer) ?? { kind: '' as const, custom: emptyForm('custom'), wholesale: emptyForm('wholesale'), fromScene: false };
-  const asked = wholesale ? [] : askedLines(query);
+  const kept = keptOf(customer) ?? emptyDraft();
+  const asked = wholesale ? [] : askedLines(query), wish = asked.length === 1 ? wishHandedOver() : null;
+  if (wish && wish.product === asked[0].asked!.id) {
+    const words = wishInWords(wish.asked, lang);
+    return { draft: { ...kept, kind: 'custom', custom: { ...emptyForm('custom'), lines: [{ ...asked[0], description: words }] }, photoFrom: null, picture: { ...wish, asked: { text: '', hand: null, craft: null, wish: words } }, from: search, lost: kept.lost?.filter((one) => one !== 'custom') }, scene: null, step: 1 };
+  }
+  // The same address again, after a reload or from the product's page: what was written for these products is still wanted.
+  if (asked.length && kept.from === search && asked.every((line) => kept.custom.lines.some((one) => productOf(one) === line.asked!.id))) return { draft: { ...kept, kind: 'custom' }, scene: null, step: 1 };
   // A scene left from an earlier visit has nothing to do with products that were asked for.
   const scene = asked.length ? null : sceneHandedOver();
   if (!asked.length && !scene) return { draft: { ...kept, kind: wholesale ? 'wholesale' : type === 'custom' ? 'custom' : kept.kind }, scene, step: wholesale || type === 'custom' ? 1 : 0 };
   const lines = asked.length ? asked : [newLine('custom', scene!.prompt ? { choice: 'other', description: scene!.prompt } : {})];
-  return { draft: { ...kept, kind: 'custom', custom: { ...emptyForm('custom'), lines }, fromScene: false }, scene, step: 1 };
+  return { draft: { ...kept, kind: 'custom', custom: { ...emptyForm('custom'), lines }, photoFrom: null, picture: null, from: search, lost: kept.lost?.filter((one) => one !== 'custom') }, scene, step: 1 };
 }
 
+/** A picture leaves the order with its product, and is not its photo any more. */
+const withoutOldPicture = (draft: Draft): Draft => (!draft.picture || draft.custom.lines.some((line) => productOf(line) === draft.picture!.product) ? draft
+  : { ...draft, picture: null, ...(draft.photoFrom === 'wish' && { photoFrom: null, custom: { ...draft.custom, photo: null } }) });
+
 /**
- * Who asks, and for what. An address with another search is another request, so mount `useCustomOrder` anew for it:
- *   const { customer, search } = useRequestAddress();
- *   return customer !== null && <Request key={search} customer={customer} search={search} />;
+ * Who asks, and for what. An address with another search, or a wish that the assistant hands over, is another request, so
+ * mount `useCustomOrder` anew for it:
+ *   const { customer, search, key } = useRequestAddress();
+ *   return customer !== null && <Request key={key} customer={customer} search={search} />;
  */
-export function useRequestAddress(): { customer: number | null; search: string } {
-  const { search } = useLocation();
-  return { customer: useSession().user?.id ?? null, search };
+export function useRequestAddress(): { customer: number | null; search: string; key: string } {
+  const { search, state } = useLocation(), wish = (state as { wish?: number } | null)?.wish;
+  return { customer: useSession().user?.id ?? null, search, key: `${search}:${wish ?? ''}` };
 }
 
 export type CustomOrdering = {
@@ -94,8 +116,14 @@ export type CustomOrdering = {
   problem: (field: keyof RequestForm) => string | undefined;
   /** One sentence for the whole step, or why the request was not sent, beside the button until the next try. */
   trouble: string | null;
-  /** The photo came from the scene editor. */
-  photoFromScene: boolean;
+  /** The photo is a picture that was made for the customer: of the product in their room, or as they wish it. */
+  photoFrom: 'room' | 'wish' | null;
+  /** The picture of the product as the customer wishes it, for a custom order with one product of the shop. */
+  picture: PictureAsking | null;
+  /** The one that goes with the request, also before its file is here, and whether the customer has changed their words since. */
+  attached: { address: string; older: boolean } | null;
+  /** One is being made, and becomes the photo. */
+  pictureComing: boolean;
   /** A reload took the photo away: it must be chosen again. */
   photoLost: boolean;
   /** While it is sent, nothing may be changed. */
@@ -110,13 +138,13 @@ export type CustomOrdering = {
 export type Ordering = Omit<CustomOrdering, 'formProps' | 'title'>;
 
 /** What is said beside the button when the request was not sent. */
-const NOT_SENT = { refused: 'reviewFields', photo: 'photoError', failed: 'sendError' } as const;
+const NOT_SENT = { refused: 'reviewFields', photo: 'photoError', picture: 'pictureGone', failed: 'sendError' } as const;
 
 /** Writing a custom order or a wholesale request: `?type=wholesale`, or `?product=42,7&quantity=3,1` for products that are sold out. */
 export function useCustomOrder(customer: number, search: string): CustomOrdering {
   const { lang } = useLang();
   const words = REQUEST_COPY[lang];
-  const [start] = useState(() => begin(customer, search));
+  const [start] = useState(() => begin(customer, search, lang));
   const [draft, setDraft] = useState(start.draft);
   const [step, setStep] = useState(start.step);
   const [troubles, setTroubles] = useState<Troubles>({});
@@ -130,7 +158,7 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
   useEffect(forgetScene, []);
   useEffect(() => { if (sent) title.current?.focus({ preventScroll: true }); }, [sent]);
 
-  const setForm = useCallback((of: RequestKind, change: (form: RequestForm) => RequestForm) => setDraft((now) => ({ ...now, [of]: change(now[of]) })), []);
+  const setForm = useCallback((of: RequestKind, change: (form: RequestForm) => RequestForm) => setDraft((now) => withoutOldPicture({ ...now, [of]: change(now[of]) })), []);
   const settle = useCallback((fields: string[]) => setTroubles((now) => (fields.some((field) => now[field]) ? Object.fromEntries(Object.entries(now).filter(([field]) => !fields.includes(field))) : now)), []);
   // A change also takes away the sentence about the whole step, until the step is checked again.
   const [checked, setChecked] = useState(false);
@@ -142,10 +170,18 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
     if (!start.scene) return;
     const leaving = new AbortController();
     pictureFile(start.scene.url, leaving.signal, 'scene-reference').then((file) => {
-      if (file && !leaving.signal.aborted) setDraft((now) => (now.custom.photo ? now : { ...now, custom: { ...now.custom, photo: file }, fromScene: true }));
+      if (file && !leaving.signal.aborted) setDraft((now) => (now.custom.photo ? now : { ...now, custom: { ...now.custom, photo: file }, photoFrom: 'room' }));
     }, (error: unknown) => { if (!leaving.signal.aborted) console.error('CustomOrder: the picture of the scene did not arrive', error); });
     return () => leaving.abort();
   }, [start]);
+
+  // The picture of a wish becomes the photo too, also in the place of another one: the customer has just asked for it.
+  const attach = (picture: Made, photo: File) => setDraft((now) => (now.picture?.id === picture.id ? { ...now, custom: { ...now.custom, photo }, photoFrom: 'wish' } : now));
+  const wish = useOrderPicture({
+    custom: kind === 'custom', lines: draft.custom.lines, picture: draft.picture, attached: draft.custom.photo !== null, step, attach,
+    take: (picture) => setDraft((now) => ({ ...now, custom: { ...now.custom, photo: null }, photoFrom: null, picture, lost: now.lost?.filter((one) => one !== 'custom') })),
+    refuse: (line, trouble) => { setTroubles((now) => ({ ...now, [`${line}.description`]: trouble })); focusPlace(places, line, 'wish'); },
+  });
 
   const load = useCallback((lines: RequestLine[], left?: AbortSignal) => lines.forEach(({ key, asked }) => {
     if (!asked) return;
@@ -198,8 +234,13 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
 
   const send = async (of: RequestKind) => {
     setSending('busy');
+    const picture = of === 'custom' ? draft.picture : null;
     try {
-      const request = await sendRequest(values, of);
+      const photo = picture && !values.photo ? await pictureFile(picture.address, undefined, 'picture') : values.photo;
+      if (picture && !photo) { setDraft((now) => ({ ...now, picture: null })); setSending('picture'); return; }
+      const request = await sendRequest({ ...values, photo }, of);
+      if (picture) markUsed(picture);
+      if (of === 'custom') wish.done();
       forget(customer);
       setSent(request);
       history.restart(0, () => requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' }))); // Back leaves the page from here instead of opening the sent form again
@@ -220,7 +261,7 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
     else goTo(step + 1);
   };
   const startAgain = () => {
-    setDraft({ kind: '', custom: emptyForm('custom'), wholesale: emptyForm('wholesale'), fromScene: false });
+    setDraft(emptyDraft());
     setSent(null); setStep(0); setSending('no'); setTroubles({});
     history.restart(0);
     requestAnimationFrame(() => title.current?.focus());
@@ -229,7 +270,7 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
   const set: CustomOrdering['set'] = (field, value) => {
     if (!kind) return;
     setForm(kind, (now) => ({ ...now, [field]: fieldTyped(field, value) }));
-    if (field === 'photo') setDraft((now) => ({ ...now, fromScene: false, lost: now.lost?.filter((one) => one !== kind) }));
+    if (field === 'photo') setDraft((now) => ({ ...now, ...(kind === 'custom' && { photoFrom: null, picture: null }), lost: now.lost?.filter((one) => one !== kind) }));
     settle([field, ...(field === 'customizations' ? ['notes'] : [])]); setChecked(false);
   };
   const stepNames = wholesale ? [words.stepKind, words.stepWholesaleItems, words.stepWholesaleDetails, words.stepWholesaleBudget, words.stepReview] : [words.stepKind, words.stepCustomProduct, words.stepCustomBudget, words.stepReview];
@@ -246,7 +287,9 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
     problem: (field) => {
       const trouble = troubles[field], how: Partial<Record<keyof RequestForm, string>> = words.requiredIn;
       return trouble === 'required' ? how[field] ?? words.required : troubleText(trouble, kind || 'custom', lang);
-    }, trouble: found && words[found], photoFromScene: !wholesale && draft.fromScene, photoLost: !values.photo && Boolean(kind && draft.lost?.includes(kind)), busy: sending === 'busy',
+    }, trouble: found && words[found], photoFrom: wholesale ? null : draft.photoFrom,
+    picture: wish.asking, pictureComing: wish.coming, attached: !wholesale && draft.picture ? { address: draft.picture.address, older: draft.custom.lines.some((line) => line.product?.id === draft.picture!.product && line.description.trim() !== draft.picture!.asked.wish) } : null,
+    photoLost: !values.photo && Boolean(kind && draft.lost?.includes(kind)), busy: sending === 'busy',
     formProps: { ref: form, noValidate: true, onSubmit: submit, onClickCapture: (event) => { clicks.current = event.detail; } }, title,
   };
 }

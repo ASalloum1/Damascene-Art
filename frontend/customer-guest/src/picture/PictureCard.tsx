@@ -96,7 +96,8 @@ export function PictureCard({ id, picture, change, among = [], signIn }: { id: s
     setWrong(problem ? SCENE[lang][problem] : null);
     if (chosen && !problem) ask(chosen);
   };
-  const order = ({ id, address, asked }: Made) => { handOverWish({ product: product!, ...asked, picture: { id, address } }); void go(`/custom-order?product=${product}`); };
+  // The form may be open already, with this product: `wish` makes it a new one.
+  const order = (one: Made, product: number) => { handOverWish({ ...one, product }); void go(`/custom-order?product=${product}`, { state: { wish: one.id } }); };
 
   const trouble = failed ? pictureError(failed, lang) : wrong, blocked = elsewhere ? words.elsewhere : full ? fullText(full, lang) : null, idle = state === 'in' && !blocked;
   const body = () => {
@@ -109,7 +110,7 @@ export function PictureCard({ id, picture, change, among = [], signIn }: { id: s
           <p className="pc-note">{inRoom ? words.approximateRoom : words.approximate}</p>
           {trouble && <p className="pc-bad" role="alert">{trouble}</p>}
           {inRoom ? <div className="pc-ways"><Link className="link" to={`/products/${product}`}>{words.openProduct}</Link>{idle && <button type="button" className="link" onClick={choosePhoto}>{words.another}</button>}</div>
-            : <button type="button" className="pc-do" onClick={() => order(made)}>{words.order}</button>}
+            : <button type="button" className="pc-do" onClick={() => order(made, product!)}>{words.order}</button>}
         </div>
       </>
     );

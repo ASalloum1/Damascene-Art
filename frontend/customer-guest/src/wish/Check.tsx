@@ -9,10 +9,12 @@ import { useAddress } from '../lib/file';
 
 const BUDGET_STEP = new Set(['budget', 'customizations', 'notes', 'photo']);
 /** Everything that was said, one row for each thing. Each row leads back to where it was written. */
-export function Check({ order: { form, kind, products, last, goTo, busy } }: { order: Ordering }) {
+export function Check({ order: { form, kind, products, last, goTo, busy, photoFrom, attached, pictureComing } }: { order: Ordering }) {
   const { t, lang } = useLang();
-  const words = REQUEST_COPY[lang], photo = useAddress(form.photo), alone = products.all.length === 1;
+  const words = REQUEST_COPY[lang], own = useAddress(form.photo), photo = own ?? attached?.address, alone = products.all.length === 1;
   if (!kind) return null;
+  // A picture that was made for the customer has no name that they know. While another one is made, this one is still the photo.
+  const says = attached ? words.fromWish : photoFrom === 'room' ? words.fromScene : null, note = pictureComing ? words.pictureNewer : attached?.older && words.pictureOlder;
   const row = (key: string, name: string, step: number, said: ReactNode) => (
     <div key={key}><dt>{name}</dt><dd>{said}</dd><dd className="wr-edit"><button type="button" className="link" onClick={() => goTo(step)} disabled={busy} aria-label={words.editStep(name)}>{t('تعديل', 'Edit')}</button></dd></div>
   );
@@ -25,7 +27,7 @@ export function Check({ order: { form, kind, products, last, goTo, busy } }: { o
       </>))}
       {alone && row('quantity', words.lineQuantity, 1, <bdi dir="ltr">{products.all[0].quantity}</bdi>)}
       {saidIn(form, kind, lang).map(({ field, label, amount, text }) => row(field, label, BUDGET_STEP.has(field) ? last - 1 : 2,
-        field === 'photo' ? photo ? <span className="wr-check-own"><img src={photo} alt="" width={112} height={140} /><bdi>{text}</bdi></span> : t('لم تُضف', 'None')
+        field === 'photo' ? photo ? <span className="wr-check-own"><img src={photo} alt="" width={112} height={140} /><span>{says ?? <bdi>{text}</bdi>}{note && <small>{note}</small>}</span></span> : pictureComing ? words.pictureNotYet : t('لم تُضف', 'None')
           : amount ? <><Money amount={amount} />{text && <> {text}</>}</>
             : field === 'notes' ? <span className="wr-check-wish" dir="auto">{text}</span> : <bdi dir={field === 'phone' ? 'ltr' : undefined}>{text || words.notProvided}</bdi>))}
     </dl>
