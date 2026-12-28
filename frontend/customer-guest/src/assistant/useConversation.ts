@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type Ke
 import { useLang } from '../lib/lang';
 import { useSession } from '../lib/session';
 import { useToast } from '../lib/toast';
-import { askAgain, beginDraft, clear, MOST, resend, send, setDraft, stop, useChat, type Message } from './chat';
+import { askAgain, beginDraft, canAskAgain, clear, MOST, resend, send, setDraft, stop, useChat, type Message } from './chat';
 import { closeAssistant, useAskedProduct } from './open';
 import { wordsOf } from './words';
 
@@ -52,7 +52,7 @@ export function useConversation({ covers }: { covers: boolean }) {
   const said: Said[] = messages.flatMap((one, i) => (one.error || (one.role === 'assistant' && !one.content) ? [] : [{
     id: one.id, by: one.role === 'user' ? 'customer' as const : one.role === 'system' ? 'shop' as const : 'assistant' as const, text: one.content, writing: one.id === writing, products: one.products, also: one.also, orders: one.orders, signIn: one.signIn, person: one.person,
     again: one.role === 'user' && messages[i + 1]?.error ? () => { comes(); resend(one.id); } : undefined,
-    askNow: one === last && one.signIn && !one.person && signedIn && !busy ? () => { comes(); askAgain(one.id); } : undefined,
+    askNow: one === last && canAskAgain(one) && signedIn && !busy ? () => { comes(); askAgain(one.id); } : undefined,
   }]));
   const over = draft.length > MOST;
   /** Sends what is typed, or stops while an answer is on its way. False: nothing could be sent, `problem` says why. */

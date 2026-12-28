@@ -244,10 +244,13 @@ export function resend(id: string) {
   void ask(asked.content);
 }
 
+/** Whether signing in was all that an answer needed. A prepared message and the card of a picture stand there already, and go on by themselves. */
+export const canAskAgain = ({ signIn, person, picture }: Pick<Message, 'signIn' | 'person' | 'picture'>) => Boolean(signIn && !person && !picture);
+
 /** After signing in: asks the last question once more, when its answer was that the customer has to sign in first. The new answer comes in its place. */
 export function askAgain(id: string) {
   const [question, answer] = messagesFor(state.messages, customerSession().user?.id).slice(-2);
-  if (answer?.id !== id || !answer.signIn || question?.role !== 'user' || state.offline) return;
+  if (answer?.id !== id || !canAskAgain(answer) || question?.role !== 'user' || state.offline) return;
   change({ messages: state.messages.filter((one) => one !== question && one !== answer) });
   void ask(question.content);
 }

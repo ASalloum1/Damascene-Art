@@ -29,7 +29,7 @@ globalThis.fetch = async (address, options = {}) => {
   return expired && pathname === '/api/customers/chat' ? Response.json({}, { status: 401 }) : Response.json(answer);
 };
 after(close);
-const { send, clear, forget, askAgain, messagesFor } = await load('assistant/chat.ts');
+const { send, clear, forget, askAgain, canAskAgain, messagesFor } = await load('assistant/chat.ts');
 const { confirmCustomer, clearCustomer } = await load('lib/customer.ts');
 const kept = () => JSON.parse(globalThis.localStorage.getItem('damascene.chatbot.transcript') ?? '[]');
 const ask = async (words) => {
@@ -137,6 +137,18 @@ test('a second tab shows the question of the first one, asks nothing by itself, 
   askAgain(JSON.parse(words)[1].id);
   await wait(50);
   assert.equal(calls.length, 1);
+});
+
+test('a card for a picture that only waited for signing in is not asked for again', async () => {
+  clearCustomer();
+  answer = { ...SAID, orders: [], sign_in: true, picture: { kind: 'room', product: null, text: '', hand: null, craft: null, wish: '', ready: false } };
+  const { id } = await ask('كيف بتطلع بغرفتي؟');
+  confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
+  calls.length = 0;
+  assert.equal(canAskAgain(kept().at(-1)), false);
+  askAgain(id);
+  await wait(50);
+  assert.deepEqual(calls, []);
 });
 
 test('after a newer question, a cleared conversation or signing out there is nothing to ask again', async () => {
