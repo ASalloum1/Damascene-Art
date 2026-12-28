@@ -23,9 +23,9 @@ return [
     ],
 
     'refused' => [
-        ['product' => 'blue-chest', 'by' => 'bab-sharqi', 'days_ago' => 281, 'asked' => ['price' => 190], 'reason' => 'الصدف الأزرق نادر، ولا نبيع هذا الصندوق بأقل من سعره.'],
         ['product' => 'rose-table', 'by' => 'bab-sharqi', 'days_ago' => 209, 'asked' => ['price' => 390], 'reason' => 'اعرضوا على العميل حسماً على الفاتورة، والسعر يبقى كما هو.'],
         ['product' => 'jewellery-box', 'by' => 'salihiyah', 'days_ago' => 142, 'asked' => ['price' => 135], 'reason' => 'هذه أكثر علبة مبيعاً عندنا، ولا نريد رفع سعرها قبل الموسم.'],
+        ['product' => 'blue-chest', 'by' => 'bab-sharqi', 'days_ago' => 64, 'asked' => ['price' => 190], 'reason' => 'الصدف الأزرق نادر، ولا نبيع هذا الصندوق بأقل من سعره.'],
         ['product' => 'octagon-box', 'by' => 'hamidiyah', 'days_ago' => 36, 'asked' => ['price' => 125], 'reason' => 'السعر الحالي يغطي كلفة الورشة فقط، نبقيه كما هو.'],
     ],
 

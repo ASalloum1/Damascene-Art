@@ -68,22 +68,19 @@ return [
 
     /*
      * When the products came to the shop, in days before its last one. The products not named here were there from
-     * the first day. A branch in `asked_by` had them first: its manager proposed them, and the admin agreed.
+     * the first day. A branch in `asked_by` had them first: its manager proposed them, and the admin agreed. Only
+     * boxes came later, because the shop shows the newest first: a shell box, then a mosaic box, and so on. Of two
+     * that came together the second is shown first.
      */
     'waves' => [
-        ['days_ago' => 322, 'products' => ['brass-pair', 'brass-three-smooth', 'red-cup']],
-        ['days_ago' => 290, 'products' => ['oval-hand-mirror', 'pocket-mirror-flower', 'pocket-mirror-tulip', 'jasmine-necklace']],
-        ['days_ago' => 236, 'products' => ['geometric-bag', 'star-table', 'flower-table', 'smooth-tray']],
-        ['days_ago' => 205, 'products' => ['manners-vase', 'heart-vase'], 'asked_by' => 'salihiyah'],
-        ['days_ago' => 178, 'products' => ['soul-vase', 'footed-vase', 'coral-cup']],
-        ['days_ago' => 143, 'products' => ['square-star-box', 'hexagon-box', 'mosaic-chest']],
+        ['days_ago' => 322, 'products' => ['leaf-box', 'carved-flower-box']],
+        ['days_ago' => 236, 'products' => ['petal-box']],
+        ['days_ago' => 205, 'products' => ['mosaic-chest', 'flower-box'], 'asked_by' => 'salihiyah'],
         ['days_ago' => 118, 'products' => ['sun-box'], 'asked_by' => 'bab-sharqi'],
-        ['days_ago' => 101, 'products' => ['fine-table', 'round-table-set', 'nested-table-set']],
-        ['days_ago' => 72, 'products' => ['brass-three-hammered', 'brass-cream-set', 'brass-red-set']],
-        ['days_ago' => 44, 'products' => ['carved-flower-box', 'purple-flower-box', 'leaf-box']],
-        ['days_ago' => 27, 'products' => ['two-handle-vase', 'wide-vase', 'eye-vase']],
-        ['days_ago' => 16, 'products' => ['anchor-keychain'], 'asked_by' => 'hamidiyah'],
-        ['days_ago' => 6, 'products' => ['jasmine-keychain', 'hamsa-keychain', 'backgammon-keychain']],
+        ['days_ago' => 107, 'products' => ['purple-flower-box']],
+        ['days_ago' => 97, 'products' => ['square-star-box', 'blue-chest']],
+        ['days_ago' => 44, 'products' => ['hexagon-box'], 'asked_by' => 'hamidiyah'],
+        ['days_ago' => 27, 'products' => ['amber-chest']],
     ],
 
     'proposals' => require __DIR__.'/proposals.php',
