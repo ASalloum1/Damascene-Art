@@ -1,15 +1,13 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { expect } from 'e2e';
+import { signInAs } from '../tests/support/account.ts';
+import { accountButton, fromAccount } from '../tests/support/header.ts';
 
 test.setup('save a customer session on the round dataset', { sessions: ['customer'] }, async ({ app, screen, session }) => {
-  const customer = credentials.user('customer');
-  const main = screen.getByRole('main');
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول قائمة الحساب').tap();
-  await screen.getByRole('banner').getByRole('link', 'تسجيل الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 15_000 });
+  await app.open('/faq');
+  await fromAccount(screen, 'تسجيل الدخول');
+  await signInAs(screen, 'customer');
+  // The customer returns to the page they came from; the account button then carries their name.
+  await expect(accountButton(screen)).toBeVisible({ timeout: 15_000 });
   await session.save('customer');
 });
