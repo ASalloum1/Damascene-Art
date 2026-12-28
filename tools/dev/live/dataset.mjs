@@ -133,15 +133,19 @@ async function startVisualSearch(layout, env, { out }) {
   throw new Error(`buildBase: visual-search did not answer ${part.url} within 240 s`);
 }
 
-// Indexes every pending gallery change of the dataset; the sync command handles 1000 a run.
-export function syncVisualSearch(layout, env, { out }) {
-  for (let attempt = 1; attempt <= 5; attempt += 1) {
+// Fills the index. Only the command knows which photos the index lacks, so it runs once even when
+// nothing waits in Laravel. `npm run dev` runs it too, and while one run sends a photo the other ends
+// at once: this one then waits for it.
+export async function syncVisualSearch(layout, env, { out }) {
+  const deadline = Date.now() + 300_000;
+  while (Date.now() < deadline) {
+    runArtisan('syncVisualSearch', layout, env, ['product-images:sync-visual-search', '--limit=1000'], { out });
     const gallery = readGallery(layout, { env });
     if (!gallery) throw new Error('syncVisualSearch: could not read the dataset gallery');
     if (gallery.pendingChanges === 0) return gallery;
-    runArtisan('syncVisualSearch', layout, env, ['product-images:sync-visual-search', '--limit=1000'], { out });
+    await sleep(1000);
   }
-  throw new Error('syncVisualSearch: gallery changes are still pending after 5 runs of product-images:sync-visual-search');
+  throw new Error('syncVisualSearch: gallery changes are still pending after 5 minutes of product-images:sync-visual-search');
 }
 
 // The checkout's commit, for the dataset's manifest and the round report.
@@ -180,7 +184,7 @@ export async function buildBase(layout, live, { out = console.log } = {}) {
   await startVisualSearch(layout, env, { out });
   let gallery;
   try {
-    gallery = syncVisualSearch(layout, env, { out });
+    gallery = await syncVisualSearch(layout, env, { out });
   } finally {
     await stopIndexing();
   }

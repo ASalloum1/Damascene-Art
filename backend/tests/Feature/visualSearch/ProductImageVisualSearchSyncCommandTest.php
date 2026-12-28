@@ -57,9 +57,9 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
         $this->assertSame('1', self::multipartValue($indexPayload['body'], 'revision'));
         $this->assertStringContainsString('filename="product-image-'.$image->id.'.png"', $indexPayload['body']);
 
-        Http::fake();
+        Http::fake(['*/api/v1/index/items' => Http::response(['items' => [$image->id]])]);
         $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
-        Http::assertNothingSent();
+        Http::assertNotSent(fn ($request): bool => $request->method() === 'POST');
     }
 
     public function test_failed_visual_search_keeps_the_outbox_record_for_retry(): void
@@ -87,6 +87,9 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
         Log::spy();
         $indexed = [];
         Http::fake(function ($request) use (&$indexed) {
+            if ($request->method() === 'GET') {
+                return Http::response(['items' => $indexed]);
+            }
             $indexed[] = self::multipartValue($request->body(), 'item_id');
 
             return Http::response(['indexed' => true], 201);
@@ -205,7 +208,10 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
         }
         $requests = 0;
         $competingLockResults = [];
-        Http::fake(function () use (&$requests, &$competingLockResults) {
+        Http::fake(function ($request) use (&$requests, &$competingLockResults) {
+            if ($request->method() === 'GET') {
+                return Http::response(['items' => []]);
+            }
             if ($requests > 0) {
                 $competitor = Cache::lock(SyncProductImagesToVisualSearch::LOCK_NAME, SyncProductImagesToVisualSearch::LOCK_LEASE_SECONDS);
                 $competingLockResults[] = $competitor->get();
@@ -280,6 +286,54 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
         $this->assertDatabaseCount('product_image_visual_search_outbox', 0);
     }
 
+    /** The index starts empty when the photos are prepared in another way, or when its files are gone. Laravel's outbox knows nothing of that. */
+    public function test_photos_that_the_index_lacks_are_sent_again(): void
+    {
+        Storage::fake('public');
+        $kept = $this->createIndexedImage();
+        $lost = $this->addIndexedImage($kept->product_id, 'product-images/test.png', 1);
+        DB::table('product_image_visual_search_outbox')->delete();
+        $new = $this->addIndexedImage($kept->product_id, 'product-images/test.png', 2);
+        $sent = $this->fakeIndexThatHas([$kept->id, 999]);
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+
+        // The photo that waited goes first. The lost one takes a number that is later than any it had.
+        $this->assertSame([$new->id, $lost->id], array_keys($sent->getArrayCopy()));
+        $this->assertSame(1, $sent[$new->id]);
+        $this->assertGreaterThan(time() - 60, $sent[$lost->id]);
+        $this->assertDatabaseCount('product_image_visual_search_outbox', 0);
+    }
+
+    public function test_a_service_that_does_not_say_what_it_has_still_gets_the_waiting_photos(): void
+    {
+        Storage::fake('public');
+        $image = $this->createIndexedImage();
+        Log::spy();
+        Http::fake(['*/api/v1/index/items' => Http::response(['detail' => 'Not Found'], 404), '*' => Http::response(['indexed' => true], 201)]);
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+
+        $this->assertDatabaseMissing('product_image_visual_search_outbox', ['product_image_id' => $image->id]);
+        Log::shouldHaveReceived('warning')->with('SyncProductImagesToVisualSearch could not learn which photos the index has.', ['status' => 404])->once();
+    }
+
+    /** @param list<int> $has @return \ArrayObject<int, int> the revision of each photo that arrives */
+    private function fakeIndexThatHas(array $has): \ArrayObject
+    {
+        $sent = new \ArrayObject;
+        Http::fake(function ($request) use ($has, $sent) {
+            if ($request->method() === 'GET') {
+                return Http::response(['items' => $has, 'preparation' => 'test']);
+            }
+            $sent[(int) self::multipartValue($request->body(), 'item_id')] = (int) self::multipartValue($request->body(), 'revision');
+
+            return Http::response(['indexed' => true], 201);
+        });
+
+        return $sent;
+    }
+
     public function test_external_image_is_downloaded_safely_and_indexed_as_bytes(): void
     {
         $image = $this->createIndexedImage();
@@ -321,7 +375,7 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
 
         $this->artisan('product-images:sync-visual-search')->assertExitCode(1);
 
-        Http::assertNothingSent();
+        Http::assertNotSent(fn ($request): bool => ! str_ends_with($request->url(), '/api/v1/index/items'));
         $this->assertDatabaseHas('product_image_visual_search_outbox', [
             'product_image_id' => $image->id,
             'revision' => 1,
@@ -334,7 +388,7 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
         $image = $this->createIndexedImage();
         $externalUrl = 'https://1.1.1.1/product.png';
         $image->forceFill(['image_path' => $externalUrl])->save();
-        Http::fake(fn () => Http::response('', 302, ['Location' => 'http://127.0.0.1/latest.png']));
+        Http::fake([$externalUrl => Http::response('', 302, ['Location' => 'http://127.0.0.1/latest.png'])]);
 
         $this->artisan('product-images:sync-visual-search')->assertExitCode(1);
 

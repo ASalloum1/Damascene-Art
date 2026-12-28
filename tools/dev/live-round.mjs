@@ -247,7 +247,7 @@ async function main() {
     // A signal during the waits above has already begun the stop: start nothing more, and do not
     // blame the parts it stopped.
     if (stopping) return 130;
-    syncVisualSearch(layout, env, { out: console.log });
+    await syncVisualSearch(layout, env, { out: console.log });
 
     const testEnv = {
       ...process.env,

@@ -107,6 +107,8 @@ class VisualSearchLiveRoundCommandTest extends TestCase
             if ($request->url() === self::SERVICE_URL.'/api/v1/search') {
                 $this->assertSame(['live-key'], $request->header('X-API-Key'));
                 $this->assertStringContainsString('name="min_score"', $request->body());
+                // The limits are read from what customers' photos get.
+                $this->assertStringContainsString('name="views"', $request->body());
 
                 return Http::response(['min_score' => -1, 'results' => [
                     ['item_id' => $otherImage->id, 'score' => 0.41, 'rank' => 1],

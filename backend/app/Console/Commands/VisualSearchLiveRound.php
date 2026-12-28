@@ -173,7 +173,7 @@ class VisualSearchLiveRound extends Command
             $response = Http::timeout(60)
                 ->withHeaders(['X-API-Key' => (string) config('services.visual_search.api_key', '')])
                 ->attach('file', (string) file_get_contents($query['path']), basename($query['path']), ['Content-Type' => mime_content_type($query['path']) ?: 'image/jpeg'])
-                ->post(rtrim((string) config('services.visual_search.url'), '/').'/api/v1/search', ['all_matches' => 'true', 'min_score' => '-1']);
+                ->post(rtrim((string) config('services.visual_search.url'), '/').'/api/v1/search', ['all_matches' => 'true', 'views' => 'auto', 'min_score' => '-1']);
         } catch (Throwable $exception) {
             return ['status' => 0, 'error' => $exception::class, 'hits' => []];
         }

@@ -24,7 +24,14 @@ class IndexStatsResponse(BaseModel):
     total_vectors: int
     embedding_dim: int
     model_name: str
+    preparation: str = Field(..., description="The model and how a photo is made ready for it.")
     device: str
+
+
+class IndexItemsResponse(BaseModel):
+    """Response for GET /index/items."""
+    items: List[int] = Field(..., description="Every item that has a fingerprint, by its ID.")
+    preparation: str = Field(..., description="The model and how a photo is made ready for it.")
 
 
 class IndexDeleteResponse(BaseModel):

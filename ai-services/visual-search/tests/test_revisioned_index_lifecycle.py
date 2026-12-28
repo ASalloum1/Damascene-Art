@@ -16,6 +16,7 @@ from app.core.visual_search_service import VisualSearchService
 class FakeEncoder:
     embedding_dim = 2
     model_name = "fake"
+    preparation = "fake 1"
     device = "cpu"
 
     def __init__(self):
@@ -30,9 +31,6 @@ class FakeEncoder:
             self.release_old.wait(timeout=2)
             return np.array([1.0, 0.0], dtype=np.float32)
         return np.array([0.0, 1.0], dtype=np.float32)
-
-    def encode_batch(self, images):
-        return np.array([[0.0, 1.0] for _ in images], dtype=np.float32)
 
 
 class FakeIndex:
@@ -316,7 +314,7 @@ def test_search_route_can_return_every_image_hit_for_customer_product_grouping()
         def __init__(self):
             self.requested_k = None
 
-        def search(self, image, k):
+        def search(self, image, k, views):
             self.requested_k = k
             return [type("Hit", (), {"item_id": 71, "score": 0.83, "rank": 1})()]
 
