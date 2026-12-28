@@ -37,9 +37,9 @@ return [
         // Seconds for a whole question, all the calls that it takes together (ChatbotService limits each one).
         'timeout' => (int) env('CHATBOT_TIMEOUT', 20),
         'health_timeout' => (int) env('CHATBOT_HEALTH_TIMEOUT', 5),
-        // Which agents may answer (App\Services\assistant\Assistant::AGENTS). `orders`, `person` and `picture` stay off
-        // until the window of the customer site can show what they answer with (#199).
-        'agents' => explode(',', (string) env('CHATBOT_AGENTS', 'products')),
+        // Which agents may answer (App\Services\assistant\Assistant::AGENTS). `picture` stays off until the window of
+        // the customer site has the card that it answers with (#199).
+        'agents' => explode(',', (string) env('CHATBOT_AGENTS', 'products,orders,person')),
         // Messages per minute per IP on POST /api/chat.
         'per_minute' => (int) env('CHATBOT_PER_MINUTE', 10),
     ],

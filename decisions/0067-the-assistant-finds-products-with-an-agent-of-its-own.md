@@ -64,9 +64,9 @@ The model's sentence stays only over exactly the products that it picked.
 - A change («خلي الاسم أكبر») keeps what was chosen, and all wishes so far go along: every new picture starts from the product's own photo, because "bigger" was ignored when the last picture was the source.
 - What the picture will show is said by code, with the customer's words in quotation marks. A sentence of the model could promise something else than what is sent to the picture.
 
-**Each agent can be turned off** (`CHATBOT_AGENTS`), so one that goes wrong in front of customers is gone without a new version. `orders`, `person` and `picture` are off until the window can show what they answer with.
+**Each agent can be turned off** (`CHATBOT_AGENTS`), so one that goes wrong in front of customers is gone without a new version. `picture` is off until the window has the card that it answers with.
 
-**The browser keeps ids, never prices.** The conversation stays in the browser for seven days. Each row reads its product from the shop again, so an old conversation shows today's price, or that the product is gone. An answer about a customer's orders, and a message prepared for them, is kept with whose it is: on a shared computer nobody else is shown it, and it is not sent to the assistant with their questions.
+**The browser keeps ids, never prices.** The conversation stays in the browser for seven days. Each row reads its product from the shop again, so an old conversation shows today's price, or that the product is gone. The row of an order takes its product, its photo and its stage from the customer's own list of orders in the same way. An answer about a customer's orders, and a message prepared for them, is kept with whose it is: on a shared computer nobody else is shown it, and it is not sent to the assistant with their questions.
 
 ## How an agent is added
 

@@ -1,0 +1,131 @@
+import { test } from '@e2e-dev/web';
+import type { Browser } from '@e2e-dev/web';
+import { expect } from 'e2e';
+import type { App, Screen } from 'e2e';
+import { lookProblems } from '../../tests/support/pageLook.mjs';
+import { signInAs } from './support/account.ts';
+import { openChat, send, usePreferences } from './support/assistant.ts';
+import { pageLook } from './support/looks.ts';
+import { signInToOrders } from './support/orders.ts';
+
+// What the assistant shows of a customer's own orders, and the message that it prepares for the store's team (#199): the
+// window, the real /api/customers/chat with its sentences, and the chatbot stand-in in place of the models.
+// return-window@example.com has two orders that arrived, the newest with a Ramadan Candle Set (E2EReturnWindowSeeder).
+
+const PHONE = { width: 390, height: 844 };
+const kept = (browser: Browser) => browser.evaluate(() => localStorage.getItem('damascene.chatbot.transcript') ?? '');
+
+/** The orders of all answers, as they stand in the window. */
+const rowsOf = (browser: Browser) => browser.evaluate(() => [...document.querySelectorAll('#assistant a.as-order')].map((row) => ({
+  address: row.getAttribute('href') ?? '',
+  name: row.querySelector('span > bdi')?.textContent ?? '',
+  place: row.querySelector('b')?.textContent ?? '',
+  number: row.querySelector('small > bdi')?.textContent ?? '',
+})));
+
+async function asCustomer(app: App, browser: Browser, screen: Screen) {
+  await browser.setViewport(PHONE);
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await signInToOrders(app, screen, 'returnWindow');
+  return openChat(screen);
+}
+
+test('a customer asks about their orders, and a press opens the order', async ({ app, browser, screen }) => {
+  let drawer = await asCustomer(app, browser, screen);
+  await send(drawer, 'شو صار بطلباتي؟ [orders:1,2:stage]');
+
+  await expect(drawer.getByText('هذه طلباتك كما هي الآن في المتجر.')).toBeVisible();
+  await expect.poll(async () => (await rowsOf(browser)).map(({ name }) => name)).toEqual(['Ramadan Candle Set', 'Wall Hanging']);
+  const rows = await rowsOf(browser);
+  for (const row of rows) {
+    expect(row.place).toMatch(/^وصلك يوم \d+ \S+/);
+    expect(row.number).toMatch(/^ORD-\d{8}-\d{4}$/);
+    expect(row.address).toMatch(/^\/orders\/\d+$/);
+  }
+  // The browser keeps which orders were meant, and nothing of what is in them.
+  expect(await kept(browser)).not.toContain('ORD-');
+
+  await drawer.getByRole('link', new RegExp(rows[1].number)).tap();
+  await expect.poll(() => browser.evaluate(() => location.pathname)).toBe(rows[1].address);
+  await expect(drawer).toHaveCount(0);
+  await expect(screen.getByRole('main').getByText(rows[1].number).first()).toBeVisible();
+
+  // On its own page the same row closes the window: what it leads to stands behind it.
+  drawer = await openChat(screen);
+  await expect.poll(async () => (await rowsOf(browser)).length).toBe(2);
+  await drawer.getByRole('link', new RegExp(rows[1].number)).tap();
+  await expect(drawer).toHaveCount(0);
+});
+
+test('something arrived broken: the customer checks the message to the team, and only they can send it', async ({ app, browser, screen }) => {
+  const drawer = await asCustomer(app, browser, screen);
+  await send(drawer, 'وصلتني الشمعة مكسورة [person:damaged] [orders:1:other]');
+
+  await expect(drawer.getByText('يؤسفني أن المنتج لم يصلك سليماً. كتبتُ لك رسالة جاهزة للفريق، اقرأها وأضف صورة ثم أرسلها.')).toBeVisible();
+  await expect(drawer.getByRole('heading', 'رسالتك إلى الفريق')).toBeVisible();
+  await expect.poll(async () => (await rowsOf(browser)).map(({ name }) => name)).toEqual(['Ramadan Candle Set']);
+  await expect(drawer.getByRole('link', 'اتصل بنا')).toHaveAttribute('href', /^tel:\+963/);
+  await expect(drawer.getByRole('link', 'راسلنا على واتساب')).toHaveAttribute('href', /^https:\/\/wa\.me\/963/);
+  const [{ address }] = await rowsOf(browser);
+
+  await drawer.getByRole('button', 'راجع الرسالة وأرسلها').tap();
+  const main = screen.getByRole('main');
+  await expect(main.getByText(/جهّز المساعد هذه الرسالة من كلامك\. راجعها ثم أرسلها\./)).toBeVisible();
+  await expect(main.getByLabel('الرسالة')).toHaveValue('وصلتني الشمعة مكسورة');
+  await expect(main.getByRole('radio', 'طلب', { exact: true })).toBeChecked();
+  await expect(main.getByLabel('أيّ واحد؟')).toHaveValue(address.replace('/orders/', ''));
+  // Nothing has gone to the store.
+  expect(await browser.evaluate(async () => ((await (await fetch('/api/customers/support-conversations')).json()).data.conversations as unknown[]).length)).toBe(0);
+});
+
+test('a guest signs in from the answer, and finds the prepared message where it was', async ({ app, browser, screen }) => {
+  await browser.setViewport(PHONE);
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await app.open('/faq');
+  let drawer = await openChat(screen);
+  await send(drawer, 'وين صار طلبي؟ [orders:1:stage]');
+  await expect(drawer.getByText('لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.')).toBeVisible();
+  await expect(drawer.getByRole('link', 'سجّل الدخول')).toHaveCount(1);
+  await send(drawer, 'بدي احكي مع موظف [person:asked]');
+  await expect(drawer.getByRole('heading', 'رسالتك إلى الفريق')).toBeVisible();
+  await expect(drawer.getByRole('button', 'راجع الرسالة وأرسلها')).toHaveCount(0);
+
+  await drawer.getByRole('link', 'سجّل الدخول').last().tap();
+  await signInAs(screen, 'returnWindow');
+  // The address changes before the page does, and the page that comes closes the window.
+  await expect(screen.getByRole('main').getByText('اضغط على سؤالك لتقرأ جوابه.')).toBeVisible();
+  await expect.poll(() => browser.evaluate(() => location.pathname)).toBe('/faq');
+  drawer = await openChat(screen);
+  await expect(drawer.getByRole('link', 'سجّل الدخول')).toHaveCount(0);
+  await drawer.getByRole('button', 'راجع الرسالة وأرسلها').tap();
+  await expect(screen.getByRole('main').getByLabel('الرسالة')).toHaveValue('بدي احكي مع موظف');
+});
+
+test('the orders and the message read well in English on a phone in the dark', async ({ app, browser, screen }) => {
+  await browser.setViewport(PHONE);
+  await usePreferences(browser, { language: 'en', theme: 'dark' });
+  await app.open('/login');
+  const main = screen.getByRole('main');
+  await main.getByLabel('Email address').fill('return-window@example.com');
+  await main.getByLabel('Password').fill('password123');
+  await main.getByRole('button', 'Sign in').tap();
+  await expect(main.getByRole('heading', 'Sign in', { level: 1 })).toHaveCount(0);
+  await expect.poll(() => browser.evaluate(() => location.pathname)).toBe('/account');
+  const drawer = await openChat(screen, 'en');
+  await send(drawer, 'The candle arrived broken [person:damaged] [orders:1:other]', 'en');
+  await expect(drawer.getByRole('button', 'Check the message and send it')).toBeVisible();
+  await expect(drawer.getByText(/^It arrived on \d+ \w+/)).toBeVisible();
+
+  expect(lookProblems(await pageLook(browser), { language: 'en', theme: 'dark', where: 'the assistant' })).toEqual([]);
+});
+
+// What a locator cannot judge: that the card reads as one message about one order, with one thing to press.
+test('the prepared message is easy to understand', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  const drawer = await asCustomer(app, browser, screen);
+  await send(drawer, 'وصلتني الشمعة مكسورة [person:damaged] [orders:1:other]');
+  await expect(drawer.getByRole('button', 'راجع الرسالة وأرسلها')).toBeVisible();
+  await agent.assert(
+    'Under the last answer of the assistant there is one light sheet. At its top is a row of an order, with a name, where the order is and its number. Below it stands the text of a message, then one wide dark button, and under the button two underlined links. All of these words are complete: nothing covers them and nothing cuts them off.',
+    { vision: 'only', timeout: 120_000 },
+  );
+});

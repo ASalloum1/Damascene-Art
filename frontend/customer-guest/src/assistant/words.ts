@@ -28,6 +28,10 @@ const AR = {
   person: 'تفضّل أن تسأل شخصاً؟',
   whatsapp: 'راسلنا على واتساب',
   call: 'اتصل بنا',
+  signIn: 'سجّل الدخول',
+  /** Above a message that the assistant wrote for the customer. */
+  letter: 'رسالتك إلى الفريق',
+  review: 'راجع الرسالة وأرسلها',
   suggestions: [
     'اقترح لي منتجاً هادئاً لغرفة الجلوس',
     'كيف يتم الدفع والتوصيل؟',
@@ -69,6 +73,9 @@ const EN = {
   person: 'Prefer to ask a person?',
   whatsapp: 'Message us on WhatsApp',
   call: 'Call us',
+  signIn: 'Sign in',
+  letter: 'Your message to the team',
+  review: 'Check the message and send it',
   suggestions: [
     'Suggest a calm product for a living room',
     'How do payment and delivery work?',

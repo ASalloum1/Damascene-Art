@@ -10,6 +10,10 @@
 //                                         that (each part may be empty) and shows the first three found;
 //                                         "[and-returns]" beside it: a second question, answered apart;
 //                                         "[wish-down]" beside it: the agent's own call answers 503
+//   message contains "[orders:<rows>:<about>]" → handed over to the orders agent, which means those rows of the
+//                                         customer's latest orders ("[orders:1,2:stage]"; without rows: none fits)
+//   message contains "[person:<topic>]" → handed over to a person, with the rest of the message as what to send;
+//                                         "[orders:…]" beside it says which order that is about
 //   anything else                       → 200 echo in the message's script with
 //                                         the number of history turns received
 //
@@ -37,6 +41,8 @@ const CONTACT_REPLY = [
 const RETURNS = { ar: 'يمكنك إرجاع المنتج خلال 3 أيام من يوم الاستلام.', en: 'You can return a product within 3 days of receiving it.' };
 const isEnglish = (message) => !/[\u0600-\u06FF]/.test(message.replace(/\[[^\]]*\]/g, ''));
 const wishOf = (message) => /\[wish:([^:\]]*):(\d*)\]/.exec(message);
+const ordersOf = (message) => /\[orders:([\d,]*):(\w+)\]/.exec(message);
+const personOf = (message) => /\[person:(\w+)\]/.exec(message);
 
 /** The product agent (app/agents/products.py): searches first, then shows the first three of what Laravel found. */
 function productStep({ message, searches = [] }) {
@@ -44,6 +50,21 @@ function productStep({ message, searches = [] }) {
   if (!searches.length) return { tool: 'search_products', arguments: { words, category_ids: [], order: 'best', ...(dollars && { max_price: Number(dollars) }) } };
   const reason = isEnglish(message) ? 'Made by hand' : 'مصنوع يدوياً';
   return { tool: 'show_products', arguments: { reply: isEnglish(message) ? 'These may suit your wish.' : 'هذه تليق بهدية هادئة.', picks: searches.at(-1).found.slice(0, 3).map(({ id }) => ({ id, reason })) } };
+}
+
+/** The orders agent (app/agents/orders.py): which rows are meant, and what about them. */
+function ordersStep({ message }) {
+  const [, rows = '', about = 'other'] = ordersOf(message) ?? [];
+  return { tool: 'answer_orders', arguments: { rows: rows.split(',').filter(Boolean).map(Number), about } };
+}
+const STEPS = { '/agents/products': productStep, '/agents/orders': ordersStep };
+
+/** Which agent answers instead of the conversation, and what it is told besides. */
+function handoverOf(message) {
+  const topic = personOf(message)?.[1];
+  if (topic) return { agent: 'person', details: { topic, message: message.replace(/\s*\[[^\]]*\]/g, '') } };
+  if (ordersOf(message)) return { agent: 'orders', details: {} };
+  return wishOf(message) ? { agent: 'products', details: {} } : null;
 }
 
 export async function startChatbotStandIn(port) {
@@ -58,7 +79,7 @@ export async function startChatbotStandIn(port) {
       response.writeHead(200).end(JSON.stringify({ status: 'ok', kb_size: 2035, model: 'stand-in' }));
       return;
     }
-    if (request.method !== 'POST' || !['/chat', '/agents/products'].includes(request.url)) {
+    if (request.method !== 'POST' || !(request.url === '/chat' || STEPS[request.url])) {
       response.writeHead(404).end(JSON.stringify({ detail: 'Not Found' }));
       return;
     }
@@ -67,8 +88,8 @@ export async function startChatbotStandIn(port) {
     for await (const chunk of request) chunks.push(chunk);
     const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     const { message = '', session_id: sessionId = '', conversation_history: history = [], agents = [] } = body;
-    if (request.url === '/agents/products' && !message.includes('[wish-down]')) {
-      response.writeHead(200).end(JSON.stringify(productStep(body)));
+    if (STEPS[request.url] && !message.includes('[wish-down]')) {
+      response.writeHead(200).end(JSON.stringify(STEPS[request.url](body)));
       return;
     }
 
@@ -82,9 +103,10 @@ export async function startChatbotStandIn(port) {
     }
 
     const english = isEnglish(message), language = english ? 'en' : 'ar';
-    if (wishOf(message) && agents.includes('products')) {
+    const handover = handoverOf(message);
+    if (handover && agents.includes(handover.agent)) {
       const also = message.includes('[and-returns]') ? RETURNS[language] : '';
-      response.writeHead(200).end(JSON.stringify({ response: '', session_id: sessionId, language, handover: { agent: 'products', also }, store_amounts: [] }));
+      response.writeHead(200).end(JSON.stringify({ response: '', session_id: sessionId, language, handover: { ...handover, also }, store_amounts: [] }));
       return;
     }
     const reply = message.includes('[markdown]')

@@ -24,9 +24,9 @@ class PersonAgentTest extends TestCase
 
     private const SERVICE = 'http://chatbot.internal:18001';
 
-    private const READY = 'كتبتُ لك رسالة جاهزة للفريق: اقرأها وعدّلها كما تشاء، ثم أرسلها.';
+    private const READY = 'كتبتُ لك رسالة جاهزة للفريق، اقرأها ثم أرسلها.';
 
-    private const READY_WITH_PHOTO = 'كتبتُ لك رسالة جاهزة للفريق: اقرأها وعدّلها كما تشاء، وأضف صورة، ثم أرسلها.';
+    private const READY_WITH_PHOTO = 'كتبتُ لك رسالة جاهزة للفريق، اقرأها وأضف صورة ثم أرسلها.';
 
     /** @var array<string, mixed> what the conversation agent's model says */
     private array $said = ['response' => '', 'language' => 'ar', 'handover' => ['agent' => 'person', 'also' => '', 'details' => ['topic' => 'damaged', 'message' => 'وصلتني العلبة مكسورة.']]];
@@ -203,7 +203,7 @@ class PersonAgentTest extends TestCase
         $this->said['handover']['details']['message'] = 'My box arrived broken.';
 
         $this->ask('My box arrived broken')->assertJsonPath('person.subject', 'A product arrived damaged')
-            ->assertJsonPath('response', 'I am sorry that the product did not reach you intact. I wrote a message to the team for you: read it, change what you like, add a photo, and send it.');
+            ->assertJsonPath('response', 'I am sorry that the product did not reach you intact. I wrote a message to the team for you. Read it, add a photo, then send it.');
     }
 
     private function topic(string $topic): void

@@ -2,23 +2,29 @@ import { MessageCircle, Phone, Send, Square, X } from 'lucide-react';
 import { useId } from 'react';
 import { STORE_CONTACT } from '../lib/contact';
 import { useMedia } from '../lib/media';
+import { useSession } from '../lib/session';
 import { whatsappFor } from '../parts/Help';
+import { Letter, SignIn } from './Letter';
+import { Orders } from './Orders';
 import { Products } from './Products';
 import { Answer, Question } from './Said';
 import { useConversation, type Said } from './useConversation';
+import type { Words } from './words';
 
 /** The assistant is a piece of the wall that slides in from the left. The customer stands on its right side and the assistant on its left, in both languages. */
 export function Window() {
   const covers = useMedia('(max-width: 83.75em)'), id = useId();
   const { box, thread, field, follow, words, question, said, busy, fresh, waiting, slow, offline, down, lang, dir, ask, close, startOver } = useConversation({ covers });
   const send = () => { if (!question.go()) field.current?.focus(); };
+  // Another page closes the window by itself. The page that is open already would stay hidden behind it.
+  const leave = () => { if (covers) close(); };
   return (
     <>
       {covers && <div className="as-behind" onClick={close} aria-hidden="true" />}
       <section ref={box} id="assistant" className="as easy" role="dialog" aria-modal={covers || undefined} aria-label={words.label} lang={lang} dir={dir}>
         <i className="as-wall" aria-hidden="true" />
         <header className="as-head"><h2>{words.title}</h2><button type="button" className="quiet" onClick={close}><X aria-hidden /> {words.close}</button></header>
-        <div ref={thread} className="as-thread" {...follow}>
+        <div ref={thread} className="as-thread" {...follow} onClick={(event) => { if (event.defaultPrevented) leave(); /* a link of the site took the press */ }}>
           {fresh ? (
             <div className="as-fresh">
               <div className="as-hello">
@@ -30,7 +36,7 @@ export function Window() {
             </div>
           ) : (
             <>
-              {said.map((one) => <One key={one.id} one={one} words={words} busy={busy} />)}
+              {said.map((one) => <One key={one.id} one={one} words={words} busy={busy} leave={leave} />)}
               {waiting && <p className="as-wait" role="status"><span>{slow ? words.slow : words.typing}</span></p>}
               {down && <Person words={words} />}
               {!busy && <p className="as-clear"><button type="button" className="link" onClick={startOver}>{words.clear}</button></p>}
@@ -50,14 +56,15 @@ export function Window() {
   );
 }
 
-type Words = ReturnType<typeof useConversation>['words'];
-
-function One({ one, words, busy }: { one: Said; words: Words; busy: boolean }) {
+function One({ one, words, busy, leave }: { one: Said; words: Words; busy: boolean; leave: () => void }) {
+  const isGuest = useSession().state === 'guest';
   if (one.by === 'shop') return <div className="as-shop"><Answer>{one.text}</Answer></div>;
   if (one.by === 'assistant') return (
     <>
       <div className="as-answer" aria-busy={one.writing || undefined}><span className="sr">{words.its}</span><Answer>{one.text}</Answer></div>
       {one.products && <Products shown={one.products} />}
+      {one.person ? <Letter letter={one.person} words={words} leave={leave} /> : one.orders && <Orders ids={one.orders} className="as-products" />}
+      {one.signIn && !one.person && isGuest && <SignIn words={words} className="as-sign-in" />}
       {one.also && <div className="as-answer"><Answer>{one.also}</Answer></div>}
     </>
   );

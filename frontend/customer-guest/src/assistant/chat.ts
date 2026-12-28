@@ -50,7 +50,7 @@ function transcript(stored: string | null): Message[] {
   try {
     const list: unknown = JSON.parse(stored ?? '[]'), oldest = Date.now() - KEPT_FOR;
     if (!Array.isArray(list)) return [];
-    return (list as (Partial<Message> | null)[]).filter((one): one is Message => typeof one?.id === 'string' && typeof one.role === 'string' && typeof one.content === 'string' && typeof one.createdAt === 'number' && one.createdAt >= oldest && (one.products === undefined || Array.isArray(one.products)) && (one.also === undefined || typeof one.also === 'string')).slice(-KEPT);
+    return (list as (Partial<Message> | null)[]).filter((one): one is Message => typeof one?.id === 'string' && typeof one.role === 'string' && typeof one.content === 'string' && typeof one.createdAt === 'number' && one.createdAt >= oldest && [one.products, one.orders].every((all) => all === undefined || Array.isArray(all)) && (one.also === undefined || typeof one.also === 'string')).slice(-KEPT);
   } catch { return []; }
 }
 
@@ -131,8 +131,8 @@ function writeOut(mine: NonNullable<typeof current>, answer: string) {
   const step = () => {
     const past = performance.now() - start, count = Math.floor(past / each) + 1;
     if (count >= all.length || past >= WRITING.most) { end(); return; }
-    // The products stand there from the first letter on: they are what was asked for.
-    edit(mine.id, { content: all.slice(0, count).join(''), products: mine.extras.products });
+    // The products and the orders stand there from the first letter on: they are what was asked for.
+    edit(mine.id, { ...mine.extras, content: all.slice(0, count).join(''), also: undefined });
     mine.frame = requestAnimationFrame(step);
   };
   mine.frame = requestAnimationFrame(step);
