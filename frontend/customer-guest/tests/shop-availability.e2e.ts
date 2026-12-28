@@ -1,39 +1,17 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { customerRequest } from './support/customer-api.ts';
+import { accountButton, guestButton } from './support/header.ts';
+import { cardNames, CATALOG, SCENE_PRODUCTS } from './support/shop.ts';
 
-// Newest first, from the gallery, checkout and catalog seeders. The sold-out
-// product is seeded last, so it would displace Wooden Box on the first page.
+// The sold-out product is seeded last, so it would stand first.
 const SOLD_OUT = 'E2E Sold Out Teapot';
-const FIRST_PAGE = [
-  'E2E Scene Gallery Product',
-  'Limited Quantity Bowl',
-  'Gift Basket',
-  'Ramadan Candle Set',
-  'Wall Hanging',
-  'Ceramic Vase',
-  'Damascus Lantern',
-  'Copper Tray',
-  'Wooden Box',
-];
+const EVERY = [...CATALOG, ...SCENE_PRODUCTS];
 
 for (const session of [undefined, 'customer'] as const) {
-  test(`${session ?? 'guest'} sees every available product once across shop pages, after clearing filters and on an old link`, { session }, async ({ app, browser, screen }) => {
+  test(`${session ?? 'guest'} sees every available product once in the shop, after clearing filters and on an old link`, { session }, async ({ app, browser, screen }) => {
     const main = screen.getByRole('main');
-    const cards = main.getByRole('list', 'المنتجات').getByRole('listitem');
-    const names = cards.getByRole('heading', { visible: true });
-    const next = main.getByRole('navigation', 'صفحات المنتجات').getByRole('button', 'الصفحة التالية');
-
-    async function expectBothPages(path: string) {
-      await expect(browser).toHaveURL(path);
-      await expect(cards).toHaveCount(9);
-      await expect(names).toHaveText(FIRST_PAGE);
-      await next.tap();
-      await expect(browser).toHaveURL(`${path}${path.includes('?') ? '&' : '?'}page=2`);
-      await expect(cards).toHaveCount(1);
-      await expect(names).toHaveText(['Mosaic Mirror']);
-      await expect(next).toBeDisabled();
-    }
+    const names = cardNames(browser);
 
     // The page also hides zero stock. Check the actual shop response so that
     // client-side filtering alone cannot mask a server regression.
@@ -41,8 +19,7 @@ for (const session of [undefined, 'customer'] as const) {
       browser.waitForResponse('**/api/customers/search'),
       app.open('/shop'),
     ]);
-    const account = session ? 'Rama قائمة الحساب' : 'الدخول قائمة الحساب';
-    await expect(screen.getByRole('banner').getByRole('button', account)).toBeVisible();
+    await expect(session ? accountButton(screen, 'Rama') : guestButton(screen)).toBeVisible();
 
     // The request picker still lists visible sold-out products (ADR 0041).
     const catalog = await customerRequest(browser, '/api/customers/products');
@@ -53,15 +30,18 @@ for (const session of [undefined, 'customer'] as const) {
     expect(search.status).toBe(200);
     const { data } = await search.json<{ data: { products: { name: string }[] } }>();
     expect(data.products.map((product) => product.name)).not.toContain(SOLD_OUT);
-    await expectBothPages('/shop');
+    await expect(names).toHaveText(EVERY);
+    await expect(main.getByText('15 منتجاً', { exact: true })).toBeVisible();
 
-    const filters = main.getByRole('complementary', 'الفلاتر');
-    await filters.getByLabel('أعلى سعر').fill('30');
+    await main.getByRole('button', 'تصفية وترتيب').tap();
+    await main.getByLabel(/^إلى/).fill('30');
     await expect(names).toHaveText(['Ramadan Candle Set']);
-    await filters.getByRole('button', 'مسح الفلاتر').tap();
-    await expectBothPages('/shop');
+    await main.getByRole('button', 'مسح التصفية').tap();
+    await expect(names).toHaveText(EVERY);
+    await expect(browser).toHaveURL('/shop');
 
-    await app.open('/shop?in_stock=0&store=2&store_id=1&min_price=20');
-    await expectBothPages('/shop?min_price=20');
+    await app.open('/shop?in_stock=0&store=2&store_id=1&min_price=20&page=2');
+    await expect(browser).toHaveURL('/shop?min_price=20');
+    await expect(names).toHaveText(EVERY);
   });
 }
