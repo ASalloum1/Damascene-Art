@@ -89,7 +89,7 @@ function Coupon({ applied }: { applied: string | null }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<unknown>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ error: unknown; removing: boolean } | null>(null);
   const place = useRef<HTMLDivElement>(null);
   const next = () => requestAnimationFrame(() => place.current?.querySelector<HTMLElement>('input, button')?.focus());
   const apply = async (event: SyntheticEvent) => {
@@ -105,14 +105,14 @@ function Coupon({ applied }: { applied: string | null }) {
       say({ kind: 'done', text: t('تم تطبيق الكوبون', 'Coupon applied.') });
       next();
     } catch (error) {
-      if (error instanceof ApiError && (error.status === 404 || refusedField(error, ['code']))) { setTrouble(error); next(); } else setFailure(errorText(error, lang, CART_ERRORS.applyCoupon));
+      if (error instanceof ApiError && (error.status === 404 || refusedField(error, ['code']))) { setTrouble(error); next(); } else setFailure({ error, removing: false });
     }
     setBusy(false);
   };
   const remove = async () => {
     if (busy) return;
     setBusy(true); setFailure(null);
-    try { await api('/customers/carts/remove-coupon', { method: 'POST' }); await refresh(); next(); } catch (error) { setFailure(errorText(error, lang, CART_ERRORS.removeCoupon)); }
+    try { await api('/customers/carts/remove-coupon', { method: 'POST' }); await refresh(); next(); } catch (error) { setFailure({ error, removing: true }); }
     setBusy(false);
   };
   return (
@@ -126,7 +126,7 @@ function Coupon({ applied }: { applied: string | null }) {
           <button className="outline" aria-disabled={busy || undefined}>{busy ? t('جارٍ التطبيق…', 'Applying…') : t('تطبيق', 'Apply')}</button>
         </form>
       )}
-      <Trouble>{failure}</Trouble>
+      <Trouble>{failure && errorText(failure.error, lang, failure.removing ? CART_ERRORS.removeCoupon : CART_ERRORS.applyCoupon)}</Trouble>
     </div>
   );
 }
