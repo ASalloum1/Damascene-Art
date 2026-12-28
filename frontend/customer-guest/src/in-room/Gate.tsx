@@ -24,7 +24,7 @@ function Guest() {
         <div className="rm-guest-words">
           <p className="rm-lead">{t('اختر منتجاً من المتجر، وارفع صورة المكان الذي تريد أن تراه فيه. نصنع لك صورة له في مكانك، قبل أن تشتري.', 'Choose a product of the shop and add a photo of the place where you want to see it. We make you a picture of it there, before you buy.')}</p>
           <p>{words.needsAccount}</p>
-          <p className="rm-ways"><Link className="solid" to="/login" state={{ from }}>{t('تسجيل الدخول', 'Sign in')}</Link><Link className="outline" to="/register" state={{ from }}>{t('إنشاء حساب', 'Create account')}</Link></p>
+          <p className="rm-ways"><Link className="solid" to="/login" replace state={{ from }}>{t('تسجيل الدخول', 'Sign in')}</Link><Link className="outline" to="/register" replace state={{ from }}>{t('إنشاء حساب', 'Create account')}</Link></p>
         </div>
         <Relief className="rm-guest-piece" src={piece?.images[0]} shown={0.5} eager />
       </div>
