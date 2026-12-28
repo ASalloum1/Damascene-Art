@@ -20,16 +20,21 @@ final readonly class AnswerCheck
     /** What only the store's policies can promise, in folded words: the product agent never read them. */
     private const PROMISE = '/^[وبفل]?(?:توصيل.*|[نيت]وصل.*|شحن.*|[نيت]شحن.*|مجان.*|ضمان.*|[نيت]ضمن.*|مضمون.*|كفال.*|مكفول.*|ارجاع.*|[نيت]رجع.*|استرجاع.*|استرداد.*|استبدال.*|deliver.*|ship|ships|shipped|shipping|free|guarantee.*|warrant.*|refund.*|return.*|exchang.*)$/u';
 
+    /** What a product costs. «ميزانيتك» is the customer's own number. */
+    private const COST = '/^[وبف]?(?:سعر.*|اسعار.*|ثمن.*|تكلف.*|كلفت.*|يكلف.*|pric.*|costs?)$/u';
+
     private const DISCOUNT = '/^[وبفل]?(?:تخفيض.*|مخفض.*|خصم.*|خصومات|تنزيل.*|حسم.*|discount.*|sales?|reduced|reduction)$/u';
 
     /**
      * @param  list<float>  $allowed
+     * @param  list<float>  $prices  of the products shown
      * @param  list<list<string>>|null  $names  the words of each name that may stand in quotation marks; null: anything
      * @param  list<string>  $hosts  the sites that a link in an ordinary answer may lead to
      */
     private function __construct(
         private array $allowed,
         private bool $aboutProducts,
+        private array $prices = [],
         private bool $discounts = true,
         private ?array $names = null,
         private array $hosts = [],
@@ -51,7 +56,7 @@ final readonly class AnswerCheck
             $product->name, $product->englishName, $product->details, $product->detailsEn,
         ]), $shown);
 
-        return new self([...self::prices($shown), ...self::numbers([...$customerWords, ...$texts]), (float) count($shown)], true, array_filter(array_column($shown, 'was')) !== [], $names);
+        return new self([...self::prices($shown), ...self::numbers([...$customerWords, ...$texts]), (float) count($shown)], true, self::prices($shown), array_filter(array_column($shown, 'was')) !== [], $names);
     }
 
     /**
@@ -82,13 +87,17 @@ final readonly class AnswerCheck
 
     private function isHonest(string $sentence): bool
     {
+        $words = SearchText::fold($sentence);
+        $costs = preg_grep(self::COST, $words) !== [];
         foreach (Amounts::in((string) preg_replace('/^\s*\d+[.)]\s/u', '', $sentence)) as $amount) {
             if ($amount['money'] === 'other') {
                 return false;
             }
             $ordinary = $amount['spelled'] && $amount['value'] <= self::ORDINARY;
             $matters = $amount['money'] !== null || ($this->aboutProducts ? ! $ordinary : $amount['price'] && ! $amount['counted']);
-            if ($matters && ! in_array($amount['value'], $this->allowed, true)) {
+            // «نعم، سعره 40 دولاراً» repeats what the customer believes, not what the shop asks.
+            $allowed = $this->aboutProducts && $amount['money'] !== null && $costs ? $this->prices : $this->allowed;
+            if ($matters && ! in_array($amount['value'], $allowed, true)) {
                 return false;
             }
         }
@@ -96,8 +105,6 @@ final readonly class AnswerCheck
         if (! $this->aboutProducts) {
             return $this->linksOnlyToUs($sentence);
         }
-
-        $words = SearchText::fold($sentence);
 
         return preg_match('~https?://|www\.|\b[a-z0-9-]+\.[a-z]{2,}\b~iu', $sentence) === 0
             && preg_grep(self::PROMISE, $words) === []

@@ -31,6 +31,11 @@ logger = logging.getLogger(__name__)
 
 HISTORY_TURNS = 30
 
+# Seconds that a customer waits for one call, each just under Laravel's own limit (ChatbotService). Nobody is asked twice:
+# a second try would come after the customer has left.
+ANSWER_SECONDS = 9.5
+STEP_SECONDS = 7.5
+
 # Words before the translation, such as «Here is the translation:». An intro names what it gives
 # and ends with a colon or a line break, so a translation that merely starts with "Here is" or
 # "Translation" passes.
@@ -93,8 +98,6 @@ class LLMService:
         if self._client is None:
             if not self.api_key:
                 raise LLMNotConfiguredError()
-            # The retries stay inside the provider timeout, which itself stays
-            # under Laravel's 55 s CHATBOT_TIMEOUT.
             self._client = openai.OpenAI(base_url=self.base_url, api_key=self.api_key, timeout=self.timeout, max_retries=1)
             logger.info("LLMService: configured model %s", self.model)
         return self._client
@@ -130,14 +133,14 @@ class LLMService:
 
     def answer(self, messages: list[dict], tools: list[dict]) -> Reply:
         """The conversation agent's answer, or the specialist that it hands over to."""
-        reply = self._ask(messages, self.temperature, "answer", **({"tools": tools} if tools else {}))
+        reply = self._ask(messages, self.temperature, "answer", ANSWER_SECONDS, **({"tools": tools} if tools else {}))
         if reply.tool is None and not reply.text:
             raise self._logged(ProviderEmptyResponseError(), None, "answer")
         return reply
 
     def choose(self, messages: list[dict], tools: list[dict]) -> Reply:
         """A specialist's step: one of `tools`, never loose words."""
-        reply = self._ask(messages, self.temperature, "choose", tools=tools, tool_choice="required")
+        reply = self._ask(messages, self.temperature, "choose", STEP_SECONDS, tools=tools, tool_choice="required")
         if reply.arguments is None or reply.tool not in [tool["function"]["name"] for tool in tools]:
             raise self._logged(ToolCallUnusableError(), None, "choose")
         return reply
@@ -189,9 +192,11 @@ class LLMService:
             raise self._logged(ProviderEmptyResponseError(), None, caller)
         return answer
 
-    def _ask(self, messages: list[dict], temperature: float, caller: str, **options) -> Reply:
+    def _ask(self, messages: list[dict], temperature: float, caller: str, seconds: float | None = None, **options) -> Reply:
         """One streamed completion; failures raise the typed errors in app.errors."""
         client = self._get_client()
+        if seconds is not None:
+            client = client.with_options(timeout=seconds, max_retries=0)
 
         text: list[str] = []
         name: str | None = None
@@ -211,7 +216,10 @@ class LLMService:
                 **options,
             )
             usage = None
+            # The provider may serve a model under another name than the one asked for, at another price.
+            served = self.model
             for chunk in stream:
+                served = getattr(chunk, "model", None) or served
                 usage = getattr(chunk, "usage", None) or usage
                 if not chunk.choices:
                     continue
@@ -237,7 +245,7 @@ class LLMService:
 
         if usage is not None:
             # What a question costs: counts only, never the words. Thinking counts as output.
-            logger.info("LLMService.%s used %d + %d tokens (model=%s)", caller, usage.prompt_tokens, usage.total_tokens - usage.prompt_tokens, self.model)
+            logger.info("LLMService.%s used %d + %d tokens (model=%s)", caller, usage.prompt_tokens, usage.total_tokens - usage.prompt_tokens, served)
         return Reply("".join(text).strip(), name, self._object("".join(arguments)) if name else {})
 
     @staticmethod

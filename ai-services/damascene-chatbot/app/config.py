@@ -11,7 +11,7 @@ class Settings:
     )
     LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
     LLM_MODEL: str = os.getenv("LLM_MODEL", "gemini-3.5-flash")
-    # Seconds per provider call. Stays under Laravel's CHATBOT_TIMEOUT (55 s).
+    # Seconds for a translation, which Laravel's queue waits for. What a customer waits for is shorter (app/llm.py).
     LLM_TIMEOUT: float = float(os.getenv("LLM_TIMEOUT", "40"))
     # Low temperature keeps answers close to the store's facts.
     LLM_TEMPERATURE: float = float(os.getenv("LLM_TEMPERATURE", "0.3"))

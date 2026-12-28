@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.agents import AGENTS
 from app.agents.base import Agent, StepResponse
-from app.agents.handover import PREFIX, RULES, hand_over_tools
+from app.agents.handover import PREFIX, hand_over_tools, rules
 from app.config import require_settings, settings
 from app.embeddings import EmbeddingService, get_embedding_service
 from app.errors import ChatbotError, RetrievalUnavailableError
@@ -47,8 +47,8 @@ class ChatRequest(BaseModel):
 
 class Handover(BaseModel):
     agent: str
-    # The answer to a part of the message that is not for the specialist.
-    rest: str
+    # The answer to another question in the same message, which is not for the specialist.
+    also: str
 
 
 class ChatResponse(BaseModel):
@@ -171,12 +171,12 @@ def create_app(warmup: bool = True) -> FastAPI:
         amounts = store_amounts(messages[0]["content"])
         agents = [AGENTS[name] for name in request.agents if name in AGENTS]
         if agents:
-            messages[0]["content"] += f"\n\n{RULES}"
+            messages[0]["content"] += f"\n\n{rules(history)}"
         # In a thread: another customer's question, or a specialist's step, does not wait for this model call.
         reply = await run_in_threadpool(llm.answer, messages, hand_over_tools(agents))
         handover = None
         if reply.tool:
-            handover = Handover(agent=reply.tool.removeprefix(PREFIX), rest=str((reply.arguments or {}).get("rest") or ""))
+            handover = Handover(agent=reply.tool.removeprefix(PREFIX), also=str((reply.arguments or {}).get("also_answer") or ""))
         return ChatResponse(
             response="" if handover else reply.text, session_id=request.session_id, language=language, handover=handover, store_amounts=amounts,
         )

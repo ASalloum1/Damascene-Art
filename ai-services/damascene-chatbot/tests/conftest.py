@@ -114,8 +114,14 @@ class FakeLLMClient:
         self.tool_call = tool_call
         self.error = error
         self.calls = []
+        # The limits that each caller asked for, as `with_options` got them.
+        self.limits = []
         self.chat = type("Chat", (), {})()
         self.chat.completions = FakeCompletions(self)
+
+    def with_options(self, **limits):
+        self.limits.append(limits)
+        return self
 
     @property
     def last_messages(self):

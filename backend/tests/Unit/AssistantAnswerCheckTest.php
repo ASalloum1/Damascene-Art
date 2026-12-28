@@ -72,6 +72,9 @@ class AssistantAnswerCheckTest extends TestCase
             // Neither product has a price from before.
             'عليه تخفيض الآن.',
             'It is on sale.',
+            // The customer named 100, and that is no price of these two.
+            'نعم، سعره 100 دولار.',
+            'Yes, it costs $100.',
             'اطلبه من evil.example الآن.',
             'اطلبه من https://evil.example/pay الآن.',
         ]);
