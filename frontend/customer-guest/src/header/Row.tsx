@@ -1,6 +1,7 @@
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router';
 import '../styles/header-row.css';
+import { Ask } from '../assistant/Ask';
 import { shop } from '../lib/api';
 import { useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
@@ -11,8 +12,8 @@ import { Tools } from './Tools';
 
 const House = ({ onPress }: { onPress?: () => void }) => <Link className="hr-house" to="/" onClick={onPress} aria-label="Damascene Art"><Logo size={64} /><Name /></Link>;
 
-/** The place of the header while the page is on its way: the same row, with the seal and the name alone. */
-export const RowStill = () => <header className="hr"><div className="hr-row"><House /></div></header>;
+/** The place of the header while the page is on its way: the same row, with the seal and the name alone. On a phone they stand after the room of the menu's button. */
+export const RowStill = () => <header className="hr"><div className="hr-row"><div className="hr-start"><span className="icon hr-menu" /></div><House /></div></header>;
 
 const word = (text: string) => <><span>{text}</span><ChevronDown aria-hidden /></>;
 
@@ -39,22 +40,24 @@ function Words() {
 
 /**
  * One row over the double line. Three words at its start, the seal and the name exactly in the middle of
- * the page, the tools at its end. On a phone the menu takes the place of the words, and the row goes away while one
- * reads on and comes back as soon as one scrolls up.
+ * the page, the tools at its end. On a phone the menu takes the place of the words, the seal and the name stand beside it
+ * and the assistant before the tools, and the row goes away while one reads on and comes back as soon as one scrolls up.
  */
 export function RowHeader() {
   const { t } = useLang();
   const links = useLinks();
   const { dialog, open, close } = useMenu();
-  const stuck = useScrolled(12), away = useReadingOn(200);
+  const stuck = useScrolled(12), [away, comeBack] = useReadingOn(200);
   // The menu shows them at once.
   useLoad('categories', shop.categories);
   return (
     <>
-      <header className="hr" data-stuck={stuck || undefined} data-away={away || undefined}>
+      {/* The focus comes back to a button here when the assistant or the menu closes, so the row is there then. */}
+      <header className="hr" data-stuck={stuck || undefined} data-away={away || undefined} onFocus={comeBack}>
         <div className="hr-row">
           <div className="hr-start"><button className="icon hr-menu" onClick={open} aria-haspopup="dialog" aria-label={t('القائمة', 'Menu')}><Menu aria-hidden /></button><Words /></div>
           <House />
+          <Ask at="header" />
           <Tools />
         </div>
       </header>
@@ -69,7 +72,7 @@ export function RowHeader() {
           <nav className="hr-names" aria-label={t('أقسام الموقع', 'Site')}>{links.map((link) => <NavLink key={link.to} to={link.to} onClick={close}>{link.text}</NavLink>)}</nav>
           <MenuAccount onPress={close} />
           <MenuKinds onPress={close} />
-          <MenuHelp />
+          <MenuHelp onPress={close} />
           <Settings />
         </div>
       </MenuSheet>

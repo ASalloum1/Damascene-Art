@@ -81,7 +81,7 @@ function resultBoxes(browser: Browser) {
     return {
       picture: rect(image), fit: getComputedStyle(image).objectFit, natural: image.naturalWidth / image.naturalHeight,
       buttons: [...document.querySelectorAll('.rm-answer :is(.rm-product, .rm-ways button, .rm-product ~ .link)')].map((one) => ({ name: one.textContent!.trim(), ...rect(one) })),
-      note: { left: note.getBoundingClientRect().left, words: note.toString() }, price: rect(document.querySelector('.rm-answer .rm-product strong')!), assistant: rect(document.querySelector('.ask-button')!),
+      note: { left: note.getBoundingClientRect().left, words: note.toString() }, price: rect(document.querySelector('.rm-answer .rm-product strong')!), assistant: rect(document.querySelector('.ask-button, .hr-ask')!),
       page: { width: document.documentElement.clientWidth, height: innerHeight, over: document.documentElement.scrollWidth - innerWidth },
     };
   });
@@ -118,10 +118,10 @@ for (const shape of SHAPES) {
         expect(button.right, `${button.name}, ${at}`).toBeLessThanOrEqual(page.width);
         expect(button.height, `${button.name}, ${at}`).toBeGreaterThanOrEqual(44);
       }
-      // The assistant's button stays where it is while the page scrolls, so what is read has to end beside it, and on a phone the buttons too. On a laptop it only reaches a little over the margin of the page.
+      // On a laptop the assistant's button stays where it is while the page scrolls and reaches a little over the margin, so what is read has to end beside it. On a phone it is in the header.
       expect(note.words, at).toContain('صورة تقريبية من صنع الذكاء الاصطناعي');
       expect(assistant.width, at).toBeGreaterThan(40);
-      for (const { name, left } of [...(viewport.width < 960 ? buttons : []), { name: 'the note', left: note.left }, { name: 'the price', left: price.left }]) expect(left, `${name}, ${at}`).toBeGreaterThanOrEqual(assistant.right);
+      if (viewport.width >= 960) for (const { name, left } of [{ name: 'the note', left: note.left }, { name: 'the price', left: price.left }]) expect(left, `${name}, ${at}`).toBeGreaterThanOrEqual(assistant.right);
     }
   });
 }

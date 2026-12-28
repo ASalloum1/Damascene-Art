@@ -1,7 +1,8 @@
 import '../styles/header-parts.css';
-import { Camera, Globe, LogOut, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User } from 'lucide-react';
+import { Camera, Globe, LogOut, MessageCircle, MessagesSquare, Moon, Phone, Search, ShoppingBag, Sun, User } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { openAssistant } from '../assistant/open';
 import { searchPage } from '../find/open';
 import { photo, shop } from '../lib/api';
 import { STORE_CONTACT } from '../lib/contact';
@@ -143,11 +144,12 @@ export function MenuKinds({ onPress }: { onPress: () => void }) {
   return <Part title={t('التصنيفات', 'Categories')}><div className="hd-kinds">{data.map((one) => <Link key={one.id} to={`/shop?category=${one.id}`} onClick={onPress}>{nameOf(one, lang)}</Link>)}</div></Part>;
 }
 
-export function MenuHelp() {
+export function MenuHelp({ onPress }: { onPress: () => void }) {
   const { t } = useLang();
   return (
     <Part title={t('تحتاج مساعدة؟', 'Need help?')}>
       <div className="hd-pair">
+        <button type="button" className="outline" onClick={() => { onPress(); openAssistant(); }}><MessagesSquare aria-hidden /> {t('اسأل المساعد', 'Ask the assistant')}</button>
         <a className="outline" href={STORE_CONTACT.whatsapp.href} target="_blank" rel="noreferrer"><MessageCircle aria-hidden /> {t('واتساب', 'WhatsApp')}</a>
         <a className="outline" href={STORE_CONTACT.phone.href}><Phone aria-hidden /> {t('اتصل بنا', 'Call us')}</a>
       </div>

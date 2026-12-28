@@ -517,7 +517,7 @@ test('the bill is the receipt of the shop on the cart and at checkout, and its b
         await browser.setViewport({ width: 1280, height });
         await expect.poll(read, { message: `${path} ${language} ${theme} at ${height}px` }).toEqual(right);
       }
-      // On a phone the page itself scrolls, and the assistant's jasmine leaves the button free wherever it stands.
+      // On a phone the page itself scrolls.
       await browser.setViewport({ width: 390, height: 844 });
       await browser.evaluate(() => { document.querySelector('main aside.bill .solid')!.scrollIntoView({ block: 'end', behavior: 'instant' }); return null; });
       await expect.poll(async () => { const { free, wider, light } = await read(); return { free, wider, light }; }, { message: `${path} ${language} on a phone` }).toEqual({ free: true, wider: false, light: true });

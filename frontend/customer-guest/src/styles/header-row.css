@@ -123,7 +123,9 @@
   .hr-nav, .hr-row .hr-tools > .hr-lang { display: none; }
   /* The first cell of the frame is gone, and with it the line before the second. */
   .hr-tools > .hr-theme::before { content: none; }
-  .hr-row { column-gap: 16px; }
+  .hr-row { display: flex; column-gap: 8px; }
+  /* The seal and the name stand beside the menu, so that the assistant has room before the cart (the owner, 28 Dec 2026). */
+  .hr-house { margin-inline-end: auto; }
   .hr-tools :is(.icon, .hr-account > button) { min-inline-size: 44px; }
   .hr .hr-menu { display: inline-flex; }
   .hr-menu { margin-inline-start: -13px; }
@@ -142,9 +144,21 @@
 @media (max-width: 37.49em) {
   .hr-tools { margin-inline: 0; }
   .hr-row .hr-tools .cart-link:has(b) { padding-inline: 10px 0; }
-  :root { --head: 4.125rem; --low: 4.125rem; --seal: min(2.75rem, 11.3vw); --name: min(1.42rem, 5.8vw); }
-  .hr-row { column-gap: 4px; padding-inline: 8px; }
-  .hr-house { gap: 8px; }
+  :root { --head: 4.125rem; --low: 4.125rem; --seal: min(2.4rem, 9.6vw); --name: min(1.36rem, 5.55vw); }
+  .hr-row { column-gap: 0; padding-inline: 6px; }
+  .hr-house { gap: 7px; margin-inline-start: 2px; }
   .hr-menu { margin-inline: 0; }
 }
+@media (max-width: 22.49em) { :root { --seal: 8.6vw; --name: 5vw; } }
+/* The assistant in the header of a phone: the flower as a sign beside the cart, and once, for whoever is new, a word under it. */
+.hr-asks { position: relative; flex: none; display: flex; }
+.hr-ask img { inline-size: 40px; block-size: 40px; max-inline-size: none; filter: drop-shadow(0 2px 3px oklch(0.24 0.09 15 / 0.3)); }
+[data-theme='dark'] .hr-ask img { filter: drop-shadow(0.6px 0 0 #f3e6d2) drop-shadow(-0.6px 0 0 #f3e6d2) drop-shadow(0 0.6px 0 #f3e6d2) drop-shadow(0 -0.6px 0 #f3e6d2); }
+.hr-ask[data-fresh] img { animation: ask-greet 900ms var(--ease-in-out) 1.4s 2; }
+@keyframes ask-greet { 40% { transform: rotate(-9deg) scale(1.07); } 75% { transform: rotate(5deg); } }
+/* It takes no presses: whoever aims at the page reaches the page. */
+.hr-here { position: absolute; inset-block-start: calc((var(--head) + 100%) / 2 + 7px); inset-inline-end: -36px; padding: 6px 15px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); font-size: 1rem; font-weight: 600; line-height: 1.5; white-space: nowrap; pointer-events: none; filter: drop-shadow(0 5px 8px oklch(0.2 0.05 30 / 0.22)); animation: hr-here 260ms var(--ease-out); }
+.hr-here::before { content: ''; position: absolute; inset-block-start: -7px; inset-inline-end: 53px; inline-size: 12px; block-size: 12px; border: 1px solid var(--line); border-block-end: 0; border-right: 0; background: var(--raised); rotate: 45deg; }
+@keyframes hr-here { from { opacity: 0; transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .hr-ask[data-fresh] img, .hr-here { animation: none; } }
 @media print { .hr { display: none !important; } }

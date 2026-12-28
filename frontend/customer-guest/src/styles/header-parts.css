@@ -13,6 +13,7 @@ html:has(.hd-sheet[open]) { overflow: hidden; }
 .hd-title::before, .hd-title::after { content: ''; flex: 1; block-size: 1px; background: var(--line); }
 .hd-title h2 { max-inline-size: 80%; font: 600 1.0625rem/1.6 var(--text); letter-spacing: 0; color: var(--soft); text-align: center; overflow-wrap: anywhere; }
 .hd-in-out, .hd-pair, .hd-settings, .hd-mine { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); gap: 10px; }
+.hd-pair > button { grid-column: 1 / -1; }
 .hd-kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; }
 .hd-kinds a { display: inline-flex; align-items: center; min-block-size: 48px; font-size: 1.0625rem; font-weight: 600; }
 .hd-out { display: inline-flex; align-items: center; justify-content: center; justify-self: center; gap: 10px; min-block-size: 48px; padding-inline: 18px; font-weight: 600; }

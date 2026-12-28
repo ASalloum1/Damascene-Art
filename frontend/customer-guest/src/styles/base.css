@@ -6,7 +6,7 @@
   --gutter: max(clamp(16px, 4vw, 64px), env(safe-area-inset-left), env(safe-area-inset-right));
   color-scheme: light;
 }
-/* On a laptop the margin is wide enough for the assistant's button, which stands in it: it never lies over a name or a price. */
+/* On a laptop the margin is wide enough for the assistant's button, which stands in it: it never lies over a name or a price. On a phone the button is in the header. */
 @media (min-width: 60em) { :root { --gutter: max(clamp(53px, 5.1vw, 75px), env(safe-area-inset-left), env(safe-area-inset-right)); } }
 [data-theme='dark'] { --h: 36; --c: 0.054; --tile: url('/surface/plaster.webp'); color-scheme: dark; scrollbar-color: oklch(0.5 0.03 30) oklch(0.24 0.03 18) !important; }
 .ground, body {

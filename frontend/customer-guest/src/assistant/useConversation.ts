@@ -2,11 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type Ke
 import { useLang } from '../lib/lang';
 import { useToast } from '../lib/toast';
 import { beginDraft, clear, MOST, resend, send, setDraft, stop, useChat } from './chat';
-import { closeAssistant, useAskedProduct } from './open';
+import { closeAssistant, OPENER, useAskedProduct } from './open';
 import { wordsOf } from './words';
 
-/** The id of the control that opens the assistant. The focus goes back to it when nothing else is left to go to. */
-export const OPENER = 'assistant-button';
 const SLOW = 10_000;
 const REACHABLE = 'a[href], button:not(:disabled), textarea:not(:disabled)';
 
