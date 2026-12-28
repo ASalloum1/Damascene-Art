@@ -101,6 +101,8 @@ The shop's page cuts the framed part out of the photo in its full size and sends
 | 40 to 80% outside | 54% / 81% / 33% | 89% / 100% / 95% |
 | 90 to 150% outside, three to four times as wide as the piece | 37% / 60% / 11% | 89% / 100% / 86% |
 
+The frames were drawn at random anew for this table, so its first numbers differ a little from the two framed rows above, which come from the study's scripts.
+
 With the parts, a rough frame is almost as good as a close one, so the search stays the same for a framed piece, and one press on the piece is often enough. The price is the empty place: of 117 frames around nothing in the empty rooms, 7 found a product (2 without the parts).
 
 ## The two limits

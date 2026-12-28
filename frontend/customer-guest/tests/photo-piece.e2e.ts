@@ -146,8 +146,15 @@ test('a customer marks a small piece with the mouse, and it alone is searched fo
   // Another photo begins again without a frame.
   await main.getByRole('button', 'ابحث بصورة أخرى').setInputFiles(PHOTO);
   await expect(main.getByRole('img', 'صورتك', { exact: true })).toBeVisible();
-  await expect(main.getByRole('button', 'حدّد القطعة', { exact: true })).toBeVisible();
   expect((await sent(browser))[4]).toMatchObject(ROOM);
+  // Something was found for it, and the button on the photo opens it with the frame of the beginning.
+  await main.getByRole('button', 'حدّد القطعة', { exact: true }).tap();
+  await expect(browser.locator('.mark-frame')).toBeVisible();
+  const first = await framed(browser);
+  close((first.left + first.right) / 2, ROOM.width / 2); close((first.top + first.bottom) / 2, ROOM.height / 2);
+  await mark.getByRole('button', 'إغلاق').tap();
+  await expect(mark).toHaveCount(0);
+  await expect(main.getByRole('button', 'حدّد القطعة', { exact: true })).toBeFocused();
 });
 
 test('a customer marks the piece with the keyboard, in English on a dark phone', async ({ app, browser, screen }) => {
