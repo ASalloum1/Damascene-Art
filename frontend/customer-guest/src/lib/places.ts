@@ -6,7 +6,8 @@ export type WayBack = { from?: string; add?: { product: number; count: number };
 /** A page of this site, or null: never an address somewhere else. */
 export function safePlace(place: unknown): string | null {
   if (typeof place !== 'string' || !place.startsWith('/')) return null;
-  try { const url = new URL(place, location.origin); return url.origin === location.origin ? `${url.pathname}${url.search}${url.hash}` : null; } catch { return null; }
+  // "/a/..//b" is a page of this site that is called "//b": read once more, that is another site.
+  try { const url = new URL(place, location.origin); return url.origin === location.origin && !url.pathname.startsWith('//') ? `${url.pathname}${url.search}${url.hash}` : null; } catch { return null; }
 }
 
 function safeWay(way: unknown): WayBack {
