@@ -17,7 +17,8 @@ async function newAddress(app: App, screen: Screen) {
 /** Opens the same form at the checkout, without changing the saved session's real cart. */
 async function newAddressAtCheckout(app: App, browser: Browser, screen: Screen) {
   await browser.route('**/api/customers/cart-summary', (route) => route.fulfill({ json: { data: {
-    items_count: 1, subtotal: 42, discount: 0, total: 42, product_carts: [{ id: 1, product_id: 1, count: 1, current_unit_price: 42, current_sum_price: 42, in_stock: true, quantity_available: true, customer_visible: true, max_quantity: 10,
+    items_count: 1, subtotal: 42, discount: 0, total: 42,
+    payment_method: 'cash_on_delivery', payment_method_label: 'الدفع عند الاستلام', payment_method_label_en: 'Cash on delivery', product_carts: [{ id: 1, product_id: 1, count: 1, current_unit_price: 42, current_sum_price: 42, in_stock: true, quantity_available: true, customer_visible: true, max_quantity: 10,
       product: { id: 1, name: 'Wooden Box', image: '/storage/wooden-box.jpg' } }],
   } } }));
   await app.open('/checkout');
