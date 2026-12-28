@@ -72,7 +72,7 @@ The first two have the pattern of [section 2](#2-faults-found-without-the-model)
 
 ## 6. Faults that a review of the code found
 
-After the last run AI agents reviewed the code three times, with the plan beside it. They found what no question had shown. Each fault has a test that failed before the repair and passes after it. None of the repairs was tried with the real model.
+After the last run AI agents reviewed the code three times, with the plan beside it, and a last check looked only at the repairs of the third review. They found what no question had shown. Each fault has a test that failed before the repair and passes after it. None of the repairs was tried with the real model.
 
 The first review:
 
@@ -115,9 +115,18 @@ The third review, again by a model of the other provider and with a fresh start,
 
 The remaining one, two buttons for signing in under one answer when a guest gets a card for a picture and the offer of a person together, was left: both lead to the same page.
 
-**The first row is the clearest lesson of this work.** Three rules were written to keep a model from putting words into a customer's mouth: a list of four wishes, a list of eight, and a list of what is allowed. Each had gaps, and each time a reader found them and no test. A rule strict enough to have none was then tried on the five real messages of the last run, without a new call: it kept none of them. So the message is no longer written by a model. The customer loses a tidier text and reads their own.
+The last check found eight of these repairs complete and four with a gap, which were then closed. Nobody has reviewed the code since:
 
-The other patterns of this section are of the same kind. Each review found forms of a question or of a claim that they did not know, and a fourth would find more. They lower the number of wrong sentences; they do not bring it to zero.
+| | What was still possible | What changed |
+| --- | --- | --- |
+| 2 | A yes to "Is the box 40 cm wide?" when the 40 in its text is the height, and a bare no to a size | A model says neither yes nor no to a size. The size itself may stand |
+| 3 | «التوصيل بـ 40 فقط» after a product of $40 was shown | Beside the delivery only the amounts in the store's texts count |
+| 6 | The typed words stayed while the other tab could not reach the server | They go as soon as the first tab signs out, without asking the server |
+| 7 | The conversation agent repeats what it read («نعم، طلبك في الطريق»), and that answer is not marked | Once orders came up, the agent that reads the texts of products hears only of the answers that showed products |
+
+**The first row of the third review is the clearest lesson of this work.** Three rules were written to keep a model from putting words into a customer's mouth: a list of four wishes, a list of eight, and a list of what is allowed. Each had gaps, and each time a reader found them and no test. A rule strict enough to have none was then tried on the five real messages of the last run, without a new call: it kept none of them. So the message is no longer written by a model. The customer loses a tidier text and reads their own.
+
+The other patterns of this section are of the same kind. Each review, and the last check too, found forms of a question or of a claim that they did not know, and another would find more. They lower the number of wrong sentences; they do not bring it to zero.
 
 ## 7. When the knowledge base itself is wrong
 
