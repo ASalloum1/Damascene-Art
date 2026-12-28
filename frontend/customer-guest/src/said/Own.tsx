@@ -14,9 +14,13 @@ export function Own({ product, onSent }: { product: number; onSent: () => void }
   const { t } = useLang();
   const { state, retry, asked, from, review, justSent, changeControl, sentPlace, write, form } = useProductReview(product, onSent);
   const area = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (asked) area.current?.scrollIntoView({ block: 'center', behavior: 'instant' }); }, [asked]);
+  useEffect(() => {
+    if (!asked) return;
+    area.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    area.current?.focus({ preventScroll: true }); // the keyboard goes on from here too
+  }, [asked]);
   return (
-    <div className="sd-own easy" id="your-review" ref={area}>
+    <div className="sd-own easy" id="your-review" ref={area} tabIndex={-1}>
       <h3>{t(...WORDS[review || state === 'loading' || state === 'failed' ? 'yours' : 'write'])}</h3>
       {state === 'loading' && <p role="status">{t(...WORDS.wait)}</p>}
       {state === 'failed' && <p role="alert">{t(...WORDS.loadError)} <button type="button" className="link" onClick={retry}>{t(...WORDS.retry)}</button></p>}
