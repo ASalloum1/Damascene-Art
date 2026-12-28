@@ -62,7 +62,7 @@ test('a custom order rejection tells the customer what to fix', { session: 'cust
   await sendRejectedCustomOrder(app, browser, screen);
   await expect(trouble(screen, PHOTO_ERROR)).toBeVisible({ timeout: 10_000 });
   await agent.assert(
-    'On the last step of a custom order in Arabic, a tinted box above the filled button إرسال الطلب says that the reference photo was not accepted, and which kinds of photos are. The words in the box are easy to read, not pale or faint, and nothing covers them.',
+    'On the last step of a custom order in Arabic, a tinted box above the filled button إرسال الطلب says that the reference photo was not accepted, and which kinds of photos are. Nothing covers the words in the box. Their letters are dark, neither pale nor faint.',
     { vision: 'only', timeout: 120_000 },
   );
 });
