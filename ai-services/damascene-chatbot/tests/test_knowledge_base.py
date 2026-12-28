@@ -9,7 +9,8 @@ cash; cancellation through the team before shipping; no direct exchange.
 
 Rule 18 terms (fee amounts, delivery times, express shipping, card, PayPal or
 wallet payments, certificates of authenticity, GDPR, store credit, currency
-conversion, phone or WhatsApp numbers) are not mentioned at all. The facts #193
+conversion) are not mentioned at all. The phone, WhatsApp and Instagram are in
+test_contact.py. The facts #193
 itself denies (tracking numbers, SMS, direct exchanges) may appear only in a
 sentence that denies them.
 
@@ -63,16 +64,15 @@ UNSTATED_EN = re.compile(
     r"express (?:shipping|delivery|option|service)|or express|expedited|priority shipping|certificate|certif|gdpr|"
     r"general data protection|store credit|account credit|\bcurrenc|exchange rate|"
     r"(?:credit|debit|bank|payment|gift) cards?|\bcards?,? (?:or|and) (?:online|bank)|(?:take|accept)\w* cards?|"
-    r"card payments?|paypal|apple pay|google pay|stripe|wallet|whatsapp|call us|hotline|telephone|"
-    r"\bour (?:phone|number)|newsletter|\$ ?\d|\d+ ?(?:usd|dollars?)\b",
+    r"card payments?|paypal|apple pay|google pay|stripe|wallet|hotline|"
+    r"newsletter|\$ ?\d|\d+ ?(?:usd|dollars?)\b",
     re.IGNORECASE,
 )
 UNSTATED_AR = re.compile(
     r"(?:شحن|توصيل)\S*\s+(?:ال)?(?:سريع|مستعجل|السريع)|شهادة (?:ال)?أصالة|شهادة توثق|شهادة منشأ|GDPR|"
     r"حماية البيانات العامة|رصيد|تحويل (?:ال)?عمل|سعر الصرف|عملة|عملات|بطاقة ائتمان|"
     r"بطاقات الائتمان|بطاقات? (?:ال)?دفع|بطاقة مصرفية|(?:بال|أو ال|نقبل ال|يقبل ال)بطاقات|بطاقات? (?:ال)?هدايا|"
-    r"بطاقة هدية|باي ?بال|محفظ|واتس|"
-    r"اتصلوا بنا|اتصل بنا|أرقام (?:ال)?هاتف|رقم هاتفنا|الخط الساخن|بريدية|"
+    r"بطاقة هدية|باي ?بال|محفظ|الخط الساخن|بريدية|"
     r"النشرة البريدية|\$ ?\d|\d+ ?دولار"
 )
 # Spec #379: what only the entries in ABOUT_EMAILS may name.
