@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 /**
  * Public (guest) proxy for the customer chat widget. The responses are the
  * chatbot service's own shapes, not the usual {message, data} envelope,
- * because frontend/customer-guest/src/api/chatbotApi.js reads them as is.
+ * because frontend/customer-guest/src/assistant/chat.ts reads them as is.
  */
 class ChatbotController extends Controller
 {

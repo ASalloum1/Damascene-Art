@@ -11,9 +11,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
 /**
- * POST /api/customers/scene/customer-edit (multipart/form-data), in two ways:
- * - a photo and a text that says how to change it (frontend/customer-guest/src/api/sceneEditor.js);
- * - with `place`, a product of the shop in a photo of the customer's own place (new-storefront/src/room/scenes.ts).
+ * POST /api/customers/scene/customer-edit (multipart/form-data), from frontend/customer-guest/src/room/scenes.ts, in two ways:
+ * - a photo and a text that says how to change it;
+ * - with `place`, a product of the shop in a photo of the customer's own place.
  */
 class StoreCustomerSceneEditRequest extends FormRequest
 {

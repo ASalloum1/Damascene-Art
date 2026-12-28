@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 /**
- * Laravel side of the scene editor (frontend/customer-guest/src/api/sceneEditor.js).
+ * Laravel side of the scene editor (frontend/customer-guest/src/room/scenes.ts).
  * Responses use the shapes the frontend reads, not the usual {message, data}
  * envelope: customer-edit returns exactly {id, image_url}, and errors carry
  * {error_code, message}. Model name, token counts and the service URL stay

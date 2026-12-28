@@ -24,7 +24,7 @@ return [
     'products' => require __DIR__.'/products.php',
 
     /*
-     * The store's own numbers, as the site's footer shows them (frontend/customer-guest/src/utils/storeContact.js).
+     * The store's own numbers, as the site's footer shows them (frontend/customer-guest/src/lib/contact.ts).
      * Every branch has them.
      */
     'phone' => '+963 937 257 257',
