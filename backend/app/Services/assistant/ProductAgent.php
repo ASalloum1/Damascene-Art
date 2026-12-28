@@ -102,8 +102,6 @@ final class ProductAgent implements Agent
         if ($missing === 'currency') {
             return new Answer(Sentences::say('currency', $language), asked: true);
         }
-        $missing = AnswerCheck::asksWhichShell($question->message) ? 'shell' : $missing;
-
         $picked = collect((array) ($said['picks'] ?? []))->filter(fn (mixed $pick): bool => is_array($pick) && is_numeric($pick['id'] ?? null))
             ->mapWithKeys(fn (array $pick): array => [(int) $pick['id'] => is_string($pick['reason'] ?? null) ? trim($pick['reason']) : '']);
         $ask = is_string($said['ask'] ?? null) ? trim($said['ask']) : '';
@@ -115,19 +113,24 @@ final class ProductAgent implements Agent
             Log::notice('ProductAgent::shown left out products that the model was not given.', ['agent' => 'products', 'ids' => $invented]);
         }
 
-        $check = AnswerCheck::aboutProducts($chosen->values()->all(), $question->customerWords(), $known,
-            withinBudget: $budget?->maxPrice !== null && $chosen->every(fn (FoundProduct $product): bool => $product->budget === 'within'));
+        $asked = OwnerFacts::asked($question);
+        $namesItsWood = $chosen->isNotEmpty() && $chosen->every(fn (FoundProduct $product): bool => OwnerFacts::woodsIn("$product->name\n$product->details\n$product->detailsEn") !== []);
+        $unknown = array_unique([...array_diff($asked, $namesItsWood ? ['wood'] : []), ...array_filter([$missing])]);
+        $checkOf = fn (Collection $shown): AnswerCheck => AnswerCheck::aboutProducts($shown->values()->all(), $question->customerWords(), $known,
+            withinBudget: $budget?->maxPrice !== null && $shown->every(fn (FoundProduct $product): bool => $product->budget === 'within'), asked: $unknown);
+        $check = $checkOf($chosen);
         $order = $wish === null || $wish->order === 'best' ? null : $wish->order;
         $reasons = $chosen->map(fn (FoundProduct $product, int $id): string => match (true) {
             $product->budget !== 'within' => Sentences::say("reasons.$product->budget", $language),
             $order !== null && $id === $chosen->keys()->first() => Sentences::say("reasons.$order", $language),
-            default => $this->reason($picked[$id] ?? '', $check),
+            // What is true of one card is not true of the next.
+            default => $this->reason($picked[$id] ?? '', $checkOf(collect([$product]))),
         });
 
         $reply = is_string($said['reply'] ?? null) ? trim($said['reply']) : '';
         $verdict = self::verdict($said['customer_price'] ?? null, $chosen, $wish, $question, $language);
         $sentence = match (true) {
-            $missing !== null => implode("\n\n", array_filter([$verdict, Sentences::say($missing, $language)], filled(...))),
+            $unknown !== [] => implode("\n\n", array_filter([$verdict, ...array_map(fn (string $fact): string => Sentences::say($fact, $language), $unknown)], filled(...))),
             $verdict !== '' => $verdict,
             $chosen->isNotEmpty() && $chosen->doesntContain('budget', 'within') => Sentences::say('outside', $language),
             $order !== null && $chosen->isNotEmpty() => Sentences::say($order, $language),
@@ -154,7 +157,7 @@ final class ProductAgent implements Agent
     private static function verdict(mixed $believed, Collection $chosen, ?ProductWish $wish, Question $question, string $language): string
     {
         $product = $chosen->first();
-        $prices = array_filter(Amounts::in($question->message), fn (array $amount): bool => $amount['money'] !== null || ($amount['price'] && ! $amount['counted']) || (is_numeric($believed) && $amount['value'] === (float) $believed));
+        $prices = array_filter(Amounts::in($question->message), fn (array $amount): bool => $amount['money'] !== null || (! $amount['counted'] && ($amount['price'] || (is_numeric($believed) && $amount['value'] === (float) $believed))));
         $isTheirs = is_numeric($believed) && array_any($prices, fn (array $amount): bool => $amount['money'] !== 'other' && $amount['value'] === (float) $believed);
         if ($product === null || $prices === [] || (! $isTheirs && ($chosen->count() > 1 || $wish?->hasPrice()))) {
             return '';

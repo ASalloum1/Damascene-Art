@@ -34,7 +34,7 @@ class AssistantAnswerCheckTest extends TestCase
             'محفور بوردة ونرد من الصدف.',
             'Try the first one, it is calm.',
             'هدية تبقى ذكرى جميلة.',
-            'السعر الصحيح هو المكتوب على البطاقة.',
+            'السعر هو المكتوب على البطاقة.',
             'هذا الصندوق متوفر الآن.',
             'لا توجد مباخر الآن، وهذه أقرب ما عندنا.',
         ]);
@@ -84,6 +84,8 @@ class AssistantAnswerCheckTest extends TestCase
             'نعم، سعره 50 فقط.',
             'نعم، هو بـ50.',
             'Yes, every tray is $100 today.',
+            // «السعر الصحيح» and «السعر صحيح» are one to this check, and the customer named a price.
+            'السعر الصحيح هو المكتوب على البطاقة.',
             // What the prices say is for the code to say.
             'هذا أرخص صندوق لدينا.',
             'هذه أقل الصواني سعراً.',
@@ -204,32 +206,37 @@ class AssistantAnswerCheckTest extends TestCase
         }
     }
 
-    #[DataProvider('shell')]
-    public function test_nobody_says_which_shell_a_product_has(string $said, string $left, string $asked = 'كيف بنضّف العلبة؟'): void
+    /** @return array<string, array{string, string, bool, 3?: bool}> what the customer says, what the model says, whether it stays, and whether products are shown */
+    public static function agreements(): array
     {
-        $this->assertSame($left, trim(AnswerCheck::aboutTheStore([$asked], [])->keep($said)));
+        return [
+            'a price without a currency' => ['الصندوق بـ 40، مو؟', 'نعم، هذا صحيح.', false, true],
+            'in the middle of the sentence' => ['الصندوق بـ 40، مو؟', 'السعر الذي ذكرته صحيح.', false, true],
+            'exactly' => ['سعره 40 دولار؟', 'بالضبط.', false, true],
+            'indeed' => ['سعره 40 دولار؟', 'هو بالفعل كذلك.', false, true],
+            'you are right' => ['سعره 40 دولار؟', 'معك حق.', false, true],
+            'as you said' => ['سعره 40 دولار؟', 'كما ذكرت، وهو هدية جميلة.', false, true],
+            'in English' => ['It is 40 dollars, no?', "That's right.", false, true],
+            'spelled' => ['الصندوق بأربعين، مو؟', 'أكيد.', false, true],
+            'a budget that everything keeps is not here' => ['بدي شي تحت 40 دولار', 'نعم، عندنا صناديق جميلة.', false, true],
+            'a number that is no price' => ['بدي هدية لشخصين اثنين', 'نعم، هذه تناسبهما.', true, true],
+            'in an ordinary answer' => ['الصندوق بـ 40، مو؟', 'نعم، هذا صحيح.', false],
+            'spelled, in an ordinary answer' => ['الصندوق بأربعين دولار؟', 'أكيد.', false],
+            'repeating it' => ['الصندوق بـ 40 دولار؟', 'هو بـ 40 دولاراً.', false],
+            'the shipping, as a price' => ['سعر التوصيل 25 دولار؟', 'نعم، بالضبط.', false],
+            'an amount in the texts' => ['بجمع نقطة على كل 25 دولار؟', 'نعم، بالضبط.', true],
+            'days' => ['بيوصل خلال 40 يوم؟', 'نعم، بالضبط.', true],
+            'pieces' => ['فيني اطلب 20 قطعة؟', 'نعم، يمكنك ذلك.', true],
+            'an order' => ['طلبي رقم 31 مؤكد؟', 'نعم، بالضبط.', true],
+        ];
     }
 
-    /** @return array<string, list<string>> */
-    public static function shell(): array
+    #[DataProvider('agreements')]
+    public function test_no_model_agrees_with_a_price(string $asked, string $said, bool $stays, bool $besideProducts = false): void
     {
-        $asks = 'الصدف اللي بتستخدموه طبيعي ولا صناعي؟';
+        $check = $besideProducts ? AnswerCheck::aboutProducts([$this->product(1, 'صندوق', 95)], [$asked]) : AnswerCheck::aboutTheStore([$asked], [], [25.0]);
 
-        return [
-            'natural' => ['نطعّم الخشب بصدف طبيعي يُقطع يدوياً. امسحه بقطعة ناعمة.', 'امسحه بقطعة ناعمة.'],
-            'only natural' => ['لا نستخدم إلا الصدف الطبيعي.', ''],
-            'among other materials' => ['نعمل بمواد طبيعية تماماً مثل الصدف والخشب.', ''],
-            'real' => ['We use genuine mother-of-pearl. Keep it dry.', 'Keep it dry.'],
-            'not artificial' => ['الصدف طبيعي وليس صناعياً.', ''],
-            'not artificial, in English' => ['The shell is natural, not artificial.', ''],
-            'only artificial is not known either' => ['الصدف في هذا المنتج صناعي.', ''],
-            'both kinds' => ['بعض المنتجات بصدف طبيعي وبعضها بصدف صناعي.', 'بعض المنتجات بصدف طبيعي وبعضها بصدف صناعي.'],
-            'shell alone' => ['نطعّم الخشب بالصدف يدوياً.', 'نطعّم الخشب بالصدف يدوياً.'],
-            'another thing that is natural' => ['امسح الصدف بلطف. وأبعد العلبة عن الضوء الطبيعي.', 'امسح الصدف بلطف. وأبعد العلبة عن الضوء الطبيعي.'],
-            'a yes to the question' => ['نعم، بالتأكيد. يصنعه حرفيونا يدوياً.', 'يصنعه حرفيونا يدوياً.', $asks],
-            'materials, to the question' => ['كل موادنا طبيعية.', '', $asks],
-            'a yes to another question' => ['نعم، بالتأكيد.', 'نعم، بالتأكيد.'],
-        ];
+        $this->assertSame($stays ? $said : '', $check->keep($said));
     }
 
     public function test_what_was_wrong_is_named_for_the_log(): void

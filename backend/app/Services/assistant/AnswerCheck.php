@@ -27,8 +27,12 @@ final readonly class AnswerCheck
 
     // The words below are folded (SearchText::fold): without «ال», and with ه for ة and ي for ى.
 
-    /** At the beginning of an answer these agree with the customer. */
-    private const YES = '/^(?:نعم|اجل|صحيح|بالفعل|فعلا|تماما|بالضبط|اكيد|طبعا|yes|right|correct|exactly|indeed|true)$/u';
+    /** These agree with the customer. «بالضبط» and «بالفعل» lose their beginning in the folding. */
+    private const YES = '/\b(?:نعم|اجل|ايوا|ايوه|اي نعم|صحيح|فعلا?|تماما|ضبط|اكيد|تاكيد|طبعا|معك حق|حق معك|(?:كما|متل ما|مثل ما) (?:قلت|ذكرت|تفضلت|حكيت)|كلامك'
+        .'|yes|yep|yeah|yup|right|correct|exactly|precisely|indeed|true|sure|certainly|absolutely|definitely|of course|as you (?:said|say|mentioned))\b/u';
+
+    /** The customer's own money: «لديك 120 دولاراً». */
+    private const THEIRS = '/^[وف]?(?:لديك|معك|عندك|ميزاني.*|budget.*|have)$/u';
 
     /** What only the store's policies can promise: the product agent never read them. «وردة» and «نرد» are patterns. */
     private const PROMISE = '/^(?:[وف]?[بل]?(?:توصيل.*|شحن.*|مجان.*|ضمان.*|مضمون.*|كفال.*|مكفول.*|ارجاع.*|استرجاع.*|استرداد.*|استبدال.*)'
@@ -47,6 +51,9 @@ final readonly class AnswerCheck
 
     private const INSIDE = '/^[وب]?(?:ضمن|حدود|within|under)$/u';
 
+    /** How a customer names the most that they would pay: a yes to that is no yes to a price. */
+    private const UP_TO = '/^[وب]?(?:ميزاني.*|ضمن|حدود|تحت|لحد|لغايه|اقصي|اكثر|[يت]تجاوز.*|budget.*|within|under|below|up|most|max.*)$/u';
+
     private const ABOVE = '/^(?:اعلي|فوق|اكثر|[يت]تجاوز.*|[يت]زيد.*|above|over|beyond|exceed.*|higher|more)$/u';
 
     private const DISCOUNT = '/^[وبفل]?(?:تخفيض.*|مخفض.*|خصم.*|خصومات|تنزيل.*|حسم.*|discount.*|sales?|reduced|reduction)$/u';
@@ -60,15 +67,6 @@ final readonly class AnswerCheck
 
     private const NOT = '/^و?(?:غير|ليس.*|لم|لا|not|isnt|longer)$/u';
 
-    private const SHELL = '/^[وبفل]{0,2}(?:صدف.*|اصداف.*|shells?|pearl|nacre)$/u';
-
-    private const NATURAL = '/^[وبفل]{0,2}(?:طبيعي.*|حقيقي.*|اصلي.*|natural.*|real|genuine.*|authentic.*)$/u';
-
-    private const ARTIFICIAL = '/^[وبفل]{0,2}(?:صناعي.*|اصطناعي.*|مقلد.*|تقليد|بلاستيك.*|artificial.*|synthetic.*|imitation|fake|plastic)$/u';
-
-    /** «طبيعي وليس صناعياً»: it names both kinds and still means one. */
-    private const NOT_ARTIFICIAL = '/\b[وف]?(?:غير|ليس\p{L}*|لا|بلا|بدون|not|never|no|isn) (?:(?:باي|اي|any|an?|t) )?(?:صدف\p{L}* )?(?:صناعي|اصطناعي|مقلد|تقليد|بلاستيك|artificial|synthetic|imitation|fake|plastic)/u';
-
     private const STILL = '/^(?:زال.*|[يت]زال)$/u';
 
     /**
@@ -77,6 +75,8 @@ final readonly class AnswerCheck
      * @param  list<float>  $numbers  in the texts of the products shown, and how many they are
      * @param  list<list<string>>  $names  the words of each name that may stand in quotation marks
      * @param  string|null  $site  the host that a link in an ordinary answer may lead to
+     * @param  list<string>  $asked  the facts of the owner that the customer asks about (OwnerFacts)
+     * @param  list<string>|null  $woods  what the texts of the products shown name
      */
     private function __construct(
         private bool $aboutProducts,
@@ -88,6 +88,8 @@ final readonly class AnswerCheck
         private bool $soldOut = false,
         private bool $withinBudget = false,
         private ?string $site = null,
+        private array $asked = [],
+        private ?array $woods = null,
     ) {}
 
     /**
@@ -99,8 +101,9 @@ final readonly class AnswerCheck
      * @param  list<string>  $customerWords
      * @param  list<FoundProduct>  $found
      * @param  bool  $withinBudget  the customer named the most they would pay, and every product shown costs no more
+     * @param  list<string>  $asked  the facts of the owner that the customer asks about (OwnerFacts)
      */
-    public static function aboutProducts(array $shown, array $customerWords, array $found = [], bool $withinBudget = false): self
+    public static function aboutProducts(array $shown, array $customerWords, array $found = [], bool $withinBudget = false, array $asked = []): self
     {
         $texts = array_map(fn (FoundProduct $product): string => implode("\n", [
             $product->name, $product->englishName, $product->details, $product->detailsEn,
@@ -115,6 +118,8 @@ final readonly class AnswerCheck
             discounts: array_filter(array_column($shown, 'was')) !== [],
             soldOut: in_array(false, array_column($shown, 'available'), true),
             withinBudget: $withinBudget,
+            asked: $asked,
+            woods: OwnerFacts::woodsIn(implode("\n", $texts)),
         );
     }
 
@@ -125,14 +130,16 @@ final readonly class AnswerCheck
      * @param  list<FoundProduct>  $shownBefore
      * @param  list<float>  $storeAmounts  the amounts in the store's own texts that the model was given
      * @param  string|null  $site  the host of the customer site
+     * @param  list<string>  $asked  the facts of the owner that the customer asks about (OwnerFacts)
      */
-    public static function aboutTheStore(array $customerWords, array $shownBefore, array $storeAmounts = [], ?string $site = null): self
+    public static function aboutTheStore(array $customerWords, array $shownBefore, array $storeAmounts = [], ?string $site = null, array $asked = []): self
     {
-        return new self(false, $customerWords, [...self::prices($shownBefore), ...$storeAmounts], site: $site);
+        return new self(false, $customerWords, [...self::prices($shownBefore), ...$storeAmounts], site: $site, asked: $asked);
     }
 
     public function keep(string $text): string
     {
+        $text = OwnerFacts::withoutKindOfShell($text);
         $sentences = self::sentences($text);
         $kept = array_filter($sentences, fn (string $sentence): bool => $this->fault($sentence) === null);
 
@@ -146,19 +153,22 @@ final readonly class AnswerCheck
     /** @return list<string> what kind of thing was wrong, for the log: the text itself does not belong there */
     public function faults(string $text): array
     {
-        return array_values(array_unique(array_filter(array_map($this->fault(...), self::sentences($text)))));
+        $plain = OwnerFacts::withoutKindOfShell($text);
+
+        return array_values(array_unique(array_filter([$plain === $text ? null : 'shell', ...array_map($this->fault(...), self::sentences($plain))])));
     }
 
     private function fault(string $sentence): ?string
     {
         $words = SearchText::fold($sentence);
+        $fact = OwnerFacts::spokenOf($words, $this->asked, $this->woods);
 
         return match (true) {
             $this->namesAnUnknownAmount($sentence, $words) => 'amount',
             $this->givesAnAddress($sentence) => 'address',
-            $this->saysWhichShell($words) => 'shell',
+            $fact !== null => $fact,
+            self::saysYes($words) && ($this->asked !== [] || $this->isAskedAboutANumber()) => 'yes',
             ! $this->aboutProducts => null,
-            $this->agreesWithAPrice($words) => 'yes',
             self::has(self::PROMISE, $words) => 'promise',
             ! $this->discounts && self::has(self::DISCOUNT, $words) => 'discount',
             self::has(self::CHEAP, $words), self::has(self::COST, $words) && self::has(self::RANK, $words) => 'rank',
@@ -174,7 +184,8 @@ final readonly class AnswerCheck
     {
         $amounts = Amounts::in((string) preg_replace('/^\s*\d+[.)]\s/u', '', $sentence));
         // «نعم، سعره 40 دولاراً» repeats what the customer believes, not what the shop asks.
-        $theirs = self::has(self::COST, $words) || self::saysYes($words) || ($this->aboutProducts && ! self::speaksOfBudget($words)) ? [] : self::numbers($this->said);
+        $isTheirs = $this->aboutProducts ? self::speaksOfBudget($words) : self::has(self::THEIRS, $words);
+        $theirs = ! $isTheirs || self::has(self::COST, $words) || self::saysYes($words) ? [] : self::numbers($this->said);
         foreach ($amounts as $amount) {
             $isMoney = $amount['money'] !== null || ($amount['price'] && ! $amount['counted']);
             $matters = $isMoney || ($this->aboutProducts && ! ($amount['spelled'] && $amount['value'] <= self::ORDINARY));
@@ -189,56 +200,28 @@ final readonly class AnswerCheck
     }
 
     /**
-     * «نعم، هذا صحيح» to a price: whether it is right is for the shop to say. To a budget that everything shown keeps, yes is true.
-     *
-     * @param  list<string>  $words
+     * To «الصندوق بـ 40، مو؟» a model could say «نعم، هذا صحيح»: whether a number is right is for the shop to say. To a
+     * budget that everything shown keeps, and to an amount in the store's texts that is no product's price, yes is true.
      */
-    private function agreesWithAPrice(array $words): bool
+    private function isAskedAboutANumber(): bool
     {
-        return self::saysYes($words) && ! $this->withinBudget && Amounts::namesMoney((string) array_last($this->said));
+        $asked = (string) array_last($this->said);
+        $words = SearchText::fold($asked);
+        $named = array_filter(Amounts::in($asked), fn (array $amount): bool => $amount['money'] !== null
+            || (! $amount['counted'] && ($amount['price'] || $amount['for'] || ($this->aboutProducts && $amount['value'] > self::ORDINARY)))
+            // «طوله 40 سم، مو؟» is no price, and the texts of the products do not say it either.
+            || ($this->aboutProducts && $amount['measured'] && ! in_array($amount['value'], $this->numbers, true)));
+        if ($this->aboutProducts) {
+            return ($named !== [] || Amounts::namesMoney($asked)) && ! ($this->withinBudget && self::has(self::UP_TO, $words));
+        }
+
+        return $named !== [] && (self::has(self::COST, $words) || array_diff(array_column($named, 'value'), $this->prices) !== []);
     }
 
     /** @param  list<string>  $words */
     private static function saysYes(array $words): bool
     {
-        return preg_match(self::YES, $words[0] ?? '') === 1;
-    }
-
-    /**
-     * Some products have natural shell and some artificial, and the shop's data does not say which (the owner, 2026-12-28).
-     * The store's own texts call it natural in many places, so a model that repeats them is stopped here. To a customer
-     * who asks about it, «نعم» and "all our materials are natural" say it too.
-     *
-     * @param  list<string>  $words
-     */
-    private function saysWhichShell(array $words): bool
-    {
-        $isAsked = self::asksWhichShell((string) array_last($this->said));
-        if ((! $isAsked && ! self::has(self::SHELL, $words)) || self::namesBoth($words)) {
-            return false;
-        }
-
-        return self::has(self::NATURAL, $words) || self::has(self::ARTIFICIAL, $words) || ($isAsked && self::saysYes($words));
-    }
-
-    /** @param  list<string>  $words */
-    private static function namesBoth(array $words): bool
-    {
-        return self::has(self::NATURAL, $words) && self::has(self::ARTIFICIAL, $words) && preg_match(self::NOT_ARTIFICIAL, implode(' ', $words)) === 0;
-    }
-
-    /** Whether the customer wants to know, or asks for, natural or artificial shell. */
-    public static function asksWhichShell(string $message): bool
-    {
-        $words = SearchText::fold($message);
-
-        return self::has(self::SHELL, $words) && (self::has(self::NATURAL, $words) || self::has(self::ARTIFICIAL, $words));
-    }
-
-    /** That there are both kinds, in the model's own words. */
-    public static function tellsOfBothShells(string $text): bool
-    {
-        return array_any(self::sentences($text), fn (string $sentence): bool => self::namesBoth(SearchText::fold($sentence)));
+        return preg_match(self::YES, implode(' ', $words)) === 1;
     }
 
     /** One that the customer wrote may be repeated to them, and an ordinary answer may link to our own site. */

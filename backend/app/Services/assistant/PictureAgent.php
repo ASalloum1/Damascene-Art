@@ -24,7 +24,7 @@ final class PictureAgent implements Agent
     ];
 
     /** A change that puts something written on the product (folded). */
-    private const WRITTEN = '/\b[وفبل]?(?:[انتي]?كتب\p{L}*|مكتوب\p{L}*|كتاب[هة]\p{L}*|اسم\p{L}*|شعار\p{L}*|لوغو|[انتي]?حفر\p{L}*|writ\p{L}*|names?|logos?|engrav\p{L}*|initials)\b/u';
+    private const WRITTEN = '/\b[وفبل]?(?:[انتي]?كتب\p{L}*|مكتوب\p{L}*|كتاب[هة]\p{L}*|اسم\p{L}*|شعار\p{L}*|لو[غجق]و\p{L}*|[انتي]?حفر\p{L}*|writ\p{L}*|names?|logos?|engrav\p{L}*|initials)\b/u';
 
     public function __construct(
         private readonly ProductFinder $finder,
@@ -45,19 +45,24 @@ final class PictureAgent implements Agent
                 : new Answer(Sentences::say('picture.none', $language), weak: true);
         }
 
-        if ($this->putsWordsOn($kind, $details)) {
+        $cardFor = function (array $products) use ($kind, $details, $question, $last, $goesOn): PictureCard {
+            $chosen = count($products) === 1 ? $products[0] : null;
+            // Another product than the one of the last card begins anew.
+            $before = $goesOn && in_array($last['product'], [null, $chosen], true) ? $last : null;
+
+            return $this->card($kind, $chosen, $details, $question, $before);
+        };
+        $card = $cardFor($products);
+        // The card as it would stand there: words on a product can also be a part of the wish.
+        if (self::putsWordsOn($card)) {
             $products = $this->withoutTile($products);
             if ($products === []) {
-                return new Answer(Sentences::say('picture.tile', $language), asked: true);
+                return new Answer(Sentences::say('tile', $language).' '.Sentences::say('picture.elsewhere', $language), asked: true);
             }
+            $card = $cardFor($products);
         }
 
-        $chosen = count($products) === 1 ? $products[0] : null;
-        // Another product than the one of the last card begins anew.
-        $before = $goesOn && in_array($last['product'], [null, $chosen], true) ? $last : null;
-        $card = $this->card($kind, $chosen, $details, $question, $before);
-
-        return $chosen === null ? $this->choice($card, $products, $language) : $this->offer($card, $language, $question->customer === null);
+        return count($products) > 1 ? $this->choice($card, $products, $language) : $this->offer($card, $language, $question->customer === null);
     }
 
     /**
@@ -86,10 +91,11 @@ final class PictureAgent implements Agent
         return array_slice(array_values(array_intersect($chosen, $found)), 0, 1) ?: [...array_values(array_intersect($shown, $found)), ...array_values(array_diff($found, $shown))];
     }
 
-    /** @param  array<string, string>  $details */
-    private function putsWordsOn(string $kind, array $details): bool
+    /** «المكتوب عليها» in a wish for a picture of the customer's room only says which product it is. */
+    private static function putsWordsOn(PictureCard $card): bool
     {
-        return $kind === 'writing' || ($kind === 'change' && (filled($details['text'] ?? '') || preg_match(self::WRITTEN, implode(' ', SearchText::fold($details['wish'] ?? ''))) === 1));
+        return $card->kind === 'writing' || $card->text !== '' || OwnerFacts::asksForWordsOn($card->wish)
+            || ($card->kind === 'change' && preg_match(self::WRITTEN, implode(' ', SearchText::fold($card->wish))) === 1);
     }
 
     /**

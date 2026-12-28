@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Services\assistant\AnswerCheck;
+use App\Services\assistant\FoundProduct;
+use App\Services\assistant\OwnerFacts;
+use App\Services\assistant\Question;
+use Carbon\CarbonImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/** What the owner settled about shell, tile and wood is said by us and never by a model (#199). */
+class AssistantOwnerFactsTest extends TestCase
+{
+    private const VASE = 'فازة قيشاني بخط عربي';
+
+    /** @return array<string, array{string, list<string>, 2?: string}> what is asked, about what, and the product whose page is open */
+    public static function questions(): array
+    {
+        return self::byTheirWords([
+            ['الصدف عندكم طبيعي ولا صناعي؟', ['shell']],
+            ['هالصدف طبيعي؟', ['shell']],
+            ['صدفه أصلي؟', ['shell']],
+            ['عرق اللؤلؤ حقيقي ولا تقليد؟', ['shell']],
+            ['طبيعي ولا صناعي؟', ['shell']],
+            ['Is the mother-of-pearl real?', ['shell']],
+            ['كيف أنظف الصدف؟', []],
+            ['بدي صندوق بصدف أبيض', []],
+            ['بقدر حطه بالضوء الطبيعي؟ عليه صدف', []],
+            ['فيكن تكتبوا اسم بنتي على فنجان قيشاني؟', ['tile']],
+            ['بدي شعار شركتي على فازة قيشاني', ['tile']],
+            ['Can you engrave a tile vase?', ['tile']],
+            ['فيني أكتب اسم بنتي عليها؟', ['tile'], self::VASE],
+            ['فيني أكتب اسم بنتي عليها؟', [], 'صينية نحاس'],
+            ['فيني أكتب اسم بنتي على صندوق خشب؟', [], self::VASE],
+            // These are in the shop, with their words already on them.
+            ['في فنجان قيشاني عليه كتابة عربية؟', []],
+            ['بدي فازة قيشاني عليها اسم الله', []],
+            ['شو اسم هالفازة القيشاني؟', []],
+            ['من أي خشب هالصندوق؟', ['wood']],
+            ['هالخشب شو نوعه؟', ['wood']],
+            ['هاد خشب جوز؟', ['wood']],
+            ['عندكم شي من السنديان؟', ['wood']],
+            ['زان ولا جوز؟', ['wood']],
+            ['What kind of wood is it?', ['wood']],
+            ['Is it olive wood?', ['wood']],
+            ['كيف أنظف خشب الجوز؟', []],
+            ['عندي طاولة سنديان مكسورة، بترمموها؟', []],
+            ['بدي صندوق محفور بوردة', []],
+            ['بدي هدية متل باقة من الورد', []],
+            ['بتنصحوا بالليمون لتلميع النحاس؟', []],
+            ['كيف بحافظ على لمعان الصدف الطبيعي؟', ['shell']],
+            ['كيف بحافظ على اللمعان الطبيعي للصدف؟', []],
+            ['لماذا تفضلون خشب الجوز؟', []],
+            ['هاد الصدف اللي عليه طبيعي؟', ['shell']],
+            ['هالصندوق خشبه جوز وصدفه طبيعي؟', ['shell', 'wood']],
+        ]);
+    }
+
+    /** @param  list<string>  $facts */
+    #[DataProvider('questions')]
+    public function test_what_a_customer_asks_about(string $message, array $facts, ?string $page = null): void
+    {
+        $this->assertSame($facts, OwnerFacts::asked($this->question($message, $page)));
+    }
+
+    /** @return array<string, array{string, bool|string, 2?: string}> what a model says in an ordinary answer, whether it stays or what is left of it, and what was asked */
+    public static function sentences(): array
+    {
+        $shell = 'الصدف عندكم طبيعي ولا صناعي؟';
+        $tile = 'بتكتبوا اسم على القيشاني؟';
+        $wood = 'من أي خشب بتصنعوا؟';
+
+        return self::byTheirWords([
+            // The claim goes, and the sentence stays where it can stand without it.
+            ['الصدف الطبيعي لا يحب العطور.', 'الصدف لا يحب العطور.'],
+            ['نستخدم الصدف البحري والنهري الطبيعي بنسبة 100%.', 'نستخدم الصدف البحري والنهري.'],
+            ['نطعّم الخشب بصدفٍ طبيعيٍّ يُقطع يدوياً.', 'نطعّم الخشب بصدفٍ يُقطع يدوياً.'],
+            ['كل قطعنا مطعّمة بعرق اللؤلؤ الأصلي.', 'كل قطعنا مطعّمة بعرق اللؤلؤ.'],
+            ['We only use natural river and sea shells.', 'We only use river and sea shells.'],
+            ['Natural mother-of-pearl never loses its luster.', 'Mother-of-pearl never loses its luster.'],
+            ['الصدف طبيعي.', false],
+            ['الصدف الذي نستخدمه طبيعي.', false],
+            ['The shell we use is natural.', false],
+            ['الصدف مادة طبيعية تحتفظ بجمالها.', false],
+            ['نستخدم مواد طبيعية تماماً مثل الصدف.', false],
+            ['نستخدم الصدف، ولا نلجأ إلى البدائل البلاستيكية.', false],
+            ['We use shell, never plastic substitutes.', false],
+            ['الصدف طبيعي وليس صناعياً.', false],
+            ['الصدف في هذا المنتج صناعي.', false],
+            // Also when it would be right: the sentence for it is ours.
+            ['بعض المنتجات بصدف طبيعي وبعضها بصدف صناعي.', false],
+            ['نطعّم الخشب بالصدف يدوياً.', true],
+            ['للحفاظ على لمعان الصدف الهادئ، تجنّبوا المواد القاسية.', true],
+            ['يكتسب الصدف نغمة عاجية من تفاعله الطبيعي مع الضوء.', true],
+            ['امسح الصدف بقطعة من القطن الطبيعي.', true],
+            ['Keep the shell away from natural light.', true],
+            ['كل موادنا طبيعية.', true],
+            ['كل موادنا طبيعية.', false, $shell],
+            ['نعم، بالتأكيد.', false, $shell],
+            ['يصنعه حرفيونا يدوياً.', true, $shell],
+            ['نعم، بالتأكيد.', true],
+            ['يمكننا كتابة اسمك على القيشاني.', false],
+            ['يمكن وضع عبارة على فناجين القيشاني.', false],
+            ['We can engrave your logo on the tile vases.', false],
+            ['في متجرنا فازات قيشاني عليها كتابة عربية.', true],
+            ['فنجان من القيشاني عليه اسم مكتوب بالخط العربي.', true],
+            ['يمكننا كتابة اسمك على صندوق خشب.', true],
+            ['نكتب الاسم الذي تريده.', false, $tile],
+            ['صندوقنا من خشب المشمش.', false],
+            ['نستخدم خشب السنديان والبلوط.', false],
+            ['We work with walnut and apricot wood.', false],
+            ['نصنعها من خشب الجوز.', true],
+            ['نصنعها من خشب الجوز.', false, $wood],
+            ['امسح الخشب بقماشة جافة.', true, $wood],
+            ['نقش الورد على الخشب يستغرق أياماً.', true],
+        ]);
+    }
+
+    #[DataProvider('sentences')]
+    public function test_what_a_model_may_say_of_it_in_an_ordinary_answer(string $said, bool|string $left, string $asked = 'مرحبا'): void
+    {
+        $check = AnswerCheck::aboutTheStore([$asked], [], asked: OwnerFacts::asked($this->question($asked)));
+
+        $this->assertSame(is_string($left) ? $left : ($left ? $said : ''), $check->keep($said));
+    }
+
+    public function test_beside_products_a_wood_stands_in_their_own_text(): void
+    {
+        $box = $this->product('صندوق', 'خشب جوز مطعّم بالصدف.');
+        $check = AnswerCheck::aboutProducts([$box], ['بدي صندوق']);
+
+        foreach (['خشب جوز بنقش هندسي', 'صندوق من الجوز.', 'A walnut box.'] as $said) {
+            $this->assertSame($said, $check->keep($said));
+        }
+        foreach (['خشب زيتون بنقش هندسي', 'من خشب الجوز والزان.', 'An olive wood box.'] as $said) {
+            $this->assertSame('', $check->keep($said));
+        }
+    }
+
+    private function question(string $message, ?string $page = null): Question
+    {
+        return new Question($message, 's', [], CarbonImmutable::now(), page: $page === null ? null : $this->product($page));
+    }
+
+    private function product(string $name, ?string $details = null): FoundProduct
+    {
+        return new FoundProduct(1, $name, null, 95.0, null, true, $details, null, 1, 'منتجات');
+    }
+
+    /**
+     * @param  list<array{string, mixed, 2?: string}>  $rows
+     * @return array<string, array{string, mixed, 2?: string}>
+     */
+    private static function byTheirWords(array $rows): array
+    {
+        return array_combine(array_map(fn (array $row): string => $row[0].(isset($row[2]) ? " ($row[2])" : ''), $rows), $rows);
+    }
+}

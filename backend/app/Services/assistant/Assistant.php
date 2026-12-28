@@ -46,23 +46,19 @@ final class Assistant
             return null;
         }
 
+        // The product agent says itself what is known of the products that it shows, and the picture agent what tile cannot carry.
+        $facts = array_diff(OwnerFacts::asked($question), match ($said['handover']['agent'] ?? null) {
+            'products' => ['shell', 'tile', 'wood'], 'picture' => ['tile'], default => []
+        });
+        $ours = array_map(fn (string $fact): string => Sentences::say($fact, $said['language']), $facts);
+        $kept = $this->checked($said['handover']['also'] ?? $said['response'], $question, $said['store_amounts']);
+        $words = implode("\n\n", array_filter([...$ours, $kept], filled(...)));
         $answer = $said['handover'] === null
-            ? $this->ordinary($said['response'], $question, $said['language'], $said['store_amounts'])
-            : $this->fromAgent($said['handover'], $question, $said['language'])->with(['also' => $this->checked($said['handover']['also'], $question, $said['store_amounts'])]);
+            ? new Answer($words ?: Sentences::say('elsewhere', $said['language']), weak: $words === '')
+            : $this->fromAgent($said['handover'], $question, $said['language'])->with(['also' => $words]);
         $needsAPerson = in_array('person', $offered, true) && (PersonAgent::isWanted($message) || ($answer->weak && $question->lastWasWeak()));
 
         return $answer->person === null && $needsAPerson ? $this->person->addTo($answer, $question, $said['language']) : $answer;
-    }
-
-    /** @param  list<float>  $storeAmounts */
-    private function ordinary(string $text, Question $question, string $language, array $storeAmounts): Answer
-    {
-        $kept = $this->checked($text, $question, $storeAmounts);
-        if (AnswerCheck::asksWhichShell($question->message) && ! AnswerCheck::tellsOfBothShells($kept)) {
-            $kept = trim(Sentences::say('shell', $language)."\n\n".$kept);
-        }
-
-        return new Answer($kept ?: Sentences::say('elsewhere', $language), weak: $kept === '');
     }
 
     /** @param  array{agent: string, details: array<string, string>}  $handover */
@@ -81,7 +77,7 @@ final class Assistant
     /** @param  list<float>  $storeAmounts */
     private function checked(string $text, Question $question, array $storeAmounts): string
     {
-        $check = AnswerCheck::aboutTheStore($question->customerWords(), $question->shownBefore, $storeAmounts, parse_url(Storefront::url(), PHP_URL_HOST) ?: null);
+        $check = AnswerCheck::aboutTheStore($question->customerWords(), $question->shownBefore, $storeAmounts, parse_url(Storefront::url(), PHP_URL_HOST) ?: null, OwnerFacts::asked($question));
         $kept = $check->keep($text);
         if ($kept !== $text) {
             Log::notice('Assistant::checked took a sentence out of an answer.', ['agent' => 'conversation', 'faults' => $check->faults($text)]);

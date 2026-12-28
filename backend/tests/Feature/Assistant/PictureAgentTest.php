@@ -357,7 +357,7 @@ class PictureAgentTest extends TestCase
         $this->says = $says;
 
         $this->ask($asks, page: $page)->assertOk()->assertJsonPath('picture', null)->assertJsonPath('products', [])->assertJsonPath('asked', true)
-            ->assertJsonPath('response', trans('assistant.picture.tile', locale: 'ar'));
+            ->assertJsonPath('response', trans('assistant.tile', locale: 'ar').' '.trans('assistant.picture.elsewhere', locale: 'ar'));
     }
 
     /** @return array<string, array{0: string, 1: array<string, string>, 2?: int}> */
@@ -368,6 +368,9 @@ class PictureAgentTest extends TestCase
             'on the page of the bowl' => ['اكتبوا عليها ليان', ['text' => 'ليان'], self::BOWL],
             'as a change' => ['غيّر الاسم على هالزبدية لليان', ['kind' => 'change', 'product' => 'زبدية', 'text' => 'ليان']],
             'a logo, which is no text' => ['حط شعار شركتي على الزبدية', ['kind' => 'change', 'product' => 'زبدية', 'wish' => 'شعار شركتي']],
+            // The model said nothing of it, so the wish is the customer's whole message.
+            'left out by the model' => ['حطولي لوجو شركتي على الزبدية', ['kind' => 'change', 'product' => 'زبدية']],
+            'in the picture of a room' => ['كيف بتطلع الزبدية بغرفتي وعليها اسم ليان؟', ['kind' => 'room', 'product' => 'زبدية', 'wish' => 'وعليها اسم ليان']],
             'only its category says tile' => ['بدي فنجان عليه اسم سارة', ['product' => 'فنجان', 'text' => 'سارة']],
         ];
     }
@@ -378,6 +381,9 @@ class PictureAgentTest extends TestCase
         $this->ask('بدي هالزبدية لونها أخضر')->assertJsonPath('picture.product.id', self::BOWL);
         $this->says = ['kind' => 'room', 'product' => 'زبدية'];
         $this->ask('كيف بتطلع هالزبدية بغرفتي؟')->assertJsonPath('picture.product.id', self::BOWL);
+        // One that has words on it already may stand in the room.
+        $this->says['wish'] = 'المكتوب عليها جنب الشباك';
+        $this->ask('حط الزبدية المكتوب عليها جنب الشباك')->assertJsonPath('picture.product.id', self::BOWL);
 
         $this->says = ['text' => 'ليان'];
         $this->ask('اكتب عليه ليان', $this->shown([self::BOWL, self::CARVED_TRAY]))->assertJsonPath('picture.product.id', self::CARVED_TRAY);

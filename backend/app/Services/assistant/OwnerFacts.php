@@ -1,0 +1,199 @@
+<?php
+
+namespace App\Services\assistant;
+
+use App\Services\search\SearchText;
+
+/**
+ * What the store's owner settled about the products (2026-12-28), where the store's own texts say otherwise in many
+ * places (#199): some products have natural shell and some artificial, no name or logo can be put on painted tile, and
+ * the woods are five. The shop's data does not say which shell or which wood a product has. So a sentence of ours
+ * answers (lang/{ar,en}/assistant.php), and what a model says of it goes, also when it would be right.
+ */
+final class OwnerFacts
+{
+    // The words are folded (SearchText::fold): without «ال», and with ه for ة, ي for ى and و for ؤ.
+
+    private const SHELL = '/صدف|اصداف|لولو|^(?:shells?|pearl|nacre)$/u';
+
+    private const KIND = 'طبيعي\p{L}*|حقيقي\p{L}*|اصلي\p{L}*|صناعي\p{L}*|اصطناعي\p{L}*|مقلد\p{L}*|تقليد\p{L}*|بلاستيك\p{L}*|natural|real|genuine|authentic|artificial|synthetic|imitation|fake|plastic';
+
+    /** «القطن الطبيعي» and "natural light" stand in the advice on cleaning. */
+    private const OF_SOMETHING_ELSE = '/\b(?:\p{L}{0,2}قطن\p{L}*|\p{L}{0,4}ضو|\p{L}{0,2}اضاءه|اناره|\p{L}?جلد|\p{L}?زيت|\p{L}?شمع|شكل\p{L}*|لون\p{L}*|الوان\p{L}*|حجم\p{L}*|لمعان\p{L}*|بريق\p{L}*|انحنا\p{L}*|تموج\p{L}*) (?:'.self::KIND.')|\b(?:natural|real|artificial) (?:colou?rs?|cotton|light|daylight|lighting|sunlight|leather|oils?|wax|time)\b/u';
+
+    private const SHELL_WORD = '\p{L}{0,3}(?:صدف|اصداف|لولو)\p{L}*|shells?|pearl|nacre';
+
+    /**
+     * A sentence that says of the shell itself what it is. «لمعان الصدف الطبيعي» and "its natural glow" do not: most of what
+     * the store writes on looking after shell has such a word in it.
+     */
+    private const SAYS_THE_KIND = '/\b(?:'.self::SHELL_WORD.')(?: (?:هو|هي|كله|كلها|كلو|عندنا|لدينا|هنا|هذا|هذه|بحري\p{L}*|نهري\p{L}*|مستخدم\p{L}*|مستعمل\p{L}*|الذي|نستخدم\p{L}*|في \p{L}+(?: \p{L}+)?|غير|ليس|من|نوع\p{L}*|100)){0,5} (?:'.self::KIND.')\b'
+        // «مواد طبيعية مثل الصدف», «الصدف مادة طبيعية», "natural materials such as shell".
+        .'|(?=.*\b(?:'.self::SHELL_WORD.')\b).*(?:\b\p{L}?(?:ماده|مواد\p{L}*)(?: \p{L}+)? (?:'.self::KIND.')|\b(?:natural|real|genuine|authentic|raw natural) (?:\w+ )?materials?\b'
+        // What the store never uses instead says what it uses.
+        .'|\b\p{L}{0,2}(?:بديل\p{L}*|بدائل|بدايل)(?: \p{L}+)? (?:مصنعه|'.self::KIND.')|\b(?:synthetic|plastic|artificial|imitation|fake)(?: \w+){0,3} (?:substitutes?|alternatives?|shells?|ones?|pearl|nacre)\b)'
+        .'|\b(?:shells?|pearl|nacre)(?: \w+){0,5} (?:is|are|s)(?: \w+){0,2} (?:'.self::KIND.')(?= (?:and|or|not|but|never|shells?|mother|nacre|sea|river|abalone)\b|$)/u';
+
+    private const TILE = '/قيشان|خزف|سيراميك|بورسل|^(?:tiles?|ceramics?|porcelain|faience)$/u';
+
+    /** To put words on a product. «عليها كتابة عربية» and «منقوش» only describe one that has them already. */
+    private const TO_WRITE = '\b[وفبل]?(?:[انتي]{1,2}(?:كتب|حفر|نقش|طبع)\p{L}*|شعار\p{L}*|لو[غجق]و\p{L}*|write|engrav\p{L}*|personali\p{L}*|print|logos?|initials)\b';
+
+    private const NAME_ON_IT = '\b[وفبل]?(?:اسم(?! (?:الله|مكتوب))\p{L}*|اسماء|names?)\b.*\b[وف]?(?:علي\p{L}{0,2}|on)\b|\b[وف]?(?:علي\p{L}{0,2}|on|put|add|كتابه|[انتي]?(?:ضع|حط|ضيف)\p{L}*)\b.*\b[وفبل]?(?:اسم(?! (?:الله|مكتوب))\p{L}*|اسماء|names?)\b';
+
+    /** «يمكن وضع كتابة على القيشاني» offers it as well. */
+    private const OFFERS_WRITING = '\b(?:[يت]?مكن\p{L}*|نقدر|نستطيع|can|could)\b.*\b[وفبل]?(?:كتاب[هت]\p{L}*|عبار\p{L}*|writing|text|words)\b';
+
+    /** «فيني اكتب اسم بنتي عليها؟», on the page of a product or under one. */
+    private const THIS_ONE = '/\b(?:علي(?:ه|ها)|في(?:ه|ها)|ه(?:ذا|ذه|اد|اي|ي|و)|it|this|these)\b/u';
+
+    /** By the word for it. The first five are the store's, and no other is. */
+    private const WOODS = [
+        'زان' => 'beech', 'ورد' => 'rosewood', 'ليمون' => 'lemon', 'جوز' => 'walnut', 'زيتون' => 'olive',
+        'beech' => 'beech', 'rosewood' => 'rosewood', 'lemon' => 'lemon', 'lemonwood' => 'lemon', 'walnut' => 'walnut', 'olive' => 'olive', 'olivewood' => 'olive',
+        'بلوط' => 'oak', 'سنديان' => 'oak', 'صنوبر' => 'pine', 'مشمش' => 'apricot', 'كرز' => 'cherry', 'سرو' => 'cypress', 'ساج' => 'teak', 'تيك' => 'teak',
+        'ابنوس' => 'ebony', 'ماهوغني' => 'mahogany', 'ماهوجني' => 'mahogany', 'توت' => 'mulberry', 'صندل' => 'sandalwood', 'حور' => 'poplar', 'كستنا' => 'chestnut',
+        'oak' => 'oak', 'pine' => 'pine', 'apricot' => 'apricot', 'cherry' => 'cherry', 'cypress' => 'cypress', 'teak' => 'teak',
+        'ebony' => 'ebony', 'mahogany' => 'mahogany', 'mulberry' => 'mulberry', 'sandalwood' => 'sandalwood', 'maple' => 'maple', 'poplar' => 'poplar', 'chestnut' => 'chestnut',
+    ];
+
+    private const OF_THE_STORE = ['beech', 'rosewood', 'lemon', 'walnut', 'olive'];
+
+    /** These mean a wood without the word «خشب» beside them. «باقة من الورد» and "an olive tone" do not. */
+    private const ALWAYS_A_WOOD = 'زان|جوز|بلوط|سنديان|صنوبر|ساج|ابنوس|ماهوغني|ماهوجني|beech|rosewood|lemonwood|walnut|olivewood|oak|teak|ebony|mahogany|sandalwood';
+
+    private const WHICH_WOOD = '/\b(?:اي|انو|شو|ايش|ما|ما هو|ما هي)(?: (?:نوع|انواع)(?: من)?)? \p{L}{0,3}(?:خشب|اخشاب)\p{L}*|\b\p{L}{0,3}خشب\p{L}* (?:شو|ايش|ما) (?:نوع|هو)|\b(?:what|which)(?: (?:kind|type|sort)s?(?: of)?)? woods?\b/u';
+
+    /** Before the name of a wood: «هاد خشب جوز؟», «عندكم شي من السنديان؟», "Is it olive wood?". */
+    private const IS_IT = '(?:ها[ديهض]|ها[ذد]ا|هذا|هذه|(?<!ما )هو|(?<!ما )هي|عندكم|عندكن|لديكم|[بت]{0,2}ستخدمو\p{L}*|[بت]{0,2}ستعملو\p{L}*|\p{L}?مصنوع\p{L}*|هل \S+|خشب(?:ه|ها|و)|is it|is this|are they|are these|do you (?:use|have|sell)|made (?:of|from|out of))';
+
+    /** Why the store likes walnut, how to look after it, what a table at home needs: that is no question about a product's wood. */
+    private const ABOUT_WOOD = '/\b(?:لماذا|ليش|كيف|شلون|دور|فاي?ده|فرق|اختيار|اختار|طلب|عندي|[انتي]{0,2}(?:نظف|رمم|صلح|لمع)\p{L}*|why|how|role|benefits?|difference|choose|commission|request|clean\p{L}*|restor\p{L}*|repair\p{L}*|polish\p{L}*)\b/u';
+
+    /**
+     * Which of them the customer asks about, in the order in which they are answered.
+     *
+     * @return list<'shell'|'tile'|'wood'>
+     */
+    public static function asked(Question $question): array
+    {
+        $words = SearchText::fold($question->message);
+        $text = implode(' ', $words);
+        $shown = $question->shownLast();
+        $inView = $question->page ?? (count($shown) === 1 ? $shown[0] : null);
+        $isAboutTile = self::has(self::TILE, $words) || ($inView?->isTile() === true && preg_match(self::THIS_ONE, $text) === 1);
+
+        return array_keys(array_filter([
+            'shell' => self::withoutKindOfShell($question->message) !== $question->message
+                || preg_match('/\b(?:'.self::SHELL_WORD.')(?: \S+){0,6} \p{L}?(?:'.self::KIND.')\b/u', self::withoutSomethingElse($text)) === 1
+                || (preg_match('/\b(?:'.self::KIND.') (?:ولا|او|ام|or) (?:'.self::KIND.')/u', self::withoutSomethingElse($text)) === 1 && ! self::has(self::TILE, $words)),
+            'tile' => $isAboutTile && self::putsWordsOn($text),
+            'wood' => preg_match(self::ABOUT_WOOD, $text) !== 1 && (preg_match(self::WHICH_WOOD, $text) === 1
+                || preg_match('/\b(?:'.self::IS_IT.'(?: \S+){0,2} |(?:'.self::names().') (?:ولا|او|ام|or) )(?:'.self::ALWAYS_A_WOOD.'|(?<=\bخشب |خشبه |خشبها |خشبو )(?:'.self::names().')|(?:'.self::names().') wood)\b/u', $text) === 1),
+        ]));
+    }
+
+    /**
+     * Which of them a sentence of a model speaks of.
+     *
+     * @param  list<string>  $words  of the sentence
+     * @param  list<string>  $asked  what the customer asked about: then «كل موادنا طبيعية» speaks of the shell
+     * @param  list<string>|null  $woodsInTexts  the woods that the texts of the products shown name; null in an answer that shows none
+     * @return 'shell'|'tile'|'wood'|null
+     */
+    public static function spokenOf(array $words, array $asked = [], ?array $woodsInTexts = null): ?string
+    {
+        $text = implode(' ', $words);
+
+        return match (true) {
+            in_array('shell', $asked, true) ? self::namesTheKind($text) : preg_match(self::SAYS_THE_KIND, $text) === 1 => 'shell',
+            self::putsWordsOn($text) && (in_array('tile', $asked, true) || self::has(self::TILE, $words)) => 'tile',
+            array_diff(self::woods($words), $woodsInTexts ?? (in_array('wood', $asked, true) ? [] : self::OF_THE_STORE)) !== [] => 'wood',
+            default => null,
+        };
+    }
+
+    /**
+     * Takes «طبيعي» off the shell, where the sentence can stand without it: «الصدف الطبيعي لا يحب العطور» is good advice.
+     * After «الصدف طبيعي» nothing would be left, so that one stays for the check.
+     */
+    public static function withoutKindOfShell(string $text): string
+    {
+        $shell = '(?:صدف|أصداف|لؤلؤ)\p{M}*';
+        $kind = '(?:طبيعي|أصلي|اصلي|حقيقي)\p{M}*(?:ة|ات|ا)?\p{M}*(?:\s+(?:ال)?(?:خالص|نقي)\p{L}*)?(?:\s+بنسبة)?(?:\s*\d+\s*[%٪])?(?!\p{L})';
+        // «الصدف البحري والنهري الطبيعي»
+        $which = '(?:\s+و?(?:ال)?(?:بحري|نهري|دمشقي|سوري|أبيض|ملو\p{M}*ن)\p{M}*ة?\p{M}*){0,3}';
+        $text = (string) preg_replace([
+            "/((?<!\p{L})(?:[وفبك]{0,2}ال|و?لل)$shell$which)\s+ال$kind/u",
+            "/((?<!\p{L})[وفبكل]{0,2}$shell(?:ا\p{M}*)?$which)\s+$kind/u",
+        ], '$1', $text);
+
+        return (string) preg_replace_callback(
+            '/\b(?:100% |purely |pure )?(natural|genuine|real|authentic),? (?=(?:(?!of |with )[\w-]+,? ){0,3}?(?:shells?|mother[- ]of[- ]pearl|nacre)\b)(\w)/iu',
+            fn (array $found): string => ctype_upper($found[0][0]) ? ucfirst($found[2]) : $found[2],
+            $text,
+        );
+    }
+
+    /** Whether somebody wants a name, words or a logo on a product. */
+    public static function asksForWordsOn(string $text): bool
+    {
+        return self::putsWordsOn(implode(' ', SearchText::fold($text)));
+    }
+
+    /** @return list<string> */
+    public static function woodsIn(string $text): array
+    {
+        return self::woods(SearchText::fold($text));
+    }
+
+    private static function namesTheKind(string $text): bool
+    {
+        return preg_match('/\b[وبفل]{0,2}(?:'.self::KIND.')\b/u', self::withoutSomethingElse($text)) === 1;
+    }
+
+    private static function withoutSomethingElse(string $text): string
+    {
+        return (string) preg_replace(self::OF_SOMETHING_ELSE, ' ', $text);
+    }
+
+    private static function names(): string
+    {
+        return implode('|', array_keys(self::WOODS));
+    }
+
+    private static function putsWordsOn(string $text): bool
+    {
+        return preg_match('/'.self::TO_WRITE.'|'.self::NAME_ON_IT.'|'.self::OFFERS_WRITING.'/u', $text) === 1;
+    }
+
+    /**
+     * «خشب الزان أو الجوز», «من السنديان», "walnut", "lemon and olive wood".
+     *
+     * @param  list<string>  $words
+     * @return list<string>
+     */
+    private static function woods(array $words): array
+    {
+        $isEnglishWood = preg_grep('/^wood(?:s|en)?$/', $words) !== [];
+        $isNamed = false;
+        $woods = [];
+        foreach ($words as $word) {
+            $name = isset(self::WOODS[$word]) ? $word : (string) preg_replace('/^[وبفل]/u', '', $word);
+            if (! isset(self::WOODS[$name])) {
+                $isNamed = preg_match('/^\p{L}{0,3}خشب/u', $word) === 1 || ($isNamed && in_array($word, ['او', 'ام', 'ولا', 'من', 'و'], true));
+            } elseif ($isNamed || ($isEnglishWood && preg_match('/^[a-z]/', $name) === 1) || preg_match('/^(?:'.self::ALWAYS_A_WOOD.')$/', $name) === 1) {
+                $woods[] = self::WOODS[$name];
+                $isNamed = true;
+            }
+        }
+
+        return array_values(array_unique($woods));
+    }
+
+    /** @param  list<string>  $words */
+    private static function has(string $pattern, array $words): bool
+    {
+        return preg_grep($pattern, $words) !== [];
+    }
+}

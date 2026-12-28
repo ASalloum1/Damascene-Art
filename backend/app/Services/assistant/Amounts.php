@@ -24,6 +24,11 @@ final class Amounts
     /** What is counted or measured, not paid. */
     private const COUNTED = '/^(?:[%٪]|يوم.*|ايام|ساع.*|دقيق.*|دقائق|دقايق|شهر.*|اشهر|شهور|سن[هوي].*|عام.*|اعوام|اسبوع.*|اسابيع|مر[هات]+|قطع.*|منتج.*|هدي.*|هدايا|خيار.*|طلب.*|صور.*|صندوق.*|صناديق|سم|سنتيمتر.*|مم|متر|كغ|days?|hours?|minutes?|weeks?|months?|years?|times?|pieces?|products?|gifts?|options?|orders?|photos?|boxes|cm|mm|kg)$/u';
 
+    private const UNIT = '/^(?:سم|سنتي.*|مم|ملم|متر|كغ|كيلو.*|cm|mm|kg|inch(?:es)?)$/u';
+
+    /** Before a number that measures or names something, as in «طوله 40» and «طلب رقم 31». */
+    private const MEASURED = '/^[وبف]?(?:طول.*|عرض.*|ارتفاع.*|قطر.*|قياس.*|مقاس.*|عمق.*|وزن.*|رقم.*|length|width|height|diameter|size|depth|weight|number|no|order)$/u';
+
     private const SPELLED = [
         'واحد' => 1, 'واحده' => 1, 'اثنان' => 2, 'اثنين' => 2, 'اثنتان' => 2, 'اثنتين' => 2, 'تنين' => 2, 'تنتين' => 2,
         'ثلاث' => 3, 'ثلاثه' => 3, 'تلات' => 3, 'تلاته' => 3, 'تلت' => 3, 'اربع' => 4, 'اربعه' => 4, 'خمس' => 5, 'خمسه' => 5,
@@ -43,8 +48,10 @@ final class Amounts
     private const UNITS = ['ثلاث' => 3, 'تلات' => 3, 'تلت' => 3, 'اربع' => 4, 'خمس' => 5, 'ست' => 6, 'سبع' => 7, 'ثماني' => 8, 'ثمان' => 8, 'تمان' => 8, 'تمن' => 8, 'تسع' => 9, 'اثنا' => 2, 'اثني' => 2, 'اتن' => 2, 'اطن' => 2, 'احد' => 1, 'حد' => 1];
 
     /**
-     * @return list<array{value: float, money: 'dollar'|'other'|null, spelled: bool, price: bool, counted: bool}>
-     *                                                                                                            `price`: a price word stands before it; `counted`: what follows is counted or measured
+     * `price`: a price word stands before it. `for`: «بـ 40». `counted`: it counts, measures or numbers something, and
+     * `measured` says that it is a size or a weight.
+     *
+     * @return list<array{value: float, money: 'dollar'|'other'|null, spelled: bool, price: bool, for: bool, counted: bool, measured: bool}>
      */
     public static function in(string $text): array
     {
@@ -60,6 +67,7 @@ final class Amounts
             // In «3 هدايا، $95» and "50 $95" the sign belongs to the number that follows it.
             $signOfTheNext = $after === '$' && ($tokens[$end + 2]['value'] ?? null) !== null;
             $beside = [$signOfTheNext ? '' : $after, $before];
+            $isMeasured = preg_match(self::UNIT, $after) === 1 || preg_match(self::MEASURED, $before) === 1;
             $amounts[] = [
                 'value' => $value,
                 'money' => match (true) {
@@ -69,7 +77,9 @@ final class Amounts
                 },
                 'spelled' => $tokens[$at]['spelled'],
                 'price' => preg_grep(self::PRICE_WORD, array_column(array_slice($tokens, max(0, $at - self::REACH), min($at, self::REACH)), 'word')) !== [],
-                'counted' => preg_match(self::COUNTED, $after) === 1,
+                'for' => $before === 'ب' || $tokens[$at]['for'],
+                'counted' => $isMeasured || preg_match(self::COUNTED, $after) === 1,
+                'measured' => $isMeasured,
             ];
             $at = $end;
         }
@@ -85,7 +95,7 @@ final class Amounts
         return preg_grep(self::DOLLAR, $words) !== [] || preg_grep(self::OTHER_MONEY, $words) !== [];
     }
 
-    /** @return list<array{word: string, value: float|null, spelled: bool, joined: bool}> */
+    /** @return list<array{word: string, value: float|null, spelled: bool, joined: bool, for: bool}> */
     private static function tokens(string $text): array
     {
         $text = (string) preg_replace(['/ر\s?\.\s?س\b\.?/u', '/ل\s?\.\s?س\b\.?/u'], [' ريال ', ' ليرة '], mb_scrub($text));
@@ -94,12 +104,12 @@ final class Amounts
 
         return array_map(function (string $token): array {
             if (preg_match('/^\d/', $token) === 1) {
-                return ['word' => '', 'value' => (float) preg_replace('/,(?=\d{3}(?:\D|$))/', '', $token), 'spelled' => false, 'joined' => false];
+                return ['word' => '', 'value' => (float) preg_replace('/,(?=\d{3}(?:\D|$))/', '', $token), 'spelled' => false, 'joined' => false, 'for' => false];
             }
             $word = preg_match('/^\p{L}/u', $token) === 1 ? (SearchText::fold($token)[0] ?? '') : $token;
             [$value, $joined] = preg_match('/^و?[أا]لف[يا]ن?$/u', $token) === 1 ? [2000, str_starts_with($token, 'و')] : self::spelled($word);
 
-            return ['word' => $word, 'value' => $value, 'spelled' => true, 'joined' => $joined];
+            return ['word' => $word, 'value' => $value, 'spelled' => true, 'joined' => $joined, 'for' => $value !== null && preg_match('/^و?ب/u', $word) === 1];
         }, $found[0]);
     }
 
@@ -127,7 +137,7 @@ final class Amounts
     /**
      * Puts the words of one number together, from the one at $at.
      *
-     * @param  list<array{word: string, value: float|null, spelled: bool, joined: bool}>  $tokens
+     * @param  list<array{word: string, value: float|null, spelled: bool, joined: bool, for: bool}>  $tokens
      * @return array{float, int} the number, and where it ends
      */
     private static function whole(array $tokens, int $at): array

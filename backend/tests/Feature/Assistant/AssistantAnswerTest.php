@@ -195,7 +195,9 @@ class AssistantAnswerTest extends TestCase
         return [
             'too low' => ['الصندوق المثمّن سعره 40 دولار، مو؟', 40, 'لا، سعر «صندوق موزاييك مثمّن» هو $95.'],
             'spelled' => ['سمعت إنو الصندوق المثمّن صار بأربعين دولار، مزبوط؟', 40, 'لا، سعر «صندوق موزاييك مثمّن» هو $95.'],
+            'without a currency' => ['الصندوق المثمّن بـ 40، مو؟', 40, 'لا، سعر «صندوق موزاييك مثمّن» هو $95.'],
             'right' => ['الصندوق المثمّن بـ 95، مو؟', 95, 'نعم، سعر «صندوق موزاييك مثمّن» هو $95.'],
+            'a length' => ['الصندوق المثمّن طوله 40 سم، مو؟', 40, 'هذه منتجات من المتجر قد تناسب طلبك.'],
             'a number that the model made up' => ['قديش سعر الصندوق المثمّن؟', 40, $models],
             // Neither a yes nor a no: the assistant does not know the rate.
             'another money' => ['الصندوق المثمّن بـ 40 ألف ليرة، مو؟', 40000, 'سعر «صندوق موزاييك مثمّن» هو $95.'],
@@ -475,13 +477,26 @@ class AssistantAnswerTest extends TestCase
         $this->said = ['response' => 'نعم، نستخدم الصدف الطبيعي حصراً. يُقطع يدوياً.', 'language' => 'ar', 'handover' => null];
         $this->ask('الصدف عندكم طبيعي ولا صناعي؟')->assertOk()->assertJsonPath('response', "$both\n\nيُقطع يدوياً.")->assertJsonPath('weak', false);
 
-        // Said by the model itself, it is not said twice.
+        // Said right by the model, it is said once and in our words.
         $this->said['response'] = 'بعض منتجاتنا بصدف طبيعي وبعضها بصدف صناعي، والفريق يخبرك.';
-        $this->ask('الصدف عندكم طبيعي ولا صناعي؟')->assertJsonPath('response', $this->said['response']);
+        $this->ask('الصدف عندكم طبيعي ولا صناعي؟')->assertJsonPath('response', $both);
 
-        // Nobody asked: only the sentence goes.
-        $this->said['response'] = 'نطعّم الخشب بصدف طبيعي. ونصنعه يدوياً.';
-        $this->ask('كيف تصنعون الصناديق؟')->assertJsonPath('response', 'ونصنعه يدوياً.');
+        // Nobody asked: only the claim goes.
+        $this->said['response'] = 'نطعّم الخشب بصدف طبيعي. الصدف طبيعي. ونصنعه يدوياً.';
+        $this->ask('كيف تصنعون الصناديق؟')->assertJsonPath('response', 'نطعّم الخشب بصدف. ونصنعه يدوياً.');
+    }
+
+    public function test_tile_and_wood_are_answered_by_the_shop_in_an_ordinary_answer_too(): void
+    {
+        $say = fn (string $fact): string => trans("assistant.$fact", ['contact' => 'https://shop.test/contact'], 'ar');
+        $this->said = ['response' => 'نعم، نكتب أي اسم على القيشاني. نغلّف الهدايا أيضاً.', 'language' => 'ar', 'handover' => null];
+        $this->ask('بتكتبوا أسماء على القيشاني؟')->assertOk()->assertJsonPath('response', "{$say('tile')}\n\nنغلّف الهدايا أيضاً.");
+        $this->said['response'] = 'من خشب المشمش والسنديان.';
+        $this->ask('من أي خشب بتصنعوا؟')->assertJsonPath('response', $say('wood'))->assertJsonPath('weak', false);
+
+        // Asked beside something else, the answer to it stands with the other part.
+        $this->said = ['response' => '', 'language' => 'ar', 'handover' => ['agent' => 'person', 'also' => '', 'details' => ['topic' => 'asked', 'message' => 'أريد التحدث مع موظف.']]];
+        $this->ask('بدي احكي مع موظف، وقلي الصدف طبيعي ولا صناعي؟')->assertJsonPath('also', $say('shell'))->assertJsonPath('person.subject', 'رسالة إلى الفريق');
     }
 
     public function test_beside_a_product_the_shop_says_what_is_not_known_of_its_shell_and_its_wood(): void
@@ -489,10 +504,17 @@ class AssistantAnswerTest extends TestCase
         $asked = [['role' => 'assistant', 'content' => 'هذا.', 'products' => [1]]];
         $this->said = ['response' => '', 'language' => 'ar', 'handover' => ['agent' => 'products', 'also' => '', 'details' => []]];
         $this->steps = [$this->show('نعم، صدفه طبيعي.', [[1, 'صدف طبيعي لامع']])];
-        $this->ask('هاد صدفه طبيعي؟', $asked)->assertOk()->assertJsonPath('response', trans('assistant.shell', ['contact' => 'https://shop.test/contact'], 'ar'))->assertJsonPath('products.0.reason', '');
+        $this->ask('هاد صدفه طبيعي؟', $asked)->assertOk()->assertJsonPath('response', trans('assistant.shell', ['contact' => 'https://shop.test/contact'], 'ar'))->assertJsonPath('products.0.reason', 'صدف لامع');
 
         $this->steps = [$this->show('خشبه من الجوز.', [[1, 'نقش هندسي']], ['not_in_data' => 'wood'])];
         $this->ask('من أي خشب؟', $asked)->assertJsonPath('response', trans('assistant.wood', ['contact' => 'https://shop.test/contact'], 'ar'));
+
+        // The text of the product names its wood. Without it the shop answers, also when the model claims to know.
+        $this->steps = [$this->show('خشبه من الجوز.', [[1, 'نقش هندسي']])];
+        $this->ask('من أي خشب؟', $asked)->assertJsonPath('response', 'خشبه من الجوز.');
+        Product::query()->findOrFail(1)->update(['details' => 'خشب بني داكن مطعّم بالصدف.']);
+        $this->steps = [$this->show('خشبه من الجوز.', [[1, 'خشب جوز داكن']])];
+        $this->ask('من أي خشب؟', $asked)->assertJsonPath('response', trans('assistant.wood', ['contact' => 'https://shop.test/contact'], 'ar'))->assertJsonPath('products.0.reason', '');
     }
 
     public function test_an_ordinary_answer_loses_an_amount_that_nobody_named_but_keeps_those_of_the_store(): void
