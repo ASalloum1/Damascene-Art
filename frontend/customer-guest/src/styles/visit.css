@@ -6,7 +6,7 @@
 .vs-sum { padding-block-end: 0.15em; font-size: 1.3125rem; line-height: 1.45; font-weight: 700; }
 
 /* The map has no frame. It takes the colour of the wall and ends in it, above and below. */
-.vs-map { --color-white: var(--raised); --color-text-secondary: var(--ink); --color-navy-deep: var(--fill); --color-ivory: var(--on-fill); --color-gold: var(--on-fill); --color-focus: var(--ink); --font-arabic: var(--text); --dark-surface: var(--raised); --dark-muted: var(--ink); position: relative; block-size: clamp(420px, 68svh, 760px); }
+.vs-map { --color-white: var(--raised); --color-text-secondary: var(--ink); --color-navy-deep: var(--fill); --color-ivory: var(--on-fill); --color-gold: var(--on-fill); --color-focus: var(--ink); --font-arabic: var(--text); --dark-surface: var(--raised); --dark-muted: var(--ink); --map-credit-size: 11px; position: relative; block-size: clamp(420px, 68svh, 760px); }
 .vs-map > p { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px var(--gutter); text-align: center; font-size: 1.1875rem; font-weight: 600; }
 /* While it is on its way, only its place is carved in the wall. */
 .vs-map > p .carved { padding: 0.55em 0.2em 0.4em; font: 700 min(2.25rem, 9vw)/1.5 var(--display); }
