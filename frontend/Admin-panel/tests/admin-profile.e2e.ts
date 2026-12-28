@@ -1,5 +1,5 @@
 import { test } from '@e2e-dev/web';
-import { afterEach, credentials, expect } from 'e2e';
+import { afterEach, expect } from 'e2e';
 import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import { asksBeforeUnload } from '../../tests/support/unsavedText.mjs';
 
@@ -23,17 +23,14 @@ async function signIn(app, screen, email: string, password: string) {
   await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible({ timeout: 10_000 });
 }
 
-async function signOut(screen) {
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('button', 'تسجيل الخروج').tap();
-  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
-}
-
-/** The seeded admin creates an account for this test alone through the real API, and that account signs in and opens its profile. */
+/**
+ * The seeded admin's saved session creates an account for this test alone through the real API, and that account signs
+ * in and opens its profile. The browser only drops the saved session's cookies, so it stays valid for the other files,
+ * and no sign-in is spent on it: the server takes a few a minute from one address, for all the files together.
+ */
 async function ownAccount({ app, browser, screen }) {
   const email = `e2e-profile-admin-${Date.now()}@example.com`;
-  const admin = credentials.user('admin');
-  await signIn(app, screen, admin.username, admin.password);
+  await app.open('/api/staff/me');
   const created = await browser.evaluate(async (newEmail) => {
     const token = decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
     const response = await fetch('/api/admin/users', {
@@ -53,7 +50,7 @@ async function ownAccount({ app, browser, screen }) {
     return response.status;
   }, email);
   expect(created).toBe(201);
-  await signOut(screen);
+  await browser.clearCookies();
 
   await signIn(app, screen, email, INITIAL_PASSWORD);
   await openProfile(screen);
@@ -65,7 +62,7 @@ async function openProfile(screen) {
   await screen.getByRole('link', 'الملف الشخصي').tap();
 }
 
-test('an admin edits their own profile and changes their password', async ({ app, browser, screen }) => {
+test('an admin edits their own profile and changes their password', { session: 'admin' }, async ({ app, browser, screen }) => {
   const email = await ownAccount({ app, browser, screen });
   const main = screen.getByRole('main');
 
@@ -130,7 +127,7 @@ test('an admin edits their own profile and changes their password', async ({ app
   await signIn(app, screen, email, NEW_PASSWORD);
 });
 
-test('#404 an admin gives their account a photo, sees it on the account button and takes it away', async ({ app, browser, screen }) => {
+test('#404 an admin gives their account a photo, sees it on the account button and takes it away', { session: 'admin' }, async ({ app, browser, screen }) => {
   await ownAccount({ app, browser, screen });
   const main = screen.getByRole('main');
   const picker = main.getByLabel('إضافة صورة');
@@ -190,7 +187,7 @@ test('#404 an admin gives their account a photo, sees it on the account button a
   await expect.poll(accountPhoto).toBe(false);
 });
 
-test('#404 an admin sees where the account is open and signs out the other devices', async ({ app, browser, screen }) => {
+test('#404 an admin sees where the account is open and signs out the other devices', { session: 'admin' }, async ({ app, browser, screen }) => {
   const email = await ownAccount({ app, browser, screen });
   const main = screen.getByRole('main');
   const devices = main.getByRole('list', 'الأجهزة').getByRole('listitem');

@@ -4,8 +4,8 @@ import { expect } from 'e2e';
 // #326: the review dialog's category field, as the owner picked it. Requests are seeded by
 // backend/database/seeders/E2EProductRequestCategorySeeder.php:
 // PR-000007 suggests «أقمشة دامسكو» (inactive) for a new card, PR-000009 moves the mirror to
-// «إكسسوارات تراثية». categories.e2e.ts runs earlier on the same stack and deletes the mirror's
-// seeded category, so the current one is read from the server. The approval goes to
+// «إكسسوارات تراثية». categories.e2e.ts runs earlier on the same stack: it leaves those two, and
+// deletes the mirror's seeded category, so the current one is read from the server. The approval goes to
 // «مجموعة موسمية», a catalog seed category that no other Admin test counts.
 const SUGGESTED = 'أقمشة دامسكو';
 const CHOSEN = 'مجموعة موسمية';

@@ -47,7 +47,7 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   const totalColumn = await browser.evaluate(() => [...document.querySelectorAll('main table thead th')].findIndex((head) => head.textContent?.trim() === 'المجموع'));
   await expect(stockRow.getByRole('cell').nth(totalColumn)).toHaveText(String(mirrorStock.total));
   // The product name opens the approved details window; the stores manager sees every location.
-  await stockRow.getByRole('button', /^Mosaic Mirror/).tap();
+  await stockRow.getByRole('button', /^Mosaic Mirror DA-/).tap();
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
   await expect(details).toContainText(mirrorStock.code);
   await expect(details).toContainText('السعر الأساسي');

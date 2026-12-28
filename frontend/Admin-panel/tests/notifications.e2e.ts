@@ -97,7 +97,11 @@ test('the Admin bell opens a daily timeline with persistent filters and read act
   await banner.getByRole('button', /^الإشعارات/).tap();
   const panel = banner.getByRole('dialog', 'لوحة الإشعارات');
   await expect(panel.getByRole('heading', 'الإشعارات')).toBeVisible();
-  await expect(panel.getByText(/نقص في دفعة تسوية BS-0002/)).toBeVisible();
+  // The newest few, whichever they are: other files on the same stack tell the staff things too.
+  const times = () => browser.evaluate(() => Array.from(document.querySelectorAll('[popover]:popover-open li time'), (time) => Date.parse(time.getAttribute('datetime') ?? '')));
+  await expect.poll(async () => (await times()).length).toBeGreaterThan(0);
+  const shown = await times();
+  expect(shown).toEqual([...shown].sort((one, other) => other - one));
   await expect(panel.getByRole('button', 'تحديد كمقروء')).toHaveCount(0);
   await panel.getByRole('link', 'جميع الإشعارات').tap();
   await expect(browser).toHaveURL(/\/notifications$/);

@@ -2,6 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { choosePreference } from './support/account.ts';
 import { pressInRowMenu } from './support/rowMenu.ts';
+import { staffXsrfToken } from './support/staffSignIn.ts';
 
 // Seeded by backend/database/seeders/E2ECategoriesSeeder.php, in saved order:
 // شناتي جلد (2 products), نحاسيات (3), صناديق موزاييك (2), أقمشة دامسكو
@@ -372,11 +373,27 @@ test('an admin shows and hides a category from its row and its window', { sessio
   await remove.getByRole('button', 'حذف التصنيف').tap();
   await expect(card('زجاجيات معشّقة')).toHaveCount(0);
 
-  // The hidden category goes, and its products stay hidden in the visible one that takes them.
-  await pressInRowMenu(screen, card('أقمشة دامسكو'), 'حذف');
+  // The hidden category goes, and its products stay hidden in the visible one that takes them. It is one made here:
+  // request-category.e2e.ts needs every seeded one that a branch suggests.
+  await browser.evaluate(async (token: string) => {
+    const post = async (path: string, body: object) => {
+      const response = await fetch(path, {
+        method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token }, body: JSON.stringify(body),
+      });
+      if (response.status !== 201) throw new Error(`${path}: ${response.status}`);
+      return (await response.json()).data;
+    };
+    const { category } = await post('/api/admin/categories', { name: 'سجاد يدوي', name_en: 'Handmade Rugs', is_active: false });
+    for (const [name, name_en] of [['سجادة صوف حمراء', 'Red Wool Rug'], ['سجادة صوف زرقاء', 'Blue Wool Rug']]) {
+      await post('/api/admin/products', { name, name_en, price: 90, quantity: 20, category_id: category.id });
+    }
+  }, await staffXsrfToken(browser));
+  await browser.reload();
+  await expect(cardSwitch('سجاد يدوي')).toHaveAttribute('aria-checked', 'false', { timeout: 15_000 });
+  await pressInRowMenu(screen, card('سجاد يدوي'), 'حذف');
   await remove.getByLabel('نقل المنتجات (2) إلى').selectOption({ label: 'شناتي جلد (2)' });
   await remove.getByRole('button', 'نقل المنتجات وحذف التصنيف').tap();
-  await expect(toast('حُذف التصنيف «أقمشة دامسكو»، ونُقل إلى «شناتي جلد» منتجان. يبقى المنقول مخفياً عن العملاء حتى تُظهره من صفحة المنتجات.')).toBeVisible();
+  await expect(toast('حُذف التصنيف «سجاد يدوي»، ونُقل إلى «شناتي جلد» منتجان. يبقى المنقول مخفياً عن العملاء حتى تُظهره من صفحة المنتجات.')).toBeVisible();
   await expect(card('شناتي جلد')).toContainText('4 منتجات');
 });
 
