@@ -158,16 +158,15 @@ test('the colours of the printed labels are the light values of the palette', ()
   for (const [name, value] of Object.entries(PAPER_COLORS)) assert.equal(value, light[name], name);
 });
 
-// Email programs do not read CSS variables, so App\Support\EmailColors repeats the light values of the
-// storefront's palette: the emails go to customers.
-test('the colours of the emails are the light values of the storefront palette', () => {
-  const store = block(':root {', read('../customer-guest/src/styles/palette.css'));
+// The emails have colours of their own (App\Support\EmailColors). Neither the panels nor the customer site has the same
+// ones, so what is checked is that their words can be read. The pairs are those of backend/resources/views/components/email and emails.
+test('the words of the emails reach 4.5:1 on their backgrounds', () => {
   const php = readFileSync(new URL('../../backend/app/Support/EmailColors.php', import.meta.url), 'utf8');
-  const emails = [...php.matchAll(/const (\w+) = '([^']*)'/g)].map(([, name, value]) => [name, value]);
-  const palette = { TEXT: '--color-text-primary', TEXT_SOFT: '--color-text-secondary' };
-  assert.ok(emails.length > 0);
-  assert.deepEqual(emails, emails.map(([name]) =>
-    [name, hex(store, palette[name] ?? `--color-${name.toLowerCase().replaceAll('_', '-')}`).toUpperCase()]));
+  const emails = Object.fromEntries([...php.matchAll(/const (\w+) = '([^']*)'/g)].map(([, name, value]) => [name, value]));
+  assertPairs(emails, ['TEXT', 'TEXT_SOFT', 'NAVY', 'GOLD_DARK', 'GREEN', 'RED'], ['WHITE'], 4.5);
+  assertPairs(emails, ['GOLD_DARK'], ['CREAM'], 4.5);
+  assertPairs(emails, ['NAVY'], ['CREAM_DARK', 'GOLD'], 4.5);
+  assertPairs(emails, ['WHITE', 'GOLD', 'GOLD_LIGHT'], ['NAVY'], 4.5);
 });
 
 // The storefront serves the staff sign-in, and its own :root has other values under these names.
