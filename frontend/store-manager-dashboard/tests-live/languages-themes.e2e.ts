@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
 // #201, ADR 0027: a judgment a locator cannot state.
-test('the English dark treasury statement is one calm dark surface', {
+test('the English dark treasury statement reads easily', {
   session: 'store-manager', tags: ['live-model'],
 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
