@@ -1,7 +1,7 @@
 # 0053. Keep one palette for the three apps, in light and dark
 
 - **Status:** Accepted by the owner on 2026-12-22, for [Arabic and English, light and dark on every screen](https://github.com/ASalloum1/Damascene-Art/issues/201).
-- **Scope:** The storefront, the Admin panel and the physical and online manager dashboards. Printed pages, PDF files and the phone scanner's camera overlay keep their own colors.
+- **Scope:** The storefront, the Admin panel and the physical and online manager dashboards. Printed pages, PDF files and the phone scanner's camera overlay keep their own colors. The customer site left it on 2026-12-28 and has colors of its own ([ADR 0066](0066-the-new-customer-site.md)).
 
 ## Context
 
