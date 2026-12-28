@@ -144,7 +144,7 @@ test('the amounts of a shipped order with a courier price are easy to tell apart
   const card = main.getByRole('listitem').filter({ hasText: 'ORD-COURIER' });
   await expect(card).toContainText('$190، وللمندوب $12.50', { timeout: 10_000 });
   await agent.assert(
-    'Beside the large words في الطريق إليك, one line of the order names two amounts: $190 and, after the word وللمندوب, $12.50. Both amounts are fully legible, and the words between them make clear that $12.50 goes to the courier.',
+    'Under the large words في الطريق إليك, one line of the order names two amounts: $190 and, after the word وللمندوب, $12.50. Both amounts are fully legible, and the words between them make clear that $12.50 goes to the courier.',
     { vision: true, timeout: 120_000 },
   );
 
