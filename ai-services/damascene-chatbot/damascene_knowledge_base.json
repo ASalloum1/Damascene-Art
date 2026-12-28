@@ -8491,9 +8491,9 @@
     "id": "ORD-007",
     "category": "orders_and_payment",
     "question_ar": "هل هناك حد أدنى أو أقصى للكميات التي يمكن طلبها؟",
-    "answer_ar": "يمكنكم طلب منتج واحد من المتجر. ولكل منتج كمية قصوى في الطلب الواحد، أما طلبات الجملة فلها حد أدنى يظهر في النموذج.",
+    "answer_ar": "يمكنكم طلب منتج واحد من المتجر. لكل منتج كمية قصوى في الطلب الواحد. أما نموذج طلب الجملة فيتطلب اختيار 2 على الأقل من كل منتج.",
     "question_en": "Is there a minimum or maximum order quantity?",
-    "answer_en": "You can order a single product from the shop. Each product has a maximum quantity per order. Wholesale requests have a minimum shown on the form.",
+    "answer_en": "You can order a single product from the shop. Each product has a maximum quantity per order. The wholesale request form requires at least 2 of each product.",
     "tags": [
       "orders",
       "checkout"
@@ -14876,9 +14876,9 @@
     "id": "SVC-064",
     "category": "customer_service",
     "question_ar": "هل توفرون إرشادات حول كيفية العناية بالقطع الفنية؟",
-    "answer_ar": "نعم، تجدون تعليمات العناية في وصف المنتج، ويمكنكم هنا السؤال عن العناية بالخشب والصدف.",
+    "answer_ar": "تجدون تعليمات العناية في وصف المنتج، ويمكنكم هنا السؤال عن العناية بالخشب والصدف. لمعرفة إن كان الطلب يتضمن دليلاً مطبوعاً اسألوا الفريق قبل الشراء.",
     "question_en": "Do you provide care instructions for the art pieces?",
-    "answer_en": "Yes. The product description gives care instructions. You can also ask here about caring for wood and shell.",
+    "answer_en": "The product description gives care instructions. You can also ask here about caring for wood and shell. Ask the team before buying whether a printed guide comes with your order.",
     "tags": [
       "support",
       "customer-service"
@@ -24383,9 +24383,9 @@
     "id": "CST-006",
     "category": "custom_orders",
     "question_ar": "هل هناك حد أدنى لطلبات التصميم الخاص؟",
-    "answer_ar": "يمكنكم تقديم طلب مخصص لمنتج واحد. أما طلب الجملة فهو للشركات والمؤسسات، ويبيّن النموذج الحد الأدنى لكل منتج.",
+    "answer_ar": "يمكنكم تقديم طلب مخصص لمنتج واحد. ولتقديم طلب جملة باسم شركة أو مؤسسة، يطلب النموذج 2 على الأقل من كل منتج. اتفقوا على التفاصيل مع الفريق.",
     "question_en": "Is there a minimum order requirement for bespoke pieces?",
-    "answer_en": "You can submit a custom request for one product. Wholesale requests are for companies and institutions. The form shows the minimum for each product.",
+    "answer_en": "You can submit a custom request for one product. For a company or institution submitting a wholesale request, the form requires at least 2 of each product. Agree the details with the team.",
     "tags": [
       "custom-orders",
       "process",
