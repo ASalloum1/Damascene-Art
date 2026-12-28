@@ -242,6 +242,15 @@ class PersonAgentTest extends TestCase
         $this->assertSame([['products']], $this->offered);
     }
 
+    public function test_the_order_is_not_looked_for_when_the_orders_agent_is_turned_off(): void
+    {
+        config(['services.chatbot.agents' => ['products', 'person']]);
+        $this->order('completed');
+
+        $this->ask('وصلتني العلبة مكسورة')->assertOk()->assertJsonPath('person.message', 'وصلتني العلبة مكسورة.')->assertJsonPath('person.order_id', null);
+        $this->assertSame([], $this->looked);
+    }
+
     public function test_an_english_conversation_is_answered_in_english(): void
     {
         $this->said['language'] = 'en';
