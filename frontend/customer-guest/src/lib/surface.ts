@@ -34,7 +34,7 @@ export function surfaceOf(address: string): Promise<Surface> {
       const weight = Math.min(1, L * 1.6) * (y >= h - 12 ? 1.5 : 1);
       A += a * weight; B += b * weight; total += weight;
     }
-    A /= total; B /= total;
+    if (total) { A /= total; B /= total; }
     const grey = Array.from({ length: w * h }, (_, i) => (px[i * 4] * 0.3 + px[i * 4 + 1] * 0.6 + px[i * 4 + 2] * 0.1) / 255);
     let X = 0, Y = 0, detail = 0;
     for (let y = 1; y < h - 1; y += 1) for (let x = 1; x < w - 1; x += 1) {
@@ -44,7 +44,7 @@ export function surfaceOf(address: string): Promise<Surface> {
     const found = { x: detail ? X / detail / w : 0.5, y: detail ? Y / detail / h : 0.5, h: Math.round((Math.atan2(B, A) * 180) / Math.PI + 360) % 360, c: Number(Math.min(0.075, Math.max(0.018, Math.hypot(A, B) * 1.15)).toFixed(3)) };
     known.set(address, found);
     return found;
-  })();
+  })().finally(() => waiting.delete(address));
   waiting.set(address, work);
   return work;
 }
