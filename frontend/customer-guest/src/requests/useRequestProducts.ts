@@ -42,7 +42,8 @@ export type RequestProducts = {
   /** The product that was just taken off, when something was said about it, and the way to have it back. */
   removed: { number: number; restore: () => void } | null;
   /** The product that is being chosen now, and which products the others are. `pick(null)` is "other": the customer describes it. */
-  choosing: { line: RequestLine; taken: Map<number, number>; pick: (product: Piece | null) => void; cancel: () => void } | null;
+  /** `named`: the window that «منتج باسمك» opened. */
+  choosing: { line: RequestLine; named: boolean; taken: Map<number, number>; pick: (product: Piece | null) => void; cancel: () => void } | null;
 };
 
 type Asked = {
@@ -115,7 +116,7 @@ export function useRequestProducts({ kind, lines, troubles, places, onLines, ope
     add: () => { const line = newLine(kind); onLines((now) => (now.length >= MAX_LINES ? now : [...now, line])); },
     removed: removed && { number: removed.index + 1, restore },
     choosing: current ? {
-      line: current, pick: (product) => pick(current.key, product), cancel: () => close(),
+      line: current, named: unpressed !== null, pick: (product) => pick(current.key, product), cancel: () => close(),
       taken: new Map(lines.flatMap((line, index) => (line.product && line !== current ? [[line.product.id, index + 1] as const] : []))),
     } : null,
     /** Another step is shown. */

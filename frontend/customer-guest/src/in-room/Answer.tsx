@@ -67,7 +67,7 @@ function Ways({ making, scene: { product } }: { making: Making; scene: Scene }) 
         <button type="button" className="outline" onClick={making.save}><Download aria-hidden /> {words.save}</button>
         {product && <button type="button" className="outline" onClick={() => making.another(piece)}>{words.another}</button>}
       </div>
-      {product && !gone && <Link className="link" to={`/custom-order?product=${product}`} onClick={making.order}>{words.order}</Link>}
+      {product && !gone && <Link className="link" to={`/custom-order?product=${product}`} onClick={making.order}>{piece?.lettering === 'none' ? words.orderChange : words.order}</Link>}
     </>
   );
 }

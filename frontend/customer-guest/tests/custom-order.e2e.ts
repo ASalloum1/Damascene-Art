@@ -300,6 +300,12 @@ test('«منتج باسمك» opens the custom order with the choice of a produc
   const names = await browser.evaluate(() => [...document.querySelectorAll('dialog[open] :is(.wr-other, .wr-options button) strong')].map((one) => one.textContent!.trim()));
   expect(names.slice(0, 5)).toEqual(['أخرى', 'E2E Sold Out Teapot', 'E2E Scene Gallery Product', 'Limited Quantity Bowl', 'Gift Basket']);
 
+  // Painted tile cannot be engraved, so nothing of it is offered for a name, and who looks for it reads why.
+  await expect(choice(screen).getByRole('button').filter({ hasText: 'Ceramic Vase' })).toHaveCount(0);
+  await choice(screen).getByRole('searchbox').fill('Ceramic');
+  await expect(choice(screen).getByText(/^القيشاني لا يُحفر/)).toBeVisible();
+  await expect(choice(screen).getByRole('listitem')).toHaveCount(0);
+
   // Back with the window open.
   await browser.back();
   await expect(browser).toHaveURL('/about');

@@ -115,7 +115,7 @@ function Asides({ piece }: { piece: Piece }) {
     <div className="buy-asides">
       <button type="button" className="link" onClick={() => openAssistant(true, nameOf(piece, lang))}><MessageCircleQuestionMark aria-hidden /> {wordsOf(lang).askAbout}</button>
       <Link className="link" to={`/scene-editor?product=${piece.id}`}><Sofa aria-hidden /> {t('شاهده في غرفتك', 'See it in your room')}</Link>
-      {piece.in_stock && <Link className="link" to={`/custom-order?product=${piece.id}`}><PenLine aria-hidden /> {t('اطلبه باسمك أو بتعديل تريده', 'Order it with your name or a change')}</Link>}
+      {piece.in_stock && <Link className="link" to={`/custom-order?product=${piece.id}`}><PenLine aria-hidden /> {piece.lettering === 'none' ? t('اطلبه بتعديل تريده', 'Order it with a change') : t('اطلبه باسمك أو بتعديل تريده', 'Order it with your name or a change')}</Link>}
     </div>
   );
 }

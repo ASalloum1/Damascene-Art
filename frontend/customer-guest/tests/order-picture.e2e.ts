@@ -154,6 +154,24 @@ test('only one product of the shop has a picture, and the picture leaves the ord
   await expect(show(main)).toBeVisible();
 });
 
+test('nothing is written on painted tile: the page says why, and a wish for a name brings no picture', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main'), why = /القيشاني لا يُحفر، لذلك لا نضع عليه اسماً ولا كتابة/;
+  await app.open('/shop?q=Ceramic');
+  await main.getByRole('link', /Ceramic Vase/).first().tap();
+  await main.getByRole('link', 'اطلبه بتعديل تريده').tap();
+  await expect(productButton(main, 1)).toContainText('Ceramic Vase', { timeout: 10_000 });
+  await expect(main.getByText(why)).toHaveCount(1);
+  await expect(main.getByText(/اسم أو كتابة/)).toHaveCount(0);
+  await show(main).tap();
+  await expect(main.getByText('اكتب أولاً ما تريد أن نغيّره.', { exact: true })).toBeVisible();
+
+  await wishField(main, 1).fill('اكتبوا عليها اسم نور بالأزرق');
+  const [answer] = await Promise.all([browser.waitForResponse(/\/scene\/customer-edit$/), show(main).tap()]);
+  expect(answer.status).toBe(422);
+  await expect(main.getByRole('alert').filter({ hasText: why })).toBeVisible();
+  await expect(picture(main)).toHaveCount(0);
+});
+
 test('a wish that the assistant hands over fills the form in: the name as text, and the picture', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main'), product = await idOf(app, SHOWN_PRODUCT);
   await app.open('/custom-order');

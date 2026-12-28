@@ -54,7 +54,7 @@ export function useOrderPicture({ custom, lines, picture, attached, step, take, 
   const blocked = elsewhere || (going && going.product !== product?.id) ? PICTURE[lang].elsewhere : full ? fullText(full, lang) : null;
   const ask = () => {
     if (!product || going || blocked) return false;
-    const wish = line.description.trim(), wrong = !wish ? 'pictureWishMissing' : lengthOf(wish) > MOST ? 'pictureWishTooLong' : null;
+    const wish = line.description.trim(), wrong = !wish ? (product.lettering === 'none' ? 'pictureChangeMissing' : 'pictureWishMissing') : lengthOf(wish) > MOST ? 'pictureWishTooLong' : null;
     if (wrong) refuse(line.key, wrong);
     else void make(BY, { product: product.id, asked: { text: '', hand: null, craft: null, wish } });
     return !wrong;

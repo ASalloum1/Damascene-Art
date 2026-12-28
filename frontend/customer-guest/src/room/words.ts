@@ -52,6 +52,7 @@ const AR = {
   save: 'احفظ الصورة',
   saveFailed: 'تعذّر حفظ الصورة. أعد المحاولة.',
   order: 'اطلبه باسمك أو بتعديل تريده',
+  orderChange: 'اطلبه بتعديل تريده',
   another: 'جرّب مكاناً آخر',
   // The last ones
   last: 'الصور التي صنعتها',
@@ -104,6 +105,7 @@ const EN: SceneWords = {
   save: 'Save the picture',
   saveFailed: 'The picture could not be saved. Try again.',
   order: 'Order it with your name or a change',
+  orderChange: 'Order it with a change',
   another: 'Try another place',
   last: 'Pictures you made',
   showAgain: (name, at) => `Show the picture: ${name}${at ? ` (${at})` : ''}`,

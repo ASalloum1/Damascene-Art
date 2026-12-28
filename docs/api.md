@@ -868,6 +868,7 @@ These routes do not use the usual `{message, data}` envelope: they return the sh
 | `403` | none (common shape) | Signed in, but not a customer (customer-edit routes) |
 | `404` | `not_found` | used-in-order: the scene does not exist or belongs to another customer |
 | `422` | `validation` | Invalid upload or fields; `message` is the first Arabic error, `errors` lists them all |
+| `422` | `scene.no_words_on_tile` | customer-edit: a name or other words were asked for on a product of painted tile, in `text` or in the words of `prompt`. It cannot be engraved |
 | `409` | `scene.in_progress` | customer-edit: the same picture (same person, wish and photo) is still being drawn. Nothing is asked again, and the press is none of the pictures of the day |
 | `429` | `rate_limited` | A limit is reached; see the `Retry-After` header. When it is the limit of the day, the body also has the `allowance` of `GET /staff/scene/allowance`, whose `resets_at` says when the next picture is possible; without it, the limit of the minute was reached |
 | `503` | `scene.unavailable` | Service not configured, down, timed out, rate-limited upstream, or returned an error, no usable image, or (customer edits) an image over 2 MB |
@@ -932,7 +933,7 @@ Body: `multipart/form-data`
 | --- | --- |
 | `image` | required when `source_type` is `upload`: file, JPEG, PNG or WebP (checked by content), max 10 MB. Not used with `place` |
 | `prompt` | required without `place` and `text`: string, 1 to 1000 characters. With `place` it only says where the product should stand; without it the model takes the most natural spot |
-| `text` | optional, only without `image` and `place`: the words to read on the product, letter for letter, max 60 characters |
+| `text` | optional, only without `image` and `place`: the words to read on the product, letter for letter, max 60 characters. Refused for a product whose `lettering` is `none` |
 | `hand` | optional, how `text` is written: `naskh`, `ruqaa` or `kufi` |
 | `craft` | optional, how `text` is made: `shell` (mother-of-pearl) or `laser` |
 | `place` | optional file, the photo of the customer's place: JPEG, PNG or WebP (checked by content), max 10 MB |
@@ -1487,6 +1488,8 @@ The supplying branch is not sent ([ADR 0041](../decisions/0041-shop-branch-visib
 List all visible products with their category relation, including sold-out products for custom and wholesale requests. Use `/customers/search` to browse the shop.
 
 Each product carries `english_name`, the name the English interface shows: the staff's English name, else the queued translation of the current Arabic `name`, else `null` for the saved name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The staff field and the stored translation are not sent.
+
+Customer products expose `lettering`, what the store can write on them: `any` (in shell or by laser), `no_shell` (copper and brass) or `none` (painted tile, which cannot be engraved). It is read from the words of the category and of the name (`App\Support\Lettering`).
 
 Customer products expose `in_stock` as a boolean. The server uses the Online-store balance plus enabled sources whose product visibility is on. Warehouse stock contributes at most the remaining admin grant. Only products with no location balance rows use the legacy balance. Customer catalog, wishlist, cart, checkout and order responses omit stock counts ([ADR 0004](../decisions/0004-stock-at-order-confirmation.md)).
 

@@ -131,6 +131,45 @@ class ProductWishTest extends TestCase
         ];
     }
 
+    /** @param  array<string, string>  $fields */
+    #[DataProvider('wordsOnTile')]
+    public function test_no_words_are_put_on_painted_tile(array $fields, string $field): void
+    {
+        config(['services.scene.customer_edit_per_day' => 1]);
+        Http::fake();
+        $this->product->category->update(['name' => 'فازات قيشاني']);
+        $message = 'القيشاني لا يُحفر، لذلك لا نضع عليه اسماً ولا كتابة. نضعهما على الخشب أو النحاس.';
+
+        $this->ask($fields)
+            ->assertUnprocessable()
+            ->assertExactJson(['error_code' => 'scene.no_words_on_tile', 'message' => $message, 'errors' => [$field => [$message]]]);
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('customer_scene_edits', 0);
+        $this->getJson('/api/customers/scene/customer-edits')->assertJsonPath('allowance.remaining', 1);
+    }
+
+    /** @return array<string, array{array<string, string>, string}> */
+    public static function wordsOnTile(): array
+    {
+        return [
+            'a name' => [['text' => 'نور'], 'text'],
+            'a name beside another wish' => [['prompt' => 'لون أخضر', 'text' => 'نور'], 'text'],
+            'a wish for a name' => [['prompt' => 'اكتبوا اسم نور على الفازة'], 'prompt'],
+        ];
+    }
+
+    public function test_painted_tile_can_be_changed_in_another_way(): void
+    {
+        $this->serviceDraws();
+        $this->product->category->update(['name' => 'فازات قيشاني']);
+
+        $this->postJson('/api/customers/products/details', ['product_id' => $this->product->id])->assertJsonPath('data.product.lettering', 'none');
+        $this->ask(['prompt' => 'لون أخضر، بدون كتابة'])->assertOk();
+
+        $this->assertSame('لون أخضر، بدون كتابة', $this->sent()['prompt']);
+    }
+
     /** The name belongs to a picture of the product itself: nowhere else would anybody read it. */
     public function test_a_name_goes_with_no_photo_of_the_customer(): void
     {

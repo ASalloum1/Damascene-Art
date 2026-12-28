@@ -5,6 +5,7 @@ namespace App\Http\Requests\customers;
 use App\Models\Product;
 use App\Services\shared\SceneAllowance;
 use App\Support\AiPhoto;
+use App\Support\Lettering;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -23,6 +24,11 @@ class StoreCustomerSceneEditRequest extends FormRequest
 {
     /** The scene service takes no longer one (its MAX_TEXT_CHARS). */
     public const LONGEST_TEXT = 60;
+
+    /** The page has a sentence of its own for it, in the customer's language (src/picture/words.ts). */
+    public const NO_WORDS_ON_TILE = 'scene.no_words_on_tile';
+
+    private bool $asksForWordsOnTile = false;
 
     public function authorize(): bool
     {
@@ -50,9 +56,9 @@ class StoreCustomerSceneEditRequest extends FormRequest
             /** For a product of the shop (`catalog`) the server takes the product's own photo. */
             'image' => ['required_unless:source_type,catalog', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.AiPhoto::MAX_KILOBYTES],
             /** With `place`, only where the product should stand. Without `image` too, what should be different on the product. */
-            'prompt' => ['required_without_all:place,text', 'nullable', 'string', 'max:1000'],
-            /** The words to read on the product, letter for letter: a name or a dedication. */
-            'text' => ['nullable', 'string', 'max:'.self::LONGEST_TEXT, 'missing_with:image,place'],
+            'prompt' => ['required_without_all:place,text', 'nullable', 'string', 'max:1000', $this->noWordsOnTile()],
+            /** The words to read on the product, letter for letter: a name or a dedication. Painted tile takes none. */
+            'text' => ['nullable', 'string', 'max:'.self::LONGEST_TEXT, 'missing_with:image,place', $this->noWordsOnTile()],
             /** Naskh, Ruqaa or Kufic. */
             'hand' => ['nullable', 'string', 'in:naskh,ruqaa,kufi'],
             /** Mother-of-pearl, or engraved by laser. */
@@ -106,6 +112,22 @@ class StoreCustomerSceneEditRequest extends FormRequest
         };
     }
 
+    /** Painted tile cannot be engraved, so no picture may show words on it: neither those of `text`, nor a name that the wish asks for. */
+    private function noWordsOnTile(): Closure
+    {
+        return /** Not words for a product of painted tile. */ function (string $attribute, mixed $value, Closure $fail): void {
+            if ($this->input('source_type') !== 'catalog' || $this->file('place') !== null || ! is_string($value) || ($attribute === 'prompt' && ! Lettering::isWishedIn($value))) {
+                return;
+            }
+            $product = Product::query()->with('category')->find($this->integer('source_product_id'));
+
+            if ($product !== null && Lettering::on($product) === Lettering::NONE) {
+                $this->asksForWordsOnTile = true;
+                $fail('القيشاني لا يُحفر، لذلك لا نضع عليه اسماً ولا كتابة. نضعهما على الخشب أو النحاس.');
+            }
+        };
+    }
+
     /** Only a product the catalog picker can show: the same rule as every customer surface. */
     private function visibleProduct(): Closure
     {
@@ -126,7 +148,7 @@ class StoreCustomerSceneEditRequest extends FormRequest
         app(SceneAllowance::class)->giveBack(SceneAllowance::CUSTOMER_LIMITER, $this);
 
         throw new HttpResponseException(response()->json([
-            'error_code' => 'validation',
+            'error_code' => $this->asksForWordsOnTile ? self::NO_WORDS_ON_TILE : 'validation',
             'message' => $validator->errors()->first(),
             'errors' => $validator->errors(),
         ], 422));

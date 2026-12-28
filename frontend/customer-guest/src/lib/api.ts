@@ -31,6 +31,8 @@ export type Category = { id: number; name: string; english_name: string | null; 
 export type Piece = {
   id: number; name: string; english_name: string | null; details: string | null; details_en: string | null; images: string[];
   price: number; was: number | null; in_stock: boolean; rate: number | null; max_quantity: number; category: Category | null; created_at: string;
+  /** What can be written on it: in shell or by laser, not in shell (copper and brass), or nothing (painted tile cannot be engraved). */
+  lettering: 'any' | 'no_shell' | 'none';
 };
 type RawPiece = Omit<Piece, 'price' | 'was' | 'rate' | 'max_quantity' | 'images'> & {
   image: string | null; images?: string[]; price?: number; old_price: number | string | null; new_price: number | string | null; average_rate: number | string | null; max_quantity?: number;
@@ -45,7 +47,7 @@ export function toPiece(raw: RawPiece): Piece {
   return {
     id: raw.id, name: raw.name, english_name: raw.english_name, details: raw.details, details_en: raw.details_en, images: [...new Set(images.map(photo))],
     price: now > 0 ? now : old, was: now > 0 && now < old ? old : null, in_stock: raw.in_stock,
-    rate: Number(raw.average_rate) || null, max_quantity: raw.max_quantity ?? 1, category: raw.category, created_at: raw.created_at,
+    rate: Number(raw.average_rate) || null, max_quantity: raw.max_quantity ?? 1, category: raw.category, created_at: raw.created_at, lettering: raw.lettering,
   };
 }
 
