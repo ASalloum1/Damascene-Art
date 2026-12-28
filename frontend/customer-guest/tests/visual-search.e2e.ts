@@ -106,13 +106,41 @@ function pageOfMatches(page: number) {
     service_available: true,
     results: Array.from({ length: Math.min(10, total - first) }, (_, index) => ({
       rank: first + index + 1,
+      // The closest, three of its kind, then the rest, as the server orders them (ADR 0068).
+      group: ['closest', 'same_kind', 'same_kind', 'same_kind'][first + index] ?? 'other',
       similarity_score: 0.9 - (first + index) / 100,
       product_image_id: first + index + 1,
       matched_image_url: null,
-      product: { id: first + index + 1, name: `Match ${first + index + 1}`, price: 10, currency: 'USD', in_stock: true, thumbnail_url: null, category: null },
+      // No product of the shop has these numbers: in English the page would take its name.
+      product: { id: 9001 + first + index, name: `Match ${first + index + 1}`, price: 10, currency: 'USD', in_stock: true, thumbnail_url: null, category: null },
     })),
     pagination: { page, per_page: 10, total_pages: 3, total_results: total },
   };
+}
+
+for (const [language, choose, next, headings] of [
+  ['ar', 'اختر صورة من جهازك', 'الصفحة التالية', ['من النوع نفسه', 'منتجات قريبة أخرى']],
+  ['en', 'Choose a photo from your device', 'Next page', ['The same kind', 'Other close products']],
+] as const) {
+  test(`the products of the same kind come first, each group under its heading (${language})`, async ({ app, browser, screen }) => {
+    await browser.setViewport({ width: 1280, height: 800 });
+    const pages = [1, 2];
+    await browser.route('**/api/visual-search', (route) => route.fulfill({ status: 200, json: pageOfMatches(pages.shift()!) }));
+    await openPhotoSearch(app, browser, language, 'light');
+    await screen.getByRole('main').getByRole('button', choose).setInputFiles(MATCHING_PHOTO);
+
+    const others = browser.locator('.ph-others');
+    // Every heading with the names under it, in the order of the page.
+    const groups = () => browser.evaluate(() => [...document.querySelectorAll<HTMLElement>('.ph-others h2')].map((h2) => [h2.innerText, ...[...h2.nextElementSibling!.querySelectorAll('strong')].map((name) => name.textContent)]));
+    const names = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `Match ${from + i}`);
+    await expect(others.getByRole('link')).toHaveCount(9);
+    expect(await groups()).toEqual([[headings[0], ...names(2, 4)], [headings[1], ...names(5, 10)]]);
+    // A page without products of the same kind has one heading, and is read from it.
+    await others.getByRole('button', next).tap();
+    await expect(others.getByRole('link')).toHaveCount(10);
+    expect(await groups()).toEqual([[headings[1], ...names(11, 20)]]);
+    await expect(others.getByRole('heading', headings[1])).toBeFocused();
+  });
 }
 
 test('the count that is read aloud is of every match, not just the page on screen', async ({ app, browser, screen }) => {

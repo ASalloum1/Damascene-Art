@@ -32,6 +32,7 @@
 /* The others stand on one floor, smaller the farther they are from the photo. */
 .ph-others { padding: 0 var(--gutter) clamp(32px, 5vw, 72px); display: grid; gap: 24px; }
 .ph-others h2 { font-size: clamp(1.875rem, 3vw, 2.75rem); outline: none; scroll-margin-block: 24px; }
+.ph-others ul + h2 { margin-block-start: clamp(16px, 3.4vw, 48px); }
 .ph-others ul { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 32px clamp(16px, 2vw, 32px); transition: opacity 200ms ease; }
 .ph-others ul[data-wait] { opacity: 0.5; }
 .ph-others li { inline-size: calc(17.5rem - var(--far) * 0.95rem); max-inline-size: 100%; }

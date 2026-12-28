@@ -17,7 +17,7 @@ export type FoundProduct = MatchShown & {
   /** 50 to 100, or null: under one half it says nothing. */
   percent: number | null;
   /** Its place among all matches, from 1: the closest. */
-  place: number;
+  place: number; group: Match['group'];
   /** For the link to `to`. The shop learns which match was opened, also in a new tab. */
   link: { onClick: () => void; onAuxClick: (event: MouseEvent) => void };
 };
@@ -40,7 +40,7 @@ export function usePhotoMatches(inWindow = false) {
   const found = (match: Match): FoundProduct => {
     const { product, similarity_score: score } = match;
     return {
-      ...shownOf(match, english ? [...(pieces ?? []), ...(soldOut ?? [])] : [], lang), key: `${product.id}-${match.product_image_id}`, to: `/products/${product.id}`, place: match.rank, kind: product.category && nameOf(product.category, lang),
+      ...shownOf(match, english ? [...(pieces ?? []), ...(soldOut ?? [])] : [], lang), key: `${product.id}-${match.product_image_id}`, to: `/products/${product.id}`, place: match.rank, group: match.group, kind: product.category && nameOf(product.category, lang),
       percent: Number.isFinite(score) && score >= 0.5 ? Math.round(score * 100) : null,
       link: { onClick: () => opened(match), onAuxClick: (event) => { if (event.button === 1) opened(match); } },
     };
