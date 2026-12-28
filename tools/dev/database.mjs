@@ -104,8 +104,10 @@ export function readGallery(layout, { env = process.env } = {}) {
     "require 'vendor/autoload.php';",
     "$app = require 'bootstrap/app.php';",
     '$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();',
+    "$imageIds = Illuminate\\Support\\Facades\\DB::table('product_images')->orderBy('id')->pluck('id');",
     'echo json_encode([',
-    "'productImages' => Illuminate\\Support\\Facades\\DB::table('product_images')->count(),",
+    "'productImages' => $imageIds->count(),",
+    "'imageIds' => $imageIds,",
     "'pendingChanges' => Illuminate\\Support\\Facades\\DB::table('product_image_visual_search_outbox')->count(),",
     ']);',
   ].join(' ');

@@ -64,6 +64,7 @@ test('the database is created, migrated and seeded once, then left as it is', { 
   await t.test('the gallery counts come from the same database', () => {
     const gallery = readGallery(layout, { env });
     assert.equal(typeof gallery.productImages, 'number');
+    assert.equal(gallery.imageIds.length, gallery.productImages);
     assert.equal(typeof gallery.pendingChanges, 'number');
   });
 
@@ -84,6 +85,8 @@ test('the database is created, migrated and seeded once, then left as it is', { 
     writeFileSync(path.join(env.LARAVEL_STORAGE_PATH, 'app/public/product-images/a.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII=', 'base64'));
     // The index had this photo once: nothing waits in the outbox.
     execFileSync('php', ['-r', '$db = new PDO("sqlite:" . $argv[1]); $db->exec("delete from product_image_visual_search_outbox"); $db->exec("insert into product_images (product_id, image_path, source, is_primary, sort_order) select min(id), \'product-images/a.png\', \'uploaded\', 1, 0 from products");', database]);
+    const query = '$db = new PDO("sqlite:" . $argv[1]); echo json_encode($db->query("select id from product_images order by id")->fetchAll(PDO::FETCH_COLUMN));';
+    assert.deepEqual(readGallery(layout, { env }).imageIds, JSON.parse(execFileSync('php', ['-r', query, database])));
     const added = [];
     const service = createServer((request, response) => {
       if (request.method === 'POST') added.push(request.url);

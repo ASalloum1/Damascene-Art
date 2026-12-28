@@ -22,11 +22,14 @@ function checkChatbotIndex(layout, service) {
   return ok(service.name, `chatbot index is newer than ${displayPath(layout, source)}`);
 }
 
-// How many photos have a fingerprint, or null when the index does not say.
-function indexedPhotos(manifest) {
+// An index may retain photos from a previous gallery. Only the current IDs count.
+function missingPhotos(manifest, imageIds) {
   try {
-    const { revision_file: revisions } = JSON.parse(readFileSync(manifest, 'utf8'));
-    return Object.values(JSON.parse(readFileSync(path.join(path.dirname(manifest), revisions), 'utf8'))).filter((photo) => photo.action === 'upsert').length;
+    const { format_version: version, index_file: index, revision_file: revisions } = JSON.parse(readFileSync(manifest, 'utf8'));
+    const folder = path.dirname(manifest);
+    if (version !== 1 || ![index, revisions].every((file) => path.basename(file) === file && statSync(path.join(folder, file)).isFile())) return null;
+    const photos = JSON.parse(readFileSync(path.join(folder, revisions), 'utf8'));
+    return imageIds.filter((id) => photos[id]?.action !== 'upsert').length;
   } catch {
     return null;
   }
@@ -43,15 +46,15 @@ function checkVisualSearchIndex(layout, service, gallery) {
   if (gallery.pendingChanges > 0) {
     return warn(service.name, `visual-search index is behind: ${gallery.pendingChanges} gallery change(s) are waiting in Laravel`, sync);
   }
-  const indexed = indexedPhotos(manifest);
-  if (indexed === null) return warn(service.name, `visual-search index (${displayPath(layout, manifest)}) could not be read`, 'look at the log of visual-search when npm run dev runs');
-  if (indexed < gallery.productImages) {
-    return warn(service.name, `visual-search index lacks ${gallery.productImages - indexed} photo(s) of the gallery; npm run dev sends them`, sync);
+  const missing = missingPhotos(manifest, gallery.imageIds);
+  if (missing === null) return warn(service.name, `visual-search index (${displayPath(layout, manifest)}) could not be read`, 'look at the log of visual-search when npm run dev runs');
+  if (missing > 0) {
+    return warn(service.name, `visual-search index lacks ${missing} photo(s) of the gallery; npm run dev sends them`, sync);
   }
-  return ok(service.name, 'visual-search index has every photo of the gallery');
+  return ok(service.name, 'visual-search snapshot lists every photo of the gallery');
 }
 
-// `gallery` is { productImages, pendingChanges } from the Laravel database (readGallery), or
+// `gallery` is { productImages, imageIds, pendingChanges } from the Laravel database (readGallery), or
 // null when the database cannot be read yet.
 const INDEX_CHECKS = { chatbot: checkChatbotIndex, visualSearch: checkVisualSearchIndex };
 
