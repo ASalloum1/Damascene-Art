@@ -14,9 +14,9 @@ export function SignIn({ words, className = '' }: { words: Words; className?: st
 }
 
 /** The message that the assistant wrote for the store's team, and the order it is about. The customer reads it in the form of the contact page and sends it there; here nothing is sent. */
-export function Letter({ letter, words, leave }: { letter: Prepared; words: Words; leave: () => void }) {
+export function Letter({ letter, words }: { letter: Prepared; words: Words }) {
   const go = useNavigate(), isGuest = useSession().state === 'guest';
-  const review = () => { const form = prepareMessage(letter); leave(); void go(form, { state: { prepared: Date.now() } }); };
+  const review = () => { void go(prepareMessage(letter), { state: { prepared: Date.now() } }); };
   return (
     <div className="as-products">
       {letter.order && <Orders ids={[letter.order]} />}

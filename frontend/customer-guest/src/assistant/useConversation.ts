@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type UIEvent } from 'react';
+import { useLocation } from 'react-router';
 import { useLang } from '../lib/lang';
 import { useSession } from '../lib/session';
 import { useToast } from '../lib/toast';
@@ -36,6 +37,7 @@ export function useConversation({ covers }: { covers: boolean }) {
   const product = useAskedProduct();
   useKeyboard(box, field, covers);
   useCover(box, covers);
+  useWayOut(covers);
   // From the page of a product the question begins with its name, so the assistant knows which one is meant.
   useEffect(() => {
     if (!product) return;
@@ -131,6 +133,16 @@ function useKeyboard(box: React.RefObject<HTMLElement | null>, field: React.RefO
     document.addEventListener('keydown', keys);
     return () => document.removeEventListener('keydown', keys);
   }, [box, covers]);
+}
+
+/** Another page closes the window by itself (useAssistant). One that leads to the page behind it would stay hidden there: a link to it, or a form that begins anew. */
+function useWayOut(covers: boolean) {
+  const { key } = useLocation(), last = useRef(key);
+  useEffect(() => {
+    if (last.current === key) return;
+    last.current = key;
+    if (covers) closeAssistant();
+  }, [key, covers]);
 }
 
 /** While the window covers the page, the page stays where it is. `--seen` and `--from` say how much of the screen the keyboard of a phone leaves, and from where. */

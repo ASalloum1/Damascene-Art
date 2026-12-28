@@ -5,6 +5,7 @@ import { lookProblems } from '../../tests/support/pageLook.mjs';
 import type { Picture } from '../src/picture/types.ts';
 import { signInAs } from './support/account.ts';
 import { openChat, send, usePreferences } from './support/assistant.ts';
+import { productButton, wishField } from './support/customOrderForm.ts';
 import { pageLook } from './support/looks.ts';
 import { PLACE_PHOTO, SHOWN_PRODUCT } from './support/scene.ts';
 
@@ -70,6 +71,33 @@ test('between several products a press chooses, and the page of the product stay
   await expect(chosen.getByRole('textbox', NAME)).toHaveValue('ليان');
   await expect(chosen).toBeFocused(); // so it is read out which one was chosen
   expect(await browser.evaluate(() => location.pathname)).toBe('/faq');
+  expect(await pictures(browser)).toBe(0);
+});
+
+test('«اطلبه هكذا» fills in the form that stands open behind the window already, and leaves it to the customer', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.setViewport(PHONE);
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await app.open('/faq');
+  const drawer = await openChat(screen), card = drawer.getByRole('region', new RegExp(SHOWN_PRODUCT)), main = screen.getByRole('main');
+  await send(drawer, `بدي هاد مكتوب عليه ليان [picture:writing:${SHOWN_PRODUCT}:ليان]`);
+  await card.getByRole('button', 'أرني الصورة').tap();
+  await expect(card.getByRole('button', 'اطلبه هكذا')).toBeVisible({ timeout: 10_000 });
+  await expect.poll(async () => (await lastPicture(browser))?.made?.product).toBeGreaterThan(0);
+  const product = (await lastPicture(browser))!.product;
+
+  // The same product, with a wish of its own and no picture.
+  await app.open(`/custom-order?product=${product}`);
+  await wishField(main, 1).fill('بلون أغمق');
+  await expect(main.getByRole('img', /^صورة المنتج كما تريده/)).toHaveCount(0);
+  // The button of the assistant stays away from this page, and words in the page and in the footer lead to it.
+  await screen.getByRole('contentinfo').getByRole('button', 'اسأل المساعد في الموقع').tap();
+  await card.getByRole('button', 'اطلبه هكذا').tap();
+
+  await expect(drawer).toHaveCount(0);
+  await expect(wishField(main, 1)).toHaveValue('الكتابة على المنتج: «ليان»\nشكل الخط: نسخ\nطريقة الكتابة: صدف');
+  await expect(productButton(main, 1)).toContainText(SHOWN_PRODUCT);
+  await expect(main.getByRole('img', `صورة المنتج كما تريده: ${SHOWN_PRODUCT}`)).toBeVisible();
+  expect(await browser.evaluate(() => location.pathname + location.search)).toBe(`/custom-order?product=${product}`);
   expect(await pictures(browser)).toBe(0);
 });
 

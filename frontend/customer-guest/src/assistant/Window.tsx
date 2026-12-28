@@ -17,15 +17,13 @@ export function Window() {
   const covers = useMedia('(max-width: 83.75em)'), id = useId();
   const { box, thread, field, follow, words, question, said, busy, fresh, waiting, slow, offline, down, lang, dir, ask, close, startOver } = useConversation({ covers });
   const send = () => { if (!question.go()) field.current?.focus(); };
-  // Another page closes the window by itself. The page that is open already would stay hidden behind it.
-  const leave = () => { if (covers) close(); };
   return (
     <>
       {covers && <div className="as-behind" onClick={close} aria-hidden="true" />}
       <section ref={box} id="assistant" className="as easy" role="dialog" aria-modal={covers || undefined} aria-label={words.label} lang={lang} dir={dir}>
         <i className="as-wall" aria-hidden="true" />
         <header className="as-head"><h2>{words.title}</h2><button type="button" className="quiet" onClick={close}><X aria-hidden /> {words.close}</button></header>
-        <div ref={thread} className="as-thread" {...follow} onClick={(event) => { if (event.defaultPrevented) leave(); /* a link of the site took the press */ }}>
+        <div ref={thread} className="as-thread" {...follow}>
           {fresh ? (
             <div className="as-fresh">
               <div className="as-hello">
@@ -37,7 +35,7 @@ export function Window() {
             </div>
           ) : (
             <>
-              {said.map((one) => <One key={one.id} one={one} words={words} busy={busy} offline={offline} leave={leave} />)}
+              {said.map((one) => <One key={one.id} one={one} words={words} busy={busy} offline={offline} />)}
               {waiting && <p className="as-wait" role="status"><span>{slow ? words.slow : words.typing}</span></p>}
               {down && <Person words={words} />}
               {!busy && <p className="as-clear"><button type="button" className="link" onClick={startOver}>{words.clear}</button></p>}
@@ -57,7 +55,7 @@ export function Window() {
   );
 }
 
-function One({ one, words, busy, offline, leave }: { one: Said; words: Words; busy: boolean; offline: boolean; leave: () => void }) {
+function One({ one, words, busy, offline }: { one: Said; words: Words; busy: boolean; offline: boolean }) {
   const isGuest = useSession().state === 'guest';
   if (one.by === 'shop') return <div className="as-shop"><Answer>{one.text}</Answer></div>;
   if (one.by === 'assistant') return (
@@ -65,7 +63,7 @@ function One({ one, words, busy, offline, leave }: { one: Said; words: Words; bu
       <div className="as-answer" aria-busy={one.writing || undefined}><span className="sr">{words.its}</span><Answer>{one.text}</Answer></div>
       {one.picture ? <PictureCard id={one.id} picture={one.picture} change={one.draw} among={one.products?.map(({ id }) => id)} signIn={<SignIn words={words} className="pc-do" />} /> : one.products && <Products shown={one.products} />}
       {one.picture?.made && <div className="as-answer"><Answer>{words.changeIt}</Answer></div>}
-      {one.person ? <Letter letter={one.person} words={words} leave={leave} /> : one.orders?.length ? <Orders ids={one.orders} className="as-products" /> : null}
+      {one.person ? <Letter letter={one.person} words={words} /> : one.orders?.length ? <Orders ids={one.orders} className="as-products" /> : null}
       {one.signIn && !one.person && !one.picture && isGuest && <SignIn words={words} className="as-sign-in" />}
       {one.askNow && <><p className="as-signed-in">{words.signedIn}</p><button type="button" className="solid as-sign-in" onClick={one.askNow} disabled={offline}>{words.askNow}</button></>}
       {one.also && <div className="as-answer"><Answer>{one.also}</Answer></div>}
