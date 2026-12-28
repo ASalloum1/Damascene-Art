@@ -14868,9 +14868,9 @@
     "id": "SVC-062",
     "category": "customer_service",
     "question_ar": "هل يوجد متجر فعلي يمكنني زيارته لاقتناء القطع شخصياً؟",
-    "answer_ar": "نعم، لدى Damascene Art فروع يسعدنا استقبالكم فيها، وهي تستقبل أيضاً القطع المرتجعة لفحصها. ولمعرفة الفرع الأقرب إليكم يسعد فريقنا إفادتكم عبر صفحة تواصل معنا، كما يمكنكم تصفح مجموعاتنا والطلب عبر متجرنا الإلكتروني.",
+    "answer_ar": "نعم، لدى Damascene Art فروع يسعدنا استقبالكم فيها، وهي تستقبل أيضاً القطع المرتجعة لفحصها. ولمعرفة الفرع الأقرب إليكم افتحوا صفحة الفروع، ففيها العناوين والهواتف والخريطة، كما يمكنكم تصفح مجموعاتنا والطلب عبر متجرنا الإلكتروني.",
     "question_en": "Do you have a physical store I can visit to acquire pieces in person?",
-    "answer_en": "Yes, Damascene Art has branches where we are happy to welcome you, and they also receive returned pieces for inspection. To find the branch nearest you, our team will gladly help through the Contact page, and you can also browse our collections and order through our online store.",
+    "answer_en": "Yes, Damascene Art has branches where we are happy to welcome you, and they also receive returned pieces for inspection. To find the branch nearest you, open the Branches page, which has the addresses, phone numbers and a map, and you can also browse our collections and order through our online store.",
     "tags": [
       "contact",
       "communication",
