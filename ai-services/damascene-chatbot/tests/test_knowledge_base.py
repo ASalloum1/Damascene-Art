@@ -389,6 +389,70 @@ def test_no_answer_uses_an_em_dash():
     assert offenders == []
 
 
+# #402. Match the promise itself. In particular, "no limit" and "no plastic"
+# are promises, so a sentence-wide negation exception would hide regressions.
+UNSUPPORTED = {
+    "lead": (r"خال[يةٍ]* من الرصاص", r"lead[- ]free|free of lead"),
+    "food": (r"آمن\S* (?:تماماً )?ل(?:لطعام|لأغذية|حفظ الأطعمة)", r"food[- ]safe\b|safe for food"),
+    "sterilisation": (r"تعقيم|نعمّ?قّم|معقّم|معقمة", r"sterili[sz]|saniti[sz]"),
+    "crates": (r"(?:صناديق|صندوق) خشبي\S* (?:للشحن|مبطن|مخصص)|نصنع صناديق خشبية", r"wooden (?:shipping )?crates?"),
+    "contracts": (
+        r"توقيع اتفاقيات عدم الإفصاح|(?:نقدم|نوقّ?ع|تطوير|نضمن)[^.]*?(?:عقود|اتفاقيات|تصاميم) حصرية",
+        r"sign(?:ing)? (?:non-disclosure|exclusive)|(?:offer|develop|guarantee)[^.]*exclusive (?:contracts?|designs?|agreements?)",
+    ),
+    "glass": (r"زجاجنا|مصابيحنا الزجاجية|كؤوسنا الزجاجية", r"\bour (?:hand[- ])?blown glass|our glass (?:tumblers|lamps)"),
+    "tea": (r"ت(?:تحمل|حمل) حرارة الشاي|مناسبة للشاي الساخن", r"(?:withstand|suitable for|safe for)[^.]*hot tea"),
+    "range": (
+        r"صابوننا|بروكارنا|حريرنا|أعوادنا|(?:نبيع|نقدّم|نوفر|نعرض) (?:ال)?(?:حرير|عود السوري|صابون)",
+        r"\bour (?:heritage |silk |damask |syrian )?(?:brocade|silk|ouds?\b|soap)|\bwe (?:sell|offer) (?:silk|ouds?\b|soap)",
+    ),
+    "deletion": (
+        r"تُ?محى البيانات بشكل نهائي|تلبية طلبكم فوراً|حذف (?:ال)?حساب\S* فور",
+        r"data is permanently erased|fulfill your request promptly|delet\w* (?:your |the )?account (?:at once|immediately|instantly)",
+    ),
+    "person": (r"(?:فرد|شخص) حقيقي[^.]*يقرأ|يقرأ[^.]*شخص حقيقي", r"real (?:person|member)[^.]*reads"),
+    "quantity": (r"لا (?:يوجد |نضع )?حد(?:ود| أقصى)? (?:ل|على)|كما تشاء من", r"no (?:maximum |quantity )?limits? (?:on|to)|as many (?:available )?(?:pieces|items) as you wish"),
+    "shell": (
+        r"صدف[^.]*100%|100%[^.]*صدف|صدف طبيعي فقط|حصرياً[^.]*صدف|لا نستخدم[^.]*بلاستيك",
+        r"100% natural|exclusively (?:use |on )?natural|only natural (?:shell|mother-of-pearl)|(?:no|avoiding any) plastic (?:alternatives?|substitutes?)",
+    ),
+    "wood": (
+        r"(?:نستخدم|نعتمد|أخشابنا|نقدم)[^.]*(?:مشمش|حور|سرو|أبنوس|بلوط|كينا|أرز إسباني)",
+        r"\b(?:we (?:use|offer|select)|our (?:wood|timber|foundation)|we selectively use)[^.]*\b(?:apricot|poplar|cypress|ebony|oak|eucalyptus|spanish cedar)\b",
+    ),
+    "wood_care": (
+        r"(?:مسحة|قطرة|ادهن|استخدم|ضعوا)[^.]*?(?:زيت (?:الزيتون|الجوز)|شمع العسل)",
+        r"(?:apply|application of|use|drop of|rub)[^.]*(?:olive oil|walnut oil|beeswax|wood wax)",
+    ),
+    "tiles": (
+        r"عناصر خاصة|(?:ننقش|نكتب|نحفر)[^.]*(?:القيشاني|البلاط)",
+        r"introduce personalized elements|(?:engrave|write|add)[^.]*(?:name|logo)[^.]*tiles?",
+    ),
+}
+
+
+@pytest.mark.parametrize("topic", UNSUPPORTED)
+def test_no_unsupported_shop_claim(topic):
+    offenders = {}
+    for language, pattern in zip(("ar", "en"), UNSUPPORTED[topic]):
+        promise = re.compile(pattern, re.IGNORECASE)
+        for entry in KB:
+            if hit := promise.search(entry[f"answer_{language}"]):
+                offenders[entry["id"], language] = hit.group()
+    assert offenders == {}
+
+
+@pytest.mark.parametrize("language", ("ar", "en"))
+def test_answers_are_distinct(language):
+    # The owner expressly froze these two pairs of identical replies in #402.
+    frozen = [{"SVC-115", "CST-133"}, {"CST-065", "CST-110"}]
+    by_answer = {}
+    for entry in KB:
+        answer = " ".join(entry[f"answer_{language}"].casefold().split())
+        by_answer.setdefault(answer, set()).add(entry["id"])
+    assert [ids for ids in by_answer.values() if len(ids) > 1 and ids not in frozen] == []
+
+
 @pytest.mark.parametrize("entry_id", ["ORD-089", "ORD-169", "ORD-180", "ORD-196", "SVC-192"])
 def test_decision_193_removes_certificates_and_gdpr(entry_id):
     entry = next(e for e in KB if e["id"] == entry_id)
