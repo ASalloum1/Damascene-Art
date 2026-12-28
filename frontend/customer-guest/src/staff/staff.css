@@ -18,5 +18,7 @@ a { color: var(--color-gold-dark); text-decoration: none; }
 img, svg { display: block; }
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
 @media (pointer: coarse) { input, select { font-size: 16px !important; } } /* an iPhone zooms into a smaller field */
-.staff-notice { position: fixed; z-index: 10; inset-block-start: 20px; inset-inline: 16px; display: flex; align-items: center; gap: 12px; inline-size: fit-content; max-inline-size: 460px; margin-inline: auto; padding: 12px 18px; border-radius: 12px; background: var(--color-ink); color: var(--color-ivory); font-weight: 600; box-shadow: var(--shadow-lg); }
-.staff-notice button { inline-size: 44px; block-size: 44px; margin-block: -10px; margin-inline-end: -12px; border: 0; background: none; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
+.staff-notice { position: fixed; z-index: 10; inset-block-start: 20px; inset-inline: 16px; display: flex; align-items: center; gap: 12px; inline-size: fit-content; max-inline-size: 460px; margin-inline: auto; padding: 12px 18px; border-inline-start: 4px solid var(--color-gold-dark); border-radius: 12px; background: var(--color-white); color: var(--color-ink); font-weight: 600; box-shadow: var(--shadow-lg); }
+.staff-notice[role='alert'] { border-inline-start-color: var(--color-red); }
+:root[data-color-mode='dark'] .staff-notice { background: var(--dark-surface); color: var(--dark-text); }
+.staff-notice button { display: grid; place-items: center; inline-size: 44px; block-size: 44px; margin-block: -10px; margin-inline-end: -12px; border: 0; background: none; color: inherit; cursor: pointer; }

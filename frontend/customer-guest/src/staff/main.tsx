@@ -6,6 +6,7 @@ import { AuthPreferencesProvider } from '@shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '@shared/authPreferencesContext.js';
 import { clearLegacyBrowserCredentials } from '@shared/legacyBrowserCredentials.mjs';
 import StaffLoginForm from '@shared/StaffLoginForm.jsx';
+import { X } from 'lucide-react';
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -26,14 +27,14 @@ function StaffLogin() {
     setNotice(next);
     if (next.duration !== 0) timer.current = setTimeout(() => setNotice(null), next.duration ?? 4000);
   }, []);
-  return (
+  return (<>
     <main>
       <StaffLoginForm standaloneRole={undefined} notify={notify} />
-      <div aria-live="polite">
-        {notice && <div className="staff-notice" role={notice.type === 'error' || notice.type === 'warning' ? 'alert' : 'status'}><p>{notice.message}</p><button onClick={() => setNotice(null)} aria-label={notice.dismissLabel ?? (english ? 'Close' : 'إغلاق الإشعار')}>×</button></div>}
-      </div>
     </main>
-  );
+    <div role="region" aria-live="polite" aria-label={english ? 'Notifications' : 'الإشعارات'}>
+      {notice && <div className="staff-notice" role={notice.type === 'error' || notice.type === 'warning' ? 'alert' : 'status'}><p>{notice.message}</p><button onClick={() => setNotice(null)} aria-label={notice.dismissLabel ?? (english ? 'Close' : 'إغلاق الإشعار')}><X size={20} aria-hidden /></button></div>}
+    </div>
+  </>);
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><AuthPreferencesProvider scope="staff"><StaffLogin /></AuthPreferencesProvider></StrictMode>);
