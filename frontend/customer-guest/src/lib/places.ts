@@ -31,7 +31,7 @@ export function useWayBack() {
 // browser for sign-in, as long as the longest of those links is valid (a day, ADR 0055), and is forgotten when somebody signs in.
 const KEPT = 'damascene.sign-in.kept-way.v1', DAY = 86_400_000;
 export function keepWay(way: WayBack, now = Date.now()) {
-  try { if (way.from || way.add) localStorage.setItem(KEPT, JSON.stringify({ ...safeWay(way), until: now + DAY })); else localStorage.removeItem(KEPT); } catch { /* without storage the customer comes to the account page */ }
+  try { if (way.from || way.add || way.chat) localStorage.setItem(KEPT, JSON.stringify({ ...safeWay(way), until: now + DAY })); else localStorage.removeItem(KEPT); } catch { /* without storage the customer comes to the account page */ }
 }
 export function keptWay(now = Date.now()): WayBack {
   try { const kept = JSON.parse(localStorage.getItem(KEPT) ?? 'null') as { until?: number } | null; return kept?.until && kept.until > now ? safeWay(kept) : {}; } catch { return {}; }

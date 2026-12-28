@@ -19,6 +19,8 @@ test('a product that a guest saved goes along to signing in and through the emai
   globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
   keepWay(way, 0);
   assert.deepEqual(keptWay(1), way);
+  keepWay({ chat: true }, 0); // the emailed link leads back to the open conversation also from a page that has no address to keep
+  assert.deepEqual(keptWay(1), { chat: true });
   delete globalThis.localStorage;
   // From the assistant, which is open again on the way back. Nothing else than `true` says so.
   assert.deepEqual(wayIn({ pathname: '/register', search: '', state: { from: '/faq', chat: true } }), { from: '/faq', chat: true });
@@ -104,6 +106,12 @@ test('the page the customer wanted waits in this tab and comes back once', () =>
   assert.deepEqual(history.state, { usr: way, key: 'default' }); // where React Router keeps the state of a page
   open(GOOGLE);
   assert.deepEqual(history.state.usr, {});
+});
+test('the conversation with the assistant is open again after Google too', () => {
+  const open = tab();
+  rememberPageBeforeGoogle({ from: '/faq', chat: true });
+  open(GOOGLE);
+  assert.deepEqual(history.state.usr, { from: '/faq', chat: true });
 });
 test('a sign-in that nobody was sent to forgets the page of an earlier one', () => {
   const open = tab();

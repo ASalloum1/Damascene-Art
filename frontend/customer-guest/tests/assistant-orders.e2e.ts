@@ -16,6 +16,9 @@ import { signInToOrders } from './support/orders.ts';
 const PHONE = { width: 390, height: 844 };
 const kept = (browser: Browser) => browser.evaluate(() => localStorage.getItem('damascene.chatbot.transcript') ?? '');
 
+/** How many questions went out since the page was loaded. Each one costs a call of the model. */
+const questions = (browser: Browser) => browser.evaluate(() => performance.getEntriesByType('resource').filter(({ name }) => name.endsWith('/chat')).length);
+
 /** The orders of all answers, as they stand in the window. */
 const rowsOf = (browser: Browser) => browser.evaluate(() => [...document.querySelectorAll('#assistant a.as-order')].map((row) => ({
   address: row.getAttribute('href') ?? '',
@@ -120,13 +123,35 @@ test('a guest who asked about an order signs in, and one press brings the answer
   await browser.reload();
   drawer = await openChat(screen);
   await expect(drawer.getByRole('button', 'أجب عن سؤالي الآن')).toBeVisible();
-  expect(await rowsOf(browser)).toEqual([]);
+  expect(await questions(browser)).toBe(0);
 
   await drawer.getByRole('button', 'أجب عن سؤالي الآن').tap();
   await expect.poll(async () => (await rowsOf(browser)).length).toBe(1);
+  expect(await questions(browser)).toBe(1);
   await expect(drawer.getByText('لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.')).toHaveCount(0);
   await expect(drawer.getByText('سجّلت دخولك')).toHaveCount(0);
   await expect(drawer.getByText(/وين صار طلبي؟/)).toHaveCount(1);
+});
+
+test('another customer who signs in after an ended session finds nothing of the one before', async ({ app, browser, screen }) => {
+  let drawer = await asCustomer(app, browser, screen);
+  await send(drawer, 'شو صار بطلباتي؟ [orders:1:stage]');
+  await expect.poll(async () => (await rowsOf(browser)).length).toBe(1);
+  await browser.clearCookies({ name: 'damascene_customer_session' });
+  // The session is over, and the question that follows is answered as that of a guest.
+  await send(drawer, 'ووين صار رقم 31؟ [orders:1:stage]');
+  await expect(drawer.getByText('لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.')).toBeVisible();
+  await drawer.getByLabel('اكتب سؤالك').fill('وكمان بدي');
+  await drawer.getByRole('link', 'سجّل الدخول').tap();
+  await signInAs(screen, 'customer');
+
+  await expect.poll(() => browser.evaluate(() => location.pathname)).not.toBe('/login');
+  drawer = screen.getByRole('dialog', 'نافذة المساعد الذكي');
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByText('سجّلت دخولك')).toHaveCount(0);
+  await expect(drawer.getByText(/رقم 31|شو صار بطلباتي/)).toHaveCount(0);
+  await expect(drawer.getByLabel('اكتب سؤالك')).toHaveValue('');
+  expect(await kept(browser)).toBe('[]');
 });
 
 test('who signs in with Google comes back to the open conversation too', async ({ app, browser, screen }) => {

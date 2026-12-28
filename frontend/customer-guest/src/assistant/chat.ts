@@ -34,7 +34,7 @@ type State = {
   status: 'idle' | 'sending' | 'writing' | 'error' | 'down';
 };
 
-const SESSION = 'damascene.chatbot.session_id', TRANSCRIPT = 'damascene.chatbot.transcript', DRAFT = 'damascene.chatbot.draft';
+const SESSION = 'damascene.chatbot.session_id', TRANSCRIPT = 'damascene.chatbot.transcript', DRAFT = 'damascene.chatbot.draft', OWNER = 'damascene.chatbot.owner';
 const KEPT = 50, KEPT_FOR = 7 * 24 * 60 * 60 * 1000, HISTORY = 20, PATIENCE = 60_000, WRITING = { letter: 12, most: 1500 }, FAILURES = 3;
 export const MOST = 500;
 
@@ -143,20 +143,15 @@ function writeOut(mine: NonNullable<typeof current>, answer: string, { also, ...
   mine.frame = requestAnimationFrame(step);
 }
 
-/**
- * What this customer may see: whatever was said while somebody was signed in is for them only, also when their session has ended here, and so is what was said
- * after that. What a guest said before anybody signed in stays with whoever signs in next.
- */
-export function messagesFor(messages: Message[], customer: number | undefined) {
-  let last: number | undefined;
-  const theirs = messages.filter(({ owner }) => { last = owner ?? last; return customer === undefined ? owner === undefined : last === undefined || last === customer; });
-  return theirs.length === messages.length ? messages : theirs;
-}
+/** What may be shown and told: what was said while a customer was signed in is for them only, so when their session has ended here it is hidden. */
+export const messagesFor = (messages: Message[], customer: number | undefined) => (messages.some(({ owner }) => owner !== undefined && owner !== customer) ? messages.filter(({ owner }) => owner === undefined || owner === customer) : messages);
 
 /** Whoever is signed in can ask about their own orders. When their session has ended meanwhile, the question is that of a guest. `bodyOf` says what this one may tell. */
 async function answerTo(bodyOf: (customer?: number) => unknown, signal: AbortSignal): Promise<Answer> {
   const guest = () => api<Answer>('/chat', { method: 'POST', body: bodyOf(), signal, guest: true });
-  if (!(await isSignedIn())) return guest();
+  const signedIn = await isSignedIn();
+  signal.throwIfAborted(); // it was somebody else who asked
+  if (!signedIn) return guest();
   try {
     return await api<Answer>('/customers/chat', { method: 'POST', body: bodyOf(customerSession().user?.id), signal });
   } catch (error) {
@@ -249,10 +244,12 @@ export const canAskAgain = ({ signIn, person, picture }: Pick<Message, 'signIn' 
 
 /** After signing in: asks the last question once more, when its answer was that the customer has to sign in first. The new answer comes in its place. */
 export function askAgain(id: string) {
-  const [question, answer] = messagesFor(state.messages, customerSession().user?.id).slice(-2);
+  const [question, answer] = messagesFor(state.messages, customerSession().user?.id).slice(-2), stored = read(TRANSCRIPT);
   if (answer?.id !== id || !canAskAgain(answer) || question?.role !== 'user' || state.offline) return;
+  if (stored !== null && !transcript(stored).some((one) => one.id === id)) return; // pressed in another tab already, and every question costs
   change({ messages: state.messages.filter((one) => one !== question && one !== answer) });
   void ask(question.content);
+  keep(); // the other tabs hear of it now
 }
 
 export function clear() {
@@ -268,7 +265,38 @@ export function forget() {
   setDraft('');
   clear();
   keep();
+  isOf(undefined);
 }
+
+/** Written down for every tab, and for this one, whose typed words the others do not know. */
+function isOf(customer: number | undefined) {
+  for (const place of ['localStorage', 'sessionStorage'] as const) {
+    try { if (customer === undefined) window[place].removeItem(OWNER); else window[place].setItem(OWNER, String(customer)); } catch { /* then nothing else is kept either */ }
+  }
+}
+const ownerIn = (place: 'localStorage' | 'sessionStorage') => { try { return Number(window[place].getItem(OWNER)) || undefined; } catch { return undefined; } };
+
+/**
+ * The conversation is of whoever was signed in last, also after their session has ended: what is asked then can still be theirs. When somebody
+ * else signs in, all of it is gone, with what was typed and not sent, and a question on its way is stopped. What a guest said is of whoever signs in next.
+ */
+function belongs() {
+  const { user, status } = customerSession(), kept = ownerIn('localStorage'), here = ownerIn('sessionStorage');
+  if (status !== 'ready') return;
+  if (!user) { if (kept === undefined && here !== undefined) isOf(undefined); return; } // signed out in another tab
+  if (kept !== undefined && kept !== user.id) forget();
+  else if (here !== undefined && here !== user.id) startFromKept(); // another tab has cleared it already
+  if (kept !== user.id || here !== user.id) isOf(user.id);
+}
+function startFromKept() {
+  cancelAnimationFrame(current?.frame ?? 0);
+  current?.request.abort();
+  current = null;
+  setDraft('');
+  change({ messages: transcript(read(TRANSCRIPT)), status: 'idle' });
+}
+belongs();
+onCustomerSession(belongs);
 
 const listen = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export function useChat() {

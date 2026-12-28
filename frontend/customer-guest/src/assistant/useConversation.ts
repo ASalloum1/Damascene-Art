@@ -30,7 +30,7 @@ export function useConversation({ covers }: { covers: boolean }) {
   const { lang, dir } = useLang(), words = wordsOf(lang), { messages, status, offline, draft } = useChat();
   const box = useRef<HTMLElement>(null), field = useRef<HTMLTextAreaElement>(null), thread = useRef<HTMLDivElement>(null), atEnd = useRef(true);
   const waiting = status === 'sending', writing = status === 'writing' ? messages.at(-1)?.id : undefined, busy = waiting || writing !== undefined;
-  const slow = useSlow(waiting ? messages.at(-1)!.id : null);
+  const slow = useSlow(waiting ? messages.at(-1)?.id ?? null : null);
   const product = useAskedProduct();
   useKeyboard(box, field, covers);
   useCover(box, covers);

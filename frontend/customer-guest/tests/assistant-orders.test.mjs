@@ -20,17 +20,20 @@ Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, config
 
 const ORDER = { id: 31, order_number: 'ORD-20261226-0031', status: 'shipped', placed_at: '2026-12-26T08:00:00Z' };
 const SAID = { response: 'طلبك في الطريق إليك.', session_id: 's', products: [], orders: [ORDER], also: '', asked: false, weak: false, sign_in: false, person: null };
-let answer = SAID, expired = false;
+let answer = SAID, expired = false, slow = false, me = null;
 const calls = [];
 globalThis.fetch = async (address, options = {}) => {
   const { pathname } = new URL(String(address), 'https://shop.test');
+  options.signal?.throwIfAborted();
+  if (pathname === '/api/customers/me' && me) return Response.json({ data: { user: me } });
   if (!pathname.endsWith('/chat')) return Response.json({}, { status: expired ? 401 : 404 });
   calls.push({ pathname, ...JSON.parse(options.body) });
+  if (slow) await new Promise((_, stopped) => options.signal.addEventListener('abort', () => stopped(options.signal.reason)));
   return expired && pathname === '/api/customers/chat' ? Response.json({}, { status: 401 }) : Response.json(answer);
 };
 after(close);
-const { send, clear, forget, askAgain, canAskAgain, messagesFor } = await load('assistant/chat.ts');
-const { confirmCustomer, clearCustomer } = await load('lib/customer.ts');
+const { send, setDraft, clear, forget, askAgain, canAskAgain, messagesFor } = await load('assistant/chat.ts');
+const { checkCustomerSession, confirmCustomer, clearCustomer } = await load('lib/customer.ts');
 const kept = () => JSON.parse(globalThis.localStorage.getItem('damascene.chatbot.transcript') ?? '[]');
 const ask = async (words) => {
   const before = calls.length;
@@ -39,7 +42,7 @@ const ask = async (words) => {
   return kept().at(-1);
 };
 
-beforeEach(() => { forget(); /* it empties the storage at once */ calls.length = 0; expired = false; answer = SAID; });
+beforeEach(() => { forget(); /* it empties the storage at once */ calls.length = 0; expired = slow = false; me = null; answer = SAID; });
 
 test('a guest asks at the public address, and a signed-in customer at their own', async () => {
   clearCustomer();
@@ -130,6 +133,7 @@ test('a second tab shows the question of the first one, asks nothing by itself, 
   forget();
   calls.length = 0;
 
+  globalThis.localStorage.setItem('damascene.chatbot.transcript', words);
   heard.storage({ key: 'damascene.chatbot.transcript', newValue: words });
   confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
   await wait(300);
@@ -165,18 +169,87 @@ test('after a newer question, a cleared conversation or signing out there is not
   }
 });
 
-test('what was said after the session of one customer ended is not shown to another who signs in', async () => {
-  confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
+const RAMA = { id: 5, first_name: 'Rama', last_name: 'Ali' }, SAMI = { id: 6, first_name: 'Sami', last_name: 'Ali' };
+const drafted = () => globalThis.sessionStorage.getItem('damascene.chatbot.draft');
+
+test('when somebody else signs in, the conversation of the one before is gone, and all that was typed', async () => {
+  // Rama asks as a customer or not at all, the session ends, and the browser is left with the question of a guest and a half-typed one.
+  for (const before of [() => ask('شو بطلبي؟'), () => {}, async () => { for (let i = 0; i < 51; i++) await ask(`سؤال ${i}`); }]) {
+    confirmCustomer(RAMA);
+    await before();
+    expired = true;
+    await asGuest('وين صار طلبي رقم 31؟');
+    expired = false;
+    clearCustomer();
+    setDraft('وكمان بدي');
+    assert.deepEqual(messagesFor(kept(), undefined).map(({ content }) => content), ['وين صار طلبي رقم 31؟', 'لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.']);
+
+    confirmCustomer(SAMI);
+    assert.deepEqual([kept(), drafted()], [[], null]);
+    calls.length = 0;
+    await ask('مرحبا');
+    assert.deepEqual([calls.length, calls[0].conversation_history], [1, []]);
+    forget();
+  }
+});
+
+test('the customer who signs in again finds all of it, with what was typed', async () => {
+  confirmCustomer(RAMA);
   await ask('شو بطلبي؟');
   clearCustomer();
   await asGuest('وين صار طلبي؟');
+  setDraft('وكمان بدي');
+  confirmCustomer(RAMA);
 
-  assert.equal(messagesFor(kept(), undefined).length, 2);
-  assert.equal(messagesFor(kept(), 5).length, 4);
-  assert.deepEqual(messagesFor(kept(), 6), []);
-  confirmCustomer({ id: 6, first_name: 'Sami', last_name: 'Ali' });
-  await ask('مرحبا');
-  assert.deepEqual(messagesFor(kept(), 6).map(({ content }) => content), ['مرحبا', SAID.response]);
+  assert.deepEqual([messagesFor(kept(), 5).length, drafted()], [4, 'وكمان بدي']);
+});
+
+test('a question on its way is stopped when somebody else turns out to be signed in', async () => {
+  confirmCustomer(RAMA);
+  slow = true;
+  send('وين صار طلبي؟');
+  await wait(50);
+  assert.equal(calls.length, 1);
+  confirmCustomer(SAMI);
+  await wait(300);
+  assert.deepEqual([calls.length, kept()], [1, []]);
+
+  // The page only learns it from the check before the question.
+  forget();
+  confirmCustomer(RAMA);
+  calls.length = 0;
+  me = SAMI;
+  void checkCustomerSession();
+  send('وين صار طلبي؟');
+  await wait(300);
+  assert.deepEqual([calls, kept()], [[], []]);
+});
+
+test('two tabs that are pressed at the same moment ask once', async () => {
+  clearCustomer();
+  const id = await asGuest('وين صار طلبي؟'), other = await load('assistant/chat.ts?tab=2');
+  assert.notEqual(other.askAgain, askAgain);
+  confirmCustomer(RAMA);
+  calls.length = 0;
+  askAgain(id);
+  other.askAgain(id);
+  await wait(50);
+  assert.equal(calls.length, 1);
+  await wait(300);
+});
+
+test('another tab that hears late of the new customer shows nothing of the one before', async () => {
+  confirmCustomer(RAMA);
+  await ask('شو بطلبي؟');
+  setDraft('وكمان بدي');
+  // The other tab has emptied the storage already and written its own first question.
+  globalThis.localStorage.setItem('damascene.chatbot.owner', '6');
+  globalThis.localStorage.setItem('damascene.chatbot.transcript', JSON.stringify([{ id: 'a', role: 'user', content: 'مرحبا', createdAt: Date.now(), owner: 6 }]));
+  confirmCustomer(SAMI);
+  calls.length = 0;
+  await ask('شو عندكم؟');
+
+  assert.deepEqual([calls[0].conversation_history.map(({ content }) => content), drafted()], [['مرحبا'], null]);
 });
 
 test('a message to the team that is ready is kept, and an answer that did not help is marked', async () => {
