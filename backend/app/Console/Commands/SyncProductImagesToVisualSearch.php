@@ -24,7 +24,11 @@ class SyncProductImagesToVisualSearch extends Command
 
     private const MAX_INDEX_REQUEST_TIMEOUT_SECONDS = 120;
 
-    protected $signature = 'product-images:sync-visual-search {--limit=100 : Maximum pending gallery changes to process}';
+    private const RETRY = 75;
+
+    protected $signature = 'product-images:sync-visual-search
+        {--limit=100 : Maximum pending gallery changes to process}
+        {--require-complete : Require an inventory and an empty outbox. Exit 75 if another batch is needed}';
 
     protected $description = 'Synchronize product gallery images with the visual-search index';
 
@@ -42,13 +46,24 @@ class SyncProductImagesToVisualSearch extends Command
             return self::INVALID;
         }
 
+        $requireComplete = $this->option('require-complete');
+        $inventoryRead = false;
         $serviceUrl = rtrim((string) config('services.visual_search.url'), '/');
         if ($serviceUrl !== '') {
             try {
-                Cache::lock(self::LOCK_NAME, self::LOCK_LEASE_SECONDS)->block(2, fn () => $this->queueWhatTheIndexLacks($serviceUrl));
+                $inventoryRead = Cache::lock(self::LOCK_NAME, self::LOCK_LEASE_SECONDS)->block(2, fn () => $this->queueWhatTheIndexLacks($serviceUrl));
             } catch (LockTimeoutException) {
-                // Another run is sending photos. It has asked before that.
+                if ($requireComplete) {
+                    $this->comment('Another visual-search synchronization is running.');
+
+                    return self::RETRY;
+                }
             }
+        }
+        if ($requireComplete && ! $inventoryRead) {
+            $this->error('Could not read the visual-search inventory.');
+
+            return self::FAILURE;
         }
         $failed = 0;
         $processed = 0;
@@ -165,6 +180,12 @@ class SyncProductImagesToVisualSearch extends Command
             return self::FAILURE;
         }
 
+        if ($requireComplete && DB::table('product_image_visual_search_outbox')->exists()) {
+            $this->comment('Gallery changes are still pending.');
+
+            return self::RETRY;
+        }
+
         return self::SUCCESS;
     }
 
@@ -172,20 +193,20 @@ class SyncProductImagesToVisualSearch extends Command
      * A photo leaves the outbox once the index has it. The index can lose it later: it starts empty when photos are
      * prepared for the model in another way (ADR 0069), and its files can be deleted or belong to another database.
      */
-    private function queueWhatTheIndexLacks(string $serviceUrl): void
+    private function queueWhatTheIndexLacks(string $serviceUrl): bool
     {
         try {
             $response = $this->visualSearchClient()->get($serviceUrl.'/api/v1/index/items');
         } catch (Throwable $exception) {
             Log::warning('SyncProductImagesToVisualSearch could not learn which photos the index has.', ['exception' => $exception::class]);
 
-            return;
+            return false;
         }
         $indexed = $response->json('items');
-        if (! $response->successful() || ! is_array($indexed)) {
+        if (! $response->successful() || ! is_array($indexed) || ! array_is_list($indexed)) {
             Log::warning('SyncProductImagesToVisualSearch could not learn which photos the index has.', ['status' => $response->status()]);
 
-            return;
+            return false;
         }
 
         $missing = DB::table('product_images')
@@ -194,7 +215,7 @@ class SyncProductImagesToVisualSearch extends Command
             ->pluck('id')
             ->diff($indexed);
         if ($missing->isEmpty()) {
-            return;
+            return true;
         }
 
         $this->comment("The index lacks {$missing->count()} photo(s). They are sent again.");
@@ -207,6 +228,8 @@ class SyncProductImagesToVisualSearch extends Command
             'created_at' => now(),
             'updated_at' => now(),
         ])->values()->all());
+
+        return true;
     }
 
     /** Return null when an upsert became a delete before delivery. */

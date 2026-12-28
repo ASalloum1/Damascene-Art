@@ -103,6 +103,10 @@ test('the database is created, migrated and seeded once, then left as it is', { 
       await new Promise((resolve) => service.close(resolve));
     }
 
+    // Nothing waits, but the service cannot tell us whether the index still has the photo.
+    assert.equal(readGallery(layout, { env }).pendingChanges, 0);
+    assert.equal((await fillPhotoSearch(layout, { env: withService }))[0].level, 'warn');
+
     execFileSync('php', ['-r', '$db = new PDO("sqlite:" . $argv[1]); $db->exec("insert into product_image_visual_search_outbox (product_image_id, revision, action) select max(id), 5, \'upsert\' from product_images");', database]);
     for (const broken of [withService, { ...env, PATH: scratch }]) {
       const findings = await fillPhotoSearch(layout, { env: broken });

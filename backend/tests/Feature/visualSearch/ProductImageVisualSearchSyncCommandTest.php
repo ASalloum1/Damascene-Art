@@ -162,6 +162,7 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
 
         try {
             $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+            $this->artisan('product-images:sync-visual-search --require-complete')->assertExitCode(75);
         } finally {
             $lock->release();
         }
@@ -303,6 +304,23 @@ class ProductImageVisualSearchSyncCommandTest extends TestCase
         $this->assertSame(1, $sent[$new->id]);
         $this->assertGreaterThan(time() - 60, $sent[$lost->id]);
         $this->assertDatabaseCount('product_image_visual_search_outbox', 0);
+    }
+
+    public function test_a_complete_sync_needs_an_inventory_even_when_nothing_waits(): void
+    {
+        Http::fake(['*/api/v1/index/items' => Http::response([], 503)]);
+        $this->artisan('product-images:sync-visual-search --require-complete')->assertFailed();
+    }
+
+    public function test_a_complete_sync_reports_a_partial_batch_for_retry(): void
+    {
+        Storage::fake('public');
+        $image = $this->createIndexedImage();
+        $this->addIndexedImage($image->product_id, 'product-images/test.png', 1);
+        $this->fakeIndexThatHas([]);
+
+        $this->artisan('product-images:sync-visual-search --require-complete --limit=1')->assertExitCode(75);
+        $this->assertDatabaseCount('product_image_visual_search_outbox', 1);
     }
 
     public function test_a_service_that_does_not_say_what_it_has_still_gets_the_waiting_photos(): void
