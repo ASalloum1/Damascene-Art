@@ -166,6 +166,15 @@ class CustomerWritesOnSqliteTest extends TestCase
 
                 return ['token' => (new PasswordResetLink($user->id, Password::createToken($user)))->sealed()];
             }],
+            // Its answer can take 20 seconds, so nothing is held meanwhile. TestCase refuses a call inside a transaction.
+            'POST chat' => ['POST chat', 200, function (self $test): array {
+                config(['services.chatbot.url' => 'http://chatbot.internal:18001']);
+                Http::fake(['chatbot.internal:18001/chat' => Http::response(['response' => '', 'handover' => ['agent' => 'orders', 'also' => '']]),
+                    'chatbot.internal:18001/agents/orders' => Http::response(['tool' => 'answer_orders', 'arguments' => ['rows' => [1], 'about' => 'stage']])]);
+                $test->placeOrder();
+
+                return ['message' => 'وين صار طلبي؟', 'session_id' => 'browser-session'];
+            }],
             'POST broadcasting/auth' => ['POST broadcasting/auth', 200, function (self $test): array {
                 config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.key' => 'key',
                     'broadcasting.connections.reverb.secret' => 'secret', 'broadcasting.connections.reverb.app_id' => 'app']);

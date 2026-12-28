@@ -175,6 +175,8 @@ chose. Laravel carries the tool out, owns the loop and checks every word
 
 - `products.py`: finds products for a wish. The rows come with the request; this
   service never reads the shop's database.
+- `orders.py`: says which of the signed-in customer's own orders a question means,
+  and what about them. It writes no text.
 
 A new agent needs its file, a line in `app/agents/__init__.py` and its class in
 Laravel (`backend/app/Services/assistant/`). To try the real models on the

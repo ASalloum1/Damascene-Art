@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-28
 - **Decided by:** the owner approved the small version of [#199](https://github.com/ASalloum1/Damascene-Art/issues/199), the look of the product rows, and the order of the next agents (orders, then handing over to a person). How it is built was chosen while building it.
-- **Amends:** [ADR 0025](0025-chatbot-failure-and-limit-contract.md): when only the product agent fails, the answer is `200` with the way to the shop, and the service has one more error code, `tool_call_unusable` 502.
+- **Amends:** [ADR 0025](0025-chatbot-failure-and-limit-contract.md): when only an agent that the question was handed over to fails, the answer is `200` with the way to the shop or to the customer's orders, and the service has one more error code, `tool_call_unusable` 502.
 
 ## Context
 
@@ -39,11 +39,20 @@ The model's sentence stays only over exactly the products that it picked.
 
 **Limits.** 10 seconds for the conversation agent, 8 for each step, no second try, 20 for the whole question (`CHATBOT_TIMEOUT`). When the product agent fails, the customer gets a sentence with the way to the shop; when the service is down, the notice of [ADR 0025](0025-chatbot-failure-and-limit-contract.md). The limit of messages per minute counts a customer's question once, however many calls it takes.
 
+**The orders agent only chooses, and writes nothing.** A signed-in customer's question about an order of their own goes to it. It gets their five latest orders (number, day, stage, and the products with their counts; never an amount, an address, a phone or a note) and says which of them are meant, and which of six subjects: where it is, when it arrives, what is in it, whether it can still be returned, what it cost, or something else. Laravel writes the answer from the records (`OrdersAgent`, `lang/*/assistant.php`). A wrong choice therefore shows another order of the same customer, and never a wrong stage, day or right to return.
+
+- Orders are read through the signed-in customer. An id that the browser names as shown before counts only when it is one of theirs.
+- The shop sets no day of arrival, so the answer says so. For an amount it links to the order's page.
+- A guest is asked to sign in, and a customer without an order hears that there is none, both without a call to a model.
+- When the model fails, the latest orders are shown: they answer most questions all the same.
+- `POST /api/customers/chat` is the same endpoint for a signed-in customer. `POST /api/chat` stays without a session and knows nobody.
+- SQLite only: the new address takes no write lock, because it writes nothing and can wait 20 seconds for the models ([ADR 0054](0054-store-emails-through-gmail.md)).
+
 **The browser keeps ids, never prices.** The conversation stays in the browser for seven days. Each row reads its product from the shop again, so an old conversation shows today's price, or that the product is gone.
 
 ## How an agent is added
 
-One file in `ai-services/damascene-chatbot/app/agents/` with a line in its `__init__.py`: its instructions, its tools, and when the conversation agent hands over to it. One class in `backend/app/Services/assistant/` with a line in `Assistant::AGENTS`: what it may read, and what is checked. The hand-over tool, the route and the limits follow by themselves.
+One file in `ai-services/damascene-chatbot/app/agents/` with a line in its `__init__.py`: its instructions, its tools, and when the conversation agent hands over to it (`hand_over_when` and `hand_over_rule`). One class in `backend/app/Services/assistant/` with a line in `Assistant::AGENTS`: what it may read, and what is checked, with its sentence in `failed` of `lang/*/assistant.php`. The hand-over tool, the route and the limits follow by themselves.
 
 ## Alternatives
 
@@ -51,6 +60,7 @@ One file in `ai-services/damascene-chatbot/app/agents/` with a line in its `__in
 - **One agent with all the tools.** One call less for a product question. But it could answer about products in loose words, every question about returns would carry the products too, and the store's rule «never name a price» would stand beside a tool that is all about prices. If handing over turns out to go wrong often, this is the way back: the product agent's file becomes a part of the conversation agent's.
 - **An agent framework** (Google ADK, OpenAI Agents SDK). Both let several agents work together, and [a handoff in OpenAI's SDK](https://openai.github.io/openai-agents-python/handoffs/) is a tool call too, the same mechanism as here. They run the loop and the tools in the Python process, while the shop's rules, its data and the checks are in Laravel. For two roles the loop is a few lines, and the present client already speaks to Gemini.
 - **Claude Agent SDK.** It [runs the Claude Code program](https://code.claude.com/docs/en/agent-sdk/overview) with tools for files and commands. A shop's assistant needs neither, and it would be a second provider.
+- **A sentence about an order in the model's own words.** The plan had one or two sentences, checked like those about products. The check would have to know every way to say a stage, a day or a right to return in two languages, while the subjects are few and the shop's data answers each of them. It would sound less stiff; if customers miss that, the tool gets a `reply` and the check a rule for days.
 - **Buying in the chat.** One press on a row opens the product's page, which has the photos, the details and the button that customers know.
 
 ## Consequences

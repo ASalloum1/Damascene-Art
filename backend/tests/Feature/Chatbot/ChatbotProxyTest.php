@@ -47,6 +47,8 @@ class ChatbotProxyTest extends TestCase
                 'also' => '',
                 'session_id' => 'browser-session-1',
                 'products' => [],
+                'orders' => [],
+                'sign_in' => false,
                 'asked' => false,
             ]);
 

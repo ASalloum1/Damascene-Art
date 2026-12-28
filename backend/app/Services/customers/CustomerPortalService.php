@@ -340,6 +340,16 @@ class CustomerPortalService
     }
 
     /**
+     * The newest orders with their products and where they went, for the assistant (#199).
+     *
+     * @return EloquentCollection<int, Cart>
+     */
+    public function latestOrders(Customer $customer, int $most): EloquentCollection
+    {
+        return $this->orderQuery($customer)->withOnly(['productCarts.product', 'shipping'])->limit($most)->get();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function showOrder(Customer $customer, int $cartId): array

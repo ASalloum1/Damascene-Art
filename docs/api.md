@@ -128,6 +128,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/password-reset` | The `/reset-password` page saves the new password, then leads to `/login`. |
 | `POST` | `/customers/email-confirmation` | The `/confirm-email` page sends the token of the link to a customer's new email. |
 | `POST` | `/chat` | Customer site chat window (`src/assistant/chat.ts`, `send`). Open to guests, rate-limited. |
+| `POST` | `/customers/chat` | The same chat for a signed-in customer, who can also ask about their own orders. |
 | `GET` | `/chat/health` | Readiness probe for operators and monitoring; the customer drawer shows its "service down" banner after three consecutive failed messages without calling it (ADR 0025). |
 | `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
 | `GET` | `/staff/scene/themes` | Marketing scene pages; requires a staff session. |
@@ -734,24 +735,24 @@ Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LIN
 
 ## Chatbot
 
-Proxy to the AI chatbot service (`ai-services/damascene-chatbot`, see its `INTEGRATION.md`). Laravel sends the message to `CHATBOT_URL` with the `X-API-Key` header (only when `CHATBOT_API_KEY` is set), finds products when the customer wants some, checks what the models wrote and returns the answer ([ADR 0067](../decisions/0067-the-assistant-finds-products-with-an-agent-of-its-own.md)).
+Proxy to the AI chatbot service (`ai-services/damascene-chatbot`, see its `INTEGRATION.md`). Laravel sends the message to `CHATBOT_URL` with the `X-API-Key` header (only when `CHATBOT_API_KEY` is set), finds products when the customer wants some, answers from the shop's records when a signed-in customer asks about their own orders, checks what the models wrote and returns the answer ([ADR 0067](../decisions/0067-the-assistant-finds-products-with-an-agent-of-its-own.md)).
 
 Configuration in `backend/.env`:
 
 | Variable | Meaning |
 | --- | --- |
-| `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and both routes return `503`. |
+| `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and all three routes return `503`. |
 | `CHATBOT_API_KEY` | Same value as the service's `API_KEY`. Leave both empty to turn auth off locally. |
 | `CHATBOT_TIMEOUT` | Optional, seconds, default `20`: for a whole question, all the calls it takes together. Each call has a limit of its own (`ChatbotService`). |
-| `CHATBOT_PER_MINUTE` | Optional, default `10`: messages per minute per IP on `POST /chat`. |
+| `CHATBOT_PER_MINUTE` | Optional, default `10`: messages per minute per IP on `POST /chat` and `POST /customers/chat` together. |
 
-These two routes do not use the usual `{message, data}` envelope: the chat widget reads their success bodies as they are.
+These routes do not use the usual `{message, data}` envelope: the chat widget reads their success bodies as they are.
 
 ### POST `/chat`
 
 Send one customer message with the recent conversation and get the assistant's answer.
 
-Auth: none (guests and logged-in customers alike)
+Auth: none. It knows nobody, so a question about an own order gets `sign_in: true`.
 
 Rate limit: 10 requests per minute per IP (`CHATBOT_PER_MINUTE`), failed ones included. The 11th answers `429`:
 
@@ -785,6 +786,7 @@ Validation:
 | `conversation_history.*.role` | required, `user` or `assistant` |
 | `conversation_history.*.content` | required, string, max 10000 characters |
 | `conversation_history.*.products` | optional array of at most 3 product ids: the products that this answer showed |
+| `conversation_history.*.orders` | optional array of at most 3 order ids: the orders that this answer was about. An id that is not one of the customer's own means nothing |
 | `conversation_history.*.asked` | optional boolean: this answer ended in a question, so the next one does not ask again |
 
 Notes:
@@ -803,14 +805,18 @@ Success `200`:
   "products": [
     { "id": 51, "name": "صندوق موزاييك بشمس ملوّنة", "price": 95, "reason": "ألوان دافئة ومبهجة" }
   ],
+  "orders": [],
+  "sign_in": false,
   "asked": false
 }
 ```
 
 - `products`: up to 3 products to show under `response`, in the shape of the shop's lists (shortened here) with a `reason`, which can be empty. An empty list for every other answer.
-- `also`: the answer to a second question in the same message, to show under the products, or empty.
+- `orders`: up to 3 of the customer's own orders, to show under `response`: `id`, `order_number`, `status` (`new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`, `refused`) and `placed_at`. An empty list for every other answer.
+- `sign_in`: the question is about an own order and nobody is signed in: offer the way to sign in.
+- `also`: the answer to a second question in the same message, to show under the rows, or empty.
 - `asked`: `response` ends in a question to the customer.
-- When products cannot be searched, the answer is still `200`, with a sentence that links to the shop.
+- When products cannot be searched or orders cannot be read, the answer is still `200`, with a sentence that links to the shop or to «طلباتي».
 
 Service unavailable `503` (not configured, timeout, connection refused, or an error from the service, including the LLM provider's own errors: missing key, rejected key, provider quota `429`, provider down or timeout; the service URL, key and error body are never returned):
 
@@ -825,6 +831,12 @@ Possible errors:
 - `422` validation failed (common validation shape)
 - `429` the customer's chat limit (body above)
 - `503` chatbot service or LLM provider unavailable
+
+### POST `/customers/chat`
+
+The same question and answer for a signed-in customer, who can also ask about their own orders.
+
+Auth: customer session with its CSRF token. Limit, body, validation and answers are those of `POST /chat`; without a session it answers `401`.
 
 ### GET `/chat/health`
 

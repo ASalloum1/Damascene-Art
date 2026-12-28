@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\CustomerPasswordResetController;
+use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\customers\AddressController;
 use App\Http\Controllers\customers\BranchController;
 use App\Http\Controllers\customers\CartController;
@@ -57,6 +58,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('checkout/quote', [PortalController::class, 'checkoutQuote']);
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/latest', [CartController::class, 'indexLatestOrders']);
+    Route::post('chat', [ChatbotController::class, 'sendAsCustomer'])->middleware('throttle:chat');
     Route::get('orders/{cart}', [PortalController::class, 'showOrder']);
     Route::post('orders/{cart}/invoice', [PortalController::class, 'resendInvoice']);
     Route::post('orders/{cart}/return-requests', [PortalController::class, 'createReturnRequest']);

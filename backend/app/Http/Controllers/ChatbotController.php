@@ -3,13 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\shared\SendChatMessageRequest;
+use App\Http\Resources\Orders\AssistantOrderResource;
 use App\Http\Resources\Products\AssistantProductResource;
+use App\Models\Customer;
 use App\Services\assistant\Assistant;
 use App\Services\shared\ChatbotService;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Public (guest) proxy for the customer chat widget. The responses have
+ * Proxy for the customer chat widget, for guests and for signed-in customers. The responses have
  * shapes of their own, not the usual {message, data} envelope,
  * because frontend/customer-guest/src/assistant/chat.ts reads them as is.
  */
@@ -27,9 +29,20 @@ class ChatbotController extends Controller
 
     public function send(SendChatMessageRequest $request): JsonResponse
     {
+        return $this->answer($request, null);
+    }
+
+    /** The same for a signed-in customer, who can ask about their own orders too. */
+    public function sendAsCustomer(SendChatMessageRequest $request): JsonResponse
+    {
+        return $this->answer($request, $request->user()->customer);
+    }
+
+    private function answer(SendChatMessageRequest $request, ?Customer $customer): JsonResponse
+    {
         $validated = $request->validated();
 
-        $answer = $this->assistant->answer($validated['message'], $validated['session_id'], $validated['conversation_history'] ?? []);
+        $answer = $this->assistant->answer($validated['message'], $validated['session_id'], $validated['conversation_history'] ?? [], $customer);
 
         if ($answer === null) {
             return $this->unavailable();
@@ -42,6 +55,10 @@ class ChatbotController extends Controller
             // The one that the browser made, so it keeps it.
             'session_id' => (string) $validated['session_id'],
             'products' => AssistantProductResource::collection($answer->products),
+            // The customer's own orders that it is about.
+            'orders' => AssistantOrderResource::collection($answer->orders),
+            // It needs the customer to sign in first.
+            'sign_in' => $answer->signIn,
             // It ends in a question. The browser sends it back, so that the next answer does not ask again.
             'asked' => $answer->asked,
         ]);

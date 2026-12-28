@@ -2,6 +2,7 @@
 
 namespace App\Services\assistant;
 
+use App\Models\Customer;
 use App\Services\shared\ChatbotService;
 use App\Support\Storefront;
 use Carbon\CarbonImmutable;
@@ -18,6 +19,7 @@ final class Assistant
     /** The agents, by the name that the chatbot service knows them by. */
     private const AGENTS = [
         'products' => ProductAgent::class,
+        'orders' => OrdersAgent::class,
     ];
 
     public function __construct(
@@ -26,26 +28,28 @@ final class Assistant
     ) {}
 
     /**
-     * @param  list<array{role: string, content: string, products?: list<int>, asked?: bool}>  $history
+     * @param  list<array{role: string, content: string, products?: list<int>, orders?: list<int>, asked?: bool}>  $history
+     * @param  Customer|null  $customer  who asks, when they are signed in
      * @return Answer|null null when the assistant cannot be reached
      */
-    public function answer(string $message, string $sessionId, array $history): ?Answer
+    public function answer(string $message, string $sessionId, array $history, ?Customer $customer = null): ?Answer
     {
         $deadline = CarbonImmutable::now()->addSeconds((int) config('services.chatbot.timeout'));
-        $question = new Question($message, $sessionId, $history, $deadline, $this->finder->byIds(Question::shownIds($history)));
+        $question = new Question($message, $sessionId, $history, $deadline, $this->finder->byIds(Question::shownIds($history)), $customer);
         $said = $this->chatbot->chat($question, array_keys(self::AGENTS));
         if ($said === null) {
             return null;
         }
 
-        $agent = self::AGENTS[$said['handover']['agent'] ?? ''] ?? null;
+        $name = $said['handover']['agent'] ?? '';
+        $agent = self::AGENTS[$name] ?? null;
         if ($agent === null) {
             return new Answer($this->checked($said['response'], $question, $said['store_amounts']) ?: Sentences::say('elsewhere', $said['language']));
         }
 
-        $answer = $this->fromAgent($agent, $question, $said['language']) ?? new Answer(Sentences::say('failed', $said['language']));
+        $answer = $this->fromAgent($agent, $question, $said['language']) ?? new Answer(Sentences::say("failed.$name", $said['language']));
 
-        return new Answer($answer->text, $answer->products, $answer->asked, $this->checked($said['handover']['also'], $question, $said['store_amounts']));
+        return $answer->withAlso($this->checked($said['handover']['also'], $question, $said['store_amounts']));
     }
 
     /** @param  class-string<Agent>  $agent */

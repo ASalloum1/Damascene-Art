@@ -13,7 +13,7 @@ final class Sentences
     {
         return trans("assistant.$name", [
             'shop' => Storefront::url('shop'), 'custom' => Storefront::url('custom-order'),
-            'contact' => Storefront::url('contact'), 'branches' => Storefront::url('branches'),
+            'contact' => Storefront::url('contact'), 'branches' => Storefront::url('branches'), 'orders' => Storefront::url('orders'),
             ...$values,
         ], $language);
     }

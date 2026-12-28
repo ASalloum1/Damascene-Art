@@ -2,6 +2,7 @@
 
 namespace App\Services\assistant;
 
+use App\Models\Customer;
 use Carbon\CarbonImmutable;
 
 /** One question of a customer with the conversation before it, and the moment by which every agent together has to be done (#199). */
@@ -11,8 +12,9 @@ final readonly class Question
     private const REMEMBERED = 9;
 
     /**
-     * @param  list<array{role: string, content: string, products?: list<int>, asked?: bool}>  $history
+     * @param  list<array{role: string, content: string, products?: list<int>, orders?: list<int>, asked?: bool}>  $history
      * @param  list<FoundProduct>  $shownBefore  the products of the answers before, as the shop has them now
+     * @param  Customer|null  $customer  who is signed in
      */
     public function __construct(
         public string $message,
@@ -20,6 +22,7 @@ final readonly class Question
         public array $history,
         public CarbonImmutable $deadline,
         public array $shownBefore = [],
+        public ?Customer $customer = null,
     ) {}
 
     public function secondsLeft(): float

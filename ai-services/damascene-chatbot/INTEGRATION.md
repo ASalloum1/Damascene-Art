@@ -63,7 +63,7 @@ X-API-Key: <required when auth is on>
 | `message` | string | yes | 1–500 chars. Arabic, English, or mixed. |
 | `session_id` | string | yes | Any non-empty string. Used only for correlating logs; the service does not persist it. |
 | `conversation_history` | array | no | Max 20 items. Each item: `{"role": "user"\|"assistant", "content": string}`. Items missing either field are silently dropped. An answer that showed products also has `products_shown`, their names. |
-| `agents` | array | no | The agents that this question may be handed over to, such as `["products"]`. Without it `/chat` always answers by itself. |
+| `agents` | array | no | The agents that this question may be handed over to, such as `["products", "orders"]`. Without it `/chat` always answers by itself. |
 
 **Response (200):**
 ```json
@@ -117,6 +117,16 @@ Laravel's loop only ([ADR 0067](../../decisions/0067-the-assistant-finds-product
 ```
 
 or `show_products` with `reply`, `picks` (`id` and `reason`), `ask` and `not_in_data`. The arguments are a model's words: check every one of them. Failures have the typed errors of `/chat`. Requires `X-API-Key`.
+
+### `POST /agents/orders`: which of the customer's orders is meant
+
+Laravel's loop only. The body has the same fields, with `today` and `orders` (at most 5, the newest first, each with `row`, `number`, `placed_on`, `stage` and `products`) in place of the product data. A turn of `conversation_history` may carry `orders_shown`, the rows that an answer was about. It answers in one step:
+
+```json
+{ "tool": "answer_orders", "arguments": { "rows": [1], "about": "arrival" } }
+```
+
+`about` is `stage`, `arrival`, `products`, `return`, `amount` or `other`. Empty `rows` mean that none of these orders fits. It writes no text: Laravel writes the answer from its records. Requires `X-API-Key`.
 
 ---
 

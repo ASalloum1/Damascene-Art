@@ -35,6 +35,7 @@ On 2026-12-22 the owner chose the store's own Gmail account with an app password
   | `product-requests/{id}/review` of the admin and the online manager, `staff/scene/marketing/{id}/save` | They copy pictures between their steps, and commit each step by itself. Each step begins with a write, so it waits as well. |
   | `pos/phone-pairings`, `pos/phone` and what is under it | The paired phone has no session. Each of its changes begins with a write. |
   | `chat`, `visual-search`, `visual-search/click` | Public, without a session or a transaction. |
+  | `customers/chat` | It only reads, and waits up to 20 seconds for the assistant ([ADR 0067](0067-the-assistant-finds-products-with-an-agent-of-its-own.md)). |
   | `scene/customer-edit`, `staff/scene/marketing`, `store-manager/product-requests/{id}/scene` | They wait for the scene service, for as long as `SCENE_SERVICE_TIMEOUT` allows, so they run outside such a transaction and save the picture in a short one of their own. See "A scene being drawn" below. |
 
   Rejected: a list of the requests that take the lock. One missing from it works in every test and is refused only when somebody else happens to write. Taking the lock inside our own services has no effect, because the session was read before.

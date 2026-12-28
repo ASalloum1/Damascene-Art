@@ -355,9 +355,9 @@ class AssistantAnswerTest extends TestCase
         $this->said = ['response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'language' => 'ar', 'handover' => null];
 
         $this->ask('كيف برجّع منتج؟')->assertOk()->assertExactJson([
-            'response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'also' => '', 'session_id' => 'browser-session', 'products' => [], 'asked' => false,
+            'response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'also' => '', 'session_id' => 'browser-session', 'products' => [], 'orders' => [], 'sign_in' => false, 'asked' => false,
         ]);
-        $this->assertSame([['products']], $this->offered);
+        $this->assertSame([['products', 'orders']], $this->offered);
         $this->assertSame([], $this->asked);
     }
 
@@ -405,7 +405,7 @@ class AssistantAnswerTest extends TestCase
     public function test_when_the_agent_fails_the_customer_gets_the_way_to_the_shop(): void
     {
         $this->assertOnlyTheWayToTheShop($this->ask('بدي صندوق'));
-        $this->assertSame([['products']], $this->offered);
+        $this->assertSame([['products', 'orders']], $this->offered);
     }
 
     public function test_when_the_search_fails_the_customer_gets_the_way_to_the_shop(): void
@@ -446,7 +446,7 @@ class AssistantAnswerTest extends TestCase
         $this->steps = [fn (): never => throw new ConnectionException('timeout')];
 
         $this->ask('بدي صندوق وكم يوم التوصيل؟')->assertOk()->assertJsonPath('also', 'مدة التوصيل تختلف حسب المدينة.')
-            ->assertJsonPath('response', trans('assistant.failed', ['shop' => 'https://shop.test/shop'], 'ar'));
+            ->assertJsonPath('response', trans('assistant.failed.products', ['shop' => 'https://shop.test/shop'], 'ar'));
     }
 
     public function test_the_shop_answers_an_english_conversation_in_english(): void
@@ -467,7 +467,7 @@ class AssistantAnswerTest extends TestCase
     private function assertOnlyTheWayToTheShop(TestResponse $answer): void
     {
         $answer->assertOk()->assertJsonPath('products', [])
-            ->assertJsonPath('response', trans('assistant.failed', ['shop' => 'https://shop.test/shop'], 'ar'));
+            ->assertJsonPath('response', trans('assistant.failed.products', ['shop' => 'https://shop.test/shop'], 'ar'));
     }
 
     /** @param  list<array<string, mixed>>  $history */
