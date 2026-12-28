@@ -13,6 +13,7 @@ const { letGo, make, pictureOf: seen } = await load('picture/making.ts');
 const { clearCustomer, confirmCustomer } = await load('lib/customer.ts');
 const { ApiError } = await load('lib/answer.ts');
 const { hasArabic, plain } = await load('picture/types.ts');
+const { handOverWish, handOverScene, wishHandedOver, sceneHandedOver } = await load('requests/scene.ts');
 const { leftToday, pictureError, written } = await load('picture/words.ts');
 
 const asked = { text: 'محمد وسارة', hand: 'kufi', craft: 'shell', wish: 'أكبر قليلاً' }, wish = { product: 47, asked };
@@ -30,6 +31,16 @@ function server(t, { list = [], remaining = 3, post }) {
 }
 let customer = 0;
 beforeEach(() => { kept.clear(); clearCustomer(); confirmCustomer({ id: customer += 1, first_name: 'ليان', last_name: 'ص' }); });
+
+test('a picture left on the way to an order is for that customer only', () => {
+  const scene = { product: 47, address: '/room.jpg' }, made = { ...wish, id: 8, address: '/wish.jpg' };
+  handOverScene(scene);
+  handOverWish(made);
+  assert.deepEqual(sceneHandedOver(), scene);
+  assert.deepEqual(wishHandedOver(), made);
+  confirmCustomer({ id: customer + 1 });
+  assert.deepEqual([sceneHandedOver(), wishHandedOver()], [null, null]);
+});
 
 test('a wish goes to the server with the words as text, and the picture waits for whoever asked for it', async (t) => {
   const { sent, asked: lists } = server(t, { list: [picture(4)], post: () => Response.json(picture(5)) });

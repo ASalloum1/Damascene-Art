@@ -5,6 +5,7 @@ import type { Screen } from 'e2e';
 import type { Picture } from '../src/picture/types.ts';
 import { next, wishField } from './support/customOrderForm.ts';
 import { PLACE_PHOTO, SHOWN_PRODUCT } from './support/scene.ts';
+import { customerRequest } from './support/customer-api.ts';
 
 // The card of a picture that the assistant shows in the conversation (src/picture/PictureCard.tsx), on a page that holds
 // nothing but cards (fixtures/picture-card.jsx). Pictures go through the real server and come from the stand-in of
@@ -68,7 +69,8 @@ test('a name is asked for on one card, drawn on the product, and taken into an o
 
   await card.getByRole('button', 'اطلبه هكذا').tap();
   await expect(screen.getByRole('status').filter({ hasText: '/custom-order' })).toHaveText(`/custom-order?product=${product}`);
-  expect(JSON.parse(await browser.evaluate(() => sessionStorage.getItem('damascene.picture.wish')) as string)).toEqual(made);
+  const owner = (await customerRequest(browser, '/api/customers/me')).body.data.user.id;
+  expect(JSON.parse(await browser.evaluate(() => sessionStorage.getItem('damascene.picture.wish')) as string)).toEqual({ owner, picture: made });
 
   // The real form, in the same tab: the name is text in it, and the picture is its photo.
   await app.open(`/custom-order?product=${product}`);
