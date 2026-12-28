@@ -36,13 +36,15 @@ final readonly class DemoShop
         $this->database->refuseUnlessOurs();
         $this->finished->refuseUnlessOurs();
         $this->files->refuseUnlessOurs();
+        $plan = ShopPlan::fromFile();
+        $names = AccountNames::read((string) config('demo.names_path'), [...array_column($plan->staff, 'email'), ...Customers::emails()]);
         if ($problems = $this->planProblems()) {
             throw new CannotBuild("The shop's plan is not complete:\n".implode("\n", $problems));
         }
         $this->leaveTheOutsideAlone();
 
         $this->unfinished->create($now);
-        $this->files->collect(fn () => (new ShopStory(ShopPlan::fromFile(), $this->photos()))->playUntil($now));
+        $this->files->collect(fn () => (new ShopStory($plan, $this->photos(), $names))->playUntil($now));
         $this->finished->delete();
         $this->unfinished->moveTo($this->finished);
         $this->putInPlace();

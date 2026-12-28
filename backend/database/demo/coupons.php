@@ -20,8 +20,8 @@ return [
 
     // For one customer each, by their place in customers.php, and how many days ago they got it. `off` is the day the admin switched it off again.
     'personal' => [
-        ['code' => 'LAYAN15', 'name' => 'هدية لعميلة دائمة 15%', 'type' => 'percentage', 'value' => 15, 'customer' => 0, 'days_ago' => 40],
-        ['code' => 'SALMA10', 'name' => 'شكراً على ثقتك $10', 'type' => 'fixed', 'value' => 10, 'customer' => 10, 'days_ago' => 310, 'off' => 250],
+        ['code' => 'SHUKRAN15', 'name' => 'هدية شكر 15%', 'type' => 'percentage', 'value' => 15, 'customer' => 0, 'days_ago' => 40],
+        ['code' => 'SHUKRAN10', 'name' => 'شكراً على ثقتك $10', 'type' => 'fixed', 'value' => 10, 'customer' => 10, 'days_ago' => 310, 'off' => 250],
         ['code' => 'TARIQ20', 'name' => 'حسم على طلبك القادم 20%', 'type' => 'percentage', 'value' => 20, 'customer' => 13, 'days_ago' => 205, 'off' => 130],
         ['code' => 'DIMA25', 'name' => 'هدية منا بقيمة $25', 'type' => 'fixed', 'value' => 25, 'customer' => 20, 'days_ago' => 88],
         ['code' => 'ZIAD10', 'name' => 'هدية عيد ميلاد 10%', 'type' => 'percentage', 'value' => 10, 'customer' => 29, 'days_ago' => 21],

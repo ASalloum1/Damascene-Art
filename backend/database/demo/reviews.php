@@ -5,7 +5,8 @@
  * emotions beside them: no model was asked. Each one is used once, by a customer who received the product.
  *
  * stars, text, emotions with their probabilities, and optionally what followed:
- * reply: the store's public answer, and reply_then: the text it was changed to, or null when it was taken away
+ * reply: the store's public answer, and reply_then: the text it was changed to, or null when it was taken away.
+ *   `:name` is the first name of the customer.
  * hidden: the reason the team did not show it, and hidden_later: why it was taken down after it was shown
  * edited: the stars, text and emotions the customer changed it to (a review of the store cannot be changed)
  */
@@ -334,7 +335,7 @@ return [
         'shown-by-itself' => [5, 'اشتريته لمكتبي، وكل زميل يتوقف عنده.', ['joy' => 0.87]],
         'late-product' => [3, 'الزخرفة جميلة، لكن وجدت بقعة غراء صغيرة على الجانب.', ['sadness' => 0.55]],
         'late-store' => [2, 'لم يخبرني أحد أن التوصيل خارج دمشق يحتاج أربعة أيام.', ['anger' => 0.61, 'surprise' => 0.52]],
-        'main-box' => [5, 'اشتريتها لمجوهرات جدتي، والحفر أجمل بكثير من الصور.', ['joy' => 0.93], 'reply' => 'شكراً ليان، يسعدنا أنها صارت بيتاً لمجوهرات الجدة.'],
+        'main-box' => [5, 'اشتريتها لمجوهرات جدتي، والحفر أجمل بكثير من الصور.', ['joy' => 0.93], 'reply' => 'شكراً :name، يسعدنا أنها صارت بيتاً لمجوهرات الجدة.'],
         'main-mirror' => [4, 'خفيفة ومريحة باليد، وتمنيت لو معها كيس قماش.', ['joy' => 0.62]],
         'main-store' => [5, 'الطلب وصل بسرعة، والتغليف مرتب جداً.', ['joy' => 0.9]],
         'unread-product' => [4, 'الموزاييك دقيق جداً، لكن الغطاء يحتاج قوة ليُفتح أول مرة.', ['surprise' => 0.54, 'joy' => 0.6]],

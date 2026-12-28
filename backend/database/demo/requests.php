@@ -9,15 +9,16 @@
  * happened. `in_days` is the delivery date the customer wanted, counted from the shop's last day.
  * open: the admin reads it. say and answer: the admin and the customer write. quote: the admin sends a
  * price. accept, reject, close, ship, deliver, cancel: the decision and what comes after it.
+ * `:name` is the first name of the customer.
  */
 return [
     // Delivered.
     [
         'customer' => 0, 'type' => 'custom', 'budget' => 300, 'asked' => 74,
-        'lines' => [['jewellery-box', 1, 'أريدها أكبر من الموجودة، 30 سم، مع حفر اسم «ليان» على الغطاء من الداخل.']],
+        'lines' => [['jewellery-box', 1, 'أريدها أكبر من الموجودة، 30 سم، مع حفر اسم «:name» على الغطاء من الداخل.']],
         'steps' => [
-            [73, 'open'], [73, 'say', 'أهلاً ليان، نستطيع عملها بطول 30 سم. هل تفضلين الخط الديواني أم الكوفي؟'],
-            [72, 'answer', 'الديواني لو سمحت.'], [71, 'quote', 260], [70, 'answer', 'موافقة، شكراً.'], [69, 'accept', 260], [48, 'ship'], [46, 'deliver', 260],
+            [73, 'open'], [73, 'say', 'أهلاً :name، نستطيع عملها بطول 30 سم. بأي خط نحفر الاسم، الديواني أم الكوفي؟'],
+            [72, 'answer', 'الديواني لو سمحت.'], [71, 'quote', 260], [70, 'answer', 'يناسبني السعر، شكراً.'], [69, 'accept', 260], [48, 'ship'], [46, 'deliver', 260],
         ],
     ],
     [
@@ -94,7 +95,7 @@ return [
     [
         'customer' => 10, 'type' => 'custom', 'budget' => 250, 'asked' => 352,
         'lines' => [['pearl-star-box', 1, 'هدية لعروسين، مع حفر حرفي س و ع على الغطاء من الداخل.']],
-        'steps' => [[351, 'open'], [350, 'quote', 245], [350, 'answer', 'موافقة، والعرس في آخر الشهر.'], [349, 'accept', 245], [334, 'ship'], [332, 'deliver', 245]],
+        'steps' => [[351, 'open'], [350, 'quote', 245], [350, 'answer', 'يناسبني، والعرس في آخر الشهر.'], [349, 'accept', 245], [334, 'ship'], [332, 'deliver', 245]],
     ],
     [
         'customer' => 11, 'type' => 'wholesale', 'budget' => 1400, 'budget_basis' => 'total', 'asked' => 344,
@@ -160,7 +161,7 @@ return [
     [
         'customer' => 0, 'type' => 'custom', 'budget' => 120, 'asked' => 186,
         'lines' => [['script-cup', 6, 'ستة فناجين بأسماء أفراد العائلة.']],
-        'steps' => [[185, 'open'], [185, 'say', 'أهلاً ليان، أرسلي لنا الأسماء الستة من فضلك.'], [183, 'answer', 'سأؤجل الفكرة حالياً، قررنا السفر هذا الشهر.'], [182, 'close', 'أجّلت العميلة الطلب بسبب السفر.']],
+        'steps' => [[185, 'open'], [185, 'say', 'أهلاً :name، تلزمنا الأسماء الستة قبل أن نبدأ.'], [183, 'answer', 'سأؤجل الفكرة حالياً، قررنا السفر هذا الشهر.'], [182, 'close', 'تأجّل الطلب بسبب السفر.']],
     ],
     [
         'customer' => 40, 'type' => 'custom', 'budget' => 500, 'asked' => 172,

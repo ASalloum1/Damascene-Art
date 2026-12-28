@@ -126,6 +126,8 @@ final class Reviews
 
     private function reply(string $source, int $review, ?string $text): void
     {
+        $about = $source === 'product' ? RateFeedbackProduct::query() : RateFeedback::query();
+        $text = $text === null ? null : $this->floor->wordsFor($about->findOrFail($review)->customer->user, $text);
         app(BackofficeService::class)->setReviewPublicReply($source, $review, $text, $this->floor->onlineManager());
     }
 

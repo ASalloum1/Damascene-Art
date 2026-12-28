@@ -4,7 +4,8 @@
  * What people wrote to each other in the demo shop (#420). The first figure of each message is how many
  * days ago it was sent, and the second says who wrote it: the customer, the online manager or the admin.
  * A fourth part is the product whose photo goes with the words. Instead of writing, somebody of the team
- * can also take the conversation over, leave it to the others or close it.
+ * can also take the conversation over, leave it to the others or close it. `:name` is the first name of the
+ * customer, and between the people of the shop of the one who reads the message.
  */
 return [
     /*
@@ -17,7 +18,7 @@ return [
             'from' => 0, 'subject' => 'موعد وصول الطلب', 'about' => 'order',
             'messages' => [
                 [2, 'customer', 'مرحباً، متى يصل طلبي تقريباً؟'],
-                [2, 'online', 'أهلاً ليان. خرج الطلب اليوم مع المندوب، ويصلك خلال يومين. سيتصل بك قبل الوصول.'],
+                [2, 'online', 'أهلاً :name. خرج الطلب اليوم مع المندوب، ويصلك خلال يومين. سيتصل بك قبل الوصول.'],
                 [1, 'customer', 'ممتاز، شكراً لكم.'],
             ],
         ],
@@ -92,7 +93,7 @@ return [
             'from' => 10, 'subject' => 'هل الصدف طبيعي؟', 'closed' => 326,
             'messages' => [
                 [328, 'customer', 'هل الصدف في الصناديق طبيعي أم بلاستيك؟'],
-                [327, 'online', 'طبيعي كله، ويُقصّ قطعة قطعة. انظري كيف يختلف لون كل نجمة عن جارتها.', 'abalone-star-box'],
+                [327, 'online', 'عندنا منتجات بصدف طبيعي وأخرى بصدف صناعي، ونخبرك بنوع الصدف في أي منتج قبل شرائه.'],
             ],
         ],
         [
@@ -367,17 +368,17 @@ return [
         ]],
         ['between' => ['admin', 'online'], 'messages' => [
             [358, 'online', 'وصل طلب من خارج سوريا، وهو الأول هذا الموسم.'],
-            [358, 'admin', 'مبروك علينا! تابعيه بنفسك حتى يصل.'],
+            [358, 'admin', 'مبروك علينا! نتابعه خطوة خطوة حتى يصل.'],
             [300, 'online', 'الطلبات قبل عيد الأم ضعف العادة. أقترح أن نرفع حصة الموقع من المرايا.'],
             [300, 'admin', 'موافق، أضيفها مع بضاعة هذا الشهر.'],
-            [186, 'admin', 'لين، ثلاثة عملاء اشتكوا من التأخير. ما السبب؟'],
+            [186, 'admin', ':name، ثلاثة عملاء اشتكوا من التأخير. ما السبب؟'],
             [186, 'online', 'القطع كانت في أكثر من فرع. صرت أطلب من الفروع الإرسال في اليوم نفسه.'],
             [97, 'online', 'إذا وصلتني قطعة من فرع وفيها خدش صغير، هل أرسلها إلى العميل؟'],
-            [97, 'admin', 'لا، اطلبي بديلاً من فرع آخر.'],
-            [6, 'admin', 'لين، كيف حركة الطلبات هذا الأسبوع؟'],
+            [97, 'admin', 'لا، نطلب بديلاً من فرع آخر.'],
+            [6, 'admin', ':name، كيف حركة الطلبات هذا الأسبوع؟'],
             [6, 'online', 'أفضل من الأسبوع الماضي، وأكثرها مرايا وعلب مجوهرات.'],
             [2, 'online', 'اقترب صندوق طاولة الزهر من النفاد. هل نطلب من الورشة؟'],
-            [0, 'admin', 'نعم، أكلّم الورشة اليوم. أرسلي لي أسماء القطع التي قاربت على النفاد كلها.'],
+            [0, 'admin', 'نعم، أكلّم الورشة اليوم. وتلزمني أسماء القطع التي قاربت على النفاد كلها.'],
         ]],
         ['between' => ['admin', 'rana'], 'messages' => [
             [334, 'rana', 'أستاذ، نحتاج موظفة إضافية يوم الخميس، الزحمة كبيرة.'],
