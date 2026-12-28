@@ -70,7 +70,25 @@ All 26 answers had passed the command. These were found by reading them.
 
 The first two have the pattern of [section 2](#2-faults-found-without-the-model): the choice was right, and the words around it were not. The third is a new kind, because this text goes out in the customer's name. It is also the reason why the customer always reads the message and sends it.
 
+## 6. Faults that a review of the code found
+
+After the last run two reviewers, themselves AI agents, read the code with the plan beside it. They found what no question had shown. Each fault has a test that failed before the repair and passes after it. None of the repairs was tried with the real model.
+
+| | What could happen | What changed |
+| --- | --- | --- |
+| 1 | The model leaves out the number that the customer believes, and its own sentence says yes to a wrong price | No sentence of a model may agree with a price. Code names the shop's price without a yes or a no |
+| 2 | «في أرخص؟» on the page of a product: the product agent did not know which page was open | It is told, and "cheaper" is measured against that product |
+| 3 | Something missing from an order, and a wish to change one, had no topic of their own. A customer who only wanted a change heard a sentence of regret | Two topics more, nine in all, and no regret where nothing went wrong |
+| 4 | The list of wishes had four entries. A message could still ask for a repair, a discount or a call that the customer never wanted | Eight entries, matched as whole words |
+| 5 | After a part of an order was returned, the answer spoke as if all of it could still go back | It speaks of the rest |
+| 6 | An agent that is turned off could still be used by another one | It is asked by nobody |
+| 7 | Only answers about orders were kept with whose they are. The customer's question before, and what was said after their session had ended, were shown to the next person who signed in | All of it is kept with whose it is |
+
+The first three show the same limit as before: 26 questions that come out right say little about the cases that nobody thought of asking.
+
 ## Still to be measured
+
+- **The repairs of sections 5 and 6 with the real model,** except the false price.
 
 - **How often the assistant is wrong.** That needs many questions from people who did not build it, each asked several times. Nobody has done that.
 - **How much its answers vary.** Only the film question and the false price were asked three times each.

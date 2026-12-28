@@ -12,7 +12,7 @@ import '../styles/assistant-orders.css';
 
 /**
  * The orders that an answer is about, a row each. The customer's own list says what is in them and where they are now, so a
- * conversation opened again days later shows no old stage, and the browser keeps nothing of an order but its id.
+ * conversation opened again days later shows no old stage. The browser keeps the ids of the orders, and the words of the answer.
  */
 export function Orders({ ids, className = '' }: { ids: number[]; className?: string }) {
   const { t, lang } = useLang(), { data, failed, busy, retry } = useOrders();

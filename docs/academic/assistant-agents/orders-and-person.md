@@ -14,10 +14,10 @@ The product agent showed where the faults are: the model rarely chose a wrong pr
 
 | | Product agent (stage 1) | Orders agent (stage 2) | Person (stage 3) |
 | --- | --- | --- | --- |
-| Chooses | up to three products | which of the customer's five latest orders, and one of six subjects | one of seven topics |
+| Chooses | up to three products | which of the customer's five latest orders, and one of six subjects | one of nine topics |
 | Writes | a sentence, and a few words for each product | nothing | the customer's message, which the customer reads and sends |
 | Sees | product data without quantities | number, day, stage, and products with their counts. No amount, address, phone or note | only what was said in the conversation |
-| Checked by code | every sentence | every order id, against the customer's own orders | numbers, amounts and addresses that the customer did not write |
+| Checked by code | every sentence | every order id, against the customer's own orders | numbers, amounts and addresses that the customer did not write, and eight kinds of wishes that they did not say |
 | Model calls for a question | up to 3 | 2 | 1, and 2 when an order may be meant |
 
 A wrong choice of the orders agent shows another order of the same customer. It cannot show a wrong stage or somebody else's order.

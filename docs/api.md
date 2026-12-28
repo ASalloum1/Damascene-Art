@@ -791,7 +791,7 @@ Validation:
 | `conversation_history.*.asked` | optional boolean: this answer ended in a question, so the next one does not ask again |
 | `conversation_history.*.weak` | optional boolean: this answer did not help |
 | `conversation_history.*.picture` | optional: the card for a picture under this answer, with what the customer chose on it: `kind` (required), `product` (its id, or `null` while the customer has not chosen one), `text` (at most 60 characters), `hand`, `craft` and `wish` (at most 1000 characters) |
-| `page_product` | optional integer: the product whose page is open beside the conversation |
+| `page_product` | optional integer: the product whose page is open beside the conversation. It counts as shown: «في أرخص؟» means cheaper than that one |
 
 Notes:
 
