@@ -142,7 +142,7 @@ After the first review the store's owner named facts that the assistant must not
 
 The facts now stand after the store's texts in the instructions, and code holds three of them: shell, wood, and names on tile. When a customer asks, a sentence of the shop answers, and what the model says of it is taken out. When nobody asked, only a wrong claim goes. All of this is tested without the model.
 
-The entries were corrected on the same day, in the work on the customer site: 915 of the 2046 changed, for these facts and for others. The rules then turned out to be made for the wrong texts. A sentence that was right now, «في منتجاتنا صدف طبيعي وآخر صناعي», lost its «طبيعي» and read as if the shop had shell and an artificial one, and «لا يمكن نقش القيشاني» was taken for an offer to write on tile. **A check that is fitted to the faults of a source has to be measured again when the source changes.** What says a fact as the owner settled it now stays, unless the customer asked about it.
+The entries were corrected on the same day, in the work on the customer site: 915 of the 2046 changed, for these facts and for others. The rules then turned out to be made for the wrong texts. A sentence that was right now, «في منتجاتنا صدف طبيعي وآخر صناعي», lost its «طبيعي» and read as if the shop had shell and an artificial one, and «لا يمكن نقش القيشاني» was taken for an offer to write on tile. **A check that is fitted to the faults of a source has to be measured again when the source changes.** What says a fact as the owner settled it now stays, unless the customer asked about it. The first version of that repair excused the whole sentence, and ten wrong claims beside a right half passed («لا يمكن حفر القيشاني، ونكتب الاسم عليه بالريشة»). A second reader asked for such sentences, and no test had them. Now only the right part is set aside, and the rest is judged as before.
 
 ## 8. What the rules for shell, wood and tile take out
 
@@ -164,7 +164,7 @@ Before the rules let a right sentence stand, the last figure was 62 with the cor
 The first version of these rules looked for the words alone and took out 222 sentences on shell and 75 on wood, most of them good advice on cleaning. The first version of the rule for prices without a currency took out 31 good sentences, most of them for «طريقة شحن واحدة» or "one shipping option". Both were narrowed with these texts beside them, so the figures say how the rules do on texts that they were made with. **How they do on a real customer's words and a real model's sentences is not measured.** Two errors are left, and reading a part of what is taken out showed the first:
 
 - *Too much.* «الصدف يكون بارداً عند اللمس، بينما البدائل الصناعية تكون دافئة» tells how to know shell from plastic, and a sentence on cypress in the lining of a box can be right. Both go.
-- *Too little.* A claim in words that the patterns do not know passes. Then only the instruction stands against it.
+- *Too little.* A claim in words that the patterns do not know passes: "our shell is natural rather than synthetic" does, and «نستخدم الصدف الطبيعي بدلاً من الصناعي» loses only its «الطبيعي». Then only the instruction stands against it.
 
 A pattern over words is a stopgap for a missing field. If the shop stored which shell and which wood a product has, the assistant could answer for that product instead of sending the customer to the team.
 
