@@ -48,7 +48,7 @@
 .rm-true { color: var(--soft); max-inline-size: 44ch; }
 /* The product of the picture, and the button that puts it into the cart. Both keep their room while the product is on its way. */
 .rm-answer figcaption > * { min-inline-size: 0; }
-.rm-product { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; justify-self: stretch; min-block-size: 102px; padding-block: 14px; border-block: 1px solid oklch(from var(--ink) l c h / 0.28); text-decoration: none; }
+.rm-product { --field: 5px -10px; --round: 12px; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; justify-self: stretch; min-block-size: 102px; padding-block: 14px; border-block: 1px solid oklch(from var(--ink) l c h / 0.28); text-decoration: none; }
 .rm-product img { inline-size: 72px; block-size: 72px; object-fit: cover; border-radius: 4px; }
 .rm-product > span { grid-column: 2; font-size: 1.1875rem; line-height: 1.5; overflow-wrap: anywhere; }
 .rm-product strong { font-size: 1.375rem; text-align: end; }
