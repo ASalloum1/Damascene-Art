@@ -51,8 +51,8 @@ const ar = {
   cancel: 'أوقف البحث',
   count: (n: number) => countWords('similarProduct', n),
   bestMatch: 'الأقرب إلى صورتك',
+  close: 'منتجات قريبة',
   sameKind: 'من النوع نفسه',
-  otherMatches: 'منتجات قريبة أخرى',
   openProduct: 'عرض المنتج',
   howTitle: 'كيف يعمل البحث بالصورة',
   how: [
@@ -115,8 +115,8 @@ const en: typeof ar = {
   cancel: 'Stop the search',
   count: (n: number) => countWords('similarProduct', n, 'en'),
   bestMatch: 'Closest to your photo',
+  close: 'Close matches',
   sameKind: 'The same kind',
-  otherMatches: 'Other close products',
   openProduct: 'View product',
   howTitle: 'How photo search works',
   how: [

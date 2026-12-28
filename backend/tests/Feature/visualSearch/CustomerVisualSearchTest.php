@@ -11,6 +11,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -142,42 +143,61 @@ class CustomerVisualSearchTest extends TestCase
             ->assertJsonPath('results.1.product.in_stock', true);
     }
 
-    /** The owner's order (#402, ADR 0068). A photo of the octagonal tray found boxes before the lattice tray. */
-    public function test_the_products_of_the_same_kind_as_the_closest_come_before_the_rest(): void
+    /** The owner's order (#402, ADR 0068): what looks most like the photo, whatever it is, and then the others of its kind. */
+    public function test_the_closest_products_come_before_the_others_of_the_same_kind(): void
     {
         $this->shopThatFinds([
-            'Octagonal tray' => ['صواني صدف', 0.72], 'Sun box' => ['صناديق موزاييك', 0.65], 'Twin star box' => ['صناديق موزاييك', 0.63],
+            'Octagonal tray' => ['صواني صدف', 0.72], 'Sun box' => ['صناديق موزاييك', 0.65], 'Twin star box' => ['صناديق صدف', 0.63],
             'Lattice tray' => ['صواني موزاييك', 0.61], 'Keychain' => ['بورتيكليه', 0.58], 'Leaf tray' => ['صواني صدف', 0.51],
+            'Moon box' => ['صناديق صدف', 0.5], 'Round tray' => ['صواني موزاييك', 0.48],
         ]);
 
         $all = $this->found();
+        // The keychain and the last box look less like the photo and are no trays.
         $this->assertSame([
-            ['Octagonal tray', 'closest', 0.72, 1], ['Lattice tray', 'same_kind', 0.61, 2], ['Leaf tray', 'same_kind', 0.51, 3],
-            ['Sun box', 'other', 0.65, 4], ['Twin star box', 'other', 0.63, 5], ['Keychain', 'other', 0.58, 6],
+            ['Octagonal tray', 'closest', 0.72, 1], ['Sun box', 'close', 0.65, 2], ['Twin star box', 'close', 0.63, 3], ['Lattice tray', 'close', 0.61, 4],
+            ['Leaf tray', 'same_kind', 0.51, 5], ['Round tray', 'same_kind', 0.48, 6],
         ], $all);
         // Ordered before the pages are cut.
-        $this->assertSame([array_slice($all, 0, 2), array_slice($all, 2, 2), array_slice($all, 4, 2)], [$this->found(1, 2), $this->found(2, 2), $this->found(3, 2)]);
+        $this->assertSame([array_slice($all, 0, 4), array_slice($all, 4, 2)], [$this->found(1, 4), $this->found(2, 4)]);
+    }
+
+    public function test_one_more_product_of_the_kind_makes_no_group_of_its_own(): void
+    {
+        $this->shopThatFinds([
+            'Octagonal tray' => ['صواني صدف', 0.72], 'Sun box' => ['صناديق موزاييك', 0.65], 'Twin star box' => ['صناديق صدف', 0.63],
+            'Lattice tray' => ['صواني موزاييك', 0.61], 'Keychain' => ['بورتيكليه', 0.58], 'Leaf tray' => ['صواني صدف', 0.51],
+        ]);
+
+        $this->assertSame([
+            ['Octagonal tray', 'closest', 0.72, 1], ['Sun box', 'close', 0.65, 2], ['Twin star box', 'close', 0.63, 3], ['Lattice tray', 'close', 0.61, 4],
+            ['Keychain', 'close', 0.58, 5], ['Leaf tray', 'close', 0.51, 6],
+        ], $this->found());
     }
 
     public function test_a_renamed_category_changes_the_kind_at_once(): void
     {
-        $this->shopThatFinds(['Octagonal tray' => ['صواني صدف', 0.72], 'Sun box' => ['صناديق موزاييك', 0.65], 'Serving plate' => ['أطباق', 0.6]]);
-        $this->assertSame(['closest', 'other', 'other'], array_column($this->found(), 1));
+        $this->shopThatFinds([
+            'Octagonal tray' => ['صواني صدف', 0.72], 'Sun box' => ['صناديق موزاييك', 0.65], 'Star box' => ['صناديق موزاييك', 0.64], 'Moon box' => ['صناديق موزاييك', 0.63],
+            'Keychain' => ['بورتيكليه', 0.62], 'Serving plate' => ['أطباق', 0.6], 'Round plate' => ['أطباق', 0.59],
+        ]);
+        $this->assertSame(['closest', ...array_fill(0, 6, 'close')], array_column($this->found(), 1));
 
         Category::query()->where('name', 'أطباق')->update(['name' => 'صواني تقديم']);
-        $this->assertSame([['Serving plate', 'same_kind', 0.6, 2], ['Sun box', 'other', 0.65, 3]], array_slice($this->found(), 1));
+        $this->assertSame([['Serving plate', 'same_kind', 0.6, 5], ['Round plate', 'same_kind', 0.59, 6]], array_slice($this->found(), 4));
     }
 
-    public function test_an_unsure_closest_product_says_nothing_about_the_kind(): void
+    /** From 0.6 on, the closest product tells the kind. Below it, everything goes on by closeness alone. */
+    #[TestWith([0.59, ['close', 'close', 'close', 'close', 'close', 'close']])]
+    #[TestWith([0.6, ['close', 'close', 'close', 'same_kind', 'same_kind']])]
+    public function test_only_a_sure_closest_product_tells_the_kind(float $closeness, array $groups): void
     {
-        $this->shopThatFinds(['Octagonal tray' => ['صواني صدف', 0.59], 'Sun box' => ['صناديق موزاييك', 0.55], 'Lattice tray' => ['صواني موزاييك', 0.54]]);
-        $this->assertSame([['Octagonal tray', 'closest', 0.59, 1], ['Sun box', 'other', 0.55, 2], ['Lattice tray', 'other', 0.54, 3]], $this->found());
-    }
+        $this->shopThatFinds([
+            'Octagonal tray' => ['صواني صدف', $closeness], 'Sun box' => ['صناديق موزاييك', 0.55], 'Star box' => ['صناديق موزاييك', 0.54], 'Moon box' => ['صناديق موزاييك', 0.53],
+            'Keychain' => ['بورتيكليه', 0.52], 'Lattice tray' => ['صواني موزاييك', 0.51], 'Leaf tray' => ['صواني صدف', 0.5],
+        ]);
 
-    public function test_from_sixty_percent_on_the_closest_product_tells_the_kind(): void
-    {
-        $this->shopThatFinds(['Octagonal tray' => ['صواني صدف', 0.6], 'Sun box' => ['صناديق موزاييك', 0.55], 'Lattice tray' => ['صواني موزاييك', 0.54]]);
-        $this->assertSame(['Octagonal tray', 'Lattice tray', 'Sun box'], array_column($this->found(), 0));
+        $this->assertSame(['closest', ...$groups], array_column($this->found(), 1));
     }
 
     public function test_an_empty_upstream_result_is_a_successful_no_match(): void

@@ -109,7 +109,34 @@ With the parts, a rough frame is almost as good as a close one, so the search st
 
 **Nothing found: below 0.45.** The best similarity in the 39 empty rooms was 0.64, 0.58, 0.56, then 0.42 and less. So any limit from 0.43 to 0.55 lets the same 3 rooms through, and the lower end shows more pieces. 0.45 was the limit before and stayed. The unrelated photos scored 0.12 at most. The same limit also decides which products are called similar on a product's page. There the lists kept their length (10 products in the middle) and quality (89% of the first four are of the same kind, before and after).
 
-**Sure of the kind: from 0.6.** The shop lists products of the same kind (trays with trays) right after the closest one. From 0.6 on, the closest product was of the right kind in 99% of 351 pictures. Between 0.45 and 0.6 it was so in 57 of 68 (84%), and there the shop lists by closeness alone.
+**Sure of the kind: from 0.6.** The shop lists the other products of the closest one's kind (trays with trays) in a group of their own. From 0.6 on, the closest product was of the right kind in 99% of 351 pictures. Between 0.45 and 0.6 it was so in 57 of 68 (84%), and there the shop lists by closeness alone.
+
+## The order of the results
+
+The closest product comes first. Two orders for the products after it were compared on the similarities of the finished code, for the products that score at least 0.45:
+
+- **Kind first:** all products of the closest one's kind, then the rest.
+- **Closest first (chosen):** the three next closest of any kind, then the others of the closest one's kind. The other kinds that remain are left out. With fewer than two products for the group of the kind, or a closest product below 0.6, everything follows by closeness.
+
+On the 46 shop photos:
+
+| | Kind first | Closest first (chosen) |
+| --- | --- | --- |
+| The right product first / among the first four | 41 / 45 | 41 / 45 |
+| Of the photo's kind, places 2 to 4 | 100% | 98% |
+| Of the photo's kind, places 2 to 6 | 100% | 93% |
+| Similarity of places 2 to 5, mean | 0.717 | 0.722 |
+| Lists where a closer product stands below places 2 to 4 | 2 | 0 |
+| Lists with a group of a single product at the end | 6 | 0 |
+| Products in a list, in the middle | 18 | 17 |
+
+The share of the kind counts only as many places as the list has products of that kind.
+
+**The two orders are nearly the same now.** With the better preparation the products closest to a tray are mostly trays already, so the first four differ in 2 of the 46 lists. On the pictures with a piece in a room they differ in 5 of 64 (large), 6 of 61 (half) and 1 of 41 (small), and the right product stands among the first four equally often in both orders.
+
+**Why three close products.** The right product was in the list of 209 pictures of the four sets. By closeness it stood among the first four in 208 of them and at place 15 in one. On the shop photos 98%, 86% and 86% of the products at places 2, 3 and 4 are of the photo's kind, and 67% at place 5. Groups of 4, 5 and 6 found no right product more. Leaving out the other kinds removed 85 products from 26 of the 46 lists, and none of them was the right one.
+
+These are the photos on which the order was chosen, and the kind is the shop's category, not what a customer calls alike.
 
 ## Time and memory
 

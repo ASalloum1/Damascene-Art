@@ -8,8 +8,8 @@ import type { Frame } from '../parts/shapes';
 export type Match = {
   product: { id: number; name: string; price: number; in_stock: boolean; thumbnail_url: string | null; category: Category | null };
   product_image_id: number; matched_image_url: string | null; similarity_score: number; /** Its place among all the matches, from 1. */ rank: number;
-  /** The closest stands alone, then come the products of its kind, then the rest (ADR 0068). */
-  group: 'closest' | 'same_kind' | 'other';
+  /** The closest stands alone, then come the next closest of any kind, then the others of its kind (ADR 0068). */
+  group: 'closest' | 'close' | 'same_kind';
 };
 export type Pages = { page: number; total_pages: number; total_results: number };
 type Answer = { query_id: number | null; service_available?: boolean; results?: Match[]; pagination?: Pages | null };

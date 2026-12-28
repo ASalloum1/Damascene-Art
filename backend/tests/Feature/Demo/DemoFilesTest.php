@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Demo;
 
+use App\Services\shared\SmallProductPhotos;
 use Database\Seeders\Demo\CannotBuild;
 use Database\Seeders\Demo\DemoFiles;
 use Illuminate\Support\Facades\File;
@@ -63,5 +64,55 @@ class DemoFilesTest extends TestCase
 
         $files->collect(fn () => Storage::disk('public')->put('table.jpg', 'the third shop'));
         $this->assertSame(['table.jpg'], array_map(fn ($file): string => $file->getFilename(), File::allFiles("{$this->folder}/public")));
+    }
+
+    /**
+     * Two builds draw the same names, so another order of the products gives a photo the path of another one (#402). The
+     * web server hands out a small copy that is there and asks nobody whose it is.
+     */
+    public function test_a_photo_that_takes_the_place_of_another_does_not_keep_its_small_copies(): void
+    {
+        $disk = Storage::disk('public');
+        $files = new DemoFiles($this->folder);
+        $files->collect(fn () => Storage::disk('public')->put('product-images/1/photo.jpg', $this->picture(0x0000FF)));
+        $files->publish();
+        foreach (SmallProductPhotos::of('product-images/1/photo.jpg') as $copy) {
+            $this->get("/storage/{$copy}")->assertOk();
+        }
+        $disk->put('product-images/1/other-480.webp', 'the copy of a photo from another database');
+
+        $files->collect(fn () => Storage::disk('public')->put('product-images/1/photo.jpg', $this->picture(0xFF0000)));
+        $files->publish();
+
+        $this->assertSame(['product-images/1/other-480.webp', 'product-images/1/photo.jpg'], $disk->allFiles());
+        $this->get('/storage/product-images/1/photo-480.webp')->assertOk();
+        $small = imagecreatefromstring($disk->get('product-images/1/photo-480.webp'));
+        $this->assertGreaterThan(200, imagecolorsforindex($small, imagecolorat($small, 5, 5))['red']);
+    }
+
+    public function test_putting_the_shop_back_removes_only_the_small_copies_older_than_their_photo(): void
+    {
+        $disk = Storage::disk('public');
+        $files = new DemoFiles($this->folder);
+        $files->collect(fn () => Storage::disk('public')->put('product-images/1/photo.jpg', $this->picture(0x0000FF)));
+        $files->publish();
+        [$old, $new] = SmallProductPhotos::of('product-images/1/photo.jpg');
+        $disk->put($old, 'made from the photo that stood here before');
+        touch($disk->path($old), time() - 60);
+        $disk->put($new, 'made from this photo');
+
+        $files->publish();
+
+        $this->assertSame([$new, 'product-images/1/photo.jpg'], $disk->allFiles());
+    }
+
+    private function picture(int $colour): string
+    {
+        $picture = imagecreatetruecolor(800, 600);
+        imagefill($picture, 0, 0, $colour);
+        ob_start();
+        imagejpeg($picture);
+
+        return ob_get_clean();
     }
 }
