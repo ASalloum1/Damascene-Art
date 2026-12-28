@@ -285,6 +285,7 @@ class ProductWishTest extends TestCase
         $this->assertSame([$room], $list(''));
         $this->assertSame([$others, $mine], $list('?purpose=wish'));
         $this->assertSame([$mine], $list("?purpose=wish&product={$this->product->id}"));
+        $this->assertSame([], $list('?purpose=wish&product=0'));
         $this->getJson('/api/customers/scene/customer-edits?purpose=wish')->assertJsonPath('allowance.daily_limit', 100);
         $this->getJson('/api/customers/scene/customer-edits?purpose=all')->assertUnprocessable()->assertJsonValidationErrors('purpose');
         $this->getJson('/api/customers/scene/customer-edits?product=first')->assertUnprocessable()->assertJsonValidationErrors('product');
