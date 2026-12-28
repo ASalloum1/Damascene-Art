@@ -2,7 +2,7 @@
 
 namespace App\Services\assistant;
 
-use App\Services\search\SearchText;
+use App\Support\Lettering;
 use Illuminate\Support\Str;
 
 /** A product that the assistant may show, as the shop has it now (#199). */
@@ -15,6 +15,7 @@ final readonly class FoundProduct
      * @param  float|null  $price  what the customer pays now; null when it is sold out (ADR 0056) or has no price yet
      * @param  float|null  $was  the price before a discount
      * @param  'within'|'above'|'below'  $budget  whether the price is inside the bounds the customer named
+     * @param  'any'|'no_shell'|'none'  $lettering  whether words can be put on it (Lettering)
      * @param  bool  $matched  false when the words of the wish name nothing in the shop, and this product stands for the rest of the wish
      */
     public function __construct(
@@ -30,6 +31,7 @@ final readonly class FoundProduct
         public ?string $category,
         public string $budget = 'within',
         public ?string $categoryEn = null,
+        public string $lettering = Lettering::ANY,
         public bool $matched = true,
     ) {}
 
@@ -52,6 +54,7 @@ final readonly class FoundProduct
             $product['category']['id'] ?? null,
             $product['category']['name'] ?? null,
             categoryEn: $product['category']['english_name'] ?? null,
+            lettering: $product['lettering'],
         );
     }
 
@@ -81,9 +84,7 @@ final readonly class FoundProduct
     /** Painted tile cannot be engraved, so no name, writing or logo stands on it (the owner, 2026-12-28). */
     public function isTile(): bool
     {
-        $words = implode(' ', SearchText::fold(implode(' ', [$this->name, $this->englishName, $this->category, $this->categoryEn])));
-
-        return preg_match('/قيشان|خزف|سيراميك|بورسل|\b(?:tiles?|ceramics?|porcelain|faience)\b/u', $words) === 1;
+        return $this->lettering === Lettering::NONE;
     }
 
     /** @param  array{budget?: 'within'|'above'|'below', matched?: bool}  $changes */

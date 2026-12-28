@@ -6,6 +6,7 @@ use App\Services\assistant\AnswerCheck;
 use App\Services\assistant\FoundProduct;
 use App\Services\assistant\OwnerFacts;
 use App\Services\assistant\Question;
+use App\Support\Lettering;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -165,7 +166,7 @@ class AssistantOwnerFactsTest extends TestCase
 
     private function product(string $name, ?string $details = null): FoundProduct
     {
-        return new FoundProduct(1, $name, null, 95.0, null, true, $details, null, 1, 'منتجات');
+        return new FoundProduct(1, $name, null, 95.0, null, true, $details, null, 1, 'منتجات', lettering: $name === self::VASE ? Lettering::NONE : Lettering::ANY);
     }
 
     /**
