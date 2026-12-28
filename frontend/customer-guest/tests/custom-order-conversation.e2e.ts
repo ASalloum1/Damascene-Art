@@ -1,9 +1,10 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { signInAs } from './support/account.ts';
 import { createStaffJar } from './support/staff-jar.mjs';
 
-// #262: the admin messages a customer about their custom order. The customer finds the
-// conversation on the support page, linked to that order as «طلب مخصص #…», and replies.
+// #262: the admin messages a customer about their custom order. The customer finds the conversation on «تواصل معنا»,
+// linked to that order as «طلب مخصص #…», and replies.
 // The admin's side, from the board, is Admin-panel/tests/special-request-messages.e2e.ts.
 // Another seeded customer than the `customer` session: customer-support.e2e.ts needs that inbox empty.
 test('a customer sees the admin\'s message about their custom order and replies', async ({ app, browser, screen }) => {
@@ -31,28 +32,23 @@ test('a customer sees the admin\'s message about their custom order and replies'
 
   await browser.setViewport({ width: 1440, height: 900 });
   const main = screen.getByRole('main');
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول قائمة الحساب').tap();
-  await screen.getByRole('banner').getByRole('link', 'تسجيل الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
-
   await app.open('/contact');
-  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
-  const label = `طلب مخصص #${order.id}`;
-  const listItem = screen.getByRole('complementary', /^محادثاتك/).getByRole('button').filter({ hasText: opening });
-  await expect(listItem).toContainText(label, { timeout: 15_000 });
-  await listItem.tap();
-  await expect(screen.getByText(opening).first()).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('link', 'تسجيل الدخول').tap();
+  await signInAs(screen, 'supportUploads');
+  await expect(browser).toHaveURL('/contact');
+
+  // The conversation is named after the order it is about, and opens on the message.
+  const row = main.getByRole('region', 'محادثاتك').getByRole('listitem').filter({ hasText: opening });
+  await expect(row).toContainText(new RegExp(`طلب مخصص\\P{L}*#${order.id}`, 'u'), { timeout: 15_000 });
+  await row.getByRole('button').tap();
+  await expect(main.getByText(opening).first()).toBeVisible({ timeout: 10_000 });
 
   const reply = `Walnut sounds right, thank you (${order.id}).`;
-  await screen.getByLabel('ردّك', { exact: true }).fill(reply);
+  await main.getByLabel('ردّك', { exact: true }).fill(reply);
   const replied = browser.waitForResponse(new RegExp(`/api/customers/support-conversations/${conversationId}/messages$`));
-  await screen.getByRole('button', 'إرسال', { exact: true }).tap();
+  await main.getByRole('button', 'إرسال', { exact: true }).tap();
   expect((await replied).status).toBe(201);
-  await expect(screen.getByText(reply).first()).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText(reply).first()).toBeVisible({ timeout: 10_000 });
 
   // The admin has the reply in the same conversation.
   const threadRes = await staff.request(`/api/staff/support-conversations/${conversationId}`);
