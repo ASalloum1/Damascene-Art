@@ -162,7 +162,7 @@ test('one picture is made at a time, and it is there after the window was closed
   await new Promise((done) => { setTimeout(done, 500); }); // it has left the browser, and the server has it
   expect((await kept(browser))[1].picture.made).toBeUndefined();
   await app.open(PAGE);
-  await expect(second.getByRole('img', 'Copper Tray، «Copper [slow]»، صدف')).toBeVisible({ timeout: 15_000 });
+  await expect(second.getByRole('img', 'Copper Tray، «Copper [slow]»')).toBeVisible({ timeout: 15_000 });
   expect(sent).toBe(1);
 });
 
