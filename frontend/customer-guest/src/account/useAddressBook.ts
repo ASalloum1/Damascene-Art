@@ -1,6 +1,7 @@
 import { countryName, editCountry, suggestedCountry } from '@shared/countries.mjs';
 import { focusFirstInvalid } from '@shared/focusFirstInvalid.mjs';
 import { useEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { errorText } from '../lib/answer';
 import { useLang } from '../lib/lang';
 import { calm } from '../lib/near';
@@ -68,7 +69,11 @@ export function useAddressBook() {
         const { id } = deleting;
         forgetDraft(draftOf(id));
         setAsked(null); setLeaving(id);
-        setTimeout(() => { forgetAddress(id); setLeaving(null); focus('add'); say({ kind: 'done', text: words.deleted }); }, calm() ? 0 : LEAVING);
+        setTimeout(() => {
+          // Without the last address the button that adds one stands elsewhere: the page is drawn first, then it gets the focus.
+          flushSync(() => { forgetAddress(id); setLeaving(null); });
+          focus('add'); say({ kind: 'done', text: words.deleted });
+        }, calm() ? 0 : LEAVING);
       },
     },
     /** Just deleted, and on the page for `LEAVING` milliseconds more. */
