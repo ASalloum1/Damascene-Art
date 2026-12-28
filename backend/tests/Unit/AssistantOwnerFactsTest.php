@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Services\assistant\Amounts;
 use App\Services\assistant\AnswerCheck;
 use App\Services\assistant\FoundProduct;
 use App\Services\assistant\OwnerFacts;
@@ -171,6 +172,31 @@ class AssistantOwnerFactsTest extends TestCase
         $check = AnswerCheck::aboutTheStore([$asked], [], asked: OwnerFacts::asked($this->question($asked)));
 
         $this->assertSame(is_string($left) ? $left : ($left ? $said : ''), $check->keep($said));
+    }
+
+    /**
+     * The model answers from these texts. One that fails here either says something else than the owner settled, or says
+     * it right in words that OwnerFacts takes for a wrong claim: then a customer would read it without them.
+     */
+    public function test_the_stores_own_texts_pass_the_check_as_they_are(): void
+    {
+        // Each of these loses a word or a sentence, and what is left is true and complete.
+        $known = ['PRD-325 en', 'MAT-007 ar', 'MAT-007 en', 'CST-165 ar', 'CST-165 en'];
+        $changed = [];
+        foreach (json_decode((string) file_get_contents(__DIR__.'/../../../ai-services/damascene-chatbot/damascene_knowledge_base.json'), true, flags: JSON_THROW_ON_ERROR) as $entry) {
+            foreach (['ar', 'en'] as $language) {
+                [$asked, $said] = [$entry["question_$language"], $entry["answer_$language"]];
+                if (OwnerFacts::asked($this->question($asked)) !== []) {
+                    continue; // The sentence for it is ours.
+                }
+                $left = AnswerCheck::aboutTheStore([$asked], [], array_column(Amounts::in($said), 'value'))->keep($said);
+                if ($left !== $said && ! in_array("{$entry['id']} $language", $known, true)) {
+                    $changed["{$entry['id']} $language"] = ['said' => $said, 'left' => $left];
+                }
+            }
+        }
+
+        $this->assertSame([], $changed);
     }
 
     public function test_beside_products_a_wood_stands_in_their_own_text(): void
