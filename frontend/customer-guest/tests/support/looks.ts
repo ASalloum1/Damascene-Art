@@ -15,7 +15,7 @@ export function saveLook(browser: Browser, language: Language, theme: Theme) {
 }
 
 /** Sheets of paper drawn on a page. They stay light in the dark theme, as paper does; their words are still measured. */
-const PAPERS = '.en-letter > div, .ad-paper, .mo-paper > div';
+const PAPERS = '.en-letter > div, .ad-paper, .mo-paper > div, .bill, .bill-in, .by-down';
 /** The darkest a page may be in the light theme. A wall in the colour of a photo or of its page is a middle tone (lib/surface.ts), about 0.42. */
 const WALL = 0.35;
 

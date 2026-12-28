@@ -485,6 +485,46 @@ test('on a phone the customer meets the total, then the payment, then the confir
   expect(await read()).toEqual(right);
 });
 
+// Owner, 28 Dec 2026: the bill is the shop's own receipt, a light paper in the dark theme too.
+test('the bill is the receipt of the shop on the cart and at checkout, and its button is always within reach', { session: 'customer', timeout: 90_000 }, async ({ app, browser, screen }) => {
+  await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cartOf42() }));
+  const read = () => browser.evaluate(() => {
+    const aside = document.querySelector('main aside.bill')!, inner = aside.querySelector('.bill-in')!, button = inner.querySelector('.solid')!, logo = aside.querySelector<HTMLImageElement>('.bill-head img')!;
+    // The page goes on until the paper stands under the header, and what is longer than the screen goes on inside it.
+    aside.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    inner.scrollTop = inner.scrollHeight;
+    const paper = aside.getBoundingClientRect(), pressed = button.getBoundingClientRect(), within = inner.getBoundingClientRect(), flower = document.querySelector('.ask-button')?.getBoundingClientRect();
+    const canvas = document.createElement('canvas').getContext('2d')!;
+    canvas.fillStyle = getComputedStyle(aside, '::before').backgroundColor;
+    canvas.fillRect(0, 0, 1, 1);
+    return {
+      head: aside.querySelector('.bill-head')!.textContent, logo: logo.complete && logo.naturalWidth > 0, light: Math.min(...canvas.getImageData(0, 0, 1, 1).data) > 200,
+      // The whole paper with its cut foot, and the button in it.
+      whole: paper.bottom <= innerHeight + 0.5 && paper.top >= document.querySelector('header')!.getBoundingClientRect().bottom, reach: pressed.top >= within.top && pressed.bottom <= within.bottom + 1 && pressed.bottom <= innerHeight,
+      free: !flower || flower.right <= pressed.left || flower.left >= pressed.right || flower.top >= pressed.bottom, wider: document.documentElement.scrollWidth > innerWidth,
+    };
+  });
+  const right = { head: 'Damascene Art', logo: true, light: true, whole: true, reach: true, free: true, wider: false };
+  for (const [language, theme] of [['ar', 'dark'], ['en', 'light']] as const) {
+    await browser.setViewport({ width: 1440, height: 900 });
+    await app.open('/faq');
+    await saveLook(browser, language, theme);
+    for (const [path, button] of [['/cart', bill(screen).getByRole('link', /^(إتمام الطلب|Check out)$/)], ['/checkout', bill(screen).getByRole('button', /^(تأكيد الطلب|Confirm order)$/)]] as const) {
+      await app.open(path);
+      await expect(button).toBeVisible({ timeout: 10_000 });
+      await expect(bill(screen)).toContainText(/(المجموع|Total)\s*\$42/);
+      for (const height of [900, 640]) {
+        await browser.setViewport({ width: 1280, height });
+        await expect.poll(read, { message: `${path} ${language} ${theme} at ${height}px` }).toEqual(right);
+      }
+      // On a phone the page itself scrolls, and the assistant's jasmine leaves the button free wherever it stands.
+      await browser.setViewport({ width: 390, height: 844 });
+      await browser.evaluate(() => { document.querySelector('main aside.bill .solid')!.scrollIntoView({ block: 'end', behavior: 'instant' }); return null; });
+      await expect.poll(async () => { const { free, wider, light } = await read(); return { free, wider, light }; }, { message: `${path} ${language} on a phone` }).toEqual({ free: true, wider: false, light: true });
+    }
+  }
+});
+
 test('a coupon shows the price before it and the discount at checkout', { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cartOf42({ discount: 4.2, total: 37.8 }) }));
   await app.open('/checkout');

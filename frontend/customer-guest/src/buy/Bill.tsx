@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { countWords } from '@shared/countWords.mjs';
 import { waysToReach } from '../contact/ways';
 import { useLang } from '../lib/lang';
+import { BillHead } from '../parts/BillHead';
 import { Trouble } from '../parts/Trouble';
 import { Money } from '../lib/money';
 import type { ToOrder } from '../orders/checkoutFacts';
@@ -18,7 +19,8 @@ export function Bill({ facts: { units, before, discount, total }, terms: { couri
   return (
     <aside className="bill by-bill" aria-label={t('الحساب', 'The bill')} data-last={Boolean(last) || undefined} data-open={open || undefined}>
       {!last && <button type="button" className="by-sum" aria-expanded={open} aria-controls={rest} onClick={() => setOpen(!open)}><span>{t('المجموع', 'Total')} <strong><Money amount={total} /></strong></span><span>{open ? t('أخفِ الحساب', 'Hide the bill') : t('اعرض الحساب', 'Show the bill')} <ChevronDown aria-hidden /></span></button>}
-      <div id={rest} className="by-rest">
+      <div id={rest} className="bill-in">
+        <BillHead />
         <dl>
           <div><dt>{many}</dt><dd><Money amount={before ?? total} /></dd></div>
           {discount !== null && <div><dt>{t('الخصم', 'Discount')}</dt><dd><Money amount={-discount} /></dd></div>}
@@ -26,8 +28,8 @@ export function Bill({ facts: { units, before, discount, total }, terms: { couri
         </dl>
         {payment && <p><strong>{payment.name}:</strong> {t('لا تدفع شيئاً الآن.', 'You pay nothing now.')} {payment.how}</p>}
         <p>{abroad ?? (courier && t('أجرة التوصيل غير محسوبة هنا: تدفعها للمندوب عند الاستلام، ولا نعرف مبلغها قبل ذلك.', 'Delivery is not included here: you pay the courier when your order arrives, and the amount is not known before.'))}</p>
+        {last}
       </div>
-      {last}
     </aside>
   );
 }

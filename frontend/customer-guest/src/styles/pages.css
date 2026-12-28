@@ -211,10 +211,6 @@
 .line-remove:hover { text-decoration-thickness: 2px; }
 .line-gone { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 18px; border-block-start: 1px solid var(--line); font-size: 1.125rem; }
 .line-tools .stepper { min-block-size: 48px; grid-template-columns: 48px 30px 48px; }
-.bill { position: sticky; inset-block-start: 24px; display: grid; gap: 18px; padding: 28px; border-radius: 10px; background: var(--raised); }
-.bill dl { display: grid; gap: 10px; font-size: 1.125rem; }
-.bill dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; }
-.bill-total { padding-block-start: 12px; border-block-start: 1px solid var(--line); font-size: 1.625rem; font-weight: 700; }
 
 /* A page that is not there */
 .plain { display: grid; align-content: center; justify-items: start; gap: 16px; min-block-size: 80svh; padding: 0 var(--gutter) 64px; font-size: 1.25rem; }

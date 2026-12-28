@@ -14,6 +14,7 @@ import { useToast } from '../lib/toast';
 import { lineName } from '../orders/checkoutFacts';
 import { LimitExceeded, LimitHint, StockRefusal } from '../orders/limits';
 import { CART_ERRORS, SOLD_OUT } from '../orders/words';
+import { BillHead } from '../parts/BillHead';
 import { Field } from '../parts/Field';
 import { Help } from '../parts/Help';
 import { Trouble } from '../parts/Trouble';
@@ -56,7 +57,8 @@ export function CartPage() {
         ) : (
           <div className="cart-in">
             <ul className="lines">{groups.map(({ key, rows }, i) => <Fragment key={key}>{gone?.place === i && <li>{back}</li>}<CartLine rows={rows} place={i} onGone={leftCart} /></Fragment>)}{gone && gone.place >= groups.length && <li>{back}</li>}</ul>
-            <aside className="bill" aria-label={t('الحساب', 'The bill')}>
+            <aside className="bill" aria-label={t('الحساب', 'The bill')}><div className="bill-in">
+              <BillHead />
               <dl>
                 <div><dt>{countWords('product', cart.items_count, lang)}</dt><dd><Money amount={cart.subtotal} /></dd></div>
                 {cart.discount > 0 && <div><dt>{t('الخصم', 'Discount')}</dt><dd><Money amount={-cart.discount} /></dd></div>}
@@ -65,7 +67,7 @@ export function CartPage() {
               <Coupon applied={cart.cart?.coupon_name ?? null} />
               <p>{t('أجرة التوصيل غير محسوبة هنا: داخل سوريا تدفعها للمندوب عند الاستلام، وخارجها نتفق معك عليها.', 'Delivery is not included here: inside Syria you pay the courier when your order arrives, and for other countries we agree on it with you.')}</p>
               {blocked ? <p role="alert"><strong>{t('خفّض كمية المنتجات المشار إليها أولاً.', 'Lower the quantity of the marked products first.')}</strong></p> : <Link className="solid" to="/checkout">{t('إتمام الطلب', 'Check out')}</Link>}
-            </aside>
+            </div></aside>
           </div>
         )}
     </div>

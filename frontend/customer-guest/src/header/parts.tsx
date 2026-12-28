@@ -12,10 +12,10 @@ import { useSession } from '../lib/session';
 import { useSignOut } from '../lib/sign-out';
 import { swapTheme, useDark } from '../lib/theme';
 
-/** `on`: the ground it lies on. Left out, it follows the theme. */
-export function Logo({ size, on }: { size: 48 | 64 | 96; on?: 'dark' }) {
+/** `on`: the ground it lies on. Left out, it follows the theme. Paper stays light in the dark theme. */
+export function Logo({ size, on }: { size: 48 | 64 | 96; on?: 'dark' | 'paper' }) {
   const dark = useDark();
-  const kind = on ?? (dark ? 'dark' : 'plain');
+  const kind = (on ? on === 'dark' : dark) ? 'dark' : 'plain';
   return <img src={`/logo/${kind}-${size}@1x.png`} srcSet={[1, 2, 3].map((x) => `/logo/${kind}-${size}@${x}x.png ${x}x`).join(', ')} width={Math.round(size * 1.1)} height={Math.round(size * 1.1)} alt="" />;
 }
 
