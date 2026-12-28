@@ -1,5 +1,18 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { toast } from './support/toast.ts';
+
+for (const [page, label] of [['/', 'جرّب بهذه الصينية'], ['/visual-search', 'ليس عندك صورة؟ جرّب بصورة منّا']]) {
+  test(`an unavailable sample photo on ${page} reports the failure without sending a search`, async ({ app, browser, screen }) => {
+    let searches = 0;
+    await browser.route('**/search/try-this.jpg', (route) => route.fulfill({ status: 404, body: 'missing' }));
+    await browser.route('**/api/visual-search', (route) => { searches++; return route.fulfill({ json: { results: [] } }); });
+    await app.open(page);
+    await screen.getByRole('button', label).tap();
+    await expect(toast(screen, 'حدث خطأ غير متوقع. أعد المحاولة.')).toBeVisible();
+    expect(searches).toBe(0);
+  });
+}
 
 test('the pictures of the mirror are asked for before the script, and without a graphics card the still mirror comes at once', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 860 });

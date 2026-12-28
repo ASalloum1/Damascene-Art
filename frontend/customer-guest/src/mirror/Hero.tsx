@@ -2,6 +2,7 @@ import { Camera, CameraOff, ChevronLeft, ChevronRight, ImagePlus, RotateCw } fro
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { shownOf, type MatchShown } from '../find/matching';
+import { useSamplePhoto } from '../find/useSamplePhoto';
 import type { Match } from '../find/usePhotoSearch';
 import { PHOTO } from '../find/words/photo';
 import { api, ApiError, shop, type Piece } from '../lib/api';
@@ -127,10 +128,7 @@ export function Hero() {
     setGuests((map) => new Map(map).set(index, { url: shownAs(match).picture!, match }));
     setAt(index);
   };
-  const trySample = async () => {
-    const answer = await fetch('/search/try-this.jpg');
-    void show(new File([await answer.blob()], 'try-this.jpg', { type: 'image/jpeg' }));
-  };
+  const trySample = useSamplePhoto(show);
   const backToRow = () => { asked.current += 1; setSearch(null); setGuests(new Map()); setAt((index) => index + 1); };
 
   const go = useNavigate();

@@ -2,6 +2,7 @@ import { Camera, ImageUp, Maximize2, ScanSearch } from 'lucide-react';
 import { Fragment, lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useVisualSearch, type FoundProduct } from '../find/useVisualSearch';
+import { useSamplePhoto } from '../find/useSamplePhoto';
 import { PHOTO } from '../find/words/photo';
 import { shop } from '../lib/api';
 import { useLang } from '../lib/lang';
@@ -27,7 +28,7 @@ export function PhotoSearch() {
   // One picture at a time: the next one in the viewer would be another product under the same name.
   const [seen, setSeen] = useState<FoundProduct | null>(null), [viewer, openViewer] = usePictures(seen?.picture ? [seen.picture] : [], seen?.name ?? '');
   const enlarge = (one: FoundProduct) => { setSeen(one); openViewer(0); };
-  const trySample = async () => { const answer = await fetch('/search/try-this.jpg'); search.searchWith(new File([await answer.blob()], 'try-this.jpg', { type: 'image/jpeg' })); };
+  const trySample = useSamplePhoto(search.searchWith);
   return (
     <div className="easy">
       <div className="ph" data-is={state} data-over={search.over || undefined} {...search.dropPlace}>
@@ -47,7 +48,7 @@ export function PhotoSearch() {
               <h1>{t('ابحث بصورة', 'Search with a photo')}</h1>
               <p className="ph-lead">{words.purpose}</p>
               <p className="ph-do"><button type="button" ref={startPlace} className="solid" onClick={search.chooseFromDevice}><ImageUp aria-hidden /> {words.chooseFromDevice}</button><button type="button" className="outline ph-camera" onClick={search.takePhoto}><Camera aria-hidden /> {words.takePhoto}</button></p>
-              <p>{t('أفضل صورة: منتج واحد يملأ الصورة، بإضاءة واضحة. نستعملها للبحث فقط ولا نحفظها.', 'In the best photo one product fills the picture, in clear light. We use it only to search and do not keep it.')} <button type="button" className="link" onClick={() => void trySample()}>{t('ليس عندك صورة؟ جرّب بصورة منّا', 'No photo at hand? Try with one of ours')}</button></p>
+              <p>{t('أفضل صورة: منتج واحد يملأ الصورة، بإضاءة واضحة. نستعملها للبحث فقط ولا نحفظها.', 'In the best photo one product fills the picture, in clear light. We use it only to search and do not keep it.')} <button type="button" className="link" onClick={trySample}>{t('ليس عندك صورة؟ جرّب بصورة منّا', 'No photo at hand? Try with one of ours')}</button></p>
             </>
           ) : (
             <>
