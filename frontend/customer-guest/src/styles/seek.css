@@ -22,10 +22,9 @@
 .sk-kinds { display: grid; gap: 6px; }
 .sk-kinds h2 { font: 600 1.125rem/1.6 var(--text); letter-spacing: 0; }
 .sk-kinds ul { display: flex; flex-wrap: wrap; gap: 0 clamp(28px, 4vw, 72px); }
-.sk-kinds a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; min-block-size: 3.5rem; text-decoration: none; }
+.sk-kinds a { --field: 2px max(-14px, var(--gutter) * -0.6) -5px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; min-block-size: 3.5rem; text-decoration: none; }
 .sk-kinds strong { font: 700 clamp(2rem, 4.2vw, 4rem)/1.5 var(--display); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
 .sk-kinds span { color: var(--soft); }
-.sk-kinds a:hover strong { text-decoration-thickness: 3px; }
 
 /* All kinds: one band for each. */
 .kd-head { padding: clamp(16px, 4svh, 44px) var(--gutter) clamp(24px, 3vw, 44px); display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 48px; }

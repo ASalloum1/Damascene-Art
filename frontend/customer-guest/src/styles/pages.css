@@ -15,7 +15,7 @@
 .card-rate svg { align-self: center; inline-size: 17px; block-size: 17px; fill: currentColor; }
 .card-price s, .buy-price s { margin-inline-start: 10px; font-size: 0.8em; font-weight: 500; color: var(--soft); }
 .card-wait { aspect-ratio: 4 / 6; border-radius: 6px; background: var(--raised); opacity: 0.5; }
-@media (hover: hover) and (pointer: fine) { .card:hover .card-picture img:only-child { transform: scale(1.045); } .card:is(:hover, :focus-visible) .next[data-here] { --in: 102%; } @starting-style { .card.card:is(:hover, :focus-visible) .next[data-here] { --in: -8%; } } .card:hover .card-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em; } }
+@media (hover: hover) and (pointer: fine) { .card:hover .card-picture img:only-child { transform: scale(1.045); } .card:is(:hover, :focus-visible) .next[data-here] { --in: 102%; } @starting-style { .card.card:is(:hover, :focus-visible) .next[data-here] { --in: -8%; } } }
 
 /* The shop */
 .shop { padding-inline: var(--gutter); padding-block-end: 96px; }

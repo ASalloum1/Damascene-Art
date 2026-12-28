@@ -95,7 +95,7 @@ function Past({ of }: { of: Item[] }) {
         <ul>{items.map((one) => {
           const [first] = one.pieces, whole = one.status.key === 'completed', [name] = namesOf(one);
           return (
-            <li key={one.key}><Link to={one.to}>
+            <li key={one.key}><Link className="spot" to={one.to}>
               <Relief small src={first?.picture} shown={whole ? 1 : 0} words={first?.wish || first?.name} />
               <strong>{one.kind ? <>{one.kind}{name && <>: <bdi>{name}</bdi></>}</> : <bdi>{first?.name}</bdi>}</strong>
               <span>{one.status.text}{{ delivered: t(' في ', ' on '), ordered: t('، طُلب في ', ', ordered on '), sent: t('، أُرسل في ', ', sent on ') }[one.when]}<time dateTime={one.day}>{shortDay(one.day, lang)}</time></span>

@@ -39,7 +39,7 @@ const Ways = ({ of }: { of: OwnPage[] }) => {
   const { t } = useLang();
   return (
     <nav className="hm-ways" aria-label={t('أقسام حسابك', 'Your pages')}><ul>{of.map(({ key, to, name, count, text }) => (
-      <li key={key}><Link to={to}><strong className={count === 0 && key !== 'messages' ? 'carved' : undefined}>{name}</strong> {count ? <b aria-label={text}>{count}</b> : <span>{text}</span>}</Link></li>
+      <li key={key}><Link className="spot" to={to}><strong className={count === 0 && key !== 'messages' ? 'carved' : undefined}>{name}</strong> {count ? <b aria-label={text}>{count}</b> : <span>{text}</span>}</Link></li>
     ))}</ul></nav>
   );
 };

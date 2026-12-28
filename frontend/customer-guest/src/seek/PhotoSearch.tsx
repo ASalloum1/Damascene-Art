@@ -97,7 +97,7 @@ function Other({ one, onEnlarge }: { one: FoundProduct; onEnlarge: (one: FoundPr
   return (
     <>
       {one.picture && <Enlarge one={one} onPress={onEnlarge}><img {...photoProps(one.picture, '(max-width: 900px) 46vw, 20vw')} alt="" width={1120} height={1400} loading="lazy" /></Enlarge>}
-      <Link to={one.to} {...one.link}>
+      <Link className="spot" to={one.to} {...one.link}>
         <strong><bdi>{one.name}</bdi></strong>
         <span>{one.inStock ? <Money amount={one.price} /> : words.outOfStock}</span>
         {one.percent !== null && <small>{words.matchLabel(one.percent)}</small>}

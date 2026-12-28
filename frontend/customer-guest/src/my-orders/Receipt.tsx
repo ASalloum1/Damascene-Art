@@ -24,7 +24,7 @@ export function Receipt({ facts }: { facts: OrderFacts }) {
       <ul className="mo-bought">{facts.products.map((one) => {
         const inside = <>{one.picture && <img {...photoProps(one.picture, '64px', hideBroken)} alt="" width={112} height={140} loading="lazy" />}<span><bdi>{one.name}</bdi>
           {one.quantity > 1 && <small><bdi dir="ltr">{one.quantity} × <Money amount={one.each} /></bdi></small>}{one.returned > 0 && <small>{t(`أُرجع منها ${one.returned}`, `${one.returned} returned`)}</small>}</span><Money amount={one.sum} /></>;
-        return <li key={one.id}>{one.productId ? <Link to={`/products/${one.productId}`}>{inside}</Link> : <div>{inside}</div>}</li>;
+        return <li key={one.id}>{one.productId ? <Link className="spot" to={`/products/${one.productId}`}>{inside}</Link> : <div>{inside}</div>}</li>;
       })}</ul>
       <dl>{rows.map(([name, amount, less]) => amount !== null && <div key={name}><dt>{name}</dt><dd><Money amount={less ? -amount : amount} /></dd></div>)}
         <div className="mo-total"><dt>{t('الإجمالي', 'Total')}</dt><dd><Money amount={amounts.total} /></dd></div>

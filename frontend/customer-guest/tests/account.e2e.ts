@@ -58,6 +58,35 @@ test('a signed-in customer changes their first name and it survives a reload', {
   await expect(accountButton(screen, SEEDED_FIRST_NAME)).toBeVisible();
 });
 
+// Owner, 28 Dec 2026: a soft field behind the whole row with its number, and no line that comes with the pointer.
+test('the ways of the account have a soft field under the pointer', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/account');
+  const row = way(screen, 'تقييماتي');
+  await expect(row).toContainText('2', { timeout: 10_000 });
+  const read = () => browser.evaluate(() => {
+    const link = document.querySelector('.hm-ways a[href="/reviews"]')!, field = getComputedStyle(link, '::before'), inside = getComputedStyle(link);
+    const number = link.querySelector('b')!.getBoundingClientRect(), all = link.getBoundingClientRect(), side = (name: 'left' | 'right') => parseFloat(field[name]);
+    return {
+      shown: Number(field.opacity), painted: field.backgroundColor !== 'rgba(0, 0, 0, 0)' && parseFloat(field.borderTopLeftRadius) >= 8, overNumber: all.left + side('left') <= number.left && all.right - side('right') >= number.right,
+      line: [link, ...link.querySelectorAll('*')].some((part) => getComputedStyle(part).textDecorationLine.includes('underline')) || inside.borderBottomStyle === 'dashed',
+    };
+  });
+  await browser.mouse.move(2, 2);
+  await expect.poll(read).toEqual({ shown: 0, painted: true, overNumber: true, line: false });
+  await row.hover();
+  await expect.poll(read).toEqual({ shown: 1, painted: true, overNumber: true, line: false });
+
+  // On the field the soft words of a row are as dark as its name: they would be too pale otherwise.
+  await app.open('/search');
+  const kind = mainOf(screen).getByRole('navigation', 'أو اختر نوعاً').getByRole('link').first();
+  await expect(kind).toContainText(/منتج/, { timeout: 10_000 });
+  const sameInk = () => browser.evaluate(() => { const one = document.querySelector('.sk-kinds a')!; return getComputedStyle(one.querySelector('span')!).color === getComputedStyle(one.querySelector('strong')!).color; });
+  expect(await sameInk()).toBe(false);
+  await kind.hover();
+  await expect.poll(sameInk).toBe(true);
+});
+
 test('failed account sections retry independently and a failed save keeps the draft', { session: 'customer' }, async ({ app, browser, screen }) => {
   let unavailable = true;
   for (const path of ['profile', 'orders']) {

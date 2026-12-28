@@ -38,7 +38,7 @@ function Place({ piece, first, keepPlace }: { piece: Piece; first: boolean; keep
   const { name, saved, busy, label, longLabel, press } = useWishPlace(piece, keepPlace);
   return (
     <li data-taken={!saved || undefined}>
-      <div className="sv-piece">
+      <div className={saved ? 'sv-piece spot' : 'sv-piece'}>
         <Relief src={piece.images[0]} words={name} shown={saved ? 1 : 0} eager={first} />
         <h2>{saved ? <Link to={`/products/${piece.id}`}>{name}</Link> : <span className="carved">{name}</span>}</h2>
         <p>{!saved ? WISHLIST_COPY[lang].taken : !piece.in_stock ? t('غير متوفر حالياً', 'Not available right now') : <><Money amount={piece.price} />{piece.was && <s aria-label={t('السعر السابق', 'Price before')}><Money amount={piece.was} /></s>}</>}</p>

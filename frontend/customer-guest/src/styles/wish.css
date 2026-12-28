@@ -16,7 +16,7 @@
 :lang(en) .wr-kind strong { line-height: 1.08; padding-block-end: 0.12em; font-size: clamp(min(2.375rem, 11vw), 4.2vw, 4.25rem); }
 .wr-kind:focus-visible { outline-offset: -6px; }
 .wr-kind .relief { transition: scale 500ms var(--ease-out); }
-@media (hover: hover) and (pointer: fine) { .wr-kind:hover strong { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.24em; } .wr-kind:hover .outline { background: var(--ink); color: var(--ground); } .wr-kind-one:hover .relief { scale: 1.02; } }
+@media (hover: hover) and (pointer: fine) { .wr-kind:hover .outline { background: var(--ink); color: var(--ground); } .wr-kind-one:hover .relief { scale: 1.02; } }
 
 .wr-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
 .wr-beside { display: none; }
@@ -46,14 +46,13 @@ textarea.wr-slab { display: block; inline-size: 100%; min-block-size: 8.25rem; p
 .wr-from, .wr-photo { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 14px; min-inline-size: 0; }
 .wr-photo { gap: 10px; }
 /* One row that asks for a product or a photo. Once there is one, the row says which. */
-.wr-niche { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; inline-size: 100%; min-block-size: 4rem; padding: 10px 20px; text-align: start; font-size: 1.125rem; font-weight: 650; cursor: pointer; }
+.wr-niche { --field: 5px; --round: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; inline-size: 100%; min-block-size: 4rem; padding: 10px 20px; text-align: start; font-size: 1.125rem; font-weight: 650; cursor: pointer; }
 .wr-niche svg { flex: none; inline-size: 24px; block-size: 24px; }
 .wr-photo .wr-niche:not([data-own]) { min-block-size: 7.25rem; justify-content: center; }
 .wr-niche[data-own] { flex-wrap: wrap; justify-content: start; padding: 10px; padding-inline-end: 20px; }
 .wr-niche img { flex: none; inline-size: 64px; block-size: 80px; object-fit: cover; border-radius: 6px; }
 .wr-niche bdi { flex: 1 1 9rem; min-inline-size: 0; overflow-wrap: anywhere; }
 .wr-niche u { text-decoration-thickness: 1px; text-underline-offset: 0.28em; }
-@media (hover: hover) and (pointer: fine) { .wr-niche:not([data-own]):hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em; } .wr-niche:hover u { text-decoration-thickness: 2px; } }
 .wr-photo[data-over] .wr-niche { outline: 3px dashed var(--ink); outline-offset: 4px; }
 .wr-photo input:focus-visible + .wr-niche { outline: 3px solid var(--ink); outline-offset: 3px; }
 .wr-count { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }

@@ -45,7 +45,7 @@ function Slab({ one: { control, wishField, ...one }, alone, wholesale, busy, awa
   );
   const from = (
     <div className="wr-from" key="from">
-      <button ref={wordsFirst ? undefined : control} type="button" className="wr-niche" onClick={one.choose} aria-invalid={productProblem ? true : undefined} aria-describedby={productProblem && `${id}-from-error`} data-own={own ? true : undefined}>
+      <button ref={wordsFirst ? undefined : control} type="button" className="wr-niche spot" onClick={one.choose} aria-invalid={productProblem ? true : undefined} aria-describedby={productProblem && `${id}-from-error`} data-own={own ? true : undefined}>
         {own ? <>{own.images[0] && <img {...photoProps(own.images[0], '64px')} alt="" width={112} height={140} />}<bdi>{one.name}</bdi><u>{t('غيّر المنتج', 'Change the product')}</u></>
           : one.arriving ? words.lineProductLoading : <>{wholesale ? t('اختر منتجاً من المتجر', 'Choose a product from the shop') : t('أو اختر من المتجر منتجاً يشبهه', 'Or choose a product like it from the shop')}<Plus aria-hidden /></>}
       </button>

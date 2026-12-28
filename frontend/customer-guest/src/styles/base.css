@@ -60,6 +60,15 @@ main:focus { outline: none; }
 :is(.solid, .outline, .quiet, .round, .icon):active { transform: scale(0.97); }
 .link { display: inline-flex; align-items: center; gap: 6px; min-block-size: 48px; min-inline-size: 48px; margin-block: -9px; text-decoration: underline; text-underline-offset: 0.28em; text-decoration-thickness: 1px; font-weight: 650; }
 .link svg { inline-size: 17px; block-size: 17px; }
+/* What is pressed in a list has a soft rounded field behind the whole of it under the pointer, as the words of the header do. A line never comes with the pointer:
+   it belongs to the words that always have one. `--field`: how far the field stays inside the row, or goes out of it (less than 0). */
+.spot { --spot: color-mix(in oklab, var(--ink) 13%, transparent); position: relative; isolation: isolate; }
+.spot::before { content: ''; position: absolute; z-index: -1; inset: var(--field); border-radius: var(--round, 14px); background: var(--spot); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+/* The soft words on it are written in ink meanwhile: on the field they would be too pale. */
+.spot:not(:disabled):active { --soft: var(--ink); }
+.spot:not(:disabled):active::before { opacity: 1; transition-duration: 40ms; }
+@media (hover: hover) and (pointer: fine) { .spot:not(:disabled):hover { --soft: var(--ink); } .spot:not(:disabled):hover::before { opacity: 1; } }
+@media (forced-colors: active) { .spot:not(:disabled):hover::before { outline: 1px solid; } }
 @media (hover: hover) and (pointer: fine) {
   .outline:hover, .round:hover { background: var(--ink); color: var(--ground); }
   .solid:hover { background: color-mix(in oklab, var(--fill) 86%, var(--ground)); }
