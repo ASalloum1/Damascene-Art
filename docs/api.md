@@ -789,6 +789,7 @@ Notes:
 
 - The chatbot service is stateless and the backend stores no chat history yet: the widget keeps the transcript and sends its last 20 turns with every message, and Laravel forwards them unchanged.
 - Laravel does not forward the client's `session_id`. It sends a stable id derived from it with an HMAC of the app key (`web-...`), as `INTEGRATION.md` section 10 asks, and returns the client's own id in the response.
+- `response` is Markdown. For the store's phone, WhatsApp, email or Instagram it says `{phone}`, `{whatsapp}`, `{email}` or `{instagram}`, and the widget puts the line of that name there from `frontend/customer-guest/src/lib/contact.ts`.
 
 Success `200`:
 

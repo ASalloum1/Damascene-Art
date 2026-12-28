@@ -3,6 +3,7 @@
 // service's contract (see its INTEGRATION.md and decisions/0025):
 //
 //   message contains "[markdown]"       → 200 with a Markdown-formatted Arabic reply
+//   message contains "[contact]"        → 200 with the store's lines by their names, as the assistant writes them
 //   message contains "[provider-down]"  → 503 {detail: {code: "provider_unavailable"}}
 //   message contains "[fail-once:<id>]" → 503 the first time for <id>, then 200
 //   anything else                       → 200 echo in the message's script with
@@ -19,6 +20,12 @@ const MARKDOWN_REPLY = [
   '- لا نقبل البطاقات أو الدفع الإلكتروني',
   '- تظهر رسوم الشحن عند إتمام الطلب',
   '<b>نص خام</b> [تصفح المتجر](https://example.com/shop)',
+].join('\n');
+
+const CONTACT_REPLY = [
+  'يمكنكم الاتصال بنا على {phone}، أو مراسلتنا على واتساب **{whatsapp}**.',
+  '- البريد: {email}',
+  '- انستغرام: {instagram}',
 ].join('\n');
 
 export async function startChatbotStandIn(port) {
@@ -54,6 +61,8 @@ export async function startChatbotStandIn(port) {
     const english = !/[؀-ۿ]/.test(message);
     const reply = message.includes('[markdown]')
       ? MARKDOWN_REPLY
+      : message.includes('[contact]')
+      ? CONTACT_REPLY
       : english
         ? `English reply ${history.length}: ${message}`
         : `رد عربي ${history.length}: ${message}`;

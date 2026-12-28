@@ -72,6 +72,8 @@ X-API-Key: <required when auth is on>
 }
 ```
 
+`response` is Markdown. It never has the store's phone number, WhatsApp, email or Instagram: it says `{phone}`, `{whatsapp}`, `{email}` or `{instagram}`, and the client puts the line of that name there. The customer site takes it from `frontend/customer-guest/src/lib/contact.ts`.
+
 **Error responses:**
 | Status | Body | Meaning |
 |--------|------|---------|

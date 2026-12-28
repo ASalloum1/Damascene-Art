@@ -15,6 +15,7 @@ why it has colours of its own and where an error shows.
 | `src/parts/`, `src/styles/` | The parts that pages share, and their look. `base.css` has the colours of the site |
 | `src/buy/`, `src/orders/`, `src/account/`, `src/requests/`, `src/repair/`, `src/room/`, `src/assistant/` ... | One folder for each job of the site |
 | `src/staff/`, `staff/login.html` | The sign-in page of the staff, with the look of the panels |
+| `src/lib/contact.ts` | The store's phone, WhatsApp, email and Instagram, the only place that has them, for the site and the assistant. After a change, build the site again (`npm run build`); no service restarts and nothing is ingested. The branches have numbers of their own, which staff change in the admin panel |
 | `src/pieces/products.ts` | Which product each scene of the home page shows, by name |
 | `public/` | Pictures, film and logo, with their rights in [`RIGHTS.txt`](public/RIGHTS.txt) |
 
