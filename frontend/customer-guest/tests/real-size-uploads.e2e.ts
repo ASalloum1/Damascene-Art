@@ -1,17 +1,20 @@
 import { afterEach, test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import type { Browser } from '@e2e-dev/web';
+import type { App, Screen } from 'e2e';
+import { expect } from 'e2e';
 import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
-import { toast } from './support/toast.ts';
-import { chooseCustomOrder, fillOtherLineAndContinue, next } from './support/customOrderForm.ts';
+import { signInAs } from './support/account.ts';
+import { budgetField, chooseCustomOrder, fillOtherLineAndContinue, next } from './support/customOrderForm.ts';
+import { accountButton, goTo } from './support/header.ts';
+import { addPlacePhoto, chooseProduct, madePicture, makeButton, whereField } from './support/scene.ts';
+import { toasts, trouble } from './support/toast.ts';
 
 // Real-size photos are up to 10 MB each; remove them when each test ends.
 afterEach(removeRealSizePhotos);
 
-// #203, #230: customer photos at the largest size the server rule accepts,
-// through the real backend: max:10240 for the custom-order photo and the scene
-// editor's image, max:5120 for a support request («تواصل معنا») and a support
-// reply. Above PHP's 2 MB default, so these fail when php/uploads.ini is not
-// loaded. Visual search covers its own 10 MB photo in visual-search.e2e.ts.
+// #203, #230: customer photos at the largest size the server rule accepts, through the real backend: max:10240 for the
+// photo of a custom order and of a room, max:5120 for a message to the store and a reply. Above PHP's 2 MB default, so
+// these fail when php/uploads.ini is not loaded. Visual search covers its own 10 MB photo in visual-search.e2e.ts.
 const SOURCE = 'tests/fixtures/reference.png';
 const MAX_PHOTO_BYTES = laravelMaxBytes(10240);
 const SUPPORT_PHOTO_BYTES = laravelMaxBytes(5120);
@@ -21,113 +24,89 @@ async function storedPhotoSizes(response) {
   return (await response.json()).data.message.attachments.map((photo: { size_bytes: number }) => photo.size_bytes);
 }
 
-async function openCustomOrder({ app, screen }) {
-  const header = screen.getByRole('banner');
+/** A .png name and size pass the page's checks; the bytes are not an image, so only the server refuses it. */
+async function sendRejectedCustomOrder(app: App, browser: Browser, screen: Screen) {
   const main = screen.getByRole('main');
-  await app.open('/');
-  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'طلب مخصص').tap();
-  await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible({ timeout: 10_000 });
+  await app.open('/custom-order');
   await chooseCustomOrder(main);
-  await fillOtherLineAndContinue(screen, main, 'صندوق مجوهرات مطعّم بالصدف');
-  await main.getByLabel('الميزانية التقريبية ($)').fill('500');
-  return main;
-}
-
-/** Attaches the photo on «الميزانية والصورة», sends from the review and returns the server's status. */
-async function sendCustomOrder({ browser, main }, photo: string) {
-  await main.getByLabel('صورة مرجعية').setInputFiles(photo);
-  await expect(main.getByText(`تم اختيار: ${photo.split('/').pop()}`)).toBeVisible();
+  await fillOtherLineAndContinue(main, 'صندوق مجوهرات مطعّم بالصدف');
+  await budgetField(main).fill('500');
+  await main.getByLabel('أضف صورة').setInputFiles(realSizePhoto('package.json', 'custom-order-not-an-image.png', 64 * 1024));
+  await expect(main.getByText('custom-order-not-an-image.png')).toBeVisible();
   await next(main, 'مراجعة وإرسال');
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/customers/special-orders', { timeout: 60_000 }),
     main.getByRole('button', 'إرسال الطلب').tap(),
   ]);
-  return response.status;
-}
-
-/** A .png name and size pass the page's checks; the bytes are not an image, so only the server refuses it. */
-async function sendRejectedCustomOrder({ app, browser, screen }) {
-  const main = await openCustomOrder({ app, screen });
-  const notAnImage = realSizePhoto('package.json', 'custom-order-not-an-image.png', 64 * 1024);
-  expect(await sendCustomOrder({ browser, main }, notAnImage)).toBe(422);
-  return main;
+  expect(response.status).toBe(422);
 }
 
 const PHOTO_ERROR = 'لم تُقبل الصورة المرجعية: يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز 10 ميغابايت';
 
 // The custom order with a photo at the size limit is in custom-order.e2e.ts (#258).
 
-// ADR 0034 (owner, 13 Dec 2026): the refusal is a Toast that only informs; the review step keeps no
-// alert box, and «تعديل» beside «الميزانية والصورة» is the way to change the photo.
+// ADR 0066: the refusal stands beside the button that was pressed, and «تعديل» beside the photo is the way to change it.
 test('a custom order explains a reference photo the server rejects', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const main = await sendRejectedCustomOrder({ app, browser, screen });
-  await expect(toast(screen, PHOTO_ERROR)).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('alert')).toHaveCount(0);
-  await expect(main.getByText(PHOTO_ERROR)).toHaveCount(0);
-  await expect(main.getByRole('heading', 'أُرسل طلبك المخصص')).toHaveCount(0);
+  const main = screen.getByRole('main');
+  await sendRejectedCustomOrder(app, browser, screen);
+  await expect(trouble(screen, PHOTO_ERROR)).toBeVisible({ timeout: 10_000 });
+  await expect(toasts(screen)).toHaveCount(0);
+  await expect(main.getByRole('heading', 'وصلنا طلبك')).toHaveCount(0);
+  await main.getByRole('button', 'تعديل: صورة مرجعية').tap();
+  await expect(main.getByText('custom-order-not-an-image.png')).toBeVisible();
+  await expect(main.getByRole('button', 'إزالة الصورة')).toBeVisible();
 });
 
 // ADR 0027: a judgment a locator cannot state. CI has no model, so it runs with --exclude-tag live-model.
 test('a custom order rejection tells the customer what to fix', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
-  await sendRejectedCustomOrder({ app, browser, screen });
-  await expect(toast(screen, PHOTO_ERROR)).toBeVisible({ timeout: 10_000 });
+  await sendRejectedCustomOrder(app, browser, screen);
+  await expect(trouble(screen, PHOTO_ERROR)).toBeVisible({ timeout: 10_000 });
   await agent.assert('The custom order form tells the customer that their reference photo was not accepted.', { timeout: 120_000 });
 });
 
-test('a customer generates a scene from a photo at the size limit', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const header = screen.getByRole('banner');
-  const main = screen.getByRole('main');
+test('a customer sees a product in a photo of their room at the size limit', { session: 'customer' }, async ({ app, browser, screen }) => {
   await app.open('/');
-  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
-  await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
-
-  await main.getByRole('button', /اسحب صورة هنا أو انقر للاختيار/).setInputFiles(realSizePhoto(SOURCE, 'scene-editor-max.png', MAX_PHOTO_BYTES));
-  await main.getByLabel('وصف المشهد').fill('ضع القطعة على طاولة رخامية');
+  await expect(accountButton(screen, 'Rama')).toBeVisible({ timeout: 10_000 });
+  await goTo(screen, 'المنتج في غرفتك');
+  await expect(whereField(screen)).toBeVisible({ timeout: 10_000 });
+  await chooseProduct(screen);
+  await addPlacePhoto(screen, realSizePhoto(SOURCE, 'scene-editor-max.png', MAX_PHOTO_BYTES));
+  await whereField(screen).fill('على طاولة رخامية');
   const [generated] = await Promise.all([
     browser.waitForResponse(/\/api\/customers\/scene\/customer-edit$/, { timeout: 60_000 }),
-    main.getByRole('button', 'توليد المشهد').tap(),
+    makeButton(screen).tap(),
   ]);
   expect(generated.status).toBe(200);
-  await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 10_000 });
+  await expect(madePicture(screen, 'على طاولة رخامية')).toBeVisible({ timeout: 10_000 });
 });
 
 // Another seeded customer than the `customer` session: customer-support.e2e.ts needs that inbox empty.
-test('a customer sends a support request and a reply, each with a photo at the size limit', async ({ app, browser, screen }) => {
-  const customer = credentials.user('supportUploads');
-  const header = screen.getByRole('banner');
+test('a customer sends a message and a reply, each with a photo at the size limit', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  await app.open('/');
-  await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-  await header.getByRole('link', 'تسجيل الدخول').tap();
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
-
   await app.open('/contact');
-  const subject = `E2E Real Size Support ${Date.now()}`;
-  await main.getByLabel('الموضوع').fill(subject);
-  await main.getByLabel('الرسالة').fill('صورة القطعة المتضررة مرفقة.');
+  await main.getByRole('link', 'تسجيل الدخول').tap();
+  await signInAs(screen, 'supportUploads');
+  await expect(browser).toHaveURL('/contact');
+  await main.getByLabel('الموضوع').fill(`E2E Real Size Support ${Date.now()}`, { timeout: 15_000 });
+  await main.getByLabel('الرسالة').fill('صورة المنتج المتضرر مرفقة.');
   // One byte over the limit: the form names the error and ties it to the photo control.
   await main.getByLabel('ملف الصورة').setInputFiles(realSizePhoto(SOURCE, 'contact-us-over.png', SUPPORT_PHOTO_BYTES + 1));
   const photoError = main.getByText('الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.');
   await expect(photoError).toBeVisible();
-  const photoButton = main.getByRole('button', 'إرفاق صورة');
-  await expect(photoButton).toHaveAttribute('aria-invalid', 'true');
-  await expect(photoButton).toHaveAttribute('aria-describedby', 'contact-new-photo-error');
-  await expect(photoError).toHaveAttribute('id', 'contact-new-photo-error');
+  await expect(main.getByRole('button', 'إرفاق صورة')).toHaveAttribute('aria-describedby', (await photoError.getAttribute('id'))!);
   await main.getByLabel('ملف الصورة').setInputFiles(realSizePhoto(SOURCE, 'contact-us-max.png', SUPPORT_PHOTO_BYTES));
+  await expect(photoError).toHaveCount(0);
   const [request] = await Promise.all([
     browser.waitForResponse(/\/api\/customers\/contact-us$/, { timeout: 60_000 }),
     main.getByRole('button', 'إرسال الرسالة').tap(),
   ]);
   expect(request.status).toBe(201);
   expect(await storedPhotoSizes(request)).toEqual([SUPPORT_PHOTO_BYTES]);
-  await expect(main.getByText('صورة القطعة المتضررة مرفقة.').first()).toBeVisible({ timeout: 10_000 });
+  // The conversation has taken the place of the form, which had a photo control of its own.
+  await expect(main.getByRole('log').getByText('صورة المنتج المتضرر مرفقة.')).toBeVisible({ timeout: 10_000 });
 
   await main.getByLabel('ملف الصورة').setInputFiles(realSizePhoto(SOURCE, 'support-reply-max.png', SUPPORT_PHOTO_BYTES));
+  await expect(main.getByText('support-reply-max.png')).toBeVisible();
   await main.getByLabel('ردّك', { exact: true }).fill('وهذه صورة ثانية من زاوية أخرى.');
   const [reply] = await Promise.all([
     browser.waitForResponse(/\/api\/customers\/support-conversations\/\d+\/messages$/, { timeout: 60_000 }),
