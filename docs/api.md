@@ -974,7 +974,7 @@ Body: `multipart/form-data`
 | `prompt` | required without `place` and `text`: string, 1 to 1000 characters. With `place` it only says where the product should stand; without it the model takes the most natural spot |
 | `text` | optional, only without `image` and `place`: the words to read on the product, letter for letter, max 60 characters. Refused for a product whose `lettering` is `none` |
 | `hand` | optional, how `text` is written: `naskh`, `ruqaa` or `kufi` |
-| `craft` | optional, how `text` is made: `shell` (mother-of-pearl) or `laser` |
+| `craft` | optional, how `text` is made: `shell` (mother-of-pearl) or `laser`. Copper and brass take only `laser`, selected automatically for lettering on those products |
 | `place` | optional file, the photo of the customer's place: JPEG, PNG or WebP (checked by content), max 10 MB |
 | `source_type` | required, `upload` or `catalog`; always `catalog` with `place` |
 | `source_product_id` | required when `source_type` is `catalog`; must be a product customers can see (not hidden online, not in an inactive category), else `422` «المنتج المختار غير موجود.» |

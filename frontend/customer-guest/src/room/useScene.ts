@@ -120,7 +120,10 @@ export function useScene(): SceneMaking {
   }, [asked, brought, notBrought, setQuery]);
 
   const arriving = making !== null && !busy, since = arriving ? making.since : null;
-  if (arriving && newest && newest.id > making.before) { change({ making: null, scene: newest }); setStep('done'); setFailed(null); }
+  // Another tab may have asked for a different picture in the meantime.
+  const arrived = arriving && last.data?.all.find((one) => one.id > making.before
+    && one.product === (making.product ?? piece?.id) && one.prompt === (making.prompt ?? description.trim()));
+  if (arrived) { change({ making: null, scene: arrived }); setStep('done'); setFailed(null); }
   useEffect(() => {
     if (since === null || !key) return;
     const timer = setInterval(() => { if (Date.now() - since > LONGEST) setDraft((now) => ({ ...now, making: null })); else freshen(key); }, ASK_AGAIN);
@@ -160,7 +163,7 @@ export function useScene(): SceneMaking {
     pause.start();
     look();
     const before = newest?.id ?? (last.data ? 0 : null);
-    change({ making: before === null ? null : { since: Date.now(), before } });
+    change({ making: before === null ? null : { since: Date.now(), before, product: piece.id, prompt: description.trim() } });
     try {
       const made = await makeScene(piece, place, description, signal);
       change({ scene: made, making: null });

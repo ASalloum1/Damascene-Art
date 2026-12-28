@@ -102,7 +102,15 @@ addEventListener('pagehide', () => { if (keeping) keep(); });
 addEventListener('online', () => change({ offline: false }));
 addEventListener('offline', () => change({ offline: true }));
 addEventListener('storage', ({ key, newValue }) => {
-  if (key === TRANSCRIPT && newValue !== kept) { kept = newValue; change({ messages: transcript(newValue) }); clearTimeout(keeping); keeping = 0; }
+  if (key === TRANSCRIPT && (newValue !== kept || current)) {
+    const messages = transcript(newValue);
+    if (current && !messages.some((one) => one.id === current?.id)) stop();
+    if (!messages.length) failures = 0;
+    kept = newValue;
+    change({ messages, status: current ? state.status : 'idle' });
+    clearTimeout(keeping);
+    keeping = 0;
+  }
   if (key === SESSION && newValue) session = newValue;
   // It is taken away only when the customer signs out or somebody else signs in. This tab may be unable to ask who is signed in.
   if (key === OWNER && newValue === null && ownerIn('sessionStorage') !== undefined) { startFromKept(); isOf(undefined); }

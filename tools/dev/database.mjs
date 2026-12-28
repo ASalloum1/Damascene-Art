@@ -69,7 +69,7 @@ export function tidyRestorations(layout, { env = process.env } = {}) {
 // empty when photos are prepared for the model in another way (ADR 0069), and it can take a minute to
 // fill it, so the launcher does not wait. On a server the scheduler does this every minute.
 export async function fillPhotoSearch(layout, { env = process.env } = {}) {
-  const command = 'product-images:sync-visual-search --limit=1000';
+  const command = 'product-images:sync-visual-search --limit=1000 --require-complete';
   const problem = await new Promise((resolve) => {
     const child = spawn('php', ['artisan', ...command.split(' '), '--no-interaction'], { cwd: layout.backend.dir, env });
     const result = { stdout: '', stderr: '' };
@@ -104,8 +104,10 @@ export function readGallery(layout, { env = process.env } = {}) {
     "require 'vendor/autoload.php';",
     "$app = require 'bootstrap/app.php';",
     '$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();',
+    "$imageIds = Illuminate\\Support\\Facades\\DB::table('product_images')->orderBy('id')->pluck('id');",
     'echo json_encode([',
-    "'productImages' => Illuminate\\Support\\Facades\\DB::table('product_images')->count(),",
+    "'productImages' => $imageIds->count(),",
+    "'imageIds' => $imageIds,",
     "'pendingChanges' => Illuminate\\Support\\Facades\\DB::table('product_image_visual_search_outbox')->count(),",
     ']);',
   ].join(' ');

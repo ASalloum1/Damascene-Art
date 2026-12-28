@@ -20,8 +20,6 @@
 .tk-way:focus-visible { outline-offset: -8px; outline-color: currentColor; }
 @media (hover: hover) and (pointer: fine) { .tk-way:hover::before { background: color-mix(in oklab, var(--fill) 86%, var(--ground)); } .tk-way[data-other]:hover::before { background: color-mix(in oklab, var(--raised) 60%, var(--ground)); } .tk-way:hover .tk-do { text-decoration-thickness: 3px; } }
 
-.tk-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-
 /* Writing here, for a guest */
 .tk-here { display: grid; gap: 34px clamp(32px, 5vw, 88px); padding: clamp(40px, 5vw, 76px) var(--gutter) 0; }
 .tk-here > header { display: grid; align-content: start; justify-items: start; gap: 12px; }

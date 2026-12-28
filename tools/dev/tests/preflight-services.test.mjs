@@ -144,8 +144,9 @@ const visualSearchConfig = [
   '',
 ].join('\n');
 
-function writeVisualSearchIndex(root, actions) {
+function writeVisualSearchIndex(root, actions, { withIndex = true } = {}) {
   const folder = 'ai-services/visual-search/data/faiss_index';
+  if (withIndex) write(root, `${folder}/products.faiss.1`, 'index');
   write(root, `${folder}/current.json`, JSON.stringify({ format_version: 1, index_file: 'products.faiss.1', revision_file: 'products.1.revisions.json' }));
   write(root, `${folder}/products.1.revisions.json`, JSON.stringify(Object.fromEntries(Object.entries(actions).map(([id, action]) => [id, { revision: 1, action }]))));
 }
@@ -181,10 +182,32 @@ test('visual search with a snapshot and no waiting changes passes', () => {
 
   const findings = checkIndexes(layout, {
     services: [layout.services.visualSearch],
-    gallery: { productImages: 2, pendingChanges: 0 },
+    gallery: { productImages: 2, imageIds: [1, 2], pendingChanges: 0 },
   });
 
   assert.deepEqual(problems(findings), []);
+});
+
+test('a revision list alone cannot replace a missing photo index', () => {
+  const { layout, root } = makeFixture({ 'ai-services/visual-search/app/config.py': visualSearchConfig });
+  writeVisualSearchIndex(root, { 1: 'upsert' }, { withIndex: false });
+  const findings = checkIndexes(layout, {
+    services: [layout.services.visualSearch],
+    gallery: { productImages: 1, imageIds: [1], pendingChanges: 0 },
+  });
+
+  assert.match(text(findings), /visual-search index .*could not be read/);
+});
+
+test('a leftover photo of another gallery cannot stand in for a missing one', () => {
+  const { layout, root } = makeFixture({ 'ai-services/visual-search/app/config.py': visualSearchConfig });
+  writeVisualSearchIndex(root, { 1: 'upsert', 2: 'delete', 3: 'upsert' });
+  const findings = checkIndexes(layout, {
+    services: [layout.services.visualSearch],
+    gallery: { productImages: 2, imageIds: [1, 2], pendingChanges: 0 },
+  });
+
+  assert.match(text(findings), /visual-search index lacks 1 photo/);
 });
 
 test('a visual-search index that lacks photos of the gallery is reported, though nothing waits in Laravel', () => {
@@ -193,7 +216,7 @@ test('a visual-search index that lacks photos of the gallery is reported, though
 
   const findings = checkIndexes(layout, {
     services: [layout.services.visualSearch],
-    gallery: { productImages: 12, pendingChanges: 0 },
+    gallery: { productImages: 12, imageIds: Array.from({ length: 12 }, (_, i) => i + 1), pendingChanges: 0 },
   });
 
   assert.equal(problems(findings)[0].level, 'warn');

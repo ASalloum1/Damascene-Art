@@ -225,6 +225,8 @@ test('a late cart summary cannot replace the next customer’s header count', as
   await askToSignIn(app, screen, '/account');
   await signInAs(screen, 'stockCheckout');
   await oldSummarySeen;
+  // The account closes an open list of the header when it arrives.
+  await expect(screen.getByRole('main').getByRole('heading', /^أهلاً، /)).toBeVisible({ timeout: 10_000 });
   try {
     await signOut(screen);
     // Without opening the page anew, which would end the late request too.
@@ -296,6 +298,90 @@ test('a question over a private page closes while the session is unverified, and
   await dialog.getByRole('button', 'إبقاء العنوان').tap();
   await expect(dialog).toHaveCount(0);
   await expect(main.getByText('Bab Touma Street')).toBeVisible();
+});
+
+test('a late profile save cannot rename the customer who has since signed in', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser), save = createHeldCheck('continue');
+  const profile = '**/api/customers/profile';
+  await browser.route(profile, async (route) => {
+    if (route.request.method !== 'PUT') return route.continue();
+    save.markSeen();
+    await save.released;
+    await route.fulfill({ json: { data: { profile: { first_name: 'Layla', last_name: 'Ali' } } } });
+  });
+  await app.open('/account');
+  await editName(screen).tap();
+  const main = screen.getByRole('main');
+  await main.getByLabel('الاسم الأول').fill('Layla');
+  await main.getByRole('button', 'حفظ التعديل').tap();
+  await save.seen;
+  try {
+    const change = await checks.onReturn('identity-change');
+    await expect(checking(screen)).toBeVisible();
+    change.release();
+    await expect(editName(screen)).toBeVisible();
+    await expect(accountButton(screen, 'Rama')).toBeVisible();
+    const answer = browser.waitForResponse(profile);
+    save.release();
+    await (await answer).json();
+    await browser.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await expect(accountButton(screen, 'Rama')).toBeVisible();
+    await editName(screen).tap();
+    await expect(main.getByLabel('الاسم الأول')).toHaveValue('Rama');
+  } finally { save.release(); }
+});
+
+test('a sign-out in another tab supersedes a session check already in flight', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser);
+  await app.open('/account');
+  await expect(editName(screen)).toBeVisible();
+  const earlier = await checks.onReturn();
+  try {
+    await expect(checking(screen)).toBeVisible();
+    await browser.route('**/api/customers/me', (route) => route.fulfill({ status: 401, json: {} }));
+    await browser.evaluate(() => {
+      const channel = new BroadcastChannel('damascene-customer-session');
+      channel.postMessage({ scope: 'customer' });
+      channel.close();
+    });
+    await expect(guestButton(screen)).toBeVisible();
+    const response = browser.waitForResponse('**/api/customers/me');
+    earlier.release();
+    // The superseded response is discarded before the app even reads its body.
+    expect((await response).status).toBe(200);
+    await browser.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await expect(guestButton(screen)).toBeVisible();
+    await expect(editName(screen)).toHaveCount(0);
+  } finally { earlier.release(); }
+});
+
+test('a change of account clears a pending assistant draft in this tab', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser);
+  await app.open('/faq');
+  await expect(accountButton(screen)).toBeVisible();
+  await screen.getByRole('button', 'المساعد الذكي، Damascene Art').tap();
+  const field = screen.getByRole('dialog', 'نافذة المساعد الذكي').getByLabel('اكتب سؤالك');
+  await field.fill('مسودة خاصة');
+  const change = await checks.onReturn('identity-change');
+  change.release();
+  await expect(field).toHaveValue('');
+  await field.press('Escape');
+  await expect(accountButton(screen, 'Rama')).toBeVisible();
+});
+
+test('a change of account removes the first customer’s photo from the open search', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser);
+  await browser.route('**/api/visual-search', (route) => route.fulfill({ json: { results: [] } }));
+  await app.open('/visual-search');
+  await expect(accountButton(screen)).toBeVisible();
+  await screen.getByRole('button', 'ليس عندك صورة؟ جرّب بصورة منّا').tap();
+  const photo = screen.getByRole('main').getByRole('img', 'صورتك');
+  await expect(photo).toBeVisible();
+  const change = await checks.onReturn('identity-change');
+  change.release();
+  await expect(accountButton(screen, 'Rama')).toBeVisible();
+  await expect(photo).toHaveCount(0);
+  await expect(screen.getByRole('heading', 'ابحث بصورة')).toBeVisible();
 });
 
 test('a confirmed identity change replaces private content and logout clears the new identity', async ({ app, browser, screen }) => {

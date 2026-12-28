@@ -1,5 +1,5 @@
 import { ApiError } from './answer';
-import { customerFetch } from './customer';
+import { customerFetch, customerSession, requireSameCustomer } from './customer';
 export { ApiError };
 
 type Options = {
@@ -18,11 +18,14 @@ export async function api<T>(path: string, { method = 'GET', body, form, signal,
   const headers: Record<string, string> = { 'Accept-Language': document.documentElement.lang };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (passive) headers['X-Portal-Activity'] = 'passive';
+  const before = customerSession();
   const answer = await customerFetch(`/api${path}`, { method, headers, body: form ?? (body === undefined ? undefined : JSON.stringify(body)), signal }, { purpose: guest ? 'guest' : 'protected' });
   // An answer that breaks off on its way is like one that never came: that error goes on to the page, and never passes for an empty answer.
   const data = read(await answer.text());
   if (answer.ok && !data) throw new ApiError(502, null, 'The answer is not JSON', {});
   if (!answer.ok) throw new ApiError(answer.status, data?.code ?? data?.error_code ?? null, data?.message ?? answer.statusText, data ?? {}, Number(answer.headers.get('Retry-After')) || null);
+  // Writes update the current customer's cart, profile and other private data directly.
+  if (!guest && method !== 'GET') requireSameCustomer(before);
   return data as T;
 }
 

@@ -99,7 +99,16 @@ test('a picture whose connection was lost comes by itself, and is asked for once
     window.fetch = async (input, init = {}) => {
       const answer = await originalFetch(input, init);
       const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      if (new URL(rawUrl, window.location.href).pathname !== '/api/customers/scene/customer-edit') return answer;
+      const path = new URL(rawUrl, window.location.href).pathname;
+      if (window.__sceneAsked && path === '/api/customers/scene/customer-edits') {
+        // Two newer pictures from another tab, one with a different prompt and one of a different product.
+        const body = await answer.json();
+        const [made] = body.edits;
+        body.edits = [{ ...made, id: made.id + 2, prompt: 'مكان آخر' },
+          { ...made, id: made.id + 1, product_id: made.product_id + 1, image_url: '/other.jpg' }, made];
+        return Response.json(body);
+      }
+      if (path !== '/api/customers/scene/customer-edit') return answer;
       window.__sceneAsked += 1;
       throw new TypeError('Failed to fetch');
     };
@@ -110,6 +119,8 @@ test('a picture whose connection was lost comes by itself, and is asked for once
 
   await expect(main.getByRole('alert')).toHaveText('انقطع الاتصال. إن وصلنا طلبك فستظهر الصورة هنا خلال دقيقة، وإن لم تظهر فأعد المحاولة.', { timeout: 10_000 });
   await expect(madePicture(screen, prompt)).toBeVisible({ timeout: 15_000 });
+  expect(await shownPath(browser)).not.toBe('/other.jpg');
+  expect(await markedPaths(browser)).toEqual([await shownPath(browser)]);
   await expect(main.getByRole('region', 'صورتك').getByRole('status')).toHaveText('صورتك جاهزة.');
   await expect(main.getByRole('alert')).toHaveCount(0);
   expect(await browser.evaluate('window.__sceneAsked')).toBe(1);

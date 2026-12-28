@@ -146,7 +146,7 @@ function browserSection(facts) {
 }
 
 // The scene service's routes that each make one image generation.
-const GENERATION_ROUTES = ['POST /customer-edit', 'POST /marketing'];
+const GENERATION_ROUTES = ['POST /customer-edit', 'POST /product-wish', 'POST /marketing'];
 const succeeded = (byStatus) => Object.entries(byStatus).filter(([status]) => status.startsWith('2')).reduce((sum, [, n]) => sum + n, 0);
 // Estimated USD of a model's successful calls, or undefined with no price on record.
 const estimate = (model, count) => (USD_PER_IMAGE[model] === undefined ? undefined : succeeded(count.byStatus) * USD_PER_IMAGE[model]);

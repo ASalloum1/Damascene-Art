@@ -2,7 +2,7 @@ import { MAX_AI_PHOTO_BYTES } from '@shared/aiPhoto.mjs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigationType } from 'react-router';
 import { api, ApiError, type Category } from '../lib/api';
-import { customerFetch, customerSession } from '../lib/customer';
+import { customerFetch, customerSession, onCustomerDeparture } from '../lib/customer';
 import type { Frame } from '../parts/shapes';
 
 export type Match = {
@@ -53,6 +53,10 @@ const before = ({ photo, marked }: Now): PhotoSearch => ({ ...IDLE, photo, marke
 type Left = { who: number | null; state: PhotoSearch; now: Now; /** The window gave it to the page, which shows it however it is opened. */ given?: boolean };
 /** The search of the last visit to the page, for the customer who opened a match and comes Back. A reload, or somebody else signing in, ends it. */
 let left: Left | null = null;
+onCustomerDeparture(() => {
+  if (left?.now.photo) URL.revokeObjectURL(left.now.photo);
+  left = null;
+});
 /** The page while it is open: it takes what the window gives at once. */
 let openPage: ((given: Left) => void) | null = null;
 const who = () => customerSession().user?.id ?? null;
@@ -95,6 +99,7 @@ export function usePhotoSearch(inWindow = false) {
     if (openPage) openPage(given); else left = given;
   }, []);
   const startAgain = useCallback(() => { forget(); setState(IDLE); }, [forget]);
+  useEffect(() => onCustomerDeparture(startAgain), [startAgain]);
 
   const ask = useCallback(async (page: number) => {
     const here = now.current;

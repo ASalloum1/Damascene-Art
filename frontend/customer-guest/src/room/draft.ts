@@ -2,7 +2,7 @@ import type { Piece } from '../lib/api';
 import type { Scene } from './scenes';
 
 /** `making`: since when the server works on a picture, and the newest one there was before it. `placeLost`: a reload took the photo of the place. */
-export type Draft = { piece: Piece | null; place: File | null; placeLost: boolean; description: string; scene: Scene | null; making: { since: number; before: number } | null };
+export type Draft = { piece: Piece | null; place: File | null; placeLost: boolean; description: string; scene: Scene | null; making: { since: number; before: number; product: number; prompt: string } | null };
 export const EMPTY: Draft = { piece: null, place: null, placeLost: false, description: '', scene: null, making: null };
 /** The server may take this long for one picture. */
 export const LONGEST = 180_000;

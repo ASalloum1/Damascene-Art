@@ -30,6 +30,8 @@ class StoreCustomerSceneEditRequest extends FormRequest
 
     private bool $asksForWordsOnTile = false;
 
+    private ?string $lettering = null;
+
     public function authorize(): bool
     {
         return true;
@@ -39,7 +41,22 @@ class StoreCustomerSceneEditRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('text'))) {
-            $this->merge(['text' => Str::squish($this->input('text')) ?: null]);
+            $text = Str::squish($this->input('text'));
+            $this->merge(['text' => $text === '' ? null : $text]);
+        }
+
+        if ($this->input('source_type') !== 'catalog' || $this->hasFile('place')) {
+            return;
+        }
+
+        $product = Product::query()->customerVisible()->with('category')->find($this->integer('source_product_id'));
+        $this->lettering = $product ? Lettering::on($product) : null;
+
+        // The model defaults to shell. On metal the workshop can only engrave the letters.
+        $prompt = $this->input('prompt');
+        if ($this->lettering === Lettering::NO_SHELL && ! $this->hasFile('image') && $this->input('craft') === null
+            && ($this->filled('text') || (is_string($prompt) && Lettering::isWishedIn($prompt)))) {
+            $this->merge(['craft' => 'laser']);
         }
     }
 
@@ -61,8 +78,8 @@ class StoreCustomerSceneEditRequest extends FormRequest
             'text' => ['nullable', 'string', 'max:'.self::LONGEST_TEXT, 'missing_with:image,place', $this->noWordsOnTile()],
             /** Naskh, Ruqaa or Kufic. */
             'hand' => ['nullable', 'string', 'in:naskh,ruqaa,kufi'],
-            /** Mother-of-pearl, or engraved by laser. */
-            'craft' => ['nullable', 'string', 'in:shell,laser'],
+            /** Mother-of-pearl, or engraved by laser. Copper and brass take laser only. */
+            'craft' => ['nullable', 'string', $this->lettering === Lettering::NO_SHELL ? 'in:laser' : 'in:shell,laser'],
             /** A photo of the customer's own place, to see the product in. */
             'place' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.AiPhoto::MAX_KILOBYTES],
             'source_type' => ['required', 'string', 'in:upload,catalog', $this->catalogWithPlace()],
@@ -116,12 +133,7 @@ class StoreCustomerSceneEditRequest extends FormRequest
     private function noWordsOnTile(): Closure
     {
         return /** Not words for a product of painted tile. */ function (string $attribute, mixed $value, Closure $fail): void {
-            if ($this->input('source_type') !== 'catalog' || $this->file('place') !== null || ! is_string($value) || ($attribute === 'prompt' && ! Lettering::isWishedIn($value))) {
-                return;
-            }
-            $product = Product::query()->with('category')->find($this->integer('source_product_id'));
-
-            if ($product !== null && Lettering::on($product) === Lettering::NONE) {
+            if ($this->lettering === Lettering::NONE && is_string($value) && ($attribute === 'text' || Lettering::isWishedIn($value))) {
                 $this->asksForWordsOnTile = true;
                 $fail('القيشاني لا يُحفر، لذلك لا نضع عليه اسماً ولا كتابة. نضعهما على الخشب أو النحاس.');
             }

@@ -13,10 +13,11 @@ const { letGo, make, pictureOf: seen } = await load('picture/making.ts');
 const { clearCustomer, confirmCustomer } = await load('lib/customer.ts');
 const { ApiError } = await load('lib/answer.ts');
 const { hasArabic, plain } = await load('picture/types.ts');
+const { handOverWish, handOverScene, wishHandedOver, sceneHandedOver } = await load('requests/scene.ts');
 const { leftToday, pictureError, written } = await load('picture/words.ts');
 
 const asked = { text: 'محمد وسارة', hand: 'kufi', craft: 'shell', wish: 'أكبر قليلاً' }, wish = { product: 47, asked };
-const picture = (id) => ({ id, image_url: `http://api.test/storage/${id}.jpg`, prompt: '' });
+const picture = (id) => ({ id, image_url: `http://api.test/storage/${id}.jpg`, prompt: asked.wish, product_id: wish.product });
 const left = (remaining) => ({ daily_limit: 5, remaining, resets_at: new Date(Date.now() + 3_600_000).toISOString() });
 const fields = ({ body }) => Object.fromEntries(body.entries());
 /** The answers that are on their way arrive. */
@@ -30,6 +31,16 @@ function server(t, { list = [], remaining = 3, post }) {
 }
 let customer = 0;
 beforeEach(() => { kept.clear(); clearCustomer(); confirmCustomer({ id: customer += 1, first_name: 'ليان', last_name: 'ص' }); });
+
+test('a picture left on the way to an order is for that customer only', () => {
+  const scene = { product: 47, address: '/room.jpg' }, made = { ...wish, id: 8, address: '/wish.jpg' };
+  handOverScene(scene);
+  handOverWish(made);
+  assert.deepEqual(sceneHandedOver(), scene);
+  assert.deepEqual(wishHandedOver(), made);
+  confirmCustomer({ id: customer + 1 });
+  assert.deepEqual([sceneHandedOver(), wishHandedOver()], [null, null]);
+});
 
 test('a wish goes to the server with the words as text, and the picture waits for whoever asked for it', async (t) => {
   const { sent, asked: lists } = server(t, { list: [picture(4)], post: () => Response.json(picture(5)) });
@@ -78,7 +89,7 @@ for (const [name, lost] of [['the connection breaks', () => { throw new TypeErro
     await make('one', wish);
     t.mock.timers.tick(5000); await settle();
     assert.ok(seen('one').going, 'still being made');
-    state.list = [picture(9), picture(4)];
+    state.list = [{ ...picture(10), prompt: 'تغيير آخر من نافذة ثانية' }, picture(9), picture(4)];
     t.mock.timers.tick(5000); await settle();
     assert.deepEqual(seen('one').made, { id: 9, address: '/storage/9.jpg', product: 47, asked });
     assert.equal(sent().length, 1);

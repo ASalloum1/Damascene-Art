@@ -59,6 +59,17 @@ test('a CSRF cookie that cannot be decoded is asked for again', async (t) => {
   assert.deepEqual(calls.map(({ path, headers }) => [path, headers.get('X-XSRF-TOKEN')]), [[COOKIE, null], ['/api/customers/profile', 'new']]);
 });
 
+test('a protected write cannot use a different customer’s cookie after bootstrap', async (t) => {
+  confirmCustomer({ id: 1 });
+  const { calls, page } = standIn(t, () => {
+    page.cookie = 'XSRF-CUSTOMER=new';
+    confirmCustomer({ id: 2 });
+    return new Response(null, { status: 204 });
+  }, { cookie: '' });
+  await assert.rejects(write(), { name: 'AbortError' });
+  assert.deepEqual(calls.map(({ path }) => path), [COOKIE]);
+});
+
 test('does not send credentials to an address outside this API', async (t) => {
   const { calls } = standIn(t, () => Response.json({ ok: true }));
   for (const address of ['https://untrusted.example/api/customers/me', '//untrusted.example/api/customers/me', '/\\untrusted.example/api/customers/me', '/storage/api/customers/me']) {

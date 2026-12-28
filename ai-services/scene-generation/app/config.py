@@ -49,7 +49,14 @@ class Settings(BaseSettings):
     GEMINI_TIMEOUT_SECONDS: int = 170
     LOG_LEVEL: str = "INFO"
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
+
+    @field_validator("GEMINI_API_KEY", "SCENE_SERVICE_API_KEY")
+    @classmethod
+    def _required_key(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("must not be blank")
+        return value
 
     @field_validator(*LEVELS_OF_MODELS)
     @classmethod

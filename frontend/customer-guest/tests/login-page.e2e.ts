@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
-import { banner } from './support/header.ts';
+import { signInAs } from './support/account.ts';
+import { accountButton, banner, cartLink } from './support/header.ts';
 import { trouble } from './support/toast.ts';
 
 test('sign-in focuses the first missing credential on each submit', async ({ app, screen }) => {
@@ -74,6 +75,32 @@ test('the sign-in page offers only what works: a forgotten password and Google, 
   await expect(main.getByRole('button', /Facebook|Apple/)).toHaveCount(0);
   await main.getByRole('link', 'نسيت كلمة المرور؟').tap();
   await expect(browser).toHaveURL('/forgot-password');
+});
+
+test('a cart click during sign-in wins even if the session is checked again before the page opens', async ({ app, browser, screen }) => {
+  await app.open('/login');
+  await expect(screen.getByRole('main').getByRole('button', 'تسجيل الدخول')).toBeVisible();
+  // Keep the next pages on the way while the header is already usable.
+  const pages = Promise.withResolvers<void>(), session = Promise.withResolvers<void>();
+  await browser.route(/\.(?:tsx|js)(\?|$)/, async (route) => { await pages.promise; await route.continue(); });
+  try {
+    await signInAs(screen, 'customer');
+    await expect(accountButton(screen)).toBeVisible();
+    await expect(browser).toHaveURL('/login');
+    await cartLink(screen).tap();
+    // Coming back to the tab checks who is signed in, without changing where the customer wants to go.
+    await browser.route('**/api/customers/me', async (route) => { await session.promise; await route.continue(); });
+    const checking = screen.getByRole('main').getByText('جارٍ التحقق من الجلسة…');
+    await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(checking).toBeVisible();
+    session.resolve();
+    await expect(checking).toHaveCount(0);
+  } finally {
+    session.resolve();
+    pages.resolve();
+  }
+  await expect(browser).toHaveURL('/cart');
+  await expect(screen.getByRole('main').getByRole('heading', 'سلتك', { level: 1 })).toBeVisible();
 });
 
 test('the order that a visitor asked for still opens after the forgotten password and sign-up pages', async ({ app, browser, screen }) => {

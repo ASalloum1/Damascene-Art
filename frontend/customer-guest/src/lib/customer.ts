@@ -38,6 +38,16 @@ export const updateCustomer = (fields: Partial<Customer>) => { if (session.user)
 export const clearCustomer = () => publish(null, 'ready', true, false);
 const endSession = () => publish(null, 'ready', true, session.ended || session.user !== null);
 
+/** Also runs on expiry, password reset and an account change in another tab. */
+export function onCustomerDeparture(clear: () => void) {
+  let owner = session.user?.id;
+  return onCustomerSession(() => {
+    const previous = owner;
+    owner = session.user?.id;
+    if (previous !== undefined && owner !== previous) clear();
+  });
+}
+
 /** Tells the other tabs of this browser to ask again who is signed in. */
 export function notifyCustomerChange() {
   const event = { scope: 'customer', id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}` };
@@ -54,9 +64,11 @@ export function notifyCustomerChange() {
 export function watchCustomerSession() {
   void checkCustomerSession();
   const again = () => { if (document.visibilityState === 'visible') void checkCustomerSession(); };
-  const stored = (event: StorageEvent) => { if (event.key === CHANNEL_KEY) again(); };
+  // A check started before the other tab's change can still answer with the previous customer.
+  const changed = () => { void checkCustomerSession(true); };
+  const stored = (event: StorageEvent) => { if (event.key === CHANNEL_KEY) changed(); };
   const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL) : null;
-  if (channel) channel.onmessage = again;
+  if (channel) channel.onmessage = changed;
   window.addEventListener('focus', again);
   window.addEventListener('pageshow', again);
   window.addEventListener('storage', stored);
@@ -94,18 +106,26 @@ function endpoint(path: string) {
 
 const canSendAgain = (body: BodyInit | null | undefined) => !body || typeof body === 'string' || body instanceof FormData || body instanceof URLSearchParams || body instanceof Blob;
 
+/** A focus check may confirm the same customer again while a write is in flight. */
+export function requireSameCustomer(before: Session) {
+  if (before.user && before.user.id !== session.user?.id) throw new DOMException('Customer changed', 'AbortError');
+}
+
 async function request(path: string, init: RequestInit, purpose: Purpose) {
   const url = endpoint(path), method = (init.method ?? 'GET').toUpperCase(), writes = !SAFE.has(method);
   const headers = new Headers(init.headers);
   headers.delete('Authorization');
   headers.set('Accept', 'application/json');
+  const before = session;
   if (writes) {
-    if (!csrfToken()) await primeCsrf();
+    if (!csrfToken()) {
+      await primeCsrf();
+      if (purpose === 'protected') requireSameCustomer(before);
+    }
     const token = csrfToken();
     if (!token) throw new Error('CSRF cookie is unavailable.');
     headers.set('X-XSRF-TOKEN', token);
   }
-  const before = session;
   const send = () => fetch(url, { ...init, method, headers, credentials: 'include' });
   const response = await send();
   if (!writes || !canSendAgain(init.body) || response.status !== 419 || (await response.clone().json().catch(() => ({}))).code !== 'csrf_mismatch') return response;
@@ -145,12 +165,12 @@ export function customerKeepalive(path: string) {
 
 let checking: Promise<void> | null = null;
 /** Asks the server who is signed in. The customer stays known meanwhile, but a page of theirs is hidden until the answer. */
-export function checkCustomerSession() {
-  if (checking) return checking;
+export function checkCustomerSession(changed = false): Promise<void> {
+  if (checking && !changed) return checking;
   const { generation } = session;
-  const current = () => session.generation === generation;
+  const current = (): boolean => session.generation === generation && checking === check;
   if (session.user) publish(session.user, 'checking');
-  checking = customerFetch('/api/customers/me', {}, { purpose: 'session' })
+  const check = customerFetch('/api/customers/me', {}, { purpose: 'session' })
     .then(async (response) => {
       if (!current()) return;
       if (response.status === 401) endSession();
@@ -160,8 +180,9 @@ export function checkCustomerSession() {
       } else publish(session.user, 'unavailable');
     })
     .catch(() => { if (current()) publish(session.user, 'unavailable'); })
-    .finally(() => { checking = null; });
-  return checking;
+    .finally(() => { if (checking === check) checking = null; });
+  checking = check;
+  return check;
 }
 
 /** Whether a customer is signed in here, after the answer of the server. `checkAgain` is for a request that may have ended the session. */

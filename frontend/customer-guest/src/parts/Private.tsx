@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { rememberPlace, restorePlace } from '@shared/pagePlace.mjs';
-import { Navigate, Outlet, useLocation } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigation } from 'react-router';
 import { checkCustomerSession, customerSession, onCustomerSession } from '../lib/customer';
 import { useSessionEnded } from '../edges/useSessionCheck';
 import { useLang } from '../lib/lang';
@@ -31,7 +31,9 @@ function SignedOut({ children }: { children: ReactNode }) {
 export function GuestOnly() {
   const { user, status } = useSession();
   const { to } = useWayBack();
-  if (user && status === 'ready') return <Navigate to={to} replace />;
+  const navigation = useNavigation();
+  // A session check can finish while the page chosen in the header is still loading.
+  if (user && status === 'ready') return navigation.state === 'idle' ? <Navigate to={to} replace /> : null;
   return status === 'ready' ? <Outlet /> : <SessionNotice />;
 }
 

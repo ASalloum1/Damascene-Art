@@ -4,6 +4,7 @@ import { expect } from 'e2e';
 import type { Locator } from 'e2e';
 import { budgetField, chooseCustomOrder, describeLine, next, pickProduct, pressNext, productButton, requestLine, reviewed, stepHeading, wishField } from './support/customOrderForm.ts';
 import { SHOWN_PRODUCT } from './support/scene.ts';
+import { customerRequest } from './support/customer-api.ts';
 
 // A picture of a product of the shop as the customer wishes it, in the second step of a custom order (src/wish/WishPicture.tsx).
 // Pictures go through the real server and come from the stand-in of scripts/e2e-stack.js, never from a model.
@@ -176,7 +177,8 @@ test('a wish that the assistant hands over fills the form in: the name as text, 
   const main = screen.getByRole('main'), product = await idOf(app, SHOWN_PRODUCT);
   await app.open('/custom-order');
   await expect(stepHeading(main, 'نوع الطلب')).toBeVisible({ timeout: 10_000 });
-  const handOver = (made: object) => browser.evaluate((made: string) => { sessionStorage.setItem('damascene.picture.wish', made); }, JSON.stringify(made));
+  const owner = (await customerRequest(browser, '/api/customers/me')).body.data.user.id;
+  const handOver = (picture: object) => browser.evaluate((made: string) => { sessionStorage.setItem('damascene.picture.wish', made); }, JSON.stringify({ owner, picture }));
   await handOver({ id: 1, address: '/api/customers/no-such-picture', product, asked: { text: 'محمد وسارة', hand: 'naskh', craft: 'shell', wish: 'لون أغمق' } });
   await app.open(`/custom-order?product=${product}`);
   await expect(wishField(main, 1)).toHaveValue('لون أغمق\nالكتابة على المنتج: «محمد وسارة»\nشكل الخط: نسخ\nطريقة الكتابة: صدف');

@@ -2,7 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, 
 import { forget } from '../assistant/chat';
 import { api } from './api';
 import { cartAfter, type Cart, type ChangedCart, type Line } from './cart';
-import { clearCustomer, confirmCustomer, customerSession, notifyCustomerChange, onCustomerSession, watchCustomerSession, type Customer, type Session } from './customer';
+import { clearCustomer, confirmCustomer, customerSession, notifyCustomerChange, onCustomerDeparture, onCustomerSession, watchCustomerSession, type Customer, type Session } from './customer';
 import { takeGooglePicture } from './google-picture';
 import { freshen, mine, put, reload, useLoad } from './load';
 import { disconnectRealtime } from './realtime';
@@ -30,6 +30,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const { user, status, generation } = session, id = user?.id ?? null;
   const [signingOut, setSigningOut] = useState(false), leaving = useRef<Promise<void>>(null);
   useEffect(watchCustomerSession, []);
+  useEffect(() => onCustomerDeparture(() => { forget(); disconnectRealtime(); }), []);
 
   // The number stays while the server is asked again who is signed in. Each time it has answered, the cart is asked for again.
   const key = id === null ? null : `my:${id}:cart`;
@@ -63,8 +64,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setSigningOut(true);
         try {
           await api('/customers/logout', { method: 'POST' });
-          forget();
-          disconnectRealtime();
           clearCustomer();
           notifyCustomerChange();
         } finally { leaving.current = null; setSigningOut(false); }
