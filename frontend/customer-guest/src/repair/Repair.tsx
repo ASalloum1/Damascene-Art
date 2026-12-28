@@ -10,7 +10,7 @@ import { Help } from '../parts/Help';
 import { Failed } from '../parts/States';
 import { keepRequest, type CustomerRequest } from '../requests/sentRequests';
 import { useStepHistory } from '../requests/useStepHistory';
-import { useAddress } from '../wish/Photo';
+import { useAddress } from '../lib/file';
 import { problemOf, repairs, type Limits, type Problem, type Repair as Photo } from './api';
 import { Broken } from './Broken';
 import { dropDraft, keepDraft, keptDraft, newKey, type Draft } from './draft';

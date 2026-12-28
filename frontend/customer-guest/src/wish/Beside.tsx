@@ -4,7 +4,7 @@ import { Pieces, type Shown } from '../my-orders/Pieces';
 import { Relief } from '../parts/Relief';
 import type { Ordering } from '../requests/useCustomOrder';
 import { useKindPictures } from './kindPictures';
-import { useAddress } from './Photo';
+import { useAddress } from '../lib/file';
 import '../styles/my-orders.css';
 
 /** Beside the form on a laptop, from step to step: the carving of the chosen kind, until the customer chooses a product or adds a photo. */
