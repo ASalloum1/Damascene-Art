@@ -67,10 +67,8 @@ final class OwnerFacts
     /** «لا يمكن نقش القيشاني», "tiles cannot be engraved". «لا مشكلة، نكتب اسمك» offers it. */
     private const NO_WRITING = '/\b(?:لا|لن|ما) \p{L}{0,3}(?:مكن|قدر|ستطيع|صير|كتب|حفر|نقش|طبع)\p{L}*|\bغير ممكن|\b(?:cannot|cant|not|dont)(?: \w+){0,2} (?:engrav\w*|writ\w*|print\w*|put|add\w*|personali\w*)\b/u';
 
-    private const BUT = '\b(?:و?لكن\p{L}*|و?انما|بل|الا|but|however|though|except|unless)\b';
-
-    /** «لكن يمكن على الخشب» takes nothing back. */
-    private const BUT_STILL = '/'.self::BUT.'(?!.*(?:خشب|نحاس|\b(?:wood\w*|copper|brass)\b))/u';
+    /** What is left of such a sentence offers it after all: «ونكتب الاسم عليه بالريشة». «لكن يمكن على الخشب» does not. */
+    private const STILL_WRITES = '/(?:\b[وف]?[نت](?:كتب|حفر|نقش|طبع|رسم|خط|ضيف|ضع)\p{L}*|\b[وف]?(?:[يت]?مكن\p{L}*|نقدر|نستطيع)(?: \S+){0,2} \p{L}?(?:كتاب|طباع|طبع|حفر|نقش|رسم|اضاف|وضع|خط)\p{L}*|\b(?:can|could|will|may|we)(?: \w+){0,2} (?:engrav|writ|print|paint|draw|put|add)\w*)(?!.*(?:خشب|نحاس|\b(?:wood\w*|copper|brass)\b))/u';
 
     /** «فيني اكتب اسم بنتي عليها؟», on the page of a product or under one. */
     private const THIS_ONE = '/\b(?:علي(?:ه|ها)|في(?:ه|ها)|ه(?:ذا|ذه|اد|اي|ي|و)|it|this|these)\b/u';
@@ -85,8 +83,8 @@ final class OwnerFacts
         'ebony' => 'ebony', 'mahogany' => 'mahogany', 'mulberry' => 'mulberry', 'sandalwood' => 'sandalwood', 'maple' => 'maple', 'poplar' => 'poplar', 'chestnut' => 'chestnut',
     ];
 
-    /** «المشمش ليس من أخشابنا», "outside our range". */
-    private const NOT_OURS = '/\bليس\p{L}* من \p{L}?(?:خشب|اخشاب)\p{L}*|\bلا نستخدم\p{L}*|\boutside our (?:\w+ )?range\b|\b(?:do not|dont) (?:use|have|offer|work with)\b|\bexclud\w+/u';
+    /** With the wood that it is about: «خشب المشمش ليس من أخشابنا», «لا نستخدم البلوط ولا الصنوبر», "ebony is outside our range". */
+    private const NOT_OURS = '/(?:\S+ ){1,2}ليس\p{L}* من \p{L}?(?:خشب|اخشاب)\p{L}*|\bلا نستخدم\p{L}*(?: \p{L}?خشب)? \S+(?: (?:او|ولا) \S+)*|\w+(?: wood)? is(?: \w+){0,3} outside our (?:\w+ )?range\b|\b(?:(?:do not|dont) (?:use|have|offer|work with)|exclude) \w+(?: wood)?(?: (?:or|nor) \w+(?: wood)?)*/u';
 
     private const OF_THE_STORE = ['beech', 'rosewood', 'lemon', 'walnut', 'olive'];
 
@@ -138,10 +136,9 @@ final class OwnerFacts
         $text = implode(' ', $words);
 
         return match (true) {
-            in_array('shell', $asked, true) ? self::namesTheKind($text) : preg_match(self::SAYS_THE_KIND, $text) === 1 && ! self::namesBothKinds($text) => 'shell',
+            in_array('shell', $asked, true) ? self::namesTheKind($text) : self::saysTheKind($text) => 'shell',
             self::putsWordsOn($text) && (in_array('tile', $asked, true) || (self::has(self::TILE, $words) && ! self::deniesWriting($text))) => 'tile',
-            array_diff(self::woods($words), $woodsInTexts ?? (in_array('wood', $asked, true) ? [] : self::OF_THE_STORE)) !== []
-                && (in_array('wood', $asked, true) || ! self::deniesAWood($text)) => 'wood',
+            array_diff(self::woods(in_array('wood', $asked, true) ? $words : self::withoutDeniedWoods($text)), $woodsInTexts ?? (in_array('wood', $asked, true) ? [] : self::OF_THE_STORE)) !== [] => 'wood',
             default => null,
         };
     }
@@ -193,14 +190,24 @@ final class OwnerFacts
         return preg_match(self::BOTH_KINDS, $text) === 1;
     }
 
-    private static function deniesWriting(string $text): bool
+    /** Beside both kinds nothing more may be said of one: «الصدف الطبيعي والصناعي مختلفان، وصدفنا طبيعي». */
+    private static function saysTheKind(string $text): bool
     {
-        return preg_match(self::NO_WRITING, $text) === 1 && preg_match(self::BUT_STILL, $text) !== 1;
+        return self::namesBothKinds($text)
+            ? self::namesTheKind((string) preg_replace(self::BOTH_KINDS, ' ', $text))
+            : preg_match(self::SAYS_THE_KIND, $text) === 1;
     }
 
-    private static function deniesAWood(string $text): bool
+    private static function deniesWriting(string $text): bool
     {
-        return preg_match(self::NOT_OURS, $text) === 1 && preg_match('/'.self::BUT.'/u', $text) !== 1;
+        return preg_match(self::NO_WRITING, $text) === 1
+            && preg_match(self::STILL_WRITES, (string) preg_replace(self::NO_WRITING, ' ', $text)) !== 1;
+    }
+
+    /** @return list<string> */
+    private static function withoutDeniedWoods(string $text): array
+    {
+        return explode(' ', (string) preg_replace(self::NOT_OURS, ' ', $text));
     }
 
     private static function withoutSomethingElse(string $text): string
