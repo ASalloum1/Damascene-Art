@@ -71,7 +71,8 @@ final readonly class UprightPhoto
         return new RestorationRefused('photo_too_large', 413, ['max' => intdiv(AiPhoto::MAX_KILOBYTES, 1024)]);
     }
 
-    private static function open(string $path, int $type): GdImage|false
+    /** @param  int  $type  one of TYPES */
+    public static function open(string $path, int $type): GdImage|false
     {
         return match ($type) {
             IMAGETYPE_JPEG => @imagecreatefromjpeg($path),
@@ -100,7 +101,7 @@ final readonly class UprightPhoto
      *
      * @return int 1 to 8, as EXIF numbers them; 1 is upright
      */
-    private static function orientation(string $path, int $type): int
+    public static function orientation(string $path, int $type): int
     {
         $exif = match ($type) {
             IMAGETYPE_JPEG => @exif_read_data($path),
@@ -137,7 +138,7 @@ final readonly class UprightPhoto
     }
 
     /** imagerotate() turns counter-clockwise. */
-    private static function turned(GdImage $photo, int $orientation): GdImage
+    public static function turned(GdImage $photo, int $orientation): GdImage
     {
         $degrees = [3 => 180, 5 => 270, 6 => 270, 7 => 90, 8 => 90][$orientation] ?? 0;
         $turned = $degrees === 0 ? $photo : imagerotate($photo, $degrees, 0);
