@@ -9214,9 +9214,9 @@
     "id": "ORD-066",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني إضافة منتج من البروكار الحريري إلى طلبي الحالي من النحاسيات؟",
-    "answer_ar": "لا يتوفر تعديل الطلب ذاتياً بعد إتمامه. يرجى مراسلة فريقنا فوراً عبر محادثة دعم من صفحة تواصل معنا ليتحقق من حالة طلبك ويبحث إمكانية الإضافة، أو يمكنك تقديم طلب جديد لقطعة البروكار.",
+    "answer_ar": "لا نعرض منتجات من البروكار الحريري حالياً. لا يمكنكم تعديل الطلب المؤكد بأنفسكم. للاستفسار عن إضافة منتج متاح، راسلوا الفريق عبر صفحة تواصل معنا برقم الطلب.",
     "question_en": "Can I add a silk brocade item to my existing order of brassware?",
-    "answer_en": "Orders cannot be modified by yourself after checkout. Please message our team right away through a support conversation on the Contact page so they can check your order's status and explore adding the piece, or you can place a new order for the brocade item.",
+    "answer_en": "We do not currently offer silk brocade products. You cannot edit a confirmed order yourself. To ask about adding an available product, message the team through Contact us with your order number.",
     "tags": [
       "orders",
       "cart",
@@ -9288,9 +9288,9 @@
     "id": "ORD-072",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني استبدال مزهرية زجاجية بعد مرور شهر على استلامها؟",
-    "answer_ar": "لا يوجد استبدال مباشر: تُرجع القطعة أو تلغي الطلب، ثم تقدّم طلباً جديداً. ويكون الإرجاع خلال 3 أيام من يوم الاستلام، لذا فإن مرور شهر على الاستلام يتجاوز هذه المدة. ولأي استفسار عن قطعتك، يسعد فريقنا مساعدتك عبر صفحة تواصل معنا.",
+    "answer_ar": "لا نعرض فازات زجاجية حالياً، ولا يوجد استبدال مباشر. بعد شهر تكون مهلة الإرجاع داخل سوريا قد انقضت، فهي 3 أيام من الاستلام. خارج سوريا تواصلوا مع الفريق بشأن الإرجاع.",
     "question_en": "Can I exchange a glass vase a month after receiving it?",
-    "answer_en": "There is no direct exchange: you return the item or cancel the order, then place a new order. Returns are accepted within 3 days of the day of delivery, so a month after receiving the vase is outside that period. For anything about your piece, our team will gladly help through the Contact us page.",
+    "answer_en": "We do not currently offer glass vases and there is no direct exchange. A month exceeds the return period inside Syria, which is 3 days from delivery. Outside Syria, contact the team about returns.",
     "tags": [
       "order-issues",
       "cancellation"
@@ -9499,12 +9499,13 @@
     "id": "ORD-089",
     "category": "orders_and_payment",
     "question_ar": "هل ترفقون شهادة أصالة مع المقتنيات؟",
-    "answer_ar": "تحمل كل قطعة فنية روح الحرفة والمواد الطبيعية وعمق الإرث الدمشقي الذي تمثله. ولأي استفسار عن قطعة بعينها وما يرافقها، يسعد فريقنا مساعدتك عبر صفحة تواصل معنا.",
+    "answer_ar": "يصنع منتجاتنا حرفيون سوريون باليد. اسألوا الفريق عبر صفحة تواصل معنا عمّا يرافق المنتج الذي اخترتموه من وثائق قبل الشراء.",
     "question_en": "Do you include a certificate of authenticity with acquisitions?",
-    "answer_en": "Every artwork carries the spirit of its craft, its natural materials and the deep Damascene heritage it represents. For any question about a specific piece and what accompanies it, our team will gladly help through the Contact us page.",
+    "answer_en": "Syrian artisans make our products by hand. Before buying, ask the team through Contact us which documents accompany your chosen product.",
     "tags": [
       "orders",
-      "invoice"
+      "authenticity",
+      "support"
     ]
   },
   {
@@ -10453,9 +10454,9 @@
     "id": "ORD-166",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني شراء قطع غيار، مثل وعاء زجاجي لمصباح نحاسي أمتلكه؟",
-    "answer_ar": "يُنفخ الزجاج اليدوي ليأخذ شكل الإطار النحاسي الخاص به بدقة. يمكنكم تقديم طلب خاص من صفحة الطلب المخصص مع تفاصيل القطعة وصورة مرجعية، وسيقيّم فريقنا إمكانية إبداع بديل متناغم، ويتفق معكم على السعر والمدة.",
+    "answer_ar": "لا نعرض حالياً قطع غيار للمصابيح الزجاجية. أرفقوا صورة للمصباح ومقاس الوعاء في طلب مخصص لبحث إمكان صنع بديل.",
     "question_en": "Can I purchase replacement parts, such as a glass bowl for a brass lamp I own?",
-    "answer_en": "Hand-blown glass is shaped precisely to fit its specific brass vessel. You can submit a request from the custom-order page with the piece's details and a reference photo, and our team will assess whether a harmonious replacement can be crafted, agreeing the price and timeline with you.",
+    "answer_en": "We do not currently offer spare parts for glass lamps. Include a lamp photo and bowl dimensions in a custom request to check whether a replacement can be made.",
     "tags": [
       "orders",
       "order-issues"
@@ -11456,9 +11457,9 @@
     "id": "ORD-247",
     "category": "orders_and_payment",
     "question_ar": "إذا وصلت تحفة زجاجية مكسورة، هل يتوجب علي إرجاع الزجاج المتناثر؟",
-    "answer_ar": "من أجل سلامتك التامة، نرجو عدم لمس الزجاج المكسور. صوّر الضرر والصندوق، ثم راسل فريقنا خلال 3 أيام من يوم الاستلام عبر محادثة دعم من صفحة تواصل معنا مع إرفاق الصور، فيراجع الفريق الحالة ويرشدك إلى الخطوة التالية. ويمكنك أيضاً تقديم طلب إرجاع اختياري من صفحة طلباتي لمتابعة الحالة.",
+    "answer_ar": "لا تلمسوا الزجاج المكسور أو تنقلوه. صوّروا التلف من مسافة آمنة واسألوا الفريق عبر صفحة تواصل معنا عن الخطوة التالية. داخل سوريا أرسلوا البلاغ خلال 3 أيام من الاستلام. يمكنكم متابعة الحالة بطلب إرجاع اختياري من «طلباتي».",
     "question_en": "If a glass artwork arrives shattered, am I required to return the broken glass?",
-    "answer_en": "For your absolute safety, we urge you not to handle broken glass. Photograph the damage and the box, then message our team within 3 days from the day of delivery through a support conversation on the Contact us page with the photos attached; the team reviews the case and guides you on the next step. You can also submit an optional return request from My orders to follow the case.",
+    "answer_en": "Do not handle or transport broken glass. Photograph the damage from a safe distance and ask the team through Contact us what to do next. Inside Syria report it within 3 days of delivery. You can follow the case with an optional return request in My orders.",
     "tags": [
       "order-issues",
       "shipping-status"
@@ -16050,9 +16051,9 @@
     "id": "SVC-155",
     "category": "customer_service",
     "question_ar": "كيف يجب أن أغلف الزجاج المنفوخ يدوياً عند إرجاعه؟",
-    "answer_ar": "لا تُشحن القطع المرتجعة إلينا: بعد تقديم طلب الإرجاع الاختياري من صفحة طلباتي، تُحضرون القطعة إلى أي فرع من فروعنا حيث يفحصها الفريق. ولأن الزجاج الرقيق يتطلب عناية فائقة، نرجو تغليفه جيداً بطبقات واقية من الصدمات خلال نقله إلى الفرع، ويمكنكم إعادة استخدام التغليف الذي وصلت فيه القطعة.",
+    "answer_ar": "لا نعرض حالياً زجاجاً منفوخاً. لإرجاع منتج هشّ داخل سوريا، احموه بغلاف مناسب عند نقله إلى الفرع. إن كان مكسوراً أو كان العنوان خارج سوريا، راسلوا الفريق قبل نقله.",
     "question_en": "How should I package hand-blown glass for a return?",
-    "answer_en": "Returned pieces are not shipped back to us: after submitting the optional return request from My Orders, you bring the piece to any of our branches, where the team inspects it. Because fragile glass requires the utmost care, please wrap it well in shock-resistant layers while taking it to the branch; you can reuse the packaging it arrived in.",
+    "answer_en": "We do not currently offer blown glass. For a fragile return inside Syria, protect it with suitable wrapping on the way to the branch. If it is broken or the address is outside Syria, contact the team before moving it.",
     "tags": [
       "returns",
       "support",
