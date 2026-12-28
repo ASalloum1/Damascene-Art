@@ -314,7 +314,8 @@ class AssistantAnswerTest extends TestCase
 
         $this->ask('بدي هدية', [['role' => 'user', 'content' => 'شو بطلبي؟'], ['role' => 'assistant', 'content' => 'في هذا الطلب: صندوق صدف.', 'orders' => [31]], ['role' => 'assistant', 'content' => 'أهلاً بك.']]);
 
-        $this->assertSame(['شو بطلبي؟', 'أهلاً بك.'], array_column($this->asked[0]['conversation_history'], 'content'));
+        // The question goes with its answer: it can name what was in the order.
+        $this->assertSame(['أهلاً بك.'], array_column($this->asked[0]['conversation_history'], 'content'));
     }
 
     public function test_a_little_cheaper_is_below_everything_shown_last_and_when_there_is_none_code_says_so(): void

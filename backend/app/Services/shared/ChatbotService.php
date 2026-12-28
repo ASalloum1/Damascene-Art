@@ -79,7 +79,7 @@ class ChatbotService
     {
         $step = $this->ask("/agents/$agent", $question, [
             // The agent that reads the text of products hears nothing of the customer's orders. The orders agent brings its own history.
-            'conversation_history' => array_map(fn (array $turn): array => Arr::only($turn, ['role', 'content', 'products']), array_values(array_filter($question->history, fn (array $turn): bool => ($turn['orders'] ?? []) === []))),
+            'conversation_history' => array_map(fn (array $turn): array => Arr::only($turn, ['role', 'content', 'products']), self::withoutOrders($question->history)),
             'language' => $language,
             'must_finish' => $mustFinish,
             ...$data,
@@ -91,6 +91,19 @@ class ChatbotService
         Log::error('ChatbotService::step got a step without a tool.', ['agent' => $agent, 'session' => $this->upstreamSessionId($question->sessionId)]);
 
         return null;
+    }
+
+    /**
+     * An answer about orders goes, and the question before it, which may name the order or what was in it.
+     *
+     * @param  list<array<string, mixed>>  $history
+     * @return list<array<string, mixed>>
+     */
+    private static function withoutOrders(array $history): array
+    {
+        $isAboutOrders = fn (int $at): bool => ($history[$at]['orders'] ?? []) !== [];
+
+        return array_values(array_filter($history, fn (array $turn, int $at): bool => ! $isAboutOrders($at) && ! ($turn['role'] === 'user' && $isAboutOrders($at + 1)), ARRAY_FILTER_USE_BOTH));
     }
 
     /**
