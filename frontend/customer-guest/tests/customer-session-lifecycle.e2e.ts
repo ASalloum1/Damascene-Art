@@ -298,6 +298,37 @@ test('a question over a private page closes while the session is unverified, and
   await expect(main.getByText('Bab Touma Street')).toBeVisible();
 });
 
+test('a late profile save cannot rename the customer who has since signed in', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser), save = createHeldCheck('continue');
+  const profile = '**/api/customers/profile';
+  await browser.route(profile, async (route) => {
+    if (route.request.method !== 'PUT') return route.continue();
+    save.markSeen();
+    await save.released;
+    await route.fulfill({ json: { data: { profile: { first_name: 'Layla', last_name: 'Ali' } } } });
+  });
+  await app.open('/account');
+  await editName(screen).tap();
+  const main = screen.getByRole('main');
+  await main.getByLabel('الاسم الأول').fill('Layla');
+  await main.getByRole('button', 'حفظ التعديل').tap();
+  await save.seen;
+  try {
+    const change = await checks.onReturn('identity-change');
+    await expect(checking(screen)).toBeVisible();
+    change.release();
+    await expect(editName(screen)).toBeVisible();
+    await expect(accountButton(screen, 'Rama')).toBeVisible();
+    const answer = browser.waitForResponse(profile);
+    save.release();
+    await (await answer).json();
+    await browser.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await expect(accountButton(screen, 'Rama')).toBeVisible();
+    await editName(screen).tap();
+    await expect(main.getByLabel('الاسم الأول')).toHaveValue('Rama');
+  } finally { save.release(); }
+});
+
 test('a confirmed identity change replaces private content and logout clears the new identity', async ({ app, browser, screen }) => {
   const checks = await holdChecks(browser);
   const main = screen.getByRole('main');

@@ -94,18 +94,26 @@ function endpoint(path: string) {
 
 const canSendAgain = (body: BodyInit | null | undefined) => !body || typeof body === 'string' || body instanceof FormData || body instanceof URLSearchParams || body instanceof Blob;
 
+/** A focus check may confirm the same customer again while a write is in flight. */
+export function requireSameCustomer(before: Session) {
+  if (before.user && before.user.id !== session.user?.id) throw new DOMException('Customer changed', 'AbortError');
+}
+
 async function request(path: string, init: RequestInit, purpose: Purpose) {
   const url = endpoint(path), method = (init.method ?? 'GET').toUpperCase(), writes = !SAFE.has(method);
   const headers = new Headers(init.headers);
   headers.delete('Authorization');
   headers.set('Accept', 'application/json');
+  const before = session;
   if (writes) {
-    if (!csrfToken()) await primeCsrf();
+    if (!csrfToken()) {
+      await primeCsrf();
+      if (purpose === 'protected') requireSameCustomer(before);
+    }
     const token = csrfToken();
     if (!token) throw new Error('CSRF cookie is unavailable.');
     headers.set('X-XSRF-TOKEN', token);
   }
-  const before = session;
   const send = () => fetch(url, { ...init, method, headers, credentials: 'include' });
   const response = await send();
   if (!writes || !canSendAgain(init.body) || response.status !== 419 || (await response.clone().json().catch(() => ({}))).code !== 'csrf_mismatch') return response;
