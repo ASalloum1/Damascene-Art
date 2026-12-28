@@ -1,5 +1,9 @@
 import { useLocation } from 'react-router';
 
+/** «منتج باسمك» in the menu: the custom order, with the window of the shop's products open from the start. */
+export const WITH_YOUR_NAME = '/custom-order?type=custom&choose=product';
+export const choosesProduct = (search: string) => new URLSearchParams(search).get('choose') === 'product';
+
 // Where sign-in leads back to. It travels in the state of the history entry, so a reload keeps it and no link can set it.
 // A guest's "add to cart" goes with it, and the product whose heart they pressed (`save`): that is done after sign-in, and forgotten when they go elsewhere instead.
 export type WayBack = { from?: string; add?: { product: number; count: number }; save?: number };

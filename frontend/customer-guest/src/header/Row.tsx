@@ -1,5 +1,5 @@
 import { ChevronDown, Menu, X } from 'lucide-react';
-import { Link, NavLink, useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import '../styles/header-row.css';
 import { Ask } from '../assistant/Ask';
 import { shop } from '../lib/api';
@@ -25,15 +25,15 @@ function Words() {
   const { pathname } = useLocation();
   const [store, ...rest] = useLinks();
   const group = (text: string, links: typeof rest) => (
-    <Drop button={word(text)} here={links.some(({ to }) => pathname === to || pathname.startsWith(`${to}/`))}>
-      {links.map((link) => <NavLink key={link.to} to={link.to}>{link.text}</NavLink>)}
+    <Drop button={word(text)} here={links.some(({ here }) => here)}>
+      {links.map(({ to, text: name, here }) => <Link key={to} to={to} aria-current={here ? 'page' : undefined}>{name}</Link>)}
     </Drop>
   );
   return (
     <nav className="hr-nav" aria-label={t('أقسام الموقع', 'Site')}>
       <Link to={store.to} aria-current={pathname === store.to ? 'page' : SHOP.test(pathname) || undefined}>{store.text}</Link>
-      {group(t('خدماتنا', 'Services'), rest.slice(0, 3))}
-      {group(t('تعرّف علينا', 'About'), rest.slice(3))}
+      {group(t('خدماتنا', 'Services'), rest.slice(0, 4))}
+      {group(t('تعرّف علينا', 'About'), rest.slice(4))}
     </nav>
   );
 }
@@ -69,7 +69,7 @@ export function RowHeader() {
         </div>
         <div className="hr-body">
           <Find id="hr-find" onGo={close} />
-          <nav className="hr-names" aria-label={t('أقسام الموقع', 'Site')}>{links.map((link) => <NavLink key={link.to} to={link.to} onClick={close}>{link.text}</NavLink>)}</nav>
+          <nav className="hr-names" aria-label={t('أقسام الموقع', 'Site')}>{links.map(({ to, text, here }) => <Link key={to} to={to} onClick={close} aria-current={here ? 'page' : undefined}>{text}</Link>)}</nav>
           <MenuAccount onPress={close} />
           <MenuKinds onPress={close} />
           <MenuHelp onPress={close} />

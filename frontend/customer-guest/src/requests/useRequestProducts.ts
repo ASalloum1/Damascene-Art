@@ -45,24 +45,38 @@ export type RequestProducts = {
   choosing: { line: RequestLine; taken: Map<number, number>; pick: (product: Piece | null) => void; cancel: () => void } | null;
 };
 
-type Asked = { kind: RequestKind; lines: RequestLine[]; troubles: Troubles; places: Places; onLines: (change: (lines: RequestLine[]) => RequestLine[], ...settled: string[]) => void };
-/** The products of a request, each with its own quantity and wish. `onLines` also takes the names of the troubles that the change settles. */
-export function useRequestProducts({ kind, lines, troubles, places, onLines }: Asked): RequestProducts & { settle: () => void } {
+type Asked = {
+  kind: RequestKind; lines: RequestLine[]; troubles: Troubles; places: Places;
+  /** Also takes the names of the troubles that the change settles. */
+  onLines: (change: (lines: RequestLine[]) => RequestLine[], ...settled: string[]) => void;
+  /** The line whose choice is open from the start. One that is not among `lines` joins them only when something is chosen for it. */
+  opened: RequestLine | null; onOpenedClosed: (chosen: boolean) => void;
+};
+/** The products of a request, each with its own quantity and wish. */
+export function useRequestProducts({ kind, lines, troubles, places, onLines, opened, onOpenedClosed }: Asked): RequestProducts & { settle: () => void } {
   const { lang } = useLang();
-  const [choosing, setChoosing] = useState<string | null>(null), [removed, setRemoved] = useState<{ line: RequestLine; index: number } | null>(null);
-  const current = lines.find((line) => line.key === choosing), least = minPerProduct(kind);
+  const [choosing, setChoosing] = useState(opened?.key ?? null), [unpressed, setUnpressed] = useState(opened), [removed, setRemoved] = useState<{ line: RequestLine; index: number } | null>(null);
+  const current = lines.find((line) => line.key === choosing) ?? (unpressed?.key === choosing ? unpressed : null), least = minPerProduct(kind);
   const register = (name: string): RefCallback<HTMLElement> => (element) => {
     if (!element) return;
     const kept = places.current;
     kept.set(name, element);
     return () => { kept.delete(name); };
   };
-  const change = (key: string, fields: Partial<RequestLine>, ...settled: string[]) => onLines((now) => now.map((line) => (line.key === key ? { ...line, ...fields } : line)), ...settled.map((field) => `${key}.${field}`));
+  const change = (key: string, fields: Partial<RequestLine>, ...settled: string[]) => onLines((now) => (unpressed?.key === key && !now.some((line) => line.key === key) ? [...now, { ...unpressed, ...fields }] : now.map((line) => (line.key === key ? { ...line, ...fields } : line))), ...settled.map((field) => `${key}.${field}`));
+  const close = (chosenFor?: string) => {
+    setChoosing(null);
+    if (!unpressed) return;
+    setUnpressed(null);
+    onOpenedClosed(chosenFor !== undefined);
+    // No control was pressed for this one, so none gets the focus back by itself.
+    if (chosenFor) requestAnimationFrame(() => focusPlace(places, chosenFor, 'product'));
+  };
 
   const pick = (key: string, product: Piece | null) => {
     if (product) change(key, { choice: 'product', product }, 'product', 'description');
     else change(key, { choice: 'other', product: null }, 'product');
-    setChoosing(null);
+    close(key);
     // "Other" makes the description required: it is the next thing to fill in, once the choice is closed.
     if (!product) requestAnimationFrame(() => focusPlace(places, key, 'wish'));
   };
@@ -90,7 +104,6 @@ export function useRequestProducts({ kind, lines, troubles, places, onLines }: A
       problems: { product: problem('product'), quantity: problem('quantity'), wish: problem('description') },
     };
   });
-  const cancelChoice = () => setChoosing(null);
   const restore = () => {
     if (!removed) return;
     onLines((now) => (now.length >= MAX_LINES || now.some((line) => line.product && line.product.id === removed.line.product?.id) ? now : [...now.slice(0, removed.index), removed.line, ...now.slice(removed.index)]));
@@ -102,10 +115,10 @@ export function useRequestProducts({ kind, lines, troubles, places, onLines }: A
     add: () => { const line = newLine(kind); onLines((now) => (now.length >= MAX_LINES ? now : [...now, line])); },
     removed: removed && { number: removed.index + 1, restore },
     choosing: current ? {
-      line: current, pick: (product) => pick(current.key, product), cancel: cancelChoice,
+      line: current, pick: (product) => pick(current.key, product), cancel: () => close(),
       taken: new Map(lines.flatMap((line, index) => (line.product && line !== current ? [[line.product.id, index + 1] as const] : []))),
     } : null,
     /** Another step is shown. */
-    settle: () => { setChoosing(null); setRemoved(null); },
+    settle: () => { setChoosing(null); setUnpressed(null); setRemoved(null); },
   };
 }

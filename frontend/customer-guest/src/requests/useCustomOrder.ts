@@ -4,11 +4,12 @@ import { useLocation } from 'react-router';
 import { ApiError, shop } from '../lib/api';
 import { refusedField } from '../lib/answer';
 import { useLang, type Lang } from '../lib/lang';
+import { choosesProduct } from '../lib/places';
 import { useSession } from '../lib/session';
 import { useTitle } from '../lib/title';
 import type { Made } from '../picture/types';
 import { markUsed } from '../room/scenes';
-import { askedLines, checkStep, emptyForm, fieldTyped, lastStep, newLine, sendRequest, troubleOf, type RequestForm, type RequestKind, type RequestLine, type SentRequest, type Troubles } from './lines';
+import { askedLines, checkStep, emptyForm, fieldTyped, lastStep, MAX_LINES, newLine, sendRequest, troubleOf, type RequestForm, type RequestKind, type RequestLine, type SentRequest, type Troubles } from './lines';
 import { troubleText, wishInWords } from './names';
 import { forgetScene, pictureFile, sceneHandedOver, wishHandedOver, type Scene } from './scene';
 import { useOrderPicture, type PictureAsking } from './useOrderPicture';
@@ -53,7 +54,21 @@ const productOf = (line: RequestLine) => (line.choice ? line.product?.id : line.
 const holds = ({ custom }: Draft, product: number) => custom.lines.some((line) => productOf(line) === product);
 const withoutPhoto = (draft: Draft): Draft => ({ ...draft, photoFrom: null, custom: { ...draft.custom, photo: null } });
 
-function begin(customer: number, search: string, lang: Lang): { draft: Draft; scene: Scene | null; step: number } {
+/** Beside what the router keeps on the entry of the history: the window that this address opens was closed, so a reload does not open it again. */
+const CLOSED = 'formClosed';
+/**
+ * The line that «منتج باسمك» chooses a product for. Nothing that was written is given up: an order that was begun gets one
+ * more product. Null when it is full.
+ */
+function lineToChoose({ custom: { lines, photo }, picture }: Draft): RequestLine | null {
+  const empty = lines.find((line) => !line.choice && !line.asked && !line.description.trim());
+  if (empty) return empty;
+  if (lines.length === 1 && lines[0].choice === 'product' && !lines[0].description.trim() && !picture && !photo) return lines[0];
+  return lines.length < MAX_LINES ? newLine('custom') : null;
+}
+
+type Beginning = { draft: Draft; scene: Scene | null; step: number; opened?: RequestLine | null };
+function begin(customer: number, search: string, lang: Lang): Beginning {
   const query = new URLSearchParams(search), type = query.get('type'), wholesale = type === 'wholesale';
   const kept = keptOf(customer) ?? emptyDraft();
   const asked = wholesale ? [] : askedLines(query), only = asked.length === 1 ? asked[0].asked!.id : null, wish = wishHandedOver(), room = sceneHandedOver();
@@ -61,6 +76,7 @@ function begin(customer: number, search: string, lang: Lang): { draft: Draft; sc
     const words = wishInWords(wish.asked, lang);
     return { draft: { ...kept, kind: 'custom', custom: { ...emptyForm('custom'), lines: [{ ...asked[0], description: words }] }, photoFrom: null, picture: { ...wish, asked: { text: '', hand: null, craft: null, wish: words } }, from: search, lost: kept.lost?.filter((one) => one !== 'custom') }, scene: null, step: 1 };
   }
+  if (choosesProduct(search)) return { draft: { ...kept, kind: 'custom' }, scene: null, step: 1, opened: (history.state as Record<string, unknown> | null)?.[CLOSED] ? null : lineToChoose(kept) };
   if (!asked.length) return { draft: { ...kept, kind: wholesale ? 'wholesale' : type === 'custom' ? 'custom' : kept.kind }, scene: null, step: wholesale || type === 'custom' ? 1 : 0 };
   // A picture of a room goes with an order of the product it shows, and with no other.
   const scene = room && room.product === only ? room : null;
@@ -76,14 +92,14 @@ function withoutOldPicture(draft: Draft): Draft {
 }
 
 /**
- * Who asks, and for what. An address with another search, or a wish that the assistant hands over, is another request, so
- * mount `useCustomOrder` anew for it:
+ * Who asks, and for what. An address with another search, a wish that the assistant hands over, or another press on «منتج
+ * باسمك» is another request, so mount `useCustomOrder` anew for it:
  *   const { customer, search, key } = useRequestAddress();
  *   return customer !== null && <Request key={key} customer={customer} search={search} />;
  */
 export function useRequestAddress(): { customer: number | null; search: string; key: string } {
-  const { search, state } = useLocation(), wish = (state as { wish?: number } | null)?.wish;
-  return { customer: useSession().user?.id ?? null, search, key: `${search}:${wish ?? ''}` };
+  const { search, state, key } = useLocation(), wish = (state as { wish?: number } | null)?.wish;
+  return { customer: useSession().user?.id ?? null, search, key: `${search}:${wish ?? ''}:${choosesProduct(search) ? key : ''}` };
 }
 
 export type CustomOrdering = {
@@ -143,7 +159,7 @@ export type Ordering = Omit<CustomOrdering, 'formProps' | 'title'>;
 /** What is said beside the button when the request was not sent. */
 const NOT_SENT = { refused: 'reviewFields', photo: 'photoError', picture: 'pictureGone', failed: 'sendError' } as const;
 
-/** Writing a custom order or a wholesale request: `?type=wholesale`, or `?product=42,7&quantity=3,1` for products that are sold out. */
+/** Writing a custom order or a wholesale request: `?type=wholesale`, `?product=42,7&quantity=3,1` for products that are sold out, or `?type=custom&choose=product` with the choice of a product open. */
 export function useCustomOrder(customer: number, search: string): CustomOrdering {
   const { lang } = useLang();
   const words = REQUEST_COPY[lang];
@@ -166,7 +182,14 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
   // A change also takes away the sentence about the whole step, until the step is checked again.
   const [checked, setChecked] = useState(false);
   const setLines = (change: (lines: RequestLine[]) => RequestLine[], ...settled: string[]) => { setForm(kind || 'custom', (now) => ({ ...now, lines: change(now.lines) })); settle(settled); setChecked(false); };
-  const { settle: settleProducts, ...products } = useRequestProducts({ kind: kind || 'custom', lines: values.lines, troubles, places, onLines: setLines });
+  const { settle: settleProducts, ...products } = useRequestProducts({
+    kind: kind || 'custom', lines: values.lines, troubles, places, onLines: setLines,
+    opened: start.opened ?? null,
+    onOpenedClosed: (chosen) => {
+      window.history.replaceState({ ...window.history.state, [CLOSED]: true }, '');
+      if (!chosen) requestAnimationFrame(() => title.current?.focus({ preventScroll: true }));
+    },
+  });
 
   // The scene's picture becomes the photo, unless the order has another one by then, or not its product any more.
   useEffect(() => {

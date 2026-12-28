@@ -1,6 +1,6 @@
 import { toLatinDigits } from '@shared/toLatinDigits.mjs';
 import type { KeyboardEvent } from 'react';
-import { api, toPiece, type Piece } from '../lib/api';
+import { api, newestFirst, toPiece, type Piece } from '../lib/api';
 import { amountTyped } from '../lib/field';
 
 // The product lines that a custom order and a wholesale request share, and the checks of each step. The rules are the
@@ -45,8 +45,8 @@ export function askedLines(query: URLSearchParams): RequestLine[] {
   return [...asked].slice(0, MAX_LINES).map(([id, quantity]) => newLine('custom', { quantity, asked: { id, status: 'loading' } }));
 }
 
-/** Every product the shop shows, the sold-out ones too: those can still be made. */
-export const requestProducts = () => api<{ data: { products?: Parameters<typeof toPiece>[0][] } }>('/customers/products').then(({ data }) => (data.products ?? []).filter((one) => one.id).map(toPiece));
+/** Every product the shop shows, in the shop's own order, the sold-out ones too: those can still be made. */
+export const requestProducts = () => api<{ data: { products?: Parameters<typeof toPiece>[0][] } }>('/customers/products').then(({ data }) => (data.products ?? []).filter((one) => one.id).map(toPiece).sort(newestFirst));
 
 export const quantityTyped = (text: string) => toLatinDigits(text).replace(/\D/g, '').slice(0, 5);
 /** What a field keeps of what was typed: a budget is an amount of 8 characters at most, and a phone has digits 0-9. */

@@ -3,7 +3,7 @@ import { expect } from 'e2e';
 import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import { signInAs } from './support/account.ts';
 import { chooseCustomOrder, budgetField, describeLine, fillOtherLineAndContinue, next, pickProduct, pressNext, productButton, quantityField, requestLine, reviewed, setQuantity, stepHeading, wishField } from './support/customOrderForm.ts';
-import { accountButton, goTo, readIn } from './support/header.ts';
+import { accountButton, goTo, openMenu, readIn } from './support/header.ts';
 import { toasts, trouble } from './support/toast.ts';
 
 // Real-size photos are up to 10 MB each; remove them when each test ends.
@@ -280,4 +280,91 @@ test('a custom order that cannot reach the server says so beside the button and 
   expect(response.status).toBe(201);
   await expect(main.getByRole('link', 'افتح طلبي')).toBeVisible({ timeout: 10_000 });
   await expect(kept).toHaveCount(0);
+});
+
+// «منتج باسمك» in the menu (the owner, 28 Dec 2026): the same page at its second step, with the choice of a product open.
+const WITH_YOUR_NAME = '/custom-order?type=custom&choose=product';
+const choice = (screen: Screen) => screen.getByRole('dialog', 'من أي منتج نبدأ؟');
+/** The words of the menu that are marked as the page that is open. */
+const marked = (browser: Browser, inside: string) => browser.evaluate((css: string) => [...document.querySelectorAll(`${css} [aria-current]`)].map((one) => one.textContent!.trim()), inside);
+
+test('«منتج باسمك» opens the custom order with the choice of a product open, and Back leaves it in one step', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/about');
+  await goTo(screen, 'منتج باسمك');
+  await expect(choice(screen)).toBeVisible({ timeout: 10_000 });
+  await expect(browser).toHaveURL(WITH_YOUR_NAME);
+  expect(await browser.evaluate(() => document.querySelector('dialog[open]')!.contains(document.activeElement))).toBe(true);
+  // The shop's own order, the newest first, under «أخرى».
+  await expect(choice(screen).getByRole('listitem').first()).toBeVisible({ timeout: 10_000 });
+  const names = await browser.evaluate(() => [...document.querySelectorAll('dialog[open] :is(.wr-other, .wr-options button) strong')].map((one) => one.textContent!.trim()));
+  expect(names.slice(0, 5)).toEqual(['أخرى', 'E2E Sold Out Teapot', 'E2E Scene Gallery Product', 'Limited Quantity Bowl', 'Gift Basket']);
+
+  // Back with the window open.
+  await browser.back();
+  await expect(browser).toHaveURL('/about');
+  await expect(choice(screen)).toHaveCount(0);
+
+  // Closed without a choice it is the normal step, also after a reload, and only this entry of the menu is marked.
+  await goTo(screen, 'منتج باسمك');
+  await choice(screen).getByRole('button', 'إغلاق').tap();
+  await expect(choice(screen)).toHaveCount(0);
+  await expect(stepHeading(main, 'المنتج')).toBeFocused();
+  await expect(main.getByRole('group')).toHaveCount(1);
+  await screen.getByRole('banner').getByRole('button', 'خدماتنا').tap();
+  expect(await marked(browser, 'header.hr .hr-nav')).toEqual(['خدماتنا', 'منتج باسمك']);
+  await browser.reload();
+  await expect(stepHeading(main, 'المنتج')).toBeVisible({ timeout: 10_000 });
+  await expect(choice(screen)).toHaveCount(0);
+
+  // Another press opens it again, and what is chosen there leads to the change that is asked for.
+  await goTo(screen, 'منتج باسمك');
+  await choice(screen).getByRole('button').filter({ hasText: 'Wooden Box' }).tap();
+  await expect(choice(screen)).toHaveCount(0);
+  await expect(productButton(main, 1)).toContainText('Wooden Box');
+  await expect(productButton(main, 1)).toBeFocused();
+  await expect(main.getByRole('textbox', /^ماذا نغيّر فيه؟/)).toBeVisible();
+  await expect(main.getByRole('button', 'أرني صورة له')).toBeVisible();
+  await expect(main.getByRole('group')).toHaveCount(1);
+
+  // The kind of order that began without it marks its own entry, on a phone too.
+  await app.open('/custom-order');
+  await screen.getByRole('banner').getByRole('button', 'خدماتنا').tap();
+  expect(await marked(browser, 'header.hr .hr-nav')).toEqual(['خدماتنا', 'طلب مخصص']);
+  await browser.setViewport({ width: 390, height: 844 });
+  const sheet = await openMenu(screen);
+  expect(await marked(browser, '.hr-sheet .hr-names')).toEqual(['طلب مخصص']);
+  await sheet.getByRole('link', 'منتج باسمك').tap();
+  await expect(choice(screen)).toBeVisible({ timeout: 10_000 });
+});
+
+test('«منتج باسمك» keeps an order that was begun and adds the product to it', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/custom-order?type=custom');
+  await describeLine(main, 1, 'علبة صغيرة لخاتم');
+  await goTo(screen, 'منتج باسمك');
+  await choice(screen).getByRole('button', 'إغلاق').tap();
+  await expect(main.getByRole('group')).toHaveCount(1);
+  await expect(wishField(main, 1)).toHaveValue('علبة صغيرة لخاتم');
+
+  await goTo(screen, 'منتج باسمك');
+  await choice(screen).getByRole('button').filter({ hasText: 'Wooden Box' }).tap();
+  await expect(wishField(main, 1)).toHaveValue('علبة صغيرة لخاتم');
+  await expect(productButton(main, 2)).toContainText('Wooden Box');
+  await expect(productButton(main, 2)).toBeFocused();
+  await next(main, 'الميزانية والصورة');
+  await browser.back();
+  await expect(productButton(main, 2)).toContainText('Wooden Box');
+  await expect(choice(screen)).toHaveCount(0);
+});
+
+test('a guest who presses «منتج باسمك» comes back to the open choice after signing in', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/about');
+  await goTo(screen, 'منتج باسمك');
+  await main.getByRole('link', /واحد كما تصفه/).tap();
+  await expect(browser).toHaveURL('/login');
+  await signInAs(screen, 'customer');
+  await expect(browser).toHaveURL(WITH_YOUR_NAME);
+  await expect(choice(screen)).toBeVisible({ timeout: 10_000 });
 });

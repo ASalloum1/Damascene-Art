@@ -53,7 +53,7 @@ export const cartLink = (screen: Screen, count?: number) => banner(screen).getBy
 /** Opens a page from the words of the header on a computer. All but the shop stand in one of the two lists. */
 export async function goTo(screen: Screen, page: string) {
   const site = banner(screen).getByRole('navigation', /^(أقسام الموقع|Site)$/);
-  const services = /^(طلب مخصص|الترميم|المنتج في غرفتك|Custom order|Repair|In your room)$/, about = /^(الفروع|من نحن|تواصل معنا|Branches|About us|Contact us)$/;
+  const services = /^(طلب مخصص|الترميم|المنتج في غرفتك|منتج باسمك|Custom order|Repair|In your room|With your name)$/, about = /^(الفروع|من نحن|تواصل معنا|Branches|About us|Contact us)$/;
   if (services.test(page)) await site.getByRole('button', /^(خدماتنا|Services)$/).tap();
   if (about.test(page)) await site.getByRole('button', /^(تعرّف علينا|About)$/).tap();
   await site.getByRole('link', page, { exact: true }).tap();
