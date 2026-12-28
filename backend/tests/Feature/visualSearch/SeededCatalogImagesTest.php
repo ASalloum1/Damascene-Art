@@ -82,7 +82,7 @@ class SeededCatalogImagesTest extends TestCase
 
         $this->artisan('product-images:sync-visual-search', ['--limit' => 1000])->assertExitCode(0);
 
-        Http::assertSentCount($images->count());
+        $this->assertCount($images->count(), Http::recorded(fn ($request): bool => $request->method() === 'POST'));
         $this->assertSame(0, DB::table('product_image_visual_search_outbox')->count());
     }
 }

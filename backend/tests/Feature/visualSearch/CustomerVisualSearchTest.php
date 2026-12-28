@@ -99,6 +99,8 @@ class CustomerVisualSearchTest extends TestCase
         $upstreamRequest = Http::recorded()->first()[0];
         $this->assertStringContainsString('filename="visual-search-query.png"', $upstreamRequest->body());
         $this->assertSame('true', self::multipartValue($upstreamRequest->body(), 'all_matches'));
+        // The piece can be small in a customer's photo.
+        $this->assertSame('auto', self::multipartValue($upstreamRequest->body(), 'views'));
         $this->assertSame([self::API_KEY], $upstreamRequest->header('X-API-Key'));
     }
 

@@ -64,7 +64,8 @@ class SimilarProductsByShapeTest extends TestCase
         $this->fakeSearch([[$currentImage, 0.99], [$trayImage, 0.62], [$boxImage, 0.81]]);
         $this->runQueuedRanking();
 
-        Http::assertSent(fn (HttpRequest $request): bool => $request->url() === self::SERVICE_URL.'/api/v1/search');
+        // A gallery photo shows its piece as large as it can: its parts are not looked at.
+        Http::assertSent(fn (HttpRequest $request): bool => $request->url() === self::SERVICE_URL.'/api/v1/search' && self::field($request, 'views') === 'whole');
         // Closest shape first, then the rule fills the rest.
         $this->similar($current)->assertJsonPath('data.products.*.id', [$roundBox->id, $roundTray->id, $brassLamp->id]);
         Queue::assertPushed(RankSimilarProductsByShape::class, 1);
@@ -146,6 +147,61 @@ class SimilarProductsByShapeTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    /** Lists made from the fingerprints of another preparation, or from an index that was half full, must not stay for a day. */
+    public function test_an_index_that_is_filled_again_drops_the_rankings_from_before_and_makes_none_until_it_is_full(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $current = $this->product($store, 'Current Lamp', 100, 'Lamps');
+        $currentImage = $this->image($current);
+        $brassLamp = $this->product($store, 'Brass Lamp', 110, 'Lamps');
+        $box = $this->product($store, 'Round Box', 400, 'Boxes');
+        $boxImage = $this->image($box);
+        $this->similar($current);
+        $this->fakeSearch([[$currentImage, 0.99], [$boxImage, 0.81]]);
+        $this->runQueuedRanking();
+        $this->similar($current)->assertJsonPath('data.products.*.id', [$box->id, $brassLamp->id]);
+
+        // The index has nothing. The first run sends one photo, and the second one the other.
+        $has = [];
+        Http::fake(function (HttpRequest $request) use (&$has) {
+            if ($request->method() === 'POST') {
+                $has[] = (int) self::field($request, 'item_id');
+            }
+
+            return Http::response(['items' => $has]);
+        });
+        $this->artisan('product-images:sync-visual-search', ['--limit' => 1])->assertExitCode(0);
+        $this->assertSame([$currentImage->id], $has);
+        $this->similar($current)->assertJsonPath('data.products.*.id', [$brassLamp->id]);
+        Queue::assertPushed(RankSimilarProductsByShape::class, 1);
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+        $this->assertSame([$currentImage->id, $boxImage->id], $has);
+        $this->similar($current)->assertJsonPath('data.products.*.id', [$brassLamp->id]);
+        Queue::assertPushed(RankSimilarProductsByShape::class, 2);
+    }
+
+    public function test_a_new_photo_of_another_product_leaves_the_rankings_alone(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $current = $this->product($store, 'Current Lamp', 100, 'Lamps');
+        $currentImage = $this->image($current);
+        $box = $this->product($store, 'Round Box', 400, 'Boxes');
+        $boxImage = $this->image($box);
+        $this->similar($current);
+        $this->fakeSearch([[$currentImage, 0.99], [$boxImage, 0.81]]);
+        $this->runQueuedRanking();
+        $new = $this->image($this->product($store, 'Round Vase', 500, 'Vases'));
+        DB::table('product_image_visual_search_outbox')->insert(['product_image_id' => $new->id, 'revision' => 1, 'action' => 'upsert', 'created_at' => now(), 'updated_at' => now()]);
+        Http::fake(['*' => Http::response(['items' => [$currentImage->id, $boxImage->id]])]);
+
+        $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+
+        $this->assertDatabaseCount('product_image_visual_search_outbox', 0);
+        $this->similar($current)->assertJsonPath('data.products.*.id', [$box->id]);
+        Queue::assertPushed(RankSimilarProductsByShape::class, 1);
+    }
+
     public function test_a_new_primary_photo_asks_for_a_new_ranking(): void
     {
         [, , $store] = $this->createStoreManagerWithStore();
@@ -175,6 +231,11 @@ class SimilarProductsByShapeTest extends TestCase
     private function runQueuedRanking(): void
     {
         Queue::pushed(RankSimilarProductsByShape::class)->last()->handle(app(ProductShapeRanking::class));
+    }
+
+    private static function field(HttpRequest $request, string $name): ?string
+    {
+        return collect($request->data())->firstWhere('name', $name)['contents'] ?? null;
     }
 
     /**

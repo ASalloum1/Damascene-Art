@@ -32,6 +32,7 @@ class CustomerVisualSearchService
             $file->getContent(),
             'visual-search-query.'.$file->extension(),
             (string) $file->getMimeType(),
+            'auto',
         ));
         $total = count($results);
         $totalPages = max(1, (int) ceil($total / $perPage));
@@ -55,11 +56,13 @@ class CustomerVisualSearchService
      * product at its best-matching image, most similar first. The service has
      * already left out hits below its similarity threshold.
      *
+     * @param  'auto'|'whole'  $views  `auto` for a customer's photo, where the piece can be small: when the whole photo
+     *                                 is not sure, the service compares its parts too (ADR 0069)
      * @return list<array{product: Product, image: ProductImage, score: float}>
      *
      * @throws VisualSearchUnavailableException
      */
-    public function matches(string $bytes, string $filename, string $mime): array
+    public function matches(string $bytes, string $filename, string $mime, string $views): array
     {
         $serviceUrl = rtrim((string) config('services.visual_search.url'), '/');
         if ($serviceUrl === '') {
@@ -73,7 +76,7 @@ class CustomerVisualSearchService
                 ->withHeaders(['X-API-Key' => (string) config('services.visual_search.api_key', '')])
                 ->timeout(max(1, (int) config('services.visual_search.timeout', 30)))
                 ->attach('file', $bytes, $filename, ['Content-Type' => $mime])
-                ->post($serviceUrl.'/api/v1/search', ['all_matches' => 'true']);
+                ->post($serviceUrl.'/api/v1/search', ['all_matches' => 'true', 'views' => $views]);
         } catch (Throwable $exception) {
             Log::warning('CustomerVisualSearchService could not reach visual-search.', [
                 'exception' => $exception::class,
