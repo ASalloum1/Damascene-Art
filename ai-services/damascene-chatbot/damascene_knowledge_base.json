@@ -16115,9 +16115,9 @@
     "id": "SVC-160",
     "category": "customer_service",
     "question_ar": "ماذا لو تسببت الجمارك بتأخير الشحنة وتجاوزت مدة الإرجاع (14 يوماً)؟",
-    "answer_ar": "تبدأ مدة الإرجاع من يوم الاستلام، فلا يُحتسب وقت الشحن ضمنها: وهي 3 أيام من ذلك اليوم. داخل سوريا تُحضرون القطع خلال هذه المدة إلى أي فرع من فروعنا غير مستخدمة وبحالتها الأصلية مع جميع أجزائها، وتستردون ثمن القطع المقبولة نقداً. أما الطلبات المشحونة خارج سوريا، فيتم ترتيب أي إرجاع وطريقة استرداد المبلغ بمراسلة فريقنا عبر صفحة تواصل معنا.",
+    "answer_ar": "للطلبات خارج سوريا راسلوا الفريق عبر صفحة تواصل معنا بشأن تأخّر الشحنة وأي إرجاع وطريقة ردّ المبلغ. مهلة 3 أيام من يوم الاستلام تخصّ طلبات الموقع العادية داخل سوريا.",
     "question_en": "What if international customs delays my package past the 14-day return window?",
-    "answer_en": "The return period starts on the day of delivery, so transit time does not count against it: it is 3 days from that day. Inside Syria, you bring the pieces within that time to any of our branches, unused and in their original condition with all their parts, and accepted pieces are refunded in cash. For orders shipped outside Syria, any return, as well as the refund method, is arranged by messaging our team through the Contact us page.",
+    "answer_en": "For orders outside Syria, message the team through Contact us about the delay, any return and the refund method. The 3 days from delivery apply to regular online orders inside Syria.",
     "tags": [
       "returns",
       "support",
@@ -16457,9 +16457,9 @@
     "id": "SVC-187",
     "category": "customer_service",
     "question_ar": "هل سأضطر لدفع ضرائب إضافية على القطعة البديلة في حال الاستبدال؟",
-    "answer_ar": "لا يوجد استبدال مباشر: تُعيدون القطعة في أي فرع خلال 3 أيام من يوم الاستلام، ثم تطلبون القطعة البديلة بطلب جديد، وداخل سوريا تدفعون تكلفة شحنه لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. وإن كان عنوانكم خارج سوريا، يمكنكم الطلب عبر الموقع ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولأي استفسار عن الضرائب يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يوجد استبدال مباشر. داخل سوريا أعيدوا المنتج إلى أي فرع خلال 3 أيام من الاستلام وفق شروط الإرجاع، ثم قدّموا طلباً جديداً. خارج سوريا تواصلوا مع الفريق بشأن الإرجاع واسألوا عن الضرائب قبل الموافقة على شحن الطلب الجديد.",
     "question_en": "Will I have to pay taxes on the replaced item in an exchange?",
-    "answer_en": "There is no direct exchange: you return the piece at any branch within 3 days from the day of delivery, then order the replacement as a new order, whose shipping inside Syria you pay to the courier on delivery, separately from the price of the items. If your address is outside Syria, you can place the order on the site and our team then contacts you with the shipping method, its cost and the payment method; for any question about taxes, our team will gladly help through the Contact us page.",
+    "answer_en": "There is no direct exchange. Inside Syria, return the product to any branch within 3 days of delivery under the return terms, then place a new order. Outside Syria, contact the team about the return and ask about taxes before agreeing to shipment of the new order.",
     "tags": [
       "exchange",
       "returns",
