@@ -8710,9 +8710,9 @@
     "id": "ORD-025",
     "category": "orders_and_payment",
     "question_ar": "ماذا لو استلمت قطعة فنية مختلفة عن طلبي؟",
-    "answer_ar": "تخضع كل قطعة لفحص دقيق قبل الشحن. إذا حدث خطأ غير مقصود ووصلتك قطعة مختلفة، نرجو مراسلة فريقنا خلال 3 أيام من يوم الاستلام عبر محادثة دعم من صفحة تواصل معنا مع إرفاق صور. يراجع الفريق الحالة، وإن تأكد الخطأ تُحضر القطعة إلى أي فرع وتسترد ثمنها كاملاً نقداً من الفرع، ثم يمكنك طلب القطعة الصحيحة. وتُستردّ تكلفة الشحن المدفوعة مرة واحدة فقط إذا أُعيد الطلب كاملاً بسبب خطأ من المتجر.",
+    "answer_ar": "نفحص كل منتج قبل إرساله. إن وصلكم منتج مختلف داخل سوريا فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام. إن تأكّد الخطأ، أحضروه إلى أي فرع لاسترداد ثمنه كاملاً نقداً. تُرد تكلفة الشحن مرة واحدة فقط عند إعادة الطلب كله بسبب الخطأ. خارج سوريا تواصلوا مع الفريق لمعرفة الإجراءات.",
     "question_en": "What if I receive an artwork different from what I ordered?",
-    "answer_en": "Every piece undergoes meticulous inspection prior to dispatch. Should an unintended error occur and you receive a different piece, please message our team within 3 days of the day of delivery through a support conversation on the Contact us page and attach photos. The team reviews the case; if the error is confirmed, you bring the piece to any branch for a full cash refund of its price, then you can order the correct piece. The shipping paid is refunded once, only when the whole order is returned because of a store error.",
+    "answer_en": "We check every product before dispatch. If the wrong product arrives inside Syria, send photos through Contact us within 3 days of delivery. If the error is confirmed, bring it to any branch for a full cash refund of its price. Shipping is refunded once only if you return the entire order because of the error. Outside Syria contact the team for instructions.",
     "tags": [
       "order-issues",
       "cancellation"
