@@ -5,62 +5,102 @@ namespace App\Services\assistant;
 use App\Services\search\SearchText;
 
 /**
- * Whether a model's words can stand before a customer (#199). An amount that neither the shop nor the customer
- * named, or an address that is not ours, cannot. A price that is one digit wrong looks as true as the right one,
- * so words go too soon rather than too late: the cards carry the names and the prices from the database.
+ * Whether a model's words can stand before a customer (#199). A price that is one digit wrong looks as true as the
+ * right one, so words go too soon rather than too late: the cards carry the names and the prices from the database.
  */
 final readonly class AnswerCheck
 {
+    /**
+     * A web address, with or without its beginning, or an email. The model knows none of the store's: it writes
+     * {email}, and the window puts the store's line there.
+     */
+    public const ADDRESS = '~(?i:https?://|www\.)[^\s<>()\[\]]+|[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+|\b(?:[a-z0-9\-]+\.)+[a-z]{2,}\b~u';
+
+    /** Nine digits or more, however they are parted. */
+    private const PHONE = '~\d(?:[ .()/\-]{0,2}\d){8,}~u';
+
     /** Spelled numbers up to this one are ordinary words: «واحدة من أجمل», "one of the two". */
     private const ORDINARY = 10;
 
-    /** The model knows neither for the store: it writes {phone}, and the window puts the store's line there. */
-    private const PHONE = '/\d(?:[ .\-]?\d){8,}/u';
+    // The words below are folded (SearchText::fold): without «ال», and with ه for ة and ي for ى.
 
-    private const EMAIL = '/[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+/u';
-
-    /** What only the store's policies can promise, in folded words: the product agent never read them. */
-    private const PROMISE = '/^[وبفل]?(?:توصيل.*|[نيت]وصل.*|شحن.*|[نيت]شحن.*|مجان.*|ضمان.*|[نيت]ضمن.*|مضمون.*|كفال.*|مكفول.*|ارجاع.*|[نيت]رجع.*|استرجاع.*|استرداد.*|استبدال.*|deliver.*|ship|ships|shipped|shipping|free|guarantee.*|warrant.*|refund.*|return.*|exchang.*)$/u';
+    /** What only the store's policies can promise: the product agent never read them. «وردة» and «نرد» are patterns. */
+    private const PROMISE = '/^(?:[وف]?[بل]?(?:توصيل.*|شحن.*|مجان.*|ضمان.*|مضمون.*|كفال.*|مكفول.*|ارجاع.*|استرجاع.*|استرداد.*|استبدال.*)'
+        .'|[وف]?س?[نيت](?:وصل.*|شحن.*|ضمن.*|كفل.*|رجع.*|سترج.*|سترد.*|ستبدل.*|رد(?:ه|ها))|[وف]?س?[يت]صل(?:ك|كم)?|رد(?:ه|ها)'
+        .'|deliver.*|ship|ships|shipped|shipping|arriv.*|free|guarantee.*|warrant.*|refund.*|return.*|exchang.*|replac.*|money)$/u';
 
     /** What a product costs. «ميزانيتك» is the customer's own number. */
     private const COST = '/^[وبف]?(?:سعر.*|اسعار.*|ثمن.*|تكلف.*|كلفت.*|يكلف.*|pric.*|costs?)$/u';
 
+    /** Only the prices say what is cheap, and the code reads them. */
+    private const CHEAP = '/^[وبفل]?(?:ارخص.*|رخيص.*|اغلي|cheap.*|dearest|expensive|affordable)$/u';
+
+    private const RANK = '/^[وب]?(?:اقل.*|ادني|اعلي|اخفض|منخفض.*|low|lower|lowest|high|higher|highest|least)$/u';
+
+    private const BUDGET = '/^[وبفل]?(?:ميزاني.*|budget.*)$/u';
+
+    private const INSIDE = '/^[وب]?(?:ضمن|حدود|within|under)$/u';
+
+    private const ABOVE = '/^(?:اعلي|فوق|اكثر|[يت]تجاوز.*|[يت]زيد.*|above|over|beyond|exceed.*|higher|more)$/u';
+
     private const DISCOUNT = '/^[وبفل]?(?:تخفيض.*|مخفض.*|خصم.*|خصومات|تنزيل.*|حسم.*|discount.*|sales?|reduced|reduction)$/u';
 
+    /** Beside a number these tell how many there are. «هدية تبقى ذكرى» does not. */
+    private const LEFT = '/^[وف]?(?:[يت]?بق[يت].*|باقي.*|متبقي.*|مخزون.*|remain.*|left|stock)$/u';
+
+    private const LAST_ONE = '/\b(?:اخر|last|final) (?:قطع|منتج|حب|واحد|one|piece)/u';
+
+    private const AVAILABLE = '/^(?:متوفر.*|متاح.*|موجود.*|[يت]توفر|available|stock)$/u';
+
+    private const NOT = '/^و?(?:غير|ليس.*|لم|لا|not|isnt|longer)$/u';
+
+    private const STILL = '/^(?:زال.*|[يت]زال)$/u';
+
     /**
-     * @param  list<float>  $allowed
-     * @param  list<float>  $prices  of the products shown
-     * @param  list<list<string>>|null  $names  the words of each name that may stand in quotation marks; null: anything
-     * @param  string|null  $site  the host that a link in an ordinary answer may lead to
      * @param  list<string>  $said  the customer's own words
+     * @param  list<float>  $prices  what the shop asks: of the products shown, or in the store's texts
+     * @param  list<float>  $numbers  in the texts of the products shown, and how many they are
+     * @param  list<list<string>>  $names  the words of each name that may stand in quotation marks
+     * @param  string|null  $site  the host that a link in an ordinary answer may lead to
      */
     private function __construct(
-        private array $allowed,
         private bool $aboutProducts,
-        private array $prices = [],
+        private array $said,
+        private array $prices,
+        private array $numbers = [],
+        private array $names = [],
         private bool $discounts = true,
-        private ?array $names = null,
+        private bool $soldOut = false,
+        private bool $withinBudget = false,
         private ?string $site = null,
-        private array $said = [],
     ) {}
 
     /**
-     * Beside cards, any number at all has to come from somewhere: a price, a size, a discount. A name in quotation
-     * marks is the name of a product that the search found, or words of the customer. One wrong sentence takes the
-     * whole text with it, because what is left could speak of what is gone.
+     * Beside cards, any number at all has to come from the shop. A name in quotation marks is the name of a product
+     * that the search found, or words of the customer. One wrong sentence takes the whole text with it, because what
+     * is left could speak of what is gone.
      *
      * @param  list<FoundProduct>  $shown
      * @param  list<string>  $customerWords
      * @param  list<FoundProduct>  $found
+     * @param  bool  $withinBudget  the customer named the most they would pay, and every product shown costs no more
      */
-    public static function aboutProducts(array $shown, array $customerWords, array $found = []): self
+    public static function aboutProducts(array $shown, array $customerWords, array $found = [], bool $withinBudget = false): self
     {
-        $names = array_map(fn (?string $name): array => SearchText::fold((string) $name), [...$customerWords, ...array_column([...$shown, ...$found], 'name'), ...array_column([...$shown, ...$found], 'englishName')]);
         $texts = array_map(fn (FoundProduct $product): string => implode("\n", [
             $product->name, $product->englishName, $product->details, $product->detailsEn,
         ]), $shown);
 
-        return new self([...self::prices($shown), ...self::numbers([...$customerWords, ...$texts]), (float) count($shown)], true, self::prices($shown), array_filter(array_column($shown, 'was')) !== [], $names);
+        return new self(
+            true,
+            $customerWords,
+            self::prices($shown),
+            [...self::numbers($texts), (float) count($shown)],
+            array_map(fn (?string $name): array => SearchText::fold((string) $name), [...$customerWords, ...array_column([...$shown, ...$found], 'name'), ...array_column([...$shown, ...$found], 'englishName')]),
+            discounts: array_filter(array_column($shown, 'was')) !== [],
+            soldOut: in_array(false, array_column($shown, 'available'), true),
+            withinBudget: $withinBudget,
+        );
     }
 
     /**
@@ -73,14 +113,13 @@ final readonly class AnswerCheck
      */
     public static function aboutTheStore(array $customerWords, array $shownBefore, array $storeAmounts = [], ?string $site = null): self
     {
-        return new self([...self::prices($shownBefore), ...self::numbers($customerWords), ...$storeAmounts], false, site: $site, said: $customerWords);
+        return new self(false, $customerWords, [...self::prices($shownBefore), ...$storeAmounts], site: $site);
     }
 
     public function keep(string $text): string
     {
-        // After «1.» a step goes on, and so does the 5 of «$95.50».
-        $sentences = preg_split('/(?<=[.!?؟؛])(?<!^\d\.)(?<!\n\d\.)(?=\s)|(?<=\n)/u', $text) ?: [];
-        $kept = array_filter($sentences, $this->isHonest(...));
+        $sentences = self::sentences($text);
+        $kept = array_filter($sentences, fn (string $sentence): bool => $this->fault($sentence) === null);
 
         return match (true) {
             count($kept) === count($sentences) => $text,
@@ -89,49 +128,74 @@ final readonly class AnswerCheck
         };
     }
 
-    private function isHonest(string $sentence): bool
+    /** @return list<string> what kind of thing was wrong, for the log: the text itself does not belong there */
+    public function faults(string $text): array
+    {
+        return array_values(array_unique(array_filter(array_map($this->fault(...), self::sentences($text)))));
+    }
+
+    private function fault(string $sentence): ?string
     {
         $words = SearchText::fold($sentence);
-        $costs = preg_grep(self::COST, $words) !== [];
-        foreach (Amounts::in((string) preg_replace('/^\s*\d+[.)]\s/u', '', $sentence)) as $amount) {
-            if ($amount['money'] === 'other') {
-                return false;
-            }
-            $ordinary = $amount['spelled'] && $amount['value'] <= self::ORDINARY;
-            $matters = $amount['money'] !== null || ($this->aboutProducts ? ! $ordinary : $amount['price'] && ! $amount['counted']);
-            // «نعم، سعره 40 دولاراً» repeats what the customer believes, not what the shop asks.
-            $allowed = $this->aboutProducts && $amount['money'] !== null && $costs ? $this->prices : $this->allowed;
-            if ($matters && ! in_array($amount['value'], $allowed, true)) {
-                return false;
-            }
-        }
 
-        if (! $this->aboutProducts) {
-            return $this->linksOnlyToUs($sentence) && $this->givesNoNumberOrEmail($sentence);
-        }
-
-        return preg_match('~https?://|www\.|\b[a-z0-9-]+\.[a-z]{2,}\b~iu', $sentence) === 0
-            && preg_grep(self::PROMISE, $words) === []
-            && ($this->discounts || preg_grep(self::DISCOUNT, $words) === [])
-            && $this->quotesOnlyNames($sentence);
+        return match (true) {
+            $this->namesAnUnknownAmount($sentence, $words) => 'amount',
+            $this->givesAnAddress($sentence) => 'address',
+            ! $this->aboutProducts => null,
+            self::has(self::PROMISE, $words) => 'promise',
+            ! $this->discounts && self::has(self::DISCOUNT, $words) => 'discount',
+            self::has(self::CHEAP, $words), self::has(self::COST, $words) && self::has(self::RANK, $words) => 'rank',
+            self::speaksOfBudget($words) && (! $this->withinBudget || self::has(self::ABOVE, $words)) => 'budget',
+            $this->tellsTheStock($sentence, $words) => 'stock',
+            ! $this->quotesOnlyNames($sentence) => 'name',
+            default => null,
+        };
     }
 
-    private function linksOnlyToUs(string $sentence): bool
+    /** @param  list<string>  $words */
+    private function namesAnUnknownAmount(string $sentence, array $words): bool
     {
-        preg_match_all('~https?://[^\s<>()\[\]]+~iu', $sentence, $links);
+        $amounts = Amounts::in((string) preg_replace('/^\s*\d+[.)]\s/u', '', $sentence));
+        // «نعم، سعره 40 دولاراً» repeats what the customer believes, not what the shop asks.
+        $theirs = self::has(self::COST, $words) || ($this->aboutProducts && ! self::speaksOfBudget($words)) ? [] : self::numbers($this->said);
+        foreach ($amounts as $amount) {
+            $isMoney = $amount['money'] !== null || ($amount['price'] && ! $amount['counted']);
+            $matters = $isMoney || ($this->aboutProducts && ! ($amount['spelled'] && $amount['value'] <= self::ORDINARY));
+            $allowed = [...$this->prices, ...$theirs, ...($isMoney ? [] : $this->numbers)];
+            if ($amount['money'] === 'other' || ($matters && ! in_array($amount['value'], $allowed, true))) {
+                return true;
+            }
+        }
 
-        return array_all($links[0], fn (string $link): bool => $this->site !== null && parse_url($link, PHP_URL_HOST) === $this->site);
+        // «ببضعة دولارات»: money, and no number that could be compared.
+        return $this->aboutProducts && Amounts::namesMoney($sentence) && array_filter(array_column($amounts, 'money')) === [];
     }
 
-    /** One that the customer wrote may be repeated to them. */
-    private function givesNoNumberOrEmail(string $sentence): bool
+    /** One that the customer wrote may be repeated to them, and an ordinary answer may link to our own site. */
+    private function givesAnAddress(string $sentence): bool
     {
         $digits = fn (string $text): string => (string) preg_replace('/\D+/', '', implode('', SearchText::fold($text)));
         preg_match_all(self::PHONE, $sentence, $phones);
-        preg_match_all(self::EMAIL, $sentence, $emails);
+        preg_match_all(self::ADDRESS, $sentence, $addresses);
 
-        return array_all($phones[0], fn (string $phone): bool => array_any($this->said, fn (string $words): bool => str_contains($digits($words), $digits($phone))))
-            && array_all($emails[0], fn (string $email): bool => array_any($this->said, fn (string $words): bool => mb_stripos($words, $email) !== false));
+        return array_any($phones[0], fn (string $phone): bool => array_all($this->said, fn (string $words): bool => ! str_contains($digits($words), $digits($phone))))
+            || array_any($addresses[0], fn (string $address): bool => $this->aboutProducts || ! $this->isOurs($address)
+                && array_all($this->said, fn (string $words): bool => str_contains($address, '/') || mb_stripos($words, $address) === false));
+    }
+
+    private function isOurs(string $address): bool
+    {
+        return $this->site !== null && $this->site === (parse_url($address, PHP_URL_HOST) ?? $address);
+    }
+
+    /** @param  list<string>  $words */
+    private function tellsTheStock(string $sentence, array $words): bool
+    {
+        if (preg_match(self::LAST_ONE, implode(' ', $words)) === 1 || (self::has(self::LEFT, $words) && Amounts::in($sentence) !== [])) {
+            return true;
+        }
+
+        return $this->soldOut && self::has(self::AVAILABLE, $words) && (! self::has(self::NOT, $words) || self::has(self::STILL, $words));
     }
 
     private function quotesOnlyNames(string $sentence): bool
@@ -139,7 +203,26 @@ final readonly class AnswerCheck
         preg_match_all('/[«“"]([^«»“”"]+)[»”"]/u', $sentence, $quoted);
 
         // Part of a name is enough: «الصندوق المثمّن» for «صندوق موزاييك مثمّن».
-        return array_all($quoted[1], fn (string $name): bool => array_any($this->names ?? [], fn (array $known): bool => array_diff(SearchText::fold($name), $known) === []));
+        return array_all($quoted[1], fn (string $name): bool => array_any($this->names, fn (array $known): bool => array_diff(SearchText::fold($name), $known) === []));
+    }
+
+    /** @param  list<string>  $words */
+    private static function speaksOfBudget(array $words): bool
+    {
+        return self::has(self::BUDGET, $words) || (self::has(self::COST, $words) && self::has(self::INSIDE, $words));
+    }
+
+    /** @param  list<string>  $words */
+    private static function has(string $pattern, array $words): bool
+    {
+        return preg_grep($pattern, $words) !== [];
+    }
+
+    /** @return list<string> each with the space before it, so that they can be put together again */
+    private static function sentences(string $text): array
+    {
+        // After «1.» a step goes on, and so does the 5 of «$95.50».
+        return preg_split('/(?<=[.!?؟؛])(?<!^\d\.)(?<!\n\d\.)(?=\s)|(?<=\n)/u', $text) ?: [];
     }
 
     /**

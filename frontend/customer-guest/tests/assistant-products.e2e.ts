@@ -97,7 +97,8 @@ test('far below every price the shop names its lowest one and the way to a custo
   const drawer = await openChat(screen);
   await send(drawer, 'بدي مراية بـ 5 دولار [wish:Mosaic Mirror:5]');
 
-  await expect(drawer.getByText(/أقل سعر في قسم «ديكور يدوي» هو \$95/)).toBeVisible();
+  // The mirror costs $95, and its category begins with a wooden box at $42 (CatalogSeeder).
+  await expect(drawer.getByText(/أقل سعر في تصنيف «ديكور يدوي» هو \$42/)).toBeVisible();
   await expect(drawer.getByRole('link', 'طلب مخصص')).toHaveAttribute('href', /\/custom-order$/);
   expect(await rowsOf(browser)).toEqual([]);
 });

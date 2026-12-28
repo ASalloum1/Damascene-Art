@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-28
 - **Decided by:** the owner approved the small version of [#199](https://github.com/ASalloum1/Damascene-Art/issues/199), the look of the product rows, and the order of the next agents (orders, then handing over to a person). How it is built was chosen while building it.
+- **Amends:** [ADR 0025](0025-chatbot-failure-and-limit-contract.md): when only the product agent fails, the answer is `200` with the way to the shop, and the service has one more error code, `tool_call_unusable` 502.
 
 ## Context
 
@@ -22,12 +23,14 @@ A model that knows the products can also be wrong about them. A price that is on
 
 - the cheapest and the dearest: sorted and picked by price, whatever the model picked;
 - the budget: with fewer than three products inside it, at most two of the nearest above come along, up to a quarter above, each marked «أعلى من ميزانيتك»;
-- nothing near the budget: the lowest price in that category and the way to a custom order. The model is not asked again;
+- nothing near the budget: the lowest price in the whole category and the way to a custom order. The model is not asked again;
+- what the shop has is shown, also when the model picks nothing;
+- «في أرخص؟» about a product that is gone: the cheapest there is;
 - size, branch and other currencies, which the shop's data does not hold.
 
 The model's sentence stays only over exactly the products that it picked.
 
-**What a model writes is checked before a customer reads it** (`AnswerCheck`). An amount has to be a price of a product shown, a number of the customer or one in the product's own text, also when it is spelled («خمسة وتسعون دولاراً»). The product agent may not speak of delivery, guarantees or returns, name a discount that the product has not, give an address, or quote a name that no search found. One wrong sentence takes its whole text with it, and a fixed sentence stands over the rows. In the conversation agent's answers only the wrong sentence goes: an amount that is not in the store's texts, a link that leads elsewhere, or a phone number or email that the customer did not write. The model knows none of the store's: it writes `{phone}`, and the window puts the line of `src/lib/contact.ts` there.
+**What a model writes is checked before a customer reads it** (`AnswerCheck`). An amount of money has to be a price of a product shown, also when it is spelled («خمسة وتسعون دولاراً»): a number that only the customer named is not one, or «نعم، سعره 40» would confirm it. Any other number has to stand in the product's own text. The product agent may not speak of delivery, guarantees or returns, say what is cheap or how many are left, name a discount that the product has not, call the products within the budget when one is not, give an address, or quote a name that no search found. A name that the model makes up without quotation marks is not noticed; the rows show the true ones. Every guard logs its kind, never the text. One wrong sentence takes its whole text with it, and a fixed sentence stands over the rows. In the conversation agent's answers only the wrong sentence goes: an amount that is not in the store's texts, a link that leads elsewhere, or a phone number or email that the customer did not write. The model knows none of the store's: it writes `{phone}`, and the window puts the line of `src/lib/contact.ts` there.
 
 **Text of a product or a customer is data.** It reaches the model as JSON on one line, apart from the instructions. If a description still talks the model into something, all it can do is pick from the shop's products and write a text that has to pass the check.
 

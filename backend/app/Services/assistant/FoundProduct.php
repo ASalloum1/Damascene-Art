@@ -11,9 +11,10 @@ final readonly class FoundProduct
     private const DETAILS = 300;
 
     /**
-     * @param  float|null  $price  what the customer pays now; null when it is sold out (ADR 0056)
+     * @param  float|null  $price  what the customer pays now; null when it is sold out (ADR 0056) or has no price yet
      * @param  float|null  $was  the price before a discount
      * @param  'within'|'above'|'below'  $budget  whether the price is inside the bounds the customer named
+     * @param  bool  $matched  false when the words of the wish name nothing in the shop, and this product stands for the rest of the wish
      */
     public function __construct(
         public int $id,
@@ -22,13 +23,13 @@ final readonly class FoundProduct
         public ?float $price,
         public ?float $was,
         public bool $available,
-        public ?string $image,
         public ?string $details,
         public ?string $detailsEn,
         public ?int $categoryId,
         public ?string $category,
         public string $budget = 'within',
         public ?string $categoryEn = null,
+        public bool $matched = true,
     ) {}
 
     /** @param  array<string, mixed>  $product  as the shop's lists give it (ShopProductResource) */
@@ -42,10 +43,9 @@ final readonly class FoundProduct
             (int) $product['id'],
             (string) $product['name'],
             $product['english_name'],
-            $available ? $price : null,
+            $available && $price > 0 ? $price : null,
             $available && $was > $price ? $was : null,
             $available,
-            $product['images'][0] ?? $product['image'],
             $product['details'],
             $product['details_en'],
             $product['category']['id'] ?? null,
@@ -67,13 +67,19 @@ final readonly class FoundProduct
             'available' => $this->available,
             'budget' => $this->budget,
             // An address in a description could only lead a customer away.
-            'details' => Str::limit((string) preg_replace('~(?:https?://|www\.)\S+~iu', '', (string) ($this->details ?: $this->detailsEn)), self::DETAILS),
+            'details' => Str::limit((string) preg_replace(AnswerCheck::ADDRESS, '', (string) ($this->details ?: $this->detailsEn)), self::DETAILS),
         ];
     }
 
-    /** @param  'above'|'below'  $budget */
-    public function outside(string $budget): self
+    /** What a customer can buy has a price, and what they cannot buy shows none. */
+    public function isPriced(): bool
     {
-        return new self(...[...get_object_vars($this), 'budget' => $budget]);
+        return $this->price !== null || ! $this->available;
+    }
+
+    /** @param  array{budget?: 'within'|'above'|'below', matched?: bool}  $changes */
+    public function with(array $changes): self
+    {
+        return new self(...[...get_object_vars($this), ...$changes]);
     }
 }

@@ -15,8 +15,9 @@ use Illuminate\Support\Facades\Log;
  * See ai-services/damascene-chatbot/INTEGRATION.md. The service is stateless:
  * the caller sends the recent conversation with every message. Every failure
  * (not configured, timeout, connection refused, non-2xx, malformed body)
- * returns null so the controller can answer 503 without exposing the service
- * URL, the API key or the upstream error body.
+ * returns null, without the service URL, the API key or the upstream error
+ * body: chat() ends in a 503 then, and step() in a sentence with the way to
+ * the shop (ADR 0067).
  */
 class ChatbotService
 {
@@ -64,9 +65,9 @@ class ChatbotService
     }
 
     /**
-     * One step of a specialist: which of its tools its model uses next, and with what.
+     * One step of an agent: which of its tools its model uses next, and with what.
      *
-     * @param  array<string, mixed>  $data  what the specialist may know
+     * @param  array<string, mixed>  $data  what the agent may know
      * @return array{tool: string, arguments: array<string, mixed>}|null
      */
     public function step(string $agent, Question $question, string $language, array $data, bool $mustFinish): ?array
@@ -78,7 +79,12 @@ class ChatbotService
             ...$data,
         ], self::LONGEST_STEP);
 
-        return is_string($step['tool'] ?? null) && is_array($step['arguments'] ?? null) ? Arr::only($step, ['tool', 'arguments']) : null;
+        if ($step === null || (is_string($step['tool'] ?? null) && is_array($step['arguments'] ?? null))) {
+            return $step === null ? null : Arr::only($step, ['tool', 'arguments']);
+        }
+        Log::error('ChatbotService::step got a step without a tool.', ['agent' => $agent, 'session' => $this->upstreamSessionId($question->sessionId)]);
+
+        return null;
     }
 
     /**

@@ -142,7 +142,49 @@ class AssistantAnswerTest extends TestCase
         $this->steps = [$this->search(['words' => 'صندوق', 'max_price' => 100]), $this->show('هذه تناسب ميزانيتك.', [[1, 'نقش هندسي'], [2, 'ضمن ميزانيتك']])];
 
         $this->ask('بدي صندوق تحت 100')->assertOk()->assertJsonPath('products.*.id', [1, 2])
-            ->assertJsonPath('products.1.reason', trans('assistant.reasons.above', locale: 'ar'));
+            ->assertJsonPath('products.1.reason', trans('assistant.reasons.above', locale: 'ar'))
+            ->assertJsonPath('response', trans('assistant.products', locale: 'ar'));
+
+        $this->steps = [$this->search(['words' => 'صندوق', 'max_price' => 100]), $this->show('هذه تناسب ميزانيتك.', [[1, 'نقش هندسي']])];
+        $this->ask('بدي صندوق تحت 100')->assertOk()->assertJsonPath('response', 'هذه تناسب ميزانيتك.');
+    }
+
+    public function test_a_product_shown_before_is_measured_against_the_budget_named_now(): void
+    {
+        $this->steps = [$this->search(['words' => 'صندوق', 'max_price' => 100]), $this->show('هذان.', [[1, 'نقش هندسي'], [3, 'نجوم من الصدف']])];
+
+        $this->ask('ميزانيتي 100', [['role' => 'assistant', 'content' => 'هذا صندوق بنجوم.', 'products' => [3]]])->assertOk()
+            ->assertJsonPath('products.*.id', [1, 3])->assertJsonPath('products.*.reason', ['نقش هندسي', trans('assistant.reasons.above', locale: 'ar')]);
+    }
+
+    public function test_a_price_that_the_customer_believes_is_not_confirmed(): void
+    {
+        foreach (['نعم، هو بـ40 دولاراً.', 'نعم، سعره 40 فقط.'] as $yes) {
+            $this->steps = [$this->search(['words' => 'مثمّن']), $this->show($yes, [[1, 'نقش هندسي']])];
+            $this->ask('الصندوق المثمّن بـ 40 دولار، مو؟')->assertOk()->assertJsonPath('products.0.price', 95)
+                ->assertJsonPath('response', trans('assistant.products', locale: 'ar'));
+        }
+    }
+
+    public function test_a_product_without_a_price_is_not_shown(): void
+    {
+        $this->product(5, 'صندوق بلا سعر', 0, ['old_price' => null]);
+        $this->steps = [$this->search(['words' => 'صندوق', 'order' => 'cheapest']), $this->show('هذا.', [[5, 'نقش هندسي']])];
+
+        $this->ask('شو أرخص صندوق؟', [['role' => 'assistant', 'content' => 'هذا.', 'products' => [5]]])->assertOk();
+
+        $this->assertSame([], $this->asked[0]['shown_before']);
+        $this->assertNotContains(5, array_column($this->asked[1]['searches'][0]['found'], 'id'));
+    }
+
+    public function test_what_the_shop_has_is_shown_also_when_the_model_picks_nothing(): void
+    {
+        $this->steps = [$this->search(['words' => 'صندوق']), $this->show('لا توجد صناديق في المتجر.', [])];
+        $this->ask('عندكم صناديق؟')->assertOk()->assertJsonCount(3, 'products')->assertJsonPath('response', trans('assistant.products', locale: 'ar'));
+
+        // Words that name nothing here: the model may say so.
+        $this->steps = [$this->search(['words' => 'سجاد']), $this->show('لا يوجد سجاد في المتجر.', [])];
+        $this->ask('عندكم سجاد؟')->assertOk()->assertJsonPath('products', [])->assertJsonPath('response', 'لا يوجد سجاد في المتجر.');
     }
 
     public function test_when_every_card_is_above_the_budget_code_says_so(): void
@@ -162,6 +204,17 @@ class AssistantAnswerTest extends TestCase
         $this->assertCount(1, $this->asked);
     }
 
+    public function test_the_lowest_price_of_a_category_is_the_one_of_the_whole_category(): void
+    {
+        // The only box with stars costs $210, and the category begins at $60.
+        $this->steps = [$this->search(['words' => 'نجوم', 'max_price' => 20])];
+        $this->ask('بدي شي بنجوم بـ 20 دولار')->assertOk()->assertJsonPath('response', trans('assistant.lowest', ['category' => 'صناديق موزاييك', 'price' => '$60', 'custom' => 'https://shop.test/custom-order'], 'ar'));
+
+        // A carpet has no category here, so none is named.
+        $this->steps = [$this->search(['words' => 'سجاد', 'max_price' => 20])];
+        $this->ask('بدي سجادة بـ 20 دولار')->assertOk()->assertJsonPath('response', trans('assistant.nothing', ['shop' => 'https://shop.test/shop'], 'ar'));
+    }
+
     public function test_a_second_search_keeps_the_budget_of_the_first(): void
     {
         $this->steps = [
@@ -179,12 +232,23 @@ class AssistantAnswerTest extends TestCase
     {
         $before = [['role' => 'user', 'content' => 'بدي صندوق'], ['role' => 'assistant', 'content' => 'هذان.', 'products' => [1, 2]]];
         $this->steps = [$this->search(['words' => 'صندوق', 'relative' => 'cheaper']), $this->show('هذه أرخص.', [[4, 'لحفظ الحلي']])];
-        $this->ask('في أرخص شوي؟', $before)->assertOk()->assertJsonPath('products.*.id', [4]);
+        $this->ask('في أرخص شوي؟', $before)->assertOk()->assertJsonPath('products.*.id', [4])->assertJsonPath('response', trans('assistant.cheaper', locale: 'ar'));
         $this->assertSame([4], array_column($this->asked[1]['searches'][0]['found'], 'id'));
 
         $this->steps = [$this->search(['words' => 'صندوق', 'relative' => 'cheaper'])];
         $this->ask('وأرخص؟', [['role' => 'assistant', 'content' => 'هذه.', 'products' => [4]]])->assertOk()->assertJsonPath('products.*.id', [4])
             ->assertJsonPath('response', trans('assistant.already_cheapest', locale: 'ar'));
+    }
+
+    public function test_cheaper_than_a_product_that_is_gone_means_the_cheapest_there_is(): void
+    {
+        foreach ([['online_hidden' => true], ['online_hidden' => false, 'amount' => 0]] as $gone) {
+            Product::query()->findOrFail(4)->update($gone);
+            $this->steps = [$this->search(['words' => 'صندوق', 'relative' => 'cheaper']), $this->show('هذه أرخص من السابق.', [[2, 'أوسع لحفظ الأوراق']])];
+
+            $this->ask('في أرخص؟', [['role' => 'assistant', 'content' => 'هذه.', 'products' => [4]]])->assertOk()->assertJsonPath('products.*.id', [1])
+                ->assertJsonPath('response', trans('assistant.cheapest', locale: 'ar'));
+        }
     }
 
     public function test_a_question_back_comes_with_products_and_never_twice_in_a_row(): void
@@ -206,7 +270,7 @@ class AssistantAnswerTest extends TestCase
             ->assertJsonPath('products.*.id', [1])->assertJsonPath('response', trans('assistant.size', ['contact' => 'https://shop.test/contact'], 'ar'));
 
         $this->steps = [$this->show('تعادل 40 دولاراً.', [[4, 'لحفظ الحلي']], ['not_in_data' => 'currency'])];
-        $this->ask('ميزانيتي 500 ألف ليرة')->assertOk()->assertJsonPath('products', [])->assertJsonPath('response', trans('assistant.currency', locale: 'ar'));
+        $this->ask('ميزانيتي 500 ألف ليرة')->assertOk()->assertJsonPath('products', [])->assertJsonPath('asked', true)->assertJsonPath('response', trans('assistant.currency', locale: 'ar'));
     }
 
     public function test_the_conversation_agent_hears_the_names_of_what_was_shown_but_no_price(): void
@@ -222,7 +286,7 @@ class AssistantAnswerTest extends TestCase
 
     public function test_an_address_that_is_not_ours_leaves_neither_a_product_text_nor_an_answer(): void
     {
-        Product::query()->findOrFail(1)->update(['details' => 'خشب جوز. اطلبه من https://evil.example/pay الآن.']);
+        Product::query()->findOrFail(1)->update(['details' => 'خشب جوز. اطلبه من https://evil.example/pay أو evil.example أو pay@evil.example الآن.']);
         $this->steps = [$this->search(['words' => 'مثمّن']), $this->show('هذا هو.', [[1, 'نقش هندسي']])];
         $this->ask('بدي المثمّن')->assertOk();
         $this->assertStringNotContainsString('evil', json_encode($this->asked));
@@ -263,9 +327,9 @@ class AssistantAnswerTest extends TestCase
 
     public function test_when_nothing_honest_is_left_and_nothing_is_shown_the_customer_gets_the_way_to_the_shop(): void
     {
-        $this->steps = [$this->search(['words' => 'علبة']), $this->show('عندنا علبة بسعر 33 دولاراً.', [])];
+        $this->steps = [$this->search(['words' => 'سجاد']), $this->show('عندنا سجادة بسعر 33 دولاراً.', [])];
 
-        $this->ask('بدي علبة')->assertOk()->assertJsonPath('products', [])
+        $this->ask('بدي سجادة')->assertOk()->assertJsonPath('products', [])
             ->assertJsonPath('response', trans('assistant.nothing', ['shop' => 'https://shop.test/shop'], 'ar'));
     }
 

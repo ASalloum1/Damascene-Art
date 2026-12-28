@@ -71,16 +71,21 @@ final class ProductAgent implements Agent
     {
         $order = $wish->maxPrice === null ? 'dearest' : 'cheapest';
         $last = $this->finder->find($wish->atAnyPrice($order))[0] ?? null;
-        if ($last?->price === null) {
+        $isMeant = $last !== null && ($last->matched || $wish->categoryIds !== [] || $wish->relative !== null);
+        if ($last?->price === null || ! $isMeant) {
             return new Answer(Sentences::say('nothing', $language));
         }
-        if ($wish->relative === null && $order === 'cheapest') {
-            $category = $language === 'en' ? ($last->categoryEn ?? $last->category) : $last->category;
-
-            return new Answer(Sentences::say('lowest', $language, ['category' => (string) $category, 'price' => StaffText::money($last->price)]));
+        if ($wish->relative !== null || $order === 'dearest') {
+            return new Answer(Sentences::say("already_$order", $language), $this->cards([$last->id => Sentences::say("reasons.$order", $language)]));
         }
 
-        return new Answer(Sentences::say("already_$order", $language), $this->cards([$last->id => Sentences::say("reasons.$order", $language)]));
+        $lowest = $last->categoryId === null ? null : ($this->finder->find(ProductWish::cheapestOf($last->categoryId))[0] ?? null);
+        if ($lowest?->price === null) {
+            return new Answer(Sentences::say('nothing', $language));
+        }
+        $category = $language === 'en' ? ($lowest->categoryEn ?? $lowest->category) : $lowest->category;
+
+        return new Answer(Sentences::say('lowest', $language, ['category' => (string) $category, 'price' => StaffText::money($lowest->price)]));
     }
 
     /**
@@ -92,24 +97,27 @@ final class ProductAgent implements Agent
     {
         $missing = in_array($said['not_in_data'] ?? null, self::NOT_IN_DATA, true) ? $said['not_in_data'] : null;
         if ($missing === 'currency') {
-            return new Answer(Sentences::say('currency', $language));
+            return new Answer(Sentences::say('currency', $language), asked: true);
         }
 
-        $asked = collect((array) ($said['picks'] ?? []))->filter(fn (mixed $pick): bool => is_array($pick) && is_numeric($pick['id'] ?? null))
+        $picked = collect((array) ($said['picks'] ?? []))->filter(fn (mixed $pick): bool => is_array($pick) && is_numeric($pick['id'] ?? null))
             ->mapWithKeys(fn (array $pick): array => [(int) $pick['id'] => is_string($pick['reason'] ?? null) ? trim($pick['reason']) : '']);
         $ask = is_string($said['ask'] ?? null) ? trim($said['ask']) : '';
-        $byId = collect($known)->keyBy('id');
-        $chosen = $this->chosen($asked, $byId, $wish, $found, $ask !== '');
-        if ($invented = $asked->diffKeys($byId)->keys()->all()) {
+        // A product shown before is measured against the budget named now. «A little cheaper» is no budget.
+        $budget = $wish?->relative === null ? $wish : null;
+        $byId = collect($known)->keyBy('id')->map(fn (FoundProduct $product): FoundProduct => $budget === null ? $product : $product->with(['budget' => $budget->placeOf($product->price)]));
+        $chosen = $this->chosen($picked, $byId, $wish, $found, $ask !== '');
+        if ($invented = $picked->diffKeys($byId)->keys()->all()) {
             Log::notice('ProductAgent::shown left out products that the model was not given.', ['agent' => 'products', 'ids' => $invented]);
         }
 
-        $check = AnswerCheck::aboutProducts($chosen->values()->all(), $question->customerWords(), $known);
+        $check = AnswerCheck::aboutProducts($chosen->values()->all(), $question->customerWords(), $known,
+            withinBudget: $budget?->maxPrice !== null && $chosen->every(fn (FoundProduct $product): bool => $product->budget === 'within'));
         $order = $wish === null || $wish->order === 'best' ? null : $wish->order;
         $reasons = $chosen->map(fn (FoundProduct $product, int $id): string => match (true) {
             $product->budget !== 'within' => Sentences::say("reasons.$product->budget", $language),
             $order !== null && $id === $chosen->keys()->first() => Sentences::say("reasons.$order", $language),
-            default => $this->reason($asked[$id] ?? '', $check),
+            default => $this->reason($picked[$id] ?? '', $check),
         });
 
         $reply = is_string($said['reply'] ?? null) ? trim($said['reply']) : '';
@@ -117,10 +125,14 @@ final class ProductAgent implements Agent
             $missing !== null => Sentences::say($missing, $language),
             $chosen->isNotEmpty() && $chosen->doesntContain('budget', 'within') => Sentences::say('outside', $language),
             $order !== null && $chosen->isNotEmpty() => Sentences::say($order, $language),
-            $chosen->keys()->all() === $asked->keys()->all() => $this->checked($reply, $check),
+            $chosen->keys()->all() === $picked->keys()->all() => $this->checked($reply, $check),
             default => '',
         };
-        $sentence = $sentence ?: Sentences::say($chosen->isEmpty() ? 'nothing' : 'products', $language);
+        $sentence = $sentence ?: Sentences::say(match (true) {
+            $chosen->isEmpty() => 'nothing',
+            $wish?->relative !== null && $chosen->diffKeys(collect($found)->keyBy('id'))->isEmpty() => $wish->relative,
+            default => 'products',
+        }, $language);
         $ask = $question->askedLast() ? '' : $this->checked($ask, $check);
 
         return new Answer(implode("\n\n", array_filter([$sentence, $ask], filled(...))), $this->cards($reasons->all()), $ask !== '');
@@ -128,23 +140,27 @@ final class ProductAgent implements Agent
 
     /**
      * What stands on the cards: the model's choice, as far as it is one of the shop's products. The cheapest and the
-     * dearest are read off the prices, and a question back never stands alone.
+     * dearest are read off the prices. What the shop has is shown, also when the model picks none of it or only asks back.
      *
-     * @param  Collection<int, string>  $asked
+     * @param  Collection<int, string>  $picked
      * @param  Collection<int, FoundProduct>  $known
      * @param  list<FoundProduct>  $found
      * @return Collection<int, FoundProduct> by id
      */
-    private function chosen(Collection $asked, Collection $known, ?ProductWish $wish, array $found, bool $asksBack): Collection
+    private function chosen(Collection $picked, Collection $known, ?ProductWish $wish, array $found, bool $asksBack): Collection
     {
-        $picks = $asked->intersectByKeys($known)->map(fn (string $reason, int $id): FoundProduct => $known[$id])->take(self::MOST_SHOWN);
+        $picks = $picked->intersectByKeys($known)->map(fn (string $reason, int $id): FoundProduct => $known[$id])->take(self::MOST_SHOWN);
         if ($wish !== null && $wish->order !== 'best' && $picks->isNotEmpty() && $found !== []) {
             return collect($found)->take($picks->count())->keyBy('id');
         }
-        if ($picks->isNotEmpty() || ($asked->isEmpty() && ! $asksBack)) {
+        if ($picks->isNotEmpty()) {
             return $picks;
         }
-        $shelf = $found === [] && $asksBack ? $this->finder->find(ProductWish::fromModel([], [])) : $found;
+        $shelf = match (true) {
+            $asksBack && $found === [] => $this->finder->find(ProductWish::fromModel([], [])),
+            $asksBack, $picked->isNotEmpty() => $found,
+            default => array_filter($found, fn (FoundProduct $product): bool => $product->matched),
+        };
 
         return collect($shelf)->take(self::MOST_SHOWN)->keyBy('id');
     }
@@ -164,7 +180,7 @@ final class ProductAgent implements Agent
     {
         $kept = $check->keep($text);
         if ($kept !== $text) {
-            Log::notice('ProductAgent::checked replaced a text of the model.', ['agent' => 'products']);
+            Log::notice('ProductAgent::checked replaced a text of the model.', ['agent' => 'products', 'faults' => $check->faults($text)]);
         }
 
         return $kept;

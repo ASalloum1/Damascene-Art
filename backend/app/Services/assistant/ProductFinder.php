@@ -14,8 +14,6 @@ final class ProductFinder
     public const MOST = 24;
 
     /** With fewer products within the budget than one answer shows, the nearest outside it come too: a few, and not far. */
-    private const ENOUGH = 3;
-
     private const NEAREST = 2;
 
     private const NEAR = 0.25;
@@ -30,10 +28,12 @@ final class ProductFinder
         $named = $wish->words === '' ? collect() : $this->named($wish);
         $byName = $named->isNotEmpty();
         // Words that name nothing here («أمي») are left out: the rest of the wish still holds.
-        $products = $byName ? $named : $this->shelf($wish, '');
+        $products = ($byName ? $named : $this->shelf($wish, ''))->map(fn (FoundProduct $product): FoundProduct => $product->with([
+            'budget' => $wish->placeOf($product->price), 'matched' => $byName || $wish->words === '',
+        ]));
 
-        $within = $products->filter(fn (FoundProduct $product): bool => $this->isWithin($product, $wish));
-        $nearest = $within->count() < self::ENOUGH && $wish->relative === null ? $this->nearest($products, $wish)->take(self::NEAREST) : collect();
+        $within = $products->where('budget', 'within');
+        $nearest = $within->count() < ProductAgent::MOST_SHOWN && $wish->relative === null ? $this->nearest($products, $wish)->take(self::NEAREST) : collect();
 
         return $this->ordered($within, $wish->order, $byName)->concat($nearest)->take(self::MOST)->values()->all();
     }
@@ -48,7 +48,8 @@ final class ProductFinder
             return [];
         }
 
-        return $this->shop->productsByIds($ids)->map(fn (Product $product): FoundProduct => FoundProduct::fromShop(ShopProductResource::make($product)->resolve()))->all();
+        return $this->shop->productsByIds($ids)->map(fn (Product $product): FoundProduct => FoundProduct::fromShop(ShopProductResource::make($product)->resolve()))
+            ->filter(fn (FoundProduct $product): bool => $product->isPriced())->values()->all();
     }
 
     /** @return Collection<int, FoundProduct> what the words name: a sold-out product when nothing else has them */
@@ -68,29 +69,17 @@ final class ProductFinder
         return collect($soldOutOnly ? [] : $this->shop->searchProducts($words)['products'])
             ->concat($soldOut ? $this->shop->searchProducts($words, soldOut: true)['products'] : [])
             ->map(FoundProduct::fromShop(...))
-            ->filter(fn (FoundProduct $product): bool => $wish->categoryIds === [] || in_array($product->categoryId, $wish->categoryIds, true));
-    }
-
-    private function isWithin(FoundProduct $product, ProductWish $wish): bool
-    {
-        return ($wish->minPrice === null || $product->price >= $wish->minPrice)
-            && ($wish->maxPrice === null || $product->price <= $wish->maxPrice);
+            ->filter(fn (FoundProduct $product): bool => $product->isPriced() && ($wish->categoryIds === [] || in_array($product->categoryId, $wish->categoryIds, true)));
     }
 
     /**
-     * @param  Collection<int, FoundProduct>  $named
+     * @param  Collection<int, FoundProduct>  $products
      * @return Collection<int, FoundProduct>
      */
-    private function nearest(Collection $named, ProductWish $wish): Collection
+    private function nearest(Collection $products, ProductWish $wish): Collection
     {
-        $above = $wish->maxPrice === null ? collect() : $named
-            ->filter(fn (FoundProduct $product): bool => $product->price > $wish->maxPrice && $product->price <= $wish->maxPrice * (1 + self::NEAR))
-            ->sortBy('price')->map(fn (FoundProduct $product): FoundProduct => $product->outside('above'));
-        $below = $wish->minPrice === null ? collect() : $named
-            ->filter(fn (FoundProduct $product): bool => $product->price < $wish->minPrice && $product->price >= $wish->minPrice * (1 - self::NEAR))
-            ->sortByDesc('price')->map(fn (FoundProduct $product): FoundProduct => $product->outside('below'));
-
-        return $above->concat($below);
+        return $products->where('budget', 'above')->filter(fn (FoundProduct $product): bool => $product->price <= $wish->maxPrice * (1 + self::NEAR))->sortBy('price')
+            ->concat($products->where('budget', 'below')->filter(fn (FoundProduct $product): bool => $product->price >= $wish->minPrice * (1 - self::NEAR))->sortByDesc('price'));
     }
 
     /**

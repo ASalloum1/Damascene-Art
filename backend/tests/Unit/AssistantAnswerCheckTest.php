@@ -15,7 +15,7 @@ class AssistantAnswerCheckTest extends TestCase
     {
         return self::table([
             'هاتان هديتان تناسبان أمك.',
-            'أرخصهما بسعر $95.',
+            'الأول بسعر $95.',
             'سعره $95.00 فقط.',
             'سعره ٩٥ دولاراً.',
             'سعره خمسة وتسعون دولاراً.',
@@ -23,9 +23,6 @@ class AssistantAnswerCheckTest extends TestCase
             'It costs 95 USD.',
             'الأول 95$ والثاني 1,200$.',
             'الثاني بألف ومئتي دولار، أي $1200.',
-            // The customer wrote «بحدود الخمسين دولار» and "100".
-            'كلاهما فوق ميزانيتك ($50).',
-            'Both are above your $100 budget.',
             // In the product's own text.
             'قطرها 40 سم.',
             // How many are shown.
@@ -33,6 +30,13 @@ class AssistantAnswerCheckTest extends TestCase
             'واحدة من أجمل القطع عندنا، وهي أول ما أقترحه.',
             'One of the two is lighter.',
             'لست الكل، قطعة هادئة.',
+            // Words that only look like a promise, a currency or a count of what is left.
+            'محفور بوردة ونرد من الصدف.',
+            'Try the first one, it is calm.',
+            'هدية تبقى ذكرى جميلة.',
+            'السعر الصحيح هو المكتوب على البطاقة.',
+            'هذا الصندوق متوفر الآن.',
+            'لا توجد مباخر الآن، وهذه أقرب ما عندنا.',
         ]);
     }
 
@@ -75,6 +79,35 @@ class AssistantAnswerCheckTest extends TestCase
             // The customer named 100, and that is no price of these two.
             'نعم، سعره 100 دولار.',
             'Yes, it costs $100.',
+            // The customer named 40, 50 and 100, and a yes to a number is a price too.
+            'نعم، هو بـ50 دولاراً.',
+            'نعم، سعره 50 فقط.',
+            'نعم، هو بـ50.',
+            'Yes, every tray is $100 today.',
+            // What the prices say is for the code to say.
+            'هذا أرخص صندوق لدينا.',
+            'هذه أقل الصواني سعراً.',
+            'بسعر منخفض.',
+            'This is the cheapest one.',
+            'تناسب ميزانيتك.',
+            'ضمن السعر الذي حددته.',
+            'Both fit your budget.',
+            // Money without a number that the check can read.
+            'بمليون ليرة.',
+            'بخمسة ملايين ليرة.',
+            'سعره مئتا دولار.',
+            'ببضعة دولارات.',
+            'يمكنك الدفع بالليرة.',
+            'سنوصله إليك.',
+            'يصلك غداً.',
+            'يمكنك ردّه متى شئت.',
+            'نستبدله لك.',
+            'Your money back.',
+            'It arrives tomorrow.',
+            // Quantities stay with the staff.
+            'بقيت منه ثلاث قطع فقط.',
+            'Only two left.',
+            'هذه آخر قطعة لدينا.',
             'اطلبه من evil.example الآن.',
             'اطلبه من https://evil.example/pay الآن.',
         ]);
@@ -108,6 +141,9 @@ class AssistantAnswerCheckTest extends TestCase
             'سعرها خمسة وثمانون دولاراً.',
             'الشحن بعشرة آلاف ليرة.',
             'It costs around two hundred dollars.',
+            // The customer named 120, and that makes it no price.
+            'نعم، سعره 120 دولاراً.',
+            'الشحن بمليون ليرة.',
         ]);
     }
 
@@ -159,8 +195,38 @@ class AssistantAnswerCheckTest extends TestCase
         foreach (['اتصل بنا على {phone}.', 'Write to {email} or {whatsapp}.', 'سنذكر رقمك 0933-123-456.', 'هل بريدك rama@example.com؟', 'رقم طلبك 2026-12-28.'] as $said) {
             $this->assertSame($said, $check->keep($said));
         }
-        foreach (['اتصل على +963 11 999 8888.', 'واتساب: ٠٩٣٧٠٠٠٠٠٠', 'Call 0937-000-000 now.', 'راسلنا على shop@example.com اليوم.'] as $said) {
+        foreach (['اتصل على +963 11 999 8888.', 'واتساب: ٠٩٣٧٠٠٠٠٠٠', 'Call 0937-000-000 now.', 'Call +963 (11) 999-8888.', 'اطلبه من evil.example الآن.', 'راسلنا على shop@example.com اليوم.'] as $said) {
             $this->assertSame('', $check->keep($said));
+        }
+    }
+
+    public function test_what_was_wrong_is_named_for_the_log(): void
+    {
+        $this->assertSame(['amount', 'promise', 'address'], $this->aboutProducts()->faults('سعرها $85. التوصيل علينا. هدية هادئة. من evil.example.'));
+        $this->assertSame([], $this->aboutProducts()->faults('هدية هادئة.'));
+    }
+
+    public function test_the_budget_may_be_named_when_the_code_found_everything_inside_it(): void
+    {
+        $check = AnswerCheck::aboutProducts([$this->product(1, 'صينية', 95)], ['ميزانيتي 120 دولار'], withinBudget: true);
+
+        foreach (['تناسب ميزانيتك.', 'ضمن ميزانيتك ($120).', 'It fits your budget.'] as $said) {
+            $this->assertSame($said, $check->keep($said));
+        }
+        foreach (['ضمن ميزانيتك ($130).', 'أعلى من ميزانيتك.', 'سعره 120 دولاراً وهو ضمن ميزانيتك.'] as $said) {
+            $this->assertSame('', $check->keep($said));
+        }
+    }
+
+    public function test_a_sold_out_product_is_not_called_available(): void
+    {
+        $check = AnswerCheck::aboutProducts([new FoundProduct(1, 'صندوق', null, null, null, false, null, null, 1, 'صناديق')], []);
+
+        foreach (['نعم، ما زال متوفراً.', 'لا يزال متوفراً.', 'It is still available.'] as $said) {
+            $this->assertSame('', $check->keep($said));
+        }
+        foreach (['هذا الصندوق غير متوفر الآن.', 'لم يعد متوفراً.', 'It is not available now.'] as $said) {
+            $this->assertSame($said, $check->keep($said));
         }
     }
 
@@ -179,7 +245,7 @@ class AssistantAnswerCheckTest extends TestCase
 
     private function product(int $id, string $name, float $price): FoundProduct
     {
-        return new FoundProduct($id, $name, null, $price, null, true, null, null, null, null, null);
+        return new FoundProduct($id, $name, null, $price, null, true, null, null, null, null);
     }
 
     /**
@@ -206,14 +272,14 @@ class AssistantAnswerCheckTest extends TestCase
     #[DataProvider('quotedNames')]
     public function test_a_name_in_quotation_marks_is_one_that_the_search_found(string $said, string $left): void
     {
-        $box = new FoundProduct(1, 'صندوق موزاييك مثمّن', 'Octagonal mosaic box', 95.0, null, true, null, null, null, 1, 'صناديق');
+        $box = new FoundProduct(1, 'صندوق موزاييك مثمّن', 'Octagonal mosaic box', 95.0, null, true, null, null, 1, 'صناديق');
 
         $this->assertSame($left, AnswerCheck::aboutProducts([], ['بدي مبخرة كبيرة'], [$box])->keep($said));
     }
 
     public function test_a_discount_may_be_named_when_the_product_has_a_price_from_before(): void
     {
-        $box = new FoundProduct(1, 'صندوق', 'Box', 95.0, 120.0, true, null, null, null, 1, 'صناديق');
+        $box = new FoundProduct(1, 'صندوق', 'Box', 95.0, 120.0, true, null, null, 1, 'صناديق');
 
         $this->assertSame('عليه تخفيض: كان $120.', AnswerCheck::aboutProducts([$box], [])->keep('عليه تخفيض: كان $120.'));
     }

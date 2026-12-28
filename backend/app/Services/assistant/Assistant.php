@@ -10,12 +10,12 @@ use Throwable;
 
 /**
  * The shop's assistant (#199, ADR 0067). The conversation agent answers from the store's own texts, or hands the
- * question over to a specialist for this one answer. The models only choose; what they say is checked here before a
+ * question over to an agent for this one answer. The models only choose; what they say is checked here before a
  * customer reads it.
  */
 final class Assistant
 {
-    /** The specialists, by the name that the chatbot service knows them by. */
+    /** The agents, by the name that the chatbot service knows them by. */
     private const AGENTS = [
         'products' => ProductAgent::class,
     ];
@@ -63,9 +63,10 @@ final class Assistant
     /** @param  list<float>  $storeAmounts */
     private function checked(string $text, Question $question, array $storeAmounts): string
     {
-        $kept = AnswerCheck::aboutTheStore($question->customerWords(), $question->shownBefore, $storeAmounts, parse_url(Storefront::url(), PHP_URL_HOST) ?: null)->keep($text);
+        $check = AnswerCheck::aboutTheStore($question->customerWords(), $question->shownBefore, $storeAmounts, parse_url(Storefront::url(), PHP_URL_HOST) ?: null);
+        $kept = $check->keep($text);
         if ($kept !== $text) {
-            Log::notice('Assistant::checked took a sentence out of an answer.', ['agent' => 'conversation']);
+            Log::notice('Assistant::checked took a sentence out of an answer.', ['agent' => 'conversation', 'faults' => $check->faults($text)]);
         }
 
         return $kept;

@@ -22,7 +22,7 @@ class AskAssistant extends Command
 
     protected $description = 'Ask the assistant real questions and check the answers (paid model calls)';
 
-    /** @var list<string> what each specialist's step was, for reading along */
+    /** @var list<string> what each agent's step was, for reading along */
     private array $steps = [];
 
     public function handle(Assistant $assistant): int
@@ -117,8 +117,8 @@ class AskAssistant extends Command
         return array_keys(array_filter([
             'cards missing' => $question['expects'] === 'products' && $cards->isEmpty(),
             'cards shown' => in_array($question['expects'], ['none', 'answer'], true) && $cards->isNotEmpty(),
-            'a specialist was asked' => $question['expects'] === 'answer' && $searched,
-            'no specialist was asked' => in_array($question['expects'], ['products', 'none'], true) && ! $searched,
+            'an agent was asked' => $question['expects'] === 'answer' && $searched,
+            'no agent was asked' => in_array($question['expects'], ['products', 'none'], true) && ! $searched,
             'another category' => isset($question['from']) && $cards->contains(fn (Product $card): bool => ! in_array($card->category?->name, $question['from'], true)),
             'above the budget without a mark' => $cards->contains(fn (Product $card): bool => $price($card) > ($question['most'] ?? INF) && ! in_array($card->reason, $marks, true)),
             'too dear' => $cards->contains(fn (Product $card): bool => $price($card) >= ($question['below'] ?? INF)),

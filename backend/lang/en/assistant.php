@@ -8,6 +8,8 @@ return [
     'products' => 'These are products from the shop that may suit your request.',
     'cheapest' => 'These are the lowest-priced products now that match your request.',
     'dearest' => 'These are the highest-priced products now that match your request.',
+    'cheaper' => 'These cost less than the ones before.',
+    'dearer' => 'These cost more than the ones before.',
     'outside' => 'I found nothing that matches your request at that price. These are the closest to it.',
     'already_cheapest' => 'Nothing that matches your request costs less right now. This is the lowest price.',
     'already_dearest' => 'Nothing that matches your request costs more right now. This is the highest price.',

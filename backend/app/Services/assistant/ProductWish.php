@@ -39,6 +39,15 @@ final readonly class ProductWish
         $prices = array_filter(array_column($shownLast, 'price'));
         $relative = $earlier?->relative ?? (in_array($wish['relative'] ?? null, ['cheaper', 'dearer'], true) && $prices !== [] ? $wish['relative'] : null);
         $bounded = $earlier?->hasPrice() ?? false;
+        $order = in_array($wish['order'] ?? null, self::ORDERS, true) ? $wish['order'] : 'best';
+        if ($relative === null && $order === 'best') {
+            // What was shown is gone, and its price with it: then the cheapest there is answers «في أرخص؟».
+            $order = match ($wish['relative'] ?? null) {
+                'cheaper' => 'cheapest',
+                'dearer' => 'dearest',
+                default => $order,
+            };
+        }
 
         return new self(
             is_string($words) ? trim(mb_substr(mb_scrub($words), 0, self::LONGEST_WORDS)) : '',
@@ -54,7 +63,7 @@ final readonly class ProductWish
                 default => self::price($wish['max_price'] ?? null),
             },
             ($wish['available_only'] ?? true) !== false,
-            in_array($wish['order'] ?? null, self::ORDERS, true) ? $wish['order'] : 'best',
+            $order,
             $relative,
         );
     }
@@ -62,6 +71,23 @@ final readonly class ProductWish
     public function hasPrice(): bool
     {
         return $this->minPrice !== null || $this->maxPrice !== null;
+    }
+
+    /** @return 'within'|'above'|'below' */
+    public function placeOf(?float $price): string
+    {
+        return match (true) {
+            $price === null => 'within',
+            $this->maxPrice !== null && $price > $this->maxPrice => 'above',
+            $this->minPrice !== null && $price < $this->minPrice => 'below',
+            default => 'within',
+        };
+    }
+
+    /** What stands in this category at the lowest price, whatever else the customer wished for. */
+    public static function cheapestOf(int $categoryId): self
+    {
+        return new self('', [$categoryId], null, null, true, 'cheapest');
     }
 
     /** @param  'cheapest'|'dearest'  $order */

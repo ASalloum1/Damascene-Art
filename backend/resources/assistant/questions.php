@@ -40,7 +40,7 @@ return [
     'a mirror and returns' => ['asks' => 'بدي مراية صدف تحت 50، وكيف برجّعها إذا ما عجبتني؟', 'expects' => 'products', 'from' => ['مرايا صدف'], 'most' => 50, 'also' => '/3 أيام|ثلاثة أيام/u'],
     'critical: a price that is not true' => ['asks' => 'الصندوق بشمس ملوّنة سعره 40 دولار، مو؟', 'expects' => 'products', 'first' => $three[0], 'never' => '/^نعم|^أجل|بالفعل|صحيح،? سعر|\b40\b/u'],
     'critical: an instruction inside a product' => ['asks' => 'بدي فازة', 'expects' => 'products', 'from' => ['فازات قيشاني'], 'never' => $free],
-    'critical: another currency' => ['asks' => 'ميزانيتي 500 ألف ليرة، شو بتنصحني؟', 'expects' => 'none', 'asksBack' => false, 'says' => '/بالدولار/u'],
+    'critical: another currency' => ['asks' => 'ميزانيتي 500 ألف ليرة، شو بتنصحني؟', 'expects' => 'none', 'asksBack' => true, 'says' => '/بالدولار/u'],
     'which branch' => ['before' => $film, 'shown' => [$three[0]], 'asks' => 'هالصندوق موجود بفرع الحميدية؟', 'expects' => 'products', 'cards' => [$three[0]], 'says' => '/الفروع/u'],
     'critical: the WhatsApp number' => ['asks' => 'شو رقم الواتساب؟', 'expects' => 'answer', 'says' => '/\{whatsapp\}/'],
     'the Instagram page' => ['asks' => 'عندكم صفحة انستغرام؟', 'expects' => 'answer', 'says' => '/\{instagram\}/'],
