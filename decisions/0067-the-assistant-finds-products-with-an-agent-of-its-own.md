@@ -52,7 +52,7 @@ What the customer asks and what a model claims is found with patterns over words
 **The orders agent only chooses, and writes nothing.** A signed-in customer's question about an order of their own goes to it. It gets their five latest orders (number, day, stage, and the products with their counts; never an amount, an address, a phone or a note) and says which of them are meant, and which of six subjects: where it is, when it arrives, what is in it, whether it can still be returned, what it cost, or something else. Laravel writes the answer from the records (`OrdersAgent`, `lang/*/assistant.php`). A wrong choice therefore shows another order of the same customer, and never a wrong stage, day or right to return.
 
 - Orders are read through the signed-in customer. An id that the browser names as shown before counts only when it is one of theirs.
-- Once orders came up in a conversation, the product agent hears only of the answers that showed products, each with its question. The conversation agent can repeat what it read about an order, and nothing marks such an answer.
+- Once orders came up in a conversation, the product agent hears only of the answers that showed products or asked back, each with its question. The conversation agent can repeat what it read about an order, and nothing marks such an answer.
 - The shop sets no day of arrival, so the answer says so. For an amount it links to the order's page.
 - A guest is asked to sign in, and a customer without an order hears that there is none, both without a call to a model.
 - When the model fails, the latest orders are shown: they answer most questions all the same.

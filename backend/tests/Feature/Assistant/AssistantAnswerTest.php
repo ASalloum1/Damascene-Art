@@ -325,6 +325,13 @@ class AssistantAnswerTest extends TestCase
             $this->assertSame(['بدي صينية', 'هذه.'], array_column($this->asked[0]['conversation_history'], 'content'));
         }
 
+        // Its own question back, which showed nothing: «لأمي» alone would mean nothing to it.
+        $asksBack = [['role' => 'user', 'content' => 'بدي هدية'], ['role' => 'assistant', 'content' => 'لمن الهدية؟', 'asked' => true]];
+        $this->asked = [];
+        $this->steps = [$this->show('هذا هو.', [])];
+        $this->ask('لأمي', [...$order, ...$repeated, ...$asksBack]);
+        $this->assertSame(['بدي هدية', 'لمن الهدية؟'], array_column($this->asked[0]['conversation_history'], 'content'));
+
         $this->steps = [$this->show('هذا هو.', [])];
         $this->ask('بدي هدية', [...$repeated, ...$tray]);
         $this->assertCount(4, $this->asked[1]['conversation_history']);

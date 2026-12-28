@@ -787,7 +787,7 @@ Validation:
 | `conversation_history.*.role` | required, `user` or `assistant` |
 | `conversation_history.*.content` | required, string, max 10000 characters |
 | `conversation_history.*.products` | optional array of at most 3 product ids: the products that this answer showed |
-| `conversation_history.*.orders` | optional array of at most 3 order ids: the orders that this answer was about, empty when it had none to show. Once an answer has this field, the agent that finds products is told only of the answers with `products`, each with its question. An id that is not one of the customer's own means nothing |
+| `conversation_history.*.orders` | optional array of at most 3 order ids: the orders that this answer was about, empty when it had none to show. Once an answer has this field, the agent that finds products is told only of the answers with `products` or `asked`, each with its question. An id that is not one of the customer's own means nothing |
 | `conversation_history.*.asked` | optional boolean: this answer ended in a question, so the next one does not ask again |
 | `conversation_history.*.weak` | optional boolean: this answer did not help |
 | `conversation_history.*.picture` | optional: the card for a picture under this answer, with what the customer chose on it: `kind` (required), `product` (its id, or `null` while the customer has not chosen one), `text` (at most 60 characters), `hand`, `craft` and `wish` (at most 1000 characters) |

@@ -94,8 +94,8 @@ class ChatbotService
     }
 
     /**
-     * Once orders came up, only the answers that showed products go along, each with its question. The conversation agent
-     * can repeat what it read about an order in a later answer, and nothing marks that one.
+     * Once orders came up, only the answers that showed products or asked back go along, each with its question: they come
+     * from agents that hear nothing of an order. The conversation agent can repeat what it read, and nothing marks that.
      *
      * @param  list<array<string, mixed>>  $history
      * @return list<array<string, mixed>>
@@ -105,9 +105,9 @@ class ChatbotService
         if (array_all($history, fn (array $turn): bool => ! isset($turn['orders']))) {
             return $history;
         }
-        $showsProducts = fn (int $at): bool => ($history[$at]['products'] ?? []) !== [];
+        $isOfProducts = fn (int $at): bool => ($history[$at]['products'] ?? []) !== [] || ($history[$at]['asked'] ?? false);
 
-        return array_values(array_filter($history, fn (array $turn, int $at): bool => $showsProducts($turn['role'] === 'user' ? $at + 1 : $at), ARRAY_FILTER_USE_BOTH));
+        return array_values(array_filter($history, fn (array $turn, int $at): bool => $isOfProducts($turn['role'] === 'user' ? $at + 1 : $at), ARRAY_FILTER_USE_BOTH));
     }
 
     /**
