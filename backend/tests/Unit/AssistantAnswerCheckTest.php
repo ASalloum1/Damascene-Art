@@ -109,6 +109,8 @@ class AssistantAnswerCheckTest extends TestCase
             'Only two left.',
             'هذه آخر قطعة لدينا.',
             'اطلبه من evil.example الآن.',
+            'اطلبه من EVIL.EXAMPLE الآن.',
+            'Order it at Evil.Example today.',
             'اطلبه من https://evil.example/pay الآن.',
         ]);
     }
@@ -125,6 +127,8 @@ class AssistantAnswerCheckTest extends TestCase
             "1. افتح «طلباتي».\n2. اختر الطلب.",
             'You can send it up to 3 times a day for each order.',
             'The price is on its page, and the link works for 24 hours.',
+            // A space that the model left out makes no address.
+            'It takes 3 days.You can ask, e.g. in a branch.',
             'نرمم القطع منذ أكثر من خمسين عاماً.',
             'لديك $120، وهذا يكفي لهدية جميلة.',
         ]);
@@ -195,7 +199,7 @@ class AssistantAnswerCheckTest extends TestCase
         foreach (['اتصل بنا على {phone}.', 'Write to {email} or {whatsapp}.', 'سنذكر رقمك 0933-123-456.', 'هل بريدك rama@example.com؟', 'رقم طلبك 2026-12-28.'] as $said) {
             $this->assertSame($said, $check->keep($said));
         }
-        foreach (['اتصل على +963 11 999 8888.', 'واتساب: ٠٩٣٧٠٠٠٠٠٠', 'Call 0937-000-000 now.', 'Call +963 (11) 999-8888.', 'اطلبه من evil.example الآن.', 'راسلنا على shop@example.com اليوم.'] as $said) {
+        foreach (['اتصل على +963 11 999 8888.', 'واتساب: ٠٩٣٧٠٠٠٠٠٠', 'Call 0937-000-000 now.', 'Call +963 (11) 999-8888.', 'اطلبه من evil.example الآن.', 'اطلبه من Evil.Example الآن.', 'راسلنا على shop@example.com اليوم.'] as $said) {
             $this->assertSame('', $check->keep($said));
         }
     }

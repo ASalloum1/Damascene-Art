@@ -14,7 +14,10 @@ final readonly class AnswerCheck
      * A web address, with or without its beginning, or an email. The model knows none of the store's: it writes
      * {email}, and the window puts the store's line there.
      */
-    public const ADDRESS = '~(?i:https?://|www\.)[^\s<>()\[\]]+|[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+|\b(?:[a-z0-9\-]+\.)+[a-z]{2,}\b~u';
+    public const ADDRESS = '~(?:https?://|www\.)[^\s<>()\[\]]+|[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+|\b(?:[a-z0-9\-]+\.)+[a-z]{2,}\b~iu';
+
+    /** Two sentences without a space between them: "3 days.You can". */
+    private const NO_ADDRESS = '/^[a-z]+\.[A-Z][a-z]*$/';
 
     /** Nine digits or more, however they are parted. */
     private const PHONE = '~\d(?:[ .()/\-]{0,2}\d){8,}~u';
@@ -179,8 +182,8 @@ final readonly class AnswerCheck
         preg_match_all(self::ADDRESS, $sentence, $addresses);
 
         return array_any($phones[0], fn (string $phone): bool => array_all($this->said, fn (string $words): bool => ! str_contains($digits($words), $digits($phone))))
-            || array_any($addresses[0], fn (string $address): bool => $this->aboutProducts || ! $this->isOurs($address)
-                && array_all($this->said, fn (string $words): bool => str_contains($address, '/') || mb_stripos($words, $address) === false));
+            || array_any($addresses[0], fn (string $address): bool => $this->aboutProducts || (! $this->isOurs($address) && preg_match(self::NO_ADDRESS, $address) === 0
+                && array_all($this->said, fn (string $words): bool => str_contains($address, '/') || mb_stripos($words, $address) === false)));
     }
 
     private function isOurs(string $address): bool
