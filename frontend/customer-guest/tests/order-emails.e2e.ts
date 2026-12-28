@@ -56,7 +56,7 @@ test('the button of a rating request opens the rating of that order, signed out 
   const orderPage = new URL(older.link).pathname;
 
   await signInAtOrder(browser, screen, older.link, 'returnWindow');
-  await expect(rating).toContainText(older.number, { timeout: 10_000 });
+  await expect.soft(rating).toContainText(older.number, { timeout: 10_000 });
   await expect.soft(browser).toHaveURL(new RegExp(`${orderPage}\\?rate=store$`));
 
   // Still that order after a reload, in every look.
@@ -97,7 +97,7 @@ test('the button of a rating request opens the rating of that order, signed out 
 
   // «ليس الآن» on the other request also holds on the next visit, where the site would ask about it by itself.
   await browser.goto(latest.link);
-  await expect(rating).toContainText(latest.number, { timeout: 10_000 });
+  await expect.soft(rating).toContainText(latest.number, { timeout: 10_000 });
   await rating.getByRole('button', 'ليس الآن').tap();
   await expect.soft(rating).toHaveCount(0);
   const pending = browser.waitForResponse('**/api/customers/store-feedback/pending');
@@ -176,7 +176,7 @@ test('the paper of an order ends with a button that sends the invoice again', { 
   await expect(again).toBeVisible();
   await again.scrollIntoView();
   await agent.assert(
-    'On the light sheet of paper that lists the order, under the row that starts with the word الإجمالي and its amount, stands one outlined button that reads أرسل الفاتورة إلى بريدي. The button lies completely inside the sheet, touches neither the row above it nor the torn lower edge of the sheet, and its label is on one line and not cut off.',
+    'On the light sheet of paper that lists the order, under the rows with the amounts, the last of which starts with المبلغ الكلي, stands one outlined button that reads أرسل الفاتورة إلى بريدي. The button lies completely inside the sheet, touches neither the last row of amounts above it nor the torn lower edge of the sheet, and its label is on one line and not cut off.',
     { vision: 'only', timeout: 120_000 },
   );
 });
