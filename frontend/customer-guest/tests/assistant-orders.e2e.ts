@@ -209,7 +209,7 @@ test('what to press after signing in is easy to see', { tags: ['live-model'] }, 
   await signInAs(screen, 'returnWindow');
   await expect(screen.getByRole('button', 'أجب عن سؤالي الآن')).toBeVisible();
   await agent.assert(
-    'Under the answer of the assistant there is one short line of plain text, and below that line one wide dark button with light words on it. The words of the line and the words of the button are complete: nothing covers them and nothing cuts them off.',
+    'The chat holds a dark bubble with a question, and under it a light bubble with a small flower beside it. Under the light bubble stands one short line of plain text without a bubble, and below that line one wide dark button with light words on it. The words of the line and the words of the button are complete: nothing covers them and nothing cuts them off.',
     { vision: 'only', timeout: 120_000 },
   );
 });
