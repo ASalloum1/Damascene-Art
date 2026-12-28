@@ -15,7 +15,7 @@ const DETAILS = 'An engraved brass teapot with a wooden handle.';
 const NOW = 'غير متوفر حالياً';
 const OFFER = 'نصنع لك مثله حسب الطلب، وقد يستغرق ذلك حتى شهر.';
 const ASK = 'اطلبه كطلب مخصص';
-const NOTE = /يمكنك طلب مثلها كطلب مخصص\.$/;
+const NOTE = /يمكنك طلب منتج مشابه كطلب مخصص\.$/;
 const EMPTY_LINE = 'اكتب ما تريده، أو اختر منتجاً من المتجر.';
 const PRICE = /\$\s?\d/;
 

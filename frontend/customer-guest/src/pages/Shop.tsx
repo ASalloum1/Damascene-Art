@@ -106,7 +106,7 @@ export function Shop() {
     <div className="shop">
       <header className="shop-head">
         <h1>{title}</h1>
-        <p aria-live="polite">{base.data ? shown.length === 0 ? '' : `${countWords('product', shown.length, lang)}${away ? t('. يمكنك طلب مثلها كطلب مخصص.', '. You can ask for one like it as a custom order.') : ''}` : t('تصل المنتجات…', 'The products are on their way…')}</p>
+        <p aria-live="polite">{base.data ? shown.length === 0 ? '' : `${countWords('product', shown.length, lang)}${away ? t('. يمكنك طلب منتج مشابه كطلب مخصص.', '. You can ask for one like it as a custom order.') : ''}` : t('تصل المنتجات…', 'The products are on their way…')}</p>
       </header>
 
       <div className="shop-tools">
