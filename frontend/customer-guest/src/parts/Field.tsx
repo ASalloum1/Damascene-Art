@@ -30,8 +30,9 @@ function Password(props: ComponentProps<'input'>) {
   const [seen, setSeen] = useState(false);
   return (
     <span className="password" dir="ltr">
-      <input {...props} type={seen ? 'text' : 'password'} spellCheck={false} autoCapitalize="none" />
-      <button type="button" onClick={() => setSeen((was) => !was)} disabled={props.disabled} aria-pressed={seen} aria-label={t('أظهر كلمة المرور', 'Show the password')}>{seen ? <EyeOff aria-hidden /> : <Eye aria-hidden />}</button>
+      <input {...props} type={seen ? 'text' : 'password'} spellCheck={false} autoCapitalize="none" autoCorrect="off" />
+      {/* Somebody who is typing stays in the field, and a phone keeps its keyboard open. */}
+      <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setSeen((was) => !was)} disabled={props.disabled} aria-pressed={seen} aria-label={t('أظهر كلمة المرور', 'Show the password')}>{seen ? <EyeOff aria-hidden /> : <Eye aria-hidden />}</button>
     </span>
   );
 }
