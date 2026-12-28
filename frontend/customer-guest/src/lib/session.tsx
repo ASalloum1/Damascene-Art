@@ -1,4 +1,4 @@
-import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { forget } from '../assistant/chat';
 import { api } from './api';
 import { cartAfter, type Cart, type ChangedCart, type Line } from './cart';
@@ -28,7 +28,7 @@ const askCart = () => api<{ data: Cart }>('/customers/cart-summary', { passive: 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const session = useSyncExternalStore(onCustomerSession, customerSession);
   const { user, status, generation } = session, id = user?.id ?? null;
-  const [signingOut, setSigningOut] = useState(false);
+  const [signingOut, setSigningOut] = useState(false), leaving = useRef<Promise<void>>(null);
   useEffect(watchCustomerSession, []);
 
   // The number stays while the server is asked again who is signed in. Each time it has answered, the cart is asked for again.
@@ -58,7 +58,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return {
       state: user ? 'in' : status === 'checking' ? 'asking' : 'guest', status, user, cart, cartFailed, signingOut, refresh,
       enter: (next) => { confirmCustomer(next); notifyCustomerChange(); },
-      signOut: async () => {
+      // A second press waits for the first: a request of its own would be refused, and say that signing out did not work.
+      signOut: () => leaving.current ??= (async () => {
         setSigningOut(true);
         try {
           await api('/customers/logout', { method: 'POST' });
@@ -66,8 +67,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           disconnectRealtime();
           clearCustomer();
           notifyCustomerChange();
-        } finally { setSigningOut(false); }
-      },
+        } finally { leaving.current = null; setSigningOut(false); }
+      })(),
       add: (product, count) => write('/customers/product-carts', { product_id: product, count }),
       change: (line, by) => write(`/customers/product-carts/${by === 1 ? 'plus' : 'minus'}-one`, { product_cart_id: line.id }),
       remove: (line) => write('/customers/product-carts/delete', { product_cart_id: line.id }),
