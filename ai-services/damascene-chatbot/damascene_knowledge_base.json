@@ -71,9 +71,9 @@
     "id": "CAT-006",
     "category": "custom_orders",
     "question_ar": "هل يمكنني طلب تصميم خاص أو أبعاد محددة تناسب مساحتي؟",
-    "answer_ar": "نعم، نرحب بتنفيذ قطع خاصة تتناسب مع رؤيتك الفنية ومساحتك المحددة. يمكنك تقديم طلبك من صفحة الطلب المخصص، مع اختيار الفئة وذكر تفضيلاتك وميزانيتك ووصف القطعة والأبعاد، ويمكنك إضافة الفرع المفضل وصورة مرجعية. يتابع فريقنا معك بعد ذلك، ويُتفق معه على السعر والمدة وشروط الدفع، ليعمل حرفيونا بشغف على تحويل تفضيلاتك إلى تحفة دمشقية فريدة تحمل بصمتك.",
+    "answer_ar": "نعم، نرحب بتنفيذ قطع خاصة تتناسب مع رؤيتك الفنية ومساحتك المحددة. يمكنك تقديم طلبك من صفحة الطلب المخصص، مع ذكر تفضيلاتك وميزانيتك ووصف القطعة والأبعاد، ويمكنك اختيار منتج من المتجر نبدأ منه وإضافة صورة مرجعية. يتابع فريقنا معك بعد ذلك، ويُتفق معه على السعر والمدة وشروط الدفع، ليعمل حرفيونا بشغف على تحويل تفضيلاتك إلى تحفة دمشقية فريدة تحمل بصمتك.",
     "question_en": "Can I request a custom design or specific dimensions to fit my space?",
-    "answer_en": "Yes, we welcome commissions for bespoke pieces that align with your artistic vision and your space. You can submit your request from the custom-order page, choosing a category and describing your preferences, budget, the piece and its dimensions, with an optional preferred branch and reference image. Our team then follows up with you, and the price, timeline and payment terms are agreed together, so our artisans can translate your wishes into a unique Damascene creation.",
+    "answer_en": "Yes, we welcome commissions for bespoke pieces that align with your artistic vision and your space. You can submit your request from the custom-order page, describing your preferences, budget, the piece and its dimensions; you can also choose a product from the shop to start from and add a reference image. Our team then follows up with you, and the price, timeline and payment terms are agreed together, so our artisans can translate your wishes into a unique Damascene creation.",
     "tags": [
       "custom design",
       "bespoke",
@@ -8078,7 +8078,7 @@
     "id": "MAT-224",
     "category": "materials_and_techniques",
     "question_ar": "هل يمكنني طلب تصميم قطعة فنية باستخدام نوع خشب محدد غير الجوز؟",
-    "answer_ar": "بالطبع، يمكنكم طلب ذلك من صفحة الطلب الخاص مع وصف نوع الخشب الذي تفضلونه، ويتابع فريقنا معكم للاتفاق على الإمكانية والسعر والمدة. ورغم أن خشب الجوز هو الأساس الكلاسيكي، يمكن النظر في أخشاب نادرة مثل البلوط الصلب أو الأبنوس، شرط أن يتمتع الخشب بالصلابة والكثافة اللازمتين لاحتضان الصدف وتحمل تفاصيل الحفر الدقيق لضمان استدامة القطعة.",
+    "answer_ar": "بالطبع، يمكنكم طلب ذلك من صفحة الطلب المخصص مع وصف نوع الخشب الذي تفضلونه، ويتابع فريقنا معكم للاتفاق على الإمكانية والسعر والمدة. ورغم أن خشب الجوز هو الأساس الكلاسيكي، يمكن النظر في أخشاب نادرة مثل البلوط الصلب أو الأبنوس، شرط أن يتمتع الخشب بالصلابة والكثافة اللازمتين لاحتضان الصدف وتحمل تفاصيل الحفر الدقيق لضمان استدامة القطعة.",
     "question_en": "Can I commission an art piece using a specific type of wood other than walnut?",
     "answer_en": "Certainly. You can request it from the custom-order page, describing the wood you prefer, and our team will follow up to agree on feasibility, price and timeline. While walnut is our classic foundation, rare woods like solid oak or ebony can be considered, provided the chosen wood has the hardness and density needed to grip the shell and withstand intricate carving, ensuring the piece's longevity.",
     "tags": [
@@ -8459,9 +8459,9 @@
     "id": "ORD-003",
     "category": "orders_and_payment",
     "question_ar": "كيف أقوم بإضافة القطع إلى سلة المشتريات؟",
-    "answer_ar": "عندما تجد القطعة التي تلامس شغفك بالتراث، ببساطة انقر على زر الإضافة إلى السلة بعد تسجيل الدخول إلى حسابك. ستُحفظ القطعة هناك حتى تكون مستعداً للانتقال إلى خطوة إتمام الطلب.",
+    "answer_ar": "عندما تجد القطعة التي تلامس شغفك بالتراث، ببساطة اضغط زر «أضف إلى السلة» بعد تسجيل الدخول إلى حسابك. ستُحفظ القطعة هناك حتى تكون مستعداً للانتقال إلى خطوة إتمام الطلب.",
     "question_en": "How do I add items to my shopping cart?",
-    "answer_en": "When you find a piece that resonates with your appreciation for heritage, simply click the 'Add to Cart' button after signing in to your account. Your selection will be held there until you are ready to proceed to checkout.",
+    "answer_en": "When you find a piece that resonates with your appreciation for heritage, simply click the 'Add to cart' button after signing in to your account. Your selection will be held there until you are ready to proceed to checkout.",
     "tags": [
       "orders",
       "cart"
@@ -8484,9 +8484,9 @@
     "id": "ORD-005",
     "category": "orders_and_payment",
     "question_ar": "ما الذي يحدث بعد تأكيد الطلب؟",
-    "answer_ar": "بمجرد تأكيد طلبك، يظهر في صفحة طلباتي في حسابك بحالة «تم استلام الطلب»، ونرسل فاتورته إلى بريد حسابك. بعد ذلك يبدأ فريقنا بتجهيز قطعك الفنية وتغليفها بأقصى درجات العناية، وتتابع حالة الطلب من الصفحة نفسها: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم. وتدفع ثمن الطلب نقداً عند وصوله إليك.",
+    "answer_ar": "بمجرد تأكيد طلبك، يظهر في صفحة طلباتي في حسابك بحالة «وصلنا طلبك»، ونرسل فاتورته إلى بريد حسابك. بعد ذلك يبدأ فريقنا بتجهيز قطعك الفنية وتغليفها بأقصى درجات العناية، وتتابع حالة الطلب من الصفحة نفسها: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك». وتدفع ثمن الطلب نقداً عند وصوله إليك.",
     "question_en": "What happens after I place an order?",
-    "answer_en": "Once your order is placed, it appears in My Orders in your account with the status received, and we send its invoice to the email of your account. Our team then begins preparing and packaging your art pieces with the utmost care, and you follow the order's status on the same page: received, being prepared, shipped, delivered. You pay for the order in cash when it arrives.",
+    "answer_en": "Once your order is placed, it appears in My orders in your account with the status 'We have your order', and we send its invoice to the email of your account. Our team then begins preparing and packaging your art pieces with the utmost care, and you follow the order's status on the same page: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'. You pay for the order in cash when it arrives.",
     "tags": [
       "orders",
       "shipping-status"
@@ -8581,9 +8581,9 @@
     "id": "ORD-013",
     "category": "orders_and_payment",
     "question_ar": "كيف أتأكد من نجاح عملية الدفع؟",
-    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً، فلا يُدفع شيء عند إتمام الطلب، بل تدفع نقداً عند وصوله إليك. بعد تأكيد طلبك يظهر في صفحة طلباتي في حسابك، وتتابع مراحله داخل بطاقته في «طلباتي» حتى التسليم.",
+    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً، فلا يُدفع شيء عند إتمام الطلب، بل تدفع نقداً عند وصوله إليك. بعد تأكيد طلبك يظهر في صفحة طلباتي في حسابك، وتتابع مراحله في صفحته التي تُفتح من «طلباتي» حتى التسليم.",
     "question_en": "How do I know if my payment was successful?",
-    "answer_en": "Inside Syria, payment is currently cash on delivery only, so nothing is paid at checkout: you pay in cash when the order arrives. Once you confirm your order, it appears in My Orders in your account, and you follow each stage on the order card until delivery.",
+    "answer_en": "Inside Syria, payment is currently cash on delivery only, so nothing is paid at checkout: you pay in cash when the order arrives. Once you confirm your order, it appears in My orders in your account, and you follow each stage on its own page, which opens from there, until delivery.",
     "tags": [
       "payment",
       "invoice",
@@ -8618,9 +8618,9 @@
     "id": "ORD-016",
     "category": "orders_and_payment",
     "question_ar": "هل سأحصل على فاتورة رسمية بطلبي؟",
-    "answer_ar": "عند تأكيد طلبك من الموقع نرسل فاتورته إلى بريد حسابك، وفيها المنتجات وأسعارها وإجمالي الطلب. إن لم تجدها، فابحث في مجلد البريد غير المرغوب، ثم أرسلها من جديد بزر «إعادة إرسال الفاتورة» من تفاصيل الطلب في «طلباتي». وإن احتجت إلى مستند آخر لجهة رسمية، يسعد فريقنا إفادتك بما هو ممكن عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "عند تأكيد طلبك من الموقع نرسل فاتورته إلى بريد حسابك، وفيها المنتجات وأسعارها وإجمالي الطلب. إن لم تجدها، فابحث في مجلد البريد غير المرغوب، ثم أرسلها من جديد بزر «أرسل الفاتورة إلى بريدي» في صفحة الطلب التي تُفتح من «طلباتي». وإن احتجت إلى مستند آخر لجهة رسمية، يسعد فريقنا إفادتك بما هو ممكن عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Will I receive an official invoice for my order?",
-    "answer_en": "When you confirm an order on the site, we send its invoice to the email of your account, with the products, their prices and the order total. If you do not find it, look in your spam folder, then send it again with the 'Send invoice again' button in the order details in My Orders. If you need another document for an official body, our team will gladly tell you what is possible through a support conversation on the Contact us page.",
+    "answer_en": "When you confirm an order on the site, we send its invoice to the email of your account, with the products, their prices and the order total. If you do not find it, look in your spam folder, then send it again with the 'Email me the invoice' button on the order's page, which opens from My orders. If you need another document for an official body, our team will gladly tell you what is possible through a support conversation on the Contact us page.",
     "tags": [
       "payment",
       "invoice"
@@ -8643,9 +8643,9 @@
     "id": "ORD-018",
     "category": "orders_and_payment",
     "question_ar": "كيف يمكنني تتبع مسار طلبي؟",
-    "answer_ar": "تتابع حالة طلبك من صفحة طلباتي في حسابك: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم. هكذا ترافق قطعتك بهدوء حتى تصل إليك بأمان.",
+    "answer_ar": "تتابع حالة طلبك من صفحة طلباتي في حسابك: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك». هكذا ترافق قطعتك بهدوء حتى تصل إليك بأمان.",
     "question_en": "How can I track my order?",
-    "answer_en": "You follow your order's status from My Orders in your account: received, being prepared, shipped, delivered. This way you can quietly follow your piece until it safely arrives.",
+    "answer_en": "You follow your order's status from My orders in your account: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'. This way you can quietly follow your piece until it safely arrives.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -8655,9 +8655,9 @@
     "id": "ORD-019",
     "category": "orders_and_payment",
     "question_ar": "ماذا تعني حالات الطلب المختلفة مثل 'قيد التجهيز' أو 'تم الشحن'؟",
-    "answer_ar": "كل حالة تعكس مرحلة من العناية بقطعتك، وتظهر في صفحة طلباتي. «تم استلام الطلب» يعني أن طلبك وصلنا، و«قيد التجهيز» يعني أننا نجهزها ونغلفها بحرص، و«تم الشحن» يعني أنها انطلقت في رحلتها إليك، و«تم التسليم» يؤكد وصولها. وقد تظهر أيضاً حالة «تم إلغاء الطلب» أو «تم إرجاع الطلب» عند الاقتضاء.",
+    "answer_ar": "كل حالة تعكس مرحلة من العناية بقطعتك، وتظهر في صفحة طلباتي. «وصلنا طلبك» يعني أننا استلمنا طلبك، و«نجهّزه لك» يعني أننا نجهز قطعتك ونغلفها بحرص، و«في الطريق إليك» يعني أنها انطلقت في رحلتها إليك، و«وصلك طلبك» يؤكد وصولها. وقد تظهر أيضاً حالة «ملغي» أو «مرتجع» عند الاقتضاء.",
     "question_en": "What do the different order statuses mean, such as 'Processing' or 'Shipped'?",
-    "answer_en": "Each status reflects a stage of care for your piece and appears in My Orders. Received means your order has reached us, being prepared means we are carefully preparing and packaging it, shipped means it has begun its journey to you, and delivered confirms its arrival. An order may also show as cancelled or returned where that applies.",
+    "answer_en": "Each status reflects a stage of care for your piece and appears in My orders. 'We have your order' means your order has reached us, 'We are preparing it' means we are carefully preparing and packaging it, 'On its way to you' means it has begun its journey to you, and 'Your order arrived' confirms its arrival. An order may also show as cancelled or returned where that applies.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -8667,9 +8667,9 @@
     "id": "ORD-020",
     "category": "orders_and_payment",
     "question_ar": "كم يستغرق من الوقت حتى يتم شحن طلبي؟",
-    "answer_ar": "تتطلب القطع الفنية المصنوعة يدوياً عناية فائقة في التجهيز والتغليف لضمان سلامتها. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابع انتقال طلبك من «قيد التجهيز» إلى «تم الشحن» داخل بطاقته في «طلباتي».",
+    "answer_ar": "تتطلب القطع الفنية المصنوعة يدوياً عناية فائقة في التجهيز والتغليف لضمان سلامتها. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابع انتقال طلبك من «نجهّزه لك» إلى «في الطريق إليك» في صفحته التي تُفتح من «طلباتي».",
     "question_en": "How long will it take for my order to ship?",
-    "answer_en": "Handcrafted art objects require exceptional care in preparation and packaging to ensure their safety. Delivery time is not fixed: it depends on the city and the shipping company. You can follow your order moving from being prepared to shipped on the order card in My Orders.",
+    "answer_en": "Handcrafted art objects require exceptional care in preparation and packaging to ensure their safety. Delivery time is not fixed: it depends on the city and the shipping company. You can follow your order moving from 'We are preparing it' to 'On its way to you' on its own page, which opens from My orders.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -8679,9 +8679,9 @@
     "id": "ORD-021",
     "category": "orders_and_payment",
     "question_ar": "متى سأستلم رقم التتبع الخاص بشحنتي؟",
-    "answer_ar": "لا نصدر رقم تتبع منفصلاً للشحنة. تتابع حالة طلبك من صفحة طلباتي في حسابك: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم.",
+    "answer_ar": "لا نصدر رقم تتبع منفصلاً للشحنة. تتابع حالة طلبك من صفحة طلباتي في حسابك: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك».",
     "question_en": "When will I receive my tracking number?",
-    "answer_en": "We do not issue a separate shipment tracking number. You follow your order's status from My Orders in your account: received, being prepared, shipped, delivered.",
+    "answer_en": "We do not issue a separate shipment tracking number. You follow your order's status from My orders in your account: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -8775,9 +8775,9 @@
     "id": "ORD-029",
     "category": "orders_and_payment",
     "question_ar": "تأخر وصول طلبي عن الموعد المتوقع، ماذا أفعل؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، وتتابع مراحل طلبك داخل بطاقته في «طلباتي». إذا طال الانتظار بشكل غير معتاد، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتحقق من مكان شحنتك ويطمئنك على وصول قطعتك بأمان.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، وتتابع مراحل طلبك في صفحته التي تُفتح من «طلباتي». إذا طال الانتظار بشكل غير معتاد، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتحقق من مكان شحنتك ويطمئنك على وصول قطعتك بأمان.",
     "question_en": "My order is delayed beyond the expected timeframe, what should I do?",
-    "answer_en": "Delivery time is not fixed: it depends on the city and the shipping company, and you follow each stage on your order card in My Orders. If the wait feels unusually long, please message our team through a support conversation on the Contact us page so they can check where your parcel is and reassure you about the safe arrival of your piece.",
+    "answer_en": "Delivery time is not fixed: it depends on the city and the shipping company, and you follow each stage on the order's own page, which opens from My orders. If the wait feels unusually long, please message our team through a support conversation on the Contact us page so they can check where your parcel is and reassure you about the safe arrival of your piece.",
     "tags": [
       "tracking",
       "order-issues",
@@ -8936,9 +8936,9 @@
     "id": "ORD-042",
     "category": "orders_and_payment",
     "question_ar": "هل يتم توصيل الشحنات خلال عطلة نهاية الأسبوع؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، وتتابع مراحل طلبك داخل بطاقته في «طلباتي». ولمعرفة أيام التوصيل في منطقتك، يسعد فريقنا إفادتك عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، وتتابع مراحل طلبك في صفحته التي تُفتح من «طلباتي». ولمعرفة أيام التوصيل في منطقتك، يسعد فريقنا إفادتك عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Are shipments delivered during the weekend?",
-    "answer_en": "Delivery time is not fixed: it depends on the city and the shipping company, and you follow each stage on your order card in My Orders. To know the delivery days in your area, our team will gladly advise you through a support conversation on the Contact us page.",
+    "answer_en": "Delivery time is not fixed: it depends on the city and the shipping company, and you follow each stage on the order's own page, which opens from My orders. To know the delivery days in your area, our team will gladly advise you through a support conversation on the Contact us page.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -9094,9 +9094,9 @@
     "id": "ORD-055",
     "category": "orders_and_payment",
     "question_ar": "كيف أبدأ بطلب قطعة مصممة خصيصاً لي؟",
-    "answer_ar": "تبدأ الرحلة من صفحة الطلب المخصص، حيث تختار الفئة وتذكر تفضيلاتك وميزانيتك ووصفاً لرؤيتك، ويمكنك إضافة الفرع المفضل وصورة مرجعية. يتابع فريقنا معك بعد ذلك ويُتفق على السعر والمدة وشروط الدفع، ثم يبدأ حرفيونا بصنع تحفتك الشخصية بهدوء وإتقان تام.",
+    "answer_ar": "تبدأ الرحلة من صفحة الطلب المخصص، حيث تذكر تفضيلاتك وميزانيتك ووصفاً لرؤيتك، ويمكنك اختيار منتج من المتجر نبدأ منه وإضافة صورة مرجعية. يتابع فريقنا معك بعد ذلك ويُتفق على السعر والمدة وشروط الدفع، ثم يبدأ حرفيونا بصنع تحفتك الشخصية بهدوء وإتقان تام.",
     "question_en": "How do I initiate a custom-designed order?",
-    "answer_en": "The journey begins on the custom-order page, where you choose a category and share your preferences, budget and a description of your vision, with an optional preferred branch and reference image. Our team then follows up with you to agree the price, timeline and payment terms, and our artisans begin quietly and masterfully crafting your personal masterpiece.",
+    "answer_en": "The journey begins on the custom-order page, where you share your preferences, budget and a description of your vision, and you can choose a product from the shop to start from and add a reference image. Our team then follows up with you to agree the price, timeline and payment terms, and our artisans begin quietly and masterfully crafting your personal masterpiece.",
     "tags": [
       "orders",
       "checkout"
@@ -9118,9 +9118,9 @@
     "id": "ORD-057",
     "category": "orders_and_payment",
     "question_ar": "أين يمكنني إدخال رمز الامتياز أو التكريم الخاص بي؟",
-    "answer_ar": "إذا كان لديك كوبون خصم، يمكنك تطبيقه على سلتك في الخانة المخصصة له ضمن ملخص الطلب، ويظهر الخصم في مجموع الطلب.",
+    "answer_ar": "إذا كان لديك كوبون خصم، يمكنك تطبيقه على سلتك في خانة «كوبون الخصم» في صفحة السلة، ويظهر الخصم في مجموع الطلب.",
     "question_en": "Where can I enter my privilege or courtesy code?",
-    "answer_en": "If you have a coupon code, you can apply it to your cart in the field provided in the order summary, and the discount shows in the order total.",
+    "answer_en": "If you have a coupon code, you can apply it to your cart in the 'Coupon code' field on the cart page, and the discount shows in the order total.",
     "tags": [
       "payment",
       "checkout"
@@ -9130,9 +9130,9 @@
     "id": "ORD-058",
     "category": "orders_and_payment",
     "question_ar": "هل يتطلب الحصول على رقم التتبع دفع رسوم إضافية؟",
-    "answer_ar": "على الإطلاق. لا نصدر رقم تتبع منفصلاً، بل تتابع حالة طلبك من صفحة طلباتي في حسابك دون أي تكلفة: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم.",
+    "answer_ar": "على الإطلاق. لا نصدر رقم تتبع منفصلاً، بل تتابع حالة طلبك من صفحة طلباتي في حسابك دون أي تكلفة: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك».",
     "question_en": "Is there an additional fee to receive a tracking number?",
-    "answer_en": "Not at all. We do not issue a separate tracking number; you follow your order's status from My Orders in your account at no cost: received, being prepared, shipped, delivered.",
+    "answer_en": "Not at all. We do not issue a separate tracking number; you follow your order's status from My orders in your account at no cost: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -9168,9 +9168,9 @@
     "id": "ORD-061",
     "category": "orders_and_payment",
     "question_ar": "كيف يمكنني الحصول على نسخة إضافية من إيصال الدفع؟",
-    "answer_ar": "يمكنك إرسال فاتورة طلبك من جديد إلى بريد حسابك بزر «إعادة إرسال الفاتورة» من تفاصيل الطلب في «طلباتي»، حتى 3 مرات في اليوم لكل طلب، ولا يظهر الزر لطلب ملغى. وتبقى تفاصيل طلبك ومجموعه متاحة في الصفحة نفسها في أي وقت. ولأي طلب آخر يتعلق بطلبك، يسعد فريقنا مساعدتك عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "يمكنك إرسال فاتورة طلبك من جديد إلى بريد حسابك بزر «أرسل الفاتورة إلى بريدي» في صفحة الطلب التي تُفتح من «طلباتي»، حتى 3 مرات في اليوم لكل طلب، ولا يظهر الزر لطلب ملغى. وتبقى تفاصيل طلبك ومجموعه متاحة في الصفحة نفسها في أي وقت. ولأي طلب آخر يتعلق بطلبك، يسعد فريقنا مساعدتك عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "How can I obtain an additional copy of my payment receipt?",
-    "answer_en": "You can send your order invoice to the email of your account again with the 'Send invoice again' button in the order details in My Orders, up to 3 times a day for each order; a cancelled order does not have the button. Your order details and total also stay on the same page for you to review at any time. For any further request about your order, our team will gladly help through a support conversation on the Contact us page.",
+    "answer_en": "You can send your order invoice to the email of your account again with the 'Email me the invoice' button on the order's page, which opens from My orders, up to 3 times a day for each order; a cancelled order does not have the button. Your order details and total also stay on the same page for you to review at any time. For any further request about your order, our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
       "payment",
       "invoice",
@@ -9293,9 +9293,9 @@
     "id": "ORD-071",
     "category": "orders_and_payment",
     "question_ar": "هل سيعمل رقم التتبع حتى بعد خروج الشحنة من بلد المصدر؟",
-    "answer_ar": "لا يوجد رقم تتبع. تتابع مراحل طلبك داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم. أما الطلبات خارج سوريا، فكل ما يتعلق بها بعد الشحن، ومنه مكان الشحنة، يُتابع بالتواصل مع فريقنا عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يوجد رقم تتبع. تتابع مراحل طلبك في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك». أما الطلبات خارج سوريا، فكل ما يتعلق بها بعد الشحن، ومنه مكان الشحنة، يُتابع بالتواصل مع فريقنا عبر صفحة تواصل معنا.",
     "question_en": "Will the tracking number work even after the shipment leaves the country of origin?",
-    "answer_en": "There is no tracking number. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered. For orders outside Syria, anything after shipping, including where your parcel is, is handled by contacting our team through the Contact us page.",
+    "answer_en": "There is no tracking number. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'. For orders outside Syria, anything after shipping, including where your parcel is, is handled by contacting our team through the Contact us page.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -9453,9 +9453,9 @@
     "id": "ORD-084",
     "category": "orders_and_payment",
     "question_ar": "أتممت الطلب ولكن لم تصلني رسالة تأكيد عبر البريد الإلكتروني، ما العمل؟",
-    "answer_ar": "الرسالة التي نرسلها عند تأكيد الطلب هي فاتورته، وتذهب إلى بريد حسابك. ابحث أولاً في مجلد البريد غير المرغوب، ثم أرسلها من جديد بزر «إعادة إرسال الفاتورة» من تفاصيل الطلب في «طلباتي»، وهناك ترى أيضاً طلبك بحالة «تم استلام الطلب». وإن لم تجد الطلب أو لم تصلك الفاتورة بعد ذلك، يمكنك مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا للتحقق.",
+    "answer_ar": "الرسالة التي نرسلها عند تأكيد الطلب هي فاتورته، وتذهب إلى بريد حسابك. ابحث أولاً في مجلد البريد غير المرغوب، ثم أرسلها من جديد بزر «أرسل الفاتورة إلى بريدي» في صفحة الطلب التي تُفتح من «طلباتي»، وهناك ترى أيضاً طلبك بحالة «وصلنا طلبك». وإن لم تجد الطلب أو لم تصلك الفاتورة بعد ذلك، يمكنك مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا للتحقق.",
     "question_en": "I completed my order but did not receive a confirmation email. What should I do?",
-    "answer_en": "The email we send when you confirm an order is its invoice, and it goes to the email of your account. First look in your spam folder, then send it again with the 'Send invoice again' button in the order details in My Orders, where you also see your order at the stage order received. If you cannot find the order, or the invoice still does not reach you, you can message our team through a support conversation on the Contact us page to check it.",
+    "answer_en": "The email we send when you confirm an order is its invoice, and it goes to the email of your account. First look in your spam folder, then send it again with the 'Email me the invoice' button on the order's page, which opens from My orders, where you also see your order at the stage 'We have your order'. If you cannot find the order, or the invoice still does not reach you, you can message our team through a support conversation on the Contact us page to check it.",
     "tags": [
       "orders",
       "order-issues",
@@ -9566,9 +9566,9 @@
     "id": "ORD-093",
     "category": "orders_and_payment",
     "question_ar": "رابط تتبع الشحنة الخاص بي لا يعمل، ماذا أفعل؟",
-    "answer_ar": "لا نرسل روابط تتبع للشحنات. تتابع حالة طلبك من صفحة طلباتي في حسابك: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم. وإن احتجت إلى مستجدات إضافية، يمكنك مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "لا نرسل روابط تتبع للشحنات. تتابع حالة طلبك من صفحة طلباتي في حسابك: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك». وإن احتجت إلى مستجدات إضافية، يمكنك مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "My shipping tracking link is not working, what should I do?",
-    "answer_en": "We do not send shipment tracking links. You follow your order's status from My Orders in your account: received, being prepared, shipped, delivered. If you need further updates, you can message our team through a support conversation on the Contact page.",
+    "answer_en": "We do not send shipment tracking links. You follow your order's status from My orders in your account: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'. If you need further updates, you can message our team through a support conversation on the Contact page.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -9641,9 +9641,9 @@
     "id": "ORD-099",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني تتبع شحنتي إذا أتممت الشراء كضيف دون إنشاء حساب؟",
-    "answer_ar": "لا يتوفر الشراء كضيف، إذ يلزم حساب لإتمام الطلب. وتتابع حالة طلبك من صفحة طلباتي في حسابك: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم.",
+    "answer_ar": "لا يتوفر الشراء كضيف، إذ يلزم حساب لإتمام الطلب. وتتابع حالة طلبك من صفحة طلباتي في حسابك: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك».",
     "question_en": "Can I track my shipment if I checked out as a guest without creating an account?",
-    "answer_en": "Guest checkout is not available, as an account is needed to place an order. You follow your order's status from My Orders in your account: received, being prepared, shipped, delivered.",
+    "answer_en": "Guest checkout is not available, as an account is needed to place an order. You follow your order's status from My orders in your account: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'.",
     "tags": [
       "tracking",
       "checkout",
@@ -9752,9 +9752,9 @@
     "id": "ORD-108",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني تحميل نسخ من فواتيري للسنوات السابقة؟",
-    "answer_ar": "حسابك الشخصي يمثل أرشيفاً خاصاً لمقتنياتك، وتجد فيه سجل طلباتك وتفاصيلها في صفحة طلباتي. لا يوجد ملف للتحميل، لكن يمكنك إرسال فاتورة أي طلب سابق من الموقع إلى بريد حسابك بزر «إعادة إرسال الفاتورة» من تفاصيل الطلب في «طلباتي»، ما لم يكن الطلب ملغى. ولأي طلب آخر يتعلق بطلبات سابقة، يسعد فريقنا مساعدتك عبر صفحة تواصل معنا.",
+    "answer_ar": "حسابك الشخصي يمثل أرشيفاً خاصاً لمقتنياتك، وتجد فيه سجل طلباتك وتفاصيلها في صفحة طلباتي. لا يوجد ملف للتحميل، لكن يمكنك إرسال فاتورة أي طلب سابق من الموقع إلى بريد حسابك بزر «أرسل الفاتورة إلى بريدي» في صفحة الطلب التي تُفتح من «طلباتي»، ما لم يكن الطلب ملغى. ولأي طلب آخر يتعلق بطلبات سابقة، يسعد فريقنا مساعدتك عبر صفحة تواصل معنا.",
     "question_en": "Can I download copies of my invoices from previous years?",
-    "answer_en": "Your personal account serves as a private archive for your acquisitions, with your order history and details in My Orders. There is no file to download, but you can send the invoice of any past order from the site to the email of your account with the 'Send invoice again' button in the order details in My Orders, unless the order was cancelled. For any further request about past orders, our team will gladly help through the Contact us page.",
+    "answer_en": "Your personal account serves as a private archive for your acquisitions, with your order history and details in My orders. There is no file to download, but you can send the invoice of any past order from the site to the email of your account with the 'Email me the invoice' button on the order's page, which opens from My orders, unless the order was cancelled. For any further request about past orders, our team will gladly help through the Contact us page.",
     "tags": [
       "invoice",
       "account",
@@ -9777,9 +9777,9 @@
     "id": "ORD-110",
     "category": "orders_and_payment",
     "question_ar": "مر وقت طويل ولم تصل شحنتي، أخشى أن تكون قد فُقدت في الطريق؟",
-    "answer_ar": "نتفهم قلقكم. تتابعون حالة طلبكم من صفحة طلباتي في حسابكم: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم. وإن طال الانتظار، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم. وبما أن الدفع عند الاستلام، فلا تدفعون شيئاً قبل وصول الطلب.",
+    "answer_ar": "نتفهم قلقكم. تتابعون حالة طلبكم من صفحة طلباتي في حسابكم: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك». وإن طال الانتظار، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم. وبما أن الدفع عند الاستلام، فلا تدفعون شيئاً قبل وصول الطلب.",
     "question_en": "A long time has passed and my shipment hasn't arrived; I fear it may be lost in transit?",
-    "answer_en": "We understand your concern. You follow your order's status from My Orders in your account: received, being prepared, shipped, delivered. If the wait feels too long, please message our team through a support conversation on the Contact page so they can look into it with you. As payment is cash on delivery, you pay nothing before the order arrives.",
+    "answer_en": "We understand your concern. You follow your order's status from My orders in your account: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'. If the wait feels too long, please message our team through a support conversation on the Contact page so they can look into it with you. As payment is cash on delivery, you pay nothing before the order arrives.",
     "tags": [
       "tracking",
       "order-issues",
@@ -9790,9 +9790,9 @@
     "id": "ORD-111",
     "category": "orders_and_payment",
     "question_ar": "استلمت رقمين للتتبع لطلب واحد، هل هذا خطأ؟",
-    "answer_ar": "لا نصدر أرقام تتبع للطلبات؛ تتابعون حالة طلبكم من صفحة طلباتي في حسابكم: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم. وإن وصلتكم أرقام لا تعرفون مصدرها، يسعد فريقنا التحقق منها عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "لا نصدر أرقام تتبع للطلبات؛ تتابعون حالة طلبكم من صفحة طلباتي في حسابكم: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك». وإن وصلتكم أرقام لا تعرفون مصدرها، يسعد فريقنا التحقق منها عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "I received two tracking numbers for a single order, is this a mistake?",
-    "answer_en": "We do not issue tracking numbers for orders; you follow your order's status from My Orders in your account: received, being prepared, shipped, delivered. If you received numbers you cannot place, our team is happy to check them through a support conversation on the Contact page.",
+    "answer_en": "We do not issue tracking numbers for orders; you follow your order's status from My orders in your account: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'. If you received numbers you cannot place, our team is happy to check them through a support conversation on the Contact page.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -9814,7 +9814,7 @@
     "id": "ORD-113",
     "category": "orders_and_payment",
     "question_ar": "هل تقدمون تسعيراً خاصاً للطلبات الكبيرة المخصصة لحفلات الزفاف والمناسبات؟",
-    "answer_ar": "التحف الدمشقية تضفي لمسة من الرقي والعمق على مناسباتكم. للطلبات الكبيرة، يمكنكم تقديم طلب خاص من صفحة الطلبات الخاصة مع وصف المطلوب والميزانية، ثم يتفق فريقنا معكم على السعر والمدة وشروط الدفع.",
+    "answer_ar": "التحف الدمشقية تضفي لمسة من الرقي والعمق على مناسباتكم. للطلبات الكبيرة، يمكنكم تقديم طلب خاص من صفحة الطلب المخصص مع وصف المطلوب والميزانية، ثم يتفق فريقنا معكم على السعر والمدة وشروط الدفع.",
     "question_en": "Do you offer special pricing for bulk orders intended for weddings and events?",
     "answer_en": "Damascene heirlooms impart a touch of sophistication and depth to your occasions. For large commissions, you can submit a request from the custom-order page with a description and your budget, and our team will agree the price, timeline and payment terms with you.",
     "tags": [
@@ -9996,7 +9996,7 @@
     "id": "ORD-128",
     "category": "orders_and_payment",
     "question_ar": "فقدت إحدى قطع الشطرنج الخشبية، هل يمكنني طلب قطعة بديلة؟",
-    "answer_ar": "ندرك قيمة اكتمال العمل الفني. يمكنكم تقديم طلب خاص من صفحة الطلبات الخاصة مع وصف القطعة وصورة مرجعية لها، وسيتواصل فريقنا معكم لدراسة إمكانية نحت قطعة بديلة تتناغم مع رقعتكم، والاتفاق على السعر والمدة.",
+    "answer_ar": "ندرك قيمة اكتمال العمل الفني. يمكنكم تقديم طلب خاص من صفحة الطلب المخصص مع وصف القطعة وصورة مرجعية لها، وسيتواصل فريقنا معكم لدراسة إمكانية نحت قطعة بديلة تتناغم مع رقعتكم، والاتفاق على السعر والمدة.",
     "question_en": "I lost one of the wooden chess pieces; can I order a replacement?",
     "answer_en": "We understand the value of a complete artwork. You can submit a request from the custom-order page with a description and a reference photo of the piece, and our team will follow up to consider carving a replacement that harmonizes with your board, agreeing the price and timeline with you.",
     "tags": [
@@ -10034,9 +10034,9 @@
     "id": "ORD-131",
     "category": "orders_and_payment",
     "question_ar": "كم مرة يتم تحديث معلومات التتبع الخاصة بشحنتي؟",
-    "answer_ar": "تتابعون حالة طلبكم من صفحة طلباتي في حسابكم: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم. تتحدث الحالة كلما انتقل الطلب إلى مرحلة جديدة، ولأي استفسار يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "تتابعون حالة طلبكم من صفحة طلباتي في حسابكم: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك». تتحدث الحالة كلما انتقل الطلب إلى مرحلة جديدة، ولأي استفسار يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "How often is my shipment's tracking information updated?",
-    "answer_en": "You follow your order's status from My Orders in your account: received, being prepared, shipped, delivered. The status changes as the order moves to each new stage, and our team is happy to help with any question through the Contact page.",
+    "answer_en": "You follow your order's status from My orders in your account: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'. The status changes as the order moves to each new stage, and our team is happy to help with any question through the Contact page.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -10046,9 +10046,9 @@
     "id": "ORD-132",
     "category": "orders_and_payment",
     "question_ar": "هل سيتصل بي مندوب التوصيل قبل قدومه؟",
-    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي». ويمكنكم كتابة أي تعليمات للتوصيل في ملاحظة الطلب، أو سؤال فريقنا عن ترتيبات التوصيل عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي». ويمكنكم كتابة أي تعليمات للتوصيل في ملاحظة الطلب، أو سؤال فريقنا عن ترتيبات التوصيل عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Will the delivery driver call me before arriving?",
-    "answer_en": "You follow each stage on your order card in My Orders. You can add delivery instructions in the order note, or ask our team about delivery arrangements through a support conversation on the Contact us page.",
+    "answer_en": "You follow each stage on the order's own page, which opens from My orders. You can add delivery instructions in the order note, or ask our team about delivery arrangements through a support conversation on the Contact us page.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -10119,9 +10119,9 @@
     "id": "ORD-138",
     "category": "orders_and_payment",
     "question_ar": "كيف يمكنني تفعيل إشعارات التتبع عبر الرسائل النصية القصيرة (SMS)؟",
-    "answer_ar": "لا يوجد رقم تتبع ولا رسائل نصية. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. وللسؤال عن مكان طرد تم شحنه يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يوجد رقم تتبع ولا رسائل نصية. تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو أُلغي أو أُعيد. وللسؤال عن مكان طرد تم شحنه يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "How can I enable SMS tracking notifications for my order?",
-    "answer_en": "There is no tracking number and no SMS. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "There is no tracking number and no SMS. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -10168,7 +10168,7 @@
     "id": "ORD-142",
     "category": "orders_and_payment",
     "question_ar": "كم يستغرق شحن الطلبات المصممة خصيصاً (Custom Orders)؟",
-    "answer_ar": "تعتمد المدة على تعقيد التصميم وحجم العمل اليدوي المطلوب. بعد تقديم طلبكم من صفحة الطلبات الخاصة، يتواصل فريقنا معكم ويتفق معكم على السعر والمدة وشروط الدفع.",
+    "answer_ar": "تعتمد المدة على تعقيد التصميم وحجم العمل اليدوي المطلوب. بعد تقديم طلبكم من صفحة الطلب المخصص، يتواصل فريقنا معكم ويتفق معكم على السعر والمدة وشروط الدفع.",
     "question_en": "How long does it take to ship a custom-designed order?",
     "answer_en": "The timeframe depends on the complexity of the design and the required handcrafting. After you submit your request from the custom-order page, our team follows up and agrees the price, timeline and payment terms with you.",
     "tags": [
@@ -10295,9 +10295,9 @@
     "id": "ORD-152",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني تغيير عنوان البريد الإلكتروني المرتبط بطلبي؟",
-    "answer_ar": "طلبكم مرتبط بحسابكم، ورسائله تذهب إلى بريد الحساب. يمكنكم تغيير البريد من صفحة «حسابي»، ويتغيّر بعد أن تفتحوا رابط التأكيد الذي يصل إلى البريد الجديد. بعدها يمكنكم إرسال الفاتورة إليه بزر «إعادة إرسال الفاتورة» من تفاصيل الطلب في «طلباتي». وإن لاحظتم خطأً آخر في بيانات التواصل، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، وسيرشدكم إلى طريقة تصحيحه.",
+    "answer_ar": "طلبكم مرتبط بحسابكم، ورسائله تذهب إلى بريد الحساب. يمكنكم تغيير البريد من صفحة «حسابي»، ويتغيّر بعد أن تفتحوا رابط التأكيد الذي يصل إلى البريد الجديد. بعدها يمكنكم إرسال الفاتورة إليه بزر «أرسل الفاتورة إلى بريدي» في صفحة الطلب التي تُفتح من «طلباتي». وإن لاحظتم خطأً آخر في بيانات التواصل، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، وسيرشدكم إلى طريقة تصحيحه.",
     "question_en": "Can I change the email address associated with my order?",
-    "answer_en": "Your order is linked to your account, and its emails go to the email of your account. You can change it on your My account page, and it changes once you open the confirmation link that reaches the new address. After that you can send the invoice to it with the 'Send invoice again' button in the order details in My Orders. If you notice another error in your contact details, please message our team through a support conversation on the Contact us page, and they will guide you on correcting it.",
+    "answer_en": "Your order is linked to your account, and its emails go to the email of your account. You can change it on your My account page, and it changes once you open the confirmation link that reaches the new address. After that you can send the invoice to it with the 'Email me the invoice' button on the order's page, which opens from My orders. If you notice another error in your contact details, please message our team through a support conversation on the Contact us page, and they will guide you on correcting it.",
     "tags": [
       "orders",
       "account",
@@ -10371,7 +10371,7 @@
     "id": "ORD-158",
     "category": "orders_and_payment",
     "question_ar": "كيف يمكنني الانضمام إلى قائمة الانتظار لقطعة نفدت من المعرض؟",
-    "answer_ar": "نقدر شغفك بإبداعاتنا. يمكنك سؤال فريقنا عن توفر القطعة عبر محادثة دعم من صفحة تواصل معنا، أو تقديم طلب خاص من صفحة الطلبات الخاصة لقطعة مشابهة.",
+    "answer_ar": "نقدر شغفك بإبداعاتنا. يمكنك سؤال فريقنا عن توفر القطعة عبر محادثة دعم من صفحة تواصل معنا، أو تقديم طلب خاص من صفحة الطلب المخصص لقطعة مشابهة.",
     "question_en": "How can I join the waitlist for a piece that is out of stock?",
     "answer_en": "We appreciate your passion for our creations. You can ask our team about the piece's availability through a support conversation on the Contact us page, or submit a request from the custom-order page for a similar piece.",
     "tags": [
@@ -10470,7 +10470,7 @@
     "id": "ORD-166",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني شراء قطع غيار، مثل وعاء زجاجي لمصباح نحاسي أمتلكه؟",
-    "answer_ar": "يُنفخ الزجاج اليدوي ليأخذ شكل الإطار النحاسي الخاص به بدقة. يمكنكم تقديم طلب خاص من صفحة الطلبات الخاصة مع تفاصيل القطعة وصورة مرجعية، وسيقيّم فريقنا إمكانية إبداع بديل متناغم، ويتفق معكم على السعر والمدة.",
+    "answer_ar": "يُنفخ الزجاج اليدوي ليأخذ شكل الإطار النحاسي الخاص به بدقة. يمكنكم تقديم طلب خاص من صفحة الطلب المخصص مع تفاصيل القطعة وصورة مرجعية، وسيقيّم فريقنا إمكانية إبداع بديل متناغم، ويتفق معكم على السعر والمدة.",
     "question_en": "Can I purchase replacement parts, such as a glass bowl for a brass lamp I own?",
     "answer_en": "Hand-blown glass is shaped precisely to fit its specific brass vessel. You can submit a request from the custom-order page with the piece's details and a reference photo, and our team will assess whether a harmonious replacement can be crafted, agreeing the price and timeline with you.",
     "tags": [
@@ -10530,9 +10530,9 @@
     "id": "ORD-171",
     "category": "orders_and_payment",
     "question_ar": "لم تصلني أي رسائل منكم منذ إتمام الطلب، ماذا أفعل؟",
-    "answer_ar": "عند تأكيد الطلب نرسل فاتورته إلى بريد حسابكم. ابحثوا أولاً في مجلد البريد غير المرغوب، ثم أرسلوها من جديد بزر «إعادة إرسال الفاتورة» من تفاصيل الطلب في «طلباتي». ولا نرسل رسائل بالبريد عند الشحن أو بقية المراحل، بل تتابعونها داخل بطاقة طلبكم في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. وإن لم تصلكم الفاتورة بعد ذلك، يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "عند تأكيد الطلب نرسل فاتورته إلى بريد حسابكم. ابحثوا أولاً في مجلد البريد غير المرغوب، ثم أرسلوها من جديد بزر «أرسل الفاتورة إلى بريدي» في صفحة الطلب التي تُفتح من «طلباتي». ولا نرسل رسائل بالبريد عند الشحن أو بقية المراحل، بل تتابعونها في صفحة طلبكم التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو أُلغي أو أُعيد. وإن لم تصلكم الفاتورة بعد ذلك، يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "I haven't received any emails from you since placing my order, what should I do?",
-    "answer_en": "When you confirm an order, we send its invoice to the email of your account. First look in your spam folder, then send it again with the 'Send invoice again' button in the order details in My Orders. We do not send emails when the order ships or reaches its other stages; you follow them on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If the invoice still does not reach you, our team will gladly help through a support conversation on the Contact us page.",
+    "answer_en": "When you confirm an order, we send its invoice to the email of your account. First look in your spam folder, then send it again with the 'Email me the invoice' button on the order's page, which opens from My orders. We do not send emails when the order ships or reaches its other stages; you follow them on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. If the invoice still does not reach you, our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
       "orders",
       "account",
@@ -10617,9 +10617,9 @@
     "id": "ORD-178",
     "category": "orders_and_payment",
     "question_ar": "كيف يمكنني معرفة حالة طلبي دون تسجيل الدخول؟",
-    "answer_ar": "متابعة الطلب تتم من داخل حسابكم فقط، إذ يتطلب الطلب حساباً. سجّلوا الدخول ثم افتحوا صفحة طلباتي لتروا الحالة: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم.",
+    "answer_ar": "متابعة الطلب تتم من داخل حسابكم فقط، إذ يتطلب الطلب حساباً. سجّلوا الدخول ثم افتحوا صفحة طلباتي لتروا الحالة: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك».",
     "question_en": "How can I check my order status without logging in?",
-    "answer_en": "Order tracking happens inside your account only, as ordering requires an account. Sign in and open My Orders to see the status: received, being prepared, shipped, delivered.",
+    "answer_en": "Order tracking happens inside your account only, as ordering requires an account. Sign in and open My orders to see the status: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'.",
     "tags": [
       "tracking",
       "orders",
@@ -10704,7 +10704,7 @@
     "id": "ORD-185",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني طلب حفر عبارة مخصصة على النحاسيات من خلال ملاحظات الطلب؟",
-    "answer_ar": "النقش على النحاس فن دقيق يتطلب ترتيباً مسبقاً، لذا لا نكتفي بملاحظات الطلب. يمكنكم تقديم طلب خاص من صفحة الطلبات الخاصة مع وصف العبارة المطلوبة، وسيتواصل فريقنا معكم لمناقشة الخط والمساحة المتاحة، والاتفاق على السعر والمدة.",
+    "answer_ar": "النقش على النحاس فن دقيق يتطلب ترتيباً مسبقاً، لذا لا نكتفي بملاحظات الطلب. يمكنكم تقديم طلب خاص من صفحة الطلب المخصص مع وصف العبارة المطلوبة، وسيتواصل فريقنا معكم لمناقشة الخط والمساحة المتاحة، والاتفاق على السعر والمدة.",
     "question_en": "Can I request a custom engraving on brassware through the order notes?",
     "answer_en": "Brass engraving is a delicate art requiring prior arrangement, so the order notes are not enough. You can submit a request from the custom-order page describing the wording you want, and our team will follow up to discuss the calligraphy and available space, and agree the price and timeline with you.",
     "tags": [
@@ -10728,7 +10728,7 @@
     "id": "ORD-187",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني طلب قطعة متوفرة حالياً وقطعة أخرى قيد التنفيذ في نفس السلة؟",
-    "answer_ar": "القطع الجاهزة تُطلب عبر السلة، أما القطع التي تُصنع خصيصاً فتُطلب من صفحة الطلبات الخاصة ويتفق فريقنا معكم على تفاصيلها. وإن رغبتم بتنسيق توصيلهما معاً، يمكنكم ذكر ذلك في ملاحظة الطلب أو مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "القطع الجاهزة تُطلب عبر السلة، أما القطع التي تُصنع خصيصاً فتُطلب من صفحة الطلب المخصص ويتفق فريقنا معكم على تفاصيلها. وإن رغبتم بتنسيق توصيلهما معاً، يمكنكم ذكر ذلك في ملاحظة الطلب أو مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Can I order an in-stock piece and a made-to-order piece in the same cart?",
     "answer_en": "Ready pieces are ordered through the cart, while made-to-order pieces are requested from the custom-order page and their details agreed with our team. If you would like both delivered together, you can mention it in the order note or message our team through a support conversation on the Contact page.",
     "tags": [
@@ -10996,7 +10996,7 @@
     "id": "ORD-209",
     "category": "orders_and_payment",
     "question_ar": "في الطلبات الخاصة التي تستغرق أشهراً، هل يمكنني متابعة تقدم العمل؟",
-    "answer_ar": "نعم. بعد تقديم طلبكم من صفحة الطلبات الخاصة، يتابع فريقنا معكم ويتفق على المدة والتفاصيل، ويمكنكم السؤال عن تقدم العمل في أي وقت عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "نعم. بعد تقديم طلبكم من صفحة الطلب المخصص، يتابع فريقنا معكم ويتفق على المدة والتفاصيل، ويمكنكم السؤال عن تقدم العمل في أي وقت عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "For custom orders that take months, can I follow the progress of the work?",
     "answer_en": "Yes. After you submit your request from the custom-order page, our team follows up and agrees the timeline and details with you, and you can ask about the progress at any time through a support conversation on the Contact page.",
     "tags": [
@@ -11095,9 +11095,9 @@
     "id": "ORD-217",
     "category": "orders_and_payment",
     "question_ar": "ماذا تعني حالة 'استثناء' (Delivery Exception) في مسار التتبع؟",
-    "answer_ar": "لا تظهر هذه الحالة لدينا. تتابعون حالة طلبكم من صفحة طلباتي في حسابكم: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم. وإن رأيتم ما يقلقكم، يسعد فريقنا التحقق عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "لا تظهر هذه الحالة لدينا. تتابعون حالة طلبكم من صفحة طلباتي في حسابكم: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك». وإن رأيتم ما يقلقكم، يسعد فريقنا التحقق عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "What does the 'Delivery Exception' status mean on my tracking?",
-    "answer_en": "This status does not appear on our side. You follow your order's status from My Orders in your account: received, being prepared, shipped, delivered. If anything concerns you, our team is happy to check through a support conversation on the Contact page.",
+    "answer_en": "This status does not appear on our side. You follow your order's status from My orders in your account: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'. If anything concerns you, our team is happy to check through a support conversation on the Contact page.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -11132,7 +11132,7 @@
     "id": "ORD-220",
     "category": "orders_and_payment",
     "question_ar": "كيف أميز بين القطع الجاهزة للشحن والقطع التي تتطلب تنفيذاً؟",
-    "answer_ar": "تعرض صفحة كل قطعة تفاصيلها، ومدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. أما القطع التي تُصنع خصيصاً فتُطلب من صفحة الطلبات الخاصة، ويتفق فريقنا معكم على مدتها.",
+    "answer_ar": "تعرض صفحة كل قطعة تفاصيلها، ومدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. أما القطع التي تُصنع خصيصاً فتُطلب من صفحة الطلب المخصص، ويتفق فريقنا معكم على مدتها.",
     "question_en": "How do I know if an item is ready to ship or requires crafting?",
     "answer_en": "Each piece's page shows its details, and the delivery time is not fixed: it depends on the city and the shipping company. Pieces made to order are requested from the custom-order page, and our team agrees their timeline with you.",
     "tags": [
@@ -11258,9 +11258,9 @@
     "id": "ORD-230",
     "category": "orders_and_payment",
     "question_ar": "طلبي يحتوي على قطع بأوقات شحن مختلفة، متى سيتم الإرسال؟",
-    "answer_ar": "يُتابَع كل طلب كوحدة واحدة في صفحة طلباتي، حيث تظهر حالته: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم. وإن كنتم تفضلون استلام بعض القطع قبل غيرها، يسعد فريقنا بحث ذلك معكم عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "يُتابَع كل طلب كوحدة واحدة في صفحة طلباتي، حيث تظهر حالته: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك». وإن كنتم تفضلون استلام بعض القطع قبل غيرها، يسعد فريقنا بحث ذلك معكم عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "My order contains items with different shipping times. When will it be dispatched?",
-    "answer_en": "Each order is followed as a whole in My Orders, where its status shows: received, being prepared, shipped, delivered. If you would prefer to receive some pieces sooner, our team will gladly look into it with you through a support conversation on the Contact page.",
+    "answer_en": "Each order is followed as a whole in My orders, where its status shows: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'. If you would prefer to receive some pieces sooner, our team will gladly look into it with you through a support conversation on the Contact page.",
     "tags": [
       "orders",
       "shipping-status",
@@ -11296,9 +11296,9 @@
     "id": "ORD-233",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني تغيير لغة صفحة تتبع الشحنة؟",
-    "answer_ar": "تتابعون طلبكم من صفحة طلباتي في حسابكم وليس من موقع خارجي، فتظهر حالة الطلب ضمن واجهة المتجر نفسها: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم.",
+    "answer_ar": "تتابعون طلبكم من صفحة طلباتي في حسابكم وليس من موقع خارجي، فتظهر حالة الطلب ضمن واجهة المتجر نفسها: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك».",
     "question_en": "Can I change the language of the tracking page?",
-    "answer_en": "You follow your order from My Orders in your account rather than on an outside website, so its status appears within the store itself: received, being prepared, shipped, delivered.",
+    "answer_en": "You follow your order from My orders in your account rather than on an outside website, so its status appears within the store itself: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived'.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -11346,7 +11346,7 @@
     "id": "ORD-237",
     "category": "orders_and_payment",
     "question_ar": "ما الفرق بين قائمة الانتظار (Waitlist) والطلب المسبق (Pre-order)؟",
-    "answer_ar": "لا نطلب أي دفع مسبق، فالدفع حالياً عند الاستلام فقط ونقداً. إن كانت قطعة ما غير متوفرة، يسعد فريقنا إفادتكم بشأنها عبر صفحة تواصل معنا، ويمكنكم أيضاً طلب قطعة مماثلة من صفحة الطلبات الخاصة.",
+    "answer_ar": "لا نطلب أي دفع مسبق، فالدفع حالياً عند الاستلام فقط ونقداً. إن كانت قطعة ما غير متوفرة، يسعد فريقنا إفادتكم بشأنها عبر صفحة تواصل معنا، ويمكنكم أيضاً طلب قطعة مماثلة من صفحة الطلب المخصص.",
     "question_en": "What is the difference between joining a waitlist and pre-ordering?",
     "answer_en": "We do not ask for any advance payment: payment is currently cash on delivery only. If a piece is unavailable, our team will gladly advise you through the Contact page, and you can also request a similar piece from the custom-order page.",
     "tags": [
@@ -11396,9 +11396,9 @@
     "id": "ORD-241",
     "category": "orders_and_payment",
     "question_ar": "ما الفرق بين ترك القطعة في السلة أو نقلها إلى قائمة 'الحفظ لوقت لاحق'؟",
-    "answer_ar": "ترك القطعة في السلة يعبر عن نية حالية لإتمام الاقتناء. أما 'الحفظ لوقت لاحق'، فهو ينقل القطعة إلى مساحتك الخاصة للتأمل والتفكير، بانتظار اللحظة المناسبة لتتخذ قرار ضمها لمجموعتك.",
+    "answer_ar": "ترك القطعة في السلة يعبر عن نية حالية لإتمام الاقتناء. أما ما تحفظه لوقت لاحق فمكانه «المفضلة» في حسابك، وهي مساحتك الخاصة للتأمل والتفكير، بانتظار اللحظة المناسبة لتتخذ قرار ضمها لمجموعتك.",
     "question_en": "What is the difference between leaving an item in the cart and moving it to 'Saved for Later'?",
-    "answer_en": "Leaving a piece in the cart expresses a current intent to acquire. 'Saved for Later' moves the piece to your private space for contemplation, awaiting the perfect moment for you to decide to add it to your collection.",
+    "answer_en": "Leaving a piece in the cart expresses a current intent to acquire. What you keep for later goes to the 'Wishlist' in your account, your private space for contemplation, awaiting the perfect moment for you to decide to add it to your collection.",
     "tags": [
       "cart",
       "account",
@@ -11497,9 +11497,9 @@
     "id": "ORD-249",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني إضافة بريد إلكتروني آخر لنسخ إشعارات التتبع إليه؟",
-    "answer_ar": "لا نرسل رسائل بالبريد ولا رسائل نصية عن مراحل الطلب، ولا يوجد رقم تتبع. تتابعون المراحل داخل بطاقة طلبكم في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. وتذهب فاتورة الطلب إلى بريد حسابكم وحده. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا نرسل رسائل بالبريد ولا رسائل نصية عن مراحل الطلب، ولا يوجد رقم تتبع. تتابعون المراحل في صفحة طلبكم التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو أُلغي أو أُعيد. وتذهب فاتورة الطلب إلى بريد حسابكم وحده. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I add a second email address to receive copies of tracking notifications?",
-    "answer_en": "We do not send emails or SMS about the stages of an order, and there is no tracking number; you follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. The order invoice goes only to the email of your account. For any question about this, our team will gladly help through the Contact us page.",
+    "answer_en": "We do not send emails or SMS about the stages of an order, and there is no tracking number; you follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. The order invoice goes only to the email of your account. For any question about this, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "checkout",
@@ -11536,9 +11536,9 @@
     "id": "ORD-252",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني تجزئة الدفع للطلبات الخاصة ذات القيمة العالية؟",
-    "answer_ar": "تُقدَّم الطلبات الخاصة من صفحة الطلبات الخاصة مع الفئة والتفضيلات والميزانية والوصف، ويمكن إضافة فرع مفضل وصورة مرجعية. يتفق فريقنا معكم بعدها على شروط كل طلب، ومنها السعر والمدة وطريقة الدفع.",
+    "answer_ar": "تُقدَّم الطلبات الخاصة من صفحة الطلب المخصص مع التفضيلات والميزانية والوصف، ويمكن إضافة صورة مرجعية. يتفق فريقنا معكم بعدها على شروط كل طلب، ومنها السعر والمدة وطريقة الدفع.",
     "question_en": "Can I split the payment for a high-value custom commission?",
-    "answer_en": "Custom commissions are submitted from the custom-order page with a category, preferences, budget and description, plus an optional preferred branch and reference image. Our team then agrees each order's terms with you, including the price, timeline and payment terms.",
+    "answer_en": "Custom commissions are submitted from the custom-order page with your preferences, budget and description, plus an optional reference image. Our team then agrees each order's terms with you, including the price, timeline and payment terms.",
     "tags": [
       "payment",
       "orders",
@@ -11598,7 +11598,7 @@
     "id": "ORD-257",
     "category": "orders_and_payment",
     "question_ar": "هل هناك إطار زمني محدد لإتمام الدفع بعد إصدار الفاتورة الخاصة؟",
-    "answer_ar": "بعد تقديم الطلب من صفحة الطلبات الخاصة، يتفق فريقنا معكم مباشرة على شروط كل طلب، ومنها السعر والمدة وطريقة الدفع. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "بعد تقديم الطلب من صفحة الطلب المخصص، يتفق فريقنا معكم مباشرة على شروط كل طلب، ومنها السعر والمدة وطريقة الدفع. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Is there a time limit to submit payment once a custom invoice is generated?",
     "answer_en": "After you submit the request from the custom-order page, our team agrees each order's terms with you directly, including the price, timeline and payment terms. For any question about this, our team will gladly help through the Contact us page.",
     "tags": [
@@ -11611,7 +11611,7 @@
     "id": "ORD-258",
     "category": "orders_and_payment",
     "question_ar": "هل يحصل عملاء الشركات على مدير حساب مخصص للطلبات الكبيرة؟",
-    "answer_ar": "يسعد فريقنا مرافقة المؤسسات في طلباتها الكبيرة بعناية شخصية. يمكنكم مراسلته عبر محادثة دعم من صفحة تواصل معنا، أو تقديم طلب خاص من صفحة الطلبات الخاصة، ليتابع معكم التفاصيل من اختيار القطع حتى التسليم.",
+    "answer_ar": "يسعد فريقنا مرافقة المؤسسات في طلباتها الكبيرة بعناية شخصية. يمكنكم مراسلته عبر محادثة دعم من صفحة تواصل معنا، أو تقديم طلب خاص من صفحة الطلب المخصص، ليتابع معكم التفاصيل من اختيار القطع حتى التسليم.",
     "question_en": "Do corporate clients receive a dedicated account manager for large orders?",
     "answer_en": "Our team is glad to accompany institutions through large orders with personal care. You can message them through a support conversation on the Contact page, or submit a request from the custom-order page, and they will follow the details with you from selection to delivery.",
     "tags": [
@@ -11623,7 +11623,7 @@
     "id": "ORD-259",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني طلب إضافة لوحة نحاسية محفورة بالاسم لعلبتي الخشبية أثناء إتمام الطلب؟",
-    "answer_ar": "تتطلب هذه الإضافات المخصصة تخطيطاً مشتركاً لضمان انسجام اللوحة النحاسية بأناقة مع تطعيم الخشب. يمكنكم تقديمها كطلب خاص من صفحة الطلبات الخاصة، أو مراسلة فريقنا عبر صفحة تواصل معنا قبل إتمام الطلب.",
+    "answer_ar": "تتطلب هذه الإضافات المخصصة تخطيطاً مشتركاً لضمان انسجام اللوحة النحاسية بأناقة مع تطعيم الخشب. يمكنكم تقديمها كطلب خاص من صفحة الطلب المخصص، أو مراسلة فريقنا عبر صفحة تواصل معنا قبل إتمام الطلب.",
     "question_en": "Can I request an engraved brass nameplate be added to my wooden box at checkout?",
     "answer_en": "Such bespoke additions require collaborative planning to ensure the brass plate elegantly complements the wood inlay. You can submit it as a custom order from the custom-order page, or message our team through the Contact page before you place your order.",
     "tags": [
@@ -11635,9 +11635,9 @@
     "id": "ORD-260",
     "category": "orders_and_payment",
     "question_ar": "كيف يمكنني التأكد تماماً من نجاح إرسال طلبي الإلكتروني؟",
-    "answer_ar": "بعد إتمام الطلب بنجاح يظهر لكم تأكيد على الشاشة، ونرسل فاتورته إلى بريد حسابكم، ويُضاف الطلب إلى صفحة طلباتي في حسابكم بحالة تم استلام الطلب، ومن هناك تتابعون مراحله حتى التسليم.",
+    "answer_ar": "بعد إتمام الطلب بنجاح يظهر لكم تأكيد على الشاشة، ونرسل فاتورته إلى بريد حسابكم، ويُضاف الطلب إلى صفحة طلباتي في حسابكم بحالة «وصلنا طلبك»، ومن هناك تتابعون مراحله حتى التسليم.",
     "question_en": "How can I be absolutely certain my online order was successfully transmitted?",
-    "answer_en": "After a successful checkout you see a confirmation on screen, we send the invoice to the email of your account, and the order is added to My Orders in your account with the status received, where you can follow each stage until delivery.",
+    "answer_en": "After a successful checkout you see a confirmation on screen, we send the invoice to the email of your account, and the order is added to My orders in your account with the status 'We have your order', where you can follow each stage until delivery.",
     "tags": [
       "checkout",
       "orders",
@@ -11845,9 +11845,9 @@
     "id": "SHP-017",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا لو لم أكن متواجداً في المنزل عند محاولة التوصيل؟",
-    "answer_ar": "يُدفع ثمن الطلب نقداً عند وصوله، لذا نرجو أن يكون أحد ما في العنوان لاستلامه. وإن علمتم أنكم ستغيبون، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا لترتيب الأمر. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
+    "answer_ar": "يُدفع ثمن الطلب نقداً عند وصوله، لذا نرجو أن يكون أحد ما في العنوان لاستلامه. وإن علمتم أنكم ستغيبون، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا لترتيب الأمر. تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع.",
     "question_en": "What if I am not home during the delivery attempt?",
-    "answer_en": "Payment is made in cash when the order arrives, so please make sure someone is at the address to receive it. If you know you will be away, message our team through a support conversation on the Contact us page to arrange it. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned.",
+    "answer_en": "Payment is made in cash when the order arrives, so please make sure someone is at the address to receive it. If you know you will be away, message our team through a support conversation on the Contact us page to arrange it. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned.",
     "tags": [
       "delivery",
       "tracking"
@@ -11869,9 +11869,9 @@
     "id": "SHP-020",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يمكنني تتبع رحلة قطعتي؟",
-    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "How can I track the journey of my piece?",
-    "answer_en": "You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "delivery"
@@ -11881,9 +11881,9 @@
     "id": "SHP-021",
     "category": "shipping_and_delivery",
     "question_ar": "كم تستغرق عملية التوصيل للطلبات داخل سوريا؟",
-    "answer_ar": "نعتز بخدمة مجتمعنا المحلي. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
+    "answer_ar": "نعتز بخدمة مجتمعنا المحلي. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع.",
     "question_en": "How long does delivery take for orders within Syria?",
-    "answer_en": "We take pride in serving our local community. Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned.",
+    "answer_en": "We take pride in serving our local community. Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned.",
     "tags": [
       "delivery-time",
       "shipping"
@@ -12078,9 +12078,9 @@
     "id": "SHP-037",
     "category": "shipping_and_delivery",
     "question_ar": "هل يتم تزويدي برقم تتبع لجميع الطلبات مهما كان حجمها؟",
-    "answer_ar": "لا يوجد رقم تتبع: كل طلب، مهما كان حجمه، يُتابَع داخل بطاقته في «طلباتي» بمراحله: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يوجد رقم تتبع: كل طلب، مهما كان حجمه، يُتابَع في صفحته التي تُفتح من «طلباتي» بمراحله: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Will I be provided with a tracking number for all orders regardless of size?",
-    "answer_en": "There is no tracking number: every order, whatever its size, is followed on the order card in My Orders through its stages: order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "There is no tracking number: every order, whatever its size, is followed through its stages on its own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "shipping"
@@ -12164,9 +12164,9 @@
     "id": "SHP-045",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تتعاملون مع تأخيرات الشحن الناتجة عن الظروف الجوية القاسية؟",
-    "answer_ar": "قد تفرض الظروف أحياناً بعض التأخير، ونعطي الأولوية دائماً لسلامة القطعة. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. ولأي استفسار، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "قد تفرض الظروف أحياناً بعض التأخير، ونعطي الأولوية دائماً لسلامة القطعة. تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. ولأي استفسار، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "How do you handle shipping delays caused by extreme weather conditions?",
-    "answer_en": "Circumstances may occasionally cause some delay, and we always put the piece's safety first. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. For any question, message our team through a support conversation on the Contact us page.",
+    "answer_en": "Circumstances may occasionally cause some delay, and we always put the piece's safety first. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. For any question, message our team through a support conversation on the Contact us page.",
     "tags": [
       "delivery-time",
       "delivery",
@@ -12189,7 +12189,7 @@
     "id": "SHP-047",
     "category": "shipping_and_delivery",
     "question_ar": "هل تقدمون ترتيبات شحن خاصة للطلبات الكبيرة أو هدايا الشركات؟",
-    "answer_ar": "للطلبات الكبيرة والمجموعات المخصصة، يسعد فريقنا بحث التفاصيل معكم. راسلوه عبر محادثة دعم من صفحة تواصل معنا، أو قدّموا طلباً من صفحة الطلبات الخاصة.",
+    "answer_ar": "للطلبات الكبيرة والمجموعات المخصصة، يسعد فريقنا بحث التفاصيل معكم. راسلوه عبر محادثة دعم من صفحة تواصل معنا، أو قدّموا طلباً من صفحة الطلب المخصص.",
     "question_en": "Do you offer special shipping arrangements for bulk orders or corporate gifts?",
     "answer_en": "For large orders and curated collections, our team will gladly work out the details with you. Message them through a support conversation on the Contact page, or submit a request from the custom-order page.",
     "tags": [
@@ -12227,9 +12227,9 @@
     "id": "SHP-050",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا أفعل إذا لم يتم تحديث رابط التتبع الخاص بشحنتي منذ أيام؟",
-    "answer_ar": "لا يوجد رقم تتبع، وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن بقيت المرحلة دون تغيير لفترة طويلة أو أردتم السؤال عن مكان طرد تم شحنه، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتحقق من الطلب نيابة عنكم.",
+    "answer_ar": "لا يوجد رقم تتبع، وتتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. وإن بقيت المرحلة دون تغيير لفترة طويلة أو أردتم السؤال عن مكان طرد تم شحنه، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتحقق من الطلب نيابة عنكم.",
     "question_en": "What should I do if my shipping tracking link hasn't updated in days?",
-    "answer_en": "There is no tracking number; you follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If the stage stays unchanged for a long time, or you want to ask where a shipped parcel is, message our team through a support conversation on the Contact us page, and they will check the order for you.",
+    "answer_en": "There is no tracking number; you follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. If the stage stays unchanged for a long time, or you want to ask where a shipped parcel is, message our team through a support conversation on the Contact us page, and they will check the order for you.",
     "tags": [
       "tracking",
       "international",
@@ -12315,9 +12315,9 @@
     "id": "SHP-057",
     "category": "shipping_and_delivery",
     "question_ar": "هل تقومون بتوصيل الطلبات خلال عطلة نهاية الأسبوع؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. ولمعرفة أيام التوصيل في منطقتكم، يسعد فريقنا إفادتكم عبر صفحة تواصل معنا. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. ولمعرفة أيام التوصيل في منطقتكم، يسعد فريقنا إفادتكم عبر صفحة تواصل معنا. تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع.",
     "question_en": "Do you deliver orders over the weekend?",
-    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. To know which delivery days apply to your area, our team will gladly advise you through the Contact us page. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned.",
+    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. To know which delivery days apply to your area, our team will gladly advise you through the Contact us page. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned.",
     "tags": [
       "delivery-time",
       "delivery",
@@ -12328,9 +12328,9 @@
     "id": "SHP-058",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني تلقي تحديثات مسار الشحنة عبر الرسائل النصية القصيرة؟",
-    "answer_ar": "لا يوجد رقم تتبع ولا رسائل SMS. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يوجد رقم تتبع ولا رسائل SMS. تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I receive shipment tracking updates via SMS?",
-    "answer_en": "There is no tracking number and no SMS. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "There is no tracking number and no SMS. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "delivery"
@@ -12454,9 +12454,9 @@
     "id": "SHP-068",
     "category": "shipping_and_delivery",
     "question_ar": "ما مدى دقة معلومات التتبع التي توفرونها؟",
-    "answer_ar": "تعرض بطاقة الطلب في «طلباتي» المرحلة الحالية لطلبكم: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. ولأي تفاصيل إضافية، كمكان طرد تم شحنه، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "تعرض صفحة الطلب، التي تُفتح من «طلباتي»، المرحلة الحالية لطلبكم: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. ولأي تفاصيل إضافية، كمكان طرد تم شحنه، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "How accurate is the tracking information you provide?",
-    "answer_en": "The order card in My Orders shows your order's current stage: order received, being prepared, shipped, delivered, or cancelled or returned. For further details, such as where a shipped parcel is, message our team through a support conversation on the Contact us page.",
+    "answer_en": "The order's own page, which opens from My orders, shows your order's current stage: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. For further details, such as where a shipped parcel is, message our team through a support conversation on the Contact us page.",
     "tags": [
       "tracking",
       "delivery"
@@ -12517,9 +12517,9 @@
     "id": "SHP-073",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا سيحدث إذا فشلت جميع محاولات التوصيل؟",
-    "answer_ar": "إن تعذّر التسليم، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا لترتيب الخطوة التالية. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
+    "answer_ar": "إن تعذّر التسليم، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا لترتيب الخطوة التالية. تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع.",
     "question_en": "What will happen if all delivery attempts fail?",
-    "answer_en": "If delivery cannot be completed, message our team through a support conversation on the Contact us page to arrange the next step. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned.",
+    "answer_en": "If delivery cannot be completed, message our team through a support conversation on the Contact us page to arrange the next step. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned.",
     "tags": [
       "delivery",
       "tracking",
@@ -12758,9 +12758,9 @@
     "id": "SHP-093",
     "category": "shipping_and_delivery",
     "question_ar": "هل أوقات التوصيل المذكورة مضمونة تماماً؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع.",
     "question_en": "Are the stated delivery times strictly guaranteed?",
-    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned.",
+    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned.",
     "tags": [
       "delivery-time",
       "delivery",
@@ -12808,9 +12808,9 @@
     "id": "SHP-097",
     "category": "shipping_and_delivery",
     "question_ar": "تظهر حالة التتبع الخاصة بي كلمة \"استثناء\" (Exception)، ماذا يعني ذلك؟",
-    "answer_ar": "تظهر مرحلة طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع، وليست «Exception» واحدة منها. وإن بدا لكم أن طلبكم متوقف أو أردتم السؤال عن مكان طرد تم شحنه، يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور.",
+    "answer_ar": "تظهر مرحلة طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع، وليست «Exception» واحدة منها. وإن بدا لكم أن طلبكم متوقف أو أردتم السؤال عن مكان طرد تم شحنه، يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور.",
     "question_en": "My tracking status shows \"Exception\", what does this mean?",
-    "answer_en": "Your order's stage appears on the order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned, and \"Exception\" is not one of them. If your order seems held up or you want to ask where a shipped parcel is, you can message our team through a support conversation on the Contact us page, and attach photos.",
+    "answer_en": "Your order's stage appears on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned, and \"Exception\" is not one of them. If your order seems held up or you want to ask where a shipped parcel is, you can message our team through a support conversation on the Contact us page, and attach photos.",
     "tags": [
       "tracking",
       "delivery",
@@ -12821,9 +12821,9 @@
     "id": "SHP-098",
     "category": "shipping_and_delivery",
     "question_ar": "هل تستمر عمليات الشحن خلال فترات الأعياد والعطلات الرسمية؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي». وللهدايا المرتبطة بمناسبة، ننصح دائماً بالطلب مبكراً، ويسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي». وللهدايا المرتبطة بمناسبة، ننصح دائماً بالطلب مبكراً، ويسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Do shipping operations continue during holidays and official breaks?",
-    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on your order card in My Orders. For gifts tied to an occasion, we always advise ordering early, and our team will gladly help through a support conversation on the Contact us page.",
+    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on the order's own page, which opens from My orders. For gifts tied to an occasion, we always advise ordering early, and our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
       "delivery-time",
       "shipping",
@@ -13024,9 +13024,9 @@
     "id": "SHP-114",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا يحدث إذا تأخرت شحنتي في الطريق لفترة أطول من المعتاد؟",
-    "answer_ar": "إن بدا لكم أن طلبكم تأخر، يمكنكم مراجعة مرحلته داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع، ومراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم.",
+    "answer_ar": "إن بدا لكم أن طلبكم تأخر، يمكنكم مراجعة مرحلته في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع، ومراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم.",
     "question_en": "What happens if my package is delayed in transit for an unusually long time?",
-    "answer_en": "If your order seems delayed, you can check its stage on the order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned, and message our team through a support conversation on the Contact us page so they can look into it with you.",
+    "answer_en": "If your order seems delayed, you can check its stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned, and message our team through a support conversation on the Contact us page so they can look into it with you.",
     "tags": [
       "tracking",
       "delivery-time",
@@ -13073,9 +13073,9 @@
     "id": "SHP-118",
     "category": "shipping_and_delivery",
     "question_ar": "هل سيتم إشعاري في اليوم الذي تخرج فيه الشحنة للتوصيل؟",
-    "answer_ar": "لا نرسل رسائل بالبريد عند الشحن أو عند خروج الطلب للتوصيل. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. لا يوجد رقم تتبع ولا رسائل SMS، وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا نرسل رسائل بالبريد عند الشحن أو عند خروج الطلب للتوصيل. تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. لا يوجد رقم تتبع ولا رسائل SMS، وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Will I be notified on the day my package is out for delivery?",
-    "answer_en": "We do not send emails when your order ships or goes out for delivery. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. There is no tracking number and no SMS; to ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "We do not send emails when your order ships or goes out for delivery. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. There is no tracking number and no SMS; to ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "delivery"
@@ -13210,9 +13210,9 @@
     "id": "SHP-130",
     "category": "shipping_and_delivery",
     "question_ar": "هل سأحصل على رقم تتبع جديد في حال تم إرسال قطعة بديلة؟",
-    "answer_ar": "لا يوجد رقم تتبع، وتتابعون مراحل أي طلب داخل بطاقته في «طلباتي». ولا يوجد استبدال مباشر: تُعاد القطعة أو يُلغى الطلب، ثم يمكنكم تقديم طلب جديد للقطعة البديلة ومتابعته بالطريقة نفسها.",
+    "answer_ar": "لا يوجد رقم تتبع، وتتابعون مراحل أي طلب في صفحته التي تُفتح من «طلباتي». ولا يوجد استبدال مباشر: تُعاد القطعة أو يُلغى الطلب، ثم يمكنكم تقديم طلب جديد للقطعة البديلة ومتابعته بالطريقة نفسها.",
     "question_en": "Will I get a new tracking number if a replacement piece is sent?",
-    "answer_en": "There is no tracking number; you follow the stage of any order on the order card in My Orders. There is no direct exchange: you return the piece or cancel the order, then place a new order for the replacement piece and follow it the same way.",
+    "answer_en": "There is no tracking number; you follow the stage of any order on the order's own page, which opens from My orders. There is no direct exchange: you return the piece or cancel the order, then place a new order for the replacement piece and follow it the same way.",
     "tags": [
       "tracking",
       "delivery"
@@ -13345,9 +13345,9 @@
     "id": "SHP-141",
     "category": "shipping_and_delivery",
     "question_ar": "هل تشمل المدة المقدرة للشحن الوقت المستغرق لتجهيز الطلب؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، وتوضح لكم بطاقة الطلب في «طلباتي» متى يكون طلبكم قيد التجهيز ومتى يتم شحنه.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، وتوضح لكم صفحة الطلب، التي تُفتح من «طلباتي»، متى نجهّز طلبكم ومتى يخرج إليكم.",
     "question_en": "Does the estimated shipping time include the time it takes to prepare the order?",
-    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company, and the order card in My Orders shows you when your order is being prepared and when it is shipped.",
+    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company, and the order's own page, which opens from My orders, shows you when your order is being prepared and when it is shipped.",
     "tags": [
       "delivery-time",
       "shipping",
@@ -13383,9 +13383,9 @@
     "id": "SHP-144",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني استخدام التطبيق الذكي لشركة الشحن لإدارة عملية التوصيل؟",
-    "answer_ar": "لا يوجد رقم تتبع لاستخدامه في تطبيقات شركات الشحن. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يوجد رقم تتبع لاستخدامه في تطبيقات شركات الشحن. تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I use the shipping carrier's mobile app to manage my delivery?",
-    "answer_en": "There is no tracking number to use in carrier apps. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "There is no tracking number to use in carrier apps. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "delivery",
@@ -13471,9 +13471,9 @@
     "id": "SHP-151",
     "category": "shipping_and_delivery",
     "question_ar": "هل سأتلقى تحديثات الشحن عبر تطبيق الواتساب؟",
-    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. ولأي استفسار، كمكان طرد تم شحنه، يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور.",
+    "answer_ar": "تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. ولأي استفسار، كمكان طرد تم شحنه، يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور.",
     "question_en": "Will I receive shipping updates via WhatsApp?",
-    "answer_en": "You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. For any question, such as where a shipped parcel is, you can message our team through a support conversation on the Contact us page, and attach photos.",
+    "answer_en": "You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. For any question, such as where a shipped parcel is, you can message our team through a support conversation on the Contact us page, and attach photos.",
     "tags": [
       "tracking",
       "delivery"
@@ -13521,9 +13521,9 @@
     "id": "SHP-155",
     "category": "shipping_and_delivery",
     "question_ar": "إذا طلبت قطعاً متعددة، هل ستصل جميعها إلى باب منزلي في نفس اليوم؟",
-    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن وصلت بعض قطع طلبكم دون غيرها، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم.",
+    "answer_ar": "تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. وإن وصلت بعض قطع طلبكم دون غيرها، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم.",
     "question_en": "If I ordered multiple pieces, will they all arrive at my door on the same day?",
-    "answer_en": "You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If only some pieces of your order arrive, please message our team through a support conversation on the Contact us page so they can look into it with you.",
+    "answer_en": "You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. If only some pieces of your order arrive, please message our team through a support conversation on the Contact us page so they can look into it with you.",
     "tags": [
       "delivery-time",
       "delivery",
@@ -13534,9 +13534,9 @@
     "id": "SHP-156",
     "category": "shipping_and_delivery",
     "question_ar": "هل تراقبون حالة الطقس في مسار الشحن الدولي لتجنب العواصف؟",
-    "answer_ar": "تُغلف كل قطعة بطبقات واقية تحميها طوال رحلتها إليكم، وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
+    "answer_ar": "تُغلف كل قطعة بطبقات واقية تحميها طوال رحلتها إليكم، وتتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع.",
     "question_en": "Do you monitor weather conditions along the international shipping route to avoid storms?",
-    "answer_en": "Each piece is packed in protective layers for its journey to you. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned.",
+    "answer_en": "Each piece is packed in protective layers for its journey to you. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned.",
     "tags": [
       "shipping",
       "international",
@@ -13598,9 +13598,9 @@
     "id": "SHP-161",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني تتبع حالة شحنتي في أي وقت من اليوم؟",
-    "answer_ar": "نعم، في أي وقت. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. لا يوجد رقم تتبع، وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "نعم، في أي وقت. تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. لا يوجد رقم تتبع، وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I track my shipment status at any time of day?",
-    "answer_en": "Yes, at any time. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. There is no tracking number; to ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "Yes, at any time. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. There is no tracking number; to ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "delivery"
@@ -13697,9 +13697,9 @@
     "id": "SHP-169",
     "category": "shipping_and_delivery",
     "question_ar": "هل تتوفر خدمة تتبع الشحنة باللغة العربية؟",
-    "answer_ar": "نعم، تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وتظهر هذه المراحل باللغة العربية.",
+    "answer_ar": "نعم، تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. وتظهر هذه المراحل بلغة الموقع التي تختارونها: العربية أو الإنجليزية.",
     "question_en": "Is the shipment tracking service available in Arabic?",
-    "answer_en": "Yes. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. These stages appear in Arabic.",
+    "answer_en": "Yes. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. These stages appear in the language you choose for the site: Arabic or English.",
     "tags": [
       "tracking",
       "delivery"
@@ -13721,9 +13721,9 @@
     "id": "SHP-171",
     "category": "shipping_and_delivery",
     "question_ar": "هل تتأثر مواعيد الشحن بالأوضاع اللوجستية العالمية؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. ولأي استفسار عن طلبكم، يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. ولأي استفسار عن طلبكم، يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Are shipping dates affected by global logistical conditions?",
-    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. For any question about your order, our team will gladly help through a support conversation on the Contact us page.",
+    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. For any question about your order, our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
       "delivery-time",
       "shipping"
@@ -13733,9 +13733,9 @@
     "id": "SHP-172",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني طلب إرسال الفاتورة بالبريد الإلكتروني فقط بدلاً من النسخة الورقية؟",
-    "answer_ar": "نرسل فاتورة طلبكم إلى بريد حسابكم عند تأكيده، ويمكنكم إرسالها من جديد بزر «إعادة إرسال الفاتورة» من تفاصيل الطلب في «طلباتي». ولأي استفسار عن الأوراق المرافقة للطرد يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "نرسل فاتورة طلبكم إلى بريد حسابكم عند تأكيده، ويمكنكم إرسالها من جديد بزر «أرسل الفاتورة إلى بريدي» في صفحة الطلب التي تُفتح من «طلباتي». ولأي استفسار عن الأوراق المرافقة للطرد يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I request the invoice be sent via email only instead of a hard copy?",
-    "answer_en": "We send your order invoice to the email of your account when you confirm the order, and you can send it again with the 'Send invoice again' button in the order details in My Orders. For any question about papers that accompany the parcel, our team will gladly help through the Contact us page.",
+    "answer_en": "We send your order invoice to the email of your account when you confirm the order, and you can send it again with the 'Email me the invoice' button on the order's page, which opens from My orders. For any question about papers that accompany the parcel, our team will gladly help through the Contact us page.",
     "tags": [
       "customs",
       "shipping"
@@ -13769,9 +13769,9 @@
     "id": "SHP-175",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا لو لم يطابق رقم التتبع شحنتي؟",
-    "answer_ar": "لا يوجد رقم تتبع، وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن لاحظتم أي خطأ في معلومات طلبكم، يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور.",
+    "answer_ar": "لا يوجد رقم تتبع، وتتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. وإن لاحظتم أي خطأ في معلومات طلبكم، يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور.",
     "question_en": "What if the tracking number does not match my shipment?",
-    "answer_en": "There is no tracking number; you follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If you notice anything wrong in your order details, you can message our team through a support conversation on the Contact us page, and attach photos.",
+    "answer_en": "There is no tracking number; you follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. If you notice anything wrong in your order details, you can message our team through a support conversation on the Contact us page, and attach photos.",
     "tags": [
       "tracking",
       "delivery"
@@ -13841,9 +13841,9 @@
     "id": "SHP-181",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني تتبع الشحنة من خلال موقعكم مباشرة؟",
-    "answer_ar": "نعم، تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. لا يوجد رقم تتبع، وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "نعم، تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. لا يوجد رقم تتبع، وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I track the shipment directly through your website?",
-    "answer_en": "Yes. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. There is no tracking number; to ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "Yes. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. There is no tracking number; to ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "delivery"
@@ -13853,9 +13853,9 @@
     "id": "SHP-182",
     "category": "shipping_and_delivery",
     "question_ar": "ما هي الإجراءات إذا تم تغيير موعد التسليم بشكل مفاجئ؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن واجهتم أي صعوبة في الاستلام، يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. وإن واجهتم أي صعوبة في الاستلام، يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "What are the procedures if the delivery time is suddenly changed?",
-    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If you face any difficulty receiving it, our team will gladly help through a support conversation on the Contact us page.",
+    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. If you face any difficulty receiving it, our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
       "delivery-time",
       "tracking"
@@ -13949,9 +13949,9 @@
     "id": "SHP-190",
     "category": "shipping_and_delivery",
     "question_ar": "ما هي المدة القصوى التي يمكن لشركة الشحن الاحتفاظ بالطرد فيها قبل إعادته؟",
-    "answer_ar": "يُوصل الطلب إلى العنوان الذي تُدخلونه عند إتمام الطلب، وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن لم تتمكنوا من استلامه، يرجى مراسلة فريقنا بأسرع وقت عبر محادثة دعم من صفحة تواصل معنا لترتيب الأمر.",
+    "answer_ar": "يُوصل الطلب إلى العنوان الذي تُدخلونه عند إتمام الطلب، وتتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. وإن لم تتمكنوا من استلامه، يرجى مراسلة فريقنا بأسرع وقت عبر محادثة دعم من صفحة تواصل معنا لترتيب الأمر.",
     "question_en": "What is the maximum duration a shipping company can hold the parcel before returning it?",
-    "answer_en": "Orders are delivered to the address you enter at checkout. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If you cannot receive it, please message our team as soon as possible through a support conversation on the Contact us page to arrange things.",
+    "answer_en": "Orders are delivered to the address you enter at checkout. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. If you cannot receive it, please message our team as soon as possible through a support conversation on the Contact us page to arrange things.",
     "tags": [
       "delivery",
       "carriers"
@@ -14021,9 +14021,9 @@
     "id": "SHP-196",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا أفعل إذا تم إخطاري بأن الشحنة في طريق العودة إلى دمشق؟",
-    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن فاتكم التوصيل أو ظهر في طلبكم ما لم تتوقعوه، يرجى مراسلة فريقنا فوراً عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم.",
+    "answer_ar": "تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. وإن فاتكم التوصيل أو ظهر في طلبكم ما لم تتوقعوه، يرجى مراسلة فريقنا فوراً عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم.",
     "question_en": "What should I do if I am notified that the shipment is on its way back to Damascus?",
-    "answer_en": "You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If you missed a delivery or see something unexpected on your order, please message our team right away through a support conversation on the Contact us page so they can look into it with you.",
+    "answer_en": "You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. If you missed a delivery or see something unexpected on your order, please message our team right away through a support conversation on the Contact us page so they can look into it with you.",
     "tags": [
       "delivery",
       "tracking"
@@ -14274,9 +14274,9 @@
     "id": "SVC-016",
     "category": "customer_service",
     "question_ar": "كيف يمكنني إنشاء حساب لاقتناء القطع؟",
-    "answer_ar": "يمكنكم الانضمام إلى عائلتنا من مقتني الفن الدمشقي عبر النقر على خيار «إنشاء حساب» في أعلى الصفحة. الأسهل هو زر «الدخول عبر Google»: إذا كان بريدكم على Gmail أو Google Workspace يُفتح حسابكم دون نموذج ودون رابط تفعيل. وإن سجّلتم ببريد وكلمة مرور، يصل إلى بريدكم رابط لتفعيل الحساب، فافتحوه ثم سجّلوا الدخول، وهو صالح لمدة 24 ساعة ويعمل مرة واحدة. وإن لم تجدوا الرسالة، فابحثوا في مجلد البريد غير المرغوب، أو اطلبوا رابطاً جديداً عند محاولة تسجيل الدخول. ستتمكنون من خلال الحساب من متابعة رحلة قطعكم المفضلة وإدارة تفاصيل تواصلكم بسهولة.",
+    "answer_ar": "يمكنكم الانضمام إلى عائلتنا من مقتني الفن الدمشقي عبر الضغط على زر الحساب في أعلى الصفحة ثم على «إنشاء حساب». الأسهل هو زر «الدخول عبر Google»: إذا كان بريدكم على Gmail أو Google Workspace يُفتح حسابكم دون نموذج ودون رابط تفعيل. وإن سجّلتم ببريد وكلمة مرور، يصل إلى بريدكم رابط لتفعيل الحساب، فافتحوه ثم سجّلوا الدخول، وهو صالح لمدة 24 ساعة ويعمل مرة واحدة. وإن لم تجدوا الرسالة، فابحثوا في مجلد البريد غير المرغوب، أو اطلبوا رابطاً جديداً عند محاولة تسجيل الدخول. ستتمكنون من خلال الحساب من متابعة رحلة قطعكم المفضلة وإدارة تفاصيل تواصلكم بسهولة.",
     "question_en": "How can I create an account to acquire pieces?",
-    "answer_en": "You can join our family of Damascene art collectors by clicking the 'Create account' option at the top of the page. The easiest way is the 'Continue with Google' button: if your address is a Gmail or Google Workspace one, your account opens with no form and no activation link. If you sign up with an email and a password, a link to activate your account reaches your email; open it, then sign in. The link is valid for 24 hours and works once. If you do not find the message, look in your spam folder, or ask for a new link when you try to sign in. Your account will allow you to track the journey of your selected pieces and easily manage your contact details.",
+    "answer_en": "You can join our family of Damascene art collectors by pressing the account button at the top of the page, then 'Create account'. The easiest way is the 'Continue with Google' button: if your address is a Gmail or Google Workspace one, your account opens with no form and no activation link. If you sign up with an email and a password, a link to activate your account reaches your email; open it, then sign in. The link is valid for 24 hours and works once. If you do not find the message, look in your spam folder, or ask for a new link when you try to sign in. Your account will allow you to track the journey of your selected pieces and easily manage your contact details.",
     "tags": [
       "account",
       "support",
@@ -14287,9 +14287,9 @@
     "id": "SVC-017",
     "category": "customer_service",
     "question_ar": "كيف أستطيع تحديث بياناتي وعنوان الشحن؟",
-    "answer_ar": "بمجرد تسجيل الدخول إلى حسابكم، يمكنكم التوجه إلى لوحة التحكم الخاصة بكم لتحديث عناوين الشحن وأرقام التواصل. نحرص على أن تكون بياناتكم محدثة لضمان وصول التحف إليكم بسلام. ولتعديل عنوان طلب سابق، راسلوا فريقنا عبر صفحة تواصل معنا.",
+    "answer_ar": "بمجرد تسجيل الدخول إلى حسابكم، يمكنكم تحديث عناوين الشحن في صفحة «عناويني» ورقم التواصل في صفحة «حسابي». نحرص على أن تكون بياناتكم محدثة لضمان وصول التحف إليكم بسلام. ولتعديل عنوان طلب سابق، راسلوا فريقنا عبر صفحة تواصل معنا.",
     "question_en": "How can I update my information and shipping address?",
-    "answer_en": "Once logged in, you can navigate to your account dashboard to update your shipping addresses and contact numbers. We encourage keeping your information current to ensure your masterpieces arrive safely. To change the address on an order already placed, message our team through the Contact page.",
+    "answer_en": "Once logged in, you can update your shipping addresses on the 'My addresses' page and your contact number on the 'My account' page. We encourage keeping your information current to ensure your masterpieces arrive safely. To change the address on an order already placed, message our team through the Contact page.",
     "tags": [
       "account",
       "support",
@@ -14390,7 +14390,7 @@
     "id": "SVC-025",
     "category": "customer_service",
     "question_ar": "القطعة التي أرغب بها غير متوفرة حالياً، هل سيتم صنع المزيد منها؟",
-    "answer_ar": "العمل اليدوي يتطلب وقتاً وصبراً، ولذلك لا يمكننا تحديد موعد مسبق لصنع نسخة جديدة. تظهر حالة توفر كل قطعة على صفحتها في المتجر، ويمكنكم سؤال فريقنا عنها عبر محادثة دعم من صفحة تواصل معنا، أو تقديم طلب خاص لقطعة مشابهة من صفحة الطلبات الخاصة.",
+    "answer_ar": "العمل اليدوي يتطلب وقتاً وصبراً، ولذلك لا يمكننا تحديد موعد مسبق لصنع نسخة جديدة. تظهر حالة توفر كل قطعة على صفحتها في المتجر، ويمكنكم سؤال فريقنا عنها عبر محادثة دعم من صفحة تواصل معنا، أو تقديم طلب خاص لقطعة مشابهة من صفحة الطلب المخصص.",
     "question_en": "The piece I desire is currently out of stock. Will it be made again?",
     "answer_en": "Handcrafting requires time and patience, so we cannot promise a date for a new iteration. Each piece's availability appears on its store page, and you can ask our team about it through a support conversation on the Contact page, or submit a custom order for a similar piece from the custom-order page.",
     "tags": [
@@ -14442,7 +14442,7 @@
     "id": "SVC-029",
     "category": "customer_service",
     "question_ar": "هل تقبلون طلبات البيع بالجملة أو لتجهيز الفنادق؟",
-    "answer_ar": "نعم، نتشرف بالتعاون مع المصممين والمنشآت التي تقدر الفن اليدوي الأصيل. يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا لمناقشة رؤيتكم، أو تقديم طلب من صفحة الطلبات الخاصة، ويُتفق على السعر والمدة وشروط الدفع مع الفريق مباشرة.",
+    "answer_ar": "نعم، نتشرف بالتعاون مع المصممين والمنشآت التي تقدر الفن اليدوي الأصيل. يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا لمناقشة رؤيتكم، أو تقديم طلب من صفحة الطلب المخصص، ويُتفق على السعر والمدة وشروط الدفع مع الفريق مباشرة.",
     "question_en": "Do you accept wholesale orders or supply items for hotels?",
     "answer_en": "Yes, we are honored to collaborate with designers and establishments that appreciate authentic handcraftsmanship. You can message our team through a support conversation on the Contact page to discuss your vision, or submit a request from the custom-order page; price, timeline and payment terms are agreed directly with the team.",
     "tags": [
@@ -14624,9 +14624,9 @@
     "id": "SVC-043",
     "category": "customer_service",
     "question_ar": "رابط تتبع الشحنة لا يُظهر أي تحديثات، ماذا أفعل؟",
-    "answer_ar": "لا يوجد رقم تتبع: تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»، من استلام الطلب وتجهيزه وشحنه حتى تسليمه، أو إلغائه أو إرجاعه. وإن بدت المرحلة متوقفة، أو أردتم معرفة مكان طرد تم شحنه، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا وسيتحقق من الأمر نيابة عنكم.",
+    "answer_ar": "لا يوجد رقم تتبع: تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»، من استلام الطلب وتجهيزه وشحنه حتى تسليمه، أو إلغائه أو إرجاعه. وإن بدت المرحلة متوقفة، أو أردتم معرفة مكان طرد تم شحنه، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا وسيتحقق من الأمر نيابة عنكم.",
     "question_en": "The shipment tracking link is not showing any updates, what should I do?",
-    "answer_en": "There is no tracking number: you follow each stage on your order card in My Orders, from order received, being prepared and shipped to delivered, or cancelled or returned. If the stage seems stuck, or you would like to know where a shipped parcel is, please message our team through a support conversation on the Contact us page and they will look into it for you.",
+    "answer_en": "There is no tracking number: you follow each stage on the order's own page, which opens from My orders, from order received, being prepared and shipped to delivered, or cancelled or returned. If the stage seems stuck, or you would like to know where a shipped parcel is, please message our team through a support conversation on the Contact us page and they will look into it for you.",
     "tags": [
       "support",
       "customer-service",
@@ -14637,7 +14637,7 @@
     "id": "SVC-044",
     "category": "customer_service",
     "question_ar": "هل تقدمون خدمات الهدايا للشركات والمؤسسات؟",
-    "answer_ar": "يسعدنا تنسيق هدايا مؤسسية راقية تعكس الذوق الرفيع. يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا أو تقديم طلب من صفحة الطلبات الخاصة، ويُتفق على التفاصيل والسعر والمدة وشروط الدفع مع الفريق مباشرة.",
+    "answer_ar": "يسعدنا تنسيق هدايا مؤسسية راقية تعكس الذوق الرفيع. يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا أو تقديم طلب من صفحة الطلب المخصص، ويُتفق على التفاصيل والسعر والمدة وشروط الدفع مع الفريق مباشرة.",
     "question_en": "Do you offer corporate gifting services?",
     "answer_en": "We would be glad to arrange refined corporate gifts that reflect sophisticated taste. You can message our team through a support conversation on the Contact page or submit a request from the custom-order page; details, price, timeline and payment terms are agreed directly with the team.",
     "tags": [
@@ -14855,7 +14855,7 @@
     "id": "SVC-061",
     "category": "customer_service",
     "question_ar": "هل يمكنني الطلب المسبق لقطع لم تتوفر بعد في الموقع؟",
-    "answer_ar": "العمل الحرفي الأصيل يتبع إيقاعه الخاص ولا يحتمل الاستعجال. يمكنكم سؤال فريقنا عن المجموعات القادمة وإمكانية تسجيل اهتمامكم المبكر بها عبر صفحة تواصل معنا، أو تقديم طلب خاص من صفحة الطلبات الخاصة لقطعة تلائم رؤيتكم.",
+    "answer_ar": "العمل الحرفي الأصيل يتبع إيقاعه الخاص ولا يحتمل الاستعجال. يمكنكم سؤال فريقنا عن المجموعات القادمة وإمكانية تسجيل اهتمامكم المبكر بها عبر صفحة تواصل معنا، أو تقديم طلب خاص من صفحة الطلب المخصص لقطعة تلائم رؤيتكم.",
     "question_en": "Can I pre-order pieces before they become officially available?",
     "answer_en": "Authentic handcraftsmanship follows its own rhythm and cannot be rushed. You can ask our team about upcoming collections, and whether you can register early interest, through the Contact page, or submit a custom order from the custom-order page for a piece that fits your vision.",
     "tags": [
@@ -14894,9 +14894,9 @@
     "id": "SVC-064",
     "category": "customer_service",
     "question_ar": "هل توفرون إرشادات حول كيفية العناية بالقطع الفنية؟",
-    "answer_ar": "بالتأكيد. كل تحفة من Damascene Art تُرافق ببطاقة تتضمن إرشادات العناية الخاصة بها لضمان استمرار جمالها عبر الأجيال. كما يمكنكم العثور على نصائح مفصلة للعناية بالخشب والصدف في قسم العناية بالتراث على موقعنا.",
+    "answer_ar": "بالتأكيد. كل تحفة من Damascene Art تُرافق ببطاقة تتضمن إرشادات العناية الخاصة بها لضمان استمرار جمالها عبر الأجيال. كما يمكنكم أن تسألوا هنا في المحادثة عن العناية بالخشب والصدف.",
     "question_en": "Do you provide care instructions for the art pieces?",
-    "answer_en": "Certainly. Every masterpiece from Damascene Art is accompanied by a card containing specific care instructions to ensure its beauty endures across generations. You can also find detailed advice for wood and mother-of-pearl maintenance in the Heritage Care section of our website.",
+    "answer_en": "Certainly. Every masterpiece from Damascene Art is accompanied by a card containing specific care instructions to ensure its beauty endures across generations. You can also ask here in the chat about caring for wood and mother-of-pearl.",
     "tags": [
       "support",
       "customer-service"
@@ -14997,7 +14997,7 @@
     "id": "SVC-072",
     "category": "customer_service",
     "question_ar": "كيف أتعرف على موعد توفر القطع التي نفدت؟",
-    "answer_ar": "لا تتوفر حالياً خدمة إشعارات عند عودة القطع. تظهر حالة توفر كل قطعة على صفحتها في المتجر، ويمكنكم سؤال فريقنا عنها عبر محادثة دعم من صفحة تواصل معنا، أو تقديم طلب خاص لقطعة مشابهة من صفحة الطلبات الخاصة.",
+    "answer_ar": "لا تتوفر حالياً خدمة إشعارات عند عودة القطع. تظهر حالة توفر كل قطعة على صفحتها في المتجر، ويمكنكم سؤال فريقنا عنها عبر محادثة دعم من صفحة تواصل معنا، أو تقديم طلب خاص لقطعة مشابهة من صفحة الطلب المخصص.",
     "question_en": "How can I find out when out-of-stock pieces will be available again?",
     "answer_en": "There is currently no back-in-stock notification service. Each piece's availability appears on its store page, and you can ask our team about it through a support conversation on the Contact page, or submit a custom order for a similar piece from the custom-order page.",
     "tags": [
@@ -15166,9 +15166,9 @@
     "id": "SVC-085",
     "category": "customer_service",
     "question_ar": "لا أستلم رسائل تأكيد الطلب على بريدي الإلكتروني، ما السبب؟",
-    "answer_ar": "عند تأكيد الطلب نرسل فاتورته إلى بريد حسابكم، وقد تصل إلى مجلد البريد غير المرغوب، فابحثوا فيه أولاً. ثم تأكدوا من البريد المكتوب في صفحة «حسابي»، وأرسلوها من جديد بزر «إعادة إرسال الفاتورة» من تفاصيل الطلب في «طلباتي». وإن لم تصلكم بعد ذلك، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "عند تأكيد الطلب نرسل فاتورته إلى بريد حسابكم، وقد تصل إلى مجلد البريد غير المرغوب، فابحثوا فيه أولاً. ثم تأكدوا من البريد المكتوب في صفحة «حسابي»، وأرسلوها من جديد بزر «أرسل الفاتورة إلى بريدي» في صفحة الطلب التي تُفتح من «طلباتي». وإن لم تصلكم بعد ذلك، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "I am not receiving order confirmation emails, what is the reason?",
-    "answer_en": "When you confirm an order, we send its invoice to the email of your account, and it may land in your spam folder, so look there first. Then check the email written on your My account page, and send the invoice again with the 'Send invoice again' button in the order details in My Orders. If it still does not reach you, our team will gladly help through the Contact us page.",
+    "answer_en": "When you confirm an order, we send its invoice to the email of your account, and it may land in your spam folder, so look there first. Then check the email written on your My account page, and send the invoice again with the 'Email me the invoice' button on the order's page, which opens from My orders. If it still does not reach you, our team will gladly help through the Contact us page.",
     "tags": [
       "support",
       "communication",
@@ -15231,7 +15231,7 @@
     "id": "SVC-090",
     "category": "customer_service",
     "question_ar": "هل يمكننا حجز كمية كبيرة من القطع كهدايا لموظفي شركتنا؟",
-    "answer_ar": "نعم، يسعدنا أن نكون جزءاً من تقديركم لفريق عملكم عبر تحف دمشقية تترك أثراً باقياً. نرجو التواصل مع فريقنا مبكراً عبر محادثة دعم من صفحة تواصل معنا أو تقديم طلب من صفحة الطلبات الخاصة، لنتمكن من تنسيق الكمية المطلوبة مع الحرفيين، ويُتفق على السعر والمدة وشروط الدفع مع الفريق مباشرة.",
+    "answer_ar": "نعم، يسعدنا أن نكون جزءاً من تقديركم لفريق عملكم عبر تحف دمشقية تترك أثراً باقياً. نرجو التواصل مع فريقنا مبكراً عبر محادثة دعم من صفحة تواصل معنا أو تقديم طلب من صفحة الطلب المخصص، لنتمكن من تنسيق الكمية المطلوبة مع الحرفيين، ويُتفق على السعر والمدة وشروط الدفع مع الفريق مباشرة.",
     "question_en": "Can we reserve a large quantity of pieces as gifts for our company's employees?",
     "answer_en": "Yes, we are delighted to be part of how you appreciate your team through Damascene masterpieces that leave a lasting impression. Please contact our team early through a support conversation on the Contact page or submit a request from the custom-order page, so we can coordinate the quantity with our artisans; price, timeline and payment terms are agreed directly with the team.",
     "tags": [
@@ -15244,9 +15244,9 @@
     "id": "SVC-091",
     "category": "customer_service",
     "question_ar": "هل يمكنني حفظ أكثر من عنوان شحن في حسابي؟",
-    "answer_ar": "نعم، تتيح لكم لوحة التحكم الخاصة بكم إضافة وتخزين عدة عناوين بسهولة. هذا يمنحكم مرونة تامة لتوجيه هداياكم لمن تحبون، أو استلام تحفكم في أماكن إقامتكم المختلفة.",
+    "answer_ar": "نعم، تتيح لكم صفحة «عناويني» في حسابكم إضافة وتخزين عدة عناوين بسهولة. هذا يمنحكم مرونة تامة لتوجيه هداياكم لمن تحبون، أو استلام تحفكم في أماكن إقامتكم المختلفة.",
     "question_en": "Can I save more than one shipping address in my account?",
-    "answer_en": "Yes, your dashboard allows you to easily add and store multiple addresses. This provides you with complete flexibility to direct gifts to loved ones or receive your masterpieces at your various residences.",
+    "answer_en": "Yes, the 'My addresses' page in your account allows you to easily add and store multiple addresses. This provides you with complete flexibility to direct gifts to loved ones or receive your masterpieces at your various residences.",
     "tags": [
       "account",
       "support",
@@ -15309,7 +15309,7 @@
     "id": "SVC-096",
     "category": "customer_service",
     "question_ar": "ماذا يحدث إذا نفدت القطعة فور إتمامي لعملية الدفع؟",
-    "answer_ar": "الدفع حالياً عند الاستلام فقط، فلا تدفعون ثمن الطلب إلا عند وصوله إليكم. وفي الحالة النادرة التي تتزامن فيها طلبات متعددة على تحفة واحدة، يسعد فريقنا مساعدتكم في إيجاد قطعة مشابهة عبر صفحة تواصل معنا، أو يمكنكم تقديم طلب خاص لقطعة تُصنع لكم من صفحة الطلبات الخاصة.",
+    "answer_ar": "الدفع حالياً عند الاستلام فقط، فلا تدفعون ثمن الطلب إلا عند وصوله إليكم. وفي الحالة النادرة التي تتزامن فيها طلبات متعددة على تحفة واحدة، يسعد فريقنا مساعدتكم في إيجاد قطعة مشابهة عبر صفحة تواصل معنا، أو يمكنكم تقديم طلب خاص لقطعة تُصنع لكم من صفحة الطلب المخصص.",
     "question_en": "What happens if the piece goes out of stock right after I complete my payment?",
     "answer_en": "Payment is currently cash on delivery only, so you pay for the order only when it arrives. In the rare case that several orders coincide for a single piece, our team will gladly help you find a similar piece through the Contact page, or you can submit a custom order for a piece made for you from the custom-order page.",
     "tags": [
@@ -15413,9 +15413,9 @@
     "id": "SVC-104",
     "category": "customer_service",
     "question_ar": "هل يمكنني الوصول إلى صور المجموعات الفنية القديمة التي تم بيعها؟",
-    "answer_ar": "نحن نحتفظ بأرشيف رقمي يوثق إبداعات حرفيينا السابقة كمصدر للإلهام والتوثيق. يمكنك تصفح قسم 'أرشيف التراث' على موقعنا لتأمل القطع التي وجدت طريقها إلى أيدي المقتنين.",
+    "answer_ar": "نحن نحتفظ بأرشيف رقمي يوثق إبداعات حرفيينا السابقة كمصدر للإلهام والتوثيق. ولتأمل صور القطع التي وجدت طريقها إلى أيدي المقتنين، يسعد فريقنا مساعدتك عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Can I access images of older art collections that have been sold?",
-    "answer_en": "We maintain a digital archive documenting our artisans' previous creations as a source of inspiration and record. You may browse the 'Heritage Archive' section on our website to contemplate pieces that have found their way to collectors.",
+    "answer_en": "We maintain a digital archive documenting our artisans' previous creations as a source of inspiration and record. To contemplate images of pieces that have found their way to collectors, our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
       "support",
       "customer-service",
@@ -15699,9 +15699,9 @@
     "id": "SVC-126",
     "category": "customer_service",
     "question_ar": "هل يمكنني طلب صناعة طاولة باستخدام نوع محدد من الخشب مثل الجوز فقط؟",
-    "answer_ar": "الحرفيون لدينا يتقنون لغة الأخشاب ويستطيعون تلبية طلباتكم الخاصة. يمكنكم تقديم طلب خاص من صفحة الطلبات الخاصة، تذكرون فيه الفئة وتفضيلاتكم (كنوع الخشب المفضل) والميزانية والوصف، مع إمكانية اختيار فرع مفضل وإرفاق صورة مرجعية. ثم يتابع فريقنا معكم، ويُتفق على السعر والمدة وطريقة الدفع مع الفريق.",
+    "answer_ar": "الحرفيون لدينا يتقنون لغة الأخشاب ويستطيعون تلبية طلباتكم الخاصة. يمكنكم تقديم طلب خاص من صفحة الطلب المخصص، تذكرون فيه تفضيلاتكم (كنوع الخشب المفضل) والميزانية والوصف، مع إمكانية إرفاق صورة مرجعية. ثم يتابع فريقنا معكم، ويُتفق على السعر والمدة وطريقة الدفع مع الفريق.",
     "question_en": "Can I request a table to be crafted using only a specific type of wood, like walnut?",
-    "answer_en": "Our artisans are fluent in the language of wood and can masterfully fulfill bespoke requests. You can submit a custom order from the custom-order page, giving the category, your preferences (such as the wood you prefer), your budget and a description, with an optional preferred branch and reference image. Our team then follows up, and the price, timeline and payment terms are agreed with them.",
+    "answer_en": "Our artisans are fluent in the language of wood and can masterfully fulfill bespoke requests. You can submit a custom order from the custom-order page, giving your preferences (such as the wood you prefer), your budget and a description, with an optional reference image. Our team then follows up, and the price, timeline and payment terms are agreed with them.",
     "tags": [
       "support",
       "contact",
@@ -15764,7 +15764,7 @@
     "id": "SVC-131",
     "category": "customer_service",
     "question_ar": "هل يمكنني طلب قطعة غير متوفرة مسبقاً والانتظار حتى يتم صنعها؟",
-    "answer_ar": "للحفاظ على جودة الإبداع، لا نلزم حرفيينا بقوائم انتظار ضاغطة، ولا يمكن طلب قطعة غير متوفرة مسبقاً من المتجر. يمكنكم متابعة صفحة القطعة، أو مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا للسؤال عن توفرها، أو تقديم طلب خاص من صفحة الطلبات الخاصة إن رغبتم في قطعة مماثلة.",
+    "answer_ar": "للحفاظ على جودة الإبداع، لا نلزم حرفيينا بقوائم انتظار ضاغطة، ولا يمكن طلب قطعة غير متوفرة مسبقاً من المتجر. يمكنكم متابعة صفحة القطعة، أو مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا للسؤال عن توفرها، أو تقديم طلب خاص من صفحة الطلب المخصص إن رغبتم في قطعة مماثلة.",
     "question_en": "Can I backorder an out-of-stock piece and wait for it to be made?",
     "answer_en": "To preserve the quality of creation, we do not burden our artisans with pressurized waiting lists, and an out-of-stock piece cannot be backordered from the store. You can keep an eye on the piece's page, ask our team about its availability through a support conversation on the Contact page, or submit a custom order from the custom-order page if you would like a similar piece.",
     "tags": [
@@ -15866,7 +15866,7 @@
     "id": "SVC-139",
     "category": "customer_service",
     "question_ar": "كم من الوقت يستغرق تجهيز طلبية كبيرة للشركات أو الفنادق؟",
-    "answer_ar": "يختلف الإطار الزمني بناءً على تعقيد التصاميم وحجم الطلب، ويُتفق على المدة والسعر وطريقة الدفع مع فريقنا. ندعوكم لتقديم طلبكم مبكراً من صفحة الطلبات الخاصة أو مراسلة فريقنا عبر صفحة تواصل معنا، ليتسنى لنا مواءمة إيقاع عمل حرفيينا مع جدولكم الزمني.",
+    "answer_ar": "يختلف الإطار الزمني بناءً على تعقيد التصاميم وحجم الطلب، ويُتفق على المدة والسعر وطريقة الدفع مع فريقنا. ندعوكم لتقديم طلبكم مبكراً من صفحة الطلب المخصص أو مراسلة فريقنا عبر صفحة تواصل معنا، ليتسنى لنا مواءمة إيقاع عمل حرفيينا مع جدولكم الزمني.",
     "question_en": "How long does it take to prepare a large order for corporations or hotels?",
     "answer_en": "The timeframe varies with the complexity of the designs and the scale of the order, and the timeline, price and payment terms are agreed with our team. We invite you to submit your request early from the custom-order page or message our team through the Contact page, so we can align the rhythm of our artisans with your schedule.",
     "tags": [
@@ -15930,7 +15930,7 @@
     "id": "SVC-144",
     "category": "customer_service",
     "question_ar": "هل هناك رسوم على الاستشارات التصميمية للمشاريع الكبيرة والمخصصة؟",
-    "answer_ar": "يسعدنا استكشاف رؤيتكم وعرض إمكانياتنا. يمكنكم تقديم مشروعكم من صفحة الطلبات الخاصة أو مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، ويُتفق على التفاصيل والسعر والمدة وطريقة الدفع مع الفريق. نرى في هذا الحوار فرصة لمشاركة جمال الفن الدمشقي وفهم كيف يمكن أن يثري مساحاتكم.",
+    "answer_ar": "يسعدنا استكشاف رؤيتكم وعرض إمكانياتنا. يمكنكم تقديم مشروعكم من صفحة الطلب المخصص أو مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، ويُتفق على التفاصيل والسعر والمدة وطريقة الدفع مع الفريق. نرى في هذا الحوار فرصة لمشاركة جمال الفن الدمشقي وفهم كيف يمكن أن يثري مساحاتكم.",
     "question_en": "Is there a fee for design consultations for large and custom projects?",
     "answer_en": "We are glad to explore your vision and present our capabilities. You can submit your project from the custom-order page or message our team through a support conversation on the Contact page, and the details, price, timeline and payment terms are agreed with the team. We view this conversation as an opportunity to share the beauty of Damascene art and understand how it can enrich your spaces.",
     "tags": [
@@ -16120,7 +16120,7 @@
     "id": "SVC-159",
     "category": "customer_service",
     "question_ar": "كيف يمكنني حفظ القطع التي تثير اهتمامي للعودة إليها لاحقاً؟",
-    "answer_ar": "من خلال إنشاء حساب، يمكنكم تنسيق مجموعتكم الخاصة باستخدام ميزة 'قائمة الأمنيات'. هذا يتيح لكم جمع التحف التي تلامس ذوقكم والعودة لتأملها في وقتكم الخاص، دون أي استعجال.",
+    "answer_ar": "من خلال إنشاء حساب، يمكنكم تنسيق مجموعتكم الخاصة باستخدام «المفضلة». هذا يتيح لكم جمع التحف التي تلامس ذوقكم والعودة لتأملها في وقتكم الخاص، دون أي استعجال.",
     "question_en": "How can I save pieces I am interested in for later?",
     "answer_en": "By creating an account, you can curate a personal collection using our 'Wishlist' feature. This allows you to gather the pieces that speak to you and revisit them in your own time, without any rush.",
     "tags": [
@@ -16209,9 +16209,9 @@
     "id": "SVC-166",
     "category": "customer_service",
     "question_ar": "كيف يمكنني تتبع طلبي إذا أتممت عملية الشراء كزائر؟",
-    "answer_ar": "يتطلب إتمام الطلب حساباً لدى متجرنا، فلا يوجد طلب كزائر. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. ولا يوجد رقم تتبع ولا رسائل نصية.",
+    "answer_ar": "يتطلب إتمام الطلب حساباً لدى متجرنا، فلا يوجد طلب كزائر. تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو أُلغي أو أُعيد. ولا يوجد رقم تتبع ولا رسائل نصية.",
     "question_en": "How can I track my order if I checked out as a guest?",
-    "answer_en": "Placing an order requires an account with our store, so there is no guest checkout. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. There is no tracking number and no SMS.",
+    "answer_en": "Placing an order requires an account with our store, so there is no guest checkout. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. There is no tracking number and no SMS.",
     "tags": [
       "account",
       "support",
@@ -16361,9 +16361,9 @@
     "id": "SVC-178",
     "category": "customer_service",
     "question_ar": "هل يمكنني طلب نسخة من فاتورة لطلب تم قبل أشهر؟",
-    "answer_ar": "نعم، يمكنكم إرسال فاتورة طلب سابق من الموقع إلى بريد حسابكم بزر «إعادة إرسال الفاتورة» من تفاصيل الطلب في «طلباتي»، ما لم يكن الطلب ملغى. وتبقى تفاصيل طلباتكم السابقة متاحة في الصفحة نفسها. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "نعم، يمكنكم إرسال فاتورة طلب سابق من الموقع إلى بريد حسابكم بزر «أرسل الفاتورة إلى بريدي» في صفحة الطلب التي تُفتح من «طلباتي»، ما لم يكن الطلب ملغى. وتبقى تفاصيل طلباتكم السابقة متاحة في الصفحة نفسها. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Can I request a copy of an invoice for an order placed months ago?",
-    "answer_en": "Yes, you can send the invoice of a past order from the site to the email of your account with the 'Send invoice again' button in the order details in My Orders, unless the order was cancelled. The details of your past orders also remain available on the same page. For any question about this, our team will gladly help through a support conversation on the Contact us page.",
+    "answer_en": "Yes, you can send the invoice of a past order from the site to the email of your account with the 'Email me the invoice' button on the order's page, which opens from My orders, unless the order was cancelled. The details of your past orders also remain available on the same page. For any question about this, our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
       "account",
       "support",
@@ -16773,9 +16773,9 @@
     "id": "SVC-210",
     "category": "customer_service",
     "question_ar": "هل عليّ كتابة رقم هاتفي وعنواني عند إنشاء حساب عبر Google؟",
-    "answer_ar": "لا، يبدأ الحساب الذي يُفتح عبر Google دون رقم هاتف ودون عنوان. تكتبون رقم الهاتف وعنوان التوصيل عند أول طلب، ويمكنكم أيضاً إضافتهما قبل ذلك من صفحة «حسابي».",
+    "answer_ar": "لا، يبدأ الحساب الذي يُفتح عبر Google دون رقم هاتف ودون عنوان. تكتبون رقم الهاتف وعنوان التوصيل عند أول طلب، ويمكنكم أيضاً إضافتهما قبل ذلك: الرقم في صفحة «حسابي»، والعنوان في صفحة «عناويني».",
     "question_en": "Do I have to enter my phone number and address when I create an account with Google?",
-    "answer_en": "No, an account opened with Google starts without a phone number or an address. You enter your phone number and delivery address when you place your first order, and you can also add them earlier on the 'My account' page.",
+    "answer_en": "No, an account opened with Google starts without a phone number or an address. You enter your phone number and delivery address when you place your first order, and you can also add them earlier: the number on the 'My account' page and the address on the 'My addresses' page.",
     "tags": [
       "account",
       "google",
@@ -20508,9 +20508,9 @@
     "id": "HRT-084",
     "category": "heritage_and_brand",
     "question_ar": "هل تقدمون مصادر تعليمية للمهتمين بالثقافة الدمشقية؟",
-    "answer_ar": "نعم، نرى في علامتنا منصة ثقافية قبل أن تكون تجارية. نقوم بنشر مقالات توثيقية، ومعارض بصرية، وشروحات لغوية وتاريخية عبر موقعنا، لتمكين عشاق الفن من الغوص أعمق في أسرار التراث السوري.",
+    "answer_ar": "نعم، نرى في علامتنا منصة ثقافية قبل أن تكون تجارية. تشرح صفحة «من نحن» على موقعنا كيف تستقر الصدفة في الخشب، ويمكنكم أن تسألوا هنا في المحادثة عن تاريخ هذه الحرف ومصطلحاتها، لتغوصوا أعمق في أسرار التراث السوري.",
     "question_en": "Do you offer educational resources for those interested in Damascene culture?",
-    "answer_en": "Yes, we view our brand as a cultural platform before a commercial one. We publish documentary articles, visual galleries, and linguistic and historical explanations on our website to empower art lovers to dive deeper into the secrets of Syrian heritage.",
+    "answer_en": "Yes, we view our brand as a cultural platform before a commercial one. The 'About us' page on our website explains how a shell comes to sit in wood, and you can ask here in the chat about the history and the terms of these crafts, to dive deeper into the secrets of Syrian heritage.",
     "tags": [
       "education",
       "brand",
@@ -21317,9 +21317,9 @@
     "id": "HRT-143",
     "category": "heritage_and_brand",
     "question_ar": "كم من الوقت يستغرق إنجاز طلب خاص (Custom Order)؟",
-    "answer_ar": "يختلف الوقت بحسب حجم القطعة وكثافة الزخرفة المطلوبة، لذلك لا نحدد مدة ثابتة مسبقاً. تقدّمون طلبكم من صفحة الطلب الخاص (الفئة، والتفضيلات، والميزانية، والوصف، مع إمكانية اختيار فرع مفضل وإرفاق صورة مرجعية)، ثم يتواصل معكم فريقنا للاتفاق على المدة والسعر وطريقة الدفع.",
+    "answer_ar": "يختلف الوقت بحسب حجم القطعة وكثافة الزخرفة المطلوبة، لذلك لا نحدد مدة ثابتة مسبقاً. تقدّمون طلبكم من صفحة الطلب المخصص (التفضيلات، والميزانية، والوصف، مع إمكانية إرفاق صورة مرجعية)، ثم يتواصل معكم فريقنا للاتفاق على المدة والسعر وطريقة الدفع.",
     "question_en": "How long does it take to complete a custom order?",
-    "answer_en": "The time depends on the size of the piece and the density of the ornamentation, so we do not set a fixed period in advance. You submit your request from the custom-order page (category, preferences, budget and description, with an optional preferred branch and reference image), and our team then follows up with you to agree on the timeline, price and payment terms.",
+    "answer_en": "The time depends on the size of the piece and the density of the ornamentation, so we do not set a fixed period in advance. You submit your request from the custom-order page (preferences, budget and description, with an optional reference image), and our team then follows up with you to agree on the timeline, price and payment terms.",
     "tags": [
       "brand",
       "artisan",
@@ -24337,9 +24337,9 @@
     "id": "CST-001",
     "category": "custom_orders",
     "question_ar": "كيف يمكنني البدء في طلب قطعة بمواصفات خاصة؟",
-    "answer_ar": "تبدأ رحلة القطعة الخاصة بتقديم طلب من صفحة الطلبات الخاصة، تذكرون فيه الفئة وتفضيلاتكم والميزانية ووصف فكرتكم، مع إمكانية اختيار فرع مفضل وإرفاق صورة مرجعية. يدرس فريقنا الفكرة بعناية ويتابع معكم، ويُتفق على السعر والمدة وطريقة الدفع مع الفريق، لنحوّل خيالكم إلى تحفة فنية ملموسة تعكس أصالة الحرفة.",
+    "answer_ar": "تبدأ رحلة القطعة الخاصة بتقديم طلب من صفحة الطلب المخصص، تذكرون فيه تفضيلاتكم والميزانية ووصف فكرتكم، مع إمكانية إرفاق صورة مرجعية. يدرس فريقنا الفكرة بعناية ويتابع معكم، ويُتفق على السعر والمدة وطريقة الدفع مع الفريق، لنحوّل خيالكم إلى تحفة فنية ملموسة تعكس أصالة الحرفة.",
     "question_en": "How do I initiate a custom order?",
-    "answer_en": "The journey of a bespoke piece begins when you submit a request from the custom-order page, with the category, your preferences, your budget and a description of your idea, plus an optional preferred branch and reference image. Our team carefully reviews your concept and follows up with you, and the price, timeline and payment terms are agreed with them, so we can transform your imagination into a tangible, handcrafted work of art.",
+    "answer_en": "The journey of a bespoke piece begins when you submit a request from the custom-order page, with your preferences, your budget and a description of your idea, plus an optional reference image. Our team carefully reviews your concept and follows up with you, and the price, timeline and payment terms are agreed with them, so we can transform your imagination into a tangible, handcrafted work of art.",
     "tags": [
       "custom-orders",
       "process",
@@ -24350,9 +24350,9 @@
     "id": "CST-002",
     "category": "custom_orders",
     "question_ar": "ما هي المعلومات التي أحتاجها لتقديم طلب خاص؟",
-    "answer_ar": "عند تقديم الطلب من صفحة الطلبات الخاصة، تذكرون الفئة، وتفضيلاتكم (كالأبعاد التقريبية والتصميم ونوع الخشب)، والميزانية، ووصفاً للفكرة، ويمكنكم اختيار فرع مفضل وإرفاق صورة مرجعية. كلما كانت التفاصيل أوضح، كانت قدرتنا على تجسيد فكرتكم أدق.",
+    "answer_ar": "عند تقديم الطلب من صفحة الطلب المخصص، تذكرون تفضيلاتكم (كالأبعاد التقريبية والتصميم ونوع الخشب)، والكمية، والميزانية، ووصفاً للفكرة، ويمكنكم اختيار منتج من المتجر نبدأ منه وإرفاق صورة مرجعية. كلما كانت التفاصيل أوضح، كانت قدرتنا على تجسيد فكرتكم أدق.",
     "question_en": "What information do I need to provide for a custom request?",
-    "answer_en": "When you submit the request from the custom-order page, you give the category, your preferences (such as approximate dimensions, design and wood type), your budget and a description of the idea, and you can choose a preferred branch and attach a reference image. The clearer the details, the more accurately we can bring your vision to life.",
+    "answer_en": "When you submit the request from the custom-order page, you give your preferences (such as approximate dimensions, design and wood type), the quantity, your budget and a description of the idea, and you can choose a product from the shop to start from and attach a reference image. The clearer the details, the more accurately we can bring your vision to life.",
     "tags": [
       "custom-orders",
       "process",
@@ -24376,7 +24376,7 @@
     "id": "CST-004",
     "category": "custom_orders",
     "question_ar": "هل سأرى تصميماً مبدئياً قبل بدء التنفيذ؟",
-    "answer_ar": "بعد تقديم طلبكم من صفحة الطلبات الخاصة، يتابع فريقنا معكم لمناقشة التصميم وتفاصيله، ويُتفق معكم على التفاصيل والسعر والمدة قبل أن تلمس أدواتنا الخشب أو الزجاج.",
+    "answer_ar": "بعد تقديم طلبكم من صفحة الطلب المخصص، يتابع فريقنا معكم لمناقشة التصميم وتفاصيله، ويُتفق معكم على التفاصيل والسعر والمدة قبل أن تلمس أدواتنا الخشب أو الزجاج.",
     "question_en": "Will I see a design mockup before production begins?",
     "answer_en": "After you submit your request from the custom-order page, our team follows up to discuss the design and its details, and the details, price and timeline are agreed with you before our artisans begin their work.",
     "tags": [
@@ -24441,9 +24441,9 @@
     "id": "CST-009",
     "category": "custom_orders",
     "question_ar": "ما هي الخطوات الدقيقة لرحلة الطلب الخاص؟",
-    "answer_ar": "تبدأ الرحلة بتقديم طلب من صفحة الطلبات الخاصة (الفئة والتفضيلات والميزانية والوصف، مع فرع مفضل وصورة مرجعية اختيارياً). ثم يتابع فريقنا معكم لمناقشة الفكرة، ويُتفق على السعر والمدة وشروط الدفع مع الفريق. بعد ذلك تبدأ مرحلة الحرفية اليدوية، وتنتهي بتغليف القطعة بعناية.",
+    "answer_ar": "تبدأ الرحلة بتقديم طلب من صفحة الطلب المخصص (التفضيلات والميزانية والوصف، مع صورة مرجعية اختيارياً). ثم يتابع فريقنا معكم لمناقشة الفكرة، ويُتفق على السعر والمدة وشروط الدفع مع الفريق. بعد ذلك تبدأ مرحلة الحرفية اليدوية، وتنتهي بتغليف القطعة بعناية.",
     "question_en": "What is the exact step-by-step journey of a custom order?",
-    "answer_en": "The journey begins with a request from the custom-order page (category, preferences, budget and description, with an optional preferred branch and reference image). Our team then follows up to discuss the idea, and the price, timeline and payment terms are agreed with them. The manual crafting phase then begins, concluding with careful packaging of the piece.",
+    "answer_en": "The journey begins with a request from the custom-order page (preferences, budget and description, with an optional reference image). Our team then follows up to discuss the idea, and the price, timeline and payment terms are agreed with them. The manual crafting phase then begins, concluding with careful packaging of the piece.",
     "tags": [
       "custom-orders",
       "process",
@@ -24610,7 +24610,7 @@
     "id": "CST-022",
     "category": "custom_orders",
     "question_ar": "هل يتطلب البدء بالطلب الخاص دفع عربون مقدم؟",
-    "answer_ar": "تُحدَّد شروط الدفع في الطلب الخاص، كسعره ومدته، بالاتفاق مع فريقنا لكل طلب على حدة. بعد تقديم طلبكم من صفحة الطلبات الخاصة يتابع فريقنا معكم للاتفاق على هذه التفاصيل.",
+    "answer_ar": "تُحدَّد شروط الدفع في الطلب الخاص، كسعره ومدته، بالاتفاق مع فريقنا لكل طلب على حدة. بعد تقديم طلبكم من صفحة الطلب المخصص يتابع فريقنا معكم للاتفاق على هذه التفاصيل.",
     "question_en": "Does a custom order require an upfront deposit?",
     "answer_en": "The payment terms of a custom order, like its price and timeline, are agreed with our team for each order. After you submit your request from the custom-order page, our team follows up with you to settle these details together.",
     "tags": [
@@ -24675,7 +24675,7 @@
     "id": "CST-027",
     "category": "custom_orders",
     "question_ar": "هل توفرون تقديراً مبدئياً للتكلفة قبل أن ألتزم بالطلب؟",
-    "answer_ar": "بكل تأكيد. حين تقدمون طلبكم من صفحة الطلبات الخاصة مع الميزانية ووصف الفكرة، يتابع فريقنا معكم لمناقشة التكلفة، ويُتفق على السعر والمدة وطريقة الدفع مع الفريق قبل أي التزام، لتتخذوا قراركم بهدوء وثقة.",
+    "answer_ar": "بكل تأكيد. حين تقدمون طلبكم من صفحة الطلب المخصص مع الميزانية ووصف الفكرة، يتابع فريقنا معكم لمناقشة التكلفة، ويُتفق على السعر والمدة وطريقة الدفع مع الفريق قبل أي التزام، لتتخذوا قراركم بهدوء وثقة.",
     "question_en": "Do you provide a preliminary price estimate before I commit?",
     "answer_en": "Absolutely. When you submit your request from the custom-order page with your budget and a description of the idea, our team follows up to discuss the cost, and the price, timeline and payment terms are agreed with them before any commitment, so you can decide with calm confidence.",
     "tags": [
@@ -24727,7 +24727,7 @@
     "id": "CST-031",
     "category": "custom_orders",
     "question_ar": "هل تتوفر أسعار خاصة لطلبات الجملة أو الشركات؟",
-    "answer_ar": "نظراً لأن كل قطعة تُصنع يدوياً بالكامل، فإن التكلفة تعكس دوماً الجهد الفني. للطلبات ذات الكميات الكبيرة، يُتفق على السعر والمدة وطريقة الدفع مع فريقنا بحسب حجم المشروع؛ يمكنكم تقديم الطلب من صفحة الطلبات الخاصة أو مراسلة الفريق عبر صفحة تواصل معنا.",
+    "answer_ar": "نظراً لأن كل قطعة تُصنع يدوياً بالكامل، فإن التكلفة تعكس دوماً الجهد الفني. للطلبات ذات الكميات الكبيرة، يُتفق على السعر والمدة وطريقة الدفع مع فريقنا بحسب حجم المشروع؛ يمكنكم تقديم الطلب من صفحة الطلب المخصص أو مراسلة الفريق عبر صفحة تواصل معنا.",
     "question_en": "Do you offer special pricing for wholesale or corporate bulk orders?",
     "answer_en": "Because every item is entirely handcrafted, the cost always reflects the artistic labor involved. For larger volumes, the price, timeline and payment terms are agreed with our team according to the scale of the project; you can submit a request from the custom-order page or message the team through the Contact page.",
     "tags": [
@@ -24740,7 +24740,7 @@
     "id": "CST-032",
     "category": "custom_orders",
     "question_ar": "ما هي المدة الزمنية المطلوبة لإنجاز طلبات الشركات الكبيرة؟",
-    "answer_ar": "تعتمد المدة على حجم الطلب ومدى تعقيد التصميم، ويُتفق عليها مع فريقنا بعد دراسة الطلب. نوصي بالتواصل المبكر عبر صفحة الطلبات الخاصة أو صفحة تواصل معنا لضمان تسليم الهدايا في موعدها بأعلى معايير الجودة.",
+    "answer_ar": "تعتمد المدة على حجم الطلب ومدى تعقيد التصميم، ويُتفق عليها مع فريقنا بعد دراسة الطلب. نوصي بالتواصل المبكر عبر صفحة الطلب المخصص أو صفحة تواصل معنا لضمان تسليم الهدايا في موعدها بأعلى معايير الجودة.",
     "question_en": "What is the lead time for large corporate orders?",
     "answer_en": "The lead time depends on the volume and design complexity, and it is agreed with our team once they have reviewed the request. We recommend reaching out early through the custom-order page or the Contact page to ensure timely delivery with uncompromising quality.",
     "tags": [
@@ -24753,7 +24753,7 @@
     "id": "CST-033",
     "category": "custom_orders",
     "question_ar": "هل توفرون تغليفاً مخصصاً لطلبات الهدايا المؤسسية؟",
-    "answer_ar": "التغليف جزء لا يتجزأ من تجربة اقتناء قطعنا، ويحدده المتجر بما يحمي كل قطعة بعناية. أما في الطلب المؤسسي، فيمكنكم عرض أي رغبة تتعلق بتقديم الهدايا بهوية شركتكم على فريقنا عبر صفحة الطلبات الخاصة أو صفحة تواصل معنا، إذ يُتفق معه على تفاصيل كل طلب مؤسسي.",
+    "answer_ar": "التغليف جزء لا يتجزأ من تجربة اقتناء قطعنا، ويحدده المتجر بما يحمي كل قطعة بعناية. أما في الطلب المؤسسي، فيمكنكم عرض أي رغبة تتعلق بتقديم الهدايا بهوية شركتكم على فريقنا عبر صفحة الطلب المخصص أو صفحة تواصل معنا، إذ يُتفق معه على تفاصيل كل طلب مؤسسي.",
     "question_en": "Do you provide custom packaging for corporate gift orders?",
     "answer_en": "Packaging is an integral part of the ownership experience, and the store decides it to protect each piece with care. For a corporate order, you can share any wish for a presentation bearing your corporate identity with our team, through the custom-order page or the Contact us page, as the details of each corporate order are agreed with them.",
     "tags": [
@@ -24766,7 +24766,7 @@
     "id": "CST-034",
     "category": "custom_orders",
     "question_ar": "هل يمكنكم شحن هدايا الشركات مباشرة إلى عناوين العملاء حول العالم؟",
-    "answer_ar": "يُناقش التوصيل إلى عدة عناوين، بما فيها عناوين خارج سوريا، مع فريقنا ضمن تفاصيل الطلب المؤسسي عبر صفحة الطلبات الخاصة أو صفحة تواصل معنا. وللعناوين خارج سوريا يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يتم الشحن إلا بعد موافقتكم.",
+    "answer_ar": "يُناقش التوصيل إلى عدة عناوين، بما فيها عناوين خارج سوريا، مع فريقنا ضمن تفاصيل الطلب المؤسسي عبر صفحة الطلب المخصص أو صفحة تواصل معنا. وللعناوين خارج سوريا يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يتم الشحن إلا بعد موافقتكم.",
     "question_en": "Can you ship corporate gifts directly to individual client addresses worldwide?",
     "answer_en": "Delivery to several addresses, including addresses outside Syria, is discussed with our team as part of the corporate order details, through the custom-order page or the Contact us page. For addresses outside Syria, our team contacts you about the shipping method, its cost and the payment method, and ships only after you agree.",
     "tags": [
@@ -24792,7 +24792,7 @@
     "id": "CST-036",
     "category": "custom_orders",
     "question_ar": "هل تقدمون استشارات افتراضية لمناقشة الطلبات الخاصة؟",
-    "answer_ar": "يسعدنا مناقشة تفاصيل رؤيتكم. يمكنكم تقديم الطلب من صفحة الطلبات الخاصة أو مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا مع إرفاق صور، وسيقترح الفريق الطريقة الأنسب لتبادل الأفكار وفهم متطلباتكم بعمق قبل البدء بالتصميم.",
+    "answer_ar": "يسعدنا مناقشة تفاصيل رؤيتكم. يمكنكم تقديم الطلب من صفحة الطلب المخصص أو مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا مع إرفاق صور، وسيقترح الفريق الطريقة الأنسب لتبادل الأفكار وفهم متطلباتكم بعمق قبل البدء بالتصميم.",
     "question_en": "Do you offer virtual consultations to discuss bespoke orders?",
     "answer_en": "We are glad to discuss your vision in detail. You can submit a request from the custom-order page or message our team through a support conversation on the Contact page, attaching photos, and the team will suggest the best way to exchange ideas and understand your requirements before the design phase begins.",
     "tags": [
@@ -24935,7 +24935,7 @@
     "id": "CST-047",
     "category": "custom_orders",
     "question_ar": "هل يمكن الدفع على أقساط للطلبات الخاصة المرتفعة القيمة؟",
-    "answer_ar": "في الطلبات الخاصة يُتفق على السعر والمدة وشروط الدفع، بما فيها طريقة ترتيب الدفع، مباشرة مع فريقنا بعد تقديم طلبكم من صفحة الطلب الخاص. ويسعد فريقنا بحث ذلك معكم عبر صفحة تواصل معنا.",
+    "answer_ar": "في الطلبات الخاصة يُتفق على السعر والمدة وشروط الدفع، بما فيها طريقة ترتيب الدفع، مباشرة مع فريقنا بعد تقديم طلبكم من صفحة الطلب المخصص. ويسعد فريقنا بحث ذلك معكم عبر صفحة تواصل معنا.",
     "question_en": "Can I pay in installments for high-value bespoke orders?",
     "answer_en": "For a custom order, the price, timeline and payment terms, including how payment is arranged, are agreed directly with our team once you submit your request from the custom-order page. Our team will gladly discuss this with you through the Contact us page.",
     "tags": [
@@ -25286,7 +25286,7 @@
     "id": "CST-074",
     "category": "custom_orders",
     "question_ar": "هل تديرون الطلبات الخاصة للعملاء المتواجدين خارج المنطقة العربية؟",
-    "answer_ar": "الفن لغة عالمية، ونرحب بطلباتكم الخاصة أينما كنتم: تقدمونها من صفحة الطلب الخاص وتتابعونها مع فريقنا عبر محادثة دعم من صفحة تواصل معنا. وإن كان عنوانكم خارج سوريا، يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يتم الشحن إلا بعد موافقتكم.",
+    "answer_ar": "الفن لغة عالمية، ونرحب بطلباتكم الخاصة أينما كنتم: تقدمونها من صفحة الطلب المخصص وتتابعونها مع فريقنا عبر محادثة دعم من صفحة تواصل معنا. وإن كان عنوانكم خارج سوريا، يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يتم الشحن إلا بعد موافقتكم.",
     "question_en": "Do you manage custom orders for clients located outside the Arab region?",
     "answer_en": "Art is a universal language, and we welcome custom requests wherever you are: you submit them from the custom-order page and follow up with our team through a support conversation on the Contact us page. If your address is outside Syria, our team contacts you about the shipping method, its cost and the payment method, and ships only after you agree.",
     "tags": [
@@ -25325,7 +25325,7 @@
     "id": "CST-077",
     "category": "custom_orders",
     "question_ar": "هل يمكن إرفاق بطاقات إهداء أو رسائل شكر مخصصة مع هدايا الشركات؟",
-    "answer_ar": "نعتني بأدق التفاصيل لتكتمل هديتكم. يحدد المتجر التغليف بما يحمي كل قطعة، ويمكن مناقشة رغبتكم في إرفاق كلمة تحمل رسالتكم أو شعاركم مع فريقنا ضمن تفاصيل طلبكم المؤسسي، عبر صفحة الطلبات الخاصة أو صفحة تواصل معنا.",
+    "answer_ar": "نعتني بأدق التفاصيل لتكتمل هديتكم. يحدد المتجر التغليف بما يحمي كل قطعة، ويمكن مناقشة رغبتكم في إرفاق كلمة تحمل رسالتكم أو شعاركم مع فريقنا ضمن تفاصيل طلبكم المؤسسي، عبر صفحة الطلب المخصص أو صفحة تواصل معنا.",
     "question_en": "Can custom gift cards or thank-you notes be included with corporate gifts?",
     "answer_en": "We attend to the finest details so your gift feels complete. Packaging is decided by the store to protect each piece, and any wish to include a note bearing your message or logo can be discussed with our team as part of your corporate order details, through the custom-order page or the Contact us page.",
     "tags": [
@@ -25962,7 +25962,7 @@
     "id": "CST-126",
     "category": "custom_orders",
     "question_ar": "قبل كم من الوقت يجب أن نطلب هدايا الشركات لموسم الأعياد؟",
-    "answer_ar": "مواسم الأعياد تتطلب تخطيطاً مسبقاً، لذا ننصح بالتواصل معنا في أبكر وقت ممكن. قدّموا طلبكم من صفحة الطلب الخاص، وسيتفق فريقنا معكم على مدة تتيح التصميم المتقن والعمل اليدوي دون تسرّع.",
+    "answer_ar": "مواسم الأعياد تتطلب تخطيطاً مسبقاً، لذا ننصح بالتواصل معنا في أبكر وقت ممكن. قدّموا طلبكم من صفحة الطلب المخصص، وسيتفق فريقنا معكم على مدة تتيح التصميم المتقن والعمل اليدوي دون تسرّع.",
     "question_en": "How far in advance should we order holiday corporate gifts?",
     "answer_en": "Holiday seasons call for thoughtful foresight, so we recommend reaching out as early as you can. Submit your request from the custom-order page, and our team will agree a timeline with you that leaves room for careful design and handcrafting without rushing.",
     "tags": [
@@ -26001,7 +26001,7 @@
     "id": "CST-129",
     "category": "custom_orders",
     "question_ar": "هل يتوفر تقديم خاص وعرض مميز لطلبات هدايا الزفاف الكبيرة؟",
-    "answer_ar": "نحن لا نصنع الهدية فحسب، بل نهتم بتجربة تقديمها. وفي طلبات هدايا الزفاف الكبيرة، تُناقش طريقة تقديم الهدايا ويُتفق عليها مع فريقنا ضمن تفاصيل الطلب، عبر صفحة الطلبات الخاصة أو صفحة تواصل معنا.",
+    "answer_ar": "نحن لا نصنع الهدية فحسب، بل نهتم بتجربة تقديمها. وفي طلبات هدايا الزفاف الكبيرة، تُناقش طريقة تقديم الهدايا ويُتفق عليها مع فريقنا ضمن تفاصيل الطلب، عبر صفحة الطلب المخصص أو صفحة تواصل معنا.",
     "question_en": "Is there a special presentation format for large wedding favor orders?",
     "answer_en": "We care not just for the gift, but for the presentation experience. For a large wedding favor order, the presentation of the favors is discussed and agreed with our team as part of the order details, through the custom-order page or the Contact us page.",
     "tags": [
@@ -26131,7 +26131,7 @@
     "id": "CST-139",
     "category": "custom_orders",
     "question_ar": "هل يمكن أن تحمل صناديق الشحن الخارجية شعار شركتنا؟",
-    "answer_ar": "يحدد المتجر عبوات الشحن بما يحمي كل قطعة. وفي طلبات هدايا الشركات الكبيرة، يمكن مناقشة رغبتكم في إظهار شعاركم مع فريقنا ضمن تفاصيل الطلب، عبر صفحة الطلبات الخاصة أو صفحة تواصل معنا.",
+    "answer_ar": "يحدد المتجر عبوات الشحن بما يحمي كل قطعة. وفي طلبات هدايا الشركات الكبيرة، يمكن مناقشة رغبتكم في إظهار شعاركم مع فريقنا ضمن تفاصيل الطلب، عبر صفحة الطلب المخصص أو صفحة تواصل معنا.",
     "question_en": "Can the exterior shipping boxes also bear our company logo?",
     "answer_en": "Shipping packaging is decided by the store to protect each piece. For large corporate gift orders, any wish to feature your logo can be discussed with our team as part of the order details, through the custom-order page or the Contact us page.",
     "tags": [
@@ -26417,9 +26417,9 @@
     "id": "CST-161",
     "category": "custom_orders",
     "question_ar": "هل تقبلون بتقديم هدايا الطلبات الخاصة كقسيمة شراء، ليقوم المتلقي بتصميمها بنفسه؟",
-    "answer_ar": "يمكنكم تقديم طلب خاص من صفحة الطلب الخاص، تذكرون فيه الفئة والتفضيلات والميزانية ووصف القطعة، ويتفق معكم فريقنا على السعر والمدة. ويسعدنا أن يشارككم المُهدى إليه أفكاره لتأتي القطعة على ذوقه، ولأي ترتيب آخر للإهداء يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "يمكنكم تقديم طلب خاص من صفحة الطلب المخصص، تذكرون فيه التفضيلات والميزانية ووصف القطعة، ويتفق معكم فريقنا على السعر والمدة. ويسعدنا أن يشارككم المُهدى إليه أفكاره لتأتي القطعة على ذوقه، ولأي ترتيب آخر للإهداء يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Do you offer custom orders as a gift voucher, allowing the recipient to design it themselves?",
-    "answer_en": "You can submit a custom order from the custom-order page with the category, preferences, budget and a description, and our team will agree the price and timeline with you. The recipient is welcome to share their ideas through you so the piece suits their taste, and for any other gifting arrangement our team will gladly help through the Contact us page.",
+    "answer_en": "You can submit a custom order from the custom-order page with your preferences, budget and a description, and our team will agree the price and timeline with you. The recipient is welcome to share their ideas through you so the piece suits their taste, and for any other gifting arrangement our team will gladly help through the Contact us page.",
     "tags": [
       "gifts",
       "process",
@@ -26482,7 +26482,7 @@
     "id": "CST-166",
     "category": "custom_orders",
     "question_ar": "هل يمكن استئجاركم لعمل تركيبات خشبية دمشقية كاملة في منزل جديد؟",
-    "answer_ar": "للمشاريع المعمارية الداخلية، نقوم بتصنيع ألواح الجدران، الأسقف الخشبية (العجمي)، والأبواب في ورشنا بدمشق وفق قياسات دقيقة، ليقوم فريقكم الهندسي المحلي بتركيبها في منزلكم. ويُتفق مع فريقنا على السعر والمدة وترتيبات التوصيل، ويمكنكم البدء بطلب خاص من صفحة الطلب الخاص.",
+    "answer_ar": "للمشاريع المعمارية الداخلية، نقوم بتصنيع ألواح الجدران، الأسقف الخشبية (العجمي)، والأبواب في ورشنا بدمشق وفق قياسات دقيقة، ليقوم فريقكم الهندسي المحلي بتركيبها في منزلكم. ويُتفق مع فريقنا على السعر والمدة وترتيبات التوصيل، ويمكنكم البدء بطلب خاص من صفحة الطلب المخصص.",
     "question_en": "Can you be commissioned to create complete Damascene wooden installations for a new home?",
     "answer_en": "For interior architectural projects, we craft wall panels, traditional wooden ceilings (Ajami), and doors in our Damascus workshops to precise measurements, for your local engineering team to install in your home. Price, timeline and delivery arrangements are agreed with our team, and you can start with a custom order from the custom-order page.",
     "tags": [

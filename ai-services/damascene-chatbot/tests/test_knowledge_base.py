@@ -148,8 +148,8 @@ def test_no_answer_keeps_the_policy_before_decision_193(language, old_policy):
 
 INVOICE = ("فاتور", "بريد حساب"), ("invoice", "email of your account")
 INVOICE_AGAIN = (
-    ("«إعادة إرسال الفاتورة»", "تفاصيل الطلب في «طلباتي»"),
-    ("'Send invoice again'", "order details in My Orders"),
+    ("«أرسل الفاتورة إلى بريدي»", "صفحة الطلب التي تُفتح من «طلباتي»"),
+    ("'Email me the invoice'", "on the order's page, which opens from My orders"),
 )
 FORGOTTEN_PASSWORD = (
     ("«نسيت كلمة المرور؟» في صفحة تسجيل الدخول", "كلمة مرور جديدة", "لمدة ساعة", "مرة واحدة", "رابطاً جديداً"),
@@ -163,7 +163,7 @@ GOOGLE_HAS_NONE = ("فُتح حسابكم عبر Google", "حتى تنشئوها
 NEW_EMAIL_CONFIRMED = ("صفحة «حسابي»", "رابط التأكيد", "البريد الجديد"), ("My account page", "confirmation link", "new address")
 CANCELLATION = ("عند إلغائه", "بريد حسابك"), ("When it is cancelled", "email of your account")
 RATING_ONCE = ("بعد تسليم طلبكم", "رسالة واحدة", "تقييم المتجر"), ("After your order is delivered", "one email", "rate the store", "My Orders")
-NO_PROGRESS_EMAIL = ("لا نرسل رسائل بالبريد", "«طلباتي»"), ("do not send emails", "My Orders")
+NO_PROGRESS_EMAIL = ("لا نرسل رسائل بالبريد", "«طلباتي»"), ("do not send emails", "My orders")
 NO_MARKETING = ("لا نرسل رسائل تسويقية",), ("do not send marketing emails",)
 SPAM_FIRST = ("مجلد البريد غير المرغوب",), ("spam folder",)
 
@@ -270,8 +270,8 @@ def test_an_answer_about_an_email_or_google_says_what_the_site_does(entry_id):
 @pytest.mark.parametrize("entry_id", [entry_id for entry_id, facts in ABOUT_EMAILS.items() if SPAM_FIRST in facts and INVOICE_AGAIN in facts])
 def test_a_missing_invoice_is_looked_for_then_sent_again_then_the_team_is_asked(entry_id):
     entry = next(e for e in KB if e["id"] == entry_id)
-    assert in_order(entry["answer_ar"], ("مجلد البريد غير المرغوب", "«إعادة إرسال الفاتورة»", "تواصل معنا"))
-    assert in_order(entry["answer_en"], ("spam folder", "'Send invoice again'", "Contact us"))
+    assert in_order(entry["answer_ar"], ("مجلد البريد غير المرغوب", INVOICE_AGAIN[0][0], "تواصل معنا"))
+    assert in_order(entry["answer_en"], ("spam folder", INVOICE_AGAIN[1][0], "Contact us"))
 
 
 @pytest.mark.parametrize(("language", "topic"), [("en", EMAIL_TOPIC_EN), ("ar", EMAIL_TOPIC_AR)], ids=["en", "ar"])
