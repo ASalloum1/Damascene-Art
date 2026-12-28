@@ -31,6 +31,7 @@ return [
     'price' => [
         'right' => 'Yes, the price of “:name” is :price.',
         'wrong' => 'No, the price of “:name” is :price.',
+        'is' => 'The price of “:name” is :price.',
         'none' => '“:name” is not available right now, so it shows no price.',
     ],
     'reasons' => [
@@ -66,6 +67,7 @@ return [
         'products' => 'In this order: :products.',
         'and' => ', ',
         'return_open' => 'You can return the products of this order until :day. Bring them to any branch, unused and in their original condition.',
+        'return_rest' => 'You can return what you still have of this order until :day, by bringing it to any branch, unused and in its original state.',
         'return_over' => 'The time to return this order ended on :day.',
         'return_later' => 'The time to return this order starts on the day you receive it, and is :days days.',
         'return_abroad' => 'Returning an order from outside Syria is arranged with the team, from the [Contact us](:contact) page.',
@@ -80,6 +82,7 @@ return [
         'regret' => [
             'damaged' => 'I am sorry that the product did not reach you intact.',
             'wrong' => 'I am sorry that you did not receive what you ordered.',
+            'missing' => 'I am sorry that your order did not arrive complete.',
             'late' => 'I am sorry that you are still waiting for your order.',
             'cancel' => 'I am sorry that the order no longer suits you.',
             'refund' => 'I am sorry that the order was not what you wanted.',
@@ -89,8 +92,10 @@ return [
         'subject' => [
             'damaged' => 'A product arrived damaged',
             'wrong' => 'I received something else',
+            'missing' => 'Something is missing from my order',
             'late' => 'My order is late',
-            'cancel' => 'Cancel or change an order',
+            'cancel' => 'Cancel an order',
+            'change' => 'Change an order',
             'refund' => 'Money back',
             'complaint' => 'A complaint',
             'asked' => 'A message to the team',

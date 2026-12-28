@@ -64,7 +64,7 @@ X-API-Key: <required when auth is on>
 | `session_id` | string | yes | Any non-empty string. Used only for correlating logs; the service does not persist it. |
 | `conversation_history` | array | no | Max 20 items. Each item: `{"role": "user"\|"assistant", "content": string}`. Items missing either field are silently dropped. An answer that showed products also has `products_shown`, their names, and one with a card for a picture has `picture_shown` (`product`, `kind`, `text`). |
 | `agents` | array | no | The agents that this question may be handed over to, such as `["products", "orders", "person", "picture"]`. Without it `/chat` always answers by itself. |
-| `page_product` | string | no | The name of the product whose page the customer has open. Only the picture agent's rule uses it. |
+| `page_product` | string | no | The name of the product whose page the customer has open. The rules for handing over name it, so it is used only with `agents`. |
 
 **Response (200):**
 ```json
@@ -111,13 +111,13 @@ previous question.
 
 ### `POST /agents/products`: one step of the product agent
 
-Laravel's loop only ([ADR 0067](../../decisions/0067-the-assistant-finds-products-with-an-agent-of-its-own.md)). The body has the fields of `/chat` without `agents`, plus `language` (`ar` or `en`), `must_finish` (only an answer is allowed now), `categories`, `shown_before` (the products of earlier answers) and `searches` (each `{"wish": ..., "found": [...]}`). The answer is the tool that the model chose:
+Laravel's loop only ([ADR 0067](../../decisions/0067-the-assistant-finds-products-with-an-agent-of-its-own.md)). The body has the fields of `/chat` without `agents`, plus `language` (`ar` or `en`), `must_finish` (only an answer is allowed now), `categories`, `shown_before` (the products of earlier answers, and the one whose page is open), `open_product` (its id, or null) and `searches` (each `{"wish": ..., "found": [...]}`). The answer is the tool that the model chose:
 
 ```json
 { "tool": "search_products", "arguments": { "words": "صندوق", "category_ids": [2], "max_price": 120, "order": "best" } }
 ```
 
-or `show_products` with `reply`, `picks` (`id` and `reason`), `ask` and `not_in_data`. The arguments are a model's words: check every one of them. Failures have the typed errors of `/chat`. Requires `X-API-Key`.
+or `show_products` with `reply`, `picks` (`id` and `reason`), `ask`, `customer_price` (the price that the customer believes the first product has) and `not_in_data`. The arguments are a model's words: check every one of them. Failures have the typed errors of `/chat`. Requires `X-API-Key`.
 
 ### `POST /agents/orders`: which of the customer's orders is meant
 
@@ -129,7 +129,7 @@ Laravel's loop only. The body has the same fields, with `today` and `orders` (at
 
 `about` is `stage`, `arrival`, `products`, `return`, `amount` or `other`. Empty `rows` mean that none of these orders fits. It writes no text: Laravel writes the answer from its records. Requires `X-API-Key`.
 
-`person` has no route. `handover.details` of `/chat` holds what it needs: `topic` (`damaged`, `wrong`, `late`, `cancel`, `refund`, `complaint` or `asked`) and `message`, the customer's message to the team as the model wrote it. Check both.
+`person` has no route. `handover.details` of `/chat` holds what it needs: `topic` (`damaged`, `wrong`, `missing`, `late`, `cancel`, `change`, `refund`, `complaint` or `asked`) and `message`, the customer's message to the team as the model wrote it. Check both.
 
 `picture` has no route either. Its `handover.details` say what a customer wants to see a picture of: `kind` (`writing`, `change` or `room`), `product` (a name or a kind of product), `text`, `hand` (`none`, `naskh`, `ruqaa`, `kufi`), `craft` (`none`, `shell`, `laser`) and `wish`. This service makes no picture, and neither does Laravel before the customer presses the button. Compare every value with the customer's own words.
 

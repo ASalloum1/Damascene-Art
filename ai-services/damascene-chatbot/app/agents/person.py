@@ -13,8 +13,8 @@ AGENT = Agent(
     details={
         "topic": {
             "type": "string",
-            "enum": ["damaged", "wrong", "late", "cancel", "refund", "complaint", "asked"],
-            "description": "damaged: it arrived broken. wrong: another product came, or something is missing. late: an order that did not come. cancel: to cancel or change an order. refund: their money back. complaint: anything else that they are unhappy about. asked: they only want to speak to a person.",
+            "enum": ["damaged", "wrong", "missing", "late", "cancel", "change", "refund", "complaint", "asked"],
+            "description": "damaged: it arrived broken. wrong: another product came. missing: a part or a product of the order is not there. late: an order that did not come. cancel: to cancel an order. change: something else about an order that they placed, such as its address. refund: their money back. complaint: anything else that they are unhappy about. asked: they only want to speak to a person.",
         },
         "message": {
             "type": "string",

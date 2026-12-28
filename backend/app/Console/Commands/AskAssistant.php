@@ -73,7 +73,7 @@ class AskAssistant extends Command
         });
 
         // All of them, also those that are still turned off.
-        config(['services.chatbot.agents' => ['products', 'orders', 'person', 'picture']]);
+        config(['services.chatbot.agents' => array_keys(Assistant::AGENTS)]);
         $failed = 0;
         foreach ($mine as $name) {
             $this->steps = [];

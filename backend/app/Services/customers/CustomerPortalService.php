@@ -346,7 +346,7 @@ class CustomerPortalService
      */
     public function latestOrders(Customer $customer, int $most): EloquentCollection
     {
-        return $this->orderQuery($customer)->withOnly(['productCarts.product', 'shipping'])->limit($most)->get();
+        return $this->orderQuery($customer)->withOnly(['productCarts.product', 'productCarts.returnAcceptances', 'shipping'])->limit($most)->get();
     }
 
     /**

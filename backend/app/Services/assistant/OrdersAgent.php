@@ -80,12 +80,13 @@ final class OrdersAgent implements Agent
     private static function return(Cart $order, string $language): string
     {
         $window = OrderReturnWindow::summary($order);
+        $open = $order->productCarts->contains(fn (ProductCart $line): bool => $line->returnedOrdinals() !== []) ? 'order.return_rest' : 'order.return_open';
 
         return match (true) {
             in_array(ApiPresenter::normalizeOrderStatus($order->status), self::OVER, true) => self::stage($order, $language),
             ! DomesticDelivery::includes($order) => Sentences::say('order.return_abroad', $language),
             $window === null => Sentences::say('order.return_later', $language, ['days' => (string) ReturnWindow::DAYS]),
-            default => Sentences::say($window['open'] ? 'order.return_open' : 'order.return_over', $language, ['day' => self::day(BusinessDay::fromDate($window['ends_on'])->start, $language)]),
+            default => Sentences::say($window['open'] ? $open : 'order.return_over', $language, ['day' => self::day(BusinessDay::fromDate($window['ends_on'])->start, $language)]),
         };
     }
 

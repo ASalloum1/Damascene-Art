@@ -78,7 +78,8 @@ class ChatbotService
     public function step(string $agent, Question $question, string $language, array $data, bool $mustFinish): ?array
     {
         $step = $this->ask("/agents/$agent", $question, [
-            'conversation_history' => array_map(fn (array $turn): array => Arr::only($turn, ['role', 'content', 'products']), $question->history),
+            // The agent that reads the text of products hears nothing of the customer's orders. The orders agent brings its own history.
+            'conversation_history' => array_map(fn (array $turn): array => Arr::only($turn, ['role', 'content', 'products']), array_values(array_filter($question->history, fn (array $turn): bool => ($turn['orders'] ?? []) === []))),
             'language' => $language,
             'must_finish' => $mustFinish,
             ...$data,

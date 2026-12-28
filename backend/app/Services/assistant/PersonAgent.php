@@ -15,7 +15,10 @@ use Illuminate\Support\Facades\Log;
 final class PersonAgent implements Agent
 {
     /** By topic, whether it is about an order, which then goes with the message. */
-    private const TOPICS = ['damaged' => true, 'wrong' => true, 'late' => true, 'cancel' => true, 'refund' => true, 'complaint' => false, 'asked' => false];
+    private const TOPICS = ['damaged' => true, 'wrong' => true, 'missing' => true, 'late' => true, 'cancel' => true, 'change' => true, 'refund' => true, 'complaint' => false, 'asked' => false];
+
+    /** Nothing has gone wrong. */
+    private const NO_REGRET = ['change', 'asked'];
 
     /** Where a photo helps the team. */
     private const TO_SEE = ['damaged', 'wrong'];
@@ -28,14 +31,25 @@ final class PersonAgent implements Agent
 
     private const PERSON = '(?:موظف\p{L}*|شخص|انسان|حدا|احد|مسوول\p{L}*|مدير\p{L}*|human|person|someone|somebody|employee|staff|manager)';
 
+    /** After the person it has to be with the customer: "a gift for someone who speaks Arabic" asks for nobody. */
+    private const WITH_ME = '(?:[انب](?:حكي|حاكي|كلم|تحدث|تواصل|راسل)\p{L}*|\p{L}{0,2}(?:حكي|تحدث|تواصل|تكلم)\p{L}* مع(?:ي|نا)|\p{L}{0,2}كلمن[يا]|(?:i can|i could|to) (?:talk|speak|chat))';
+
+    /** Asked for without a word of speaking: «بدي موظف», «وين المسؤول؟», "a real person". */
+    private const PLAINLY = '(?:(?:بدي|بدنا|اريد|نريد|وين|اعط[ويا]ني|عط[ويا]ني) (?:موظف\p{L}*|مسوول\p{L}*|انسان|مدير)|حدا من (?:فريق|موظفين|متجر|محل)'
+        .'|(?:want|need|get me) (?:an? |the |your )?(?:real |live )?(?:human|person|employee|manager|agent)|(?:real|actual|live) (?:human|person|agent|employee))';
+
     private const COMPLAINT = '/\b(?:شكو[يه]|[ات]شتكي|complain\p{L}*)\b/u';
 
     /** What a message may ask of the team only when the customer asked for it, each with the ways in which they may say it. Letters as in plain(). */
     private const WISHES = [
-        'the day' => ['/موعد|\bمتي\b|وقت (?:ال)?(?:وصول|تسليم|توصيل)|\bwhen (?:will|can|is|does)\b|\b(?:arrival|delivery) (?:date|time)/u', '/موعد|متي|يمت|امت[يا]|اي يوم|كم يوم|\bwhen\b|what day|how long|\bdate/u'],
-        'cancelling' => ['/الغا[ءئؤ]|[ان]لغي\b|\bcancel/u', '/[انتي]لغ|لغ[يو]|كنسل|ما (?:عاد )?بد|بطل|cancel|not want|don.?t want|no longer/u'],
-        'money' => ['/استرد|استرجاع (?:ال)?(?:مبلغ|ثمن|نقود|مال)|تعويض|\brefund|money back|\bcompensat/u', '/استرد|استرج|مصار|فلوس|نقود|مبلغ|ثمن|حق[هي]|عوض|refund|money|compensat/u'],
-        'another one' => ['/ستبد|تبديل|بديل|\breplac|\bexchang/u', '/بد[يا]?ل|غير|تاني|جديد|replac|exchang|another|new one/u'],
+        'the day' => ['/موعد|\bمتي\b|وقت (?:ال)?(?:وصول|تسليم|توصيل)|\bwhen (?:will|can|is|does)\b|\b(?:arrival|delivery) (?:date|time)/u', '/\b[ولب]?(?:موعد\p{L}*|متي|ا?يمت[اي]?|امت[اي])\b|اي يوم|كم يوم|\bwhen (?:will|can|is|does|do)\b|what day|how long/u'],
+        'cancelling' => ['/الغا[ءئؤ]|\b[وف]?[ان]لغي\b|\bcancel/u', '/\b[وفل]?[انتي]{0,2}لغ(?:[يو]|ا[ءئؤ])\p{L}*|كنسل|\bما (?:عاد )?بد(?:ي|نا)\b|\bبطلت\b|cancel|(?:not|don.?t|no longer) want/u'],
+        'money' => ['/استرد|استرجاع (?:ال)?(?:مبلغ|ثمن|نقود|مال)|تعويض|\brefund|money back|\bcompensat/u', '/استرد|\b[وفبل]?(?:ال)?(?:مصار[يا]\p{L}*|مصريات\p{L}*|فلوس\p{L}*|نقود\p{L}*|مبلغ\p{L}*|ثمن(?:ه|ها)?|حق(?:ي|ه|ها|و)|تعويض\p{L}*)\b|عوضو|refund|money|compensat/u'],
+        'another one' => ['/ستبد|تبديل|بديل|\breplac|\bexchang/u', '/\b[وفبل]?(?:ال)?(?:[انتي]?بد[يا]?ل\p{L}*|[انتي]?ستبد\p{L}*|تبديل\p{L}*|غير(?:ه|ها|و|وا|وها|وه|ولي)|تاني[ةه]?|ثاني[ةه]?|جديد[ةه]?)\b|replac|exchang|another|new one/u'],
+        'sending it back' => ['/ارجاع|\b[وف]?[ان]رجع|\b[وف]?اعيد|اعادة|\breturn|\bsend (?:it|them) back/u', '/\b[وفبل]?(?:ال)?[انتي]{0,2}(?:رجع|رجاع)\p{L}*|مرتجع|\b[وف]?[انت]عيد|اعادة|return|send (?:it|them) back/u'],
+        'a repair' => ['/اصلاح|تصليح|\brepair|\bfix/u', '/صلح|صلاح|تصليح|صيان|رمم|ترميم|repair|fix/u'],
+        'a gift' => ['/خصم|تخفيض|حسم|مجان|\bdiscount|\bfree\b/u', '/خصم|تخفيض|حسم|مجان|بلاش|discount|\bfree\b/u'],
+        'a call' => ['/اتصال|\bتتصل|هاتفي|مندوب|\bcall|\bphone/u', '/اتصل|تصلو|اتصال|\bدق(?:و|وا|ولي|لي)\b|تلفون|هاتف|مندوب|\bcall|\bphone/u'],
     ];
 
     public function __construct(private readonly CustomerOrders $orders) {}
@@ -46,7 +60,7 @@ final class PersonAgent implements Agent
         $topic = isset(self::TOPICS[$details['topic'] ?? '']) ? $details['topic'] : 'asked';
         $order = self::TOPICS[$topic] ? $this->order($question, $language) : null;
         $offer = $this->offer($question, $language, $topic, self::checked($details['message'] ?? '', $question), $order);
-        $regret = $topic === 'asked' ? '' : Sentences::say("person.regret.$topic", $language).' ';
+        $regret = in_array($topic, self::NO_REGRET, true) ? '' : Sentences::say("person.regret.$topic", $language).' ';
 
         return $offer->with(['text' => $regret.$offer->text]);
     }
@@ -54,7 +68,7 @@ final class PersonAgent implements Agent
     /** Adds the offer to an answer that somebody else gave, for a customer who asked for a person or whom two answers did not help. */
     public function addTo(Answer $answer, Question $question, string $language): Answer
     {
-        $offer = $this->offer($question, $language, 'asked', $question->message);
+        $offer = $this->offer($question, $language, 'asked', $question->message, count($answer->orders) === 1 ? $answer->orders[0] : null);
 
         return $answer->with(['text' => "$answer->text\n\n$offer->text", 'signIn' => $answer->signIn || $offer->signIn, 'person' => $offer->person]);
     }
@@ -65,7 +79,7 @@ final class PersonAgent implements Agent
         $words = implode(' ', SearchText::fold($message));
         $between = '(?: \S+){0,3} ';
 
-        return preg_match('/\b(?:'.self::SPEAK.$between.self::PERSON.'|'.self::PERSON.$between.self::SPEAK.')\b/u', $words) === 1
+        return preg_match('/\b(?:'.self::SPEAK.$between.self::PERSON.'|'.self::PERSON.$between.self::WITH_ME.'|'.self::PLAINLY.')\b/u', $words) === 1
             || preg_match(self::COMPLAINT, $words) === 1;
     }
 
@@ -89,7 +103,7 @@ final class PersonAgent implements Agent
     /** The one order that is meant. Between two, the customer chooses in the message's form. */
     private function order(Question $question, string $language): ?Cart
     {
-        $latest = $this->orders->latest($question);
+        $latest = in_array('orders', config('services.chatbot.agents'), true) ? $this->orders->latest($question) : collect();
         $meant = $latest->isEmpty() ? null : $this->orders->meant($question, $latest, $language);
 
         return $meant !== null && $meant['orders']->count() === 1 ? $meant['orders'][0] : null;

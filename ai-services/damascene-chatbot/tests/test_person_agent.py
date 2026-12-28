@@ -38,7 +38,7 @@ def test_a_person_has_no_step_of_their_own(make_client):
 def test_the_topics_are_those_that_the_owner_decided():
     schema = hand_over_tools([AGENTS["person"]])[0]["function"]["parameters"]
 
-    assert schema["properties"]["topic"]["enum"] == ["damaged", "wrong", "late", "cancel", "refund", "complaint", "asked"]
+    assert schema["properties"]["topic"]["enum"] == ["damaged", "wrong", "missing", "late", "cancel", "change", "refund", "complaint", "asked"]
     assert schema["required"] == ["topic", "message"]
     assert "also_answer" in schema["properties"]
 

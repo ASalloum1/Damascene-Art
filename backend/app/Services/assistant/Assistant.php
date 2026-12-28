@@ -17,7 +17,7 @@ use Throwable;
 final class Assistant
 {
     /** The agents, by the name that the chatbot service knows them by. */
-    private const AGENTS = [
+    public const AGENTS = [
         'products' => ProductAgent::class,
         'orders' => OrdersAgent::class,
         'person' => PersonAgent::class,

@@ -101,7 +101,7 @@ class AssistantAnswerTest extends TestCase
             'id' => 1, 'name' => 'صندوق موزاييك مثمّن', 'english_name' => 'Box 1', 'category' => 'صناديق موزاييك',
             'price_usd' => 95.0, 'price_before_usd' => null, 'available' => true, 'budget' => 'within', 'details' => 'خشب جوز مطعّم بالصدف.',
         ], $this->asked[1]['searches'][0]['found'][0]);
-        $this->assertSame(['message', 'session_id', 'conversation_history', 'language', 'must_finish', 'categories', 'shown_before', 'searches'], array_keys($this->asked[1]));
+        $this->assertSame(['message', 'session_id', 'conversation_history', 'language', 'must_finish', 'categories', 'shown_before', 'open_product', 'searches'], array_keys($this->asked[1]));
     }
 
     public function test_a_model_that_invents_a_price_an_id_and_a_product_reaches_no_customer(): void
@@ -160,11 +160,23 @@ class AssistantAnswerTest extends TestCase
 
     public function test_a_price_that_the_customer_believes_is_not_confirmed(): void
     {
-        foreach (['نعم، هو بـ40 دولاراً.', 'نعم، سعره 40 فقط.'] as $yes) {
+        // The model may forget to copy the number. With one product, code still says its price.
+        foreach (['نعم، هو بـ40 دولاراً.', 'نعم، سعره 40 فقط.', 'نعم، هذا صحيح.', 'صحيح.'] as $yes) {
             $this->steps = [$this->search(['words' => 'مثمّن']), $this->show($yes, [[1, 'نقش هندسي']])];
             $this->ask('الصندوق المثمّن بـ 40 دولار، مو؟')->assertOk()->assertJsonPath('products.0.price', 95)
-                ->assertJsonPath('response', trans('assistant.products', locale: 'ar'));
+                ->assertJsonPath('response', 'سعر «صندوق موزاييك مثمّن» هو $95.');
+            $this->steps = [$this->search(['words' => 'صندوق']), $this->show($yes, [[1, 'نقش هندسي'], [3, 'نجوم من الصدف']])];
+            $this->ask('الصندوق المثمّن بـ 40 دولار، مو؟')->assertOk()->assertJsonPath('response', trans('assistant.products', locale: 'ar'));
         }
+        $this->said = ['response' => 'نعم، هذا الصندوق بـ 40 دولاراً. يمكنك طلبه من صفحته.', 'language' => 'ar', 'handover' => null];
+        $this->ask('الصندوق المثمّن بـ 40 دولار، مو؟')->assertOk()->assertJsonPath('response', 'يمكنك طلبه من صفحته.');
+    }
+
+    public function test_a_budget_that_everything_shown_keeps_may_be_answered_with_yes(): void
+    {
+        $this->steps = [$this->search(['words' => 'صندوق', 'max_price' => 130]), $this->show('نعم، هذا صندوق هادئ.', [[1, 'نقش هندسي']])];
+
+        $this->ask('في عندكن صندوق تحت 130 دولار؟')->assertOk()->assertJsonPath('response', 'نعم، هذا صندوق هادئ.');
     }
 
     #[DataProvider('beliefs')]
@@ -186,7 +198,7 @@ class AssistantAnswerTest extends TestCase
             'right' => ['الصندوق المثمّن بـ 95، مو؟', 95, 'نعم، سعر «صندوق موزاييك مثمّن» هو $95.'],
             'a number that the model made up' => ['قديش سعر الصندوق المثمّن؟', 40, $models],
             // Neither a yes nor a no: the assistant does not know the rate.
-            'another money' => ['الصندوق المثمّن بـ 40 ألف ليرة، مو؟', 40000, $models],
+            'another money' => ['الصندوق المثمّن بـ 40 ألف ليرة، مو؟', 40000, 'سعر «صندوق موزاييك مثمّن» هو $95.'],
         ];
     }
 
@@ -276,6 +288,33 @@ class AssistantAnswerTest extends TestCase
         $this->ask('بدي صندوق تحت 100')->assertOk();
 
         $this->assertNotContains(3, array_column($this->asked[2]['searches'][1]['found'], 'id'));
+    }
+
+    public function test_the_product_whose_page_is_open_is_known_to_the_agent(): void
+    {
+        $this->steps = [$this->show('هذا هو المنتج الذي تنظر إليه.', [[3, 'نجوم من الصدف']])];
+        $this->ask('قديش سعره؟', page: 3)->assertOk()->assertJsonPath('products.0.id', 3)->assertJsonPath('products.0.price', 210);
+        $this->assertSame([3, [3]], [$this->asked[0]['open_product'], array_column($this->asked[0]['shown_before'], 'id')]);
+
+        // With nothing shown yet, "cheaper" is cheaper than that one.
+        $this->steps = [$this->search(['words' => 'صندوق', 'relative' => 'cheaper']), $this->show('هذه أهدأ.', [[2, 'أوسع']])];
+        $this->ask('في أرخص؟', page: 3)->assertOk();
+        $this->assertNotContains(3, array_column($this->asked[2]['searches'][0]['found'], 'id'));
+
+        // A product that is hidden has no page.
+        Product::query()->findOrFail(3)->update(['online_hidden' => true]);
+        $this->steps = [$this->show('لا أعرف.', [])];
+        $this->ask('قديش سعره؟', page: 3)->assertOk();
+        $this->assertSame([null, []], [$this->asked[3]['open_product'], $this->asked[3]['shown_before']]);
+    }
+
+    public function test_what_was_said_about_an_order_is_not_told_to_the_agent_that_reads_product_text(): void
+    {
+        $this->steps = [$this->show('هذا هو.', [])];
+
+        $this->ask('بدي هدية', [['role' => 'user', 'content' => 'شو بطلبي؟'], ['role' => 'assistant', 'content' => 'في هذا الطلب: صندوق صدف.', 'orders' => [31]], ['role' => 'assistant', 'content' => 'أهلاً بك.']]);
+
+        $this->assertSame(['شو بطلبي؟', 'أهلاً بك.'], array_column($this->asked[0]['conversation_history'], 'content'));
     }
 
     public function test_a_little_cheaper_is_below_everything_shown_last_and_when_there_is_none_code_says_so(): void
@@ -513,9 +552,9 @@ class AssistantAnswerTest extends TestCase
     }
 
     /** @param  list<array<string, mixed>>  $history */
-    private function ask(string $message, array $history = []): TestResponse
+    private function ask(string $message, array $history = [], ?int $page = null): TestResponse
     {
-        return $this->postJson('/api/chat', ['message' => $message, 'session_id' => 'browser-session', 'conversation_history' => $history]);
+        return $this->postJson('/api/chat', ['message' => $message, 'session_id' => 'browser-session', 'conversation_history' => $history, 'page_product' => $page]);
     }
 
     /**

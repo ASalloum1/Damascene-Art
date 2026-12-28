@@ -89,9 +89,10 @@ final class PictureAgent implements Agent
     private function card(string $kind, ?int $product, array $details, Question $question, ?array $before): PictureCard
     {
         $words = $question->customerWords();
+        $shown = $product === null ? null : $this->shop->productsByIds([$product])->first();
         $text = $kind === 'room' ? '' : (self::written($details['text'] ?? '', $words) ?: $before['text'] ?? '');
         // What they chose before holds until they say otherwise now.
-        $now = $before === null ? $words : [$question->message];
+        $now = array_diff(SearchText::fold(implode(' ', $before === null ? $words : [$question->message])), SearchText::fold(implode(' ', [$details['product'] ?? '', $shown?->name, $shown?->english_name])));
         $hand = self::named($details['hand'] ?? '', PictureCard::HANDS, $now) ?? $before['hand'] ?? null;
         $craft = self::named($details['craft'] ?? '', PictureCard::CRAFTS, $now) ?? $before['craft'] ?? null;
         $wish = self::wish($details['wish'] ?? '', $kind, $text, $question, $before['wish'] ?? '');
@@ -99,7 +100,7 @@ final class PictureAgent implements Agent
 
         return new PictureCard(
             $kind,
-            $product === null ? null : $this->shop->productsByIds([$product])->first(),
+            $shown,
             $text,
             $kind === 'room' || ($text !== '' && preg_match('/\p{Arabic}/u', $text) !== 1) ? null : $hand,
             $kind === 'room' ? null : $craft,
@@ -151,8 +152,8 @@ final class PictureAgent implements Agent
             return '';
         }
         foreach (array_reverse($words) as $said) {
-            // «لليان»: the letters before a name that only link it.
-            if (preg_match('/(?<![\p{L}\p{M}\p{N}])[ولب]{0,2}\K'.preg_quote($text, '/').'(?![\p{L}\p{M}\p{N}])/iu', self::plain($said), $found) === 1) {
+            // «لليان» is «ل» before «ليان». Before any other name nobody can tell: «ليان» would become «يان».
+            if (preg_match('/(?<![\p{L}\p{M}\p{N}])(?:ل(?=ل))?\K'.preg_quote($text, '/').'(?![\p{L}\p{M}\p{N}])/iu', self::plain($said), $found) === 1) {
                 return $found[0];
             }
         }
@@ -168,11 +169,11 @@ final class PictureAgent implements Agent
 
     /**
      * @param  list<string>  $known
-     * @param  list<string>  $words
+     * @param  array<int, string>  $words  folded, without those of the product's own name: «صينية محفورة» asks for no laser
      */
     private static function named(string $value, array $known, array $words): ?string
     {
-        return in_array($value, $known, true) && preg_match(self::NAMED[$value], implode(' ', SearchText::fold(implode(' ', $words)))) === 1 ? $value : null;
+        return in_array($value, $known, true) && preg_match(self::NAMED[$value], implode(' ', $words)) === 1 ? $value : null;
     }
 
     /** All that they have wished so far: every picture starts again from the product's own photo. */

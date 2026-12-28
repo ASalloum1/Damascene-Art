@@ -39,8 +39,8 @@ return [
         'health_timeout' => (int) env('CHATBOT_HEALTH_TIMEOUT', 5),
         // Which agents may answer (App\Services\assistant\Assistant::AGENTS). `picture` stays off until the window of
         // the customer site has the card that it answers with (#199).
-        'agents' => explode(',', (string) env('CHATBOT_AGENTS', 'products,orders,person')),
-        // Messages per minute per IP on POST /api/chat.
+        'agents' => array_map(trim(...), explode(',', (string) env('CHATBOT_AGENTS', 'products,orders,person'))),
+        // Messages per minute per IP on POST /api/chat and /api/customers/chat together.
         'per_minute' => (int) env('CHATBOT_PER_MINUTE', 10),
     ],
 

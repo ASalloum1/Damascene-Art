@@ -36,6 +36,8 @@ What you write, in {language}:
 class ProductStepRequest(StepRequest):
     categories: list[dict]
     shown_before: list[dict]
+    # The id of the one among them whose page the customer has open.
+    open_product: int | None = None
     searches: list[dict] = []
 
 
@@ -48,6 +50,7 @@ def messages(request: ProductStepRequest) -> list[dict]:
         f"The shop's categories:\n{as_data(request.categories)}",
         f"The conversation until now:\n{as_data(turns)}",
         f"Products shown in it, as the shop has them now:\n{as_data(request.shown_before)}",
+        *([f"The customer has the page of product {request.open_product} open. Unless they name another or were just shown others, \"it\" and \"this\" mean that one."] if request.open_product else []),
         f"The customer says now:\n{as_data(request.message)}",
         *(f"Search {number}: {as_data(search.get('wish'))}\nThe shop found:\n{as_data(search.get('found'))}" for number, search in enumerate(request.searches, 1)),
     ]
@@ -96,7 +99,7 @@ SHOW = tool(
 AGENT = Agent(
     name="products",
     hand_over_when="Finds and compares products in the shop: a wish, a gift, a budget, a price, or a follow-up about products shown before. Not for returns, delivery, payment, repairs or care.",
-    hand_over_rule="""Products: you know the crafts, but not which products are in the shop now; `hand_over_to_products` does. Call it when the customer wants to find, choose or compare products, asks for a gift or a suggestion, asks what there is or what it costs, or goes on about products shown before (cheaper, smaller, the second one, is it in a branch). Do not suggest or describe a product yourself. Never for a question about returns, delivery, payment, repairs, care, an order, an account or how to reach the store, even when the question names a product: answer that yourself as described above.""",
+    hand_over_rule="""Products: you know the crafts, but not which products are in the shop now; `hand_over_to_products` does. Call it when the customer wants to find, choose or compare products, asks for a gift or a suggestion, asks what there is or what it costs, or goes on about products shown before or the one whose page is open (cheaper, smaller, the second one, how much is it, is it in a branch). Do not suggest or describe a product yourself. Never for a question about returns, delivery, payment, repairs, care, an order, an account or how to reach the store, even when the question names a product: answer that yourself as described above.""",
     request=ProductStepRequest,
     messages=messages,
     tools=lambda request: [SHOW] if request.must_finish else [SEARCH, SHOW],

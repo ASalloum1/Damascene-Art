@@ -6,10 +6,12 @@ use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\ProductCart;
 use App\Models\Shipping;
+use App\Models\Store;
 use App\Support\ApiPresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -117,6 +119,14 @@ class OrdersAgentTest extends TestCase
             'abroad' => ['completed', ['completed_at' => '2026-12-26 09:00:00'], 'إرجاع طلب خارج سوريا يكون بالاتفاق مع الفريق من صفحة [تواصل معنا](https://shop.test/contact).', 'DE'],
             'cancelled' => ['cancelled', ['cancelled_at' => '2026-12-21 09:00:00'], 'أُلغي هذا الطلب يوم 21 كانون الأول 2026.'],
         ];
+    }
+
+    public function test_what_a_branch_took_back_already_is_no_longer_there_to_return(): void
+    {
+        $order = $this->order('completed', '2026-12-20', ['completed_at' => '2026-12-26 09:00:00']);
+        $this->chooses = ['rows' => [1], 'about' => 'return'];
+        $this->takeBackOneOf($order);
+        $this->ask('لسا فيني رجّعه؟')->assertJsonPath('response', 'يمكنك إرجاع ما بقي معك من هذا الطلب حتى يوم 29 كانون الأول 2026، بإحضاره إلى أي فرع غير مستخدم وبحالته الأصلية.');
     }
 
     public function test_no_day_is_promised_and_no_amount_is_named(): void
@@ -248,6 +258,16 @@ class OrdersAgentTest extends TestCase
     private function ask(string $message, array $history = []): TestResponse
     {
         return $this->postJson('/api/customers/chat', ['message' => $message, 'session_id' => 'browser-session', 'conversation_history' => $history]);
+    }
+
+    private function takeBackOneOf(Cart $order): void
+    {
+        $now = ['created_at' => now(), 'updated_at' => now()];
+        $unit = ['product_cart_id' => $order->productCarts()->value('id'), 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'refundable_amount' => 92.75, ...$now];
+        $store = Store::query()->create(['name' => 'Al-Hamidiyah', 'name_ar' => 'الحميدية', 'city' => 'Damascus', 'address' => 'Al-Hamidiyah', 'status' => 'active'])->id;
+        $visit = DB::table('customer_return_visits')->insertGetId(['cart_id' => $order->id, 'store_id' => $store, 'status' => 'confirmed', ...$now]);
+        $item = DB::table('customer_return_visit_items')->insertGetId([...$unit, 'customer_return_visit_id' => $visit, 'product_snapshot' => '{}', 'gross_unit_amount' => 92.75, 'reason' => 'customer_preference']);
+        DB::table('customer_return_unit_acceptances')->insert([...$unit, 'customer_return_visit_item_id' => $item, 'store_id' => $store, 'accepted_at' => now()]);
     }
 
     /** @param  array<string, mixed>  $more */

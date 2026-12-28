@@ -41,12 +41,14 @@ final class ProductAgent implements Agent
     public function answer(Question $question, string $language, array $details = []): ?Answer
     {
         $categories = $this->categories->all();
-        $known = $question->shownBefore;
+        $known = $question->page === null || in_array($question->page->id, array_column($question->shownBefore, 'id'), true)
+            ? $question->shownBefore : [...$question->shownBefore, $question->page];
         $wish = null;
         $found = [];
         $data = [
             'categories' => $categories->map(fn (Category $category): array => $category->only(['id', 'name', 'english_name']))->values()->all(),
             'shown_before' => self::rows($known),
+            'open_product' => $question->page?->id,
             'searches' => [],
         ];
 
@@ -59,7 +61,7 @@ final class ProductAgent implements Agent
             if ($step === null || $step['tool'] !== 'search_products' || $mustFinish) {
                 return null;
             }
-            $wish = ProductWish::fromModel($step['arguments'], $categories->modelKeys(), $question->shownLast(), $wish);
+            $wish = ProductWish::fromModel($step['arguments'], $categories->modelKeys(), $question->shownLast() ?: array_values(array_filter([$question->page])), $wish);
             $found = $this->finder->find($wish);
             if ($found === [] && $wish->hasPrice()) {
                 return $this->nothingAtThatPrice($wish, $language);
@@ -122,7 +124,7 @@ final class ProductAgent implements Agent
         });
 
         $reply = is_string($said['reply'] ?? null) ? trim($said['reply']) : '';
-        $verdict = self::verdict($said['customer_price'] ?? null, $chosen->first(), $question, $language);
+        $verdict = self::verdict($said['customer_price'] ?? null, $chosen, $wish, $question, $language);
         $sentence = match (true) {
             $missing !== null => implode("\n\n", array_filter([$verdict, Sentences::say($missing, $language)], filled(...))),
             $verdict !== '' => $verdict,
@@ -143,18 +145,24 @@ final class ProductAgent implements Agent
 
     /**
      * «سعره 40 دولار، مو؟» is answered by the shop's price. The model only copies the number that the customer believes,
-     * and one that they did not write is left out. In another money there is no yes or no: nobody here knows the rate.
+     * and one that they did not write counts for nothing. Without it, or in another money whose rate nobody here knows,
+     * the price is said without a yes or a no.
+     *
+     * @param  Collection<int, FoundProduct>  $chosen
      */
-    private static function verdict(mixed $believed, ?FoundProduct $product, Question $question, string $language): string
+    private static function verdict(mixed $believed, Collection $chosen, ?ProductWish $wish, Question $question, string $language): string
     {
-        $theirs = array_filter(Amounts::in($question->message), fn (array $amount): bool => $amount['money'] !== 'other' && is_numeric($believed) && $amount['value'] === (float) $believed);
-        if ($theirs === [] || $product === null) {
+        $product = $chosen->first();
+        $prices = array_filter(Amounts::in($question->message), fn (array $amount): bool => $amount['money'] !== null || ($amount['price'] && ! $amount['counted']) || (is_numeric($believed) && $amount['value'] === (float) $believed));
+        $isTheirs = is_numeric($believed) && array_any($prices, fn (array $amount): bool => $amount['money'] !== 'other' && $amount['value'] === (float) $believed);
+        if ($product === null || $prices === [] || (! $isTheirs && ($chosen->count() > 1 || $wish?->hasPrice()))) {
             return '';
         }
 
-        return Sentences::say('price.'.match ($product->price) {
-            null => 'none',
-            (float) $believed => 'right',
+        return Sentences::say('price.'.match (true) {
+            $product->price === null => 'none',
+            ! $isTheirs => 'is',
+            $product->price === (float) $believed => 'right',
             default => 'wrong',
         }, $language, ['name' => $language === 'en' ? ($product->englishName ?? $product->name) : $product->name, 'price' => StaffText::money((float) $product->price)]);
     }

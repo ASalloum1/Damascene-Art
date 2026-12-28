@@ -92,7 +92,10 @@ class PersonAgentTest extends TestCase
         return [
             'wrong' => ['wrong', 'يؤسفني أن ما وصلك ليس ما طلبته. '.self::READY_WITH_PHOTO, 'وصلني غير ما طلبته'],
             'late' => ['late', 'يؤسفني أنك ما زلت تنتظر طلبك. '.self::READY, 'تأخر الطلب'],
-            'cancel' => ['cancel', 'يؤسفني أن الطلب لم يعد يناسبك. '.self::READY, 'إلغاء الطلب أو تعديله'],
+            'missing' => ['missing', 'يؤسفني أن طلبك وصل ناقصاً. '.self::READY, 'طلب وصل ناقصاً'],
+            'cancel' => ['cancel', 'يؤسفني أن الطلب لم يعد يناسبك. '.self::READY, 'إلغاء الطلب'],
+            // A new address is nothing to be sorry for.
+            'change' => ['change', self::READY, 'تعديل الطلب'],
             'refund' => ['refund', 'يؤسفني أن الطلب لم يكن كما أردت. '.self::READY, 'استرداد المبلغ'],
             'complaint' => ['complaint', 'يؤسفني أن تجربتك لم تكن كما يجب. '.self::READY, 'شكوى'],
             'asked' => ['asked', self::READY, 'رسالة إلى الفريق'],
@@ -160,6 +163,19 @@ class PersonAgentTest extends TestCase
             'money back, asked' => ['طلبي تأخر كتير، بدي مصاريي', 'تأخر طلبي كثيراً، وأرجو استرداد المبلغ.', true],
             'another one' => ['وصلتني المراية مكسورة', 'وصلتني المرآة مكسورة، وأرجو استبدالها.', false],
             'another one, asked' => ['وصلتني المراية مكسورة، بدي غيرها', 'وصلتني المرآة مكسورة، وأرجو استبدالها.', true],
+            // Words of the customer that only hold the letters of a wish.
+            'a product with «ثمن» in its name' => ['الصندوق المثمّن وصل مكسور', 'وصل الصندوق المثمّن مكسوراً، وأريد استرداد المبلغ.', false],
+            'a bag with «حق» in it' => ['الحقيبة وصلت مكسورة', 'وصلت الحقيبة مكسورة، وأريد استرداد المبلغ.', false],
+            'a small one with «غير» in it' => ['العلبة الصغيرة وصلت مكسورة', 'وصلت العلبة الصغيرة مكسورة، وأرجو استبدالها.', false],
+            'a mistake with «لغ» in it' => ['وصلني المنتج الغلط', 'وصلني منتج غير الذي طلبته، وأريد إلغاء الطلب.', false],
+            'when it came' => ['The box was broken when it arrived', 'The box was broken. When will I get an answer?', false],
+            'sending it back' => ['وصلتني العلبة مكسورة', 'وصلتني العلبة مكسورة، وأريد إرجاعها.', false],
+            'sending it back, asked' => ['وصلتني العلبة مكسورة، بدي رجّعها', 'وصلتني العلبة مكسورة، وأريد إرجاعها.', true],
+            'a repair' => ['وصلتني العلبة مكسورة', 'وصلتني العلبة مكسورة، وأرجو إصلاحها.', false],
+            'a repair, asked' => ['وصلتني العلبة مكسورة، فيكن تصلحوها؟', 'وصلتني العلبة مكسورة، وأرجو إصلاحها.', true],
+            'a discount' => ['وصلتني العلبة مكسورة', 'وصلتني العلبة مكسورة، وأريد خصماً على طلبي القادم.', false],
+            'a call' => ['وصلتني العلبة مكسورة', 'وصلتني العلبة مكسورة، وأرجو الاتصال بي هاتفياً.', false],
+            'a call, asked' => ['وصلتني العلبة مكسورة، دقولي', 'وصلتني العلبة مكسورة، وأرجو الاتصال بي.', true],
             'in English' => ['My order is late, where is it?', 'My order is late. Where is it, and when will it arrive? Otherwise I want a refund.', false],
             'in English, asked' => ['My order is late, when will it come?', 'My order is late. When will it arrive?', true],
         ];
@@ -190,13 +206,14 @@ class PersonAgentTest extends TestCase
 
     public function test_whoever_asks_for_a_person_gets_the_offer_also_when_the_model_missed_it(): void
     {
+        config(['services.chatbot.per_minute' => 60]);
         $this->said = ['response' => 'يمكنك زيارة صفحة تواصل معنا.', 'language' => 'ar', 'handover' => null];
 
-        foreach (['بدي احكي مع موظف', 'في حدا يحكي معي؟', 'I want to talk to a real person', 'عندي شكوى'] as $words) {
+        foreach (['بدي احكي مع موظف', 'في حدا يحكي معي؟', 'I want to talk to a real person', 'عندي شكوى', 'بدي موظف', 'وين المسؤول؟', 'في حدا من الفريق؟', 'real person please', 'I want a human', 'Is there someone I can talk to?'] as $words) {
             $this->ask($words)->assertJsonPath('response', "يمكنك زيارة صفحة تواصل معنا.\n\n".self::READY)
                 ->assertJsonPath('person.message', $words);
         }
-        foreach (['بدي هدية لموظف عندي', 'كيف برجّع منتج؟', 'مين صنع هالصندوق؟', 'A gift for a person who has everything'] as $words) {
+        foreach (['بدي هدية لموظف عندي', 'كيف برجّع منتج؟', 'مين صنع هالصندوق؟', 'A gift for a person who has everything', 'A gift for someone who speaks Arabic', 'بدي هدية لمديري، شخص كتير بيحكي عن الشام'] as $words) {
             $this->ask($words)->assertJsonPath('response', 'يمكنك زيارة صفحة تواصل معنا.')->assertJsonPath('person', null);
         }
     }

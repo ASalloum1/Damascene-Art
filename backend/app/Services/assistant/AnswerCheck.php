@@ -27,6 +27,9 @@ final readonly class AnswerCheck
 
     // The words below are folded (SearchText::fold): without «ال», and with ه for ة and ي for ى.
 
+    /** At the beginning of an answer these agree with the customer. */
+    private const YES = '/^(?:نعم|اجل|صحيح|بالفعل|فعلا|تماما|بالضبط|اكيد|طبعا|yes|right|correct|exactly|indeed|true)$/u';
+
     /** What only the store's policies can promise: the product agent never read them. «وردة» and «نرد» are patterns. */
     private const PROMISE = '/^(?:[وف]?[بل]?(?:توصيل.*|شحن.*|مجان.*|ضمان.*|مضمون.*|كفال.*|مكفول.*|ارجاع.*|استرجاع.*|استرداد.*|استبدال.*)'
         .'|[وف]?س?[نيت](?:وصل.*|شحن.*|ضمن.*|كفل.*|رجع.*|سترج.*|سترد.*|ستبدل.*|رد(?:ه|ها))|[وف]?س?[يت]صل(?:ك|كم)?|رد(?:ه|ها)'
@@ -145,6 +148,7 @@ final readonly class AnswerCheck
             $this->namesAnUnknownAmount($sentence, $words) => 'amount',
             $this->givesAnAddress($sentence) => 'address',
             ! $this->aboutProducts => null,
+            $this->agreesWithAPrice($words) => 'yes',
             self::has(self::PROMISE, $words) => 'promise',
             ! $this->discounts && self::has(self::DISCOUNT, $words) => 'discount',
             self::has(self::CHEAP, $words), self::has(self::COST, $words) && self::has(self::RANK, $words) => 'rank',
@@ -160,7 +164,7 @@ final readonly class AnswerCheck
     {
         $amounts = Amounts::in((string) preg_replace('/^\s*\d+[.)]\s/u', '', $sentence));
         // «نعم، سعره 40 دولاراً» repeats what the customer believes, not what the shop asks.
-        $theirs = self::has(self::COST, $words) || ($this->aboutProducts && ! self::speaksOfBudget($words)) ? [] : self::numbers($this->said);
+        $theirs = self::has(self::COST, $words) || self::saysYes($words) || ($this->aboutProducts && ! self::speaksOfBudget($words)) ? [] : self::numbers($this->said);
         foreach ($amounts as $amount) {
             $isMoney = $amount['money'] !== null || ($amount['price'] && ! $amount['counted']);
             $matters = $isMoney || ($this->aboutProducts && ! ($amount['spelled'] && $amount['value'] <= self::ORDINARY));
@@ -172,6 +176,22 @@ final readonly class AnswerCheck
 
         // «ببضعة دولارات»: money, and no number that could be compared.
         return $this->aboutProducts && Amounts::namesMoney($sentence) && array_filter(array_column($amounts, 'money')) === [];
+    }
+
+    /**
+     * «نعم، هذا صحيح» to a price: whether it is right is for the shop to say. To a budget that everything shown keeps, yes is true.
+     *
+     * @param  list<string>  $words
+     */
+    private function agreesWithAPrice(array $words): bool
+    {
+        return self::saysYes($words) && ! $this->withinBudget && Amounts::namesMoney((string) array_last($this->said));
+    }
+
+    /** @param  list<string>  $words */
+    private static function saysYes(array $words): bool
+    {
+        return preg_match(self::YES, $words[0] ?? '') === 1;
     }
 
     /** One that the customer wrote may be repeated to them, and an ordinary answer may link to our own site. */

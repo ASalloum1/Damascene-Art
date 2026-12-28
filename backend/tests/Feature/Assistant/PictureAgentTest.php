@@ -177,6 +177,8 @@ class PictureAgentTest extends TestCase
             'whose last letter shares a byte with a quotation mark' => ['اكتبوا «ليث» على الصينية', 'ليث', 'ليث'],
             'in the case of the customer' => ['write sarah on a tray', 'Sarah', 'sarah'],
             'after a letter that only links' => ['بدي صينية لليان عليها اسمها', 'ليان', 'ليان'],
+            'without its first letter, which only looks like a link' => ['اكتبوا ليان على الصينية', 'يان', ''],
+            'without the first letter of another name' => ['اكتبوا وسيم على الصينية', 'سيم', ''],
             'in quotation marks' => ['اكتبوا «إلى أمي  الغالية» على الصينية', '«إلى أمي الغالية»', 'إلى أمي الغالية'],
             'another hamza' => ['اكتبوا رؤى على الصينية', 'رؤي', ''],
             'in other letters' => ['اكتبوا محمد على الصينية', 'Mohammad', ''],
@@ -211,6 +213,8 @@ class PictureAgentTest extends TestCase
             'in English' => ['Lian ليان in kufic, mother of pearl, on a tray', ['hand' => 'kufi', 'craft' => 'shell'], 'kufi', 'shell'],
             'engraved' => ['صينية محفور عليها ليان', ['craft' => 'laser'], null, 'laser'],
             'nothing of it said' => ['اكتب ليان على صينية', ['hand' => 'naskh', 'craft' => 'shell'], null, null],
+            'a word of the product and not of the way' => ['اكتب ليان على الصينية المحفورة بأغصان', ['product' => 'صينية محفورة بأغصان', 'craft' => 'laser'], null, null],
+            'beside such a word' => ['احفر ليان على الصينية المحفورة بأغصان', ['product' => 'صينية محفورة بأغصان', 'craft' => 'laser'], null, 'laser'],
             'made up' => ['اكتب ليان على صينية بالذهب', ['hand' => 'diwani', 'craft' => 'gold'], null, null],
         ];
     }
