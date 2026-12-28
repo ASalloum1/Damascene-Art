@@ -3,8 +3,9 @@ import type { Screen } from 'e2e';
 import { expect } from 'e2e';
 import { capturedEmails } from '../../tests/support/capturedEmails.mjs';
 import { emailedLink, expectEmailSent, scanLink, signIn, signUp } from './support/account.ts';
+import { guestButton } from './support/header.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
-import { toast, toasts } from './support/toast.ts';
+import { toast, toasts, trouble } from './support/toast.ts';
 
 // #384: a customer who forgot the password chooses a new one through an emailed link. The stack
 // keeps its limiter between runs, so each run signs up with its own address. This file sends 2 real
@@ -36,7 +37,7 @@ test('a customer who forgot the password chooses a new one from the emailed link
   const main = screen.getByRole('main');
   await signUp(app, screen, email, OLD);
   await app.open('/login');
-  await main.getByRole('button', 'نسيت كلمة المرور؟').tap();
+  await main.getByRole('link', 'نسيت كلمة المرور؟').tap();
   await expect(browser).toHaveURL('/forgot-password');
   await askForLink(screen, email);
   const link = await emailedLink('reset-password', email);
@@ -54,7 +55,7 @@ test('a customer who forgot the password chooses a new one from the emailed link
   await expect(browser).toHaveURL('/login', { timeout: 10_000 });
   await expect(toast(screen, 'تم تغيير كلمة المرور، سجّل الدخول بها الآن.')).toBeVisible();
   await signIn(screen, email, OLD);
-  await expect(toast(screen, 'البريد الإلكتروني أو كلمة المرور غير صحيحة.')).toBeVisible({ timeout: 10_000 });
+  await expect(trouble(screen, 'البريد الإلكتروني أو كلمة المرور غير صحيحة.')).toBeVisible({ timeout: 10_000 });
   await signIn(screen, email, NEW);
   await expect(browser).toHaveURL('/account', { timeout: 10_000 });
 
@@ -63,7 +64,7 @@ test('a customer who forgot the password chooses a new one from the emailed link
   await app.open(link);
   await expect(main.getByRole('heading', OVER)).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('يعمل الرابط لمدة ساعة ومرة واحدة', { exact: false })).toBeVisible();
-  await main.getByRole('button', 'طلب رابط جديد').tap();
+  await main.getByRole('link', 'طلب رابط جديد').tap();
   await expect(browser).toHaveURL('/forgot-password');
 });
 
@@ -94,7 +95,8 @@ test('a new password signs out the browser that was signed in, and only the newe
   await expect(browser).toHaveURL('/login', { timeout: 10_000 });
   await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible();
   await app.open('/account');
-  await expect(browser).toHaveURL('/login', { timeout: 10_000 });
+  await expect(guestButton(screen)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('link', 'تسجيل الدخول')).toBeVisible();
 });
 
 test('an address without an account sees the same page, and can be corrected', async ({ app, screen }) => {
@@ -122,7 +124,7 @@ test('a failure says so and keeps what was typed', async ({ app, browser, screen
   await app.open('/forgot-password');
   await main.getByLabel('البريد الإلكتروني').fill('huda@example.com');
   await main.getByRole('button', 'إرسال الرابط').tap();
-  await expect(toast(screen, 'طلبات كثيرة لرابط جديد، انتظر بضع دقائق ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
+  await expect(trouble(screen, 'طلبات كثيرة لرابط جديد، انتظر بضع دقائق ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByLabel('البريد الإلكتروني')).toHaveValue('huda@example.com');
 
   const answers = [
@@ -134,7 +136,7 @@ test('a failure says so and keeps what was typed', async ({ app, browser, screen
   await browser.route('**/api/customers/password-reset', (route) => route.fulfill(answers.shift()!));
   await app.open('/reset-password#token');
   await fillNewPassword(screen, NEW);
-  await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
+  await expect(trouble(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
   // The passwords are still there: empty fields would not reach the server's next answer.
   await main.getByRole('button', 'حفظ كلمة المرور').tap();
   await expect(main.getByText('كلمة المرور 8 أحرف على الأقل')).toBeVisible({ timeout: 10_000 });
@@ -145,7 +147,7 @@ test('a failure says so and keeps what was typed', async ({ app, browser, screen
 
 test('a request that never reaches the server says so in the words of the other pages', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  const unreachable = toast(screen, 'تعذّر الاتصال بالخادم، تحقّق من الاتصال ثم أعد المحاولة.');
+  const unreachable = trouble(screen, 'تعذّر الاتصال بالخادم، تحقّق من الاتصال ثم أعد المحاولة.');
   await browser.route('**/api/customers/password-reset-link', (route) => route.abort());
   await app.open('/forgot-password');
   await main.getByLabel('البريد الإلكتروني').fill('huda@example.com');
