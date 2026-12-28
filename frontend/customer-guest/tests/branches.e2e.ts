@@ -1,128 +1,138 @@
-import { test } from '@e2e-dev/web';
+import { test, type Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import type { Locator, Screen } from 'e2e';
 import { mockMapHost } from '../../tests/support/mapHost.mjs';
+import { banner, goTo, lookIn, openMenu, readIn } from './support/header.ts';
 
 const api = '**/api/customers/branches';
+const pictures = '**/map/branches-*';
 const first = 'فرع الصالحية';
 const second = 'فرع الحميدية';
 const third = 'فرع باب شرقي';
 
-// Owner 2026-12-22: the mobile and the landline each show their own line icon, known here by its library
-// class, and are named for screen readers only. The visible number keeps its space; the tel: link has none.
-const mobileIcon = 'lucide-smartphone';
-const landlineIcon = 'tabler-icon-device-landline-phone';
-async function expectCallLink(browser, directory, label: string, number: string, iconClass: string) {
-  const link = directory.getByRole('link', label + ' ' + number);
+// Each branch tells its day in a card of its own, and all of them stand open. On the map each one is a sign with its name:
+// first on a still picture (src/visit/Still.tsx), then on the live map, which takes the picture's place.
+const card = (screen: Screen, name: string) => screen.getByRole('main').getByRole('article', name);
+const cards = (screen: Screen) => screen.getByRole('main').getByRole('article');
+const sign = (screen: Screen, name: string) => screen.getByRole('region', /^(الفروع على الخريطة|The branches on the map)$/).getByRole('button', name, { exact: true });
+const mapState = (browser: Browser, state: 'loading' | 'ready' | 'failed') => expect(browser.locator('.vs-map')).toHaveAttribute('data-state', state, { timeout: 15_000 });
+
+async function expectChosen(screen: Screen, name: string | null) {
+  for (const branch of [first, second, third]) {
+    await expect(sign(screen, branch)).toHaveAttribute('aria-pressed', String(branch === name));
+    if (branch === name) await expect(card(screen, branch)).toHaveAttribute('data-chosen', 'true');
+    else await expect(card(screen, branch)).not.toHaveAttribute('data-chosen', 'true');
+  }
+}
+
+/** Owner 2026-12-22: the visible number keeps its space; the tel: link has none. A word beside it says which of the two it is. */
+async function expectCallLink(branch: Locator, kind: string, number: string) {
+  const line = branch.getByRole('listitem').filter({ hasText: kind }), link = line.getByRole('link');
+  await expect(line).toHaveText(`${kind} ${number}`);
   await expect(link).toHaveText(number);
   await expect(link).toHaveAttribute('href', 'tel:' + number.replaceAll(' ', ''));
-  const icon = await browser.evaluate((name: string) => {
-    const svg = document.querySelector(`a[aria-label="${name}"]`)?.previousElementSibling;
-    return { classes: (svg?.getAttribute('class') ?? '').split(' '), hidden: svg?.getAttribute('aria-hidden') ?? '' };
-  }, label + ' ' + number);
-  expect(icon.classes).toContain(iconClass);
-  expect(icon.hidden).toBe('true');
-  return link.boundingBox();
+  return (await link.boundingBox())!;
 }
 
 // #368: a branch's landline, when it has one, is its own call link directly under the phone.
-async function expectVisitLinks(browser, directory, phone: string, destination: string, landline?: string) {
-  await expect(directory.getByRole('link')).toHaveCount(landline ? 3 : 2);
-  const phoneBox = await expectCallLink(browser, directory, 'هاتف محمول', phone, mobileIcon);
+async function expectVisitLinks(screen: Screen, name: string, phone: string, destination: string, landline?: string) {
+  const branch = card(screen, name);
+  await expect(branch.getByRole('link')).toHaveCount(landline ? 3 : 2);
+  const phoneBox = await expectCallLink(branch, 'هاتف محمول', phone);
   if (landline) {
-    const landlineBox = await expectCallLink(browser, directory, 'هاتف أرضي', landline, landlineIcon);
+    const landlineBox = await expectCallLink(branch, 'هاتف أرضي', landline);
     expect(landlineBox.y).toBeGreaterThanOrEqual(phoneBox.y + phoneBox.height);
   }
-  const directions = directory.getByRole('link', 'الاتجاهات');
+  const directions = branch.getByRole('link', `دلّني على الطريق ${name}`);
   await expect(directions).toHaveAttribute('href', 'https://www.google.com/maps/dir/?api=1&destination=' + destination);
   await expect(directions).toHaveAttribute('target', '_blank');
 }
 
-test('a guest selects a single branch by pin or list and sees the Damascus status from the directory response', async ({ app, browser, screen }) => {
+test('a guest reads every branch, chooses one by its sign, and sees who is open from the directory response', async ({ app, browser, screen }) => {
   await mockMapHost(browser);
-  // The badge must follow the server's answer, not the device clock: flip one branch's status.
-  let branches;
-  let computed;
+  // The word must follow the server's answer, not the device clock: flip one branch's status.
+  let branches: { id: number; name: string; open: boolean }[] = [];
   await browser.route(api, async (route) => {
     const body = await (await route.fetch()).json();
-    computed = body.branches[1].open;
-    body.branches[1].open = !computed;
+    body.branches[1].open = !body.branches[1].open;
     branches = body.branches;
     await route.fulfill({ status: 200, json: body });
   });
   await app.open('/branches');
-  const directory = screen.getByRole('region', 'الفروع');
-  const pin = (name: string) => screen.getByRole('button', name, { exact: true });
-  const row = (name: string) => directory.getByRole('button', name, { exact: false });
-  await expect(directory.getByRole('article')).toHaveCount(3);
-  expect(branches.map(branch => branch.name)).toEqual([first, second, third]);
-  await expect(row(second)).toContainText(computed ? 'مغلق الآن' : 'مفتوح الآن');
-  await expect(directory.getByRole('article')).toHaveCount(3);
-  for (const [index, branch] of branches.entries()) {
-    await expect(pin(branch.name)).toBeVisible();
-    await expect(pin(branch.name)).toHaveText(String(index + 1));
-    await expect(row(branch.name)).toContainText(String(index + 1));
-    await expect(row(branch.name)).toContainText(branch.open ? 'مفتوح الآن' : 'مغلق الآن');
+  await expect(cards(screen)).toHaveCount(3);
+  expect(branches.map((branch) => branch.name)).toEqual([first, second, third]);
+  await mapState(browser, 'ready');
+  for (const { name, open } of branches) {
+    await expect(card(screen, name)).toContainText(open ? 'مفتوح الآن' : 'مغلق الآن');
+    await expect(card(screen, name)).not.toContainText(open ? 'مغلق الآن' : 'مفتوح الآن');
+    // The sign of a branch that is open is lit.
+    expect(await sign(screen, name).getAttribute('data-open') !== null).toBe(open);
   }
-  async function selected(name: string) {
-    for (const branch of [first, second, third]) {
-      await expect(pin(branch)).toHaveAttribute('aria-pressed', String(branch === name));
-      await expect(row(branch)).toHaveAttribute('aria-expanded', String(branch === name));
-    }
-  }
-  await selected(first);
-  await expect(directory).toContainText('دمشق، شارع الصالحية، قرب ساحة عرنوس');
-  await expect(directory).toContainText('المدخل من جهة السوق، بجانب ممر المشاة.');
-  await expect(directory).toContainText('10:00 – 22:00');
-  await expect(directory).toContainText('العطلة الأسبوعية، الجمعة');
-  await expectVisitLinks(browser, directory, '+963 900000001', '33.5217%2C36.2929', '0112245001');
-  await pin(second).press('Enter');
-  await selected(second);
-  await expect(directory).toContainText('10:00 – 18:00');
-  await expectVisitLinks(browser, directory, '+963 900000002', '33.5116%2C36.3041');
-  await row(third).tap();
-  await selected(third);
-  await expect(directory).toContainText('العطلة الأسبوعية، الأحد');
-  await expectVisitLinks(browser, directory, '+963 900000003', '33.5087%2C36.3155');
+  const main = screen.getByRole('main'), openNow = branches.filter(({ open }) => open).map(({ name }) => name);
+  await expect(main).toContainText(openNow.length === 0 ? 'كل الفروع مغلقة الآن.' : openNow.length === 3 ? 'كل الفروع مفتوحة الآن.' : `مفتوح الآن: ${openNow.join('، ')}`);
+
+  await expectChosen(screen, null);
+  for (const words of ['دمشق، شارع الصالحية، قرب ساحة عرنوس', 'المدخل من جهة السوق، بجانب ممر المشاة.', 'يفتح 10 صباحاً', 'يغلق 10 مساءً', 'العطلة الأسبوعية، الجمعة']) await expect(card(screen, first)).toContainText(words);
+  await expectVisitLinks(screen, first, '+963 900000001', '33.5217%2C36.2929', '0112245001');
+  await expect(card(screen, second)).toContainText('يغلق 6 مساءً');
+  await expectVisitLinks(screen, second, '+963 900000002', '33.5116%2C36.3041');
+  await expect(card(screen, third)).toContainText('العطلة الأسبوعية، الأحد');
+  await expectVisitLinks(screen, third, '+963 900000003', '33.5087%2C36.3155');
+
+  await sign(screen, second).press('Enter');
+  await expectChosen(screen, second);
+  await expect(browser).toHaveURL(`/branches?branch=${branches[1].id}`);
+  await sign(screen, third).tap();
+  await expectChosen(screen, third);
+  // The address opens the same branch for somebody it was sent to.
+  await browser.reload();
+  await mapState(browser, 'ready');
+  await expectChosen(screen, third);
 });
 
 test('the header switches to dark maps and English with Arabic fallback', async ({ app, browser, screen }) => {
   await mockMapHost(browser);
   await browser.emulateMedia({ colorScheme: 'light' });
   await app.open('/branches');
-  const header = screen.getByRole('banner');
-  await expect(screen.getByRole('button', first, { exact: true })).toBeVisible();
-  await header.getByRole('button', /قائمة الحساب/).tap();
-  await header.getByRole('radio', 'English').tap();
+  await expect(sign(screen, first)).toBeVisible();
+  await readIn(screen, 'en');
   const dark = browser.waitForResponse('https://tiles.openfreemap.org/styles/dark');
-  await header.getByRole('radio', 'Dark').tap();
+  await lookIn(screen, 'dark');
   await dark;
-  await browser.keyboard.press('Escape');
   await expect(screen.getByRole('heading', 'Our branches')).toBeVisible();
-  await expect(screen.getByRole('button', 'Salihiyah Branch', { exact: true })).toBeVisible();
-  const directory = screen.getByRole('region', 'Branches');
-  await expect(directory).toContainText('Al Salihiyah Street, near Arnous Square, Damascus');
-  await expect(directory).toContainText('Enter from the market side, beside the pedestrian entrance.');
-  await expectCallLink(browser, directory, 'Mobile', '+963 900000001', mobileIcon);
-  await expectCallLink(browser, directory, 'Landline', '0112245001', landlineIcon);
-  await directory.getByRole('button', /^2 فرع الحميدية /).tap();
-  await expect(directory).toContainText('دمشق القديمة، سوق الحميدية');
-  await expect(directory).toContainText('في آخر السوق باتجاه الجامع الأموي.');
-  await expect(directory.getByRole('link', 'Get directions')).toBeVisible();
+  await mapState(browser, 'ready');
+  await expect(sign(screen, 'Salihiyah Branch')).toBeVisible();
+  const english = card(screen, 'Salihiyah Branch');
+  await expect(english).toContainText('Al Salihiyah Street, near Arnous Square, Damascus');
+  await expect(english).toContainText('Enter from the market side, beside the pedestrian entrance.');
+  await expect(english).toContainText('Opens 10 am, closes 10 pm');
+  await expectCallLink(english, 'Mobile', '+963 900000001');
+  await expectCallLink(english, 'Landline', '0112245001');
+  const arabic = card(screen, second);
+  await expect(arabic).toContainText('دمشق القديمة، سوق الحميدية');
+  await expect(arabic).toContainText('في آخر السوق باتجاه الجامع الأموي.');
+  await expect(arabic.getByRole('link', `Get directions ${second}`)).toBeVisible();
 });
 
-test('branch details, phone and directions remain usable without the map host', async ({ app, browser, screen }) => {
+test('without the map host a picture of the map stays with its signs, and without that too the cards are enough', async ({ app, browser, screen }) => {
+  const notice = screen.getByRole('main').getByRole('status').filter({ hasText: 'تعذّر تحميل الخريطة.' });
   await mockMapHost(browser, { fail: true });
   await app.open('/branches');
-  await expect(screen.getByRole('main').getByRole('status')).toHaveText('تعذّر تحميل الخريطة.');
-  const directory = screen.getByRole('region', 'الفروع');
-  await expectVisitLinks(browser, directory, '+963 900000001', '33.5217%2C36.2929', '0112245001');
-  await directory.getByRole('button', /^2 فرع الحميدية /).tap();
-  await expect(directory).toContainText('دمشق القديمة، سوق الحميدية');
-  await expectVisitLinks(browser, directory, '+963 900000002', '33.5116%2C36.3041');
+  await mapState(browser, 'failed');
+  await expect(notice).toHaveCount(0);
+  await sign(screen, second).tap();
+  await expectChosen(screen, second);
+  await expectVisitLinks(screen, second, '+963 900000002', '33.5116%2C36.3041');
+
+  await browser.route(pictures, (route) => route.abort());
+  await app.open('/branches');
+  await expect(notice).toBeVisible({ timeout: 10_000 });
+  await expect(sign(screen, first)).toHaveCount(0);
+  await expectVisitLinks(screen, first, '+963 900000001', '33.5217%2C36.2929', '0112245001');
 });
 
-// #179: the map's code is the heaviest part of the page, so the list does not wait for it.
-test('the branch list is ready before the code of the map, whose place is kept', async ({ app, browser, screen }) => {
+// #179: the map's code is the heaviest part of the page, so the cards do not wait for it.
+test('the branches are ready before the code of the map, whose place is kept', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 390, height: 844 });
   await mockMapHost(browser);
   let release = () => {};
@@ -132,43 +142,43 @@ test('the branch list is ready before the code of the map, whose place is kept',
     await route.continue();
   });
   await app.open('/branches');
-  const directory = screen.getByRole('region', 'الفروع');
   // From the top of the document: choosing a branch scrolls smoothly.
-  const listTop = () => browser.evaluate(() => Math.round(document.querySelector('[id^="branch-"]')!.getBoundingClientRect().top + window.scrollY));
-  await expect(directory.getByRole('article')).toHaveCount(3);
-  await directory.getByRole('button', /^2 فرع الحميدية /).tap();
-  await expect(directory).toContainText('دمشق القديمة، سوق الحميدية');
-  const before = await listTop();
+  const cardTop = () => browser.evaluate(() => Math.round(document.querySelector('.vs-one')!.getBoundingClientRect().top + window.scrollY));
+  await expect(cards(screen)).toHaveCount(3);
+  await sign(screen, second).tap();
+  await expectChosen(screen, second);
+  const before = await cardTop();
   release();
-  const pin = screen.getByRole('button', second, { exact: true });
-  await expect(pin).toBeVisible();
-  // The map opens with the branch chosen while it was loading, and the list has not moved.
-  await expect(pin).toHaveAttribute('aria-pressed', 'true');
-  expect(await listTop()).toBe(before);
+  // The live map opens with the branch chosen on the picture, and the cards have not moved.
+  await mapState(browser, 'ready');
+  await expectChosen(screen, second);
+  expect(await cardTop()).toBe(before);
 });
 
 test('branches stay usable when the code of the map does not load', async ({ app, browser, screen }) => {
   await browser.route('**/shared/BranchMap.jsx*', (route) => route.abort());
   await app.open('/branches');
-  await expect(screen.getByRole('main').getByRole('status')).toHaveText('تعذّر تحميل الخريطة.');
-  await expectVisitLinks(browser, screen.getByRole('region', 'الفروع'), '+963 900000001', '33.5217%2C36.2929', '0112245001');
+  await mapState(browser, 'failed');
+  await sign(screen, third).tap();
+  await expectChosen(screen, third);
+  await expectVisitLinks(screen, first, '+963 900000001', '33.5217%2C36.2929', '0112245001');
 });
 
-test('a tile that fails after the map loads leaves the map and its pins in place', async ({ app, browser, screen }) => {
+test('a tile that fails after the map loads leaves the map and its signs in place', async ({ app, browser, screen }) => {
   // Story 20: a phone in the street can drop one tile; MapLibre asks for it again on the next pan.
   const tiles = { down: false, aborted: 0 };
   await mockMapHost(browser, { tiles });
   await app.open('/branches');
-  const pin = screen.getByRole('button', first, { exact: true });
-  await expect(pin).toBeVisible();
+  await mapState(browser, 'ready');
+  await expect(sign(screen, first)).toBeVisible();
   tiles.down = true;
   // Zoom out past the source's tile zoom, so the view needs tiles it has not loaded yet.
   for (let step = 0; step < 3; step++) await screen.getByRole('button', 'تصغير').tap();
   for (let wait = 0; tiles.aborted === 0 && wait < 50; wait++) await new Promise(resolve => setTimeout(resolve, 100));
   expect(tiles.aborted).toBeGreaterThan(0);
   await new Promise(resolve => setTimeout(resolve, 1000));
-  await expect(screen.getByText('تعذّر تحميل الخريطة.')).toHaveCount(0);
-  await expect(pin).toBeVisible();
+  await mapState(browser, 'ready');
+  await expect(sign(screen, first)).toBeVisible();
 });
 
 test('an empty directory is distinct from a failed request and retry loads real branches', async ({ app, browser, screen }) => {
@@ -176,65 +186,61 @@ test('an empty directory is distinct from a failed request and retry loads real 
   await browser.route(api, route => route.fulfill({ json: { branches: [] } }));
   await app.open('/branches');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('status')).toHaveText('لا توجد فروع للعرض حالياً.');
+  await expect(main).toContainText('لا توجد فروع للعرض حالياً.');
+  await expect(main.getByRole('alert')).toHaveCount(0);
   await browser.unroute(api);
   await browser.route(api, route => route.fulfill({ status: 503, json: {} }));
   await browser.reload();
-  // ADR 0034: the failure is a card in place of the content, titled like the page's other cards.
-  await expect(main.getByRole('alert').getByRole('heading', 'تعذّر تحميل الفروع.', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل الفروع.');
+  await expect(main).not.toContainText('لا توجد فروع للعرض حالياً.');
   await browser.unroute(api);
   await main.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByRole('region', 'الفروع')).toContainText(first);
+  await expect(card(screen, first)).toBeVisible();
+  await expect(main.getByRole('alert')).toHaveCount(0);
 });
 
-test('guests enter from desktop and mobile navigation, the footer and both Contact links', async ({ app, browser, screen }) => {
+test('guests enter from desktop and mobile navigation, the footer and the Contact page', async ({ app, browser, screen }) => {
   await mockMapHost(browser);
   const main = screen.getByRole('main');
-  const header = screen.getByRole('banner');
   async function expectDirectory() {
     await expect(browser).toHaveURL('/branches');
     await expect(main.getByRole('heading', 'فروعنا', { level: 1 })).toBeVisible();
-    await expect(main.getByRole('region', 'الفروع')).toContainText(first);
-  }
-  async function openSeventhItem(container) {
-    const seventh = container.getByRole('navigation', 'التنقل الرئيسي').getByRole('link').nth(6);
-    await expect(seventh).toHaveText('فروعنا');
-    await seventh.tap();
-    await expectDirectory();
+    await expect(card(screen, first)).toBeVisible();
   }
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/contact');
-  await openSeventhItem(header);
-  await expect(header.getByRole('link', 'فروعنا')).toHaveAttribute('aria-current', 'page');
+  await goTo(screen, 'الفروع');
+  await expectDirectory();
+  await banner(screen).getByRole('button', 'تعرّف علينا').tap();
+  await expect(banner(screen).getByRole('link', 'الفروع')).toHaveAttribute('aria-current', 'page');
   await app.open('/contact');
   await screen.getByRole('contentinfo').getByRole('link', 'فروعنا').tap();
   await expectDirectory();
-  for (const label of ['عناوين فروعنا', 'ساعات دوام الفروع']) {
-    await app.open('/contact');
-    // #179: the store's email, phone and WhatsApp open the visitor's own program.
-    for (const [name, href] of [
-      ['info.damasceneart@gmail.com', 'mailto:info.damasceneart@gmail.com'],
-      ['+963 11 224 2521', 'tel:+963112242521'],
-      ['واتساب: +963 937 257 257', 'https://wa.me/963937257257'],
-    ]) await expect(main.getByRole('link', name)).toHaveAttribute('href', href);
-    await main.getByRole('link', label).tap();
-    await expectDirectory();
-  }
+  await app.open('/contact');
+  // #179: the store's email, phone and WhatsApp open the visitor's own program.
+  for (const [name, href] of [
+    ['info.damasceneart@gmail.com', /^mailto:info\.damasceneart@gmail\.com$/],
+    ['اتصل بنا +963 11 224 2521', /^tel:\+963112242521$/],
+    ['راسلنا على واتساب +963 937 257 257', /^https:\/\/wa\.me\/963937257257/],
+  ] as const) await expect(main.getByRole('link', name)).toHaveAttribute('href', href);
+  await main.getByRole('link', 'عناوين فروعنا وساعات دوام الفروع').tap();
+  await expectDirectory();
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/contact');
-  await header.getByRole('button', 'فتح القائمة').tap();
-  await openSeventhItem(screen.getByRole('dialog', 'القائمة'));
-  await expect(screen.getByRole('button', first, { exact: true })).toBeVisible();
+  await (await openMenu(screen)).getByRole('link', 'الفروع').tap();
+  await expectDirectory();
+  await expect(sign(screen, first)).toBeVisible();
 });
 
-test('the chosen map pin and open branch card are visually paired', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
-  await mockMapHost(browser);
-  await browser.setViewport({ width: 1440, height: 900 });
+test('the branches read as signs on a city map with a card for each below it', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  await mockMapHost(browser, { fail: true }); // the picture of the map, which is the same on every run
+  await browser.setViewport({ width: 1440, height: 1100 });
   await app.open('/branches');
-  await screen.getByRole('button', second, { exact: true }).tap();
-  await expect(screen.getByRole('link', 'هاتف محمول +963 900000002')).toBeVisible();
+  await mapState(browser, 'failed');
+  await sign(screen, second).tap();
+  await expectChosen(screen, second);
   await agent.assert(
-    'The map and Arabic directory are side by side. On the map, the round marker labelled 2 is filled gold, while the markers labelled 1 and 3 are filled dark navy; the number badge beside فرع الحميدية in the list is the same gold as map marker 2. Only this branch is expanded, and its phone and الاتجاهات link are legible without overlapping the other rows.',
+    'The page is titled فروعنا. Under the title lies a map of a city, and on it stand three separate signs, each with the Arabic name of a branch: فرع الصالحية, فرع الحميدية and فرع باب شرقي. The sign of فرع الحميدية has an outline around it and the other two have none. Below the map three cards stand side by side, each with the name of one of these branches as its largest text and the hours when it opens and closes. The card of فرع الحميدية has an outline around it and the other two have none. No sign covers another sign, and no text in a card overlaps other text.',
     { vision: 'only', timeout: 120_000 },
   );
 });
