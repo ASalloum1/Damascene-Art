@@ -40,7 +40,7 @@ export function useCategory(id: string) {
   const { data: kinds } = useLoad('categories', shop.categories);
   const category = data?.category ?? kinds?.find((one) => String(one.id) === id), name = category ? nameOf(category, lang) : null;
   const missing = !whole || (error instanceof ApiError && error.status === 404);
-  useTitle(missing ? words.missing : name ?? words.categories);
+  useTitle(missing ? null : name ?? words.categories); // «not found» names itself
   return {
     /** `missing`: deleted, hidden by the store, or never there: show `pages/NotFound`. */
     state: missing ? 'missing' as const : data ? (data.products.length ? 'some' as const : 'none' as const) : failed ? 'failed' as const : 'loading' as const,

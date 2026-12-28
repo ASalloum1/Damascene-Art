@@ -37,7 +37,7 @@ export function PiecePage() {
   const gone = !Number.isInteger(id) || (full.error instanceof ApiError && [404, 422].includes(full.error.status));
   const piece = gone ? undefined : full.data ?? known;
   usePageSurface(useSurface(piece?.images[0]));
-  useTitle(piece ? nameOf(piece, lang) : t('منتج', 'Product'));
+  useTitle(gone ? null : piece ? nameOf(piece, lang) : t('منتج', 'Product')); // «not found» names itself
 
   if (!piece) {
     if (full.failed && !gone) return <div className="plain"><h1>{t('تعذّر تحميل المنتج', 'Could not load the product')}</h1><p role="alert">{errorText(full.error, lang)}</p><button className="solid" onClick={full.retry}>{t('إعادة المحاولة', 'Try again')}</button></div>;
