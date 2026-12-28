@@ -39,7 +39,7 @@ const sceneService = createHttpServer(async (request, response) => {
     response.writeHead(403).end(JSON.stringify({ error: 'invalid test key' }));
     return;
   }
-  if (request.method === 'POST' && request.url === '/customer-edit') {
+  if (request.method === 'POST' && ['/customer-edit', '/product-wish'].includes(request.url)) {
     if (Buffer.concat(chunks).includes('[slow]')) {
       await new Promise((resolve) => setTimeout(resolve, SLOW_SCENE_MS));
     }
