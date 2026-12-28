@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Services\assistant;
+
+/** A product that the assistant may show, as the shop has it now (#199). */
+final readonly class FoundProduct
+{
+    /**
+     * @param  float|null  $price  what the customer pays now; null when it is sold out (ADR 0056)
+     * @param  float|null  $was  the price before a discount
+     * @param  'within'|'above'|'below'  $budget  whether the price is inside the bounds the customer named
+     */
+    public function __construct(
+        public int $id,
+        public string $name,
+        public ?string $englishName,
+        public ?float $price,
+        public ?float $was,
+        public bool $available,
+        public ?string $image,
+        public ?string $details,
+        public ?string $detailsEn,
+        public ?int $categoryId,
+        public ?string $category,
+        public string $budget = 'within',
+    ) {}
+
+    /** @param  array<string, mixed>  $product  as the shop's lists give it (ShopProductResource) */
+    public static function fromShop(array $product): self
+    {
+        $available = (bool) $product['in_stock'];
+        $price = (float) $product['price'];
+        $was = (float) $product['old_price'];
+
+        return new self(
+            (int) $product['id'],
+            (string) $product['name'],
+            $product['english_name'],
+            $available ? $price : null,
+            $available && $was > $price ? $was : null,
+            $available,
+            $product['images'][0] ?? $product['image'],
+            $product['details'],
+            $product['details_en'],
+            $product['category']['id'] ?? null,
+            $product['category']['name'] ?? null,
+        );
+    }
+
+    /** @param  'above'|'below'  $budget */
+    public function outside(string $budget): self
+    {
+        return new self(...[...get_object_vars($this), 'budget' => $budget]);
+    }
+}
