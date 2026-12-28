@@ -128,6 +128,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
   const go = useNavigate();
   const [count, setCount] = useState(1);
   const [step, setStep] = useState<'ready' | 'busy' | 'added'>('ready');
+  const running = useRef(false); // a second press before the answer does nothing, even in the same moment
   const [refusal, setRefusal] = useState<unknown>(null);
   const most = piece.max_quantity;
   // It sold out while the customer was adding it: the focus moves from the button that is gone to the news.
@@ -146,8 +147,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
     );
   }
   const change = (part: Partial<Piece>) => { put<Piece>(`piece:${piece.id}`, (now) => ({ ...now, ...part })); put<Piece[]>('pieces', (all) => all.map((one) => (one.id === piece.id ? { ...one, ...part } : one))); };
-  const add = async () => {
-    if (step === 'busy') return;
+  const send = async () => {
     setRefusal(null);
     const signIn = () => void go('/login', { state: { from: `/products/${piece.id}`, add: { product: piece.id, count } } });
     setStep('busy');
@@ -166,6 +166,12 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
       if (code === 'product_unavailable') void reload(`piece:${piece.id}`); // the store hid it: the page says so
       if (code === 'cart_quantity_limit' && Number.isInteger(body.max_quantity)) { const limit = body.max_quantity as number; change({ max_quantity: limit }); setCount((now) => Math.min(now, limit)); }
     }
+  };
+  const add = async () => {
+    if (running.current || step === 'busy') return;
+    running.current = true;
+    await send();
+    running.current = false;
   };
   const choose = (next: number) => { setCount(next); setStep('ready'); setRefusal(null); };
   const { code, body } = refusal instanceof ApiError ? refusal : { code: null, body: {} };
