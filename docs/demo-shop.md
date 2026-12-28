@@ -26,9 +26,9 @@ The photo search needs an index of its own, because the numbers of the products 
 npm run stop
 export DB_DATABASE=$PWD/backend/database/demo.sqlite
 export FAISS_INDEX_PATH=$HOME/.local/share/damascene-art/demo-photo-index/products.faiss
-npm run dev
+npm run dev                        # fills that index by itself, in some ten seconds after the photo search is up
 
-# Once after a build, in a second terminal with the same export:
+# Only after a build or a reset while the app runs, in a second terminal with the same export:
 cd backend && php artisan product-images:sync-visual-search --limit=200
 php artisan products:sync-search   # only with the search engine
 ```

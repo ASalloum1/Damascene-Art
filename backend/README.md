@@ -39,6 +39,7 @@ Set `VISUAL_SEARCH_SERVICE_URL` and the shared `VISUAL_SEARCH_API_KEY` (see `.en
 # Products and galleries from a photo folder (one subfolder per category); never commit the photos.
 php artisan products:import-owner-photos "/path/to/photos" --dry-run
 php artisan products:import-owner-photos "/path/to/photos" --exclude="Category/Product 1/held-out.jpg" --exclude="Category/loose.jpg"
+# `npm run dev` runs this once when the photo search is up, and a server every minute. It also sends photos that the index has lost.
 php artisan product-images:sync-visual-search --limit=1000   # repeat until no work is pending
 
 # Measure the #93 criteria through POST /api/visual-search; --raw adds unfiltered service scores
