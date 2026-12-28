@@ -2,7 +2,9 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Services\shared\SmallProductPhotos;
 use Closure;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
@@ -72,10 +74,26 @@ final readonly class DemoFiles
             $shared = Storage::disk($disk);
             foreach (File::allFiles("{$this->folder}/{$disk}") as $file) {
                 $path = $file->getRelativePathname();
-                if (! $shared->exists($path) || $shared->checksum($path, ['checksum_algo' => 'xxh128']) !== hash_file('xxh128', $file->getPathname())) {
+                $isAnother = ! $shared->exists($path) || $shared->checksum($path, ['checksum_algo' => 'xxh128']) !== hash_file('xxh128', $file->getPathname());
+                if ($isAnother) {
                     $shared->writeStream($path, fopen($file->getPathname(), 'rb'));
+                }
+                if (str_starts_with($path, SmallProductPhotos::FOLDER)) {
+                    $shared->delete($this->copiesOfAnother($shared, $path, $isAnother));
                 }
             }
         }
+    }
+
+    /**
+     * The small copies that were made from another photo at this path. Two builds draw the same names, so another order of
+     * the products is enough for that, and a copy that is there is never made again.
+     *
+     * @return list<string>
+     */
+    private function copiesOfAnother(Filesystem $disk, string $photo, bool $isNew): array
+    {
+        return array_values(array_filter(SmallProductPhotos::of($photo), fn (string $copy): bool => $disk->exists($copy)
+            && ($isNew || $disk->lastModified($copy) < $disk->lastModified($photo))));
     }
 }
