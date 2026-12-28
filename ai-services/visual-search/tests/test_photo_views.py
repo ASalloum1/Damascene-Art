@@ -96,6 +96,11 @@ def shop(tmp_path):
     return with_encoder
 
 
+@pytest.mark.parametrize("size", [(1, 1), (2, 900), (900, 2)])
+def test_every_part_of_the_smallest_photo_can_be_looked_at(size):
+    assert [square(part).size for part in parts(Image.new("RGB", size))] == [(SIDE, SIDE)] * 13
+
+
 def test_the_model_sees_the_whole_photo_on_a_square_and_nothing_is_cut_away():
     wide = photo_with([(VASE, (0, 0, 40, 200)), (TRAY, (960, 0, 1000, 200))], size=(1000, 200))
 

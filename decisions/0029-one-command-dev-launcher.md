@@ -29,6 +29,7 @@ Each part had its own way to start, and the PHP upload limits applied only to so
   - When an essential part stops (backend, queue, Reverb or a frontend), every part stops. When an AI service stops, the launcher warns and keeps the rest running.
 - **One shared PHP part.**
   - `tools/dev/php-server.mjs` is the only code that starts `php artisan serve`. It loads `backend/php/uploads.ini` through `PHP_INI_SCAN_DIR`, refuses to start when PHP's limits are below the app's upload rules, and creates the `public/storage` link.
+  - Since 2026-12-28 it also starts several workers (`SERVER_WORKERS`), so one long request, such as an answer of the assistant, no longer holds up every other page. `PHP_CLI_SERVER_WORKERS` sets another number. PHP calls these workers experimental and not for production, which this server is not for either. The E2E stacks keep one worker, as before.
   - A test over the whole repository fails on any other place that starts the server.
   - CI's servers are the E2E stacks', which start through the same part, so the workflow keeps no copy of the limits.
 - **Keys live once, outside the repository.**

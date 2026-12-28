@@ -2,7 +2,7 @@ import Konva from 'konva/lib/Core.js';
 import 'konva/lib/shapes/Circle.js';
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Circle, Group, Layer, Shape as Drawn, Stage } from 'react-konva/lib/ReactKonvaCore.js';
-import { points, pull, trace, type Grip, type Shape, type Sheet } from './shapes';
+import { points, pull, trace, type Grip, type Shape, type Sheet } from '../parts/shapes';
 
 Konva.dragButtons = [0];
 type Held = Konva.KonvaEventObject<Event>;

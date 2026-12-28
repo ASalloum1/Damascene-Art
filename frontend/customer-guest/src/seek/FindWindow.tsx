@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Camera, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, ScanSearch, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { closeFind, useFindKey, useFindOpen } from '../find/open';
@@ -65,7 +65,8 @@ function Open() {
     (own ? box : field).current?.focus();
   }, [own, box]);
 
-  const showAll = () => { byPhoto?.handOver(); void navigate('/visual-search', { replace: pathname === '/visual-search' }); go(); };
+  /** `marking`: the page opens the photo at once, to mark the piece on it. */
+  const showAll = (marking = false) => { byPhoto?.handOver(marking); void navigate('/visual-search', { replace: pathname === '/visual-search' }); go(); };
   // A link that opens here closes the window at once, also when its page takes a while. In a new tab the window stays.
   const followed = (event: MouseEvent) => { if (event.defaultPrevented && (event.target as Element).closest('a')) go(); };
   // A press beside the window closes it. Not at the first touch, which would go on to what lies under it; and the page may not take the focus with it.
@@ -90,11 +91,12 @@ function Open() {
               <div className="fw-head"><h2>{byPhoto.title}</h2><button type="button" className="link" onClick={byPhoto.startAgain}>{words.byWords}</button></div>
               {byPhoto.rows.length > 0 ? <Rows rows={byPhoto.rows} waits={byPhoto.searching} /> : byPhoto.searching ? <Blank /> : (
                 <Say alert={byPhoto.problem !== null}>
-                  <p>{byPhoto.problem?.text ?? PHOTO[lang].noMatchHint}</p>
+                  <p>{byPhoto.problem?.text ?? byPhoto.hint}</p>
+                  {!byPhoto.problem && <button type="button" className="outline" onClick={() => showAll(true)}><ScanSearch aria-hidden /> {PHOTO[lang].markInPhoto}</button>}
                   {byPhoto.problem?.helps.retry && <button type="button" className="outline" onClick={byPhoto.retry}>{PHOTO[lang].retry}</button>}
                 </Say>
               )}
-              {byPhoto.searching ? <p className="fw-slow">{byPhoto.slow && PHOTO[lang].slow}</p> : byPhoto.rows.length > 0 && <button type="button" className="fw-all" onClick={showAll}><All text={words.allResults} /></button>}
+              {byPhoto.searching ? <p className="fw-slow">{byPhoto.slow && PHOTO[lang].slow}</p> : byPhoto.rows.length > 0 && <button type="button" className="fw-all" onClick={() => showAll()}><All text={words.allResults} /></button>}
             </>
           ) : (
             <>
