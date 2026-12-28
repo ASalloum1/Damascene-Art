@@ -8,6 +8,16 @@ import { chromium } from 'playwright-core';
 import staff from '../e2e.config.ts';
 
 // One context per role. Sharing a context is deliberate only for the two portal cookies.
+/**
+ * @typedef {import('playwright-core').Page} Page
+ * @param {string} title
+ * @param {(shop: {
+ *   login: (role: keyof typeof staff.credentials | 'manager3', shared?: import('playwright-core').BrowserContext) => Promise<Page>,
+ *   db: DatabaseSync,
+ *   check: (page: Page, name: string) => Promise<void>,
+ *   url: string
+ * }) => Promise<void>} play
+ */
 export function journey(title, play) {
   test(title, { timeout: 240_000 }, async ({ app }) => {
     const url = app.baseUrl;
