@@ -63,7 +63,9 @@
 .vs-spot { display: grid; gap: 4px; align-content: start; max-inline-size: 46ch; }
 .vs-door { white-space: pre-line; color: var(--soft); }
 .vs-go { display: grid; justify-items: start; align-content: start; gap: 14px; }
-.vs-go ul { display: grid; gap: 4px; }
+.vs-go ul { display: grid; }
+/* Two numbers to call, one under the other: a finger between them reaches the nearer one. */
+.vs-go ul .link { min-block-size: 34px; margin-block: 0; }
 .vs-alone { display: grid; justify-items: start; gap: 16px; padding: 24px var(--gutter) 56px; font-size: 1.1875rem; }
 .vs-alone > p:first-child { font-size: 1.5rem; font-weight: 700; }
 /* The branches stand side by side, three or two in a row, and what is alike in them lies on one line. */
