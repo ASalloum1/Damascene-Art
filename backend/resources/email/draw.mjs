@@ -1,6 +1,6 @@
 // Draws the inlay pattern of the store's emails: `node backend/resources/email/draw.mjs`. Gmail
-// removes inline SVG, so the pattern travels as a PNG. It is the storefront's own component in the
-// colours of App\Support\EmailColors; run this again when either changes. Needs the packages of
+// removes inline SVG, so the pattern travels as a PNG. It is the staff sign-in page's own component in
+// the colours of App\Support\EmailColors; run this again when either changes. Needs the packages of
 // frontend/customer-guest, Google Chrome and ImageMagick.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -21,13 +21,13 @@ const color = (name) => colors.match(new RegExp(`const ${name} = '(#[0-9A-F]{6})
 const [navy, gold] = [color('NAVY'), color('GOLD')];
 
 const temporary = mkdtempSync(path.join(tmpdir(), 'email-pattern-'));
-const vite = await createServer({ root: storefront, configFile: false, cacheDir: path.join(temporary, 'vite'), appType: 'custom', logLevel: 'error', server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true } });
+const vite = await createServer({ root: storefront, configFile: false, cacheDir: path.join(temporary, 'vite'), appType: 'custom', logLevel: 'error', server: { middlewareMode: true, ws: false }, resolve: { dedupe: ['react'] }, optimizeDeps: { noDiscovery: true } });
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
-  const { InlayPattern } = await vite.ssrLoadModule('/src/pages/customerAccount/login/InlayPattern.jsx');
+  const { InlayPattern } = await vite.ssrLoadModule(path.resolve(here, '../../../frontend/shared/staffLogin/InlayPattern.jsx'));
   const page = await browser.newPage({ viewport: { width: 600, height: 200 }, deviceScaleFactor: 2 });
   // One row of whole stars between two gold lines, like the inlay border of a box. As wide as an
-  // email and drawn at twice its size. The storefront draws a star 40 px wide too.
+  // email and drawn at twice its size. The sign-in page draws a star 40 px wide too.
   await page.setContent(`<style>
     body { margin: 0; background: ${navy}; }
     div { position: relative; width: 600px; height: 40px; overflow: hidden; }
