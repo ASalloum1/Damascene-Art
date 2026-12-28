@@ -178,9 +178,9 @@ final class PictureAgent implements Agent
     /** All that they have wished so far: every picture starts again from the product's own photo. */
     private static function wish(string $wish, string $kind, string $text, Question $question, string $before): string
     {
-        // «وخشبها» may lose the letter that only links it.
+        // «وخشبها» may lose the letter that only links it, and «بالصالون» may be told as «في الصالون».
         $said = ' '.implode(' ', SearchText::fold(implode(' ', $question->customerWords()))).' ';
-        $isTheirs = array_all(SearchText::fold($wish), fn (string $word): bool => preg_match("/ [وفبل]?$word /u", $said) === 1);
+        $isTheirs = array_all(SearchText::fold($wish), fn (string $word): bool => $word === 'في' || preg_match("/ [وفبل]?$word /u", $said) === 1);
         $new = self::plain($isTheirs && ($wish !== '' || $kind !== 'change' || $text !== '') ? $wish : $question->message);
         // The name has a place of its own, where the customer can still change it.
         $new = mb_trim(self::plain($text === '' ? $new : str_replace($text, '', $new)), ' .،,؛;«»"“”');
