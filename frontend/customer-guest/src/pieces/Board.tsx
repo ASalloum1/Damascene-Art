@@ -39,7 +39,7 @@ export function Board({ piece }: { piece: Piece }) {
   }, [past]);
 
   return (
-    <section className="board">
+    <section className="board" aria-labelledby="board-title">
       <div className="board-table" ref={table} onClick={miss}>
         <img src="/board/board.webp" width={SIZE.w} height={SIZE.h} loading="lazy" alt={t('صندوق طاولة زهر مغلق، على وجهه رقعة مربعات من الصدف، وعليها أحجار لعب', 'A closed backgammon box with a board of shell squares on its face, and stones on it')} />
         <svg viewBox={`0 0 ${SIZE.w} ${SIZE.h}`} aria-hidden="true">{open.map(({ to }) => <polygon key={`${to.x}-${to.y}`} points={outline(to)} />)}</svg>
@@ -51,7 +51,7 @@ export function Board({ piece }: { piece: Piece }) {
         ))}
       </div>
       <div className="board-words">
-        <h2>{t('هل ألعب عليها فعلاً؟', 'Can I really play on it?')}</h2>
+        <h2 id="board-title">{t('هل ألعب عليها فعلاً؟', 'Can I really play on it?')}</h2>
         <p>{t('جرّب. حجرك الفاتح يقفز فوق حجر ملاصق إلى المربع الفارغ خلفه، ويأخذه. خذها كلها.', 'Try it. Your light stone jumps over a neighbour into the empty square behind it, and takes it. Take them all.')}</p>
         <p className="board-said" aria-live="polite">
           {won ? t('أخذتها كلها. اللعبة لك.', 'You took them all. The game is yours.')

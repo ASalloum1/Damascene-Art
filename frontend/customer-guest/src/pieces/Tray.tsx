@@ -24,7 +24,7 @@ export function Tray({ piece }: { piece: Piece }) {
   const lift = (place?: number) => setCups((now) => (place === undefined ? now.slice(0, -1) : now.filter((one) => one !== place)));
 
   return (
-    <section className="tray">
+    <section className="tray" aria-labelledby="tray-title">
       <div className="tray-table">
         <picture>
           <source media="(min-width: 901px)" srcSet="/tray/table-wide.webp" width={1960} height={1120} />
@@ -36,7 +36,7 @@ export function Tray({ piece }: { piece: Piece }) {
         <button className="pot" style={spot(POT)} onClick={serve} disabled={full} tabIndex={-1} aria-hidden="true" />
       </div>
       <div className="tray-words">
-        <h2>{t('كم فنجاناً تحمل؟', 'How many cups will it carry?')}</h2>
+        <h2 id="tray-title">{t('كم فنجاناً تحمل؟', 'How many cups will it carry?')}</h2>
         <p>{t('صُبّ القهوة، ويأخذ كل فنجان مكانه على الصينية.', 'Pour the coffee, and each cup takes its place on the tray.')}</p>
         <div className="tray-verbs">
           <button className="solid" onClick={serve} disabled={full}><Coffee aria-hidden /> {t('صُبّ فنجاناً', 'Pour a cup')}</button>
