@@ -27,12 +27,15 @@ final class OwnerFacts
      * A sentence that says of the shell itself what it is. «لمعان الصدف الطبيعي» and "its natural glow" do not: most of what
      * the store writes on looking after shell has such a word in it.
      */
-    private const SAYS_THE_KIND = '/\b(?:'.self::SHELL_WORD.')(?: (?:هو|هي|كله|كلها|كلو|عندنا|لدينا|هنا|هذا|هذه|بحري\p{L}*|نهري\p{L}*|مستخدم\p{L}*|مستعمل\p{L}*|الذي|نستخدم\p{L}*|في \p{L}+(?: \p{L}+)?|غير|ليس|من|نوع\p{L}*|100)){0,5} (?:'.self::KIND.')\b'
+    private const SAYS_THE_KIND = '/\b(?:'.self::SHELL_WORD.')(?: (?:هو|هي|كله|كلها|كلو|عندنا|عنا|لدينا|هنا|هذا|هذه|بحري\p{L}*|نهري\p{L}*|مستخدم\p{L}*|مستعمل\p{L}*|الذي|نستخدم\p{L}*|في \p{L}+(?: \p{L}+)?|غير|ليس|من|نوع\p{L}*|100)){0,5} (?:'.self::KIND.')\b'
         // «مواد طبيعية مثل الصدف», «الصدف مادة طبيعية», "natural materials such as shell".
         .'|(?=.*\b(?:'.self::SHELL_WORD.')\b).*(?:\b\p{L}?(?:ماده|مواد\p{L}*)(?: \p{L}+)? (?:'.self::KIND.')|\b(?:natural|real|genuine|authentic|raw natural) (?:\w+ )?materials?\b'
         // What the store never uses instead says what it uses.
         .'|\b\p{L}{0,2}(?:بديل\p{L}*|بدائل|بدايل)(?: \p{L}+)? (?:مصنعه|'.self::KIND.')|\b(?:synthetic|plastic|artificial|imitation|fake)(?: \w+){0,3} (?:substitutes?|alternatives?|shells?|ones?|pearl|nacre)\b)'
         .'|\b(?:shells?|pearl|nacre)(?: \w+){0,5} (?:is|are|s)(?: \w+){0,2} (?:'.self::KIND.')(?= (?:and|or|not|but|never|shells?|mother|nacre|sea|river|abalone)\b|$)/u';
+
+    /** «شو نوع الصدف؟» */
+    private const WHICH_SHELL = '/\b(?:اي|انو|(?:شو|ايش|ما|ما هو|ما هي) (?:نوع|انواع))(?: من)? \p{L}{0,3}(?:صدف|اصداف|لولو)\p{L}*|\b\p{L}{0,3}(?:صدف|لولو)\p{L}* (?:شو|ايش|ما) نوع\p{L}*|\b(?:what|which)(?: (?:kind|type|sort)s?(?: of)?)? (?:shells?|pearl|nacre|mother)\b/u';
 
     private const TILE = '/قيشان|خزف|سيراميك|بورسل|^(?:tiles?|ceramics?|porcelain|faience)$/u';
 
@@ -43,6 +46,9 @@ final class OwnerFacts
 
     /** «يمكن وضع كتابة على القيشاني» offers it as well. */
     private const OFFERS_WRITING = '\b(?:[يت]?مكن\p{L}*|نقدر|نستطيع|can|could)\b.*\b[وفبل]?(?:كتاب[هت]\p{L}*|عبار\p{L}*|writing|text|words)\b';
+
+    /** «يمكن حفر القيشاني», «ممكن النقش عليه؟». «بنقش نباتي» and «تنظيف النقش» do not offer it. */
+    private const CAN_ENGRAVE = '\b(?:[يت]?مكن\p{L}*|ممكن|فيك\p{L}?|فينا|فيني|[امنب]?[نت]?قدر\p{L}*|[نت]ستطيع\p{L}*|\p{L}{0,2}صير)(?: (?:\p{L}{0,2}عمل\p{L}*|اجراء|اضافه|وضع))? [وفل]?(?:حفر|نقش|كتابه|طباعه|طبع)\b';
 
     /** «فيني اكتب اسم بنتي عليها؟», on the page of a product or under one. */
     private const THIS_ONE = '/\b(?:علي(?:ه|ها)|في(?:ه|ها)|ه(?:ذا|ذه|اد|اي|ي|و)|it|this|these)\b/u';
@@ -79,13 +85,14 @@ final class OwnerFacts
     {
         $words = SearchText::fold($question->message);
         $text = implode(' ', $words);
-        $shown = $question->shownLast();
+        $shown = $question->meantLast();
         $inView = $question->page ?? (count($shown) === 1 ? $shown[0] : null);
         $isAboutTile = self::has(self::TILE, $words) || ($inView?->isTile() === true && preg_match(self::THIS_ONE, $text) === 1);
 
         return array_keys(array_filter([
             'shell' => self::withoutKindOfShell($question->message) !== $question->message
-                || preg_match('/\b(?:'.self::SHELL_WORD.')(?: \S+){0,6} \p{L}?(?:'.self::KIND.')\b/u', self::withoutSomethingElse($text)) === 1
+                || preg_match(self::WHICH_SHELL, $text) === 1
+                || preg_match('/\b(?:'.self::SHELL_WORD.')(?: \S+){0,6} \p{L}?(?:'.self::KIND.')\b|(?:^(?:هل )?|\b(?=[a-z]))(?:'.self::KIND.')(?: \S+)? (?:'.self::SHELL_WORD.')\b/u', self::withoutSomethingElse($text)) === 1
                 || (preg_match('/\b(?:'.self::KIND.') (?:ولا|او|ام|or) (?:'.self::KIND.')/u', self::withoutSomethingElse($text)) === 1 && ! self::has(self::TILE, $words)),
             'tile' => $isAboutTile && self::putsWordsOn($text),
             'wood' => preg_match(self::ABOUT_WOOD, $text) !== 1 && (preg_match(self::WHICH_WOOD, $text) === 1
@@ -164,7 +171,7 @@ final class OwnerFacts
 
     private static function putsWordsOn(string $text): bool
     {
-        return preg_match('/'.self::TO_WRITE.'|'.self::NAME_ON_IT.'|'.self::OFFERS_WRITING.'/u', $text) === 1;
+        return preg_match('/'.self::TO_WRITE.'|'.self::NAME_ON_IT.'|'.self::OFFERS_WRITING.'|'.self::CAN_ENGRAVE.'/u', $text) === 1;
     }
 
     /**

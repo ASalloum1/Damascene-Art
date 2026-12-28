@@ -206,7 +206,7 @@ class AssistantAnswerCheckTest extends TestCase
         }
     }
 
-    /** @return array<string, array{string, string, bool, 3?: bool}> what the customer says, what the model says, whether it stays, and whether products are shown */
+    /** @return array<string, array{string, string, bool, 3?: bool, 4?: bool}> what the customer says, what the model says, whether it stays, whether products are shown, and whether they all keep the budget */
     public static function agreements(): array
     {
         return [
@@ -228,15 +228,43 @@ class AssistantAnswerCheckTest extends TestCase
             'days' => ['بيوصل خلال 40 يوم؟', 'نعم، بالضبط.', true],
             'pieces' => ['فيني اطلب 20 قطعة؟', 'نعم، يمكنك ذلك.', true],
             'an order' => ['طلبي رقم 31 مؤكد؟', 'نعم، بالضبط.', true],
+            'a size that no text of the store gives' => ['طوله 40 سم، صح؟', 'نعم، هذا صحيح.', false],
+            'a size beside a budget' => ['Is the box 40 cm wide? My budget is $120.', 'Yes, exactly.', false, true, true],
+            'a size and a budget in one breath' => ['عرضه 40 سم وميزانيتي 120 دولار؟', 'نعم، بالضبط.', false, true, true],
+            'a price beside a budget' => ['سعره 40 دولار، وميزانيتي 120؟', 'نعم، بالضبط.', false, true, true],
+            'a budget that everything keeps' => ['ميزانيتي 1,200 دولار، في شي حلو؟', 'نعم، هذه هدية جميلة.', true, true, true],
         ];
     }
 
     #[DataProvider('agreements')]
-    public function test_no_model_agrees_with_a_price(string $asked, string $said, bool $stays, bool $besideProducts = false): void
+    public function test_no_model_agrees_with_a_price(string $asked, string $said, bool $stays, bool $besideProducts = false, bool $withinBudget = false): void
     {
-        $check = $besideProducts ? AnswerCheck::aboutProducts([$this->product(1, 'صندوق', 95)], [$asked]) : AnswerCheck::aboutTheStore([$asked], [], [25.0]);
+        $check = $besideProducts ? AnswerCheck::aboutProducts([$this->product(1, 'صندوق', 95)], [$asked], withinBudget: $withinBudget) : AnswerCheck::aboutTheStore([$asked], [], [25.0]);
 
         $this->assertSame($stays ? $said : '', $check->keep($said));
+    }
+
+    /** @return array<string, array{string, string, bool}> what the customer asks, what the model says, and whether it stays */
+    public static function costs(): array
+    {
+        return [
+            'for a number' => ['مرحبا', 'التوصيل بـ 40 فقط.', false],
+            'for a spelled number' => ['مرحبا', 'التوصيل بأربعين فقط.', false],
+            'a bare number, asked for a cost' => ['كم أجرة الشحن؟', 'التوصيل 40 فقط.', false],
+            'a small one' => ['قديش التوصيل؟', 'التوصيل بخمسة.', false],
+            'in English' => ['How much is shipping?', 'It is 40.', false],
+            'one that the store names' => ['قديش أقل طلب؟', 'هو 25 فقط.', true],
+            'one way to ship' => ['كيف تُحسب تكلفة الشحن؟', 'داخل سوريا طريقة شحن واحدة، يدفعها العميل عند الاستلام.', true],
+            'no question for a cost' => ['ما دلالة النجمة المثمّنة؟', 'نجمة ذات 16 رأساً.', true],
+            'days' => ['قديش بياخد التوصيل؟', 'يصل خلال 7 أيام.', true],
+            'steps' => ['كيف أطلب؟', 'الطلب بثلاث خطوات.', true],
+        ];
+    }
+
+    #[DataProvider('costs')]
+    public function test_a_number_that_answers_what_something_costs_is_the_stores_own(string $asked, string $said, bool $stays): void
+    {
+        $this->assertSame($stays ? $said : '', AnswerCheck::aboutTheStore([$asked], [], [25.0])->keep($said));
     }
 
     public function test_what_was_wrong_is_named_for_the_log(): void

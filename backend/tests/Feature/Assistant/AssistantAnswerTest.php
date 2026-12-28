@@ -520,6 +520,11 @@ class AssistantAnswerTest extends TestCase
         // The text of the product names its wood. Without it the shop answers, also when the model claims to know.
         $this->steps = [$this->show('خشبه من الجوز.', [[1, 'نقش هندسي']])];
         $this->ask('من أي خشب؟', $asked)->assertJsonPath('response', 'خشبه من الجوز.');
+        // A yes is true of the wood that the text names, and of no other.
+        $this->steps = [$this->show('نعم، هو كذلك.', [[1, 'نقش هندسي']])];
+        $this->ask('هاد خشب جوز؟', $asked)->assertJsonPath('response', 'نعم، هو كذلك.');
+        $this->steps = [$this->show('نعم، هو كذلك.', [[1, 'نقش هندسي']])];
+        $this->ask('هاد خشب بلوط؟', $asked)->assertJsonPath('response', trans('assistant.wood', ['contact' => 'https://shop.test/contact'], 'ar'));
         Product::query()->findOrFail(1)->update(['details' => 'خشب بني داكن مطعّم بالصدف.']);
         $this->steps = [$this->show('خشبه من الجوز.', [[1, 'خشب جوز داكن']])];
         $this->ask('من أي خشب؟', $asked)->assertJsonPath('response', trans('assistant.wood', ['contact' => 'https://shop.test/contact'], 'ar'))->assertJsonPath('products.0.reason', '');

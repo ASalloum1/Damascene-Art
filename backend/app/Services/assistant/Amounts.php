@@ -26,8 +26,11 @@ final class Amounts
 
     private const UNIT = '/^(?:سم|سنتي.*|مم|ملم|متر|كغ|كيلو.*|cm|mm|kg|inch(?:es)?)$/u';
 
-    /** Before a number that measures or names something, as in «طوله 40» and «طلب رقم 31». */
-    private const MEASURED = '/^[وبف]?(?:طول.*|عرض.*|ارتفاع.*|قطر.*|قياس.*|مقاس.*|عمق.*|وزن.*|رقم.*|length|width|height|diameter|size|depth|weight|number|no|order)$/u';
+    /** Before a number that measures something: «طوله 40». */
+    private const MEASURED = '/^[وبف]?(?:طول.*|عرض.*|ارتفاع.*|قطر.*|قياس.*|مقاس.*|عمق.*|وزن.*|length|width|height|diameter|size|depth|weight)$/u';
+
+    /** Before a number that names something: «طلب رقم 31». */
+    private const NUMBERED = '/^[وبف]?(?:رقم.*|number|no|order)$/u';
 
     private const SPELLED = [
         'واحد' => 1, 'واحده' => 1, 'اثنان' => 2, 'اثنين' => 2, 'اثنتان' => 2, 'اثنتين' => 2, 'تنين' => 2, 'تنتين' => 2,
@@ -78,7 +81,7 @@ final class Amounts
                 'spelled' => $tokens[$at]['spelled'],
                 'price' => preg_grep(self::PRICE_WORD, array_column(array_slice($tokens, max(0, $at - self::REACH), min($at, self::REACH)), 'word')) !== [],
                 'for' => $before === 'ب' || $tokens[$at]['for'],
-                'counted' => $isMeasured || preg_match(self::COUNTED, $after) === 1,
+                'counted' => $isMeasured || preg_match(self::COUNTED, $after) === 1 || preg_match(self::NUMBERED, $before) === 1,
                 'measured' => $isMeasured,
             ];
             $at = $end;

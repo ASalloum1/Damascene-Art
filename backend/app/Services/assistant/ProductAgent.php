@@ -114,7 +114,13 @@ final class ProductAgent implements Agent
         }
 
         $asked = OwnerFacts::asked($question);
-        $namesItsWood = $chosen->isNotEmpty() && $chosen->every(fn (FoundProduct $product): bool => OwnerFacts::woodsIn("$product->name\n$product->details\n$product->detailsEn") !== []);
+        $woodsAsked = OwnerFacts::woodsIn($question->message);
+        // The text of each product names its wood. To «خشب بلوط؟» about a walnut box no model may say yes.
+        $namesItsWood = $chosen->isNotEmpty() && $chosen->every(function (FoundProduct $product) use ($woodsAsked): bool {
+            $woods = OwnerFacts::woodsIn("$product->name\n$product->details\n$product->detailsEn");
+
+            return $woods !== [] && array_diff($woodsAsked, $woods) === [];
+        });
         $unknown = array_unique([...array_diff($asked, $namesItsWood ? ['wood'] : []), ...array_filter([$missing])]);
         $checkOf = fn (Collection $shown): AnswerCheck => AnswerCheck::aboutProducts($shown->values()->all(), $question->customerWords(), $known,
             withinBudget: $budget?->maxPrice !== null && $shown->every(fn (FoundProduct $product): bool => $product->budget === 'within'), asked: $unknown);

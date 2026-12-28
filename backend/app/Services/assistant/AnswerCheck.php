@@ -31,6 +31,12 @@ final readonly class AnswerCheck
     private const YES = '/\b(?:نعم|اجل|ايوا|ايوه|اي نعم|صحيح|فعلا?|تماما|ضبط|اكيد|تاكيد|طبعا|معك حق|حق معك|(?:كما|متل ما|مثل ما) (?:قلت|ذكرت|تفضلت|حكيت)|كلامك'
         .'|yes|yep|yeah|yup|right|correct|exactly|precisely|indeed|true|sure|certainly|absolutely|definitely|of course|as you (?:said|say|mentioned))\b/u';
 
+    /** Before a sentence that answers with a no. */
+    private const NO = '/^(?:و?لا|كلا|ابدا|no|nope|never|not)\b/u';
+
+    /** A question for a cost: a bare number that answers it is money. */
+    private const ASKS_THE_COST = '/\b(?:قديش|اديش|بكم|بقديش|كم \p{L}{0,2}(?:توصيل|شحن|كلف|تكلف|اجر|سعر|ثمن|رسوم)\p{L}*|[وبفل]?(?:سعر|اسعار|ثمن|اجره|اجور|رسوم)\p{L}*|\p{L}{0,2}كلف\p{L}*|how much|prices?|costs?|fees?|charges?)\b/u';
+
     /** The customer's own money: «لديك 120 دولاراً». */
     private const THEIRS = '/^[وف]?(?:لديك|معك|عندك|ميزاني.*|budget.*|have)$/u';
 
@@ -167,6 +173,7 @@ final readonly class AnswerCheck
             $this->namesAnUnknownAmount($sentence, $words) => 'amount',
             $this->givesAnAddress($sentence) => 'address',
             $fact !== null => $fact,
+            $this->asked !== [] && preg_match(self::NO, implode(' ', $words)) === 1 => 'no',
             self::saysYes($words) && ($this->asked !== [] || $this->isAskedAboutANumber()) => 'yes',
             ! $this->aboutProducts => null,
             self::has(self::PROMISE, $words) => 'promise',
@@ -186,9 +193,13 @@ final readonly class AnswerCheck
         // «نعم، سعره 40 دولاراً» repeats what the customer believes, not what the shop asks.
         $isTheirs = $this->aboutProducts ? self::speaksOfBudget($words) : self::has(self::THEIRS, $words);
         $theirs = ! $isTheirs || self::has(self::COST, $words) || self::saysYes($words) ? [] : self::numbers($this->said);
+        $asksTheCost = ! $this->aboutProducts && preg_match(self::ASKS_THE_COST, implode(' ', SearchText::fold((string) array_last($this->said)))) === 1;
         foreach ($amounts as $amount) {
-            $isMoney = $amount['money'] !== null || ($amount['price'] && ! $amount['counted']);
-            $matters = $isMoney || ($this->aboutProducts && ! ($amount['spelled'] && $amount['value'] <= self::ORDINARY));
+            $isOrdinary = $amount['spelled'] && $amount['value'] <= self::ORDINARY;
+            // «التوصيل بـ 40», and «بخمسة» to somebody who asks what it costs. «طريقة شحن واحدة» is no price.
+            $isBare = ! $this->aboutProducts && ($isOrdinary ? $asksTheCost && $amount['for'] : $asksTheCost || $amount['for']);
+            $isMoney = $amount['money'] !== null || (! $amount['counted'] && ($amount['price'] || $isBare));
+            $matters = $isMoney || ($this->aboutProducts && ! $isOrdinary);
             $allowed = [...$this->prices, ...$theirs, ...($isMoney ? [] : $this->numbers)];
             if ($amount['money'] === 'other' || ($matters && ! in_array($amount['value'], $allowed, true))) {
                 return true;
@@ -202,20 +213,25 @@ final readonly class AnswerCheck
     /**
      * To «الصندوق بـ 40، مو؟» a model could say «نعم، هذا صحيح»: whether a number is right is for the shop to say. To a
      * budget that everything shown keeps, and to an amount in the store's texts that is no product's price, yes is true.
+     * The budget excuses the part of the question that names it, and no size: «عرضه 40 سم وميزانيتي 120؟».
      */
     private function isAskedAboutANumber(): bool
     {
         $asked = (string) array_last($this->said);
-        $words = SearchText::fold($asked);
-        $named = array_filter(Amounts::in($asked), fn (array $amount): bool => $amount['money'] !== null
-            || (! $amount['counted'] && ($amount['price'] || $amount['for'] || ($this->aboutProducts && $amount['value'] > self::ORDINARY)))
-            // «طوله 40 سم، مو؟» is no price, and the texts of the products do not say it either.
-            || ($this->aboutProducts && $amount['measured'] && ! in_array($amount['value'], $this->numbers, true)));
-        if ($this->aboutProducts) {
-            return ($named !== [] || Amounts::namesMoney($asked)) && ! ($this->withinBudget && self::has(self::UP_TO, $words));
+        $isPrice = fn (array $amount): bool => $amount['money'] !== null
+            || (! $amount['counted'] && ($amount['price'] || $amount['for'] || ($this->aboutProducts && $amount['value'] > self::ORDINARY)));
+        if (array_any(Amounts::in($asked), fn (array $amount): bool => $amount['measured'] && ! in_array($amount['value'], $this->numbers, true))) {
+            return true;
         }
+        if ($this->aboutProducts) {
+            $parts = preg_split('/[،؛;!?؟\n]|[,.](?!\d)/u', $asked) ?: [];
 
-        return $named !== [] && (self::has(self::COST, $words) || array_diff(array_column($named, 'value'), $this->prices) !== []);
+            return array_any($parts, fn (string $part): bool => (array_any(Amounts::in($part), $isPrice) || Amounts::namesMoney($part))
+                && ! ($this->withinBudget && self::has(self::UP_TO, SearchText::fold($part))));
+        }
+        $named = array_filter(Amounts::in($asked), $isPrice);
+
+        return $named !== [] && (self::has(self::COST, SearchText::fold($asked)) || array_diff(array_column($named, 'value'), $this->prices) !== []);
     }
 
     /** @param  list<string>  $words */
