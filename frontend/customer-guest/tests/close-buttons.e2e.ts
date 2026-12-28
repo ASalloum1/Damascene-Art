@@ -85,4 +85,14 @@ test('a dialog closes with a plain thin X in both themes', { session: 'customer'
     await close.tap();
     await expect(question).toHaveCount(0);
   }
+
+  // A press beside it closes it too, and the keyboard stays where the dialog was opened.
+  const opener = screen.getByRole('main').getByRole('button', /^حذف العنوان: /).first();
+  await opener.tap();
+  await expect(close).toBeVisible();
+  await browser.mouse.move(6, 300);
+  await browser.mouse.down();
+  await browser.mouse.up();
+  await expect(question).toHaveCount(0);
+  await expect(opener).toBeFocused();
 });

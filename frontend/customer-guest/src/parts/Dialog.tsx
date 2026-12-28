@@ -22,7 +22,7 @@ export function Dialog({ title, onClose, children, busy = false, wide = false }:
   const leave = () => { if (!busy) onClose(); };
   return (
     <dialog ref={box} className="dialog" data-wide={wide || undefined} aria-labelledby={name} onCancel={(event) => { if (event.target !== box.current) return; event.preventDefault(); leave(); }}
-      onPointerDown={(event) => { if (event.target === box.current) leave(); }}>
+      onMouseDown={(event) => { if (event.target !== box.current) return; event.preventDefault(); leave(); } /* Not at the first touch, which would go on to the page; and the page may not take the focus with it. */}>
       <div className="dialog-in">
         <header><h2 id={name}>{title}</h2><button type="button" className="icon close-x" onClick={leave} disabled={busy} aria-label={t('إغلاق', 'Close')}><X aria-hidden /></button></header>
         {children}
