@@ -38,13 +38,14 @@ test('the checkout asks for all the sold-out products together, in the quantitie
   assert.equal(link(cart.slice(-2)), undefined);
 });
 
-test('only the link of a product or of a request says what a message to the store is about', () => {
-  const none = { conversation: null, asksNew: false, product: null, request: null };
+test('only the link of a product, of an order or of a request says what a message to the store is about', () => {
+  const none = { conversation: null, asksNew: false, product: null, order: null, request: null };
   assert.deepEqual(readAddress(''), none);
   assert.deepEqual(readAddress('?product=42'), { ...none, product: 42 });
+  assert.deepEqual(readAddress('?order=31&new'), { ...none, order: 31, asksNew: true });
   assert.deepEqual(readAddress('?request=49&new'), { ...none, request: 49, asksNew: true });
   assert.deepEqual(readAddress('?conversation=7'), { ...none, conversation: 7 });
   for (const wrong of ['https://example.com/image.jpg', '0', '-4', '1.5', '42abc', '٤٢', '']) {
-    assert.deepEqual(readAddress(`?${new URLSearchParams({ conversation: wrong, product: wrong, request: wrong })}`), none, wrong);
+    assert.deepEqual(readAddress(`?${new URLSearchParams({ conversation: wrong, product: wrong, order: wrong, request: wrong })}`), none, wrong);
   }
 });

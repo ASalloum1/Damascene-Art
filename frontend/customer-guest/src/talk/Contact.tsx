@@ -65,7 +65,7 @@ function Mine({ user }: { user: User }) {
   // With room for both, the conversations stay beside what is open, and nothing moves when another one is opened. On a phone they take turns.
   const beside = useMedia('(min-width: 901px)'), inside = Boolean(open) || showing === 'new';
   if (showing === 'new' && !close) return ( // the first message of a customer stands under the numbers
-    <><ListenToAll {...support.listening} /><Hall product={writing.product}><Writing key={writing.origin} writing={writing} heading={support.place('new')} first /></Hall><OtherWays /></>
+    <><ListenToAll {...support.listening} /><Hall product={writing.product}><Writing key={writing.key} writing={writing} heading={support.place('new')} first /></Hall><OtherWays /></>
   );
   const leave = close && !beside && <button type="button" className="link tk-back" onClick={close}>{words.back}</button>;
   const desk = (
@@ -84,7 +84,7 @@ function Mine({ user }: { user: User }) {
       )}
       {open ? <OneConversation key={open.conversation.id} open={open} heading={support.place('conversation')} alone={!beside} leave={leave} startNew={support.startNew} />
         : showing === 'loading' ? beside && <div className="tk-card" aria-hidden />
-          : (beside || showing === 'new') && <Writing key={writing.origin} writing={writing} heading={support.place('new')} alone={!beside} leave={leave} />}
+          : (beside || showing === 'new') && <Writing key={writing.key} writing={writing} heading={support.place('new')} alone={!beside} leave={leave} />}
     </div>
   );
   return (

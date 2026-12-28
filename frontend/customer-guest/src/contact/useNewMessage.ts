@@ -13,28 +13,30 @@ import { SUPPORT_ERRORS } from './words/errors';
 
 /** What the message that was begun last was about, as in the address. */
 export const LAST_ORIGIN = 'message.last';
-type Draft = {
+export type Draft = {
   subject: string; message: string; about: '' | LinkedType; record: string;
   /** `undefined` while the photo of a product is on its way. */
   photo: File | null | undefined;
   /** The name of the photo that the customer chose, null when they took it away, and `undefined` while it is not their choice. */
   chosen?: string | null;
+  /** The assistant wrote it from what the customer told it. */
+  prepared?: true;
 };
 type Wrong = Partial<Record<'subject' | 'message' | 'image' | 'record' | 'whole', Said>>;
 type Options = {
   origin: string;
-  /** The product, or the custom order, that the customer came from. */
-  product: number | null; request: number | null; onSent: (conversation: Conversation) => void;
+  /** The product, the order or the custom order that the customer came from. */
+  product: number | null; order: number | null; request: number | null; onSent: (conversation: Conversation) => void;
 };
 
 /** The message that opens a conversation. It stays while the customer reads another one, leaves the page or reloads it, until it is sent. */
-export function useNewMessage({ origin, product, request, onSent }: Options) {
+export function useNewMessage({ origin, product, order, request, onSent }: Options) {
   const { t, lang } = useLang();
   const words = CONTACT_COPY[lang], name = `message.${origin}`, form = useRef<HTMLFormElement>(null);
   const [before] = useState(() => keptDraft<Draft>(name));
   // Without a choice of their own the photo of the product comes again.
   const [draft, setDraft] = useState<Draft>(() => {
-    const start: Draft = before ?? { subject: '', message: '', about: request ? 'special_order' : '', record: request ? String(request) : '', photo: null };
+    const start: Draft = before ?? { subject: '', message: '', about: request ? 'special_order' : order ? 'order' : '', record: String(request ?? order ?? ''), photo: null };
     return product && !start.photo && start.chosen === undefined ? { ...start, photo: undefined } : start;
   });
   const lost = Boolean(before?.chosen && !before.photo); // a reload keeps the words but not the photo
@@ -55,9 +57,9 @@ export function useNewMessage({ origin, product, request, onSent }: Options) {
   useEffect(() => { if (begun) { keepDraft(name, draft); keepDraft(LAST_ORIGIN, origin); } }, [name, origin, begun, draft]);
 
   const { data: records, failed, error, retry } = useLoad(mine('support-records'), support.records, 0);
-  // Until they are here, the custom order the customer came from is the one record that is known.
-  const first: LinkedRecord[] = !records && request ? [{ type: 'special_order', id: request, reference: `#${request}` }] : [];
-  const kinds = ([['order', records?.orders], ['return_request', records?.return_requests], ['special_order', records?.special_orders ?? first]] as [LinkedType, LinkedRecord[] | undefined][])
+  // Until they are here, the order or the custom order the customer came from is the one record that is known.
+  const first = (type: LinkedType, id: number | null, reference: string): LinkedRecord[] => (!records && id ? [{ type, id, reference }] : []);
+  const kinds = ([['order', records?.orders ?? first('order', order, '')], ['return_request', records?.return_requests], ['special_order', records?.special_orders ?? first('special_order', request, `#${request}`)]] as [LinkedType, LinkedRecord[] | undefined][])
     .flatMap(([type, all]) => (all?.length ? [{ type, all }] : []));
   // A record that is not the customer's (an old link, a changed address) leaves a general question.
   const kind = kinds.find(({ type, all }) => type === draft.about && (!draft.record || all.some(({ id }) => String(id) === draft.record))), record = kind ? draft.record : '';
@@ -129,7 +131,7 @@ export function useNewMessage({ origin, product, request, onSent }: Options) {
     /** For an alert at the control that sends. */
     problem: wrong.whole ? t(...wrong.whole) : null,
     /** It opened with what was typed earlier. */
-    keptNote: before ? words.keptNote : null,
+    keptNote: before && (before.prepared ? words.preparedNote : words.keptNote),
     /** Throws away what was typed. */
     startOver: () => { if (sending) return; forgetDraft(name); forgetDraft(LAST_ORIGIN); setWrong({}); setDraft({ subject: '', message: '', about: '', record: '', photo: null }); },
   };

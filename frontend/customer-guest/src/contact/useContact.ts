@@ -8,6 +8,7 @@ import { useLang } from '../lib/lang';
 import { connectRealtime } from '../lib/realtime';
 import { useSession, type User } from '../lib/session';
 import { useTitle } from '../lib/title';
+import { originOf } from './origin';
 import { aboutText, readable, stampOf, type Conversation, type LinkedRecord } from './support';
 import { useConversations } from './useConversations';
 import { LAST_ORIGIN } from './useNewMessage';
@@ -25,15 +26,15 @@ export function useContact() {
 
 /**
  * The address says what is open, so a reload keeps it and Back returns to where it was opened from. `?product=42` asks
- * about a product, `?request=49` is about a custom order; `conversation` and `new` are added here.
+ * about a product, `?order=31` about an order, `?request=49` is about a custom order; `conversation` and `new` are added here.
  */
 export function readAddress(search: string) {
   const query = new URLSearchParams(search);
   const number = (name: string) => { const value = query.get(name) ?? ''; return /^[1-9]\d*$/.test(value) ? Number(value) : null; };
-  return { conversation: number('conversation'), asksNew: query.has('new'), product: number('product'), request: number('request') };
+  return { conversation: number('conversation'), asksNew: query.has('new'), product: number('product'), order: number('order'), request: number('request') };
 }
-const originOf = ({ product, request }: { product: number | null; request: number | null }) => (request ? `request=${request}` : product ? `product=${product}` : '');
-type From = { from?: 'conversations' } | null;
+/** `prepared` changes with every message that the assistant brings, so that a form that is open already takes it. */
+type From = { from?: 'conversations'; prepared?: number } | null;
 
 /** One conversation as it is named among the others. */
 export type ConversationFacts = {
@@ -62,7 +63,7 @@ export function useSupport(user: User) {
   const { lang } = useLang();
   const words = CONTACT_COPY[lang];
   const { search, state } = useLocation(), navigate = useNavigate();
-  const address = readAddress(search), { product, request } = address, origin = originOf(address);
+  const address = readAddress(search), { product, order, request } = address, origin = originOf(address);
   const { all, unread, failed, error, again, retry, keep, read } = useConversations();
   const [turn, setTurn] = useState(0);
   const [sent, setSent] = useState<Conversation | null>(null);
@@ -134,9 +135,9 @@ export function useSupport(user: User) {
     place,
     /** For `useConversation`, mounted with `key={open.conversation.id}` while there is one. */
     open: opened && { conversation: opened, justSent: sent?.id === openId, turn, channel, keep, onRead, again, catchUp, facts: factsOf(opened, lang) },
-    /** For `useNewMessage`, mounted with `key={writing.origin}` while `showing` is `new`. */
+    /** For `useNewMessage`, mounted with `key={writing.key}` while `showing` is `new`. */
     writing: {
-      origin, product, request,
+      key: `${origin}:${(state as From)?.prepared ?? ''}`, origin, product, order, request,
       onSent: (conversation: Conversation) => { setSent(conversation); keep(conversation); again(); void navigate(`/contact?conversation=${conversation.id}`, { replace: address.asksNew, state: address.asksNew ? state : null, preventScrollReset: true }); },
     },
     /** For `<ListenToAll>`, once on the page. */
