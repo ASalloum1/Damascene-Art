@@ -18,7 +18,7 @@ test('the limit hint belongs to the quantity on a product\'s page', { tags: ['li
   await expectLimitHint(main, `تحتاج أكثر من ${limit}؟ تواصل معنا`);
   await shown(browser);
   await agent.assert(
-    'A product page in Arabic. Beside the large product picture stand the name and the price, then one row with the quantity control, a wide dark button and a round heart button. Right under that row, one short line asks whether more are needed and ends in an underlined link. The line is easy to read and does not overlap the row above it or the text below it.',
+    'A product page in Arabic. Under the large name of the product stands its price, and under that one row with the quantity control, a wide dark button and a round heart button. Right under that row, one short line asks whether more are needed and ends in an underlined link. The line is easy to read and does not overlap the row above it or the text below it.',
     { vision: 'only', timeout: 120_000 },
   );
 });
