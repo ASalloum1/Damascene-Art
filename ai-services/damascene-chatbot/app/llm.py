@@ -1,11 +1,13 @@
 import json
 import logging
 import re
+import time
 import unicodedata
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
 
+import httpx
 import openai
 
 from app.config import settings
@@ -98,7 +100,10 @@ class LLMService:
         if self._client is None:
             if not self.api_key:
                 raise LLMNotConfiguredError()
-            self._client = openai.OpenAI(base_url=self.base_url, api_key=self.api_key, timeout=self.timeout, max_retries=1)
+            # The client's own connections close after 5 idle seconds, sooner than anybody writes the next question,
+            # and a new one takes half a second.
+            connections = openai.DefaultHttpxClient(limits=httpx.Limits(keepalive_expiry=120))
+            self._client = openai.OpenAI(base_url=self.base_url, api_key=self.api_key, timeout=self.timeout, max_retries=1, http_client=connections)
             logger.info("LLMService: configured model %s", self.model)
         return self._client
 
@@ -199,6 +204,7 @@ class LLMService:
             client = client.with_options(timeout=seconds, max_retries=0)
 
         text: list[str] = []
+        start = time.monotonic()
         name: str | None = None
         arguments: list[str] = []
         try:
@@ -245,7 +251,7 @@ class LLMService:
 
         if usage is not None:
             # What a question costs: counts only, never the words. Thinking counts as output.
-            logger.info("LLMService.%s used %d + %d tokens (model=%s)", caller, usage.prompt_tokens, usage.total_tokens - usage.prompt_tokens, served)
+            logger.info("LLMService.%s used %d + %d tokens in %.1f s (model=%s)", caller, usage.prompt_tokens, usage.total_tokens - usage.prompt_tokens, time.monotonic() - start, served)
         return Reply("".join(text).strip(), name, self._object("".join(arguments)) if name else {})
 
     @staticmethod

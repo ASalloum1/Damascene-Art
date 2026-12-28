@@ -98,7 +98,11 @@ final class ProductAgent implements Agent
         $asked = collect((array) ($said['picks'] ?? []))->filter(fn (mixed $pick): bool => is_array($pick) && is_numeric($pick['id'] ?? null))
             ->mapWithKeys(fn (array $pick): array => [(int) $pick['id'] => is_string($pick['reason'] ?? null) ? trim($pick['reason']) : '']);
         $ask = is_string($said['ask'] ?? null) ? trim($said['ask']) : '';
-        $chosen = $this->chosen($asked, collect($known)->keyBy('id'), $wish, $found, $ask !== '');
+        $byId = collect($known)->keyBy('id');
+        $chosen = $this->chosen($asked, $byId, $wish, $found, $ask !== '');
+        if ($invented = $asked->diffKeys($byId)->keys()->all()) {
+            Log::notice('ProductAgent::shown left out products that the model was not given.', ['agent' => 'products', 'ids' => $invented]);
+        }
 
         $check = AnswerCheck::aboutProducts($chosen->values()->all(), $question->customerWords(), $known);
         $order = $wish === null || $wish->order === 'best' ? null : $wish->order;
