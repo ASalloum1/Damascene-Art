@@ -4,7 +4,7 @@
 import { countCalls, countProviderCalls } from './calls.mjs';
 
 // Health fields that describe a service's setup; anything else a service reports stays out.
-const SETTINGS = ['model', 'kb_size', 'environment', 'version', 'build'];
+const SETTINGS = ['model', 'place_model', 'kb_size', 'environment', 'version', 'build'];
 
 // The settings the report shows for each part, by name. collect.mjs reads only these, and the
 // report drops any other name, so a key or token never reaches the report.
@@ -12,11 +12,11 @@ export const SETTING_NAMES = {
   backend: ['CHATBOT_URL', 'CHATBOT_TIMEOUT', 'SCENE_SERVICE_URL', 'SCENE_SERVICE_TIMEOUT', 'VISUAL_SEARCH_SERVICE_URL', 'VISUAL_SEARCH_TIMEOUT', 'MOSAIC_SERVICE_URL'],
   chatbot: ['LLM_MODEL', 'LLM_REASONING_EFFORT', 'LLM_TEMPERATURE', 'LLM_TIMEOUT', 'EMBEDDING_MODEL', 'TOP_K'],
   'visual-search': ['MODEL_NAME', 'VISUAL_SEARCH_MIN_SCORE', 'DEVICE'],
-  'scene-generation': ['GEMINI_MODEL', 'GEMINI_THINKING_LEVEL', 'GEMINI_MARKETING_THINKING_LEVEL', 'GEMINI_TIMEOUT_SECONDS', 'MAX_IMAGE_BYTES', 'CUSTOMER_EDIT_MAX_OUTPUT_BYTES'],
+  'scene-generation': ['GEMINI_MODEL', 'GEMINI_THINKING_LEVEL', 'GEMINI_MARKETING_THINKING_LEVEL', 'GEMINI_PLACE_MODEL', 'GEMINI_PLACE_THINKING_LEVEL', 'GEMINI_TIMEOUT_SECONDS', 'MAX_IMAGE_BYTES', 'CUSTOMER_EDIT_MAX_OUTPUT_BYTES'],
   'mosaic-restore': ['MOSAIC_TIME_LIMIT_SECONDS', 'MOSAIC_MAX_IMAGE_SIDE', 'MOSAIC_MAX_IMAGE_BYTES'],
 };
 // USD per 1K image for each scene model with a price on record (ADR 0026); an estimate, not a bill.
-const USD_PER_IMAGE = { 'gemini-3.1-flash-lite-image': 0.017 };
+const USD_PER_IMAGE = { 'gemini-3.1-flash-lite-image': 0.0336, 'gemini-nano-banana-3': 0.06 };
 
 // Where earlier live evidence for a case is (in ~/.local/share/damascene-art/live-133/).
 const RANKING_117 = '#117 ranking (`visual-search-report-117.html`)';

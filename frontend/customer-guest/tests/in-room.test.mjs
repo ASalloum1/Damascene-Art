@@ -4,7 +4,7 @@ import { close, load } from './load.mjs';
 import { standIn } from './support/customer.mjs';
 
 after(close);
-const { makeScene, missing, photoProblem, refusedAt, sceneError, sceneName } = await load('room/scenes.ts');
+const { dayFull, fullText, lastScenes, makeScene, missing, photoProblem, refusedAt, sceneError, sceneName } = await load('room/scenes.ts');
 const { EMPTY, fromKept, toKeep } = await load('room/draft.ts');
 const { ApiError } = await load('lib/answer.ts');
 const { SCENE } = await load('room/words.ts');
@@ -38,8 +38,45 @@ test('a failure that is about no slot is said once, and never as a missing text'
     assert.equal(refusedAt(error), null);
     assert.ok(sceneError(error, 'ar'));
   }
-  assert.match(sceneError(new ApiError(429, 'rate_limited', '', {}, 7200), 'en'), /tomorrow/);
-  assert.doesNotMatch(sceneError(new ApiError(429, 'rate_limited', '', {}, 30), 'en'), /tomorrow/);
+});
+const inHours = (hours) => new Date(Date.now() + hours * 3_600_000 - 1000).toISOString();
+const allowance = (fields) => ({ daily_limit: 5, remaining: 0, resets_at: inHours(7), ...fields });
+test('when the pictures of the day are used up, the page says so and when the next one is possible', () => {
+  const used = (fields) => dayFull(new ApiError(429, 'rate_limited', 'x', { allowance: allowance(fields) }));
+  assert.equal(fullText(used(), 'ar'), 'وصلت إلى الحد اليومي، وهو 5 صور. تستطيع صنع صورة جديدة بعد 7 ساعات.');
+  assert.equal(fullText(used(), 'en'), 'You have reached the daily limit of 5 pictures. You can make a new one in 7 hours.');
+  // Never earlier than the server allows it, and never "0 minutes".
+  for (const [hours, ar, en] of [[23.2, 'بعد 24 ساعة', 'in 24 hours'], [1.1, 'بعد ساعتين', 'in 2 hours'], [1, 'بعد ساعة واحدة', 'in 1 hour'], [0.7, 'بعد 42 دقيقة', 'in 42 minutes'], [0.001, 'بعد دقيقة واحدة', 'in 1 minute']]) {
+    assert.ok(fullText(used({ resets_at: inHours(hours) }), 'ar').endsWith(`${ar}.`), fullText(used({ resets_at: inHours(hours) }), 'ar'));
+    assert.ok(fullText(used({ resets_at: inHours(hours) }), 'en').endsWith(`${en}.`));
+  }
+  assert.match(fullText(used({ daily_limit: 1 }), 'ar'), /وهو صورة واحدة\./);
+});
+test('the limit of the minute, and a day that still has pictures, are not the limit of the day', () => {
+  // The last hour of the day's limit once passed for the limit of the minute, and the other way round.
+  assert.equal(dayFull(new ApiError(429, 'rate_limited', 'x', {}, 7200)), null);
+  assert.equal(dayFull(new TypeError('no answer')), null);
+  assert.match(sceneError(new ApiError(429, 'rate_limited', 'x', {}, 30), 'en'), /^Too many/);
+});
+test('the last pictures come with what is left of the day', async (t) => {
+  const edits = [{ id: 9, image_url: 'http://api.test/scenes/9', prompt: null }, { id: 8, image_url: null, prompt: 'x' }];
+  let left = allowance();
+  standIn(t, () => Response.json({ edits, allowance: left }));
+  const { all, full } = await lastScenes();
+  assert.deepEqual(all, [{ id: 9, address: '/scenes/9', prompt: '' }]);
+  assert.match(fullText(full, 'en'), /5 pictures.*7 hours/);
+  left = allowance({ remaining: 1 });
+  assert.equal((await lastScenes()).full, null);
+  left = allowance({ remaining: 5, resets_at: null });
+  assert.equal((await lastScenes()).full, null);
+});
+test('a lost connection is not called a picture that was not made: it may still come', () => {
+  assert.equal(sceneError(new TypeError('Failed to fetch'), 'ar'), 'انقطع الاتصال. إن وصلنا طلبك فستظهر الصورة هنا خلال دقيقة، وإن لم تظهر فأعد المحاولة.');
+  assert.equal(sceneError(new TypeError('Failed to fetch'), 'en'), 'The connection was lost. If your request reached us, the picture appears here within a minute. If it does not, try again.');
+});
+test('the page says honestly how long a picture takes', () => {
+  assert.equal(SCENE.ar.howLong, 'تحتاج عادةً إلى نحو نصف دقيقة، وأحياناً أكثر.');
+  assert.equal(SCENE.en.howLong, 'It usually takes about half a minute, and sometimes longer.');
 });
 
 test('why a picture was not made follows the language, and the server text is never shown', () => {

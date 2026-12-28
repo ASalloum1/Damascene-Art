@@ -167,6 +167,10 @@ test('a second press while a picture is made sends nothing, and leaving aborts t
       button.click();
     });
     expect(await browser.evaluate('window.__sceneGenerationLifecycle')).toEqual({ requests: 1, aborted: 0 });
+    // Half a minute is long, so the page says it, and a clock that runs says that the work goes on.
+    const waiting = main.getByRole('region', 'صورتك');
+    await expect(waiting.getByRole('status')).toHaveText('نصنع الصورة الآن… تحتاج عادةً إلى نحو نصف دقيقة، وأحياناً أكثر.');
+    await expect(waiting.getByText(/^0:0[2-9]$/)).toBeVisible({ timeout: 10_000 });
 
     await goTo(screen, 'المتجر');
     await expect(main.getByRole('heading', 'المتجر', { level: 1 })).toBeVisible();

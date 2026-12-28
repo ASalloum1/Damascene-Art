@@ -220,6 +220,7 @@ class ProductInPlaceTest extends TestCase
             ->push(['detail' => 'unreadable place photo'], 422)
             ->push(['image_base64' => self::PNG_BASE64, 'model' => 'm']);
 
+        $this->ask(['place' => $this->file('room.txt', 'hello')])->assertUnprocessable()->assertJsonPath('error_code', 'validation');
         $this->ask()->assertUnprocessable()->assertJsonPath('error_code', 'validation');
         Storage::disk('public')->move('product-images/flower-main.png', 'product-images/away.png');
         $this->ask()->assertUnprocessable()->assertJsonPath('errors.source_product_id.0', 'لا تتوفر صورة لهذا المنتج الآن. اختر منتجاً آخر.');
@@ -232,6 +233,71 @@ class ProductInPlaceTest extends TestCase
 
         $this->ask()->assertOk();
         $this->ask()->assertTooManyRequests()->assertJsonPath('error_code', 'rate_limited');
+    }
+
+    /** Google bills nothing for these two, so neither is one of the few pictures of the day. */
+    public function test_a_picture_that_google_never_drew_leaves_the_day_as_it_was(): void
+    {
+        config(['services.scene.customer_edit_per_day' => 1]);
+        Http::fakeSequence(self::SERVICE)
+            ->push(['detail' => 'upstream model refused the request'], 502)
+            ->pushFailedConnection('cURL error 7: Failed to connect to scene.internal port 80')
+            ->push(['image_base64' => self::PNG_BASE64, 'model' => 'm']);
+
+        $this->ask()->assertServiceUnavailable();
+        $this->ask()->assertServiceUnavailable();
+        $this->ask()->assertOk();
+        $this->ask()->assertTooManyRequests();
+    }
+
+    /** These may be billed: the time ran out while Google drew, or it answered without a picture. */
+    public function test_a_picture_that_may_be_billed_is_one_of_the_day(): void
+    {
+        config(['services.scene.customer_edit_per_day' => 2]);
+        Http::fakeSequence(self::SERVICE)
+            ->pushFailedConnection('cURL error 28: Operation timed out after 180000 milliseconds')
+            ->push(['detail' => 'upstream model error'], 502);
+
+        $this->ask()->assertServiceUnavailable();
+        $this->ask()->assertServiceUnavailable();
+        $this->ask()->assertTooManyRequests();
+    }
+
+    public function test_a_customer_has_five_pictures_a_day_and_hears_when_the_next_one_is_possible(): void
+    {
+        $this->freezeSecond();
+        config(['services.scene.customer_edit_per_day' => $this->usualPicturesADay()]);
+        $this->serviceDraws();
+        $left = fn (): TestResponse => $this->getJson('/api/customers/scene/customer-edits')->assertOk();
+        $left()->assertJsonPath('allowance', ['daily_limit' => 5, 'remaining' => 5, 'resets_at' => null]);
+
+        $first = now();
+        $this->ask()->assertOk();
+        // The 24 hours begin with the first picture, not at midnight.
+        $this->travel(3)->hours();
+        foreach (range(2, 5) as $_) {
+            $this->ask()->assertOk();
+        }
+
+        $over = ['daily_limit' => 5, 'remaining' => 0, 'resets_at' => $first->copy()->addDay()->toISOString()];
+        $left()->assertJsonPath('allowance', $over);
+        $this->ask()->assertTooManyRequests()
+            ->assertHeader('Retry-After', 21 * 3600)
+            ->assertExactJson(['error_code' => 'rate_limited', 'message' => 'كثرة المحاولات. حاول مرة أخرى بعد قليل.', 'allowance' => $over]);
+        Http::assertSentCount(5);
+
+        $this->travel(21)->hours();
+        $this->ask()->assertOk();
+    }
+
+    /** The other limit is over in a minute, and says nothing about the day. */
+    public function test_too_many_in_a_minute_is_not_the_limit_of_the_day(): void
+    {
+        config(['services.scene.customer_edit_per_minute' => 1]);
+        $this->serviceDraws();
+
+        $this->ask()->assertOk();
+        $this->ask()->assertTooManyRequests()->assertJsonPath('error_code', 'rate_limited')->assertJsonMissingPath('allowance');
     }
 
     public function test_any_other_refusal_of_the_service_is_no_fault_of_the_customer(): void
@@ -307,6 +373,28 @@ class ProductInPlaceTest extends TestCase
         return $this->post('/api/customers/scene/customer-edit', array_filter($fields + [
             'place' => $this->place(), 'source_type' => 'catalog', 'source_product_id' => (string) $this->product->id,
         ], fn (mixed $value): bool => $value !== null), ['Accept' => 'application/json']);
+    }
+
+    /** What the shop gives where nobody has set another number: a developer's own `.env` does not count here. */
+    private function usualPicturesADay(): int
+    {
+        $name = 'SCENE_CUSTOMER_EDIT_PER_DAY';
+        $own = [$_ENV[$name] ?? null, $_SERVER[$name] ?? null, getenv($name)];
+        unset($_ENV[$name], $_SERVER[$name]);
+        putenv($name);
+        try {
+            return (require config_path('services.php'))['scene']['customer_edit_per_day'];
+        } finally {
+            if ($own[0] !== null) {
+                $_ENV[$name] = $own[0];
+            }
+            if ($own[1] !== null) {
+                $_SERVER[$name] = $own[1];
+            }
+            if ($own[2] !== false) {
+                putenv("{$name}={$own[2]}");
+            }
+        }
     }
 
     private function serviceDraws(): void

@@ -37,6 +37,8 @@ app.add_middleware(
 ALLOWED_MIMES = {"image/jpeg", "image/png", "image/webp"}
 # Returned instead of the provider's error text, which can carry quota details.
 UPSTREAM_ERROR = "upstream model error"
+# The same, when Google drew nothing and bills nothing. Laravel then gives the customer the picture of the day back.
+UPSTREAM_REFUSED = "upstream model refused the request"
 # Laravel tells the customer that their photo is the trouble by this detail.
 UNREADABLE_PLACE = "unreadable place photo"
 MAX_PRODUCT_NAME_CHARS = 255
@@ -64,30 +66,30 @@ async def read_source_image(image: UploadFile) -> bytes:
 # The SDK call blocks for the whole generation, so routes run it in a worker thread: on the event
 # loop it would hold every other request, /health and a second generation included.
 def run_generation(
-    route: str, prompt_text: str, raw: bytes, mime: str, thinking_level: str, client, place: PlacePhoto | None = None,
+    route: str, prompt_text: str, raw: bytes, mime: str, model: str, thinking_level: str, client, place: PlacePhoto | None = None,
 ) -> GeneratedImage:
     try:
         return generate_image(
             prompt_text,
             raw,
             mime,
-            model=settings.GEMINI_MODEL,
+            model=model,
             thinking_level=thinking_level,
             client=client,
             place=place,
         )
     except SceneGenerationError as exc:
         logger.error("%s: generate_image failed (%s, status=%s)", route, exc.error_class, exc.status)
-        raise HTTPException(502, UPSTREAM_ERROR) from None
+        raise HTTPException(502, UPSTREAM_REFUSED if exc.unbilled else UPSTREAM_ERROR) from None
 
 
-def to_response(result: GeneratedImage, data: bytes, mime: str) -> GenerateResponse:
+def to_response(result: GeneratedImage, data: bytes, mime: str, model: str) -> GenerateResponse:
     return GenerateResponse(
         image_base64=base64.b64encode(data).decode("ascii"),
         image_mime=mime,
         input_tokens=result.input_tokens,
         output_tokens=result.output_tokens,
-        model=settings.GEMINI_MODEL,
+        model=model,
     )
 
 
@@ -95,7 +97,7 @@ def to_response(result: GeneratedImage, data: bytes, mime: str) -> GenerateRespo
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model": settings.GEMINI_MODEL}
+    return {"status": "ok", "model": settings.GEMINI_MODEL, "place_model": settings.GEMINI_PLACE_MODEL}
 
 
 @app.get("/themes", response_model=ThemesResponse, dependencies=[Depends(require_api_key)])
@@ -131,19 +133,18 @@ async def customer_edit(
         except UnreadablePlacePhoto:
             raise HTTPException(422, UNREADABLE_PLACE) from None
 
-    result = await run_in_threadpool(
-        run_generation,
-        "customer_edit",
-        build_place_prompt(prompt, product_name) if place_photo else build_customer_prompt(prompt),
-        raw, image.content_type, settings.GEMINI_THINKING_LEVEL, client, place_photo,
-    )
+    if place_photo:
+        text, model, level = build_place_prompt(prompt, product_name), settings.GEMINI_PLACE_MODEL, settings.GEMINI_PLACE_THINKING_LEVEL
+    else:
+        text, model, level = build_customer_prompt(prompt), settings.GEMINI_MODEL, settings.GEMINI_THINKING_LEVEL
+    result = await run_in_threadpool(run_generation, "customer_edit", text, raw, image.content_type, model, level, client, place_photo)
     # The edit is handed to the custom-order form; ADR 0026 caps its output at 2 MB.
     try:
         data, mime = fit_within(result.data, result.mime, settings.CUSTOMER_EDIT_MAX_OUTPUT_BYTES)
     except SceneGenerationError as exc:
         logger.error("customer_edit: fit_within failed (%s, status=%s)", exc.error_class, exc.status)
         raise HTTPException(502, UPSTREAM_ERROR) from None
-    return to_response(result, data, mime)
+    return to_response(result, data, mime, model)
 
 
 @app.post(
@@ -164,6 +165,6 @@ async def marketing(
 
     result = await run_in_threadpool(
         run_generation,
-        "marketing", theme["prompt"], raw, image.content_type, settings.GEMINI_MARKETING_THINKING_LEVEL, client,
+        "marketing", theme["prompt"], raw, image.content_type, settings.GEMINI_MODEL, settings.GEMINI_MARKETING_THINKING_LEVEL, client,
     )
-    return to_response(result, result.data, result.mime)
+    return to_response(result, result.data, result.mime, settings.GEMINI_MODEL)

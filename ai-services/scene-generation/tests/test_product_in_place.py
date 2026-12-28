@@ -3,8 +3,9 @@ import io
 import logging
 import os
 
+import httpx
 import pytest
-from google.genai import types
+from google.genai import errors, types
 from PIL import Image
 
 from tests.conftest import image_bytes, noisy_png, part, response
@@ -55,7 +56,16 @@ def test_the_model_gets_the_product_then_the_place_then_the_prompt(api):
     assert product.data == PRODUCT and product.mime_type == "image/png"
     assert place.mime_type == "image/jpeg" and seen(place).size == (400, 300)
     assert "على الطاولة قرب النافذة" in prompt
-    assert config.thinking_config.thinking_level == types.ThinkingLevel.MINIMAL
+
+
+def test_a_place_has_a_model_and_a_level_of_its_own(api):
+    """What the owner approved was made by this request: this model, this level, and a picture of about 1000 pixels (ADR 0026)."""
+    result = place_in(api)
+
+    assert api.fake().calls[-1]["model"] == result.json()["model"] == "gemini-nano-banana-3"
+    config = sent(api)[3]
+    assert config.thinking_config.thinking_level == types.ThinkingLevel.MEDIUM
+    assert config.image_config.image_size == "1K"
 
 
 def test_without_a_place_the_model_gets_exactly_what_it_got_before(api):
@@ -69,6 +79,7 @@ def test_without_a_place_the_model_gets_exactly_what_it_got_before(api):
     assert call["contents"] == [types.Part.from_bytes(data=PRODUCT, mime_type="image/png"), build_customer_prompt("on a table")]
     assert call["config"] == generation_config("minimal")
     assert call["config"].image_config is None
+    assert call["model"] == result.json()["model"] == "gemini-3.1-flash-lite-image"
 
 
 def test_without_a_place_a_text_is_still_required(api):
@@ -142,7 +153,7 @@ def test_a_photo_that_a_phone_stored_on_its_side_is_turned_upright_first(api):
 def test_the_format_is_asked_for_with_thinking_off_too(api, monkeypatch):
     from app.config import settings
 
-    monkeypatch.setattr(settings, "GEMINI_THINKING_LEVEL", "off")
+    monkeypatch.setattr(settings, "GEMINI_PLACE_THINKING_LEVEL", "off")
     assert place_in(api).status_code == 200
 
     config = sent(api)[3]
@@ -205,6 +216,22 @@ def test_the_picture_fits_the_output_cap_as_other_customer_edits_do(api):
 
     assert body["image_mime"] == "image/jpeg"
     assert len(body["image_base64"]) * 3 // 4 <= 2_000_000
+
+
+def test_the_answer_says_whether_google_can_have_billed_the_picture(api):
+    """Its billing page: nothing for an HTTP error. A call that was cut off, or a picture that never came, may be billed."""
+    request = httpx.Request("POST", "https://google.test")
+    failures = [
+        (errors.ClientError(429, {"error": {"code": 429, "message": "quota"}}), "upstream model refused the request"),
+        (errors.ServerError(503, {"error": {"code": 503, "message": "overloaded"}}), "upstream model refused the request"),
+        (httpx.ConnectError("no network", request=request), "upstream model refused the request"),
+        (httpx.ReadTimeout("170 s", request=request), "upstream model error"),
+        (response(part(text="I cannot help with that.")), "upstream model error"),
+    ]
+    for outcome, detail in failures:
+        api.use(outcome)
+        result = place_in(api)
+        assert (result.status_code, result.json()["detail"]) == (502, detail), outcome
 
 
 def test_a_failed_model_is_502_and_no_log_holds_the_text_or_the_photo(api, caplog):

@@ -481,7 +481,7 @@ class SceneProxyTest extends TestCase
 
         $response = $this->getJson('/api/customers/scene/customer-edits')->assertOk();
 
-        $this->assertSame(['edits'], array_keys($response->json()));
+        $this->assertSame(['edits', 'allowance'], array_keys($response->json()));
         $this->assertSame([
             [
                 'id' => $scenes[3]->id,

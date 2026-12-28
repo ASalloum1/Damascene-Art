@@ -45,17 +45,18 @@ return [
     ],
 
     // ai-services/scene-generation, proxied by the customer and staff scene routes. SCENE_SERVICE_API_KEY
-    // must equal the service's own SCENE_SERVICE_API_KEY. One generation took 36 to 60 s on
-    // 2026-12-08 and once ran past 120 s. The service ends its Gemini call at 170 s
+    // must equal the service's own SCENE_SERVICE_API_KEY. A product in a room takes 21 to 34 s, and one
+    // generation once ran past 120 s (2026-12-08). The service ends its Gemini call at 170 s
     // (GEMINI_TIMEOUT_SECONDS), so this timeout stays above it and the image is not lost.
     'scene' => [
         'url' => env('SCENE_SERVICE_URL', ''),
         'api_key' => env('SCENE_SERVICE_API_KEY', ''),
         'timeout' => (int) env('SCENE_SERVICE_TIMEOUT', 180),
         'themes_timeout' => (int) env('SCENE_SERVICE_THEMES_TIMEOUT', 10),
-        // Per customer, on POST /api/customers/scene/customer-edit (each call is billed).
+        // Per customer, on POST /api/customers/scene/customer-edit (each call is billed; a product in a
+        // room costs about 0.06 USD, ADR 0026).
         'customer_edit_per_minute' => (int) env('SCENE_CUSTOMER_EDIT_PER_MINUTE', 5),
-        'customer_edit_per_day' => (int) env('SCENE_CUSTOMER_EDIT_PER_DAY', 30),
+        'customer_edit_per_day' => (int) env('SCENE_CUSTOMER_EDIT_PER_DAY', 5),
         // Per customer, on GET /api/customers/scene/customer-edits (read on every editor open).
         'customer_edit_list_per_minute' => (int) env('SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE', 30),
         // Per staff user, shared by POST /api/staff/scene/marketing and the branch request route.

@@ -878,9 +878,9 @@ Configuration in `backend/.env`:
 | --- | --- |
 | `SCENE_SERVICE_URL` | Base URL of the service, for example `http://127.0.0.1:18003`. Empty means the feature is off and the routes return `503`. |
 | `SCENE_SERVICE_API_KEY` | Same value as the service's `SCENE_SERVICE_API_KEY`. Required: the service refuses `/themes` and `/customer-edit` without it. |
-| `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `180`. Keep it above the service's `GEMINI_TIMEOUT_SECONDS` (`170`), so a slow image ends in the service, not in Laravel after Gemini has billed it. The default model (Flash Lite at `high` thinking) took 14 to 18 s per image in the live round and 36 to 60 s, once over 120 s, on 2026-12-08. |
+| `SCENE_SERVICE_TIMEOUT` | Optional, seconds, default `180`. Keep it above the service's `GEMINI_TIMEOUT_SECONDS` (`170`), so a slow image ends in the service, not in Laravel after Gemini has billed it. A product in a room took 21 to 34 s in the trial of 2026-12-28; other pictures take less, but once one took over 120 s (2026-12-08). |
 | `SCENE_CUSTOMER_EDIT_PER_MINUTE` | Optional, default `5`: image edits per customer per minute. |
-| `SCENE_CUSTOMER_EDIT_PER_DAY` | Optional, default `30`: image edits per customer per day. Every edit is billed by Google. A product placed in a room uses up none when it is refused before a picture is asked for (no usable photo of the product, or a photo of the place that cannot be opened). |
+| `SCENE_CUSTOMER_EDIT_PER_DAY` | Optional, default `5`: pictures per customer in 24 hours, counted from the first one. Google bills every picture, about 0.06 USD for a product in a room (ADR 0026). None is used up when nothing was drawn: a refusal before a picture is asked for (`422`), a service that cannot be reached, or an HTTP error of Google, for which it bills nothing. A picture that took too long, or an answer without a picture, counts, because it may be billed. |
 | `SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE` | Optional, default `30`: reads of `GET /customers/scene/customer-edits` per customer per minute, on a budget of their own. |
 | `SCENE_STAFF_PER_MINUTE` | Optional, default `5`: staff scene generations per user per minute, shared by `/staff/scene/marketing` and the branch `/store-manager/product-requests/{id}/scene`. |
 | `SCENE_STAFF_PER_DAY` | Optional, default `60`: staff scene generations per user per day, on the same shared budget. |
@@ -899,7 +899,7 @@ These routes do not use the usual `{message, data}` envelope: they return the sh
 | `404` | `not_found` | used-in-order: the scene does not exist or belongs to another customer |
 | `422` | `validation` | Invalid upload or fields; `message` is the first Arabic error, `errors` lists them all |
 | `409` | `scene.in_progress` | customer-edit: the same picture (same person, wish and photo) is still being drawn. Nothing is asked again, and the press is none of the pictures of the day |
-| `429` | `rate_limited` | Per-customer limit reached; see the `Retry-After` header |
+| `429` | `rate_limited` | A limit is reached; see the `Retry-After` header. When it is the limit of the day, the body also has the `allowance` of `GET /staff/scene/allowance`, whose `resets_at` says when the next picture is possible; without it, the limit of the minute was reached |
 | `503` | `scene.unavailable` | Service not configured, down, timed out, rate-limited upstream, or returned an error, no usable image, or (customer edits) an image over 2 MB |
 
 `503` body (the service URL, key and upstream error are never returned):
@@ -953,7 +953,7 @@ Make a picture with the Gemini image model behind the service, in one of two way
 
 Auth: customer cookie session
 
-Rate limit: `SCENE_CUSTOMER_EDIT_PER_MINUTE` (default 5) and `SCENE_CUSTOMER_EDIT_PER_DAY` (default 30) per customer. Failed validations count too.
+Rate limit: `SCENE_CUSTOMER_EDIT_PER_MINUTE` and `SCENE_CUSTOMER_EDIT_PER_DAY` per customer, both 5 by default. A press that is refused with `422` counts for the minute only.
 
 Body: `multipart/form-data`
 
@@ -1000,11 +1000,12 @@ Success `200` (each edit has exactly these three fields; the model name and toke
       "image_url": "http://127.0.0.1:8000/storage/scenes/customer-edits/35327596-95f9-4db8-9339-c2cc6c3da847.jpg",
       "prompt": "ضع القطعة على طاولة رخامية في ضوء الصباح"
     }
-  ]
+  ],
+  "allowance": { "daily_limit": 5, "remaining": 0, "resets_at": "2026-12-29T13:26:00.000000Z" }
 }
 ```
 
-A customer with no edits gets `{ "edits": [] }`.
+`allowance` is what this customer has left of `SCENE_CUSTOMER_EDIT_PER_DAY`, in the shape of `GET /staff/scene/allowance`: with `remaining` 0, the page says when the next picture is possible before the customer looks for a photo. A customer with no edits gets an empty `edits`.
 
 Possible errors: `401`, `403`, `429`.
 

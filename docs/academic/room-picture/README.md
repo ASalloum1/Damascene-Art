@@ -106,4 +106,10 @@ With `medium`, size, spot and room were right in 5 of 5 pictures, and the repeat
 
 ## The decision
 
-Open on 2026-12-28. The advice after the second trial is `gemini-nano-banana-3` with `medium` thinking for the room picture alone: right far more often, for about three times the wait and $0.025 more a picture. The setting of the model is shared today with the edit of a photo in a custom order and with the marketing pictures ([ADR 0026](../../../decisions/0026-scene-generation-model-limits-and-sizes.md)), so the room picture would get a setting of its own.
+On 2026-12-28 the owner of the shop chose `gemini-nano-banana-3` with `medium` thinking for the room picture alone: right far more often, for about three times the wait and $0.025 more a picture. It has a setting of its own ([ADR 0026](../../../decisions/0026-scene-generation-model-limits-and-sizes.md)). The edit of a photo in a custom order and the marketing pictures stay on the first model: they have one input picture, and their trial of 2026-12-07 chose it.
+
+Three things in the shop follow from the choice:
+
+- **The wait is told.** The page says that a picture takes about half a minute and runs a clock.
+- **No picture is paid for twice.** A second press for the same picture is refused while the first is drawn, and a customer who leaves the page, or whose phone loses its connection, finds the picture when they come back.
+- **Five pictures a day for a customer,** instead of 30. That is $0.30 a day at most. Attempts for which Google bills nothing do not count.

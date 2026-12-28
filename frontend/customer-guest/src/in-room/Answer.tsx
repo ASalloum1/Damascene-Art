@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { Download } from 'lucide-react';
 import { useLang } from '../lib/lang';
 import { calm } from '../lib/near';
@@ -12,6 +12,13 @@ type Making = Omit<SceneMaking, 'chooser' | 'taker' | 'field' | 'answer'>;
 /** Wider or narrower than this, the server gives the nearest shape that the model can draw. */
 const drawn = (shape: number) => Math.min(21 / 9, Math.max(9 / 16, shape));
 
+/** The time since the customer asked, as 0:12. It shows that the work goes on, also where nothing on the page may move. */
+function Elapsed() {
+  const [start] = useState(Date.now), [now, setNow] = useState(start), seconds = Math.floor((now - start) / 1000);
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
+  return <bdi className="rm-clock" dir="ltr" aria-hidden>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</bdi>;
+}
+
 /** The picture. While it is made, the customer's place is carved in the wall, and then it takes its colour. `shape`: its width by its height. */
 export function Answer({ making, place, picture, shape, again }: { making: Making; place: RefObject<HTMLElement | null>; picture: string | null; shape: number; again: () => void }) {
   const { t, lang } = useLang(), words = SCENE[lang], { scene, busy, arriving } = making;
@@ -21,7 +28,7 @@ export function Answer({ making, place, picture, shape, again }: { making: Makin
     <section ref={place} className="rm-answer" aria-label={words.result} data-is={busy ? 'busy' : scene ? 'here' : undefined}>
       <p className={busy || arriving ? 'rm-news' : 'sr'} role="status">{making.news}</p>
       {busy ? (
-        <><Relief className="rm-coming" src={picture} ratio={drawn(shape)} eager /><p className="rm-may">{words.mayLeave}</p></>
+        <><Relief className="rm-coming" src={picture} ratio={drawn(shape)} eager /><p className="rm-may"><Elapsed /> {words.mayLeave}</p></>
       ) : scene && (
         <figure key={scene.id}>
           <img src={scene.address} alt={sceneName(scene, lang)} width={Math.round(896 * drawn(shape))} height={896} />

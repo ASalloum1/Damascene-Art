@@ -5,7 +5,7 @@ namespace App\Http\Resources\Scenes;
 use App\Http\Resources\ApiResource;
 use Illuminate\Http\Request;
 
-/** How many paid pictures a staff member may still generate. */
+/** How many paid pictures a person may still generate. */
 class SceneAllowanceResource extends ApiResource
 {
     /** @param array{daily_limit: int, remaining: int, resets_at: string|null} $allowance */
@@ -18,7 +18,7 @@ class SceneAllowanceResource extends ApiResource
     {
         return [
             /**
-             * Pictures in 24 hours, shared by every page that generates one.
+             * Pictures in 24 hours, shared by every page on which this person generates one.
              *
              * @var int
              */

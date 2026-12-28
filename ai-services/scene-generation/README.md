@@ -49,23 +49,26 @@ Or run `ai-services/start-ai-services.sh` (Linux) or `py -3.12 ai-services/serve
 
 ```bash
 curl http://127.0.0.1:18003/health
-# {"status":"ok","model":"gemini-3.1-flash-lite-image"}
+# {"status":"ok","model":"gemini-3.1-flash-lite-image","place_model":"gemini-nano-banana-3"}
 ```
 
 Through the gateway (port 8100) the same endpoint lives at `/scene/health`.
 
 ## Model and thinking level
 
-The default `GEMINI_MODEL` is `gemini-3.1-flash-lite-image`: after the live round the owner chose it over Nano Banana 2.1 because it kept the product's mother-of-pearl colour and pattern better, faster and at about half the price per 1K image (ADR 0026). Both paths default to thinking level `minimal` since 2026-12-09 (about 5 to 6 s per image instead of 14 to 18 s at `high`), because each generation still holds its request open until the image returns; set `high` per path to go back. `gemini-nano-banana-2.1` remains a documented alternative. Image generation needs a billed Google project: on the free tier Google answers `429 RESOURCE_EXHAUSTED`, which the service returns as a generic `502`.
+The default `GEMINI_MODEL` is `gemini-3.1-flash-lite-image`: after the live round the owner chose it over Nano Banana 2.1 because it kept the product's mother-of-pearl colour and pattern better, faster and at about half the price per 1K image (ADR 0026). It draws the photo edits and the marketing scenes, both at thinking level `minimal` since 2026-12-09 (about 5 to 6 s per image instead of 14 to 18 s at `high`), because each generation still holds its request open until the image returns; set `high` per path to go back. `gemini-nano-banana-2.1` remains a documented alternative.
+
+A product in the customer's place has a model of its own, `GEMINI_PLACE_MODEL`, default `gemini-nano-banana-3` at `medium`: Flash Lite got the size, the spot or the room wrong in six pictures of seven, and this one was right in all five of its trial, in 21 to 34 s and for about 0.06 USD each (ADR 0026, [the trials](../../docs/academic/room-picture/README.md)). Image generation needs a billed Google project: on the free tier Google answers `429 RESOURCE_EXHAUSTED`, which the service returns as a generic `502`.
 
 The thinking level is set per path from `.env` and passed to the SDK as `GenerateContentConfig(thinking_config=ThinkingConfig(thinking_level=...))` (google-genai 1.56 or later):
 
 | Setting | Path | Default |
 |---|---|---|
-| `GEMINI_THINKING_LEVEL` | `/customer-edit` | `minimal` |
+| `GEMINI_THINKING_LEVEL` | `/customer-edit` without `place` | `minimal` |
+| `GEMINI_PLACE_THINKING_LEVEL` | `/customer-edit` with `place` | `medium` |
 | `GEMINI_MARKETING_THINKING_LEVEL` | `/marketing` | `minimal` |
 
-Accepted values are `off`, `minimal`, `low`, `medium` and `high`; `off` sends no thinking configuration, for a model that does not accept one. The service refuses to start with any other value, or with a level that `GEMINI_MODEL` rejects (Google answers those calls with `400 INVALID_ARGUMENT`): `gemini-3.1-flash-lite-image` and `gemini-3.1-flash-image` accept only `minimal` and `high`, and `gemini-nano-banana-2.1` accepts `minimal`, `medium` and `high`. Other model names are not checked. An `.env` that sets Flash Lite with `medium` stops at startup with a message naming the setting.
+Accepted values are `off`, `minimal`, `low`, `medium` and `high`; `off` sends no thinking configuration, for a model that does not accept one. The service refuses to start with any other value, or with a level that its model rejects (Google answers those calls with `400 INVALID_ARGUMENT`): `gemini-3.1-flash-lite-image` and `gemini-3.1-flash-image` accept only `minimal` and `high`, and `gemini-nano-banana-2.1` and `gemini-nano-banana-3` accept `minimal`, `medium` and `high`. Other model names are not checked. An `.env` that sets Flash Lite with `medium` stops at startup with a message naming the setting.
 
 Each Gemini call ends after `GEMINI_TIMEOUT_SECONDS` (default 170) and answers `502`; Laravel's `SCENE_SERVICE_TIMEOUT` (default 180) stays above it, so Laravel never drops a call that Gemini is still billing. The call runs in a worker thread, so `/health` and a second generation are answered while one waits on Gemini.
 
@@ -111,9 +114,9 @@ uv pip install --python .venv/bin/python -r requirements.txt -r requirements-tes
 
 | Method | Path           | Auth (X-API-Key) | Purpose                                |
 |--------|----------------|------------------|----------------------------------------|
-| GET    | /health        | no               | Liveness + active model                |
+| GET    | /health        | no               | Liveness + the two active models       |
 | GET    | /themes        | yes              | List the 7 curated marketing themes    |
 | POST   | /customer-edit | yes              | Customer free-text scene editing, or a shop product in the customer's own photo |
 | POST   | /marketing     | yes              | Manager / admin themed marketing scene |
 
-Laravel proxies `/themes` and `/customer-edit` as `GET /api/scene/themes` and `POST /api/scene/customer-edit`, with `SCENE_SERVICE_URL` and `SCENE_SERVICE_API_KEY` in `backend/.env`; see the "Scene generation" section of `docs/api.md`. Staff marketing scenes reach `/marketing` through `POST /api/staff/scene/marketing` and the branch request route `POST /api/store-manager/product-requests/{id}/scene`. Invalid input is `422`; any model failure is `502` with the generic detail `upstream model error` (the provider's text, which can include quota details, is only logged by class and status).
+Laravel proxies `/themes` and `/customer-edit` as `GET /api/scene/themes` and `POST /api/scene/customer-edit`, with `SCENE_SERVICE_URL` and `SCENE_SERVICE_API_KEY` in `backend/.env`; see the "Scene generation" section of `docs/api.md`. Staff marketing scenes reach `/marketing` through `POST /api/staff/scene/marketing` and the branch request route `POST /api/store-manager/product-requests/{id}/scene`. Invalid input is `422`; any model failure is `502` with the generic detail `upstream model error` (the provider's text, which can include quota details, is only logged by class and status). When Google answered with an HTTP error or was never reached, it bills nothing, and the detail is `upstream model refused the request`: Laravel then does not count the picture against the customer's daily limit.

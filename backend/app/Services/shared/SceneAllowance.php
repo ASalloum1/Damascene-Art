@@ -17,13 +17,13 @@ class SceneAllowance
     private const DAY = 86400;
 
     /**
-     * What a staff member has left.
+     * What a person has left.
      *
      * @return array{daily_limit: int, remaining: int, resets_at: string|null}
      */
-    public function of(Request $request): array
+    public function of(string $limiter, Request $request): array
     {
-        [$day, $key] = $this->day(self::LIMITER, $request);
+        [$day, $key] = $this->day($limiter, $request);
         $used = RateLimiter::attempts($key);
 
         return [
