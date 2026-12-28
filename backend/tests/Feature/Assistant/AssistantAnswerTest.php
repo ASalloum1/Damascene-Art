@@ -339,7 +339,7 @@ class AssistantAnswerTest extends TestCase
 
     /** @param  list<array<string, mixed>>  $after */
     #[DataProvider('pages')]
-    public function test_a_little_cheaper_is_measured_against_the_page_that_the_customer_went_on_to(int $page, array $after, int $cheaperThan): void
+    public function test_a_little_cheaper_is_measured_against_the_page_that_the_customer_went_on_to(?int $page, array $after, int $cheaperThan): void
     {
         $history = [['role' => 'user', 'content' => 'بدي صندوق'], ['role' => 'assistant', 'content' => 'هذه.', 'products' => [1, 2]], ...$after];
         $this->steps = [$this->search(['words' => 'صندوق', 'relative' => 'cheaper']), $this->show('هذا.', [[4, 'لحفظ الحلي']])];
@@ -351,15 +351,18 @@ class AssistantAnswerTest extends TestCase
         $this->assertSame($cheaperThan, collect([1 => 95, 2 => 120, 3 => 210])->filter(fn (int $price): bool => $price > max(array_column($found, 'price_usd')))->keys()->first());
     }
 
-    /** @return array<string, array{int, list<array<string, mixed>>, int}> the page, what was said after two boxes for $95 and $120, and which price it stays below */
+    /** @return array<string, array{int|null, list<array<string, mixed>>, int}> the page, what was said after two boxes for $95 and $120, and which price it stays below */
     public static function pages(): array
     {
         $delivery = [['role' => 'user', 'content' => 'كم مدة التوصيل؟'], ['role' => 'assistant', 'content' => 'أيام قليلة.']];
+        $forAPicture = [['role' => 'user', 'content' => 'بدي شوف صندوق بغرفتي'], ['role' => 'assistant', 'content' => 'أي منها؟', 'products' => [1, 2], 'picture' => ['kind' => 'room', 'product' => 2]]];
 
         return [
             'one of the two just shown' => [2, [], 2],
             'another one, after speaking of something else' => [3, $delivery, 3],
             'another one, beside the two just shown' => [3, [], 1],
+            'none, after choosing the second for a picture' => [null, $forAPicture, 2],
+            'none, after choosing it and speaking of something else' => [null, [...$forAPicture, ...$delivery], 2],
         ];
     }
 

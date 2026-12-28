@@ -58,10 +58,13 @@ final readonly class Question
     /** @return list<FoundProduct> the products of the last answer that showed any */
     public function shownLast(): array
     {
-        $ids = array_last(array_filter(array_map(self::productsOf(...), $this->history))) ?? [];
-        $shown = array_column($this->shownBefore, null, 'id');
+        return $this->known(array_last(array_filter(array_map(self::productsOf(...), $this->history))) ?? []);
+    }
 
-        return array_values(array_filter(array_map(fn (int $id): ?FoundProduct => $shown[$id] ?? null, $ids)));
+    /** @return list<FoundProduct> the same, or the one of them that the customer chose on the card of a picture */
+    public function meantLast(): array
+    {
+        return $this->known(array_last(array_filter(array_map(self::meantIn(...), $this->history))) ?? []);
     }
 
     /**
@@ -73,9 +76,9 @@ final readonly class Question
     public function meantByCheaper(): array
     {
         $answers = array_filter($this->history, fn (array $turn): bool => $turn['role'] === 'assistant');
-        $justShown = self::productsOf(array_last($answers) ?? []);
+        $justShown = self::meantIn(array_last($answers) ?? []);
 
-        return $this->page !== null && ($justShown === [] || in_array($this->page->id, $justShown, true)) ? [$this->page] : $this->shownLast();
+        return $this->page !== null && ($justShown === [] || in_array($this->page->id, $justShown, true)) ? [$this->page] : $this->meantLast();
     }
 
     /**
@@ -93,6 +96,26 @@ final readonly class Question
         }
 
         return ['kind' => $card['kind'], 'product' => $product, 'text' => $card['text'] ?? '', 'hand' => $card['hand'] ?? null, 'craft' => $card['craft'] ?? null, 'wish' => $card['wish'] ?? ''];
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return list<FoundProduct>
+     */
+    private function known(array $ids): array
+    {
+        $shown = array_column($this->shownBefore, null, 'id');
+
+        return array_values(array_filter(array_map(fn (int $id): ?FoundProduct => $shown[$id] ?? null, $ids)));
+    }
+
+    /**
+     * @param  array<string, mixed>  $turn
+     * @return list<int>
+     */
+    private static function meantIn(array $turn): array
+    {
+        return isset($turn['picture']['product']) ? [$turn['picture']['product']] : self::productsOf($turn);
     }
 
     /**
