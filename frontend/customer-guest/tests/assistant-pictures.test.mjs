@@ -18,7 +18,7 @@ Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, config
 
 const tray = (id) => ({ id, name: `صينية ${id}`, english_name: null, price: 78, images: [], in_stock: true, reason: '' });
 const CARD = { kind: 'writing', product: tray(47), text: 'ليان', hand: null, craft: 'shell', wish: '', ready: false };
-const SAID = { response: 'بكل سرور. كيف تريد الاسم؟', session_id: 's', products: [], orders: [], also: '', asked: false, weak: false, sign_in: false, person: null, picture: CARD };
+const SAID = { response: 'بكل سرور. كيف تريد الاسم؟', session_id: 's', products: [], orders: null, also: '', asked: false, weak: false, sign_in: false, person: null, picture: CARD };
 let answer = SAID;
 const calls = [];
 globalThis.fetch = async (address, options = {}) => {

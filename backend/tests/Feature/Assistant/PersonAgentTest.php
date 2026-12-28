@@ -111,7 +111,7 @@ class PersonAgentTest extends TestCase
         $order = $this->order('completed');
         foreach (['complaint', 'asked'] as $topic) {
             $this->topic($topic);
-            $this->ask('بدي احكي مع حدا')->assertJsonPath('person.order_id', null);
+            $this->ask('بدي احكي مع حدا')->assertJsonPath('person.order_id', null)->assertJsonPath('orders', null);
         }
         $this->assertSame([], $this->looked);
 

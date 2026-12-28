@@ -787,7 +787,7 @@ Validation:
 | `conversation_history.*.role` | required, `user` or `assistant` |
 | `conversation_history.*.content` | required, string, max 10000 characters |
 | `conversation_history.*.products` | optional array of at most 3 product ids: the products that this answer showed |
-| `conversation_history.*.orders` | optional array of at most 3 order ids: the orders that this answer was about. An id that is not one of the customer's own means nothing |
+| `conversation_history.*.orders` | optional array of at most 3 order ids: the orders that this answer was about, empty when it had none to show. An answer with this field, and the question before it, are not told to the agent that finds products. An id that is not one of the customer's own means nothing |
 | `conversation_history.*.asked` | optional boolean: this answer ended in a question, so the next one does not ask again |
 | `conversation_history.*.weak` | optional boolean: this answer did not help |
 | `conversation_history.*.picture` | optional: the card for a picture under this answer, with what the customer chose on it: `kind` (required), `product` (its id, or `null` while the customer has not chosen one), `text` (at most 60 characters), `hand`, `craft` and `wish` (at most 1000 characters) |
@@ -809,7 +809,7 @@ Success `200`:
   "products": [
     { "id": 51, "name": "صندوق موزاييك بشمس ملوّنة", "price": 95, "reason": "ألوان دافئة ومبهجة" }
   ],
-  "orders": [],
+  "orders": null,
   "sign_in": false,
   "asked": false,
   "weak": false,
@@ -819,7 +819,7 @@ Success `200`:
 ```
 
 - `products`: up to 3 products to show under `response`, in the shape of the shop's lists (shortened here) with a `reason`, which can be empty. An empty list for every other answer.
-- `orders`: up to 3 of the customer's own orders, to show under `response`: `id`, `order_number`, `status` (`new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`, `refused`) and `placed_at`. An empty list for every other answer.
+- `orders`: up to 3 of the customer's own orders, to show under `response`: `id`, `order_number`, `status` (`new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`, `refused`) and `placed_at`. An empty list when the answer is about orders and has none to show, `null` when it is about something else.
 - `sign_in`: the answer needs a signed-in customer (an own order, a message to the team, or a picture) and nobody is signed in: offer the way to sign in.
 - `person`: a message to the team that is ready to be sent: `subject`, `message` (what the customer wrote, word for word), and `order_id` when it is clear which order it is about (that order is in `orders` too). Nothing has been sent: the customer reads it, changes it and sends it with `POST /customers/support-conversations`. `null` for every other answer.
 - `picture`: a picture that the customer can have made, or `null`. Nothing has been made: only a press of the customer sends `POST /customers/scene/customer-edit`.

@@ -57,8 +57,8 @@ class ChatbotController extends Controller
             // The one that the browser made, so it keeps it.
             'session_id' => (string) $validated['session_id'],
             'products' => AssistantProductResource::collection($answer->products),
-            // The customer's own orders that it is about.
-            'orders' => AssistantOrderResource::collection($answer->orders),
+            // The customer's own orders that it is about. Empty when it is about orders and has none to show, null when it is about something else.
+            'orders' => $answer->orders === null ? null : AssistantOrderResource::collection($answer->orders),
             // It needs the customer to sign in first.
             'sign_in' => $answer->signIn,
             // It ends in a question. The browser sends it back, so that the next answer does not ask again.

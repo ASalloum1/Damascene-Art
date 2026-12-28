@@ -101,7 +101,8 @@ class ChatbotService
      */
     private static function withoutOrders(array $history): array
     {
-        $isAboutOrders = fn (int $at): bool => ($history[$at]['orders'] ?? []) !== [];
+        // Without an order to show too: «وين طلبي رقم 31؟» names one.
+        $isAboutOrders = fn (int $at): bool => isset($history[$at]['orders']);
 
         return array_values(array_filter($history, fn (array $turn, int $at): bool => ! $isAboutOrders($at) && ! ($turn['role'] === 'user' && $isAboutOrders($at + 1)), ARRAY_FILTER_USE_BOTH));
     }

@@ -17,12 +17,12 @@ export type Shown = { id: number; reason: string };
 export type Prepared = { subject: string; message: string; order: number | null };
 type Answer = {
   response?: string; session_id?: string; products?: (Parameters<typeof toPiece>[0] & { reason: string })[]; also?: string; asked?: boolean;
-  orders?: { id: number }[]; sign_in?: boolean; weak?: boolean; person?: { subject: string; message: string; order_id: number | null } | null;
+  orders?: { id: number }[] | null; sign_in?: boolean; weak?: boolean; person?: { subject: string; message: string; order_id: number | null } | null;
   picture?: (Omit<Picture, 'product' | 'made'> & { product: Parameters<typeof toPiece>[0] | null }) | null;
 };
 /**
  * What an answer brings besides its words. `also`: the answer to another part of the question, under the products. `asked`: it ends in a question, so the next one does not ask again.
- * `orders`: which of the customer's orders it is about. `signIn`: it needs them to sign in. `weak`: it did not help.
+ * `orders`: which of the customer's orders it is about; none of them when it is about orders and has none to show, which the next question tells too. `signIn`: it needs them to sign in. `weak`: it did not help.
  */
 type Extras = { products?: Shown[]; also?: string; asked?: true; orders?: number[]; signIn?: true; weak?: true; person?: Prepared; picture?: Picture };
 /** `owner`: the customer who was signed in when it was said. */
@@ -189,7 +189,7 @@ async function ask(words: string) {
     if (pieces.length) put<Piece[]>('pieces', (all) => withThese(all, pieces));
     if (also) extras.also = also;
     if (asked) extras.asked = true;
-    if (orders?.length) extras.orders = orders.map(({ id }) => id);
+    if (orders) extras.orders = orders.map(({ id }) => id);
     if (sign_in) extras.signIn = true;
     if (weak) extras.weak = true;
     if (person) extras.person = { subject: person.subject, message: person.message, order: person.order_id };

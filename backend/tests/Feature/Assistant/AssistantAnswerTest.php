@@ -318,6 +318,11 @@ class AssistantAnswerTest extends TestCase
 
         // The question goes with its answer: it can name what was in the order.
         $this->assertSame(['أهلاً بك.'], array_column($this->asked[0]['conversation_history'], 'content'));
+
+        // Also when the answer had no order to show: a guest, or an order that is not there.
+        $this->steps = [$this->show('هذا هو.', [])];
+        $this->ask('بدي هدية', [['role' => 'user', 'content' => 'وين صار طلبي رقم 31؟'], ['role' => 'assistant', 'content' => 'لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.', 'orders' => []], ['role' => 'assistant', 'content' => 'أهلاً بك.']]);
+        $this->assertSame(['أهلاً بك.'], array_column($this->asked[1]['conversation_history'], 'content'));
     }
 
     public function test_a_little_cheaper_is_below_everything_shown_last_and_when_there_is_none_code_says_so(): void
@@ -465,7 +470,7 @@ class AssistantAnswerTest extends TestCase
         $this->said = ['response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'language' => 'ar', 'handover' => null];
 
         $this->ask('كيف برجّع منتج؟')->assertOk()->assertExactJson([
-            'response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'also' => '', 'session_id' => 'browser-session', 'products' => [], 'orders' => [], 'sign_in' => false, 'asked' => false, 'weak' => false, 'person' => null, 'picture' => null,
+            'response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'also' => '', 'session_id' => 'browser-session', 'products' => [], 'orders' => null, 'sign_in' => false, 'asked' => false, 'weak' => false, 'person' => null, 'picture' => null,
         ]);
         $this->assertSame([['products', 'orders', 'person']], $this->offered);
         $this->assertSame([], $this->asked);

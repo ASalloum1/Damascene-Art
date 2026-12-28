@@ -26,11 +26,11 @@ final class OrdersAgent implements Agent
     public function answer(Question $question, string $language, array $details = []): Answer
     {
         if ($question->customer === null) {
-            return new Answer(Sentences::say('order.sign_in', $language), signIn: true);
+            return new Answer(Sentences::say('order.sign_in', $language), orders: [], signIn: true);
         }
         $latest = $this->orders->latest($question);
         if ($latest->isEmpty()) {
-            return new Answer(Sentences::say('order.none', $language));
+            return new Answer(Sentences::say('order.none', $language), orders: []);
         }
 
         $meant = $this->orders->meant($question, $latest, $language);
@@ -38,7 +38,7 @@ final class OrdersAgent implements Agent
         return match ($meant === null ? null : $meant['orders']->count()) {
             // Without a choice the latest ones answer most questions all the same.
             null => new Answer(Sentences::say('order.several', $language), orders: $latest->take(CustomerOrders::MOST_SHOWN)->all()),
-            0 => new Answer(Sentences::say('order.missing', $language), weak: true),
+            0 => new Answer(Sentences::say('order.missing', $language), orders: [], weak: true),
             1 => new Answer(self::about($meant['orders'][0], $meant['about'], $language), orders: $meant['orders']->all()),
             default => new Answer(Sentences::say('order.several', $language), orders: $meant['orders']->all()),
         };

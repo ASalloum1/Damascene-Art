@@ -57,13 +57,13 @@ final class PersonAgent implements Agent
         $offer = $this->offer($question, $language, $topic, $order);
         $regret = in_array($topic, self::NO_REGRET, true) ? '' : Sentences::say("person.regret.$topic", $language).' ';
 
-        return $offer->with(['text' => $regret.$offer->text]);
+        return $offer->with(['text' => $regret.$offer->text, 'orders' => self::TOPICS[$topic] ? array_filter([$order]) : null]);
     }
 
     /** Adds the offer to an answer that somebody else gave, for a customer who asked for a person or whom two answers did not help. */
     public function addTo(Answer $answer, Question $question, string $language): Answer
     {
-        $offer = $this->offer($question, $language, 'asked', count($answer->orders) === 1 ? $answer->orders[0] : null);
+        $offer = $this->offer($question, $language, 'asked', count($answer->orders ?? []) === 1 ? $answer->orders[0] : null);
 
         return $answer->with(['text' => "$answer->text\n\n$offer->text", 'signIn' => $answer->signIn || $offer->signIn, 'person' => $offer->person]);
     }
@@ -89,7 +89,6 @@ final class PersonAgent implements Agent
 
         return new Answer(
             Sentences::say("person.$sentence", $language),
-            orders: $order === null ? [] : [$order],
             signIn: $isGuest,
             person: new MessageToTeam(Sentences::say("person.subject.$topic", $language), $question->message, $order),
         );

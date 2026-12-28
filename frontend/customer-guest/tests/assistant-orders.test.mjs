@@ -63,13 +63,23 @@ test('the conversation keeps which orders were meant, and says so with the next 
   assert.deepEqual(calls[1].conversation_history, [{ role: 'user', content: 'وين صار طلبي؟' }, { role: 'assistant', content: 'طلبك في الطريق إليك.', orders: [31] }]);
 });
 
+test('an answer about orders without one to show says so too, and an answer about something else does not', async () => {
+  clearCustomer();
+  answer = { ...SAID, response: 'لأرى طلباتك أحتاج أن تسجّل الدخول أولاً.', orders: [], sign_in: true };
+  await ask('وين صار طلبي رقم 31؟');
+  answer = { ...SAID, response: 'أهلاً بك.', orders: null };
+  await ask('شكراً');
+  await ask('بدي هدية');
+  assert.deepEqual(calls.at(-1).conversation_history.map(({ orders }) => orders), [undefined, [], undefined, undefined]);
+});
+
 test('what a customer said and heard is neither shown nor told to somebody else', async () => {
   confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
   await ask('وين صار طلبي؟');
 
   assert.deepEqual(messagesFor(kept(), 5).map(({ content }) => content), ['وين صار طلبي؟', 'طلبك في الطريق إليك.']);
   // An ordinary answer may repeat what stood in the one before.
-  answer = { ...SAID, response: 'نعم، طلبك في الطريق.', orders: [] };
+  answer = { ...SAID, response: 'نعم، طلبك في الطريق.', orders: null };
   await ask('يعني طلع؟');
   for (const other of [undefined, 6]) assert.deepEqual(messagesFor(kept(), other), []);
   confirmCustomer({ id: 6, first_name: 'Sami', last_name: 'Ali' });
@@ -145,7 +155,7 @@ test('a second tab shows the question of the first one, asks nothing by itself, 
 
 test('a card for a picture that only waited for signing in is not asked for again', async () => {
   clearCustomer();
-  answer = { ...SAID, orders: [], sign_in: true, picture: { kind: 'room', product: null, text: '', hand: null, craft: null, wish: '', ready: false } };
+  answer = { ...SAID, orders: null, sign_in: true, picture: { kind: 'room', product: null, text: '', hand: null, craft: null, wish: '', ready: false } };
   const { id } = await ask('كيف بتطلع بغرفتي؟');
   confirmCustomer({ id: 5, first_name: 'Rama', last_name: 'Ali' });
   calls.length = 0;
