@@ -29,11 +29,16 @@ A model that knows the products can also be wrong about them. A price that is on
 - «في أرخص؟» about a product that is gone: the cheapest there is;
 - whether a price that the customer believes is right («سعره 40 دولار، مو؟»). The model copies their number; code finds it in their message, compares it with the shop's price and says yes or no with the shop's figure. When the model leaves the number out and one product is shown, the sentence names its price without a yes or a no;
 - the product whose page is open beside the conversation counts as shown: «في أرخص؟» there means cheaper than that one;
-- size, branch and other currencies, which the shop's data does not hold.
+- size, branch, wood and other currencies, which the shop's data does not hold.
 
 The model's sentence stays only over exactly the products that it picked.
 
 **What a model writes is checked before a customer reads it** (`AnswerCheck`). An amount of money has to be a price of a product shown, also when it is spelled («خمسة وتسعون دولاراً»): a number that only the customer named is not one, or «نعم، سعره 40» would confirm it. No sentence of a model may say yes to a price at all, because the yes can be wrong while the figure is right. Any other number has to stand in the product's own text. The product agent may not speak of delivery, guarantees or returns, say what is cheap or how many are left, name a discount that the product has not, call the products within the budget when one is not, give an address, or quote a name that no search found. A name that the model makes up without quotation marks is not noticed; the rows show the true ones. Every guard logs its kind, never the text. One wrong sentence takes its whole text with it, and a fixed sentence stands over the rows. In the conversation agent's answers only the wrong sentence goes: an amount that is not in the store's texts, a link that leads elsewhere, or a phone number or email that the customer did not write. The model knows none of the store's: it writes `{phone}`, and the window puts the line of `src/lib/contact.ts` there.
+
+**Facts of the owner stand above the store's texts** (2026-12-28). They are in the instructions (`app/agents/facts.py`), and code holds the two that would mislead a customer:
+
+- Some products have natural shell and some artificial, and no data says which. A sentence that names only one of the two goes. A customer who asks hears that there are both, and that the team tells which. The knowledge base says the opposite in 111 of its 2046 entries, so the instruction alone would not hold.
+- A name, writing or a logo goes on wood, copper and brass, and never on painted tile, which cannot be engraved. The picture agent offers none there, whether the product, its category or its page says tile. In the conversation agent's own words only the instruction says so.
 
 **Text of a product or a customer is data.** It reaches the model as JSON on one line, apart from the instructions. If a description still talks the model into something, all it can do is pick from the shop's products and write a text that has to pass the check.
 

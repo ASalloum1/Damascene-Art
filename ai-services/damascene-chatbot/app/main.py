@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.agents import AGENTS
 from app.agents.base import Agent, StepResponse
+from app.agents.facts import FACTS
 from app.agents.handover import PREFIX, hand_over_tools, rules
 from app.config import require_settings, settings
 from app.embeddings import EmbeddingService, get_embedding_service
@@ -173,6 +174,7 @@ def create_app(warmup: bool = True) -> FastAPI:
 
         messages = llm.build_messages(request.message, contexts, history, language)
         amounts = store_amounts(messages[0]["content"])
+        messages[0]["content"] += f"\n\n{FACTS}"
         agents = [AGENTS[name] for name in request.agents if name in AGENTS]
         if agents:
             messages[0]["content"] += f"\n\n{rules(agents, history, request.page_product)}"

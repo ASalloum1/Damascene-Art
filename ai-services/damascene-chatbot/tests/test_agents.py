@@ -62,6 +62,21 @@ def test_without_agents_the_model_hears_nothing_of_them(make_client):
         assert "hand_over" not in everything_said(call)
 
 
+def test_the_owners_facts_come_after_the_stores_texts_and_before_the_specialists(make_client):
+    llm = FakeLLMClient()
+    client = make_client(llm_client=llm)
+
+    client.post("/chat", json=ASK)
+    client.post("/chat", json={"message": "الصدف طبيعي؟", "session_id": "s"})
+
+    system = llm.calls[0]["messages"][0]["content"]
+    assert system.index("Facts from the store's owner") < system.index("## Specialists")
+    assert 'never "only natural"' in system
+    assert "It cannot be put on painted tile" in system
+    # Also when every agent is turned off.
+    assert llm.calls[1]["messages"][0]["content"].endswith("the store's team tells which.")
+
+
 def test_a_hand_over_without_readable_arguments_is_still_one(make_client):
     llm = FakeLLMClient(tool_call=("hand_over_to_products", "{not json"))
 
@@ -154,7 +169,7 @@ def test_what_the_code_decides_can_be_told_to_it(make_client):
     search, show = (tool["function"]["parameters"]["properties"] for tool in llm.calls[-1]["tools"])
     assert search["relative"]["enum"] == ["cheaper", "dearer"]
     assert search["order"]["enum"] == ["best", "cheapest", "dearest"]
-    assert show["not_in_data"]["enum"] == ["size", "branch", "currency"]
+    assert show["not_in_data"]["enum"] == ["size", "branch", "currency", "wood"]
     assert "ask" in show
 
 

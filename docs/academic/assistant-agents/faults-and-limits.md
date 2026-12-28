@@ -86,9 +86,15 @@ After the last run two reviewers, themselves AI agents, read the code with the p
 
 The first three show the same limit as before: 26 questions that come out right say little about the cases that nobody thought of asking.
 
+## 7. When the knowledge base itself is wrong
+
+After the review the store's owner named facts that the assistant must not contradict: some products have natural shell and some artificial, and painted tile cannot be engraved. A count over the 2046 entries of the knowledge base found 111 that call the shell natural, one of them "exclusively", and 11 that name a wood which the store does not use. The assistant had been repeating what it was given: an answer can agree with its source and still be untrue.
+
+The facts now stand after the store's texts in the instructions. For the shell, code also takes out every sentence that names only one of the two kinds, and says itself that there are both. For a name on tile, the agent for pictures refuses by the product's name and category. All of this is tested without the model. The entries themselves are not changed here.
+
 ## Still to be measured
 
-- **The repairs of sections 5 and 6 with the real model,** except the false price.
+- **The repairs of sections 5 to 7 with the real model,** except the false price.
 
 - **How often the assistant is wrong.** That needs many questions from people who did not build it, each asked several times. Nobody has done that.
 - **How much its answers vary.** Only the film question and the false price were asked three times each.

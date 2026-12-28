@@ -23,6 +23,9 @@ final class PictureAgent implements Agent
         'shell' => '/صدف|عرق لولو|shell|pearl/u', 'laser' => '/ليزر|حفر|محفور|laser|engrav/u',
     ];
 
+    /** A change that puts something written on the product (folded). */
+    private const WRITTEN = '/\b[وفبل]?(?:[انتي]?كتب\p{L}*|مكتوب\p{L}*|كتاب[هة]\p{L}*|اسم\p{L}*|شعار\p{L}*|لوغو|[انتي]?حفر\p{L}*|writ\p{L}*|names?|logos?|engrav\p{L}*|initials)\b/u';
+
     public function __construct(
         private readonly ProductFinder $finder,
         private readonly CustomerPortalService $shop,
@@ -40,6 +43,13 @@ final class PictureAgent implements Agent
             return $named === ''
                 ? new Answer(Sentences::say('picture.which', $language), asked: true)
                 : new Answer(Sentences::say('picture.none', $language), weak: true);
+        }
+
+        if ($this->putsWordsOn($kind, $details)) {
+            $products = $this->withoutTile($products);
+            if ($products === []) {
+                return new Answer(Sentences::say('picture.tile', $language), asked: true);
+            }
         }
 
         $chosen = count($products) === 1 ? $products[0] : null;
@@ -74,6 +84,23 @@ final class PictureAgent implements Agent
         $found = array_column($this->called($named), 'id');
 
         return array_slice(array_values(array_intersect($chosen, $found)), 0, 1) ?: [...array_values(array_intersect($shown, $found)), ...array_values(array_diff($found, $shown))];
+    }
+
+    /** @param  array<string, string>  $details */
+    private function putsWordsOn(string $kind, array $details): bool
+    {
+        return $kind === 'writing' || ($kind === 'change' && (filled($details['text'] ?? '') || preg_match(self::WRITTEN, implode(' ', SearchText::fold($details['wish'] ?? ''))) === 1));
+    }
+
+    /**
+     * @param  list<int>  $products
+     * @return list<int>
+     */
+    private function withoutTile(array $products): array
+    {
+        $tile = array_filter($this->finder->byIds($products), fn (FoundProduct $product): bool => $product->isTile());
+
+        return array_values(array_diff($products, array_column($tile, 'id')));
     }
 
     /** @return list<FoundProduct> */

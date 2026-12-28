@@ -26,6 +26,8 @@ return [
     'elsewhere' => 'I cannot answer that precisely. The store’s team can help you from the [Contact us](:contact) page.',
     'size' => 'The product’s description does not state its size. The store’s team can tell you from the [Contact us](:contact) page.',
     'branch' => 'I cannot tell which branch has the product. You can ask the branch itself: the branches are on [the branches page](:branches).',
+    'wood' => 'We make our products of beech, rosewood, lemon, walnut and olive wood, and each product has its own. The store’s team can tell you which wood this one is made of from the [Contact us](:contact) page.',
+    'shell' => 'Our shop has products with natural shell and products with artificial shell. The store’s team can tell you which one the product you like has from the [Contact us](:contact) page.',
     'currency' => 'Prices in the shop are in US dollars. What is your budget in dollars?',
     // To a customer who names a price that they believe. The figure is the shop's.
     'price' => [
@@ -105,6 +107,7 @@ return [
     'picture' => [
         'which' => 'Which product do you mean? Tell me its kind, such as a tray or a box, or browse [all products](:shop).',
         'none' => 'I did not find this product in the store now. You can browse [all products](:shop), or describe what you want in a [custom order](:custom).',
+        'tile' => 'Painted tile cannot be engraved, so no name, writing or logo can go on it. It can go on wood, in mother-of-pearl or by laser, and on copper and brass. Would you like to see it on a product of wood or copper?',
         'choose' => [
             'writing' => 'On which of these products should the words stand?',
             'change' => 'Which of these products do you mean?',

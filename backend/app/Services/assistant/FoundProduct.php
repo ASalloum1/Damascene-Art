@@ -2,6 +2,7 @@
 
 namespace App\Services\assistant;
 
+use App\Services\search\SearchText;
 use Illuminate\Support\Str;
 
 /** A product that the assistant may show, as the shop has it now (#199). */
@@ -75,6 +76,14 @@ final readonly class FoundProduct
     public function isPriced(): bool
     {
         return $this->price !== null || ! $this->available;
+    }
+
+    /** Painted tile cannot be engraved, so no name, writing or logo stands on it (the owner, 2026-12-28). */
+    public function isTile(): bool
+    {
+        $words = implode(' ', SearchText::fold(implode(' ', [$this->name, $this->englishName, $this->category, $this->categoryEn])));
+
+        return preg_match('/قيشان|خزف|سيراميك|بورسل|\b(?:tiles?|ceramics?|porcelain|faience)\b/u', $words) === 1;
     }
 
     /** @param  array{budget?: 'within'|'above'|'below', matched?: bool}  $changes */

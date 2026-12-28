@@ -58,6 +58,9 @@ final class Assistant
     private function ordinary(string $text, Question $question, string $language, array $storeAmounts): Answer
     {
         $kept = $this->checked($text, $question, $storeAmounts);
+        if (AnswerCheck::asksWhichShell($question->message) && ! AnswerCheck::tellsOfBothShells($kept)) {
+            $kept = trim(Sentences::say('shell', $language)."\n\n".$kept);
+        }
 
         return new Answer($kept ?: Sentences::say('elsewhere', $language), weak: $kept === '');
     }

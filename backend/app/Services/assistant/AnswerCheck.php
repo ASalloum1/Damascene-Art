@@ -60,6 +60,15 @@ final readonly class AnswerCheck
 
     private const NOT = '/^و?(?:غير|ليس.*|لم|لا|not|isnt|longer)$/u';
 
+    private const SHELL = '/^[وبفل]{0,2}(?:صدف.*|اصداف.*|shells?|pearl|nacre)$/u';
+
+    private const NATURAL = '/^[وبفل]{0,2}(?:طبيعي.*|حقيقي.*|اصلي.*|natural.*|real|genuine.*|authentic.*)$/u';
+
+    private const ARTIFICIAL = '/^[وبفل]{0,2}(?:صناعي.*|اصطناعي.*|مقلد.*|تقليد|بلاستيك.*|artificial.*|synthetic.*|imitation|fake|plastic)$/u';
+
+    /** «طبيعي وليس صناعياً»: it names both kinds and still means one. */
+    private const NOT_ARTIFICIAL = '/\b[وف]?(?:غير|ليس\p{L}*|لا|بلا|بدون|not|never|no|isn) (?:(?:باي|اي|any|an?|t) )?(?:صدف\p{L}* )?(?:صناعي|اصطناعي|مقلد|تقليد|بلاستيك|artificial|synthetic|imitation|fake|plastic)/u';
+
     private const STILL = '/^(?:زال.*|[يت]زال)$/u';
 
     /**
@@ -147,6 +156,7 @@ final readonly class AnswerCheck
         return match (true) {
             $this->namesAnUnknownAmount($sentence, $words) => 'amount',
             $this->givesAnAddress($sentence) => 'address',
+            $this->saysWhichShell($words) => 'shell',
             ! $this->aboutProducts => null,
             $this->agreesWithAPrice($words) => 'yes',
             self::has(self::PROMISE, $words) => 'promise',
@@ -192,6 +202,43 @@ final readonly class AnswerCheck
     private static function saysYes(array $words): bool
     {
         return preg_match(self::YES, $words[0] ?? '') === 1;
+    }
+
+    /**
+     * Some products have natural shell and some artificial, and the shop's data does not say which (the owner, 2026-12-28).
+     * The store's own texts call it natural in many places, so a model that repeats them is stopped here. To a customer
+     * who asks about it, «نعم» and "all our materials are natural" say it too.
+     *
+     * @param  list<string>  $words
+     */
+    private function saysWhichShell(array $words): bool
+    {
+        $isAsked = self::asksWhichShell((string) array_last($this->said));
+        if ((! $isAsked && ! self::has(self::SHELL, $words)) || self::namesBoth($words)) {
+            return false;
+        }
+
+        return self::has(self::NATURAL, $words) || self::has(self::ARTIFICIAL, $words) || ($isAsked && self::saysYes($words));
+    }
+
+    /** @param  list<string>  $words */
+    private static function namesBoth(array $words): bool
+    {
+        return self::has(self::NATURAL, $words) && self::has(self::ARTIFICIAL, $words) && preg_match(self::NOT_ARTIFICIAL, implode(' ', $words)) === 0;
+    }
+
+    /** Whether the customer wants to know, or asks for, natural or artificial shell. */
+    public static function asksWhichShell(string $message): bool
+    {
+        $words = SearchText::fold($message);
+
+        return self::has(self::SHELL, $words) && (self::has(self::NATURAL, $words) || self::has(self::ARTIFICIAL, $words));
+    }
+
+    /** That there are both kinds, in the model's own words. */
+    public static function tellsOfBothShells(string $text): bool
+    {
+        return array_any(self::sentences($text), fn (string $sentence): bool => self::namesBoth(SearchText::fold($sentence)));
     }
 
     /** One that the customer wrote may be repeated to them, and an ordinary answer may link to our own site. */

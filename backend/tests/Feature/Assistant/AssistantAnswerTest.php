@@ -442,6 +442,32 @@ class AssistantAnswerTest extends TestCase
         $this->assertSame([], $this->asked);
     }
 
+    public function test_whether_shell_is_natural_is_left_to_the_team(): void
+    {
+        $both = trans('assistant.shell', ['contact' => 'https://shop.test/contact'], 'ar');
+        $this->said = ['response' => 'نعم، نستخدم الصدف الطبيعي حصراً. يُقطع يدوياً.', 'language' => 'ar', 'handover' => null];
+        $this->ask('الصدف عندكم طبيعي ولا صناعي؟')->assertOk()->assertJsonPath('response', "$both\n\nيُقطع يدوياً.")->assertJsonPath('weak', false);
+
+        // Said by the model itself, it is not said twice.
+        $this->said['response'] = 'بعض منتجاتنا بصدف طبيعي وبعضها بصدف صناعي، والفريق يخبرك.';
+        $this->ask('الصدف عندكم طبيعي ولا صناعي؟')->assertJsonPath('response', $this->said['response']);
+
+        // Nobody asked: only the sentence goes.
+        $this->said['response'] = 'نطعّم الخشب بصدف طبيعي. ونصنعه يدوياً.';
+        $this->ask('كيف تصنعون الصناديق؟')->assertJsonPath('response', 'ونصنعه يدوياً.');
+    }
+
+    public function test_beside_a_product_the_shop_says_what_is_not_known_of_its_shell_and_its_wood(): void
+    {
+        $asked = [['role' => 'assistant', 'content' => 'هذا.', 'products' => [1]]];
+        $this->said = ['response' => '', 'language' => 'ar', 'handover' => ['agent' => 'products', 'also' => '', 'details' => []]];
+        $this->steps = [$this->show('نعم، صدفه طبيعي.', [[1, 'صدف طبيعي لامع']])];
+        $this->ask('هاد صدفه طبيعي؟', $asked)->assertOk()->assertJsonPath('response', trans('assistant.shell', ['contact' => 'https://shop.test/contact'], 'ar'))->assertJsonPath('products.0.reason', '');
+
+        $this->steps = [$this->show('خشبه من الجوز.', [[1, 'نقش هندسي']], ['not_in_data' => 'wood'])];
+        $this->ask('من أي خشب؟', $asked)->assertJsonPath('response', trans('assistant.wood', ['contact' => 'https://shop.test/contact'], 'ar'));
+    }
+
     public function test_an_ordinary_answer_loses_an_amount_that_nobody_named_but_keeps_those_of_the_store(): void
     {
         $this->said = ['response' => 'يبدأ سعر الصناديق من 45 دولاراً. كل $100 تعطيك نقطة.', 'language' => 'ar', 'handover' => null, 'store_amounts' => [100]];

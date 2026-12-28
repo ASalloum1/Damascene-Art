@@ -29,7 +29,7 @@ final class ProductAgent implements Agent
     private const MOST_CATEGORIES = 2;
 
     /** What the shop's data does not hold. `currency` asks for the budget in dollars and shows nothing. */
-    private const NOT_IN_DATA = ['size', 'branch', 'currency'];
+    private const NOT_IN_DATA = ['size', 'branch', 'currency', 'wood'];
 
     public function __construct(
         private readonly ChatbotService $chatbot,
@@ -102,6 +102,7 @@ final class ProductAgent implements Agent
         if ($missing === 'currency') {
             return new Answer(Sentences::say('currency', $language), asked: true);
         }
+        $missing = AnswerCheck::asksWhichShell($question->message) ? 'shell' : $missing;
 
         $picked = collect((array) ($said['picks'] ?? []))->filter(fn (mixed $pick): bool => is_array($pick) && is_numeric($pick['id'] ?? null))
             ->mapWithKeys(fn (array $pick): array => [(int) $pick['id'] => is_string($pick['reason'] ?? null) ? trim($pick['reason']) : '']);

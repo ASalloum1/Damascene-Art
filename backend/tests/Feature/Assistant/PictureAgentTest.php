@@ -30,6 +30,10 @@ class PictureAgentTest extends TestCase
 
     private const VASE = 3;
 
+    private const CUP = 40;
+
+    private const BOWL = 41;
+
     private const NAME = 'صينية مثمّنة بوجه أملس';
 
     /** The card under an earlier answer, as the browser sends it back with what the customer chose on it. */
@@ -51,7 +55,11 @@ class PictureAgentTest extends TestCase
         $vases = Category::query()->create(['name' => 'فازات', 'name_en' => 'Vases', 'is_active' => true])->id;
         $this->product(self::TRAY, $trays, self::NAME, 'Smooth octagonal tray');
         $this->product(self::CARVED_TRAY, $trays, 'صينية محفورة بأغصان', 'Carved tray');
-        $this->product(self::VASE, $vases, 'فازة قيشاني بخط عربي', 'Tile vase');
+        $this->product(self::VASE, $vases, 'فازة نحاس منقوشة', 'Copper vase');
+        $cups = Category::query()->create(['name' => 'فناجين قيشاني', 'name_en' => 'Tile cups', 'is_active' => true])->id;
+        $bowls = Category::query()->create(['name' => 'زبادي', 'name_en' => 'Bowls', 'is_active' => true])->id;
+        $this->product(self::BOWL, $bowls, 'زبدية قيشاني بزهور', 'Bowl with flowers');
+        $this->product(self::CUP, $cups, 'فنجان بصحن على شكل بجعة', 'Cup with a swan');
         $this->signInPortal($this->createCustomer()[0]);
 
         Http::preventStrayRequests();
@@ -340,6 +348,39 @@ class PictureAgentTest extends TestCase
             $this->ask('خلي الاسم أكبر', $this->after([...self::CARD, ...$wrong]))->assertUnprocessable();
         }
         $this->assertSame([], $this->sent);
+    }
+
+    /** @param  array<string, string>  $says */
+    #[DataProvider('onTile')]
+    public function test_no_name_is_offered_on_painted_tile(string $asks, array $says, ?int $page = null): void
+    {
+        $this->says = $says;
+
+        $this->ask($asks, page: $page)->assertOk()->assertJsonPath('picture', null)->assertJsonPath('products', [])->assertJsonPath('asked', true)
+            ->assertJsonPath('response', trans('assistant.picture.tile', locale: 'ar'));
+    }
+
+    /** @return array<string, array{0: string, 1: array<string, string>, 2?: int}> */
+    public static function onTile(): array
+    {
+        return [
+            'a name' => ['بدي زبدية مكتوب عليها ليان', ['product' => 'زبدية', 'text' => 'ليان']],
+            'on the page of the bowl' => ['اكتبوا عليها ليان', ['text' => 'ليان'], self::BOWL],
+            'as a change' => ['غيّر الاسم على هالزبدية لليان', ['kind' => 'change', 'product' => 'زبدية', 'text' => 'ليان']],
+            'a logo, which is no text' => ['حط شعار شركتي على الزبدية', ['kind' => 'change', 'product' => 'زبدية', 'wish' => 'شعار شركتي']],
+            'only its category says tile' => ['بدي فنجان عليه اسم سارة', ['product' => 'فنجان', 'text' => 'سارة']],
+        ];
+    }
+
+    public function test_tile_can_have_another_colour_or_stand_in_the_room_and_is_left_out_of_a_choice_for_a_name(): void
+    {
+        $this->says = ['kind' => 'change', 'product' => 'زبدية', 'wish' => 'لونها أخضر'];
+        $this->ask('بدي هالزبدية لونها أخضر')->assertJsonPath('picture.product.id', self::BOWL);
+        $this->says = ['kind' => 'room', 'product' => 'زبدية'];
+        $this->ask('كيف بتطلع هالزبدية بغرفتي؟')->assertJsonPath('picture.product.id', self::BOWL);
+
+        $this->says = ['text' => 'ليان'];
+        $this->ask('اكتب عليه ليان', $this->shown([self::BOWL, self::CARVED_TRAY]))->assertJsonPath('picture.product.id', self::CARVED_TRAY);
     }
 
     public function test_an_english_conversation_is_answered_in_english(): void

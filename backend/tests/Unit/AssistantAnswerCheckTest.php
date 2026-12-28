@@ -204,6 +204,34 @@ class AssistantAnswerCheckTest extends TestCase
         }
     }
 
+    #[DataProvider('shell')]
+    public function test_nobody_says_which_shell_a_product_has(string $said, string $left, string $asked = 'كيف بنضّف العلبة؟'): void
+    {
+        $this->assertSame($left, trim(AnswerCheck::aboutTheStore([$asked], [])->keep($said)));
+    }
+
+    /** @return array<string, list<string>> */
+    public static function shell(): array
+    {
+        $asks = 'الصدف اللي بتستخدموه طبيعي ولا صناعي؟';
+
+        return [
+            'natural' => ['نطعّم الخشب بصدف طبيعي يُقطع يدوياً. امسحه بقطعة ناعمة.', 'امسحه بقطعة ناعمة.'],
+            'only natural' => ['لا نستخدم إلا الصدف الطبيعي.', ''],
+            'among other materials' => ['نعمل بمواد طبيعية تماماً مثل الصدف والخشب.', ''],
+            'real' => ['We use genuine mother-of-pearl. Keep it dry.', 'Keep it dry.'],
+            'not artificial' => ['الصدف طبيعي وليس صناعياً.', ''],
+            'not artificial, in English' => ['The shell is natural, not artificial.', ''],
+            'only artificial is not known either' => ['الصدف في هذا المنتج صناعي.', ''],
+            'both kinds' => ['بعض المنتجات بصدف طبيعي وبعضها بصدف صناعي.', 'بعض المنتجات بصدف طبيعي وبعضها بصدف صناعي.'],
+            'shell alone' => ['نطعّم الخشب بالصدف يدوياً.', 'نطعّم الخشب بالصدف يدوياً.'],
+            'another thing that is natural' => ['امسح الصدف بلطف. وأبعد العلبة عن الضوء الطبيعي.', 'امسح الصدف بلطف. وأبعد العلبة عن الضوء الطبيعي.'],
+            'a yes to the question' => ['نعم، بالتأكيد. يصنعه حرفيونا يدوياً.', 'يصنعه حرفيونا يدوياً.', $asks],
+            'materials, to the question' => ['كل موادنا طبيعية.', '', $asks],
+            'a yes to another question' => ['نعم، بالتأكيد.', 'نعم، بالتأكيد.'],
+        ];
+    }
+
     public function test_what_was_wrong_is_named_for_the_log(): void
     {
         $this->assertSame(['amount', 'promise', 'address'], $this->aboutProducts()->faults('سعرها $85. التوصيل علينا. هدية هادئة. من evil.example.'));
