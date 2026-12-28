@@ -825,7 +825,7 @@ Setup notes:
 - Run `php artisan storage:link` once, or the returned `image_url` answers 404/403.
 - The editor accepts images up to 10 MB, but PHP's defaults are `upload_max_filesize=2M` and `post_max_size=8M`. Raise both, or larger photos fail with `422`.
 
-These routes do not use the usual `{message, data}` envelope: they return the shapes `frontend/customer-guest/src/api/sceneEditor.js` and `SceneEditorPage.jsx` read. Errors carry an `error_code` and an Arabic `message`:
+These routes do not use the usual `{message, data}` envelope: they return the shapes that `frontend/customer-guest/src/room/` reads. Errors carry an `error_code` and an Arabic `message`:
 
 | Status | `error_code` | When |
 | --- | --- | --- |
@@ -2440,7 +2440,7 @@ Auth: customer cookie session. A guest gets `401`.
 
 Success `200`: `{ "message": "Special orders retrieved successfully.", "data": { "special_orders": [ ... ] } }`, each in the shape of `POST /customers/special-orders`.
 
-The page shows `customer_status`: `pending` reads «بانتظار الموافقة» / "Awaiting approval"; then `processing` «قيد التجهيز», `shipped` «تم الشحن», `completed` «تم التسليم», `cancelled` «ملغي», `rejected` «مرفوض», `closed` «مغلق». `agreed_price` is set once the request is accepted.
+The page shows `customer_status`: `pending` reads «وصلنا طلبك» / "We have your request"; then `processing` «قيد التجهيز», `shipped` «تم الشحن», `completed` «تم التسليم», `cancelled` «ملغي», `rejected` «مرفوض», `closed` «مغلق». `agreed_price` is set once the request is accepted.
 
 ### GET `/customers/special-orders/{specialOrder}`
 

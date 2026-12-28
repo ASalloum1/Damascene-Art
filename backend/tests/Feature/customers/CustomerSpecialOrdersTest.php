@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * #261: the customer reads their own custom orders and wholesale requests in «طلباتي».
- * Every follow-up stage before the decision reads as pending («بانتظار الموافقة»); after
+ * Every follow-up stage before the decision reads as pending («وصلنا طلبك»); after
  * it, the stage itself, with the agreed price once accepted.
  */
 class CustomerSpecialOrdersTest extends TestCase

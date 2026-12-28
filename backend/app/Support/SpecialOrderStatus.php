@@ -58,7 +58,7 @@ final class SpecialOrderStatus
     }
 
     /**
-     * What the customer sees: «بانتظار الموافقة» (pending) through every stage
+     * What the customer sees: «وصلنا طلبك» (pending) through every stage
      * before the decision, then the stage itself.
      */
     public static function forCustomer(?string $status): string

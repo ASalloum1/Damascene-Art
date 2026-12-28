@@ -20,7 +20,7 @@ final class SpecialOrderPresenter
      * The customer's view. Of the admin's notes it carries only the reason a request was
      * rejected (owner, 12 Dec 2026, 69); never the closing note, the cancellation reason
      * or the reply. Nor the internal stage (`status`): the customer reads `customer_status`,
-     * «بانتظار الموافقة» in every follow-up stage.
+     * «وصلنا طلبك» in every follow-up stage.
      *
      * @return array<string, mixed>
      */
