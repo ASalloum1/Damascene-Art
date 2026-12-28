@@ -2,7 +2,7 @@
 
 - **Status:** Prepared for the switch with [ADR 0066](0066-the-new-customer-site.md); it is in force once the switch is merged
 - **Date:** 2026-12-28, the order changed again on the same day (below)
-- **Decided by:** the owner, in [#402](https://github.com/ASalloum1/Damascene-Art/issues/402)
+- **Decided by:** the owner decided the order, close products first and then the same kind ([#402](https://github.com/ASalloum1/Damascene-Art/issues/402)). The three close products, the at least two of the kind and what is left out were chosen from the measurements when it was built
 
 ## Context
 
@@ -16,7 +16,7 @@ Then the search itself became better ([ADR 0069](0069-the-photo-search-looks-at-
   1. «الأقرب إلى صورتك»: the closest product.
   2. «منتجات قريبة»: the three next closest, whatever their kind.
   3. «من النوع نفسه»: the other products of the closest one's kind.
-- **What is left is not listed**: products of another kind that are not among the first four.
+- **What is left is not listed**: products of another kind that are not among the first four. The owner has not been asked about this part yet. The other way is the fourth group under the alternatives.
 - **A group of the kind needs at least two products.** With one or none, all the matches follow under «منتجات قريبة» by closeness alone, and nothing is left out.
 - **Below 0.6 the closest product tells no kind.** Then everything follows by closeness alone too. [ADR 0069](0069-the-photo-search-looks-at-the-photo-whole-and-in-parts.md) has the numbers behind 0.6.
 - **The kind is the first word of the category's Arabic name** (`App\Support\ProductKind`): «صواني صدف» and «صواني موزاييك» are both «صواني». It is read from the name each time, so a renamed category counts at once and the staff has no new field to fill in.
@@ -33,6 +33,6 @@ Then the search itself became better ([ADR 0069](0069-the-photo-search-looks-at-
 ## Alternatives rejected
 
 - **The kind right after the closest product**, the order of the morning. It put a less similar tray before a more similar box.
-- **A fourth group for the rest.** For the shop's 46 photos it would hold 85 products of other kinds in 26 lists, the right one never among them.
+- **A fourth group for the rest**, so that nothing is left out. For the shop's 46 photos it would hold 85 products of other kinds in 26 lists, the right one never among them.
 - **A field for the kind in the staff panels.** One more thing to fill in for every category, and to forget.
 - **Only the products of the same kind.** The customer may look for the pattern, not for the tray.
