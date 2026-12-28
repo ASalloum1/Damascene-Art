@@ -50,7 +50,7 @@ export function usePictures(pictures: string[], name: string, onLeave?: (index: 
         {many && <button className="round" onClick={() => move(-1)} aria-label={t('الصورة السابقة', 'Previous picture')}><Before aria-hidden /></button>}
         {many && <span aria-live="polite"><bdi dir="ltr">{at + 1} / {pictures.length}</bdi></span>}
         {many && <button className="round" onClick={() => move(1)} aria-label={t('الصورة التالية', 'Next picture')}><After aria-hidden /></button>}
-        <button className="round" onClick={() => dialog.current?.close()} aria-label={t('إغلاق', 'Close')}><X aria-hidden /></button>
+        <button className="icon close-x" onClick={() => dialog.current?.close()} aria-label={t('إغلاق', 'Close')}><X aria-hidden /></button>
       </div>
     </dialog>,
     open,

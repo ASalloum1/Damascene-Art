@@ -110,7 +110,7 @@ export function CountryField({ name, label, error, className, autoComplete, auto
           <Combobox.Positioner className="country-place" data-page={phone || undefined} align="start" sideOffset={GAP} collisionPadding={EDGE} collisionAvoidance={{ side: 'none' }}
             ref={phone ? fillFreeScreen : undefined} style={{ '--room': `${room}px` } as CSSProperties}>
             <Combobox.Popup ref={list} className="country-list" aria-label={label} initialFocus={focusFirst}>
-              {phone && <header><strong>{ADDRESS_FIELD_WORDS[lang].chooseCountry}</strong><button type="button" className="icon" onClick={() => setOpen(false)} aria-label={t('إغلاق', 'Close')}><X aria-hidden /></button></header>}
+              {phone && <header><strong>{ADDRESS_FIELD_WORDS[lang].chooseCountry}</strong><button type="button" className="icon close-x" onClick={() => setOpen(false)} aria-label={t('إغلاق', 'Close')}><X aria-hidden /></button></header>}
               <div className="country-find"><Search aria-hidden /><Combobox.Input ref={search} aria-label={t('ابحث عن بلد', 'Search for a country')} placeholder={t('اكتب اسم البلد', 'Type the country')} autoComplete="off" enterKeyHint="done"
                 onKeyDown={(event) => { if (event.key === 'Enter' && !found.length) event.preventBaseUIHandler(); /* nothing to choose: the list stays open */ }} /></div>
               <Combobox.Status className="sr">{typed && found.length > 0 && counted(found.length, lang, COUNTRIES, ['country', 'countries'])}</Combobox.Status>

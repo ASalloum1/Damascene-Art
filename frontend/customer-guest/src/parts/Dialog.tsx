@@ -24,7 +24,7 @@ export function Dialog({ title, onClose, children, busy = false, wide = false }:
     <dialog ref={box} className="dialog" data-wide={wide || undefined} aria-labelledby={name} onCancel={(event) => { if (event.target !== box.current) return; event.preventDefault(); leave(); }}
       onPointerDown={(event) => { if (event.target === box.current) leave(); }}>
       <div className="dialog-in">
-        <header><h2 id={name}>{title}</h2><button type="button" className="icon" onClick={leave} disabled={busy} aria-label={t('إغلاق', 'Close')}><X aria-hidden /></button></header>
+        <header><h2 id={name}>{title}</h2><button type="button" className="icon close-x" onClick={leave} disabled={busy} aria-label={t('إغلاق', 'Close')}><X aria-hidden /></button></header>
         {children}
       </div>
     </dialog>

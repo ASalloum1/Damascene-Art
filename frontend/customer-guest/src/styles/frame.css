@@ -2,6 +2,9 @@
 .icon svg { inline-size: 22px; block-size: 22px; }
 .face { inline-size: 30px; block-size: 30px; border-radius: 50%; object-fit: cover; }
 @media (hover: hover) and (pointer: fine) { .icon:hover { background: color-mix(in oklab, var(--ink) 12%, transparent); } }
+/* The X that closes something is a thin X and nothing else, also under the mouse. */
+.icon.close-x { background: none; }
+:is(.close-x, .toast button) svg { stroke-width: 1.5; }
 .cart-link b { position: absolute; inset-block-start: 3px; inset-inline-end: 1px; min-inline-size: 1.54em; block-size: 1.54em; padding-inline: 0.38em; border-radius: 0.77em; background: var(--fill); color: var(--on-fill); font-size: min(0.8125rem, 17px); font-weight: 700; line-height: 1.54em; text-align: center; animation: arrive 260ms var(--ease-out); }
 @keyframes arrive { from { transform: scale(0.94); opacity: 0; } }
 .foot { position: relative; padding: 72px var(--gutter) 56px; border-block-start: 1px solid var(--line); }
