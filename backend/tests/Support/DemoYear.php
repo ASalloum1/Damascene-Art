@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Password;
 use Tests\Feature\Demo\StandInPhotos;
 
 /** The demo shop with its whole year (#420), built once for every test that reads it. It is deleted when the tests end. */
@@ -81,6 +82,9 @@ final class DemoYear
         // Only the build works with these.
         config($before);
         app()->offsetUnset(ProductPhotos::class);
+        // It keeps the connection it was made with, and a second build in the same test would lose a transaction to it.
+        app()->forgetInstance('auth.password');
+        Password::clearResolvedInstance('auth.password');
 
         return $folder;
     }
