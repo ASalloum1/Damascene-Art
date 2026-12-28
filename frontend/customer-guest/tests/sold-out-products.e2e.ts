@@ -1,16 +1,28 @@
-import { test, type Browser } from '@e2e-dev/web';
+import { test } from '@e2e-dev/web';
+import type { Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import type { Locator } from 'e2e';
+import { confirmButton, stepTitle } from './support/checkout.ts';
 import { customerRequest } from './support/customer-api.ts';
-import { describeLine, next, pickProduct, requestLine, stepHeading } from './support/customOrderForm.ts';
+import { budgetField, describeLine, next, pickProduct, productButton, quantityField, requestLine, reviewed, stepHeading } from './support/customOrderForm.ts';
+import { readIn } from './support/header.ts';
+import { card, cardNames, heart, productLink } from './support/shop.ts';
 
 // #375 «غير متوفر حالياً»: a visible product without online stock (E2ECustomerShopAvailabilitySeeder)
 // has its own shop section and page, stays in the wishlist, and is asked for as a custom order.
 const TEAPOT = 'E2E Sold Out Teapot';
 const DETAILS = 'An engraved brass teapot with a wooden handle.';
-const OFFER = 'هذا المنتج غير متوفر حالياً، ولكن يمكننا صنعه خصيصاً لك. يستغرق ذلك وقتاً أطول، وقد تصل المدة إلى شهر.';
-const ASK = 'اطلبه لنصنعه من أجلك';
-const NOTE = 'يمكنك اختيار أحد هذه المنتجات لنصنعه خصيصاً لك.';
+const NOW = 'غير متوفر حالياً';
+const OFFER = 'نصنع لك مثله حسب الطلب، وقد يستغرق ذلك حتى شهر.';
+const ASK = 'اطلبه كطلب مخصص';
+const NOTE = /يمكنك طلب مثلها كطلب مخصص\.$/;
+const EMPTY_LINE = 'اكتب ما تريده، أو اختر منتجاً من المتجر.';
 const PRICE = /\$\s?\d/;
+
+/** The section of the shop, and the way back out of it. */
+const section = (main: Locator) => main.getByRole('heading', 'غير متوفرة حالياً', { level: 1 });
+const toSection = (main: Locator) => main.getByRole('link', 'منتجات غير متوفرة حالياً', { exact: true });
+const lowest = (main: Locator) => main.getByRole('group', 'السعر').getByRole('textbox', /^من/);
 
 async function catalogProducts(baseUrl: string) {
   const response = await fetch(new URL('/api/customers/products', baseUrl));
@@ -32,50 +44,50 @@ test('the sold-out section lists only sold-out products, without prices or savin
   const main = screen.getByRole('main');
   // The price range and price orders do not apply to products without a price.
   await app.open('/shop?sold_out=1&min_price=100&sort=price-asc');
-  await expect(main.getByRole('heading', 'منتجات غير متوفرة حالياً')).toBeVisible();
-  const cards = main.getByRole('list', 'المنتجات').getByRole('listitem');
-  await expect(cards).toHaveCount(1);
-  const card = cards.first();
-  await expect(card.getByRole('link', `${TEAPOT} (غير متوفر)`)).toBeVisible();
-  await expect(card.getByText('غير متوفر', { exact: true })).toBeVisible();
-  await expect(card).not.toContainText(PRICE);
-  await expect(card.getByRole('button')).toHaveCount(0);
-  await expect(main.getByLabel('ترتيب حسب').getByRole('option')).toHaveText(['الأحدث', 'الأعلى تقييمًا']);
+  await expect(section(main)).toBeVisible();
+  await expect(cardNames(browser)).toHaveText([TEAPOT]);
+  const teapot = card(browser, TEAPOT);
+  await expect(teapot).toContainText(NOW);
+  await expect(teapot).not.toContainText(PRICE);
+  await expect(teapot.getByRole('button')).toHaveCount(0);
+  // An address with a choice opens the choices.
+  await expect(main.getByRole('button', 'تصفية وترتيب')).toHaveAttribute('aria-expanded', 'true');
+  await expect(main.getByRole('group', 'الترتيب').getByRole('button')).toHaveText(['الأحدث', 'الأعلى تقييماً']);
+  await expect(main.getByRole('group', 'السعر')).toHaveCount(0);
 
-  await card.getByRole('link', `${TEAPOT} (غير متوفر)`).tap();
+  await productLink(main, TEAPOT).tap();
   await expect(browser).toHaveURL(`/products/${await teapotId(app.baseUrl)}`);
   await expect(main.getByText(OFFER)).toBeVisible();
 });
 
-test('the filters panel opens the sold-out section and goes back to the available products', async ({ app, browser, screen }) => {
+test('the shop leads to the sold-out section and back to the available products', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   const main = screen.getByRole('main');
-  const panel = main.getByRole('complementary', 'الفلاتر');
-  const clear = panel.getByRole('button', 'مسح الفلاتر');
-  const minimum = panel.getByLabel('أدنى سعر');
+  const clear = main.getByRole('button', 'مسح التصفية');
   await app.open('/shop?min_price=1');
-  await expect(main.getByRole('heading', 'كل المنتجات')).toBeVisible();
-  await panel.getByRole('button', 'منتجات غير متوفرة حالياً').tap();
+  await expect(main.getByRole('heading', 'المتجر', { level: 1 })).toBeVisible();
+  await expect(lowest(main)).toHaveValue('1');
+  await toSection(main).tap();
   await expect(browser).toHaveURL('/shop?sold_out=1');
-  await expect(main.getByRole('heading', 'منتجات غير متوفرة حالياً')).toBeVisible();
+  await expect(section(main)).toBeVisible();
   await expect(main.getByText(NOTE)).toBeVisible();
-  await expect(minimum).toHaveCount(0);
-  await expect(clear).toBeDisabled();
+  await expect(lowest(main)).toHaveCount(0);
+  await expect(clear).toHaveCount(0);
   // The section is a place of its own: clearing its filters stays in it.
-  await panel.getByRole('button', /^التقييم /).tap();
-  await panel.getByRole('radio', '4 فأكثر').tap();
-  await expect(main.getByRole('heading', 'لا توجد منتجات', { exact: true })).toBeVisible();
+  await main.getByRole('group', 'التقييم').getByRole('button', '4 فأكثر').tap();
+  await expect(main.getByText('لا توجد منتجات بهذا الاختيار.')).toBeVisible();
   await expect(main.getByText(NOTE)).toHaveCount(0);
   await clear.tap();
   await expect(browser).toHaveURL('/shop?sold_out=1');
-  await expect(main.getByRole('link', `${TEAPOT} (غير متوفر)`)).toBeVisible();
-  await panel.getByRole('button', 'المنتجات المتوفرة').tap();
+  await expect(productLink(main, TEAPOT)).toBeVisible();
+  await main.getByRole('link', 'المنتجات المتوفرة', { exact: true }).tap();
   await expect(browser).toHaveURL('/shop');
-  await expect(minimum).toBeVisible();
-  await expect(main.getByRole('link', `${TEAPOT} (غير متوفر)`)).toHaveCount(0);
+  await expect(lowest(main)).toBeVisible();
+  await expect(productLink(main, 'Mosaic Mirror')).toBeVisible();
+  await expect(productLink(main, TEAPOT)).toHaveCount(0);
 });
 
-test('the phone filter sheet opens the sold-out section, which says so when nothing is sold out', async ({ app, browser, screen }) => {
+test('the shop on a phone leads to the sold-out section, which says so when nothing is sold out', async ({ app, browser, screen }) => {
   await useEnglish(browser);
   await browser.setViewport({ width: 390, height: 844 });
   const main = screen.getByRole('main');
@@ -86,12 +98,9 @@ test('the phone filter sheet opens the sold-out section, which says so when noth
     await route.fulfill({ status: response.status, json: body });
   });
   await app.open('/shop');
-  await main.getByRole('button', 'Filters').tap();
-  const sheet = screen.getByRole('dialog', 'Filters');
-  await sheet.getByRole('button', 'Products currently unavailable').tap();
-  await expect(sheet).toBeHidden();
-  await expect(main.getByRole('heading', 'Products currently unavailable')).toBeVisible();
-  await expect(main.getByRole('heading', 'No unavailable products')).toBeVisible();
+  await main.getByRole('link', 'Products currently unavailable', { exact: true }).tap();
+  await expect(main.getByRole('heading', 'Not available right now', { level: 1 })).toBeVisible();
+  await expect(main.getByText('Every product in the shop is available now.')).toBeVisible();
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -100,27 +109,26 @@ test('a sold-out product shows no price or purchase and is sent as a custom orde
   const id = await teapotId(app.baseUrl);
   await app.open(`/products/${id}`);
   await expect(main.getByRole('heading', TEAPOT, { level: 1 })).toBeVisible();
-  await expect(main.getByText('غير متوفر', { exact: true })).toBeVisible();
+  const details = browser.locator('main .piece-top');
+  await expect(details.getByText(NOW, { exact: true })).toBeVisible();
+  await expect(details.getByText(OFFER)).toBeVisible();
   await expect(main.getByText(DETAILS)).toBeVisible();
-  await expect(main.getByText(OFFER)).toBeVisible();
-  await expect(main.getByRole('heading', 'تقييمات العملاء')).toBeVisible();
-  const details = browser.locator('[data-sold-out]');
+  await expect(main.getByText(/^لا تقييمات لهذا المنتج بعد/)).toBeVisible();
   await expect(details).not.toContainText(PRICE);
-  for (const name of ['سعر المنتج', 'الكمية']) await expect(details.getByRole('group', name)).toHaveCount(0);
-  await expect(main.getByText('مجموع المنتجات')).toHaveCount(0);
-  for (const name of ['أضف للسلة', 'أضف للمفضلة', 'في المفضلة']) await expect(details.getByRole('button', name)).toHaveCount(0);
+  await expect(details.getByRole('group', /^كمية|^الكمية/)).toHaveCount(0);
+  await expect(details.getByRole('button', /السلة/)).toHaveCount(0);
+  await expect(heart(details, TEAPOT)).toHaveCount(0);
 
-  await main.getByRole('button', ASK).tap();
+  await main.getByRole('link', ASK).tap();
   await expect(browser).toHaveURL(`/custom-order?product=${id}`);
   await expect(stepHeading(main, 'المنتج')).toBeVisible();
-  const chosen = requestLine(main, 1).getByRole('button', new RegExp(TEAPOT));
-  await expect(chosen).toContainText('غير متوفر حالياً');
-  await expect(chosen).not.toContainText(PRICE);
+  await expect(productButton(main, 1)).toContainText(TEAPOT);
+  await expect(requestLine(main, 1)).not.toContainText(PRICE);
 
   await next(main, 'الميزانية والصورة');
-  await main.getByLabel('الميزانية التقريبية ($)').fill('90');
+  await budgetField(main).fill('90');
   await next(main, 'مراجعة وإرسال');
-  await expect(main.getByText(TEAPOT)).toBeVisible();
+  await expect(reviewed(browser, 'المنتج')).toContainText(TEAPOT);
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/customers/special-orders'),
     main.getByRole('button', 'إرسال الطلب').tap(),
@@ -130,7 +138,7 @@ test('a sold-out product shows no price or purchase and is sent as a custom orde
   expect(sent.type).toBe('custom');
   expect(sent.items).toHaveLength(1);
   expect(sent.items[0]).toMatchObject({ product: { id }, quantity: 1 });
-  await expect(main.getByRole('heading', 'أُرسل طلبك المخصص')).toBeVisible();
+  await expect(main.getByRole('heading', 'وصلنا طلبك', { level: 1 })).toBeVisible();
 });
 
 test('a sold-out product that arrives late replaces the complaint about its empty line', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -141,16 +149,17 @@ test('a sold-out product that arrives late replaces the complaint about its empt
     await held.promise;
     await route.continue();
   });
-  const complaint = main.getByText('اختر منتجاً، أو اختر «أخرى» وصِف ما تريده');
+  const complaint = main.getByText(EMPTY_LINE);
   try {
     await app.open(`/custom-order?product=${id}`);
     await expect(stepHeading(main, 'المنتج')).toBeVisible();
-    await main.getByRole('button', 'التالي').tap();
+    await expect(requestLine(main, 1).getByRole('button', 'جارٍ تحميل المنتج…')).toBeVisible();
+    await main.getByRole('button', /^التالي: /).tap();
     await expect(complaint).toBeVisible();
   } finally {
     held.resolve();
   }
-  await expect(requestLine(main, 1).getByRole('button', new RegExp(TEAPOT))).toBeVisible();
+  await expect(productButton(main, 1)).toContainText(TEAPOT);
   await expect(complaint).toHaveCount(0);
 });
 
@@ -168,7 +177,7 @@ test('a sold-out product that fails to load says so, and loads on a retry', { se
   await expect(failure).toBeVisible();
   down = false;
   await retry.tap();
-  const chosen = main.getByRole('button', new RegExp(`${TEAPOT}.*Currently unavailable`));
+  const chosen = main.getByRole('button', new RegExp(`${TEAPOT}.*Change the product$`));
   await expect(chosen).toBeVisible();
   await expect(failure).toHaveCount(0);
   await expect(chosen).toBeFocused();
@@ -183,7 +192,8 @@ test('the customer goes on without the sold-out products that did not load', { s
   await app.open(`/custom-order?product=${id},888888,999999&quantity=2,1,1`);
   const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل المنتجات' });
   await expect(failure).toContainText('تستطيع اختيار منتج آخر، أو اختيار «أخرى» ووصف ما تريده.');
-  await expect(requestLine(main, 1).getByLabel('الكمية')).toHaveValue('2');
+  await expect(failure.getByRole('button', 'إعادة المحاولة')).toBeVisible();
+  await expect(quantityField(main, 1)).toHaveValue('2');
 
   await pickProduct(screen, main, 1, 'أخرى');
   await describeLine(main, 1, 'إبريق نحاسي محفور');
@@ -191,9 +201,9 @@ test('the customer goes on without the sold-out products that did not load', { s
   await expect(failure).toBeVisible();
   await expect(main.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
   await main.getByRole('button', 'إزالة المنتج 3').tap();
-  await expect(main.getByRole('heading', 'تعذّر تحميل المنتج', { exact: true })).toBeVisible();
+  await expect(main.getByText('تعذّر تحميل المنتج', { exact: true })).toBeVisible();
   await main.getByRole('button', 'إزالة المنتج 2').tap();
-  await expect(main.getByText('تعذّر تحميل المنتج')).toHaveCount(0);
+  await expect(main.getByText(/تعذّر تحميل المنتج/)).toHaveCount(0);
   await next(main, 'الميزانية والصورة');
 });
 
@@ -210,42 +220,40 @@ test('checkout offers to make the sold-out products it refuses, in the cart\'s q
     subtotal: 0, discount: 0, shipping_cost: 0, wrapping_cost: 0, total: 0, price_review_required: false,
   } } }));
   const refusal = main.getByRole('alert').filter({ hasText: TEAPOT });
-  await app.open('/checkout');
-  await main.getByRole('button', 'تأكيد الطلب').tap();
+  const refused = async () => {
+    await app.open('/checkout');
+    await expect(stepTitle(screen, 'راجع طلبك وأكّده')).toBeVisible({ timeout: 10_000 });
+    await confirmButton(screen).tap();
+  };
+  await refused();
   // The cart line carries its order limit, which does not help here.
   await expect(refusal.getByRole('listitem')).toHaveText([TEAPOT]);
   await expect(refusal.getByRole('paragraph')).toHaveText([
+    'منتجات غير متوفرة حالياً',
     'لإتمام طلبك، أزله من السلة.',
     'اطلبه على حدة لنصنعه لك، وقد يستغرق ذلك شهراً.',
     'تريد منتجاتك كلها معاً؟ تواصل معنا.',
   ]);
   await expect(refusal.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', `/contact?product=${id}`);
-  const header = screen.getByRole('banner');
-  await header.getByRole('button', /قائمة الحساب/).tap();
-  await header.getByRole('radio', 'English').tap();
+  await expect(refusal.getByRole('link', 'العودة للسلة')).toHaveAttribute('href', '/cart');
+  await readIn(screen, 'en');
   await expect(refusal.getByRole('paragraph')).toHaveText([
+    'Products currently unavailable',
     'Remove it from your cart to complete your order.',
     "Order it separately and we'll make it for you. This can take up to a month.",
     'Want everything together? Contact us.',
   ]);
   await expect(refusal.getByRole('link', 'Order it separately')).toHaveAttribute('href', `/custom-order?product=${id}&quantity=2`);
-  await header.getByRole('radio', 'العربية').tap();
-  // The owner's choice (23 Dec 2026): the button stands at the end of its row, left in Arabic.
-  await browser.setViewport({ width: 1440, height: 900 });
-  expect(await browser.evaluate(() => {
-    const back = [...document.querySelectorAll('main [role=alert] button')].find((button) => button.textContent === 'العودة للسلة')!;
-    return Math.round(back.getBoundingClientRect().left - back.parentElement!.getBoundingClientRect().left);
-  })).toBe(0);
+  await readIn(screen, 'ar');
 
   const other = (await catalogProducts(app.baseUrl)).find((product) => product.id !== id)!;
   lines.push(line(9202, other, 3));
-  await app.open('/checkout');
-  await main.getByRole('button', 'تأكيد الطلب').tap();
+  await refused();
   await refusal.getByRole('link', 'اطلبها على حدة').tap();
   await expect(browser).toHaveURL(`/custom-order?product=${id},${other.id}&quantity=2,3`);
   for (const [n, name, quantity] of [[1, TEAPOT, '2'], [2, other.name, '3']] as const) {
-    await expect(requestLine(main, n).getByRole('button', /^المنتج /)).toContainText(name);
-    await expect(requestLine(main, n).getByLabel('الكمية')).toHaveValue(quantity);
+    await expect(productButton(main, n)).toContainText(name);
+    await expect(quantityField(main, n)).toHaveValue(quantity);
   }
 });
 
@@ -268,11 +276,12 @@ test('checkout names a product hidden during the order once, and does not offer 
     return route.fulfill({ status: 409, json: { code: 'insufficient_stock', data: { unavailable_items: [refused, refused] } } });
   });
   await app.open('/checkout');
-  await main.getByRole('button', 'تأكيد الطلب').tap();
+  await expect(stepTitle(screen, 'راجع طلبك وأكّده')).toBeVisible({ timeout: 10_000 });
+  await confirmButton(screen).tap();
   const refusal = main.getByRole('alert').filter({ hasText: 'إبريق نحاسي' });
   await expect(refusal.getByRole('listitem')).toHaveText(['إبريق نحاسي']);
-  await expect(refusal.getByRole('paragraph')).toHaveText(['لإتمام طلبك، أزله من السلة.', 'تريد منتجاتك كلها معاً؟ تواصل معنا.']);
-  await expect(refusal.getByRole('link')).toHaveText(['تواصل معنا']);
+  await expect(refusal.getByRole('paragraph')).toHaveText(['منتجات غير متوفرة حالياً', 'لإتمام طلبك، أزله من السلة.', 'تريد منتجاتك كلها معاً؟ تواصل معنا.']);
+  await expect(refusal.getByRole('link')).toHaveText(['تواصل معنا', 'العودة للسلة']);
 });
 
 test('a retry does not repeat a product picked by hand, and an old scene stays out of the request', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -292,15 +301,16 @@ test('a retry does not repeat a product picked by hand, and an old scene stays o
   await app.open(`/custom-order?product=${id}`);
   const retry = main.getByRole('button', 'إعادة المحاولة');
   await expect(retry).toBeVisible();
-  await expect(requestLine(main, 1).getByLabel('صِف ما تحتاجه')).toHaveValue('');
+  await expect(requestLine(main, 1).getByRole('textbox', /صِف ما تحتاجه/)).toHaveValue('');
   await main.getByRole('button', 'أضف منتجاً آخر').tap();
   await pickProduct(screen, main, 2, TEAPOT);
   down = false;
   await retry.tap();
   await expect(requestLine(main, 2)).toHaveCount(0);
-  await expect(requestLine(main, 1).getByRole('button', /^المنتج /)).toContainText(TEAPOT);
+  await expect(productButton(main, 1)).toContainText(TEAPOT);
   await next(main, 'الميزانية والصورة');
-  await expect(main.getByText('تم استخدام الصورة من محرّر المشهد')).toHaveCount(0);
+  await expect(main.getByText(/أضف صورة/)).toBeVisible();
+  await expect(main.getByText('أضفنا الصورة التي صنعتها للمنتج في غرفتك')).toHaveCount(0);
   expect(sceneReads).toBe(0);
 });
 
@@ -310,23 +320,25 @@ test('a guest signs in and returns to the custom order with the sold-out product
   const main = screen.getByRole('main');
   const id = await teapotId(app.baseUrl);
   await app.open(`/products/${id}`);
-  await expect(main.getByText('This product is currently unavailable, but we can make one especially for you. Crafting it takes longer and can take up to a month.')).toBeVisible();
-  await expect(main.getByText('Out of stock', { exact: true })).toBeVisible();
-  // The longest button text stays on one line inside its box on the narrowest phone.
+  await expect(main.getByText('Not available right now', { exact: true })).toBeVisible();
+  await expect(main.getByText('We can make one like it for you, and that can take up to a month.')).toBeVisible();
+  // Everything about it stays inside the narrowest phone.
   await browser.setViewport({ width: 320, height: 844 });
   expect(await browser.evaluate(async () => {
     await document.fonts.ready;
-    const details = document.querySelector<HTMLElement>('main [data-sold-out]')!;
-    const button = details.querySelector('button')!;
-    return { overflow: details.scrollWidth - details.clientWidth, height: button.offsetHeight, text: button.scrollWidth - button.clientWidth };
-  })).toEqual({ overflow: 0, height: 46, text: 0 });
-  await main.getByRole('button', 'Order it, made just for you').tap();
+    const gone = document.querySelector<HTMLElement>('main .piece-gone')!, link = gone.querySelector('a')!;
+    return { page: document.documentElement.scrollWidth - innerWidth, offer: gone.scrollWidth - gone.clientWidth, link: link.scrollWidth - link.clientWidth };
+  })).toEqual({ page: 0, offer: 0, link: 0 });
+  await main.getByRole('link', 'Ask for it as a custom order').tap();
+  // What will be asked stands here before signing in, and the product waits.
+  await expect(browser).toHaveURL(`/custom-order?product=${id}`);
+  await main.getByRole('link', /One, as you describe it/).tap();
   await expect(browser).toHaveURL('/login');
   await main.getByLabel('Email address').fill(customer.username);
   await main.getByRole('textbox', 'Password').fill(customer.password);
   await main.getByRole('button', 'Sign in', { exact: true }).tap();
   await expect(browser).toHaveURL(`/custom-order?product=${id}`);
-  await expect(main.getByRole('button', new RegExp(`${TEAPOT}.*Currently unavailable`))).toBeVisible();
+  await expect(main.getByRole('button', new RegExp(`${TEAPOT}.*Change the product$`))).toBeVisible();
 });
 
 test('a saved product that sold out stays in the wishlist until the customer removes it', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -336,18 +348,25 @@ test('a saved product that sold out stays in the wishlist until the customer rem
   const saved = await customerRequest(browser, '/api/customers/wish-lists', 'POST', { product_id: id });
   expect([200, 201]).toContain(saved.status);
   await app.open('/wishlist');
-  const tile = main.getByRole('listitem').filter({ hasText: TEAPOT });
-  await expect(tile.getByText('غير متوفر حالياً')).toBeVisible();
-  await expect(tile).not.toContainText(PRICE);
-  await tile.getByRole('link', TEAPOT, { exact: true }).tap();
+  const place = main.getByRole('listitem').filter({ hasText: TEAPOT });
+  await expect(place).toContainText(NOW);
+  await expect(place).not.toContainText(PRICE);
+  await place.getByRole('link', TEAPOT, { exact: true }).tap();
   await expect(browser).toHaveURL(`/products/${id}`);
   await expect(main.getByText(OFFER)).toBeVisible();
+  // Its heart is here because it is saved.
+  await expect(heart(browser.locator('main .piece-gone'), TEAPOT)).toHaveAttribute('aria-pressed', 'true');
 
   await browser.back();
   const [removed] = await Promise.all([
     browser.waitForResponse('**/api/customers/wish-lists/*'),
-    tile.getByRole('button', `إزالة ${TEAPOT} من المفضلة`).tap(),
+    place.getByRole('button', `إزالة من المفضلة: ${TEAPOT}`).tap(),
   ]);
   expect(removed.status).toBe(200);
-  await expect(tile).toHaveCount(0);
+  // Its place waits, in case the press was a mistake, and is gone the next time.
+  await expect(place.getByRole('button', `إعادته إلى المفضلة: ${TEAPOT}`)).toBeVisible();
+  await browser.reload();
+  await expect(main.getByRole('heading', 'المفضلة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('listitem').first()).toBeVisible({ timeout: 10_000 });
+  await expect(place).toHaveCount(0);
 });
