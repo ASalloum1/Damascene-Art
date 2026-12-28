@@ -159,7 +159,8 @@ test('a customer writes to the Support Team with a private photo, hears the answ
   const [sent] = await Promise.all([browser.waitForResponse(/\/api\/customers\/contact-us$/), send.tap()]);
   expect(sent.status).toBe(201);
   const { id, linked_record: linked } = (await sent.json()).data.conversation;
-  expect(linked).toMatchObject({ type: 'order', id: Number(orderId) });
+  // The number that the customer knows from «طلباتي», not the one of the database.
+  expect(linked).toMatchObject({ type: 'order', id: Number(orderId), reference: expect.stringMatching(/^ORD-/) });
 
   // The conversation opens under its name, and the photo comes from an address of the customer's own.
   await expect(browser).toHaveURL(`/contact?conversation=${id}`);
