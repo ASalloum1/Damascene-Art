@@ -275,6 +275,23 @@ test('going offline is said in a toast and at the field until the connection ret
   await expect(drawer.getByText('رد عربي 0: هل يصل هذا؟')).toBeVisible();
 });
 
+test('clearing the conversation in another tab stops a pending answer here', async ({ app, browser, screen }) => {
+  const held = Promise.withResolvers<void>();
+  await browser.route('**/api/chat', async (route) => {
+    await held.promise;
+    await route.fulfill({ json: { response: 'جواب سابق' } });
+  });
+  await app.open('/faq');
+  const drawer = await openChat(screen);
+  try {
+    await send(drawer, 'سؤال سابق');
+    await expect(drawer.getByRole('button', 'أوقف الرد')).toBeVisible();
+    await browser.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: 'damascene.chatbot.transcript', newValue: '[]' })));
+    await expect(drawer.getByRole('button', 'إرسال')).toBeVisible();
+    await expect(drawer.getByText('سؤال سابق')).toHaveCount(0);
+  } finally { held.resolve(); }
+});
+
 test('a reply slower than 10 seconds shows the slow notice until it arrives', async ({ app, browser, screen }) => {
   await usePreferences(browser, { language: 'ar', theme: 'light' });
   // The message reaches the real proxy and stand-in 11 s late, so the reply takes longer than 10 s.
