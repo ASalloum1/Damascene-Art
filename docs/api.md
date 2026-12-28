@@ -744,7 +744,7 @@ Configuration in `backend/.env`:
 | `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and all three routes return `503`. |
 | `CHATBOT_API_KEY` | Same value as the service's `API_KEY`. Leave both empty to turn auth off locally. |
 | `CHATBOT_TIMEOUT` | Optional, seconds, default `20`: for a whole question, all the calls it takes together. Each call has a limit of its own (`ChatbotService`). |
-| `CHATBOT_AGENTS` | Optional, default `products,orders,person`: the agents that may answer, separated by commas. `picture` exists too, and stays off until the chat window has its card. |
+| `CHATBOT_AGENTS` | Optional, default `products,orders,person,picture`: the agents that may answer, separated by commas. |
 | `CHATBOT_PER_MINUTE` | Optional, default `10`: messages per minute per IP on `POST /chat` and `POST /customers/chat` together. |
 
 These routes do not use the usual `{message, data}` envelope: the chat widget reads their success bodies as they are.

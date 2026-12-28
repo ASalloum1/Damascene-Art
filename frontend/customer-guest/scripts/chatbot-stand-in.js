@@ -14,6 +14,8 @@
 //                                         customer's latest orders ("[orders:1,2:stage]"; without rows: none fits)
 //   message contains "[person:<topic>]" → handed over to a person, with the rest of the message as what to send;
 //                                         "[orders:…]" beside it says which order that is about
+//   message contains "[picture:<kind>:<product>:<words on it>]" → a picture of it is wanted; the last two may be empty,
+//                                         and for `change` and `room` the rest of the message is the wish
 //   anything else                       → 200 echo in the message's script with
 //                                         the number of history turns received
 //
@@ -43,6 +45,8 @@ const isEnglish = (message) => !/[\u0600-\u06FF]/.test(message.replace(/\[[^\]]*
 const wishOf = (message) => /\[wish:([^:\]]*):(\d*)\]/.exec(message);
 const ordersOf = (message) => /\[orders:([\d,]*):(\w+)\]/.exec(message);
 const personOf = (message) => /\[person:(\w+)\]/.exec(message);
+const pictureOf = (message) => /\[picture:(\w+):([^:\]]*):([^\]]*)\]/.exec(message);
+const withoutCommands = (message) => message.replace(/\s*\[[^\]]*\]/g, '');
 
 /** The product agent (app/agents/products.py): searches first, then shows the first three of what Laravel found. */
 function productStep({ message, searches = [] }) {
@@ -62,7 +66,9 @@ const STEPS = { '/agents/products': productStep, '/agents/orders': ordersStep };
 /** Which agent answers instead of the conversation, and what it is told besides. */
 function handoverOf(message) {
   const topic = personOf(message)?.[1];
-  if (topic) return { agent: 'person', details: { topic, message: message.replace(/\s*\[[^\]]*\]/g, '') } };
+  if (topic) return { agent: 'person', details: { topic, message: withoutCommands(message) } };
+  const [, kind, product, text] = pictureOf(message) ?? [];
+  if (kind) return { agent: 'picture', details: { kind, product, text, wish: kind === 'writing' ? '' : withoutCommands(message) } };
   if (ordersOf(message)) return { agent: 'orders', details: {} };
   return wishOf(message) ? { agent: 'products', details: {} } : null;
 }

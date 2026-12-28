@@ -34,6 +34,8 @@ const AR = {
   /** Above a message that the assistant wrote for the customer. */
   letter: 'رسالتك إلى الفريق',
   review: 'راجع الرسالة وأرسلها',
+  /** Under a picture that was made. */
+  changeIt: 'هل تريد أن تغيّر شيئاً؟ اكتبه لي.',
   suggestions: [
     'اقترح لي منتجاً هادئاً لغرفة الجلوس',
     'كيف يتم الدفع والتوصيل؟',
@@ -80,6 +82,7 @@ const EN = {
   askNow: 'Answer my question now',
   letter: 'Your message to the team',
   review: 'Check the message and send it',
+  changeIt: 'Would you like to change something? Write it to me.',
   suggestions: [
     'Suggest a calm product for a living room',
     'How do payment and delivery work?',

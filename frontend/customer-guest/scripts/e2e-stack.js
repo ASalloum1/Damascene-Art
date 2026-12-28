@@ -103,8 +103,8 @@ await stack.startBackend({
     VISUAL_SEARCH_API_KEY: visualSearchApiKey,
     CHATBOT_URL: `http://127.0.0.1:${chatbotPort}`,
     CHATBOT_API_KEY: CHATBOT_STAND_IN_KEY,
-    // Every chat journey shares one IP; tests/chatbot.e2e.ts exhausts it on purpose last.
-    CHATBOT_PER_MINUTE: '30',
+    // Every chat journey shares one IP, and all files with one can be in the same part; tests/chatbot.e2e.ts exhausts it on purpose last.
+    CHATBOT_PER_MINUTE: '60',
   },
   seeders: [
     'E2ECheckoutInventorySeeder',

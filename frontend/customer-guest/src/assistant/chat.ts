@@ -8,18 +8,17 @@ import { ApiError } from '../lib/answer';
 import { customerSession, isSignedIn, onCustomerSession } from '../lib/customer';
 import { put } from '../lib/load';
 import { calm } from '../lib/near';
+import type { Picture } from '../picture/types';
 
 export type Trouble = 'too_long' | 'rate_limited' | 'server' | 'network';
 /** A product that an answer showed, and why. Its name and its price are read from the shop each time, so an old conversation never shows an old price. */
 export type Shown = { id: number; reason: string };
 /** A message to the store's team that is ready to be sent. Nothing sends it but the customer. */
 export type Prepared = { subject: string; message: string; order: number | null };
-/** What the customer wants a picture of. `product` is null until they have chosen one of the products of the answer; `text` stands on it; `wish` is everything else, in their own words; `ready`: nothing is left to ask. */
-export type Picture = { kind: 'writing' | 'change' | 'room'; product: number | null; text: string; hand: 'naskh' | 'ruqaa' | 'kufi' | null; craft: 'shell' | 'laser' | null; wish: string; ready: boolean };
 type Answer = {
   response?: string; session_id?: string; products?: (Parameters<typeof toPiece>[0] & { reason: string })[]; also?: string; asked?: boolean;
   orders?: { id: number }[]; sign_in?: boolean; weak?: boolean; person?: { subject: string; message: string; order_id: number | null } | null;
-  picture?: (Omit<Picture, 'product'> & { product: Parameters<typeof toPiece>[0] | null }) | null;
+  picture?: (Omit<Picture, 'product' | 'made'> & { product: Parameters<typeof toPiece>[0] | null }) | null;
 };
 /**
  * What an answer brings besides its words. `also`: the answer to another part of the question, under the products. `asked`: it ends in a question, so the next one does not ask again.
@@ -165,7 +164,7 @@ const productOf = (path: string) => Number(/^\/products\/(\d+)\/*$/.exec(path)?.
 
 /** A question that got no answer stays out as well: the assistant would answer it now. */
 const historyFor = (messages: Message[], customer: number | undefined) =>
-  messagesFor(messages, customer).filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content, products, also, asked, orders, weak, picture }) => ({ role, content: also ? `${content}\n\n${also}` : content, products: products?.map(({ id }) => id), asked, orders, weak, picture: picture && { ...picture, ready: undefined } }));
+  messagesFor(messages, customer).filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content, products, also, asked, orders, weak, picture }) => ({ role, content: also ? `${content}\n\n${also}` : content, products: products?.map(({ id }) => id), asked, orders, weak, picture: picture && { ...picture, ready: undefined, made: undefined } }));
 
 async function ask(words: string) {
   stop();
@@ -207,7 +206,7 @@ async function ask(words: string) {
   }
 }
 
-/** What the customer chose or typed on the card of a picture. The next question tells the assistant. */
+/** What the customer chose or typed on the card of a picture, which the next question tells the assistant, and the finished picture. */
 export const setPicture = (id: string, fields: Partial<Picture>) => change({ messages: state.messages.map((one) => (one.id === id && one.picture ? { ...one, picture: { ...one.picture, ...fields } } : one)) });
 
 /** What is typed stays in this tab, also when the page is loaded again. */

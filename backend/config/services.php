@@ -37,9 +37,8 @@ return [
         // Seconds for a whole question, all the calls that it takes together (ChatbotService limits each one).
         'timeout' => (int) env('CHATBOT_TIMEOUT', 20),
         'health_timeout' => (int) env('CHATBOT_HEALTH_TIMEOUT', 5),
-        // Which agents may answer (App\Services\assistant\Assistant::AGENTS). `picture` stays off until the window of
-        // the customer site has the card that it answers with (#199).
-        'agents' => array_map(trim(...), explode(',', (string) env('CHATBOT_AGENTS', 'products,orders,person'))),
+        // Which agents may answer (App\Services\assistant\Assistant::AGENTS). Without a name here one is off (#199).
+        'agents' => array_map(trim(...), explode(',', (string) env('CHATBOT_AGENTS', 'products,orders,person,picture'))),
         // Messages per minute per IP on POST /api/chat and /api/customers/chat together.
         'per_minute' => (int) env('CHATBOT_PER_MINUTE', 10),
     ],

@@ -53,6 +53,16 @@ test('the next question says what the picture before was of, with what the custo
   assert.deepEqual(calls[1].conversation_history.at(-1).picture, { kind: 'writing', product: 47, text: 'ليان ورامي', hand: 'ruqaa', craft: 'shell', wish: '' });
 });
 
+test('the finished picture stays with the conversation, and is not told to the assistant', async () => {
+  const { id } = await ask('بدي اسم ليان بالصدف على هي الصينية');
+  const made = { id: 12, address: '/api/customers/scene/customer-edits/12/image', asked: { text: 'ليان', hand: null, craft: 'shell', wish: '' } };
+  setPicture(id, { made });
+  await until(() => kept().at(-1).picture.made);
+  assert.deepEqual(kept().at(-1).picture.made, made);
+  await ask('خليها أكبر');
+  assert.deepEqual(calls[1].conversation_history.at(-1).picture, { kind: 'writing', product: 47, text: 'ليان', hand: null, craft: 'shell', wish: '' });
+});
+
 test('between several products the customer chooses, and the choice is kept', async () => {
   answer = { ...SAID, response: 'على أي من هذه المنتجات تريد الكتابة؟', products: [tray(47), tray(48)], picture: { ...CARD, product: null } };
   const { id, picture } = await ask('بدي صينية مكتوب عليها ليان');

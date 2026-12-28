@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type Ke
 import { useLang } from '../lib/lang';
 import { useSession } from '../lib/session';
 import { useToast } from '../lib/toast';
-import { askAgain, beginDraft, canAskAgain, clear, MOST, resend, send, setDraft, stop, useChat, type Message } from './chat';
+import { askAgain, beginDraft, canAskAgain, clear, MOST, resend, send, setDraft, setPicture, stop, useChat, type Message } from './chat';
 import { closeAssistant, useAskedProduct } from './open';
 import { wordsOf } from './words';
 
@@ -20,7 +20,9 @@ export type Said = {
   again?: () => void;
   /** The answer was that the customer has to sign in first, and now they have: asks the same question once more. Undefined for everything else. */
   askNow?: () => void;
-} & Pick<Message, 'products' | 'also' | 'orders' | 'signIn' | 'person'>;
+  /** Keeps what the customer did on the card of the picture. */
+  draw: (fields: Parameters<typeof setPicture>[1]) => void;
+} & Pick<Message, 'products' | 'also' | 'orders' | 'signIn' | 'person' | 'picture'>;
 
 /**
  * The open assistant. `covers`: its window hides the page (on a phone), so the page behind stays still and the keyboard
@@ -50,7 +52,8 @@ export function useConversation({ covers }: { covers: boolean }) {
 
   const signedIn = useSession().state === 'in', comes = () => { atEnd.current = true; thread.current?.focus(); };
   const said: Said[] = messages.flatMap((one, i) => (one.error || (one.role === 'assistant' && !one.content) ? [] : [{
-    id: one.id, by: one.role === 'user' ? 'customer' as const : one.role === 'system' ? 'shop' as const : 'assistant' as const, text: one.content, writing: one.id === writing, products: one.products, also: one.also, orders: one.orders, signIn: one.signIn, person: one.person,
+    id: one.id, by: one.role === 'user' ? 'customer' as const : one.role === 'system' ? 'shop' as const : 'assistant' as const, text: one.content, writing: one.id === writing, products: one.products, also: one.also, orders: one.orders, signIn: one.signIn, person: one.person, picture: one.picture,
+    draw: (fields) => setPicture(one.id, fields),
     again: one.role === 'user' && messages[i + 1]?.error ? () => { comes(); resend(one.id); } : undefined,
     askNow: one === last && canAskAgain(one) && signedIn && !busy ? () => { comes(); askAgain(one.id); } : undefined,
   }]));

@@ -440,7 +440,7 @@ test('the chat limit shows a usage-limit message, not offline', async ({ app, br
   // Use up this minute's limit through the same proxy the drawer calls.
   const statuses = await browser.evaluate(async () => {
     const seen = [];
-    for (let attempt = 0; attempt < 40 && !seen.includes(429); attempt += 1) {
+    for (let attempt = 0; attempt < 70 && !seen.includes(429); attempt += 1) {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
