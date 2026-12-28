@@ -13,7 +13,7 @@ export const RETURN_NOTE_MAX = 1000;
 
 /** One unit that can be asked for. `number` is its place among the `of` units of the same product, from 1. */
 export type ReturnUnit = Said & { id: string; name: string; picture: string | null; price: number; number: number; of: number; reasonMissing: boolean };
-export type AskedReturn = { reference: string; open: boolean; text: string; units: { id: number; name: string | null; number: number; status: string; text: string }[] };
+export type AskedReturn = { reference: string; open: boolean; text: string; units: { id: number; name: string | null; label: string | null; status: string; text: string }[] };
 
 export type ReturnRequesting = {
   /** The request that was sent last, open or closed. */
@@ -86,7 +86,12 @@ export function useReturnRequest(order: Order): ReturnRequesting {
   return {
     asked: request ? {
       reference: request.reference_code, open: request.status === 'open', text: request.status === 'open' ? words.open : words.last,
-      units: (request.items ?? []).map((item) => ({ id: item.id, name: item.product?.name ?? null, number: item.unit_ordinal, status: item.status, text: words.itemStatus[item.status] ?? words.itemStatus.pending })),
+      units: (request.items ?? []).map((item) => {
+        const line = order.product_carts.find((one) => one.id === item.product_cart_id);
+        const name = (line && productName(line, lang)) || item.product?.name || null;
+        const label = line && line.count > 1 ? words.unit(item.unit_ordinal, line.count) : null;
+        return { id: item.id, name, label, status: item.status, text: words.itemStatus[item.status] ?? words.itemStatus.pending };
+      }),
     } : null,
     offered: request?.status !== 'open' && Boolean(until?.open),
     ended: until?.open === false && until.ends_on ? words.ended(calendarDay(until.ends_on, lang)) : null,

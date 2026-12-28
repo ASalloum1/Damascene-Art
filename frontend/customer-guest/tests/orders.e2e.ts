@@ -290,3 +290,21 @@ test('one long word in an order stays inside the page on a phone', { session: 'c
   await expect(main.getByText(`${word}، Damascus، 10011، Syria`)).toBeVisible();
   expect(await browser.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
+
+test('a sent return keeps the original numbers of the selected units, including after reload', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await openDelivered(app, screen);
+  await askReturn(screen).tap();
+  const form = returnForm(screen);
+  for (const n of [1, 3]) {
+    await form.getByRole('checkbox', `طلب إرجاع الوحدة ${n} من ${PRODUCT}`).check();
+    await form.getByRole('group', `الوحدة ${n} من 3`).getByRole('combobox', 'السبب').selectOption({ value: 'arrival_damage' });
+  }
+  await form.getByRole('button', 'أرسل طلب الإرجاع').tap();
+  const rows = screen.getByRole('main').getByRole('listitem').filter({ hasText: PRODUCT });
+  await expect(screen.getByText(/طلبك قيد المتابعة/)).toBeVisible();
+  for (const n of [1, 3]) await expect.soft(rows.filter({ hasText: `الوحدة ${n} من 3` })).toContainText('بانتظار مراجعة الفرع');
+
+  await browser.reload();
+  await readIn(screen, 'en');
+  for (const n of [1, 3]) await expect.soft(rows.filter({ hasText: `Unit ${n} of 3` })).toContainText('Awaiting branch review');
+});

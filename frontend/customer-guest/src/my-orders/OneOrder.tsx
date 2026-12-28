@@ -75,7 +75,12 @@ function Opened({ order, facts }: { order: Ordered; facts: OrderFacts }) {
             {rating ? <p className="mo-rated"><Stars value={rating.rating} /> {RATE[lang].states[rating.status]}</p> : <button className="outline" onClick={ask}>{RATE[lang].ask}</button>}
           </Says>}
           {facts.returns && (back.asked || back.offered || back.ended) && <Says about={t('الإرجاع', 'Returns')}><div ref={place as RefObject<HTMLDivElement>} tabIndex={-1} className="mo-back">
-            {back.asked && <><p>{back.asked.text} <bdi dir="ltr">{back.asked.reference}</bdi></p><ul>{back.asked.units.map((unit) => <li key={unit.id}><bdi>{unit.name}</bdi><span>{unit.text}</span></li>)}</ul></>}
+            {back.asked && <><p>{back.asked.text} <bdi dir="ltr">{back.asked.reference}</bdi></p><ul>{back.asked.units.map((unit) => (
+              <li key={unit.id}>
+                <span><bdi>{unit.name}</bdi>{unit.label && <> {unit.label}</>}</span>
+                <span>{unit.text}</span>
+              </li>
+            ))}</ul></>}
             {back.offered && !back.open && <><p>{back.lastDay ? t(`تستطيع أن تطلب الإرجاع حتى ${back.lastDay}.`, `You can ask for a return until ${back.lastDay}.`) : t('تستطيع أن تطلب الإرجاع.', 'You can ask for a return.')}</p><button className="outline" onClick={back.start}>{t('أريد أن أُرجع شيئاً', 'I want to return something')}</button></>}
             {back.ended && <p>{back.ended}</p>}
           </div></Says>}
