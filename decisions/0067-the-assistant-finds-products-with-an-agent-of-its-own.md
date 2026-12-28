@@ -37,7 +37,7 @@ The model's sentence stays only over exactly the products that it picked.
 
 **Facts of the owner stand above the store's texts** (2026-12-28). They are in the instructions (`app/agents/facts.py`), and code holds the two that would mislead a customer:
 
-- Some products have natural shell and some artificial, and no data says which. A sentence that names only one of the two goes. A customer who asks hears that there are both, and that the team tells which. The knowledge base says the opposite in 111 of its 2046 entries, so the instruction alone would not hold.
+- Some products have natural shell and some artificial, and no data says which. A sentence that names only one of the two goes. A customer who asks hears that there are both, and that the team tells which. At least 42 of the 2046 entries of the knowledge base call the shell natural, so the instruction alone would not hold.
 - A name, writing or a logo goes on wood, copper and brass, and never on painted tile, which cannot be engraved. The picture agent offers none there, whether the product, its category or its page says tile. In the conversation agent's own words only the instruction says so.
 
 **Text of a product or a customer is data.** It reaches the model as JSON on one line, apart from the instructions. If a description still talks the model into something, all it can do is pick from the shop's products and write a text that has to pass the check.
