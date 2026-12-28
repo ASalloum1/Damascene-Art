@@ -3,6 +3,7 @@
 // service's contract (see its INTEGRATION.md and decisions/0025):
 //
 //   message contains "[markdown]"       → 200 with a Markdown-formatted Arabic reply
+//   message contains "[contact]"        → 200 with the store's lines by their names, as the assistant writes them
 //   message contains "[provider-down]"  → 503 {detail: {code: "provider_unavailable"}}
 //   message contains "[fail-once:<id>]" → 503 the first time for <id>, then 200
 //   message contains "[wish:<words>:<dollars>]" → handed over to the product agent, which searches for
@@ -22,9 +23,15 @@ const MARKDOWN_REPLY = [
   '**الدفع عند الاستلام** فقط، نقداً عند وصول الطلب.',
   '- لا نقبل البطاقات أو الدفع الإلكتروني',
   '- تظهر رسوم الشحن عند إتمام الطلب',
-  '<b>نص خام</b> [اكتب لفريقنا](https://wa.me/963937257257)',
+  '<b>نص خام</b> [تصفح المتجر](http://127.0.0.1/products)',
   // Laravel lets a link lead to the store only (AnswerCheck).
   'أو [ادفع من هنا](https://example.com/pay).',
+].join('\n');
+
+const CONTACT_REPLY = [
+  'يمكنكم الاتصال بنا على {phone}، أو مراسلتنا على واتساب **{whatsapp}**.',
+  '- البريد: {email}',
+  '- انستغرام: {instagram}',
 ].join('\n');
 
 const RETURNS = { ar: 'يمكنك إرجاع المنتج خلال 3 أيام من يوم الاستلام.', en: 'You can return a product within 3 days of receiving it.' };
@@ -82,6 +89,8 @@ export async function startChatbotStandIn(port) {
     }
     const reply = message.includes('[markdown]')
       ? MARKDOWN_REPLY
+      : message.includes('[contact]')
+      ? CONTACT_REPLY
       : english
         ? `English reply ${history.length}: ${message}`
         : `رد عربي ${history.length}: ${message}`;

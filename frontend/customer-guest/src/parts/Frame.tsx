@@ -12,6 +12,7 @@ import { STORE_CONTACT } from '../lib/contact';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { StoreAsks } from '../said/StoreAsks';
+import { InstagramIcon } from './InstagramIcon';
 import { FindWindow } from '../seek/FindWindow';
 
 /** Without scrolling: a plain focus moves the page. */
@@ -50,11 +51,14 @@ export function Frame() {
 function Footer() {
   const { t, lang } = useLang();
   const { data: categories } = useLoad('categories', shop.categories);
-  const { email, phone, whatsapp } = STORE_CONTACT;
+  const { email, phone, whatsapp, instagram } = STORE_CONTACT;
   return (
     <footer className="foot">
       <div className="foot-in">
-        <div className="foot-brand"><Logo size={64} /><p><bdi lang="en" translate="no">Damascene Art</bdi></p><p>{t('منتجات من الخشب والصدف والقيشاني، صُنعت باليد في سوريا.', 'Products of wood, shell and glazed ceramic, made by hand in Syria.')}</p></div>
+        <div className="foot-brand">
+          <Logo size={64} /><p><bdi lang="en" translate="no">Damascene Art</bdi></p><p>{t('منتجات من الخشب والصدف والقيشاني، صُنعت باليد في سوريا.', 'Products of wood, shell and glazed ceramic, made by hand in Syria.')}</p>
+          <a href={instagram.href} target="_blank" rel="noreferrer"><InstagramIcon /> <span className="sr">{t('انستغرام:', 'Instagram:')}</span> <bdi dir="ltr">{instagram.text}</bdi></a>
+        </div>
         <nav aria-label={t('المنتجات', 'Products')}>
           <h2>{t('المنتجات', 'Products')}</h2>
           <ul data-many={(categories?.length ?? 0) > 7 || undefined}>{categories?.map((one) => <li key={one.id}><Link to={`/shop?category=${one.id}`}>{nameOf(one, lang)}</Link></li>)}<li><Link to="/shop?sold_out=1">{t('منتجات غير متوفرة حالياً', 'Not available right now')}</Link></li></ul>

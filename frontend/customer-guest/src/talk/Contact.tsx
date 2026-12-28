@@ -31,12 +31,13 @@ function Lines({ product }: { product: number | null }) {
 
 /** The quieter ways: an email, a visit, and the assistant. */
 function OtherWays({ guest }: { guest?: boolean }) {
-  const { t, lang } = useLang(), words = CONTACT_COPY[lang], { email, addresses, hours } = waysToReach(lang);
+  const { t, lang } = useLang(), words = CONTACT_COPY[lang], { email, instagram, addresses, hours } = waysToReach(lang);
   return (
     <section className="tk-other" aria-labelledby="tk-other">
       <h2 id="tk-other">{words.otherWays}</h2>
       <ul>
         <li>{email.name}<a className="link" href={email.href}><bdi dir="ltr">{email.text}</bdi></a></li>
+        <li>{instagram.name}<a className="link" href={instagram.href} target="_blank" rel="noreferrer"><bdi dir="ltr">{instagram.text}</bdi></a></li>
         <li>{t('زرنا في أحد فروعنا', 'Visit one of our branches')}<Link className="link" to={addresses.to}>{addresses.name}{t(' و', ' and ')}{lang === 'ar' ? hours.name : hours.name.toLowerCase()}</Link></li>
         <li>{guest ? words.assistantBody : t('المساعد في الموقع يجيب عن الأسئلة البسيطة.', 'The assistant on this site answers simple questions.')}<button type="button" className="outline" onClick={() => openAssistant()}><MessagesSquare aria-hidden /> {words.askAssistant}</button></li>
       </ul>

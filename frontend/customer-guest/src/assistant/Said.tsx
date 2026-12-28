@@ -8,6 +8,7 @@ const inline = (nodes: Inline[]): ReactNode => nodes.map((node, i) => {
     case 'em': return <em key={i}>{inline(node.children)}</em>;
     case 'code': return <code key={i}>{node.value}</code>;
     case 'link': return <a key={i} href={node.href} target="_blank" rel="noopener noreferrer"><bdi>{inline(node.children)}</bdi></a>;
+    case 'contact': return <a key={i} href={node.href} {...(node.href.startsWith('https:') && { target: '_blank', rel: 'noreferrer' })}><bdi dir="ltr">{node.text}</bdi></a>;
     default: return <Fragment key={i}>{node.value}</Fragment>;
   }
 });

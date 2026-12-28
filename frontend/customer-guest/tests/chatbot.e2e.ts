@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { STORE_CONTACT } from '../src/lib/contact';
 import type { Screen } from 'e2e';
 import { lookProblems } from '../../tests/support/pageLook.mjs';
 import { ARABIC_INDIC_DIGITS } from './support/digits.ts';
@@ -54,7 +55,7 @@ test('an Arabic Markdown reply renders formatted, without raw markers or HTML', 
   await expect(drawer.getByRole('heading', 'طرق الدفع', { level: 3 })).toBeVisible();
   await expect(drawer.getByText('الدفع عند الاستلام')).toBeVisible();
   await expect(drawer.getByRole('listitem')).toHaveCount(2);
-  await expect(drawer.getByRole('link', 'اكتب لفريقنا')).toHaveAttribute('href', 'https://wa.me/963937257257');
+  await expect(drawer.getByRole('link', 'تصفح المتجر')).toHaveAttribute('href', 'http://127.0.0.1/products');
   // A link that leads elsewhere never reaches the customer (ADR 0067).
   await expect(drawer.getByText('ادفع من هنا')).toHaveCount(0);
   // The raw tag stays text: nothing is injected as HTML.
@@ -104,6 +105,37 @@ test('an answer is marked busy while it is written out, and no longer once it is
   const parts = seen.filter(({ letters }) => letters > 0 && letters < whole.length);
   expect(parts.length).toBeGreaterThan(5);
   expect(parts.filter(({ busy }) => !busy)).toEqual([]);
+});
+
+// The assistant knows no numbers: it writes {phone}, and the window puts the store's own line there (src/lib/contact.ts).
+test("the store's phone, WhatsApp, email and Instagram in an answer are the ones of the site", async ({ app, browser, screen }) => {
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await browser.emulateMedia({ reducedMotion: 'no-preference' }); // the answer is written letter by letter
+  await app.open('/faq');
+  const drawer = await openChat(screen);
+  // Every letter that shows while the answer is being written.
+  await browser.evaluate(() => {
+    const seen: string[] = (window as unknown as { __said: string[] }).__said = [];
+    new MutationObserver(() => { seen.push(document.querySelector<HTMLElement>('#assistant .as-answer')?.innerText ?? ''); })
+      .observe(document.getElementById('assistant')!, { subtree: true, childList: true, characterData: true });
+  });
+  await send(drawer, '[contact] كيف أتواصل معكم؟');
+
+  for (const { text, href } of Object.values(STORE_CONTACT)) {
+    const line = drawer.getByRole('link', text);
+    await expect(line).toHaveAttribute('href', href);
+    // A page opens beside this one; a call and an email leave it where it is.
+    if (href.startsWith('https:')) await expect(line).toHaveAttribute('target', '_blank');
+    else expect(await line.getAttribute('target')).toBeNull();
+  }
+  const { said, crooked } = await browser.evaluate(() => ({
+    said: (window as unknown as { __said: string[] }).__said,
+    // In Arabic too the «+» stands left of the digits.
+    crooked: [...document.querySelectorAll('#assistant .as-answer a bdi')].filter((one) => getComputedStyle(one).direction !== 'ltr').length,
+  }));
+  expect(said.length).toBeGreaterThan(5);
+  expect(said.filter((words) => /[{}]/.test(words))).toEqual([]);
+  expect(crooked).toBe(0);
 });
 
 // What a locator cannot judge about the bubbles. A plain question: the model takes the literal

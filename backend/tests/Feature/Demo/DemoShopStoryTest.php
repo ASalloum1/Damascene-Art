@@ -197,6 +197,18 @@ class DemoShopStoryTest extends TestCase
         }
     }
 
+    /** The owner's order (#402): the shop shows the newest first, and it opens with the best pieces. */
+    public function test_the_shop_opens_with_shell_and_mosaic_boxes_in_turn_and_ends_with_the_small_things(): void
+    {
+        $shown = Product::query()->with('category:id,name_en')->orderByDesc('created_at')->orderByDesc('id')->get()->pluck('category.name_en')->all();
+        $boxes = ['Shell inlay boxes', 'Mosaic boxes'];
+
+        $this->assertSame([...$boxes, ...$boxes, ...$boxes, ...$boxes], array_slice($shown, 0, 8));
+        $all = count(array_intersect($shown, $boxes));
+        $this->assertSame([], array_diff(array_slice($shown, 0, $all), $boxes));
+        $this->assertSame(['Ceramic cups', 'Keychains and small gifts'], array_values(array_unique(array_slice($shown, -11))));
+    }
+
     public function test_every_branch_sold_in_every_month_and_the_branches_differ(): void
     {
         $months = DB::table('in_store_sales')->selectRaw("store_id, strftime('%Y-%m', confirmed_at) AS month, COUNT(*) AS sales")->groupBy('store_id', 'month')->get();

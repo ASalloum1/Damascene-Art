@@ -152,6 +152,7 @@ PLACES = {
     "the addresses page": (("SVC-017", "SVC-091", "SVC-210"), ACCOUNT_LINKS, "'/addresses'"),
     "the account page": (("SVC-017", "SVC-210"), ACCOUNT_LINKS, "'/account'"),
     "the page about us": (("HRT-084",), ACCOUNT_LINKS, "'/about'"),
+    "the sold-out products": (("SVC-024", "SVC-104"), "parts/Frame.tsx", "sold_out=1"),
 }
 
 

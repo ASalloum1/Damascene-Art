@@ -35,12 +35,13 @@ def test_prompts_guard_the_instructions():
 
 # Decision #193, rule 18: the prompt may name these only on a line that tells the
 # model not to state them. Spec #379 took the invoice out, because the site now emails it,
-# and left out a PDF of it and a newsletter.
+# and left out a PDF of it and a newsletter. #402 took the phone and WhatsApp out: the assistant gives them
+# when it is asked (test_contact.py).
 RULE_18_TERMS = {
     "en": ("express", "card", "paypal", "wallet", "tracking number", "sms", "certificate", "pdf", "newsletter", "gdpr",
-           "exchange", "store credit", "currenc", "phone", "whatsapp", "fee amount", "delivery time"),
+           "exchange", "store credit", "currenc", "fee amount", "delivery time"),
     "ar": ("السريع", "بطاق", "باي بال", "PayPal", "محافظ", "رقم تتبع", "SMS", "شهادة", "PDF", "نشرة",
-           "GDPR", "استبدال", "رصيد", "عملات", "هاتف", "واتساب", "مبالغ رسوم الشحن", "مدد التوصيل"),
+           "GDPR", "استبدال", "رصيد", "عملات", "مبالغ رسوم الشحن", "مدد التوصيل"),
 }
 DENIAL = {
     "en": ("never", "not ", "no ", "don't"),

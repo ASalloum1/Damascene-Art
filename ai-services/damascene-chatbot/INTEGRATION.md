@@ -78,6 +78,8 @@ X-API-Key: <required when auth is on>
 
 `handover` is `{"agent": "products", "also": "..."}` when another agent has to answer: `response` is then empty, and `also` holds the answer to a second question in the same message, if there was one. `store_amounts` are the amounts of money in the store's texts that the model read: any other amount in its answer is made up.
 
+`response` is Markdown. It never has the store's phone number, WhatsApp, email or Instagram: it says `{phone}`, `{whatsapp}`, `{email}` or `{instagram}`, and the client puts the line of that name there. The customer site takes it from `frontend/customer-guest/src/lib/contact.ts`.
+
 **Error responses:**
 | Status | Body | Meaning |
 |--------|------|---------|

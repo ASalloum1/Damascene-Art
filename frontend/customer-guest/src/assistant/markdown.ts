@@ -1,13 +1,16 @@
 // The part of Markdown that the assistant writes: headings, bold, lists and links. It becomes a plain tree that Said.tsx
 // draws with React, so nothing in an answer is ever read as HTML, and a link keeps only http(s) addresses.
 // Markers without an end (an answer still being written, a stray "**") are dropped instead of shown.
+// The assistant does not know the store's phone number. It writes {phone}, and the line of that name in lib/contact.ts comes here.
 import { formatAmount } from '@shared/staffCurrency.mjs';
 import { toLatinDigits } from '@shared/toLatinDigits.mjs';
+import { STORE_CONTACT, type ContactLine } from '../lib/contact';
 
 export type Inline =
   | { type: 'text' | 'money' | 'code'; value: string }
   | { type: 'strong' | 'em'; children: Inline[] }
-  | { type: 'link'; href: string; children: Inline[] };
+  | { type: 'link'; href: string; children: Inline[] }
+  | { type: 'contact'; href: string; text: string };
 export type Block =
   | { type: 'heading'; level: number; children: Inline[] }
   | { type: 'paragraph'; lines: Inline[][] }
@@ -18,8 +21,10 @@ const BULLET = /^\s*[-*•]\s+(.*)$/;
 const ORDERED = /^\s*(\d{1,3})[.)]\s+(.*)$/;
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
 const QUOTE = /^\s*>\s?(.*)$/;
-const INLINE = /(\*\*([^*\n]+?)\*\*|__([^_\n]+?)__|`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+)|\*([^*\s][^*\n]*?)\*)/g;
-const STRAY = /\*\*|__|`|^#{1,6}(?=\s|$)/g;
+const INLINE = /(\*\*([^*\n]+?)\*\*|__([^_\n]+?)__|`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+)|\*([^*\s][^*\n]*?)\*|\{(\w+)\})/g;
+const STRAY = /\*\*|__|`|^#{1,6}(?=\s|$)|\{\w*$/g;
+/** The name of a line as the address of a link, or as code: the line itself is wanted. */
+const DRESSED = /\[([^\]\n]+)\]\((\{\w+\})\)|`(\{\w+\})`/g;
 const ADDRESS = /https?:\/\/[^\s<]+/g;
 
 // Only prose gets the shop's money format. A sign belongs to an amount only when no amount comes right before it:
@@ -45,17 +50,21 @@ function text(words: string): Inline[] {
   return nodes;
 }
 
+const lineOf = (name: string) => (Object.hasOwn(STORE_CONTACT, name.toLowerCase()) ? STORE_CONTACT[name.toLowerCase() as ContactLine] : undefined);
+
 export function parseInline(words: string): Inline[] {
   const nodes: Inline[] = [];
   let from = 0;
   for (const match of words.matchAll(INLINE)) {
     if (match.index > from) nodes.push(...text(words.slice(from, match.index)));
-    const [whole, , stars, underscores, code, label, address, bare, em] = match, strong = stars ?? underscores;
+    const [whole, , stars, underscores, code, label, address, bare, em, name] = match, strong = stars ?? underscores, line = name && lineOf(name);
     if (strong !== undefined) nodes.push({ type: 'strong', children: parseInline(strong) });
     else if (code !== undefined) nodes.push({ type: 'code', value: code });
     else if (label !== undefined) nodes.push({ type: 'link', href: address, children: parseInline(label) });
     else if (bare !== undefined) nodes.push({ type: 'link', href: bare, children: [{ type: 'text', value: bare }] });
     else if (em !== undefined) nodes.push({ type: 'em', children: parseInline(em) });
+    else if (line) nodes.push({ type: 'contact', ...line });
+    else nodes.push({ type: 'text', value: whole });
     from = match.index + whole.length;
   }
   if (from < words.length) nodes.push(...text(words.slice(from)));
@@ -69,7 +78,7 @@ export function parseMarkdown(words: string): Block[] {
   const blocks: Block[] = [];
   let open = null as Block | null;
   const close = () => { if (open) blocks.push(open); open = null; };
-  for (const raw of latin(words).split('\n')) {
+  for (const raw of latin(words).replace(DRESSED, (_, label = '', named, code) => (named ? `${label} ${named}` : code)).split('\n')) {
     const line = raw.trimEnd(), heading = HEADING.exec(line);
     if (!line.trim() || RULE.test(line)) { close(); continue; }
     if (heading) { close(); blocks.push({ type: 'heading', level: heading[1].length, children: parseInline(heading[2]) }); continue; }

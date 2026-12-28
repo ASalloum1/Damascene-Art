@@ -1,5 +1,8 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { STORE_CONTACT } from '../src/lib/contact';
+
+const { email, phone, whatsapp, instagram } = STORE_CONTACT;
 
 for (const language of ['ar', 'en'] as const) {
   const ar = language === 'ar';
@@ -38,9 +41,10 @@ for (const language of ['ar', 'en'] as const) {
     await app.open('/faq');
     const footer = screen.getByRole('contentinfo');
     for (const [name, href] of [
-      ['info.damasceneart@gmail.com', 'mailto:info.damasceneart@gmail.com'],
-      [ar ? 'هاتف: +963 11 224 2521' : 'Phone: +963 11 224 2521', 'tel:+963112242521'],
-      [ar ? 'واتساب: +963 937 257 257' : 'WhatsApp: +963 937 257 257', 'https://wa.me/963937257257'],
+      [email.text, email.href],
+      [`${ar ? 'هاتف' : 'Phone'}: ${phone.text}`, phone.href],
+      [`${ar ? 'واتساب' : 'WhatsApp'}: ${whatsapp.text}`, whatsapp.href],
+      [`${ar ? 'انستغرام' : 'Instagram'}: ${instagram.text}`, instagram.href],
       [ar ? 'فروعنا' : 'Our branches', '/branches'],
       [ar ? 'اكتب لنا رسالة' : 'Write to us', '/contact'],
     ]) await expect(footer.getByRole('link', name)).toHaveAttribute('href', href);
