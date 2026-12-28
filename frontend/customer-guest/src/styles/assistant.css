@@ -6,6 +6,8 @@
 }
 /* On a laptop it stands clear of the corner. It reaches a little over the margin of the page (`--gutter`), by about 21px. */
 @media (min-width: 60em) { .ask-button { --jasmine: clamp(50px, var(--gutter) - 3px, 72px); left: 24px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); } }
+/* In Arabic the words and the price beside a room picture end at that margin: they end a little earlier, clear of it. */
+@media (min-width: 60em) { :dir(rtl) > .rm-answer figcaption > :not(.rm-ways, .link), :dir(rtl) > .rm-answer .rm-ways > p { padding-inline-end: 29px; } }
 /* Below that width it stands over the left edge of the page, in both languages. A main button as wide as the page, and everything that stands under a room picture, end beside it, so they are never covered, wherever the page is scrolled to. The button at the top of the home page only moves up and away: it makes room where the screen is so short that they meet at first sight. */
 @media not (min-width: 60em) {
   :root { --beside-jasmine: calc(90px - var(--gutter)); }
