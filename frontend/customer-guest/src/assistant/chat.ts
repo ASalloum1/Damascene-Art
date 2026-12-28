@@ -112,8 +112,8 @@ addEventListener('storage', ({ key, newValue }) => {
     keeping = 0;
   }
   if (key === SESSION && newValue) session = newValue;
-  // It is taken away only when the customer signs out or somebody else signs in. This tab may be unable to ask who is signed in.
-  if (key === OWNER && newValue === null && ownerIn('sessionStorage') !== undefined) { startFromKept(); isOf(undefined); }
+  // The other tab may have marked a new owner already. Clear only this tab's draft and mark.
+  if (key === OWNER && newValue === null && ownerIn('sessionStorage') !== undefined) startFromKept();
 });
 
 let failures = 0;
@@ -292,7 +292,7 @@ const ownerIn = (place: 'localStorage' | 'sessionStorage') => { try { return Num
 function belongs() {
   const { user, status } = customerSession(), kept = ownerIn('localStorage'), here = ownerIn('sessionStorage');
   if (status !== 'ready') return;
-  if (!user) { if (kept === undefined && here !== undefined) { startFromKept(); isOf(undefined); } return; } // signed out in another tab
+  if (!user) { if (kept === undefined && here !== undefined) startFromKept(); return; } // signed out in another tab
   if (kept !== undefined && kept !== user.id) forget();
   else if (here !== undefined && here !== user.id) startFromKept(); // another tab has cleared it already
   if (kept !== user.id || here !== user.id) isOf(user.id);
@@ -301,6 +301,8 @@ function startFromKept() {
   cancelAnimationFrame(current?.frame ?? 0);
   current?.request.abort();
   current = null;
+  failures = 0;
+  try { sessionStorage.removeItem(OWNER); } catch { /* storage is unavailable */ }
   setDraft('');
   change({ messages: transcript(read(TRANSCRIPT)), status: 'idle' });
 }

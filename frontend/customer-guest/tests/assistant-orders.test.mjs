@@ -15,7 +15,8 @@ globalThis.matchMedia ??= () => ({ matches: true, addEventListener() {} });
 globalThis.requestAnimationFrame ??= (step) => setTimeout(() => step(performance.now()), 1);
 globalThis.cancelAnimationFrame ??= clearTimeout;
 const heard = {};
-globalThis.addEventListener = (name, listener) => { heard[name] = listener; };
+// Keep dispatching to this tab after the simultaneous-press test loads a second copy of chat.ts.
+globalThis.addEventListener = (name, listener) => { heard[name] ??= listener; };
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
 
 const ORDER = { id: 31, order_number: 'ORD-20261226-0031', status: 'shipped', placed_at: '2026-12-26T08:00:00Z' };
@@ -260,6 +261,15 @@ test('another tab that hears late of the new customer shows nothing of the one b
   await ask('شو عندكم؟');
 
   assert.deepEqual([calls[0].conversation_history.map(({ content }) => content), drafted()], [['مرحبا'], null]);
+});
+
+test('a late storage event from signing out cannot erase the next customer’s owner mark', () => {
+  confirmCustomer(RAMA);
+  setDraft('وكمان بدي');
+  globalThis.localStorage.setItem('damascene.chatbot.owner', String(SAMI.id));
+  heard.storage({ key: 'damascene.chatbot.owner', newValue: null });
+  assert.equal(drafted(), null);
+  assert.equal(globalThis.localStorage.getItem('damascene.chatbot.owner'), String(SAMI.id));
 });
 
 test('signing out in another tab takes away what is half typed here, and stops the question on its way', async () => {
