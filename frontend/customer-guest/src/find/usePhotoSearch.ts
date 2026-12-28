@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigationType } from 'react-router';
 import { api, ApiError, type Category } from '../lib/api';
 import { customerFetch, customerSession } from '../lib/customer';
+import type { Frame } from '../parts/shapes';
 
 export type Match = {
   product: { id: number; name: string; price: number; in_stock: boolean; thumbnail_url: string | null; category: Category | null };
@@ -13,10 +14,16 @@ export type Match = {
 export type Pages = { page: number; total_pages: number; total_results: number };
 type Answer = { query_id: number | null; service_available?: boolean; results?: Match[]; pagination?: Pages | null };
 export type Trouble = 'unsupported_file' | 'file_too_large' | 'rate_limited' | 'generic';
+/** The piece that the customer marked on the photo. All numbers are parts of the photo's width; `low` is its height. */
+export type Marked = { frame: Frame; low: number };
 export type PhotoSearch = {
   status: 'idle' | 'searching' | 'results' | 'unavailable' | 'error';
   /** The customer's photo, as an address that lives as long as this visit to the page. */
   photo: string | null;
+  /** Then only the piece was searched for, and not the whole photo. */
+  marked: Marked | null;
+  /** The photo is open to mark a piece on it. */
+  marking: boolean;
   results: Match[]; pages: Pages | null; trouble: Trouble | null;
   /** The closest of all, also while another page of matches is read. */
   best: Match | null;
@@ -24,7 +31,7 @@ export type PhotoSearch = {
 
 export const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
 const PER_PAGE = '10';
-const IDLE: PhotoSearch = { status: 'idle', photo: null, results: [], pages: null, trouble: null, best: null };
+const IDLE: PhotoSearch = { status: 'idle', photo: null, marked: null, marking: false, results: [], pages: null, trouble: null, best: null };
 
 /** What the server would refuse is refused before it is uploaded. */
 function wrongWith(file: File): Trouble | null {
@@ -38,8 +45,11 @@ function troubleOf(error: unknown): Trouble {
   return error.status === 429 ? 'rate_limited' : 'generic';
 }
 
-type Now = { file: File | null; photo: string | null; query: number | null; request: AbortController | null };
-const NOTHING: Now = { file: null, photo: null, query: null, request: null };
+/** `cut`: the marked piece alone, which is sent instead of the photo. */
+type Now = { file: File | null; photo: string | null; marked: Marked | null; cut: File | null; query: number | null; request: AbortController | null };
+const NOTHING: Now = { file: null, photo: null, marked: null, cut: null, query: null, request: null };
+/** Nothing found yet for this photo, or for the piece on it. */
+const before = ({ photo, marked }: Now): PhotoSearch => ({ ...IDLE, photo, marked });
 type Left = { who: number | null; state: PhotoSearch; now: Now; /** The window gave it to the page, which shows it however it is opened. */ given?: boolean };
 /** The search of the last visit to the page, for the customer who opened a match and comes Back. A reload, or somebody else signing in, ends it. */
 let left: Left | null = null;
@@ -74,13 +84,13 @@ export function usePhotoSearch(inWindow = false) {
       openPage = null;
       now.current.request?.abort();
       now.current.request = null;
-      left = now.current.file ? { who: who(), state: shown.current, now: now.current } : null;
+      left = now.current.file ? { who: who(), state: { ...shown.current, marking: false }, now: now.current } : null;
     };
   }, [forget, inWindow]);
-  /** Gives the finished search to the page of the photo search, which is opened next: the photo is not sent a second time. */
-  const handOver = useCallback(() => {
+  /** Gives the finished search to the page of the photo search, which is opened next: the photo is not sent a second time. `marking`: there the customer marks the piece at once. */
+  const handOver = useCallback((marking = false) => {
     if (!now.current.file) return;
-    const given: Left = { who: who(), state: shown.current, now: now.current, given: true };
+    const given: Left = { who: who(), state: { ...shown.current, marking }, now: now.current, given: true };
     now.current = { ...NOTHING };
     if (openPage) openPage(given); else left = given;
   }, []);
@@ -90,11 +100,11 @@ export function usePhotoSearch(inWindow = false) {
     const here = now.current;
     if (!here.file) return;
     here.request?.abort();
-    const end = (end: Partial<PhotoSearch>) => { here.query = null; here.request = null; setState({ ...IDLE, photo: here.photo, ...end }); };
+    const end = (end: Partial<PhotoSearch>) => { here.query = null; here.request = null; setState({ ...before(here), ...end }); };
     const request = new AbortController();
     here.request = request;
     const form = new FormData();
-    form.append('file', here.file);
+    form.append('file', here.cut ?? here.file);
     form.append('page', String(page));
     form.append('per_page', PER_PAGE);
     try {
@@ -116,13 +126,20 @@ export function usePhotoSearch(inWindow = false) {
     now.current.file = file;
     now.current.photo = URL.createObjectURL(file);
     const trouble = wrongWith(file);
-    setState({ ...IDLE, status: trouble ? 'error' : 'searching', trouble, photo: now.current.photo });
+    setState({ ...before(now.current), status: trouble ? 'error' : 'searching', trouble });
     if (!trouble) void ask(1);
   }, [ask, forget]);
+  const setMarking = useCallback((marking: boolean) => setState((was) => ({ ...was, marking })), []);
+  /** Searches for the marked piece alone. The photo stays, so that the customer can mark another place on it. */
+  const searchPiece = useCallback((marked: Marked, cut: File) => {
+    Object.assign(now.current, { marked, cut });
+    setState({ ...before(now.current), status: 'searching' });
+    void ask(1);
+  }, [ask]);
   /** The same photo again, for a trouble that can pass. */
   const retry = useCallback(() => {
     if (now.current.file && wrongWith(now.current.file)) return;
-    setState({ ...IDLE, status: 'searching', photo: now.current.photo });
+    setState({ ...before(now.current), status: 'searching' });
     void ask(1);
   }, [ask]);
   const turnTo = useCallback((page: number) => { setState((was) => ({ ...was, status: 'searching' })); void ask(page); }, [ask]);
@@ -143,7 +160,7 @@ export function usePhotoSearch(inWindow = false) {
     customerFetch('/api/visual-search/click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }, { purpose: 'guest' }).catch(() => {});
   }, []);
 
-  return { state, search, retry, turnTo, startAgain, opened, handOver };
+  return { state, search, setMarking, searchPiece, retry, turnTo, startAgain, opened, handOver };
 }
 
 /** True once `active` has stayed true for `ms`. */

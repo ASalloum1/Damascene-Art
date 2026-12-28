@@ -6,7 +6,7 @@ import { Grips } from './Grips';
 import { Kit } from './Kit';
 import { Loupe } from './Loupe';
 import { paint } from './photo';
-import { around, middle, points, shape, type Grip, type Point, type Shape, type Sheet, type Stroke, type Tool } from './shapes';
+import { around, middle, points, shape, type Grip, type Point, type Shape, type Sheet, type Stroke, type Tool } from '../parts/shapes';
 
 /** The brush and the eraser are as wide as a finger on the screen. Closer up they cover less of the box. */
 const FINGER = 22;

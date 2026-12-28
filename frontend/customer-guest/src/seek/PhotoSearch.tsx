@@ -1,5 +1,5 @@
-import { Camera, ImageUp, Maximize2 } from 'lucide-react';
-import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
+import { Camera, ImageUp, Maximize2, ScanSearch } from 'lucide-react';
+import { Fragment, lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useVisualSearch, type FoundProduct } from '../find/useVisualSearch';
 import { PHOTO } from '../find/words/photo';
@@ -11,13 +11,17 @@ import { photoProps } from '../lib/picture';
 import { Help } from '../parts/Help';
 import { usePictures } from '../parts/Pictures';
 import { Relief } from '../parts/Relief';
+import { FrameMarks } from './FrameMarks';
 import '../styles/photo-search.css';
+
+/** Few customers mark a piece, so the large view comes when it is asked for. */
+const MarkPiece = lazy(() => import('./MarkPiece'));
 
 /** The customer's photo and the closest product of the shop, joined along the cut edge. Until there is one, its half is only carved. */
 export function PhotoSearch() {
   const { t, lang } = useLang(), words = PHOTO[lang];
   const { device, camera, startPlace, answerPlace, othersPlace, ...search } = useVisualSearch();
-  const { state, photo, closest, others, problem, pages } = search, idle = state === 'idle';
+  const { state, photo, marked, closest, others, problem, pages } = search, idle = state === 'idle';
   const { data } = useLoad('pieces', shop.all), ours = closest?.picture ?? data?.find((one) => one.images.length)?.images[0] ?? null;
   const sameKind = others.filter(({ group }) => group === 'same_kind');
   const groups = [{ title: words.sameKind, ones: sameKind }, { title: words.otherMatches, ones: others.filter((one) => !sameKind.includes(one)) }].filter(({ ones }) => ones.length);
@@ -31,7 +35,11 @@ export function PhotoSearch() {
         <input ref={device} {...search.fileInput} /><input ref={camera} {...search.fileInput} {...search.cameraInput} />
         <div className="ph-pair" aria-hidden={idle || undefined}>
           <div className="ph-ours"><Relief key={closest?.key ?? 'none'} src={ours} shown={closest ? 1 : 0} eager alt={closest ? closest.name : ''} />{search.searching && <span className="ph-light" />}{closest?.picture && <Enlarge one={closest} onPress={enlarge} />}</div>
-          <div className="ph-own">{photo ? <img src={photo} alt={words.previewAlt} /> : <span className="carved">{words.previewAlt}</span>}</div>
+          <div className="ph-own" data-marked={marked ? true : undefined} style={marked ? ({ '--left': marked.frame[0], '--top': marked.frame[1], '--wide': marked.frame[2] - marked.frame[0], '--high': marked.frame[3] - marked.frame[1], '--low': marked.low } as CSSProperties) : undefined}>
+            {photo ? <img src={photo} alt={marked ? words.markedAlt : words.previewAlt} /> : <span className="carved">{words.previewAlt}</span>}
+            {marked && <FrameMarks />}
+            {(closest || (marked && !search.searching)) && <button type="button" className="ph-mark" onClick={() => search.setMarking(true)}><ScanSearch aria-hidden /> {marked ? words.markAgain : words.mark}</button>}
+          </div>
         </div>
         <div className="ph-words">
           <p className="sr" role="status">{search.said}</p>
@@ -47,7 +55,7 @@ export function PhotoSearch() {
               <h1 ref={answerPlace} tabIndex={-1}>{search.searching ? words.searching : closest ? words.bestMatch : problem ? problem.title : words.noMatchTitle}</h1>
               {search.searching && <>{search.slow && <p className="ph-lead">{words.slow}</p>}<p className="ph-do"><button type="button" className="outline" onClick={search.startAgain}>{words.cancel}</button></p></>}
               {problem && <p className="ph-lead" role="alert">{problem.text}</p>}
-              {state === 'none' && <p className="ph-lead">{words.noMatchHint}</p>}
+              {state === 'none' && <p className="ph-lead">{search.hint}</p>}
               {closest && (
                 <div className="ph-closest">
                   <p className="ph-name"><bdi>{closest.name}</bdi></p>
@@ -58,7 +66,8 @@ export function PhotoSearch() {
                 <p className="ph-do">
                   {closest && <Link className="solid" to={closest.to} {...closest.link}>{t('افتح صفحة المنتج', 'Open the product')}</Link>}
                   {problem?.helps.retry && <button type="button" className="solid" onClick={search.retry}>{words.retry}</button>}
-                  {(!problem || problem.helps.another) && <button type="button" className={closest ? 'outline' : 'solid'} onClick={search.chooseFromDevice}><ImageUp aria-hidden /> {problem || state === 'none' ? words.chooseAnother : words.searchAnother}</button>}
+                  {state === 'none' && !marked && <button type="button" className="solid" onClick={() => search.setMarking(true)}><ScanSearch aria-hidden /> {words.markInPhoto}</button>}
+                  {(!problem || problem.helps.another) && <button type="button" className={closest || (state === 'none' && !marked) ? 'outline' : 'solid'} onClick={search.chooseFromDevice}><ImageUp aria-hidden /> {problem || state === 'none' ? words.chooseAnother : words.searchAnother}</button>}
                   {(problem?.helps.words || state === 'none') && <Link className="outline" to="/search">{words.textSearch}</Link>}
                   <button type="button" className="link" onClick={search.startAgain}>{words.removeImage}</button>
                 </p>
@@ -86,6 +95,7 @@ export function PhotoSearch() {
       )}
       <Help>{t('أرسل لنا الصورة على واتساب، ونخبرك إن كان عندنا مثله.', 'Send us the photo on WhatsApp, and we tell you whether we have one like it.')}</Help>
       {viewer}
+      {search.marking && photo && <Suspense fallback={null}><MarkPiece photo={photo} start={marked} onClose={() => search.setMarking(false)} onDone={search.searchPiece} /></Suspense>}
     </div>
   );
 }

@@ -58,7 +58,7 @@ The gallery is the demo shop: 96 photos of 67 products, among them pieces that a
 | Framed, exact frame | not needed | not needed | 98% / 100% / 95% | 95% / 100% / 90% |
 | Framed, loose frame | not needed | not needed | 98% / 100% / 87% | 81% / 97% / 75% |
 
-The rows "Before" (large), "Whole", "Whole and parts", "Parts when unsure" and "Parts minus 0.1" were measured with the finished code of the shop's service. The other rows come from the study's own scripts, which prepare the photos the same way. A loose frame lies up to 10% inside the piece or 45% outside it on each side.
+The rows "Before" (large), "Whole", "Whole and parts", "Parts when unsure" and "Parts minus 0.1" were measured with the finished code of the shop's service. The other rows come from the study's own scripts, which prepare the photos the same way; the two framed rows look at the cut as a whole. A loose frame lies up to 10% inside the piece or 45% outside it on each side.
 
 **Is the gain more than chance?** The same photos were searched before and after, so each pair was compared (exact McNemar test, two-sided):
 
@@ -87,7 +87,21 @@ The order of the ways stays the same.
 - **Cutting out the shop's own photos changes nothing** once the customer's side is right: the owner's photos are filled by their piece already.
 - **Always looking at the parts made the clean photos worse** (39 of 46 instead of 41): a part of one tray can look more like another tray than the whole does. So the whole photo decides alone when it is sure.
 - **"Sure" is 0.65.** Lines from 0.5 to 0.75 gave 40, 40, 40, 41, 39 and 39 of 46, so the exact value cannot be told from these photos. It was preferred to "parts minus 0.1", which does as well on the shop's photos, because it shows more small pieces, keeps the percentages true, and answers at once when the piece is large.
-- **A frame drawn by the customer is the best way of all** for a small piece. It asks something of the customer, so it can only be an offer beside the automatic search.
+- **A frame drawn by the customer is the best way of all** for a small piece. It asks something of the customer, so it is an offer beside the automatic search, for the photo in which nothing was found or something else. The next part says how exact it has to be.
+
+## How exact the frame has to be
+
+The shop's page cuts the framed part out of the photo in its full size and sends it to the same search. The question was whether the search should look at parts of that cut too. Measured with the finished code on the small pieces (63):
+
+| Frame, on each side | The cut as a whole: first / five / shown | With parts when unsure (chosen): first / five / shown |
+| --- | --- | --- |
+| 10 to 25% inside the piece | 95% / 100% / 100% | 94% / 100% / 100% |
+| Close: 10% inside to 8% outside | 92% / 100% / 89% | 92% / 100% / 100% |
+| Loose: 10% inside to 45% outside | 79% / 98% / 71% | 92% / 100% / 100% |
+| 40 to 80% outside | 54% / 81% / 33% | 89% / 100% / 95% |
+| 90 to 150% outside, three to four times as wide as the piece | 37% / 60% / 11% | 89% / 100% / 86% |
+
+With the parts, a rough frame is almost as good as a close one, so the search stays the same for a framed piece, and one press on the piece is often enough. The price is the empty place: of 117 frames around nothing in the empty rooms, 7 found a product (2 without the parts).
 
 ## The two limits
 

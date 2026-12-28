@@ -1,4 +1,4 @@
-import { trace, type Stroke } from './shapes';
+import { trace, type Stroke } from '../parts/shapes';
 
 // The customer's photo gets ready on the device: turned the right way, without the place and the camera that it was taken with, and small enough for a slow connection.
 const MOST = 2000;

@@ -28,7 +28,7 @@ const holdsFile = (event: DragEvent) => event.dataTransfer.types.includes('Files
 export function usePhotoMatches(inWindow = false) {
   const { lang } = useLang();
   const words = PHOTO[lang];
-  const { state: { status, photo, results, pages, trouble, best }, search, retry, turnTo, startAgain, opened, handOver } = usePhotoSearch(inWindow);
+  const { state: { status, photo, marked, marking, results, pages, trouble, best }, search, setMarking, searchPiece, retry, turnTo, startAgain, opened, handOver } = usePhotoSearch(inWindow);
   const searching = status === 'searching', slow = useSlow(searching, SLOW);
   const [over, setOver] = useState(false);
   const device = useRef<HTMLInputElement>(null);
@@ -49,11 +49,15 @@ export function usePhotoMatches(inWindow = false) {
   const take = (event: ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) search(file); };
   const closest = best && found(best), total = pages?.total_results ?? results.length;
   const failed = status === 'error' || status === 'unavailable';
+  /** Nothing was found: a small piece can be marked, and after that only another photo helps. */
+  const hint = marked ? words.noMatchHint : words.smallHint;
   return {
     /** `none`: it looked and found nothing that is close. */
     state: status === 'results' ? (best ? 'found' as const : 'none' as const) : failed ? 'failed' as const : status, searching,
     /** The address of the customer's own photo. It never leaves this browser except for the search, and is not kept by the shop. */
     photo,
+    /** The piece on it that was searched for, and whether the photo is open to mark one. */
+    marked, marking, setMarking, searchPiece, hint,
     /** What could not be done, in two sentences, and what helps: the same photo again (`retry`), another photo, or the search by words, which works without this service. */
     problem: !failed ? null : status === 'unavailable'
       ? { title: words.unavailableTitle, text: words.unavailableHint, helps: { retry: true, another: false, words: true } }
@@ -68,7 +72,7 @@ export function usePhotoMatches(inWindow = false) {
     /** It takes longer than usual: say `words.slow`. */
     slow,
     /** For a polite status that is always on the page. */
-    said: searching ? (slow ? words.slow : words.searching) : closest ? `${words.bestMatch}: ${closest.name}. ${words.count(total)}` : status === 'results' ? `${words.noMatchTitle}. ${words.noMatchHint}` : '',
+    said: searching ? (slow ? words.slow : words.searching) : closest ? `${words.bestMatch}: ${closest.name}. ${words.count(total)}` : status === 'results' ? `${words.noMatchTitle}. ${hint}` : '',
     /** A hidden `<input type="file" {...}>` for the photos of the device. */
     device, fileInput: { type: 'file' as const, accept: PHOTO_TYPES, hidden: true, onChange: take },
     /** Searches with this photo, which the customer did not choose from the device. */
@@ -94,7 +98,7 @@ export function useVisualSearch() {
   const { lang } = useLang();
   const words = PHOTO[lang];
   const say = useToast();
-  const { turnTo, startAgain, ...matches } = usePhotoMatches(), { searching } = matches, idle = matches.state === 'idle';
+  const { turnTo, startAgain, searchPiece, ...matches } = usePhotoMatches(), { searching, marked } = matches, idle = matches.state === 'idle';
   const camera = useRef<HTMLInputElement>(null);
   const startPlace = useRef<HTMLButtonElement>(null), answerPlace = useRef<HTMLHeadingElement>(null), othersPlace = useRef<HTMLHeadingElement>(null);
   useTitle(words.title);
@@ -106,6 +110,14 @@ export function useVisualSearch() {
     before.current = idle;
     (idle ? startPlace : answerPlace).current?.focus();
   }, [idle]);
+  // So does the button that opened the photo, once the marked piece is searched for: the answer comes at the top of the page.
+  const pieceSent = useRef(false);
+  useEffect(() => {
+    if (!marked || !pieceSent.current) return;
+    pieceSent.current = false;
+    answerPlace.current?.focus({ preventScroll: true });
+    scrollTo({ top: 0 });
+  }, [marked]);
   // Another page of matches is read from its beginning.
   const turned = useRef(false);
   useEffect(() => {
@@ -117,6 +129,7 @@ export function useVisualSearch() {
 
   return {
     ...matches,
+    searchPiece: (...piece: Parameters<typeof searchPiece>) => { pieceSent.current = true; searchPiece(...piece); },
     turnTo: (page: number) => { turned.current = true; turnTo(page); },
     /** A second hidden `<input type="file">`, with `fileInput` and `cameraInput`: it opens the camera of a phone (a computer shows its files). */
     camera, cameraInput: { capture: 'environment' as const }, takePhoto: () => camera.current?.click(),

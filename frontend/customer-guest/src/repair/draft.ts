@@ -1,4 +1,4 @@
-import type { Stroke } from './shapes';
+import type { Stroke } from '../parts/shapes';
 
 // What the customer has begun and not sent yet, kept on this device: a reload or a wrong press never costs the photo.
 export type Draft = {

@@ -19,7 +19,7 @@ import { Does } from './Kit';
 import { Paint } from './Paint';
 import { Screen, SendForm } from './parts';
 import { placeOf, prepare, share } from './photo';
-import type { Tool } from './shapes';
+import type { Tool } from '../parts/shapes';
 import { How, Past, Start } from './Start';
 import { keepRepair, useRepairs } from './useRepairs';
 import { useTable } from './table';

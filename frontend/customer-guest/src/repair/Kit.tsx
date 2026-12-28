@@ -1,7 +1,7 @@
 import { Brush, Circle, Eraser, Lasso, RectangleHorizontal, type LucideIcon } from 'lucide-react';
 import { useId } from 'react';
 import { useLang } from '../lib/lang';
-import type { Tool } from './shapes';
+import type { Tool } from '../parts/shapes';
 
 type Words = [ar: string, en: string];
 const KIT: { tool: Tool; Icon: LucideIcon; name: Words; does: Words }[] = [

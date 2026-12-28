@@ -1,4 +1,4 @@
-// What a customer marks the broken place with, as plain geometry: the finger, the mouse and the arrow keys all come here. Every number is a part of the photo's width, the heights too.
+// What a customer marks a place of a photo with, as plain geometry: the broken place of a box (src/repair) and the piece to search for (src/seek/MarkPiece.tsx). The finger, the mouse and the arrow keys all come here. Every number is a part of the photo's width, the heights too.
 export type Tool = 'brush' | 'rect' | 'circle' | 'around' | 'eraser';
 /** One movement of the brush or of the eraser: its half width and its points. The brush has no name: drafts from before the other tools have none either. */
 export type Line = { kind?: 'eraser'; r: number; at: number[] };
@@ -12,7 +12,7 @@ export type Point = [x: number, y: number];
 export type Sheet = { low: number; px: number };
 
 /** Less than this on the screen, and it was a press or a slip: nothing stays. */
-const SLIP = 12;
+export const SLIP = 12;
 /** A shape is never thinner than this on the screen, so that it can be seen and held. */
 const LEAST = 24;
 const between = (n: number, least: number, most: number) => Math.min(most, Math.max(least, n));
@@ -80,6 +80,32 @@ export function pull(one: Shape, grip: Grip, dx: number, dy: number, { low, px }
     at[axis] = (first + last) / 2; at[axis + 2] = (last - first) / 2;
   }
   return { ...one, at };
+}
+
+/** A frame around a piece: left, top, right, bottom. Unlike the rectangle above, its sides stay straight: a corner takes the two sides that meet there with it. */
+export type Frame = [left: number, top: number, right: number, bottom: number];
+
+/** The frame between two places of the finger, or null after a press. */
+export function frame(from: Point, to: Point, sheet: Sheet): Frame | null {
+  const one = shape('rect', from, to, sheet);
+  return one && [one.at[0], one.at[1], one.at[4], one.at[5]];
+}
+/** The frame after one of its corners (from the left one above, clockwise), or all of it, went this far. The corner across from it stays, and it never leaves the photo. */
+export function pullFrame([left, top, right, bottom]: Frame, grip: Grip, dx: number, dy: number, { low, px }: Sheet): Frame {
+  if (grip === 'all') { const x = between(dx, -left, 1 - right), y = between(dy, -top, low - bottom); return [left + x, top + y, right + x, bottom + y]; }
+  const least = LEAST * px, atLeft = grip === 0 || grip === 3, atTop = grip < 2;
+  return [
+    atLeft ? between(left + dx, 0, Math.max(0, right - least)) : left, atTop ? between(top + dy, 0, Math.max(0, bottom - least)) : top,
+    atLeft ? right : between(right + dx, Math.min(1, left + least), 1), atTop ? bottom : between(bottom + dy, Math.min(low, top + least), low),
+  ];
+}
+/** The same frame around another place, as near to it as the photo allows. */
+export const frameAt = (one: Frame, [x, y]: Point, sheet: Sheet) => pullFrame(one, 'all', x - (one[0] + one[2]) / 2, y - (one[1] + one[3]) / 2, sheet);
+
+/** How far an arrow key goes, or null for another key. A key that is held down goes in longer steps. */
+export function arrow({ key, repeat }: { key: string; repeat: boolean }, { px }: Sheet): Point | null {
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key], by = (repeat ? 12 : 4) * px;
+  return step ? [step[0] * by, step[1] * by] : null;
 }
 
 /** On which side of the line from `a` to `b` a point is. */
