@@ -29,7 +29,7 @@ export type ProductToOrder = {
   sum: number | null; soldOut: string | null;
   /** The quantity is over what one order may have. */
   overLimit: string | null;
-  /** The quantity is the most that one order may have, and somebody who needs more can ask. */
+  /** The quantity is at the most that one order may have, or over it, and somebody who needs more can ask. */
   atLimit: LinkedText | null;
 };
 export type ToOrder = {
@@ -44,7 +44,7 @@ export function toOrder(cart: Cart, refusal: Refusal | null, lang: Lang): ToOrde
   return {
     products: byProduct(lines).map(({ key: id, rows: all, count: quantity }) => {
       const [line] = all, limit = limits.get(id) ?? line.max_quantity;
-      const sold = onSale(line), asks = quantity === limit && sold && !refusal?.items && (line.quantity_available || limits.has(id));
+      const sold = onSale(line), asks = quantity >= limit && sold && !refusal?.items && (line.quantity_available || limits.has(id));
       return {
         id, name: lineName(line, lang), picture: linePicture(line), quantity, each: sold && quantity > 1 ? line.current_unit_price : null,
         sum: sold ? all.reduce((sum, one) => sum + one.current_sum_price, 0) : null, soldOut: sold ? null : SOLD_OUT[lang].now,

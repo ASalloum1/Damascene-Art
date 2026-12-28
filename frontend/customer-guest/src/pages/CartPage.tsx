@@ -160,7 +160,7 @@ function CartLine({ rows, place, onGone }: { rows: Line[]; place: number; onGone
   else if (refusal && code === 'cart_quantity_limit') note = <LimitHint product={line.product_id!} limit={limit} />;
   else if (refusal && (code === 'insufficient_stock' || code === 'sold_out')) note = <StockRefusal gone={code === 'sold_out'} product={line.product_id} />;
   else if (refusal) note = errorText(refusal.error, lang, refusal.removing ? CART_ERRORS.remove : CART_ERRORS.quantity);
-  else if (count > limit) note = <LimitExceeded limit={limit} />;
+  else if (count > limit) note = <><LimitExceeded limit={limit} /> <LimitHint product={line.product_id!} limit={limit} /></>;
   else if (!line.quantity_available) note = <StockRefusal product={line.product_id} />;
   else if (count === limit) note = <LimitHint product={line.product_id!} limit={limit} />;
   return (
