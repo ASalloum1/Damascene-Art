@@ -329,6 +329,30 @@ test('a late profile save cannot rename the customer who has since signed in', {
   } finally { save.release(); }
 });
 
+test('a sign-out in another tab supersedes a session check already in flight', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const checks = await holdChecks(browser);
+  await app.open('/account');
+  await expect(editName(screen)).toBeVisible();
+  const earlier = await checks.onReturn();
+  try {
+    await expect(checking(screen)).toBeVisible();
+    await browser.route('**/api/customers/me', (route) => route.fulfill({ status: 401, json: {} }));
+    await browser.evaluate(() => {
+      const channel = new BroadcastChannel('damascene-customer-session');
+      channel.postMessage({ scope: 'customer' });
+      channel.close();
+    });
+    await expect(guestButton(screen)).toBeVisible();
+    const response = browser.waitForResponse('**/api/customers/me');
+    earlier.release();
+    // The superseded response is discarded before the app even reads its body.
+    expect((await response).status).toBe(200);
+    await browser.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    await expect(guestButton(screen)).toBeVisible();
+    await expect(editName(screen)).toHaveCount(0);
+  } finally { earlier.release(); }
+});
+
 test('a change of account clears a pending assistant draft in this tab', { session: 'customer' }, async ({ app, browser, screen }) => {
   const checks = await holdChecks(browser);
   await app.open('/faq');

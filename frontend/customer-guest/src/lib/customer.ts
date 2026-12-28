@@ -64,9 +64,11 @@ export function notifyCustomerChange() {
 export function watchCustomerSession() {
   void checkCustomerSession();
   const again = () => { if (document.visibilityState === 'visible') void checkCustomerSession(); };
-  const stored = (event: StorageEvent) => { if (event.key === CHANNEL_KEY) again(); };
+  // A check started before the other tab's change can still answer with the previous customer.
+  const changed = () => { void checkCustomerSession(true); };
+  const stored = (event: StorageEvent) => { if (event.key === CHANNEL_KEY) changed(); };
   const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL) : null;
-  if (channel) channel.onmessage = again;
+  if (channel) channel.onmessage = changed;
   window.addEventListener('focus', again);
   window.addEventListener('pageshow', again);
   window.addEventListener('storage', stored);
@@ -163,12 +165,12 @@ export function customerKeepalive(path: string) {
 
 let checking: Promise<void> | null = null;
 /** Asks the server who is signed in. The customer stays known meanwhile, but a page of theirs is hidden until the answer. */
-export function checkCustomerSession() {
-  if (checking) return checking;
+export function checkCustomerSession(changed = false): Promise<void> {
+  if (checking && !changed) return checking;
   const { generation } = session;
-  const current = () => session.generation === generation;
+  const current = (): boolean => session.generation === generation && checking === check;
   if (session.user) publish(session.user, 'checking');
-  checking = customerFetch('/api/customers/me', {}, { purpose: 'session' })
+  const check = customerFetch('/api/customers/me', {}, { purpose: 'session' })
     .then(async (response) => {
       if (!current()) return;
       if (response.status === 401) endSession();
@@ -178,8 +180,9 @@ export function checkCustomerSession() {
       } else publish(session.user, 'unavailable');
     })
     .catch(() => { if (current()) publish(session.user, 'unavailable'); })
-    .finally(() => { checking = null; });
-  return checking;
+    .finally(() => { if (checking === check) checking = null; });
+  checking = check;
+  return check;
 }
 
 /** Whether a customer is signed in here, after the answer of the server. `checkAgain` is for a request that may have ended the session. */
