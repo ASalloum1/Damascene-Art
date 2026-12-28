@@ -20,10 +20,9 @@
     "question_en": "Why does the piece I received look slightly different from the photograph?",
     "answer_en": "A flower may be slightly wider or a line may tilt differently from the photo because our products are handmade. If the product seems different from what you ordered, send photos through Contact us within 3 days of delivery.",
     "tags": [
-      "uniqueness",
-      "materials",
+      "handmade",
       "variation",
-      "natural"
+      "photography"
     ]
   },
   {
@@ -34,10 +33,10 @@
     "question_en": "What kind of wood and mother-of-pearl do you use in your inlaid pieces?",
     "answer_en": "We use beech, rosewood, lemon wood, walnut and olive. Some products have natural shell and others have artificial shell. Our team can tell you which wood and shell your chosen product has before you buy.",
     "tags": [
-      "mother-of-pearl",
-      "wood",
+      "materials",
+      "shell",
       "inlay",
-      "materials"
+      "wood"
     ]
   },
   {
@@ -212,8 +211,7 @@
     "tags": [
       "glass",
       "hand-blown",
-      "usage",
-      "washing"
+      "usage"
     ]
   },
   {
@@ -224,9 +222,9 @@
     "question_en": "Can I send an artwork directly to someone as a gift?",
     "answer_en": "You can enter the recipient’s delivery address. Inside Syria the recipient pays cash on delivery and pays shipping separately to the courier. The shop chooses the packaging.",
     "tags": [
-      "gifting",
-      "shipping",
-      "services"
+      "gifts",
+      "delivery",
+      "payment"
     ]
   },
   {
@@ -512,9 +510,8 @@
     "answer_en": "We do not currently offer Quran stands. Describe the stand you want on the custom order page and the team will tell you whether it can be made.",
     "tags": [
       "products",
-      "wood",
-      "mother-of-pearl",
-      "mosaic"
+      "custom-orders",
+      "wood"
     ]
   },
   {
@@ -736,9 +733,8 @@
     "answer_en": "For a light gift from Damascus consider a jasmine keychain or a shell-decorated pocket mirror.",
     "tags": [
       "gift-guide",
-      "brocade",
-      "glass",
-      "handmade"
+      "products",
+      "mother-of-pearl"
     ]
   },
   {
@@ -1537,9 +1533,8 @@
     "answer_en": "For a portable farewell gift consider an inlaid pocket mirror or jasmine keychain.",
     "tags": [
       "gift-guide",
-      "mosaic",
-      "brass",
-      "products"
+      "products",
+      "mother-of-pearl"
     ]
   },
   {
@@ -1620,9 +1615,8 @@
     "answer_en": "For a client who enjoys games consider a combined chess and backgammon box. For the office consider a box with geometric motifs.",
     "tags": [
       "gift-guide",
-      "mosaic",
-      "wood",
-      "brass"
+      "products",
+      "backgammon"
     ]
   },
   {
@@ -1837,9 +1831,9 @@
     "answer_en": "For Ramadan or Eid consider a set of brass coffee pots with cups or a mosaic serving tray.",
     "tags": [
       "gift-guide",
-      "glass",
+      "products",
       "brass",
-      "products"
+      "mosaic"
     ]
   },
   {
@@ -2059,10 +2053,9 @@
     "question_en": "I want to start building a personal collection of Damascene art, where should I begin?",
     "answer_en": "Start with a motif you like, such as a star, and compare it on a mosaic box and a shell-inlaid box.",
     "tags": [
-      "gift-guide",
       "design",
       "mosaic",
-      "glass"
+      "mother-of-pearl"
     ]
   },
   {
@@ -2451,8 +2444,7 @@
     "tags": [
       "gift-guide",
       "wood",
-      "mother-of-pearl",
-      "products"
+      "ceramics"
     ]
   },
   {
@@ -2520,9 +2512,8 @@
     "answer_en": "If she enjoys gathering the family for coffee, consider a brass coffee pot with cups in an embroidered base.",
     "tags": [
       "gift-guide",
-      "brocade",
       "brass",
-      "products"
+      "embroidery"
     ]
   },
   {
@@ -5044,9 +5035,8 @@
     "answer_en": "For a contemporary gift consider a wooden clutch with a geometric star or nesting tables combining wood and metal.",
     "tags": [
       "gift-guide",
-      "glass",
-      "design",
-      "handmade"
+      "wood",
+      "design"
     ]
   },
   {
@@ -5495,7 +5485,7 @@
     "tags": [
       "wood",
       "materials",
-      "sustainability"
+      "weight"
     ]
   },
   {
@@ -5714,8 +5704,7 @@
     "answer_en": "Our box linings include floral fabric and wine-coloured velvet. Ask which lining your chosen model has.",
     "tags": [
       "wood",
-      "silk",
-      "finishing",
+      "lining",
       "materials"
     ]
   },
@@ -5861,7 +5850,7 @@
     "tags": [
       "materials",
       "process",
-      "sustainability",
+      "adhesive",
       "technique"
     ]
   },
@@ -6023,7 +6012,7 @@
       "pottery",
       "materials",
       "finishing",
-      "sustainability"
+      "food-safety"
     ]
   },
   {
@@ -6143,8 +6132,7 @@
     "tags": [
       "wood",
       "inlay",
-      "sustainability",
-      "technique"
+      "care"
     ]
   },
   {
@@ -6199,8 +6187,7 @@
     "tags": [
       "wood",
       "finishing",
-      "materials",
-      "sustainability"
+      "care"
     ]
   },
   {
@@ -6725,8 +6712,7 @@
     "tags": [
       "wood",
       "technique",
-      "process",
-      "sustainability"
+      "process"
     ]
   },
   {
@@ -6857,8 +6843,7 @@
     "tags": [
       "wood",
       "materials",
-      "sustainability",
-      "process"
+      "care"
     ]
   },
   {
@@ -7055,8 +7040,8 @@
     "answer_en": "Keep inlaid wood out of direct sun and away from water. Wipe with a soft, dry cloth.",
     "tags": [
       "wood",
-      "finishing",
-      "sustainability"
+      "care",
+      "maintenance"
     ]
   },
   {
@@ -7081,8 +7066,8 @@
     "answer_en": "We do not currently offer brass incense burners. If you have a burner, check the maker’s instructions before using charcoal in it.",
     "tags": [
       "brass",
-      "materials",
-      "sustainability"
+      "usage",
+      "safety"
     ]
   },
   {
@@ -7270,8 +7255,8 @@
     "answer_en": "We do not currently offer blown glass cups. If you own one, do not use it for hot tea unless the maker confirms it is suitable for hot drinks.",
     "tags": [
       "glass",
-      "process",
-      "materials"
+      "usage",
+      "safety"
     ]
   },
   {
@@ -7427,8 +7412,8 @@
     "answer_en": "Yes. Wood may swell in high humidity. Keep the box away from water and direct sun and wipe with a soft, dry cloth.",
     "tags": [
       "wood",
-      "sustainability",
-      "materials"
+      "care",
+      "humidity"
     ]
   },
   {
@@ -7738,10 +7723,9 @@
     "question_en": "How long is the journey of a marine shell before it is inlaid into a wooden piece?",
     "answer_en": "Time to sort, cut and fit shell varies with pattern complexity. Our products use natural and artificial shell. The team can identify the type before purchase.",
     "tags": [
-      "mother-of-pearl",
       "shell",
-      "sustainability",
-      "process"
+      "process",
+      "materials"
     ]
   },
   {
@@ -7804,9 +7788,9 @@
     "question_en": "What distinguishes Damascene and Aleppo laurel soap from commercial soaps?",
     "answer_en": "Traditional laurel soap uses olive and laurel oils. Ingredients vary by maker. We do not currently offer soap.",
     "tags": [
+      "soap",
       "materials",
-      "process",
-      "sustainability"
+      "process"
     ]
   },
   {
@@ -8351,7 +8335,6 @@
     "tags": [
       "wood",
       "process",
-      "sustainability",
       "materials"
     ]
   },
@@ -8526,7 +8509,7 @@
     "tags": [
       "orders",
       "cart",
-      "shipping-status"
+      "quantity"
     ]
   },
   {
@@ -8756,7 +8739,7 @@
     "answer_en": "Open a support conversation through Contact us, give your order number and describe the problem. You can attach photos.",
     "tags": [
       "order-issues",
-      "account"
+      "support"
     ]
   },
   {
@@ -9373,7 +9356,7 @@
     "answer_en": "Before buying, ask your questions here or seek the shop team’s advice in a support conversation through Contact us.",
     "tags": [
       "orders",
-      "account"
+      "support"
     ]
   },
   {
@@ -10510,8 +10493,9 @@
     "question_en": "How can I be sure that the mother-of-pearl used in the piece is natural?",
     "answer_en": "We use natural shell in some products and artificial shell in others. Lustre alone cannot identify the type. Give our team the product name before buying so they can tell you which it is.",
     "tags": [
-      "orders",
-      "invoice"
+      "shell",
+      "materials",
+      "authenticity"
     ]
   },
   {
@@ -10648,7 +10632,8 @@
     "answer_en": "An artisan’s signature is distinct from the decoration. To check whether a particular product is signed, send its name to our team through Contact us.",
     "tags": [
       "orders",
-      "invoice"
+      "artisan",
+      "signature"
     ]
   },
   {
@@ -11413,8 +11398,7 @@
     "question_en": "Are the prices dynamic based on my browsing history or visits?",
     "answer_en": "Prices do not vary with your visits or browsing history. The product page shows the same price to all visitors. The shop may change a product’s price from time to time.",
     "tags": [
-      "payment",
-      "security",
+      "pricing",
       "orders"
     ]
   },
@@ -11603,8 +11587,8 @@
     "answer_en": "No payment is due when you submit a custom request. Ask about any deadline in the request conversation when discussing the price. Work begins only after you agree.",
     "tags": [
       "payment",
-      "invoice",
-      "orders"
+      "custom-orders",
+      "pricing"
     ]
   },
   {
@@ -12371,7 +12355,7 @@
     "tags": [
       "packaging",
       "delivery",
-      "insurance"
+      "order-issues"
     ]
   },
   {
@@ -12586,8 +12570,7 @@
     "answer_en": "Delivery is to the order address. To collect from a post office, check availability through Contact us before ordering.",
     "tags": [
       "delivery",
-      "carriers",
-      "insurance"
+      "carriers"
     ]
   },
   {
@@ -13016,7 +12999,6 @@
     "answer_en": "We pack shell boxes carefully. Give the team the product name to check whether another outer box is included.",
     "tags": [
       "packaging",
-      "gift-wrapping",
       "shipping"
     ]
   },
@@ -13539,8 +13521,7 @@
     "answer_en": "To ask how storms might affect your international shipment’s route, send the order number through Contact us.",
     "tags": [
       "shipping",
-      "international",
-      "insurance"
+      "international"
     ]
   },
   {
@@ -14681,8 +14662,8 @@
     "answer_en": "Syrian artisans make our products by hand. Ask the team through Contact us which documents accompany the product in question.",
     "tags": [
       "support",
-      "customer-service",
-      "privacy"
+      "craftsmanship",
+      "authenticity"
     ]
   },
   {
@@ -15288,7 +15269,7 @@
     "answer_en": "Return terms for a product bearing your name are agreed with the team for each custom order. Ask before confirming the engraving.",
     "tags": [
       "returns",
-      "exchange",
+      "custom-orders",
       "support"
     ]
   },
@@ -15961,8 +15942,8 @@
     "answer_en": "You can request recyclable materials before ordering. The shop chooses packaging suited to protecting the product.",
     "tags": [
       "support",
-      "customer-service",
-      "privacy"
+      "packaging",
+      "sustainability"
     ]
   },
   {
@@ -16454,9 +16435,8 @@
     "question_en": "Can you reuse the shipping boxes, or should I recycle them?",
     "answer_en": "Check the box before reuse and follow local recycling rules if it is no longer suitable.",
     "tags": [
-      "support",
-      "customer-service",
-      "privacy"
+      "packaging",
+      "sustainability"
     ]
   },
   {
@@ -24849,8 +24829,8 @@
     "answer_en": "You can propose a blue pattern in a custom request. Names and logos cannot be engraved on painted tiles. You can have them on wood in shell or by laser, or on copper or brass.",
     "tags": [
       "custom-orders",
-      "personalization",
-      "design"
+      "ceramics",
+      "engraving"
     ]
   },
   {
@@ -25382,8 +25362,8 @@
     "answer_en": "During production you can open a support conversation through Contact us at any time and attach photos to your question for the team.",
     "tags": [
       "custom-orders",
-      "process",
-      "updates"
+      "support",
+      "communication"
     ]
   },
   {
