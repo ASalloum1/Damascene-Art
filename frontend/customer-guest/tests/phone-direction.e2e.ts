@@ -1,4 +1,4 @@
-import { test } from '@e2e-dev/web';
+import { test, type Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
 // Owner, 12 Dec 2026 (11هـ): in the Arabic storefront a phone number reads left to right.
@@ -10,7 +10,7 @@ import { expect } from 'e2e';
 type Placement = { text: string; plusLeftOfLastDigit: boolean };
 
 /** Each text run on the page holding «+963», with whether its «+» is drawn left of its last digit. */
-async function phonePlacements(browser): Promise<Placement[]> {
+async function phonePlacements(browser: Browser): Promise<Placement[]> {
   return browser.evaluate(() => {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const found: { text: string; plusLeftOfLastDigit: boolean }[] = [];
@@ -34,7 +34,7 @@ async function phonePlacements(browser): Promise<Placement[]> {
 }
 
 /** The computed `direction` of every visible `tel` field. */
-async function telDirections(browser): Promise<string[]> {
+async function telDirections(browser: Browser): Promise<string[]> {
   return browser.evaluate(() => [...document.querySelectorAll('input[type="tel"]')]
     .filter((input) => (input as HTMLElement).offsetParent !== null)
     .map((input) => getComputedStyle(input).direction));
@@ -45,7 +45,7 @@ test('the contact page and the footer show phone numbers left to right in Arabic
   await expect(screen.getByRole('main').getByText('+963 11 224 2521')).toBeVisible({ timeout: 10_000 });
 
   const placements = await phonePlacements(browser);
-  // The contact card's phone and WhatsApp numbers, and the footer's.
+  // The phone and WhatsApp numbers of the page, and the footer's.
   expect(placements.length).toBeGreaterThanOrEqual(3);
   for (const placement of placements) expect(placement).toEqual({ text: placement.text, plusLeftOfLastDigit: true });
 });
@@ -59,8 +59,9 @@ test('the registration phone field reads left to right in Arabic', async ({ app,
 
 test('the account phone field reads left to right in Arabic', { session: 'customer' }, async ({ app, browser, screen }) => {
   await app.open('/account');
-  await screen.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
-  await expect(screen.getByRole('main').getByLabel('الهاتف')).toBeVisible({ timeout: 10_000 });
+  const main = screen.getByRole('main');
+  await main.getByRole('button', 'تعديل رقم الهاتف').tap();
+  await expect(main.getByLabel(/^الهاتف/)).toBeVisible({ timeout: 10_000 });
 
   expect(await telDirections(browser)).toEqual(['ltr']);
 });
