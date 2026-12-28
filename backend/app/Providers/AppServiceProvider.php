@@ -12,6 +12,7 @@ use App\Services\Auth\AccountEmailLimit;
 use App\Services\reviews\JevReviewEmotionAnalyser;
 use App\Services\reviews\ReviewEmotionAnalyser;
 use App\Services\reviews\UnavailableReviewEmotionAnalyser;
+use App\Services\shared\SceneAllowance;
 use Closure;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -120,7 +121,7 @@ class AppServiceProvider extends ServiceProvider
         // POST /api/scene/customer-edit: every call is a billed image
         // generation. The answer carries the error_code the scene editor
         // reads (SceneEditorPage.jsx, describeError).
-        RateLimiter::for('scene-customer-edit', fn (Request $request): array => $this->sceneLimits(
+        RateLimiter::for(SceneAllowance::CUSTOMER_LIMITER, fn (Request $request): array => $this->sceneLimits(
             $request,
             'customer_edit_per_minute',
             5,
@@ -140,7 +141,7 @@ class AppServiceProvider extends ServiceProvider
             ->by('restorations:'.$request->user()->id)
             ->response(fn (Request $request, array $headers): Response => (new RestorationRefused('rate_limited', 429, headers: $headers))->getResponse()));
         // Staff marketing scenes (direct and branch request routes) share one budget per user.
-        RateLimiter::for('scene-staff', fn (Request $request): array => $this->sceneLimits(
+        RateLimiter::for(SceneAllowance::LIMITER, fn (Request $request): array => $this->sceneLimits(
             $request,
             'staff_per_minute',
             5,
@@ -152,7 +153,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Laravel's database queue reads the next job and then updates it, in one transaction. SQLite refuses
+     * SQLite only. Laravel's database queue reads the next job and then updates it, in one transaction. SQLite refuses
      * that update at once while a request is writing, and Laravel then fails the job before its first
      * attempt (ADR 0054). So a worker with a job takes the write lock first and waits for it, and does so
      * without refusing anybody who has read and is about to write (PoliteSqliteConnection). Not

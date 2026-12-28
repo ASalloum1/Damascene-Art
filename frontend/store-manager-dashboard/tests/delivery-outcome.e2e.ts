@@ -6,8 +6,8 @@ type Order = {
   order_number: string;
   status: string;
   items: Array<{ product_name: string }>;
-  refusal_destinations: Array<{ name: string; kind: string }>;
 };
+type OpenedOrder = Order & { refusal_destinations: Array<{ name: string; kind: string }> };
 
 // #297 (#300, #301): the online manager ends each shipped parcel. E2EShippedOrdersSeeder ships one
 // «Delivery Test Lamp» order and one «Refusal Test Tray» order through checkout and «شحن».
@@ -89,25 +89,25 @@ test('the online manager delivers one shipped order and refuses another to a bra
   await expect(refuseDialog.getByText('يدفع العميل أجرة الشحن للمندوب', { exact: false })).toBeVisible();
   const destination = refuseDialog.getByRole('combobox', 'مكان استلام الطرد');
   // The online store first, then each active branch; never the warehouse.
-  const branches = tray.refusal_destinations.filter((item) => item.kind === 'physical').map((item) => item.name);
+  const { refusal_destinations: destinations }: OpenedOrder = await browser.evaluate(async (id) =>
+    (await (await fetch(`/api/online-manager/orders/${id}`, { headers: { Accept: 'application/json' } })).json()).data.order, tray.id);
+  const branches = destinations.filter((item) => item.kind === 'physical').map((item) => item.name);
   expect(branches).toContain('Damascene Art Downtown');
   const options = await browser.evaluate(() =>
     [...document.querySelectorAll('main select[name="destination"] option')].map((option) => option.textContent));
   expect(options).toEqual(['اختر الموقع', 'المتجر الإلكتروني', ...branches]);
   expect(options).not.toContain('المستودع المركزي');
   // The chosen branch closes between opening and submitting. Simulate its 422 and remove
-  // just that branch from both the refreshed list and the detail response.
+  // just that branch from the opened order when it is read again.
   const closed = branches.find((name) => name !== 'Damascene Art Downtown')!;
   expect(closed).toBeTruthy();
   await destination.selectOption({ label: closed });
   const refuseUrl = new RegExp(`/api/online-manager/orders/${tray.id}/refuse$`);
-  const ordersUrl = new RegExp(`/api/online-manager/orders(?:/${tray.id})?$`);
-  await browser.route(ordersUrl, async (route) => {
+  const orderUrl = new RegExp(`/api/online-manager/orders/${tray.id}$`);
+  await browser.route(orderUrl, async (route) => {
     const response = await route.fetch();
-    const body = await response.json<{ data: { orders?: Order[]; order?: Order } }>();
-    for (const order of body.data.orders ?? [body.data.order!]) {
-      if (order.id === tray.id) order.refusal_destinations = order.refusal_destinations.filter((item) => item.name !== closed);
-    }
+    const body = await response.json<{ data: { order: OpenedOrder } }>();
+    body.data.order.refusal_destinations = body.data.order.refusal_destinations.filter((item) => item.name !== closed);
     await route.fulfill({ status: response.status, json: body });
   });
   await browser.route(refuseUrl, (route) => route.fulfill({

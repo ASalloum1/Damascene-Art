@@ -70,14 +70,14 @@ test('two managers exchange text and image in real time via Reverb, persist afte
 
     // Navigate Online Manager to Messages and confirm both tabs exist + Reverb connects.
     await onlinePage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'الرسائل' }).click();
-    await onlinePage.getByRole('banner').hover();
+    await onlinePage.getByRole('button', { name: /قائمة الحساب/ }).hover();
     await onlinePage.getByRole('tab', { name: /المحادثات الداخلية/ }).waitFor({ state: 'visible', timeout: 15_000 });
     await onlinePage.getByRole('tab', { name: /دعم العملاء/ }).waitFor({ state: 'visible', timeout: 10_000 });
     await onlinePage.getByText('متصل لحظياً').waitFor({ state: 'visible', timeout: 15_000 });
 
     // Open the conversation in Session 2 so it subscribes to the private Reverb channel.
     await onlinePage.locator('.im-conv-item').first().click();
-    await onlinePage.getByText('سجل خاص ثابت').waitFor({ state: 'visible', timeout: 10_000 });
+    await onlinePage.getByLabel('نص الرسالة').waitFor({ state: 'visible', timeout: 10_000 });
 
     // 3. Session 1 (Store Manager) sends text + image.
     const firstText = 'Batch 42 ready for online handover';
@@ -142,7 +142,7 @@ test('two managers exchange text and image in real time via Reverb, persist afte
     await openFromRail(screen, 'الرسائل');
     await expect(screen.getByRole('tab', 'المحادثات الداخلية')).toBeVisible({ timeout: 15_000 });
     await screen.getByRole('button', /Online Manager/).tap();
-    await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
+    await expect(screen.getByLabel('نص الرسالة')).toBeVisible({ timeout: 10_000 });
     await expect(screen.getByText(firstText).first()).toBeVisible({ timeout: 10_000 });
     await expect(screen.getByText(replyText).first()).toBeVisible({ timeout: 10_000 });
 
@@ -188,18 +188,17 @@ test('two managers exchange text and image in real time via Reverb, persist afte
 
   const uiChecks = await browser.evaluate(() => {
     const shell = document.querySelector<HTMLElement>('.im-shell');
-    const subtabs = document.querySelector<HTMLElement>('.im-subtabs');
-    const subtabsBg = subtabs ? getComputedStyle(subtabs).backgroundColor : '';
+    const openTab = document.querySelector('.im-shell [role="tab"][aria-selected="true"]');
     const metaTexts = Array.from(document.querySelectorAll('.im-msg-meta, .im-conv-time')).map((el) => el.textContent || '');
     const hasArabicIndicDigits = metaTexts.some((t) => /[\u0660-\u0669]/.test(t));
     return {
       dir: shell?.getAttribute('dir'),
-      theme: shell?.getAttribute('data-im-theme'),
+      theme: document.documentElement.dataset.colorMode,
       hasArabicIndicDigits,
-      subtabsOpaque: subtabsBg !== '' && subtabsBg !== 'rgba(0, 0, 0, 0)' && subtabsBg !== 'transparent',
+      openTabRaised: openTab ? getComputedStyle(openTab).backgroundColor !== 'rgba(0, 0, 0, 0)' : false,
     };
   });
-  expect(uiChecks).toEqual({ dir: 'ltr', theme: 'dark', hasArabicIndicDigits: false, subtabsOpaque: true });
+  expect(uiChecks).toEqual({ dir: 'ltr', theme: 'dark', hasArabicIndicDigits: false, openTabRaised: true });
 
   await browser.setViewport({ width: 390, height: 844 });
   await expect(screen.getByRole('button', 'Back to conversations')).toBeVisible({ timeout: 5_000 });
@@ -231,7 +230,7 @@ test('the internal and fulfillment panels explain a failed load in Arabic, never
   await banner.getByRole('button', 'إعادة المحاولة').tap();
   await expect(banner).toHaveCount(0);
 
-  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await screen.getByRole('tab', 'رسائل مهام التجهيز').tap();
   await expect(banner).toContainText('تعذّر تحميل رسائل التجهيز', { timeout: 10_000 });
   await expect(screen.getByText('لا توجد رسائل مهام تجهيز')).toHaveCount(0);
   await expect(screen.getByText(serverText.fulfillment)).toHaveCount(0);
@@ -300,10 +299,10 @@ test('revoked and logged-out authenticated WebSockets receive zero future privat
     await sessionBPage.getByRole('button', { name: 'تسجيل الدخول' }).click();
     await sessionBPage.waitForURL('**/store/**', { timeout: 15_000 });
     await sessionBPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'الرسائل' }).click();
-    await sessionBPage.getByRole('banner').hover();
+    await sessionBPage.getByRole('button', { name: /قائمة الحساب/ }).hover();
     await sessionBPage.getByText('متصل لحظياً').waitFor({ state: 'visible', timeout: 15_000 });
     await sessionBPage.locator('.im-conv-item').first().click();
-    await sessionBPage.getByText('سجل خاص ثابت').waitFor({ state: 'visible', timeout: 10_000 });
+    await sessionBPage.getByLabel('نص الرسالة').waitFor({ state: 'visible', timeout: 10_000 });
 
     // Open Online Manager context to send messages.
     const onlineCtx = await peerBrowser.newContext();
@@ -452,7 +451,7 @@ test('a failed internal message send shows the app toast and keeps the draft', {
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير متجر إلكتروني/).first().tap();
-  await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByLabel('نص الرسالة')).toBeVisible({ timeout: 10_000 });
   await screen.getByLabel('نص الرسالة').fill('A note that could not be sent');
   await screen.getByRole('button', 'إرسال').tap();
 

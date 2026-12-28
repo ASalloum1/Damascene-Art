@@ -18,6 +18,8 @@ test('scene errors follow the language and never show server text in English', (
   assert.match(describeSceneError(serverArabic, false), /غير متاحة/);
   assert.match(describeSceneError(serverArabic, true), /unavailable/);
   assert.match(describeSceneError({ status: 429, errorCode: 'rate_limited' }, true), /Too many/);
+  assert.equal(describeSceneError({ status: 409, errorCode: 'scene.in_progress' }, false), 'هذا المشهد قيد الرسم الآن. انتظر حتى يكتمل.');
+  assert.match(describeSceneError({ status: 409, errorCode: 'scene.in_progress' }, true), /being drawn/);
   assert.match(describeSceneError({ status: 422, errorCode: 'validation', message_text: 'حجم الصورة يتجاوز 10 ميغابايت.' }, true), /photo/);
 });
 

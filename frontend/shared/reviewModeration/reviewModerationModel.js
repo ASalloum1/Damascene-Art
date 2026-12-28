@@ -4,7 +4,10 @@
 // server with the review list (reviewRulesContext.js).
 
 import { countWords } from '../countWords.mjs';
-import { shortDayTimeText } from '../staffDateTime.mjs';
+import { ageOf } from '../home/homeModel.mjs';
+import { holdsWords } from '../searchText.mjs';
+import { STORE_NAME } from '../storeBrand.mjs';
+import { dateTimeText } from '../staffDateTime.mjs';
 
 const HOUR = 3600000;
 
@@ -44,6 +47,8 @@ const COPY = {
     autoPublishedHint: (days) => `لم يُتخذ قرار خلال ${countWords('day', days, 'ar', { afterPreposition: true })} فنُشر تلقائياً`,
     overdue: (late) => `متأخر ${late}`,
     dueIn: (left) => `القرار خلال ${left}`,
+    dueHint: 'مهلة القرار',
+    toDecide: 'بانتظار القرار',
     autoIn: (left) => `يُنشر تلقائياً بعد ${left}`,
     edited: 'عدّله العميل',
     editedHint: 'عاد إلى الانتظار وبدأت مهلة جديدة',
@@ -52,15 +57,10 @@ const COPY = {
     deletedProduct: 'منتج محذوف',
     publish: 'نشر',
     hide: 'إخفاء',
-    hideTitle: 'إخفاء التقييم',
-    hideConfirm: 'إخفاء التقييم',
+    publishOf: (name) => `نشر تقييم ${name}`,
+    hideOf: (name) => `إخفاء تقييم ${name}`,
     hideReasonLegend: 'سبب الإخفاء',
-    hideReasonRequired: 'اختر سبب الإخفاء أولاً',
-    hideKeepsText: 'لا يُعدَّل نص العميل. يُخفى التقييم عن صفحات المتجر ويُسجَّل السبب في سجل الإدارة.',
     hiddenBecause: (reason) => `مخفي: ${reason}`,
-    publishedBy: (by, when) => `نشره ${by} ${when}`,
-    hiddenBy: (by, when) => `أخفاه ${by} ${when}`,
-    emailReply: 'رد بالبريد',
     publicReply: 'رد علني',
     publicReplyTitle: 'رد المتجر',
     publicReplyHint: 'يظهر للجميع تحت التقييم في صفحة المتجر. الرد بالبريد يبقى خاصاً بالعميل.',
@@ -68,7 +68,6 @@ const COPY = {
     publicReplyHiddenHint: 'التقييم مخفي، فلا يظهر ردّه للزوار.',
     publicReplyHiddenNone: 'التقييم مخفي عن الزوار، فلا يُضاف له رد علني.',
     publicReplyPlaceholder: 'اكتب رداً مهذباً يراه كل الزوار',
-    publicReplyEmpty: 'لا يوجد رد علني بعد.',
     publicReplyAdd: 'أضف رداً علنياً',
     publicReplySave: 'نشر الرد',
     publicReplyUpdate: 'حفظ التعديلات',
@@ -79,12 +78,9 @@ const COPY = {
     publicReplyTooShort: 'اكتب الرد قبل نشره',
     publicReplyTooLong: (max) => `الحد الأقصى ${max} حرف`,
     publicReplyBy: (by, when) => `${by} · ${when}`,
-    previewAsCustomer: 'كما يراه الزوار',
     counter: (n, max) => `${n} / ${max}`,
     cancel: 'إلغاء',
     log: 'سجل الإدارة',
-    logShow: 'عرض السجل',
-    logHide: 'إخفاء السجل',
     logLoading: 'جارٍ تحميل السجل…',
     logEmpty: 'لا توجد أحداث بعد. يُسجَّل هنا كل نشر وإخفاء ورد علني وتعديل من العميل.',
     logError: 'تعذّر تحميل سجل الإدارة',
@@ -111,15 +107,20 @@ const COPY = {
     rating: (n) => `تقييم ${n} من 5`,
     listLoading: 'جارٍ تحميل التقييمات…',
     listEmpty: 'لا توجد تقييمات بعد',
-    listEmptyHint: 'ستظهر هنا تقييمات العملاء للمنتجات ولتجربة المتجر فور وصولها.',
+    noMatch: 'لا تقييمات تطابق هذا العرض',
+    noneWaiting: 'لا تقييم ينتظر قرارك الآن',
+    noneHere: 'لا تقييمات في هذا العرض',
+    reviewGone: 'لم يعد هذا التقييم موجوداً.',
+    showAll: 'عرض كل التقييمات',
+    noText: 'تقييم بلا نص',
+    written: (when) => `كُتب ${when}`,
     listError: 'تعذّر تحميل التقييمات',
     privateContact: 'تواصل خاص',
-    privateContactHint: 'محادثة أو بريد لا يراه أحد غير العميل.',
-    decisionPending: 'لم يُتخذ قرار بعد.',
-    publicReplyCardHint: 'يراه كل الزوار تحت التقييم في المتجر.',
     messageCustomer: 'مراسلة',
     emailShort: 'بريد',
+    policy: (days) => `لا يُخفى تقييم إلا لسبب من القائمة، ولا يُعدَّل نص العميل. وما لا يُتخذ فيه قرار خلال ${countWords('day', days, 'ar', { afterPreposition: true })} يُنشر تلقائياً.`,
     openConversation: 'فتح المحادثة',
+    conversation: 'محادثة',
     conversationOpen: (when) => `محادثة مفتوحة · آخر رسالة ${when}`,
     conversationSubject: 'الموضوع',
     conversationSubjectFor: (about) => `بخصوص تقييمك: ${about}`,
@@ -130,9 +131,6 @@ const COPY = {
     conversationSubjectMissing: 'اكتب الموضوع',
     conversationBodyMissing: 'اكتب الرسالة قبل الإرسال',
     conversationNoAccount: 'هذا التقييم غير مرتبط بحساب عميل، فلا يمكن مراسلته.',
-    summaryAverage: 'متوسط التقييم',
-    summaryNew: 'بانتظار القرار',
-    summaryTotal: 'كل التقييمات',
     summaryDistribution: 'توزيع النجوم',
   },
   en: {
@@ -141,6 +139,8 @@ const COPY = {
     autoPublishedHint: (days) => `No decision within ${countWords('day', days, 'en')}, so it was published automatically`,
     overdue: (late) => `Overdue ${late}`,
     dueIn: (left) => `Decide within ${left}`,
+    dueHint: 'Decision due',
+    toDecide: 'to decide',
     autoIn: (left) => `Auto-publishes in ${left}`,
     edited: 'Edited by customer',
     editedHint: 'Back to pending with a new decision window',
@@ -149,15 +149,10 @@ const COPY = {
     deletedProduct: 'Deleted product',
     publish: 'Publish',
     hide: 'Hide',
-    hideTitle: 'Hide review',
-    hideConfirm: 'Hide review',
+    publishOf: (name) => `Publish the review by ${name}`,
+    hideOf: (name) => `Hide the review by ${name}`,
     hideReasonLegend: 'Reason for hiding',
-    hideReasonRequired: 'Choose a reason first',
-    hideKeepsText: 'The customer’s text is never edited. The review is hidden from the store pages and the reason is kept in the moderation log.',
     hiddenBecause: (reason) => `Hidden: ${reason}`,
-    publishedBy: (by, when) => `Published by ${by} ${when}`,
-    hiddenBy: (by, when) => `Hidden by ${by} ${when}`,
-    emailReply: 'Email reply',
     publicReply: 'Public reply',
     publicReplyTitle: 'Store reply',
     publicReplyHint: 'Shown to everyone under the review on the store. The email reply stays private to the customer.',
@@ -165,7 +160,6 @@ const COPY = {
     publicReplyHiddenHint: 'The review is hidden, so visitors do not see its reply.',
     publicReplyHiddenNone: 'The review is hidden from visitors, so it takes no public reply.',
     publicReplyPlaceholder: 'Write a courteous reply every visitor can read',
-    publicReplyEmpty: 'No public reply yet.',
     publicReplyAdd: 'Add a public reply',
     publicReplySave: 'Post reply',
     publicReplyUpdate: 'Save changes',
@@ -176,12 +170,9 @@ const COPY = {
     publicReplyTooShort: 'Write the reply before posting it',
     publicReplyTooLong: (max) => `${max} characters at most`,
     publicReplyBy: (by, when) => `${by} · ${when}`,
-    previewAsCustomer: 'As visitors see it',
     counter: (n, max) => `${n} / ${max}`,
     cancel: 'Cancel',
     log: 'Moderation log',
-    logShow: 'Show log',
-    logHide: 'Hide log',
     logLoading: 'Loading the log…',
     logEmpty: 'Nothing recorded yet. Every publish, hide, public reply and customer edit appears here.',
     logError: 'Could not load the moderation log',
@@ -208,15 +199,20 @@ const COPY = {
     rating: (n) => `Rated ${n} of 5`,
     listLoading: 'Loading reviews…',
     listEmpty: 'No reviews yet',
-    listEmptyHint: 'Customer reviews of products and of the store experience appear here as they arrive.',
+    noMatch: 'No reviews match this view',
+    noneWaiting: 'No review waits for your decision',
+    noneHere: 'No reviews in this view',
+    reviewGone: 'This review is no longer there.',
+    showAll: 'Show all reviews',
+    noText: 'Rating without text',
+    written: (when) => `Written ${when}`,
     listError: 'Could not load reviews',
     privateContact: 'Private contact',
-    privateContactHint: 'A conversation or an email only the customer sees.',
-    decisionPending: 'No decision yet.',
-    publicReplyCardHint: 'Every visitor sees it under the review on the store.',
     messageCustomer: 'Message',
     emailShort: 'Email',
+    policy: (days) => `A review is hidden only for a listed reason, and the customer’s text is never edited. One without a decision within ${countWords('day', days, 'en')} is published automatically.`,
     openConversation: 'Open chat',
+    conversation: 'Conversation',
     conversationOpen: (when) => `Open conversation · last message ${when}`,
     conversationSubject: 'Subject',
     conversationSubjectFor: (about) => `About your review: ${about}`,
@@ -227,9 +223,6 @@ const COPY = {
     conversationSubjectMissing: 'Write the subject',
     conversationBodyMissing: 'Write the message first',
     conversationNoAccount: 'This review has no customer account, so the customer cannot be messaged.',
-    summaryAverage: 'Average rating',
-    summaryNew: 'Awaiting decision',
-    summaryTotal: 'All reviews',
     summaryDistribution: 'Star distribution',
   },
 };
@@ -238,19 +231,8 @@ export const moderationCopy = (english) => COPY[english ? 'en' : 'ar'];
 
 export const reviewKey = (review) => `${review.source}-${review.id}`;
 
-// Arabic uses Western digits 0-9 like English (ADR 0037); `-u-nu-latn` keeps Intl from
-// switching to the locale's default Eastern Arabic digits.
-const ARABIC_LOCALE = 'ar-SY-u-nu-latn';
-
 /** Text for a count or rating; both languages show 0-9 (ADR 0037). */
 export const localDigits = (value) => String(value);
-
-const relativeFormatters = {};
-function relativeFormatter(english) {
-  const locale = english ? 'en' : ARABIC_LOCALE;
-  if (!relativeFormatters[locale]) relativeFormatters[locale] = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-  return relativeFormatters[locale];
-}
 
 /** The reviewer's name; a review without a customer account has none. */
 export function customerName(review, english) {
@@ -264,17 +246,19 @@ export function reviewSubject(review, english) {
   return review.product || copy.deletedProduct;
 }
 
-export function formatDateTime(iso, english) {
-  return iso ? shortDayTimeText(iso, english) : '';
+/** The subject a private email about the review starts with. */
+export function emailSubject(review, english) {
+  if (english) return `${STORE_NAME}'s reply to your review: ${reviewSubject(review, true)}`;
+  return `رد من ${STORE_NAME} على تقييمك${review.source === 'customer' ? ' لتجربة المتجر' : `: ${reviewSubject(review, false)}`}`;
 }
 
-/** «قبل 3 ساعات» / «3 hours ago». */
+export function formatDateTime(iso, english) {
+  return iso ? dateTimeText(iso, english) : '';
+}
+
+/** «منذ 3 ساعات» / «3 hours ago», as everywhere on the staff pages. */
 export function timeAgo(iso, english, now = Date.now()) {
-  if (!iso) return '';
-  const hours = (new Date(iso).getTime() - now) / HOUR;
-  if (Math.abs(hours) < 1) return relativeFormatter(english).format(Math.round(hours * 60), 'minute');
-  if (Math.abs(hours) < 48) return relativeFormatter(english).format(Math.round(hours), 'hour');
-  return relativeFormatter(english).format(Math.round(hours / 24), 'day');
+  return ageOf(iso, now, english ? 'en' : 'ar')?.text ?? '';
 }
 
 /** A duration such as «12 ساعة» / «12 h» or «4 أيام» / «4 days». */
@@ -330,7 +314,7 @@ export function moderationLane(review, now = Date.now()) {
 /** The board's toolbar filters; they also replace the page's status filter. */
 export const STATUS_QUEUE_FILTERS = ['decide', 'overdue', 'published', 'hidden', 'all'];
 export const queueFilterLabel = (key, english) => ({
-  decide: ['تحتاج قراراً', 'Need a decision'],
+  decide: ['بانتظار القرار', 'Awaiting decision'],
   overdue: ['متأخرة', 'Overdue'],
   published: ['منشورة', 'Published'],
   hidden: ['مخفية', 'Hidden'],
@@ -344,6 +328,11 @@ export function matchesQueueFilter(review, filter, now = Date.now()) {
   if (filter === 'overdue') return lane === 'overdue';
   if (filter === 'decide') return lane === 'overdue' || lane === 'open';
   return true;
+}
+
+/** The search looks at the customer, the product and what was written. */
+export function matchesReviewSearch(review, search) {
+  return !search.trim() || holdsWords([review.customer, review.product, review.text], search);
 }
 
 export function queueCounts(reviews, now = Date.now()) {
@@ -379,11 +368,19 @@ export function reviewSummary(reviews) {
 /** A conversation needs the customer's account; a review without one cannot be messaged. */
 export const canMessageCustomer = (review) => Boolean(review.customer_user_id);
 
-const LANE_ORDER = { overdue: 0, open: 1, auto: 2, decided: 3 };
+/** When a decided review got its state; null for one that waits. */
+export const decidedAt = (review) => (review.status === 'pending' ? null : review.moderation?.at ?? review.auto_publish_at ?? null);
+
+const LANE_ORDER = { overdue: 0, open: 1, auto: 2, decided: 2 };
+/** What waits longest for a decision comes first; behind it the decided ones, the last decision first. */
 export function sortByUrgency(reviews, now = Date.now()) {
   return reviews
-    .map((review) => ({ review, lane: moderationLane(review, now), due: new Date(review.decision_due_at).getTime() || 0 }))
-    .toSorted((a, b) => (LANE_ORDER[a.lane] - LANE_ORDER[b.lane]) || (a.due - b.due))
+    .map((review) => {
+      const lane = LANE_ORDER[moderationLane(review, now)];
+      const at = new Date(lane === 2 ? decidedAt(review) ?? review.submitted_at : review.decision_due_at).getTime() || 0;
+      return { review, lane, order: lane === 2 ? -at : at };
+    })
+    .toSorted((a, b) => (a.lane - b.lane) || (a.order - b.order))
     .map((entry) => entry.review);
 }
 

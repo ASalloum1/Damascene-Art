@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { openReview, showKind } from '../../tests/support/reviewsPage.mjs';
 
 test('admin session screen keeps auth preferences available through an outage and retry', async ({ app, browser, screen }) => {
   await browser.emulateMedia({ colorScheme: 'dark' });
@@ -64,17 +65,17 @@ test('admin standalone staff session survives reload and ends on logout', async 
   await expect(screen.getByRole('complementary').getByText('Damascene Art')).toBeVisible();
   const backToStore = screen.getByRole('link', 'العودة إلى المتجر');
   await expect(backToStore).toBeVisible();
-  await screen.getByRole('checkbox', 'تذكرني').check();
+  await screen.getByRole('switch', 'تذكرني').tap();
   await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
   await screen.getByLabel('كلمة المرور').fill(admin.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible({ timeout: 10_000 });
   expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
   await browser.reload();
-  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await app.open('/staff/login?next=%2Fprofile');
   await expect(browser).toHaveURL('/profile');
-  await expect(screen.getByRole('banner').getByText('الملف الشخصي', { visible: true })).toBeVisible();
+  await expect(screen.getByRole('heading', 'الملف الشخصي', { level: 1 })).toBeVisible();
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
@@ -150,12 +151,10 @@ test('an admin replies to a review using the staff session', { session: 'admin' 
   await expect(screen.getByRole('navigation')).toBeVisible();
   await screen.getByRole('navigation').getByRole('link', 'التقييمات والمراجعات').tap();
   // The list opens on product reviews; this review is a store rating.
-  await screen.getByRole('main').getByRole('group', 'نوع التقييم').getByRole('button', /^تقييمات خدمة المتجر/).tap();
-  const reviewRow = screen.getByRole('region', 'قائمة المراجعة').getByRole('button').filter({ hasText: 'Very nice customer support.' });
-  await expect(reviewRow).toBeVisible({ timeout: 10_000 });
-  await reviewRow.tap();
-  await screen.getByRole('article').getByRole('region', 'تواصل خاص').getByRole('button', 'بريد').tap();
-  const dialog = screen.getByRole('dialog');
+  await showKind(screen.getByRole('main'), 'store');
+  const panel = await openReview(screen, screen.getByRole('region', 'قائمة المراجعة'), 'Very nice customer support.');
+  await panel.getByRole('button', 'بريد').tap();
+  const dialog = screen.getByRole('dialog', 'الرد على التقييم بالبريد الإلكتروني');
   await dialog.getByLabel('نص الرد').fill('شكراً جزيلاً على تقييمك الكريم');
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/admin/reviews/*/*/reply'),
@@ -180,7 +179,7 @@ test('a rejected logout request reports the failure and enables another attempt'
 // #243: a refused sign-out says so; the session and the live connection stay until one succeeds.
 test('#243 a failed sign-out says so and keeps the session and its live updates', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/');
-  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible({ timeout: 15_000 });
   // The header's live notifications ride one Reverb socket (pusher-js keeps every client in Pusher.instances).
   const socketState = () => browser.evaluate(() => {
     const live = (window as typeof window & { __liveSocket?: { connection: { state: string } } }).__liveSocket;
@@ -211,7 +210,7 @@ test('#243 a failed sign-out says so and keeps the session and its live updates'
   await expect(screen.getByRole('alert')).toContainText('تعذّر تسجيل الخروج، أعد المحاولة.');
   expect(signOutRequests).toBe(1);
   expect(await socketState()).toBe('connected');
-  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible();
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible();
   expect(await browser.evaluate(async () => (await fetch('/api/staff/me', { credentials: 'include' })).status)).toBe(200);
 });
 
@@ -253,10 +252,10 @@ for (const { kind, page, open, field, back } of FORM_DIALOGS) {
 test('#179 a return to the window gives back the focus and the scrolling', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1280, height: 500 });
   await app.open('/categories');
-  const edit = screen.getByRole('main').getByRole('button', 'تعديل').last();
+  const edit = screen.getByRole('main').getByRole('button', /^خيارات /).last();
   await edit.focus();
   await expect(edit).toBeFocused();
-  const scrolled = () => browser.evaluate(() => document.querySelector('main')!.scrollTop);
+  const scrolled = () => browser.evaluate(() => document.querySelector('[data-page-body]')!.scrollTop);
   const before = await scrolled();
   expect(before).toBeGreaterThan(0);
 

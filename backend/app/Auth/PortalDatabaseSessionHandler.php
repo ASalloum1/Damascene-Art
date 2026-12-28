@@ -124,7 +124,8 @@ class PortalDatabaseSessionHandler extends DatabaseSessionHandler
         return $this->saved;
     }
 
-    public function allowNewGrant(string $id, int $userId, int $version, bool $remember): void
+    /** @param string|null $userAgent for the staff's own list of devices (#404); customers have none, so nothing of theirs is kept */
+    public function allowNewGrant(string $id, int $userId, int $version, bool $remember, ?string $userAgent = null): void
     {
         $minutes = $this->scope === 'customer' ? ($remember ? 43200 : 1440) : ($remember ? 10080 : 480);
         $expires = now()->addMinutes($minutes);
@@ -132,6 +133,7 @@ class PortalDatabaseSessionHandler extends DatabaseSessionHandler
             'id' => $id, 'user_id' => $userId, 'auth_version' => $version, 'remembered' => $remember,
             'expires_at' => $expires, 'absolute_expires_at' => $this->scope === 'staff' && $remember ? $expires : null,
             'cookie_expires_at' => $remember ? $expires : null,
+            'user_agent' => $this->scope === 'staff' && $userAgent ? mb_substr(mb_scrub($userAgent), 0, 500) : null,
         ];
     }
 

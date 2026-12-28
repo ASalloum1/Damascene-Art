@@ -35,7 +35,7 @@ class DailyLogSalesSystemTest extends TestCase
         $sale = InStoreSale::create([
             'store_id' => $branch->id, 'confirmed_by_user_id' => $manager->id,
             'confirmation_key' => (string) Str::uuid(), 'request_fingerprint' => str_repeat('a', 64),
-            'subtotal' => '60.00', 'coupon_discount' => '10.00', 'total' => '50.00', 'confirmed_at' => now(),
+            'subtotal' => '60.00', 'coupon_code' => 'EID10', 'coupon_discount' => '10.00', 'total' => '50.00', 'confirmed_at' => now(),
         ]);
         foreach ([[$mirror, 2], [$box, 1]] as [$product, $quantity]) {
             $sale->items()->create([
@@ -72,12 +72,23 @@ class DailyLogSalesSystemTest extends TestCase
             ->assertJsonPath('data.entries.0.reference', 'DA-349')
             ->assertJsonPath('data.entries.0.amount', '80.00')
             ->assertJsonPath('data.entries.0.lines', [['name' => 'Original box', 'quantity' => 2, 'image_urls' => $gallery]])
+            ->assertJsonPath('data.entries.0.order_id', $order->id)
             ->assertJsonPath('data.entries.1.id', 'pos_sale:'.$sale->id)
             ->assertJsonPath('data.entries.1.reference', $sale->invoiceNumber())
             ->assertJsonPath('data.entries.1.amount', '50.00')
+            // What the till printed on the sale's receipt.
+            ->assertJsonPath('data.entries.1.subtotal', '60.00')
+            ->assertJsonPath('data.entries.1.coupon_code', 'EID10')
+            ->assertJsonPath('data.entries.1.coupon_discount', '10.00')
             ->assertJsonPath('data.entries.1.lines', [
-                ['name' => 'Mosaic Mirror', 'quantity' => 2, 'image_urls' => []],
-                ['name' => 'Box', 'quantity' => 1, 'image_urls' => $gallery],
+                ['name' => 'Mosaic Mirror', 'quantity' => 2, 'unit_price' => '20.00', 'line_total' => '40.00', 'image_urls' => []],
+                ['name' => 'Box', 'quantity' => 1, 'unit_price' => '20.00', 'line_total' => '20.00', 'image_urls' => $gallery],
+            ])
+            ->assertJsonPath('data.totals', [
+                'sales' => ['in' => '130.00', 'out' => '0.00', 'kinds' => [
+                    ['type' => 'online_sale', 'amount' => '80.00'], ['type' => 'pos_sale', 'amount' => '50.00'],
+                ]],
+                'expenses' => ['out' => '0.00', 'kinds' => []],
             ])
             ->json('data');
         $this->assertEqualsCanonicalizing(['pos_sale', 'pos_sale', 'online_order', 'online_order'], array_column($all['movements'], 'type'));
@@ -85,7 +96,8 @@ class DailyLogSalesSystemTest extends TestCase
         foreach ([[$branch, 'in_store', 1], [$online, 'online', 0]] as [$site, $channel, $index]) {
             $entry = $all['entries'][$index];
             $this->assertSame($site->id, $entry['store_id']);
-            $this->getJson('/api/admin/daily-log?store_id='.$site->id)->assertOk()->assertJsonPath('data.entries', [$entry]);
+            $this->getJson('/api/admin/daily-log?store_id='.$site->id)->assertOk()->assertJsonPath('data.entries', [$entry])
+                ->assertJsonPath('data.totals.sales.in', $entry['amount']);
             foreach (['', '?store_id='.$site->id] as $query) {
                 $this->getJson('/api/admin/reports/financial'.$query)->assertOk()
                     ->assertJsonPath("data.sales_by_channel.$channel.sales_amount", $entry['amount']);

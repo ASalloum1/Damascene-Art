@@ -16,6 +16,7 @@ import ImageLightbox from './ImageLightbox.jsx';
 import SceneSourcePicker from './SceneSourcePicker.jsx';
 import { MAX_GALLERY_IMAGES, activeImagesCount } from './productGallery.mjs';
 import { activeSceneSource } from './sceneSource.mjs';
+import { costLines, isSpent, spentText } from './marketingScene/sceneAllowance.mjs';
 import './approvedRestockTheme.css';
 import styles from './MarketingSceneSection.module.css';
 
@@ -32,6 +33,8 @@ import styles from './MarketingSceneSection.module.css';
  * @param sceneAdded overrides detection (by URL) of whether the scene is already in the gallery
  * @param addLabel overrides the add button's text, e.g. «إكمال نشر المشهد» when an approved
  *   scene still awaits publication (ADR 0011) and the same action retries it
+ * @param {'generating' | 'picture' | null} unkept what would be lost with the window: a scene in the making, or one that is not in the gallery
+ * @param allowance how many paid pictures are left (useSceneAllowance), said before the press
  */
 export default function MarketingSceneSection({
   images = [],
@@ -48,6 +51,8 @@ export default function MarketingSceneSection({
   maxImages = MAX_GALLERY_IMAGES,
   english = false,
   addLabel = '',
+  allowance = null,
+  unkept = null,
 }) {
   const titleId = useId();
   const lang = english ? 'en' : 'ar';
@@ -64,11 +69,20 @@ export default function MarketingSceneSection({
   const activeSource = activeSceneSource(galleryImages, sourceImageId);
 
   const sourceUrl = activeSource?.url || '';
+  // One line says what the tool does next. Until there is a photo it is all that shows.
+  const note = !sourceUrl
+    ? (english ? 'Upload at least 1 product photo to enable scene generation.' : 'ارفع صورة واحدة على الأقل لتفعيل توليد المشهد.')
+    : sceneImage
+      ? (english ? 'Add the generated scene to the gallery, then choose the primary photo there.' : 'أضف المشهد إلى المعرض، ثم اختر الصورة الأساسية من هناك.')
+      : activeSource?.isPrimary
+        ? (english ? 'Made from the primary photo.' : 'يُنشأ من الصورة الأساسية.')
+        : (english ? 'Made from the photo you chose.' : 'يُنشأ من الصورة التي اخترتها.');
+  const spent = isSpent(allowance);
   const comparisonSource = galleryImages.find((image) => image.id === generatedFrom) ?? activeSource;
 
   return (
     <>
-      <section className={styles.scene} data-approved-theme="" dir={english ? 'ltr' : 'rtl'} lang={lang} aria-labelledby={titleId}>
+      <section className={styles.scene} data-edited={unkept !== null} data-edited-kind={unkept ?? undefined} data-approved-theme="" dir={english ? 'ltr' : 'rtl'} lang={lang} aria-labelledby={titleId}>
         <div className={styles.heading}>
           <div className={styles.headingIntro}>
             <span className={styles.headingIcon}><Sparkles size={18} aria-hidden="true" /></span>
@@ -77,23 +91,24 @@ export default function MarketingSceneSection({
                 <h3 id={titleId}>{english ? 'Marketing Scene' : 'مشهد تسويقي'}</h3>
                 {sceneImage ? <span className={styles.readyBadge}>{english ? 'Ready to preview' : 'جاهز للمعاينة'}</span> : null}
               </div>
-              <p>{english
-                ? 'Add the generated scene to the gallery, then choose the primary photo there.'
-                : 'أضف المشهد إلى المعرض، ثم اختر الصورة الأساسية من هناك.'}</p>
+              <p>{note}</p>
+              {sourceUrl && !isGalleryFull ? <p>{spent ? spentText(allowance, english) : costLines(allowance, english).join(' ')}</p> : null}
             </div>
           </div>
-          <button
-            type="button"
-            className={styles.generate}
-            onClick={() => activeSource && onGenerate?.(activeSource)}
-            disabled={!sourceUrl || isGalleryFull || generating}
-            aria-busy={generating || undefined}
-          >
-            <Sparkles size={16} aria-hidden="true" />
-            {generating
-              ? (english ? 'Generating…' : 'جارٍ التوليد…')
-              : sceneImage ? (english ? 'Regenerate' : 'إعادة التوليد') : (english ? 'Generate Scene' : 'توليد المشهد')}
-          </button>
+          {sourceUrl ? (
+            <button
+              type="button"
+              className={styles.generate}
+              onClick={() => onGenerate?.(activeSource)}
+              disabled={isGalleryFull || generating || spent}
+              aria-busy={generating || undefined}
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              {generating
+                ? (english ? 'Generating…' : 'جارٍ التوليد…')
+                : sceneImage ? (english ? 'Regenerate' : 'إعادة التوليد') : (english ? 'Generate Scene' : 'توليد المشهد')}
+            </button>
+          ) : null}
         </div>
 
         {isGalleryFull ? (
@@ -122,20 +137,20 @@ export default function MarketingSceneSection({
           </p>
         )}
         {sceneImage && comparisonSource ? (
-          <div className={styles.comparison} aria-label={english ? 'Compare product photo with proposed scene' : 'مقارنة صورة القطعة بالمشهد المقترح'} aria-live="polite">
+          <div className={styles.comparison} aria-label={english ? 'Compare product photo with proposed scene' : 'مقارنة صورة المنتج بالمشهد المقترح'} aria-live="polite">
             <figure className={styles.sourceFigure}>
               <button
                 type="button"
                 className={styles.imageFrame}
                 onClick={() => setPreview({
                   src: comparisonSource.url,
-                  alt: english ? 'Selected source product photo' : 'صورة القطعة المختارة كمصدر',
+                  alt: english ? 'Selected source product photo' : 'صورة المنتج المختارة كمصدر',
                   title: english ? 'Source Photo' : 'صورة المصدر',
                 })}
                 aria-label={english ? 'Zoom source photo' : 'تكبير صورة المصدر'}
                 title={english ? 'View full-size photo' : 'عرض الصورة بالحجم الكامل'}
               >
-                <img src={comparisonSource.url} alt={english ? 'Selected source product photo' : 'صورة القطعة المختارة كمصدر'} />
+                <img src={comparisonSource.url} alt={english ? 'Selected source product photo' : 'صورة المنتج المختارة كمصدر'} />
                 <span className={styles.zoomHint}><Maximize2 size={14} aria-hidden="true" /></span>
               </button>
               <figcaption>
@@ -167,27 +182,7 @@ export default function MarketingSceneSection({
               </figcaption>
             </figure>
           </div>
-        ) : (
-          <div className={`${styles.sourceState} ${sourceUrl ? styles.sourceReady : ''}`} role="status">
-            <span className={styles.sourceStateIcon}>
-              {sourceUrl ? <Check size={17} aria-hidden="true" /> : <ImagePlus size={19} aria-hidden="true" />}
-            </span>
-            <div>
-              <strong>
-                {sourceUrl
-                  ? (english ? 'Source photo ready for scene generation' : 'صورة المصدر جاهزة لتوليد المشهد')
-                  : (english ? 'Waiting for product photo' : 'بانتظار صورة المنتج')}
-              </strong>
-              <span>
-                {sourceUrl
-                  ? (activeSource?.isPrimary
-                    ? (english ? 'Will generate from the Primary photo (or pick another above).' : 'سيُنشأ المشهد من الصورة الأساسية تلقائياً (أو اختر صورة أخرى أعلاه).')
-                    : (english ? 'Will generate from your selected source photo.' : 'سيُنشأ المشهد من الصورة المختارة كمصدر.'))
-                  : (english ? 'Upload at least 1 product photo to enable scene generation.' : 'ارفع صورة واحدة على الأقل لتفعيل توليد المشهد.')}
-              </span>
-            </div>
-          </div>
-        )}
+        ) : null}
 
         {error ? <p className={styles.errorNote} role="alert">{error}</p> : null}
 

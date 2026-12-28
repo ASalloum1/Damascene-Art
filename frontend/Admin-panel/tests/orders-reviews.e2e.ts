@@ -2,6 +2,7 @@ import { openFromRail } from './support/navigation.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
+import { hide, openReview, publish, reviewRow } from '../../tests/support/reviewsPage.mjs';
 
 // The theme the scene steps choose, by the names the scene service gives it.
 const THEME = sceneTheme('old_damascus_wall');
@@ -41,8 +42,8 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
 
   // Orders list: GET /api/admin/orders.
   await openFromRail(screen, 'طلبات العملاء');
-  await main.getByRole('tab', 'كل الطلبات').tap();
-  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible();
+  await main.getByRole('tab', /^كل الطلبات/).tap();
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByLabel('الفترة الزمنية')).toHaveValue('today');
   const orderRow = main.getByRole('button').filter({ hasText: SEED.orderCustomer }).filter({ hasText: SEED.orderProduct });
   await expect(orderRow).toBeVisible({ timeout: 10_000 });
@@ -65,40 +66,37 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   await browser.keyboard.press('Escape');
   await expect(filters).toHaveCount(0);
 
-  // #272 B is read-only. The customer profile replaces the order and returns to it.
+  // The order is read beside its list. The customer's profile opens over it and closes back to it (#404).
   await orderRow.tap();
   const orderDialog = screen.getByRole('dialog', /^الطلب ORD-/);
-  await expect(orderDialog.getByText(SEED.orderProduct)).toBeVisible({ timeout: 10_000 });
+  await expect(orderDialog.getByText(SEED.orderProduct).first()).toBeVisible({ timeout: 10_000 });
   await expect(orderDialog.getByLabel('حالة الطلب')).toHaveCount(0);
   await expect(orderDialog.getByText('الدفع عند الاستلام')).toBeVisible();
   await orderDialog.getByRole('button', SEED.orderCustomer).tap();
   const customer = screen.getByRole('dialog', 'بيانات العميل');
   await expect(customer).toContainText(SEED.orderCustomer);
-  await expect(screen.getByRole('dialog')).toHaveCount(1);
-  await customer.getByRole('button', 'رجوع للطلب').tap();
-  await expect(orderDialog.getByText(SEED.orderProduct)).toBeVisible();
-  await expect(screen.getByRole('dialog')).toHaveCount(1);
+  await customer.getByRole('button', 'إغلاق').tap();
+  await expect(customer).toHaveCount(0);
+  await expect(orderDialog.getByText(SEED.orderProduct).first()).toBeVisible();
   await orderDialog.getByRole('button', 'إغلاق').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await expect(orderRow).toBeVisible();
 
   // Reviews list: GET /api/admin/reviews.
   await openFromRail(screen, 'التقييمات والمراجعات');
-  await expect(main.getByRole('heading', 'إدارة التقييمات', { level: 1 })).toBeVisible();
-  const reviewRow = main.getByRole('region', 'قائمة المراجعة').getByRole('button').filter({ hasText: SEED.reviewText });
-  await expect(reviewRow).toBeVisible({ timeout: 10_000 });
-  await reviewRow.tap();
-  const reviewPanel = main.getByRole('article');
+  await expect(main.getByRole('heading', 'التقييمات والمراجعات', { level: 1 })).toBeVisible();
+  const reviews = main.getByRole('region', 'قائمة المراجعة');
+  await expect(reviewRow(reviews, SEED.reviewText)).toBeVisible({ timeout: 10_000 });
+  const reviewPanel = await openReview(screen, reviews, SEED.reviewText);
   await expect(reviewPanel).toContainText(SEED.reviewText);
-  await expect(reviewPanel.getByText('بانتظار القرار', { exact: true })).toBeVisible();
+  await expect(reviewPanel.getByText(/^القرار خلال/)).toBeVisible();
 
   // Publish, then hide for a reason: POST /api/admin/reviews/{source}/{review}/status.
-  await reviewPanel.getByRole('button', 'نشر').tap();
+  await publish(reviewPanel);
   await expect(reviewPanel.getByText('منشور', { exact: true })).toBeVisible({ timeout: 10_000 });
-  await reviewPanel.getByRole('button', 'إخفاء').tap();
-  await reviewPanel.getByRole('radio', 'تقييم مزيف').tap();
-  await reviewPanel.getByRole('button', 'إخفاء التقييم').tap();
+  await hide(screen, reviewPanel, 'تقييم مزيف');
   await expect(reviewPanel.getByText('مخفي: تقييم مزيف', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await reviewPanel.getByRole('button', 'إغلاق').tap();
 
   // The generation waits until the test lets it through to the scene-generation stand-in.
   const generationStarted = deferred();
@@ -162,13 +160,15 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   await waitForDeferred(generationHandled, 'Admin scene response release');
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 15_000 });
 
-  // Choosing another product clears the unsaved scene of the first one.
+  // The scene is paid for: choosing another product keeps it, with the name of the product it was made for.
   await main.getByRole('button', 'تغيير من الكتالوج').tap();
   await catalogSearch.fill('Copper Tray');
   await catalog.getByRole('option', /Copper Tray DA-\d+/).tap();
   await catalog.getByRole('listbox', 'Copper Tray').getByRole('option').nth(0).tap();
   await expect(catalog).toHaveCount(0);
-  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
+  await expect(main.getByRole('region', 'مصدر الصورة')).toContainText('Copper Tray');
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible();
+  await expect(main.getByRole('region', 'المعاينة')).toContainText('Wooden Box');
   await browser.unroute('**/api/staff/scene/marketing');
 });
 
@@ -195,7 +195,7 @@ test('all order filters stay on screen as the date controls wrap', { session: 'a
 test('the order details name each source of a split line with its own count', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/orders?tab=all-orders');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const id = await browser.evaluate(async () => {
     const orders = (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders;
     return orders.find((item: { order_number: string }) => item.order_number === 'DA-E2E-70-001').id;
@@ -212,7 +212,7 @@ test('the order details name each source of a split line with its own count', { 
 test('a linked order shows its current status and refreshes the list on close', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
   await app.open('/orders?tab=all-orders');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const order = await browser.evaluate(async () => {
     const orders = (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders;
     return orders.find((item: { status: string }) => item.status === 'new');
@@ -258,7 +258,7 @@ test('the orders register sorts by amount and date and shows no selection boxes'
     await route.fulfill({ status: upstream.status, json: payload });
   });
   await app.open('/orders?tab=all-orders');
-  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   await expect(main.getByLabel('الفترة الزمنية')).toHaveValue('today');
   await main.getByLabel('الفترة الزمنية').selectOption({ value: 'all' });
   await expect(main.getByRole('button').filter({ hasText: 'ORD-' }).first()).toBeVisible({ timeout: 10_000 });

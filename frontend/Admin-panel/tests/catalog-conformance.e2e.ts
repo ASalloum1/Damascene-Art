@@ -20,7 +20,7 @@ async function openCatalog({ app, browser, screen }, language: 'ar' | 'en', them
   const english = language === 'en';
   await openFromRail(screen, english ? 'Products' : 'إدارة المنتجات');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', english ? 'Products Management' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', english ? 'Products' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   return main;
 }
 
@@ -60,6 +60,8 @@ test('an admin prints one product\'s QR labels from the row menu and from the de
   const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(row).toBeVisible();
 
+  // The page behind an open window is hidden from roles, so its stock is read first.
+  const stock = countIn(await row.getByRole('cell', /قطع/).textContent());
   await row.getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'طباعة ملصقات QR').tap();
   const single = screen.getByRole('dialog', 'طباعة ملصقات QR لمنتج واحد');
@@ -67,7 +69,6 @@ test('an admin prints one product\'s QR labels from the row menu and from the de
   await expect(single).toContainText('QR-DA-001');
   await expect(single).toContainText('رمز QR واحد مشترك لكل وحدات هذا المنتج');
   const quantity = single.getByRole('group', 'عدد الملصقات');
-  const stock = countIn(await row.getByRole('cell', /قطع/).textContent());
   await expect(quantity).toHaveText(String(stock));
   await quantity.getByRole('button', 'زيادة عدد الملصقات').tap();
   await expect(quantity).toHaveText(String(stock + 1));
@@ -81,7 +82,7 @@ test('an admin prints one product\'s QR labels from the row menu and from the de
   // The details window keeps the reference's action row: QR labels, add batch, edit and transfer.
   await row.getByRole('button', /^Mosaic Mirror/).tap();
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
-  for (const action of ['طباعة ملصقات QR', 'إضافة دفعة', 'نقل بضاعة']) {
+  for (const action of ['طباعة ملصقات QR', 'إضافة كمية', 'نقل بضاعة']) {
     await expect(details.getByRole('button', action)).toBeVisible();
   }
   await details.getByRole('button', 'طباعة ملصقات QR').tap();
@@ -102,8 +103,8 @@ test('the English label windows mirror the reference layout and the dark catalog
   const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await row.getByRole('button', 'Options').tap();
   await expect(screen.getByRole('menu')).toBeVisible();
-  expect(isDark(await effectiveBackground(browser, 'main [role="menu"]'))).toBe(true);
-  expect(isDark(await browser.evaluate(() => getComputedStyle(document.querySelector('main [role="menuitem"]')!).color))).toBe(false);
+  expect(isDark(await effectiveBackground(browser, '[role="menu"]'))).toBe(true);
+  expect(isDark(await browser.evaluate(() => getComputedStyle(document.querySelector('[role="menuitem"]')!).color))).toBe(false);
   await screen.getByRole('menuitem', 'Print QR Labels').tap();
   const single = screen.getByRole('dialog', 'Print Single-Product QR Labels');
   await expect(single.getByRole('img', 'QR code for Mosaic Mirror')).toBeVisible();
@@ -220,7 +221,7 @@ test('batch labels keep the R-RS chip and glyph with room for four quiet modules
   });
   // Match the R-RS outer frame. The real symbol keeps its four-module quiet zone inside it.
   expect(preview).toEqual({
-    border: '0px', background: 'color(srgb 0.784314 0.643137 0.352941 / 0.15)', colour: 'rgb(127, 90, 26)',
+    border: '0px', background: 'color(srgb 0.847059 0.65098 0.552941 / 0.15)', colour: 'rgb(116, 66, 47)',
     monospace: true, frame: '1px', width: 48, height: 48, download: true,
   });
 });
@@ -235,8 +236,8 @@ test('catalog and details show one product code, batch intake shows only the rea
   await title.tap();
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
   const detail = codes(await details.textContent());
-  await details.getByRole('button', 'إضافة دفعة').tap();
-  const intake = screen.getByRole('dialog', 'إضافة دفعة لمنتج موجود');
+  await details.getByRole('button', 'إضافة كمية').tap();
+  const intake = screen.getByRole('dialog', 'إضافة كمية لمنتج موجود');
   const batch = codes(await intake.textContent());
   expect({ catalog, detail, batch }).toEqual({ catalog: ['DA-001'], detail: ['DA-001'], batch: ['QR-DA-001'] });
 });
@@ -259,7 +260,7 @@ test('a product with a 0 stock row at a store stays in that store\'s list', { se
   expect(productId).not.toBeNull();
   try {
     const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'zero-row');
-    await main.getByLabel('المتجر').selectOption({ label: 'Damascene Art Downtown' });
+    await main.getByLabel('الموقع').selectOption({ label: 'Damascene Art Downtown' });
     await main.getByLabel('بحث عن منتج أو رمز QR…').fill('Zero Row Vase');
     const row = main.getByRole('row').filter({ hasText: 'Zero Row Vase' });
     await expect(row).toBeVisible();
@@ -293,19 +294,28 @@ test('#179 the add-product window names each wrong field, and asks before it dro
   await expect(add).toHaveCount(0);
 
   await open.tap();
-  // The window fills in the first location; without one, that field is named too.
-  await add.getByRole('tab', 'المعلومات').tap();
+  // The window fills in the first location once the list is there; without one, that field is named too.
+  await expect(add.getByLabel('الموقع')).not.toHaveValue('');
   await add.getByLabel('الموقع').selectOption({ value: '' });
-  await add.getByRole('tab', 'الصور والمشهد').tap();
-  await add.getByRole('button', 'إضافة واعتماد مباشرة').tap();
-  await expect(name).toBeFocused();
-  expect(await wrongFields()).toEqual({
+  const save = add.getByRole('button', 'إضافة واعتماد مباشرة');
+  await save.tap();
+  // The photos stand first in the window: a missing one is said together with the fields, and takes the focus (#404).
+  const photos = add.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار');
+  await expect(photos).toBeFocused();
+  await expect(add.getByText('أضف صورة واحدة على الأقل لإنشاء المنتج.', { exact: true })).toBeVisible();
+  const problems = {
     name: 'أدخل اسم المنتج.',
     details: 'أدخل مواصفات المنتج.',
     price: 'أدخل السعر رقماً من 0 فما فوق، بمنزلتين عشريتين على الأكثر.',
     quantity: 'أدخل كمية صحيحة لا تقل عن 1.',
     store_id: 'اختر الموقع.',
-  });
+  };
+  expect(await wrongFields()).toEqual(problems);
+  await photos.setInputFiles('tests/fixtures/product-request.png');
+  await expect(add.getByText('أضف صورة واحدة على الأقل لإنشاء المنتج.', { exact: true })).toHaveCount(0);
+  await save.tap();
+  await expect(name).toBeFocused();
+  expect(await wrongFields()).toEqual(problems);
   await name.fill('صينية نحاس');
   expect(Object.keys(await wrongFields())).toEqual(['details', 'price', 'store_id', 'quantity']);
 

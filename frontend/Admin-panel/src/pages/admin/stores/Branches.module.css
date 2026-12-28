@@ -1,0 +1,65 @@
+/* The stores: one table, and a branch beside it (#404). */
+.table small { display: block; font-weight: var(--font-weight-normal); }
+.table tbody th { overflow-wrap: anywhere; }
+.table tr[data-off] > :is(td, th) { color: var(--wb-ink-muted); }
+.table td[data-lead] { color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.table td[data-waits] { color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.table .missing { color: var(--wb-warning); }
+.head { display: inline-flex; align-items: center; gap: 4px; }
+.head > button { margin-block: -12px; }
+.none { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); }
+.missing { color: var(--wb-warning); }
+
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); color: var(--wb-ink-body); font-size: var(--font-size-base); font-variant-numeric: tabular-nums; }
+.panel :is(h3, p, dl, dd) { margin: 0; }
+.panel > section { display: grid; gap: 8px; padding-block: 16px; border-block-end: 1px solid var(--wb-border); }
+.panel > section:first-child { gap: 4px; padding-block-start: 0; }
+.panel h3 { color: var(--wb-ink); font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); }
+.panel > section:first-child h3 { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); }
+.net { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; color: var(--wb-ink); font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 1.25; }
+.quiet { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.quiet::first-letter { text-transform: uppercase; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; }
+.panel > section:first-child .facts { padding-block-start: 8px; }
+.facts dt, .lines dt { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.facts dd { color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.lines { display: grid; gap: 6px; }
+.lines > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.lines dd { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--wb-ink); overflow-wrap: anywhere; }
+.panel a { display: inline-flex; align-items: center; gap: 6px; min-block-size: 24px; color: var(--wb-ink); text-decoration: underline; text-decoration-color: var(--wb-border-strong); text-underline-offset: 4px; }
+.panel a:hover { text-decoration-color: currentColor; }
+.person { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--wb-ink); }
+.person strong { font-weight: var(--font-weight-semibold); }
+.contacts { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.contacts bdi { overflow-wrap: anywhere; }
+.waits { display: flex; align-items: center; gap: 8px; color: var(--wb-ink); }
+.waits svg { flex: none; color: var(--wb-warning); }
+.links { display: flex; flex-wrap: wrap; gap: 8px; padding-block-start: 16px; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; inline-size: 100%; }
+
+/* Ten columns on a small laptop: the air between them gives way before the words do. */
+@media (max-width: 1279px) { .table.table > * > tr > :is(td, th) { padding-inline: 8px; } .table.table > * > tr > :first-child { padding-inline-start: 16px; } }
+
+/* Narrower than its ten columns, a branch is one block: its name and state, then each figure beside its name. */
+@media (max-width: 1140px) {
+  .table, .table tbody { display: block; }
+  .table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 20px; align-items: start; padding: 14px 16px; border-block-end: 1px solid var(--wb-border); }
+  .table tbody tr:last-child { border-block-end: 0; }
+  .table.table.table tbody :is(td, th) { block-size: auto; inline-size: auto; padding: 0; border: 0; background: none; text-align: start; }
+  .table tbody tr[data-selected] { background: var(--color-gold-bg); }
+  .table tbody th { grid-column: 1 / 3; }
+  .table tbody td:nth-child(3) { grid-area: 1 / 3; }
+  .table tbody td:last-child { grid-area: 1 / 4; justify-self: end; }
+  .table td[data-name]::before { display: block; color: var(--wb-ink-muted); content: attr(data-name); font-size: var(--font-size-xs); font-weight: var(--font-weight-normal); }
+}
+@media (max-width: 640px) {
+  .table tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .table tbody th { grid-column: 1 / 2; }
+  .table tbody td:nth-child(3) { grid-area: 2 / 1; }
+  .table tbody td:last-child { grid-area: 1 / 2; }
+  .table tbody td:nth-child(2) { grid-area: 2 / 2; }
+  .table tbody td:nth-child(2)::before { display: none; }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lines > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

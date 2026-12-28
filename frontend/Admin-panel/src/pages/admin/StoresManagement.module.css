@@ -5,214 +5,18 @@
   padding-block-end: var(--space-8);
 }
 
-.addStore {
-  grid-column: 1 / -1;
-}
-
-/* Stores Grid */
-.storesGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-  gap: var(--space-5);
-}
-
-/* A long branch name must not widen the track past a phone screen (#329 story 29). */
-.storesGrid > * {
-  min-width: 0;
-}
-
-.storeCard {
-  background: var(--color-white);
-  border-radius: var(--radius-lg);
-  padding: var(--space-6);
-  box-shadow: var(--shadow-card);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  border: 1px solid var(--color-cream-mid);
-  border-block-start: 3px solid var(--wb-gold-border);
-  transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
-  position: relative;
-}
-
-.storeCard:hover {
-  box-shadow: var(--shadow-card-hover);
-  border-block-start-color: var(--color-gold);
-}
-
-.editCard {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: inherit;
-  background: transparent;
-}
-
-.powerButton {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  inline-size: 32px;
-  block-size: 32px;
-  border-radius: var(--radius-sm);
-  color: var(--wb-danger);
-  background: var(--wb-danger-bg);
-}
-
-.powerButton[data-status="active"] {
-  color: var(--wb-success);
-  background: var(--wb-success-bg);
-}
-
-.powerButton:hover:not(:disabled) {
-  box-shadow: inset 0 0 0 1px currentColor;
-}
-
-.powerButton:disabled {
-  opacity: 0.55;
-}
-
-/* Card Header */
-.storeCardHeader {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.storeIconWrapper {
-  width: 48px;
-  height: 48px;
-  background: var(--color-gold-bg);
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border: 1px solid var(--glass-border);
-}
-
-.storeIcon {
-  color: var(--color-gold);
-}
-
-.storeInfo {
-  flex: 1;
-  min-width: 0;
-}
-
-.storeName {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
-  margin: 0;
-  margin-block-end: var(--space-1);
-  overflow-wrap: anywhere;
-}
-
-.storeManager {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
-  display: block;
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* Divider — gradient fade line */
-.divider {
-  height: 1px;
-  background: var(--gradient-gold);
-  opacity: 0.15;
-}
-
-/* Stats */
-.storeStats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-3);
-}
-
-.statItem {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-2);
-  background: var(--color-cream);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-cream-mid);
-  transition: background var(--transition-fast);
-}
-
-.storeCard:hover .statItem {
-  background: var(--color-white);
-}
-
-.statIcon {
-  color: var(--color-gold);
-  opacity: 0.8;
-}
-
-.statLabel {
-  font-size: var(--font-size-tiny);
-  color: var(--color-text-secondary);
-  font-weight: var(--font-weight-medium);
-}
-
-.statValue {
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
-}
-
-.revenueRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3);
-  background: var(--wb-header-bg);
-  border-radius: var(--radius-md);
-  color: var(--color-white);
-}
-
-.revenueLabelGroup {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.revenueLabelGroup .statIcon {
-  color: var(--color-gold-light);
-}
-
-.revenueLabelGroup .statLabel {
-  color: var(--color-gold-light);
-  font-size: var(--font-size-xs);
-}
-
-/* Revenue value — bold gold */
-.revenueValue {
-  /* Center the taller numerals optically with the smaller revenue label. */
-  position: relative;
-  inset-block-start: 3px;
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-gold-light);
-}
+.page .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; }
+.tools p { margin: 0; color: var(--wb-ink-muted); }
 
 /* Form */
 .visit, .sections { grid-column:1 / -1; }
 .visit { display:grid; gap:12px; color:var(--wb-ink); min-width:0; }
-.visit h3 { font-size:16px; margin:4px 0 0; }
+.visit h3 { font-size:var(--font-size-md); margin:4px 0 0; }
 .visit h3:not(:first-child) { margin-top:12px; }
-.visit p { color:var(--wb-ink-muted); margin:0; font-size:12px; }
-.visit label, .days legend { font-size:12px; font-weight:600; }
-.visit input { font-size:14px; height:40px; padding:0 12px; border-radius:10px; }
-.visit textarea { font-size:14px; }
+.visit p { color:var(--wb-ink-muted); margin:0; font-size:var(--font-size-xs); }
+.visit label, .days legend { font-size:var(--font-size-xs); font-weight:var(--font-weight-semibold); }
+.visit input { font-size:var(--font-size-base); height:40px; padding:0 12px; border-radius:10px; }
+.visit textarea { font-size:var(--font-size-base); }
 .minimap { height:196px; border-radius:10px; overflow:hidden; background:var(--wb-surface-subtle); }
 .minimap:has([hidden]) { height:auto; padding:12px; }
 .coordinates, .hours { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:start; }
@@ -222,18 +26,13 @@
 .days legend { margin-bottom:8px; }
 .days button {
   border:1px solid var(--wb-border-strong); color:var(--wb-ink-body); background:var(--wb-surface);
-  min-height:32px; border-radius:10px; padding:0 8px; font-size:12px; cursor:pointer;
+  min-height:32px; border-radius:10px; padding:0 8px; font-size:var(--font-size-xs); cursor:pointer;
 }
 .days button[aria-pressed=true] {
-  background:var(--wb-gold-bg); color:var(--wb-gold-text); border-color:currentColor; font-weight:700;
+  background:var(--wb-gold-bg); color:var(--wb-gold-text); border-color:currentColor; font-weight:var(--font-weight-semibold);
 }
 .visit .warning { color:var(--wb-warning); display:flex; gap:6px; align-items:center; }
 .visit .error { color:var(--wb-danger); }
-.missing {
-  display:inline-block; width:max-content; font-size:12px; padding:3px 9px; border-radius:99px;
-  background:var(--wb-warning-bg); color:var(--wb-warning); line-height:1.4; white-space:nowrap;
-}
-.storeInfo .missing { display:block; margin-block-end:3px; }
 
 .formGrid {
   display: grid;
@@ -247,28 +46,6 @@
 }
 
 /* The dialog's section tabs (owner 2026-12-21: they read as the hub's tabs), each half the bar. */
-.sections {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-lg);
-  background: var(--color-white);
-}
-.sections > button {
-  flex: 1;
-  min-height: 40px;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid transparent;
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-:global([data-theme="dark"]) .sections {
-  background: var(--wb-surface);
-  border-color: var(--wb-border-strong);
-}
 
 .panel {
   grid-column: 1 / -1;
@@ -287,8 +64,8 @@
 /* #368: the store section's fields take the #165 input size the location section uses, so the
    English fields keep their size beside the Arabic ones (owner: nothing shrinks). */
 .formGrid input:not([type="time"]) { height:40px; padding:0 12px; }
-.formGrid :is(input, textarea) { font-size:14px; border-radius:10px; }
-.formGrid select { height:40px; font-size:13px; border-radius:10px; }
+.formGrid :is(input, textarea) { font-size:var(--font-size-base); border-radius:10px; }
+.formGrid select { height:40px; font-size:var(--font-size-sm); border-radius:10px; }
 
 .modalFooter {
   display: flex;
@@ -299,43 +76,7 @@
 
 /* Responsive */
 @media (max-width: 768px) {
-  .storesGrid {
-    grid-template-columns: 1fr;
-  }
-
   .formGrid, .panel {
     grid-template-columns: 1fr;
   }
-}
-
-.storeManager, .revenueValue {
-  overflow-wrap: anywhere;
-}
-
-.revenueRow {
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  font-variant-numeric: tabular-nums;
-}
-
-.storeCardHeader {
-  flex-wrap: wrap;
-}
-
-.storeInfo {
-  min-inline-size: min(100%, 90px);
-}
-
-.headerActions {
-  margin-inline-start: auto;
-}
-
-.statIcon, .storeIcon {
-  color: var(--wb-gold-text);
-  opacity: 1;
-}
-
-.statItem {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }

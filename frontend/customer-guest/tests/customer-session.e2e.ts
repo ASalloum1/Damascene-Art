@@ -52,7 +52,7 @@ test('staff login keeps both preferences beside the store link on desktop', asyn
         const selects = [...panel.querySelectorAll('select')];
         return selects.length === 2 && selects.every((select) => {
           const rect = select.getBoundingClientRect();
-          return rect.height === 44 && rect.left >= bounds.left && rect.right <= bounds.right
+          return rect.height === 40 && rect.left >= bounds.left && rect.right <= bounds.right
             && Math.abs(rect.y + rect.height / 2 - link.y - link.height / 2) < 1;
         });
       })).toBe(true);

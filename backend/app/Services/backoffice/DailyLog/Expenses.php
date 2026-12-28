@@ -24,7 +24,7 @@ final class Expenses
             $rows[] = [
                 'id' => 'expense:'.$expense->id, 'type' => 'expense', 'store_id' => $expense->store_id,
                 'occurred_at' => $expense->paid_at->toIso8601String(),
-                'reference' => 'M-'.str_pad((string) $expense->id, 6, '0', STR_PAD_LEFT),
+                'reference' => StoreExpense::numberOf($expense->id),
                 'description' => $expense->description, 'category' => $expense->category,
                 'amount' => $expense->amount,
                 'order_number' => $expense->orderNumber(),

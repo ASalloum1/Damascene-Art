@@ -18,7 +18,7 @@
   flex-direction: column;
   gap: var(--space-5);
   min-width: 0;
-  color: var(--color-navy);
+  color: var(--wb-ink);
 }
 .review :focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 3px; }
 .review button:disabled { opacity: 1; cursor: not-allowed; }
@@ -28,8 +28,7 @@
 .summary img { width: 100%; height: 140px; object-fit: contain; }
 .summary h3 { font-size: var(--font-size-lg); line-height: 1.7; }
 .summary p { margin-block: 6px; font-size: var(--font-size-sm); overflow-wrap: anywhere; }
-.summary p:first-child { color: var(--color-text-secondary); }
-.photoPreview { display: flex; flex-direction: column; align-items: center; background: var(--color-white); color: var(--color-navy); border-radius: var(--radius-sm); }
+.photoPreview { display: flex; flex-direction: column; align-items: center; background: var(--color-white); color: var(--wb-ink); border-radius: var(--radius-sm); }
 .photoPreview > span:last-child { display: flex; align-items: center; gap: 6px; padding-block: 6px; font-size: var(--font-size-xs); }
 .photoPreview:hover { background: var(--color-cream); }
 .summary > .imagePlaceholder { min-height: 90px; }
@@ -45,89 +44,77 @@
 .sceneApproval { display: flex; align-items: center; gap: 8px; margin-block-start: var(--space-3); font-size: var(--font-size-sm); }
 
 .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
-.choices button { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 14px; text-align: start; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-md); background: var(--color-white); color: var(--color-navy); }
+.choices button { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 14px; text-align: start; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-md); background: var(--color-white); color: var(--wb-ink); }
 .choices button > span { flex: 1; display: flex; flex-direction: column; gap: 6px; }
 .choices small { color: var(--color-text-secondary); font-size: var(--font-size-xs); line-height: 1.6; }
-.choices button[aria-pressed='true'] { background: var(--color-cream); border-color: var(--color-navy); }
+.choices button[aria-pressed='true'] { background: var(--color-cream); border-color: var(--wb-ink); }
 .choices button:hover:not(:disabled), .results button:hover { background: var(--color-cream); }
 
 .linkSection { display: flex; flex-direction: column; gap: var(--space-4); }
 .linkSection > h3 { font-size: var(--font-size-base); }
-.linkSection > label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
-.linkSection > label input { font: inherit; width: 100%; min-height: 48px; padding: 12px; border: 1px solid var(--color-field-border); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-navy); }
+.linkSection > label { display: flex; flex-direction: column; gap: 8px; font-size: var(--font-size-base); }
 .linkSection input::-webkit-search-cancel-button { display: none; }
-.linkSection input::placeholder { color: var(--color-text-secondary); }
 .results { display: flex; flex-direction: column; gap: var(--space-2); max-height: 250px; overflow: auto; }
-.results button { display: flex; flex-shrink: 0; padding: 12px; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-md); background: var(--color-white); color: var(--color-navy); text-align: start; align-items: center; gap: var(--space-3); }
-.results button[aria-pressed='true'] { border-color: var(--color-navy); background: var(--color-cream); }
+.results button { display: flex; flex-shrink: 0; padding: 12px; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-md); background: var(--color-white); color: var(--wb-ink); text-align: start; align-items: center; gap: var(--space-3); }
+.results button[aria-pressed='true'] { border-color: var(--wb-ink); background: var(--color-cream); }
 .results img, .results .imagePlaceholder { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; }
 .results button > span:not(.imagePlaceholder) { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 7px; }
-.results small { font-size: 12px; color: var(--color-text-secondary); line-height: 1.6; }
+.results small { font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: 1.6; }
 .selectedCheck { flex-shrink: 0; }
 
-.productFields, .impactPanel, .decisionPanel { min-width: 0; padding: var(--space-4); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+/* The parts of the window lie on its one surface, with a hairline between them. */
+.productFields, .impactPanel, .changes { min-width: 0; padding-block-start: 20px; border-block-start: 1px solid var(--wb-border); color: var(--wb-ink); }
+.summary + :is(.productFields, .impactPanel, .changes) { padding-block-start: 0; border-block-start: 0; }
+.changes h3 { margin-block-end: 8px; font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.changes > p { color: var(--wb-ink-muted); }
+.changes :is(td, tbody th) { padding-block: 8px; vertical-align: baseline; }
+.changes td { overflow-wrap: anywhere; }
+.changes strong { color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.decisionPanel { min-width: 0; padding: var(--space-4); color: var(--ink); border-radius: var(--radius-md); }
 .sectionHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-block-end: var(--space-3); }
 .sectionHeading h3, .pendingNote h3 { margin: 0; color: var(--ink); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
 .sectionHeading p, .pendingNote p { margin-block-start: 3px; color: var(--ink-muted); font-size: var(--font-size-xs); }
 .fieldsGrid { border: 0; padding: 0; margin: 0; min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(95px, .45fr); gap: var(--space-3); }
+/* A new card's fields stand in two equal columns, as in the product window. */
+.evenGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
 .namePair, .namePair > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: inherit; }
 .fieldWide { grid-column: 1 / -1; }
 
 .impactPanel .sectionHeading { align-items: center; }
 .totalImpact { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 5px 9px; color: var(--ink); background: var(--panel-muted); border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
-.tableScroll { width: 100%; overflow-x: auto; }
-.impactTable { width: 100%; border-collapse: collapse; font-size: var(--font-size-xs); }
-.impactTable th, .impactTable td { text-align: center; padding: 8px 10px; border-block-start: 1px solid var(--line); }
-.impactTable thead th { color: var(--ink-muted); font-weight: var(--font-weight-semibold); }
-.impactTable tbody th { color: var(--ink); font-weight: var(--font-weight-semibold); }
-.impactTable td { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.tableScroll { composes: more from './ui/table.module.css';  width: 100%; overflow-x: auto; }
 .changedQuantity { color: var(--good) !important; font-weight: var(--font-weight-bold); }
-.totalRow th, .totalRow td { color: var(--ink) !important; font-weight: var(--font-weight-bold); }
 .impactState { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin: 0; color: var(--ink-muted); font-size: var(--font-size-sm); }
 
-.decisionPanel { background: var(--panel-soft); }
+.decisionPanel { background: var(--wb-surface-subtle); }
 .pendingNote { display: flex; align-items: flex-start; gap: var(--space-3); }
 .actionButtons { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
-.secondaryButton, .dangerButton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-.secondaryButton { color: var(--ink); background: var(--panel); border-color: var(--line); }
-.secondaryButton:hover:not(:disabled) { background: var(--panel-muted); }
-.sceneAttachment .secondaryButton { margin-block-start: var(--space-3); }
-.dangerButton { color: var(--color-on-danger); background: var(--color-danger-fill); border-color: var(--color-danger-fill); }
+.dangerButton { composes: danger from './ui/controls.module.css'; }
+.sceneButton { composes: outline sm from './ui/controls.module.css'; margin-block-start: var(--space-3); }
 .rejectionForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; gap: var(--space-3); }
 .rejectionForm .actionButtons { grid-column: 1 / -1; }
-.resolutionPanel { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); color: var(--good); background: var(--good-soft); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.resolutionPanel { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); color: var(--good); background: var(--good-soft); border-radius: var(--radius-md); }
 .rejectedResolution { color: var(--color-danger-text); background: var(--danger-soft); }
 .resolutionIcon { display: inline-flex; flex: 0 0 auto; margin-block-start: 2px; }
 .resolutionPanel strong { display: block; color: var(--ink); font-size: var(--font-size-sm); }
 .resolutionPanel p { margin-block-start: 3px; color: var(--ink); font-size: var(--font-size-xs); }
 
-.footer, .decisionFooter, .linkingFooter, .modificationFooter { width: 100%; color: var(--color-navy); }
+.footer, .decisionFooter, .linkingFooter, .modificationFooter { width: 100%; color: var(--wb-ink); }
 .footer { display: flex; flex-direction: column; gap: 14px; }
 .decisionFooter, .linkingFooter { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; }
 /* An edit request's footer has no context beside the actions; keep them at the inline end like the other footers. */
 .modificationFooter { justify-content: flex-end; }
 .rejectFooter, .footer:not(.decisionFooter):not(.linkingFooter) { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.footerHint { display: flex; align-items: center; gap: 8px; color: var(--color-text-secondary); font-size: var(--font-size-xs); }
 .footerContext { display: flex; flex: 1; min-width: 0; align-items: center; flex-wrap: wrap; gap: 8px; }
-.footerContext strong { padding: 5px 10px; border-radius: 6px; background: var(--color-cream-dark); font-size: var(--font-size-sm); }
+.footerContext strong { padding: 5px 10px; border-radius: 8px; background: var(--color-cream-dark); font-size: var(--font-size-sm); }
 .footerContext > span { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .footerActions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; flex-shrink: 0; gap: 10px; }
 .decisionFooter .footerActions > .primary { order: 3; }
 .decisionFooter .footerActions > .reject { order: 1; }
 .linkDecisionButtons { display: flex; justify-content: flex-end; gap: 10px; }
-.linkDecisionButtons > button:is(.primary, .reject) { justify-content: flex-start; }
 .linkDecisionButtons > .primary { min-width: 230px; }
 .linkDecisionButtons > .reject { min-width: 132px; }
-.footer button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
-.footer .primary { background: var(--color-navy); color: var(--color-white); }
-.footer .primary:where(:hover):not(:disabled) { background: var(--color-navy-light); color: var(--color-on-media); }
-.footer .secondary { border: 1px solid var(--color-cream-deep); color: var(--color-navy); background: var(--color-white); }
-.footer .secondary:hover { background: var(--color-cream); }
-.footer .reject { color: var(--color-red); background: var(--color-white); border: 1px solid var(--color-cream-deep); }
-.footer .reject:hover:not(:disabled) { background: var(--color-error-bg); border-color: var(--color-red); }
-.footer button:disabled, .review .dangerButton:disabled { opacity: 1; background: var(--color-cream-dark); color: var(--color-text-secondary); border-color: var(--color-cream-deep); cursor: not-allowed; }
 /* The one-line label must not squeeze the icon beside it. */
-.footer button svg { flex-shrink: 0; }
 .footer :focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 3px; }
 
 @media (max-width: 760px) {
@@ -140,11 +127,6 @@
   .summary img { height: 120px; }
   .summary strong { display: inline-block; max-inline-size: 100%; }
   /* Let the cells' own padding align their text with the panel heading. */
-  .tableScroll { width: auto; margin-inline: -10px; }
-  .impactTable thead th { white-space: nowrap; }
-  .impactTable thead th span { display: none; }
-  .impactTable tbody th { width: 60%; text-align: start; }
-  .impactTable tbody th bdi { display: inline-block; }
   .summary h3 { font-size: var(--font-size-base); }
   .choices, .sceneAttachment { grid-template-columns: 1fr; }
   .sceneAttachment img { height: 170px; }
@@ -153,11 +135,15 @@
   .decisionFooter, .linkingFooter { flex-direction: column; align-items: stretch; gap: 12px; }
   .footerContext { flex: none; flex-direction: column; align-items: start; gap: 4px; }
   .footerActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .footer .footerActions button { font-size: 12px; white-space: nowrap; }
+  .footer .footerActions button { font-size: var(--font-size-xs); white-space: nowrap; }
   .modificationFooter .footerActions { display: flex; flex-wrap: nowrap; }
   .modificationFooter .footerActions > button { flex: 1; padding-inline: 10px; }
   .linkDecisionButtons { display: grid; grid-template-columns: 1fr; }
   .linkDecisionButtons > button { width: 100%; min-width: 0; }
+}
+
+@media (max-width: 600px) {
+  .evenGrid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 460px) {
@@ -167,22 +153,17 @@
 }
 
 :global(body[data-auth-theme='dark']) :is(.review, .footer) { --good: var(--color-success-text); color: var(--color-text-primary); }
-:global(body[data-auth-theme='dark']) :is(.choices button, .results button, .photoPreview, .footer .secondary) { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
-:global(body[data-auth-theme='dark']) .footer .reject { background: var(--color-control-bg); color: var(--color-danger-text); border-color: color-mix(in srgb, var(--dark-danger) 38%, transparent); }
-:global(body[data-auth-theme='dark']) .footer .primary:not(:disabled) { background: var(--color-gold-solid); color: var(--color-on-gold); }
 
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) :is(.review, .footer) { --good: var(--color-success-text); color: var(--color-text-primary); }
-  :global(body[data-auth-theme='system']) :is(.choices button, .results button, .photoPreview, .footer .secondary) { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
-  :global(body[data-auth-theme='system']) .footer .reject { background: var(--color-control-bg); color: var(--color-danger-text); border-color: color-mix(in srgb, var(--dark-danger) 38%, transparent); }
-  :global(body[data-auth-theme='system']) .footer .primary:not(:disabled) { background: var(--color-gold-solid); color: var(--color-on-gold); }
 }
 
 /* The shared approved theme paints dark table headers gold; this table keeps the prototype's ink. */
-:global(body[data-auth-theme='dark']) .review table.impactTable tbody th { color: var(--color-text-primary); }
-:global(body[data-auth-theme='dark']) .review table.impactTable thead th { color: var(--ink-muted); }
 
-@media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme='system']) .review table.impactTable tbody th { color: var(--color-text-primary); }
-  :global(body[data-auth-theme='system']) .review table.impactTable thead th { color: var(--ink-muted); }
-}
+.primary { composes: primary from './ui/controls.module.css'; }
+
+.secondary { composes: outline from './ui/controls.module.css'; }
+
+.reject { composes: dangerQuiet from './ui/controls.module.css'; }
+
+.impactTable { composes: table from './ui/table.module.css'; }

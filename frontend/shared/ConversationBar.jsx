@@ -1,30 +1,15 @@
-// The search and start controls from support inbox #230 B (dda614cd).
 import { Plus } from 'lucide-react';
-import s from './supportInbox/SupportInboxLayout.module.css';
+import SearchInput from './ui/SearchInput.jsx';
+import Button from './ui/Button.jsx';
 
+/** The head of a list of conversations: its search, and the button that starts one where that is possible. */
 export default function ConversationBar({ search, onSearch, searchLabel, placeholder, onStart, startLabel }) {
   return (
-    <div className={s.sidebarTop}>
-      <input
-        dir="auto"
-        type="search"
-        className="im-search-input"
-        name="conversationSearch"
-        autoComplete="off"
-        value={search}
-        onChange={(e) => onSearch(e.target.value)}
-        placeholder={placeholder}
-        aria-label={searchLabel}
-      />
-      <button
-        type="button"
-        className={s.newBtn}
-        onClick={onStart}
-        aria-label={startLabel}
-        title={startLabel}
-      >
-        <Plus size={18} aria-hidden="true" />
-      </button>
+    <div className="im-bar">
+      <SearchInput name="conversationSearch" label={searchLabel} placeholder={placeholder} value={search} onChange={onSearch} />
+      {onStart ? (
+        <Button variant="outline" className="im-start" onClick={onStart} aria-label={startLabel} title={startLabel}><Plus size={18} aria-hidden="true" /></Button>
+      ) : null}
     </div>
   );
 }

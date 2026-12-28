@@ -1,4 +1,4 @@
-// Tajawal font registration for @react-pdf/renderer.
+// IBM Plex Sans Arabic for @react-pdf/renderer: the staff apps' typeface (#404), as the whole TTF files that a PDF needs.
 //
 // Files live in /public/fonts/ and use Vite's configured base path — no CDN
 // dependency. The hyphenation callback is disabled so
@@ -15,10 +15,10 @@ export function registerPdfFonts() {
   registered = true;
 
   Font.register({
-    family: 'Tajawal',
+    family: 'IBM Plex Sans Arabic',
     fonts: [
-      { src: `${import.meta.env.BASE_URL}fonts/Tajawal-Regular.ttf` },
-      { src: `${import.meta.env.BASE_URL}fonts/Tajawal-Bold.ttf`, fontWeight: 'bold' },
+      { src: `${import.meta.env.BASE_URL}fonts/IBMPlexSansArabic-Medium.ttf`, fontWeight: 500 },
+      { src: `${import.meta.env.BASE_URL}fonts/IBMPlexSansArabic-SemiBold.ttf`, fontWeight: 600 },
     ],
   });
 

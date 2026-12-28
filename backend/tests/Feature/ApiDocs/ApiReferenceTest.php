@@ -180,7 +180,7 @@ class ApiReferenceTest extends ApiReferenceTestCase
 
         // A limit of one kind of coupon is not the limit of all.
         $this->assertArrayNotHasKey('maximum', $this->bodyFields('POST /api/admin/coupons')['value']);
-        $this->assertSame('At most 100 for a percentage. More than 0.', $says('POST /api/admin/coupons', 'value'));
+        $this->assertSame('From 1 to 100 for a percentage. More than 0.', $says('POST /api/admin/coupons', 'value'));
         $this->assertStringContainsString('Small and capital letters are the same here.', $says('POST /api/admin/coupons', 'code'));
         $this->assertStringNotContainsString('Small and capital', $says('PATCH /api/admin/refused-parcels/{refusal}/courier-payment', 'courier_paid'));
         $this->assertSame('At most 2 decimal places. More than 0.', $says('POST /api/online-manager/orders/{order}/ship', 'agreed_shipping_price'));

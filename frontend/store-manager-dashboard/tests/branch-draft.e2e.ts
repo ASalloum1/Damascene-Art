@@ -57,7 +57,7 @@ test('a branch manager can keep an unsent task message or discard it on departur
   const home = rail.getByRole('link', 'الرئيسية');
   await keepDraft(() => home.tap());
   await expect(home).toBeFocused();
-  await screen.getByRole('banner').hover();
+  await screen.getByRole('button', 'قائمة الحساب').hover();
   await keepDraft(() => queueItem.tap(), () => browser.keyboard.press('Escape'));
   await expect(queueItem).toBeFocused();
   await keepDraft(() => browser.evaluate(() => window.history.back()), () => popup.getByRole('button', 'إغلاق').tap());
@@ -67,7 +67,14 @@ test('a branch manager can keep an unsent task message or discard it on departur
   await expectWarning();
   await discard.tap();
   await expect(popup).toHaveCount(0);
+  // An opened task is a step of its own (#404): Back closes it, and the next Back leaves the page without a question.
+  await expect(browser).toHaveURL(/\/store\/fulfillment-tasks$/);
+  await expect(message).toHaveCount(0);
+  await browser.evaluate(() => window.history.back());
   await expect(browser).toHaveURL(/\/store\/$/);
+  await expect(popup).toHaveCount(0);
+  await browser.evaluate(() => window.history.forward());
+  await expect(browser).toHaveURL(/\/store\/fulfillment-tasks$/);
   await browser.evaluate(() => window.history.forward());
   await expect(browser).toHaveURL(taskUrl);
   await task.getByRole('button', /^رسائل التجهيز/).tap();

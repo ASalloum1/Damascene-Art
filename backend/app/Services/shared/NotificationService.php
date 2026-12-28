@@ -45,7 +45,7 @@ class NotificationService
                 'store_id' => null,
                 'type' => 'order',
                 'title' => 'طلب جديد '.$orderNumber,
-                'description' => sprintf('تم استلام طلب جديد من %s بقيمة %s.', $this->customer($customerName), StaffText::money($amount)),
+                'description' => sprintf('من %s بقيمة %s.', $this->customer($customerName), StaffText::money($amount)),
                 // Links name a page the staff apps route, with the record in the query (staffRouter.mjs, #243).
                 'link' => '/admin/orders?tab=all-orders&order='.$cart->id,
             ],
@@ -83,8 +83,42 @@ class NotificationService
                 'title' => trim(($withOrder ? 'طلب جديد ' : 'مهمة تجهيز للطلب ').$orderNumber),
                 'description' => $withOrder
                     ? 'لديك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.'
-                    : 'أُسندت إلى فرعك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.',
+                    : 'أُسندت إلى فرعك، لإرسالها إلى المتجر الإلكتروني.',
                 'link' => '/store/fulfillment-tasks?allocation='.$task->id,
+            ],
+        );
+    }
+
+    /**
+     * Tells the online store that a branch or the warehouse does not have pieces of an order: somebody has to choose another
+     * source while the customer waits (#404). The caller writes one for each report. What the online store counts itself,
+     * «وصل أقل», tells the others only.
+     */
+    public function notifyOrderShortage(OrderItemAllocation $missing): void
+    {
+        $missing->loadMissing('store', 'productCart.product', 'productCart.cart');
+        $line = $missing->productCart;
+        $number = ApiPresenter::orderNumber($line->cart);
+        SystemNotification::record(
+            StaffNotificationKind::OrderShortage,
+            [
+                'order_number' => $number,
+                'source' => $missing->store->englishName(),
+                'product' => $line->product?->english_name ?? $line->soldName(),
+                'quantity' => $missing->quantity,
+            ],
+            [
+                'audience' => 'online-manager',
+                'store_id' => null,
+                'type' => 'order',
+                'title' => 'نقص في الطلب '.StaffText::code($number),
+                'description' => sprintf(
+                    'الناقص %s من %s في %s. اختر مصدراً بديلاً، أو اتفق مع العميل.',
+                    StaffText::count('piece', $missing->quantity),
+                    StaffText::name($line->soldName()),
+                    StaffText::name($missing->store->name),
+                ),
+                'link' => '/store/orders?tab=orders&order='.$line->cart_id,
             ],
         );
     }
@@ -101,7 +135,6 @@ class NotificationService
         }
 
         $number = ApiPresenter::orderNumber($refusal->cart);
-        $orderNumber = StaffText::code($number);
         $this->recordOnce(
             StaffNotificationKind::RefusedParcel,
             ['order_number' => $number],
@@ -109,8 +142,8 @@ class NotificationService
                 'audience' => 'store-manager',
                 'store_id' => (int) $refusal->destination_store_id,
                 'type' => 'order',
-                'title' => 'طرد مرفوض عند الاستلام '.$orderNumber,
-                'description' => 'رفض العميل الطلب '.$orderNumber.' عند الاستلام، وسيعيد المندوب الطرد إلى فرعك. استلمه وافحص قطعه من «طرود المندوب».',
+                'title' => 'طرد مرفوض عند الاستلام '.StaffText::code($number),
+                'description' => 'سيعيده المندوب إلى فرعك. استلمه وافحص قطعه من «طرود المندوب».',
                 'link' => '/store/returns?section=parcels&open='.$refusal->id,
             ],
         );
@@ -138,8 +171,8 @@ class NotificationService
                 'type' => 'message',
                 'title' => 'رسالة جديدة من العملاء',
                 'description' => $contactUs->subject
-                    ? sprintf('رسالة جديدة بعنوان "%s" من %s.', StaffText::name($contactUs->subject), $this->customer($customerName))
-                    : sprintf('رسالة جديدة بدون عنوان من %s.', $this->customer($customerName)),
+                    ? sprintf('"%s"، من %s.', StaffText::name($contactUs->subject), $this->customer($customerName))
+                    : sprintf('بدون عنوان، من %s.', $this->customer($customerName)),
                 'link' => '/admin/messages',
             ],
         );
@@ -156,9 +189,6 @@ class NotificationService
         );
 
         $organization = $specialOrder->isWholesale() ? $specialOrder->organization_name : null;
-        $title = $specialOrder->label().' جديد';
-        $description = sprintf('%s #%d من %s', $title, $specialOrder->id, $this->customer($customerName))
-            .($organization ? ': '.StaffText::name($organization).'.' : '.');
 
         $this->recordOnce(
             StaffNotificationKind::SpecialRequest,
@@ -172,8 +202,8 @@ class NotificationService
                 'audience' => 'admin',
                 'store_id' => null,
                 'type' => 'message',
-                'title' => $title,
-                'description' => $description,
+                'title' => $specialOrder->label().' جديد '.StaffText::code('#'.$specialOrder->id),
+                'description' => 'من '.$this->customer($customerName).($organization ? ': '.StaffText::name($organization) : '').'.',
                 'link' => '/admin/special-requests?request='.$specialOrder->id,
             ],
         );
@@ -198,7 +228,7 @@ class NotificationService
         $label = ['addition' => 'طلب إضافة', 'modification' => 'طلب تعديل', 'restock' => 'طلب تعبئة'][$type];
         $names = implode('، ', array_map(StaffText::name(...), array_slice($products, 0, self::NAMED_PRODUCTS)));
         $more = count($products) - self::NAMED_PRODUCTS;
-        $description = $label.' من '.StaffText::name((string) $request->store?->name).($names === '' ? '' : ': '.$names).($more > 0 ? ' (+'.$more.')' : '').'.';
+        $description = 'من '.StaffText::name((string) $request->store?->name).($names === '' ? '' : ': '.$names).($more > 0 ? ' (+'.$more.')' : '').'.';
 
         $reviewPages = ['admin' => '/admin/products?tab=requests'];
         if (! $restock) {
@@ -263,7 +293,7 @@ class NotificationService
                 'type' => 'alert',
                 'title' => 'تنبيه مخزون منخفض',
                 // The count stands after a colon, where «قطعتان» is right.
-                'description' => sprintf('انخفض مخزون المنتج "%s". الكمية المتبقية: %s.', StaffText::name($product->name), StaffText::count('piece', $quantity)),
+                'description' => sprintf('"%s"، الكمية المتبقية: %s.', StaffText::name($product->name), StaffText::count('piece', $quantity)),
                 'link' => $link,
             ],
         );

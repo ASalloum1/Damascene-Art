@@ -45,7 +45,7 @@ class StaffProductResource extends ApiResource
             'status' => ApiPresenter::normalizeProductStatus($this->status),
             'status_label' => ApiPresenter::productStatusLabel($this->status),
             'rating' => (float) ($this->average_rate ?? 0),
-            'review_count' => $this->rateFeedbackProducts()->count(),
+            'review_count' => (int) ($this->rate_feedback_products_count ?? $this->rateFeedbackProducts()->count()),
             'category' => $this->category ? [
                 'id' => $this->category->id,
                 'name' => $this->category->name,

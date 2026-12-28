@@ -42,8 +42,7 @@ test('the branch manager is notified of a refused parcel coming back and opens t
   await popover.getByRole('button').filter({ hasText: parcel!.title }).tap();
 
   await expect(browser).toHaveURL(new RegExp(`/store/returns\\?(?=.*section=parcels)(?=.*open=${refusalId}(?:&|$))`), { timeout: 10_000 });
-  const sections = screen.getByRole('main').getByRole('navigation', 'أقسام الإرجاع');
-  await expect(sections.getByRole('button', /^طرود المندوب/)).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
+  await expect(screen.getByRole('main').getByRole('tab', /^طرود المندوب/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   await expect(desk.getByRole('heading', `فحص الطرد ${orderNumber}`)).toBeVisible();
   await app.screenshot('branch-refused-parcel-notification');
 
@@ -53,11 +52,9 @@ test('the branch manager is notified of a refused parcel coming back and opens t
   await choosePreference(screen, 'اللغة', 'English');
   const number = parcel!.title.split(' ').at(-1)!;
   const title = 'Parcel refused at delivery ' + number;
-  const description = `The customer refused order ${number} at delivery. The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.`;
-  await expect(main.getByText(title)).toBeVisible();
-  await expect(main.getByText(description)).toBeVisible();
+  const description = 'The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.';
+  await expect(main.getByRole('button').filter({ hasText: title })).toContainText(description);
   await screen.getByRole('button', /^Notifications/).tap();
   const englishPanel = screen.getByRole('dialog', 'Notifications panel');
-  await expect(englishPanel.getByText(title)).toBeVisible();
-  await expect(englishPanel.getByText(description)).toBeVisible();
+  await expect(englishPanel.getByRole('button').filter({ hasText: title })).toContainText(description);
 });

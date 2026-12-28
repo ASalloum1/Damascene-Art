@@ -3,13 +3,11 @@
 namespace App\Models;
 
 use App\Services\Auth\Google\GoogleIdentity;
-use Illuminate\Database\ConcurrencyErrorDetector;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use Throwable;
 
 /**
  * One press of «الدخول عبر Google», until the account opens (ADR 0057). Each step works once, for a
@@ -52,16 +50,16 @@ class GoogleSignInAttempt extends Model
     /** Null when this browser did not start it, or its time is over, or an answer came before. */
     public static function answered(string $browser, string $state): ?self
     {
-        $marked = self::patiently(fn (): int => self::startedBy($browser, $state)->whereNull('answered_at')->update(['answered_at' => now()]));
+        $marked = self::startedBy($browser, $state)->whereNull('answered_at')->update(['answered_at' => now()]);
 
         return $marked === 1 ? self::startedBy($browser, $state)->first() : null;
     }
 
     public function prove(GoogleIdentity $identity): void
     {
-        self::patiently(fn (): bool => $this->update([
+        $this->update([
             'identity' => get_object_vars($identity), 'expires_at' => now()->addMinutes(self::MINUTES_TO_OPEN),
-        ]));
+        ]);
     }
 
     /** The attempt with its proven identity, which opens an account once. Null as in answered(). */
@@ -87,12 +85,6 @@ class GoogleSignInAttempt extends Model
     {
         return self::query()->where('state_hash', self::hash($state))
             ->where('browser_hash', self::hash($browser))->where('expires_at', '>', now());
-    }
-
-    /** Google answers once, so a write around that answer tries again while SQLite is busy with another (ADR 0054). */
-    private static function patiently(callable $write): mixed
-    {
-        return retry(3, $write, 100, fn (Throwable $exception): bool => (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception));
     }
 
     private static function hash(string $value): string

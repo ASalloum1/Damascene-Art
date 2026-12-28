@@ -15,45 +15,37 @@ const TABS = [
   { id: 'requests', ar: 'مراجعة الطلبات', en: 'Review Requests' },
 ];
 
-export default function AdminProductsHub({ onNavigate, navigationOptions = {}, onFilterChange }) {
+export default function AdminProductsHub({ navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const activeTab = TABS.some((item) => item.id === navigationOptions.tab)
     ? navigationOptions.tab
     : 'catalog';
 
-  // A product's «تعديل البطاقة» or «نقل بضاعة» continues in the catalog or the transfers tab, which open their
-  // window for it when they mount. Choosing a tab yourself drops the action, so a later visit opens nothing (#243).
-  const [productAction, setProductAction] = useState(null);
-  const runProductAction = (action, id) => {
-    setProductAction({ action, id });
-    const tab = action === 'transfer' ? 'transfers' : 'catalog';
-    // The details window closes first and drops a linked product; the tab change keeps it dropped (#243).
-    onFilterChange({ ...NO_PRODUCT_FILTERS, tab, product: undefined, productId: undefined });
+  // A product's «نقل بضاعة» continues in the transfers tab, which opens its window for it when it mounts. Choosing a
+  // tab yourself drops it, so a later visit opens nothing (#243).
+  const [productToTransfer, setProductToTransfer] = useState(null);
+  const goTo = (tab, productId = null) => {
+    setProductToTransfer(productId);
+    onFilterChange({ ...NO_PRODUCT_FILTERS, tab });
   };
-  const selectTab = (tabId) => {
-    setProductAction(null);
-    onFilterChange({ ...NO_PRODUCT_FILTERS, tab: tabId });
-  };
-  const actionFor = (action) => (productAction?.action === action ? productAction : null);
-
-  const subtitle = english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR';
+  const startTransfer = (productId) => goTo('transfers', productId);
 
   const fallback = (
     <div role="status">{english ? 'Loading section…' : 'جارٍ تحميل القسم…'}</div>
   );
 
   return (
-    <ProductsHubChrome english={english} subtitle={subtitle} tabs={TABS} activeTab={activeTab} onSelect={selectTab}>
+    <ProductsHubChrome english={english} tabs={TABS} activeTab={activeTab} onSelect={(tab) => goTo(tab)}>
       <Suspense fallback={fallback}>
         {activeTab === 'warehouse' ? (
-          <WarehouseInventory onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
+          <WarehouseInventory navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : activeTab === 'transfers' ? (
-          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={actionFor('transfer')?.id ?? null} />
+          <StockTransfersPage navigationOptions={navigationOptions} onFilterChange={onFilterChange} transferProductId={productToTransfer} />
         ) : activeTab === 'requests' ? (
-          <ProductRequestsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
+          <ProductRequestsManagementPage navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : (
-          <AdminCatalog onProductAction={runProductAction} productAction={actionFor('edit')} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
+          <AdminCatalog onTransfer={startTransfer} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         )}
       </Suspense>
     </ProductsHubChrome>

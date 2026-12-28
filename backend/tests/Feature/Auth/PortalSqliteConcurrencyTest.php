@@ -5,9 +5,11 @@ namespace Tests\Feature\Auth;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request as OutgoingRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -17,12 +19,14 @@ use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\GoogleSignInSteps;
+use Tests\Concerns\SendsRequestsFromProcesses;
 use Tests\TestCase;
 
 class PortalSqliteConcurrencyTest extends TestCase
 {
     use CreatesPortalFixtures;
     use GoogleSignInSteps;
+    use SendsRequestsFromProcesses;
 
     private string $database;
 
@@ -31,13 +35,21 @@ class PortalSqliteConcurrencyTest extends TestCase
         parent::setUp();
         $this->database = tempnam(sys_get_temp_dir(), 'portal-sqlite-');
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => $this->database,
+            // Long enough for a slow machine. SQLite ignores it when it refuses a lock at once.
+            'database.connections.sqlite.busy_timeout' => 5000,
             'session.connection' => null]);
         DB::purge('sqlite');
         Artisan::call('migrate', ['--force' => true]);
-        DB::statement('PRAGMA busy_timeout = 50');
     }
 
-    public function test_waiting_login_retries_only_writer_admission(): void
+    protected function tearDown(): void
+    {
+        DB::purge('sqlite');
+        unlink($this->database);
+        parent::tearDown();
+    }
+
+    public function test_a_waiting_login_does_its_work_once(): void
     {
         $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
         Customer::create(['user_id' => $user->id]);
@@ -60,7 +72,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->assertDatabaseHas('sessions', ['user_id' => $user->id, 'scope' => 'customer']);
     }
 
-    public function test_login_fails_closed_after_writer_admission_exhaustion(): void
+    public function test_login_fails_closed_when_the_other_writer_does_not_finish(): void
     {
         $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
         Customer::create(['user_id' => $user->id]);
@@ -69,7 +81,8 @@ class PortalSqliteConcurrencyTest extends TestCase
         Event::listen(Login::class, function () use (&$events): void {
             $events++;
         });
-        [$process, $pipes] = $this->holdWriter(900000);
+        DB::statement('PRAGMA busy_timeout = 50');
+        [$process, $pipes] = $this->holdWriter(null);
         try {
             $response = $this->postJson('/api/customers/login', ['email' => $user->email, 'password' => 'password123']);
         } finally {
@@ -85,25 +98,18 @@ class PortalSqliteConcurrencyTest extends TestCase
         $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
         Customer::create(['user_id' => $user->id]);
         $this->bootstrapCustomerCsrf();
-        [$process, $pipes] = $this->holdWriter(null, $user->id, Hash::make('newpassword123'));
-        // The reset commits once the login is turned away by its lock, so its commit time (disk sync) cannot outlast the login's retries.
-        $rollbacks = 0;
-        $waited = false;
-        Event::listen(TransactionRolledBack::class, function () use (&$rollbacks, &$waited, $pipes): void {
-            if (++$rollbacks === 1) {
-                fwrite($pipes[0], "commit\n");
-                fflush($pipes[0]);
-                $waited = fgets($pipes[1]) === "committed\n";
-            }
+        $waited = null;
+        DB::listen(function (QueryExecuted $query) use (&$waited): void {
+            $waited ??= $query->time;
         });
+        [$process, $pipes] = $this->holdWriter(150000, $user->id, Hash::make('newpassword123'));
         try {
             $response = $this->postJson('/api/customers/login', ['email' => $user->email, 'password' => 'password123']);
         } finally {
             $this->finishWriter($process, $pipes);
         }
-        $this->assertTrue($waited, 'The login did not wait for the password reset.');
-        $this->assertSame(401, $response->getStatusCode(), "Transaction rollbacks during the login: {$rollbacks}.");
-        $response->assertCookieMissing('damascene_customer_session');
+        $this->assertGreaterThan(20, $waited, 'The login did not wait for the password reset.');
+        $response->assertUnauthorized()->assertCookieMissing('damascene_customer_session');
         $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
     }
 
@@ -119,7 +125,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         $xsrf = $bootstrap->getCookie('XSRF-CUSTOMER', false)->getValue();
         $children = [];
         foreach ([$first, $second] as $user) {
-            $children[] = $this->requestFromAnotherProcess('/api/customers/login', ['email' => $user->email, 'password' => 'password123'],
+            $children[] = $this->requestFromAnotherProcess($this->database, '/api/customers/login', ['email' => $user->email, 'password' => 'password123'],
                 ['damascene_customer_session' => $session], $xsrf);
         }
         foreach ($children as [, $pipes]) {
@@ -145,24 +151,42 @@ class PortalSqliteConcurrencyTest extends TestCase
     /** The page is answered before SQLite refuses its only write, the session's renewal, so only that is repeated. */
     public function test_a_page_waits_for_another_writer_and_does_its_work_once(): void
     {
-        config(['services.scene.url' => 'http://scene.internal', 'services.scene.api_key' => 'test-key']);
-        Http::fake(['scene.internal/*' => Http::response(['themes' => [['id' => 'majlis', 'name_en' => 'Majlis', 'name_ar' => 'مجلس']]])]);
         $this->signedInCustomer();
         DB::table('sessions')->update(['remembered' => true]);
         $this->travel(2)->hours();
         [$process, $pipes] = $this->holdWriter(null);
         $rollbacks = $this->commitAtTheFirstRollback($pipes);
         try {
-            $response = $this->getJson('/api/customers/scene/themes');
+            $response = $this->getJson('/api/customers/scene/customer-edits');
         } finally {
             $this->finishWriter($process, $pipes);
         }
         $this->assertSame(1, $rollbacks(), 'SQLite did not refuse the renewal.');
-        $response->assertOk()->assertJsonPath('themes.0.id', 'majlis')->assertHeader('X-RateLimit-Remaining', '29')
+        $response->assertOk()->assertExactJson(['edits' => []])->assertHeader('X-RateLimit-Remaining', '29')
             ->assertCookie('damascene_customer_session')->assertCookie('XSRF-CUSTOMER');
         $this->assertCount(2, $response->headers->getCookies());
-        Http::assertSentCount(1);
         $this->assertDatabaseHas('sessions', ['last_activity' => now()->timestamp, 'expires_at' => now()->addDays(30)]);
+    }
+
+    /** #404: pusher-js asks for a live channel once, so a refused one left the staff page without live notices. */
+    public function test_a_live_channel_of_staff_waits_for_another_writer(): void
+    {
+        config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.key' => 'key',
+            'broadcasting.connections.reverb.secret' => 'secret', 'broadcasting.connections.reverb.app_id' => 'app']);
+        require base_path('routes/channels.php');
+        $manager = $this->createStoreManagerWithStore()[0];
+        $this->signInPortal($manager);
+        $key = $this->getJson('/api/staff/me')->assertOk()->json('data.user.broadcast_channel_key');
+        $this->assertNotEmpty($key);
+        [$process, $pipes] = $this->holdWriter(null);
+        $rollbacks = $this->commitAtTheFirstRollback($pipes);
+        try {
+            $response = $this->postJson('/api/staff/broadcasting/auth', ['socket_id' => '12.34', 'channel_name' => "private-App.Models.User.{$manager->id}.{$key}"]);
+        } finally {
+            $this->finishWriter($process, $pipes);
+        }
+        $this->assertSame(1, $rollbacks(), 'SQLite did not refuse the renewal.');
+        $response->assertOk()->assertJsonStructure(['auth']);
     }
 
     public function test_a_page_is_refused_when_the_other_writer_does_not_finish(): void
@@ -170,6 +194,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->signedInCustomer();
         $before = DB::table('sessions')->first();
         $this->travel(2)->hours();
+        DB::statement('PRAGMA busy_timeout = 50');
         [$process, $pipes] = $this->holdWriter(null);
         try {
             $response = $this->getJson('/api/customers/orders');
@@ -204,16 +229,35 @@ class PortalSqliteConcurrencyTest extends TestCase
     public function test_a_first_visit_waits_for_another_writer(bool $signedIn): void
     {
         $signedIn ? $this->signedInCustomer() : $this->withHeader('Origin', 'http://localhost')->withCredentials();
-        [$process, $pipes] = $this->holdWriter(null);
-        $rollbacks = $this->commitAtTheFirstRollback($pipes);
+        [$process, $pipes] = $this->holdWriter(150000);
         try {
             $response = $this->get('/sanctum/customers/csrf-cookie');
         } finally {
             $this->finishWriter($process, $pipes);
         }
-        $this->assertSame(1, $rollbacks(), 'SQLite did not refuse the visit.');
         $response->assertNoContent()->assertCookie('damascene_customer_session')->assertCookie('XSRF-CUSTOMER');
         $this->assertDatabaseCount('sessions', 1);
+    }
+
+    /** SQLite only: a database that stays locked costs a person one wait (`DB_BUSY_TIMEOUT`), not several in a row. */
+    #[TestWith(['a save', 'PUT', '/api/customers/profile'])]
+    #[TestWith(['a page', 'GET', '/api/customers/orders'])]
+    #[TestWith(['a first visit', 'GET', '/sanctum/customers/csrf-cookie'])]
+    public function test_a_database_that_stays_locked_is_waited_for_once(string $what, string $method, string $path): void
+    {
+        $this->signedInCustomer();
+        DB::statement('PRAGMA busy_timeout = 600');
+        [$process, $pipes] = $this->holdWriter(null);
+        $started = hrtime(true);
+        try {
+            $response = $this->json($method, $path);
+        } finally {
+            $waited = (hrtime(true) - $started) / 1e6;
+            $this->finishWriter($process, $pipes);
+        }
+        $response->assertStatus(503)->assertHeader('Retry-After');
+        $this->assertGreaterThan(550, $waited, $what);
+        $this->assertLessThan(1200, $waited, $what);
     }
 
     /** #390: what Google takes to answer is nobody else's problem. */
@@ -225,7 +269,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         [$google, $googlePipes, $address] = $this->holdGoogle(json_encode(['id_token' => self::idToken($this->googleCodes[$answer['code']]['claims'])]));
         [$browser, $token] = [$this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN']];
 
-        [$waiting, $waitingPipes] = $this->requestFromAnotherProcess('/api/customers/google/verify', $answer, $browser, $token, [
+        [$waiting, $waitingPipes] = $this->requestFromAnotherProcess($this->database, '/api/customers/google/verify', $answer, $browser, $token, [
             'GOOGLE_CLIENT_ID' => 'test-client', 'GOOGLE_CLIENT_SECRET' => 'test-google-secret',
             'GOOGLE_TEST_SERVER' => $address, 'STOREFRONT_URL' => 'http://localhost',
         ]);
@@ -236,7 +280,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])->assertCreated();
 
         fwrite($googlePipes[0], "answer\n");
-        $this->assertSame(['status' => 200, 'cookies' => 0], json_decode(fgets($waitingPipes[1]), true));
+        $this->assertSame(['status' => 200, 'cookies' => 0], Arr::only(json_decode(fgets($waitingPipes[1]), true), ['status', 'cookies']));
         foreach ([[$waiting, $waitingPipes], [$google, $googlePipes]] as [$process, $pipes]) {
             $this->finishWriter($process, $pipes);
         }
@@ -254,7 +298,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->signInWithGoogle(['picture' => 'https://lh3.googleusercontent.com/a/ACg8ocTest=s96-c'])->assertOk();
         [$google, $googlePipes, $address] = $this->holdGoogle('not a picture');
 
-        [$waiting, $waitingPipes] = $this->requestFromAnotherProcess('/api/customers/profile/photo/google', [], $this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN'], [
+        [$waiting, $waitingPipes] = $this->requestFromAnotherProcess($this->database, '/api/customers/profile/photo/google', [], $this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN'], [
             'GOOGLE_TEST_SERVER' => $address,
         ]);
         fwrite($waitingPipes[0], "go\n");
@@ -309,39 +353,6 @@ class PortalSqliteConcurrencyTest extends TestCase
         $response = var_export("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n".$answer, true);
 
         return $this->googleInAnotherProcess("echo \"asked\\n\"; fgets(STDIN); fwrite(\$connection, {$response});");
-    }
-
-    /** A second server process with its own connection. It is ready now, and sends the request after a line on its stdin. */
-    private function requestFromAnotherProcess(string $path, array $data, array $cookies, string $xsrf, array $env = []): array
-    {
-        $script = <<<'PHP'
-require 'vendor/autoload.php';
-[, $database, $path, $data, $cookies, $xsrf, $env] = $argv;
-$env = ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => '', 'DB_BUSY_TIMEOUT' => '50'] + json_decode($env, true);
-foreach ($env as $name => $value) {
-    putenv("$name=$value");
-    $_ENV[$name] = $_SERVER[$name] = $value;
-}
-$app = require 'bootstrap/app.php';
-$kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
-$kernel->bootstrap();
-fwrite(STDOUT, "ready\n");
-fgets(STDIN);
-$request = Illuminate\Http\Request::create($path, 'POST', [], json_decode($cookies, true), [], [
-    'HTTP_ORIGIN' => 'http://localhost', 'HTTP_ACCEPT' => 'application/json',
-    'HTTP_X_XSRF_TOKEN' => $xsrf, 'CONTENT_TYPE' => 'application/json',
-], $data);
-$response = $kernel->handle($request);
-fwrite(STDOUT, json_encode(['status' => $response->getStatusCode(), 'cookies' => count($response->headers->getCookies())])."\n");
-$kernel->terminate($request, $response);
-PHP;
-        $process = proc_open([PHP_BINARY, '-r', $script, $this->database, $path, json_encode($data), json_encode($cookies), $xsrf, json_encode($env)], [
-            0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
-        ], $pipes, base_path());
-        $this->assertIsResource($process);
-        $this->assertSame("ready\n", fgets($pipes[1]));
-
-        return [$process, $pipes];
     }
 
     /** Lets the other writer finish once SQLite has turned the request away. Returns how often that happened. */

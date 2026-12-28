@@ -1,0 +1,323 @@
+/* An opened order beside its list (#404). One surface: its parts stand under each other with a thin line between them,
+   never a box in a box. Full screen on a phone. */
+.od .od-dialog.od-sheet {
+  --dialog-inline-inset: var(--space-5);
+  display: none;
+  inline-size: min(600px, 100vw);
+  max-inline-size: none;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
+  margin-inline-start: auto;
+  padding: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+.od .od-dialog.od-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+/* The list stays readable under it. */
+.od .od-sheet::backdrop {
+  background: color-mix(in srgb, var(--overlay-bg) 62%, transparent);
+}
+.od .od-sheet:focus-visible {
+  outline: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .od .od-sheet[open] {
+    animation: od-sheet-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes od-sheet-in {
+  from { transform: translateX(-32px); opacity: 0; }
+}
+.od[dir='ltr'] .od-sheet[open] {
+  animation-name: od-sheet-in-ltr;
+}
+@keyframes od-sheet-in-ltr {
+  from { transform: translateX(32px); opacity: 0; }
+}
+
+.od .od-sheet > header {
+  position: static;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  padding: 14px var(--dialog-inline-inset) 12px;
+  border-block-end: 1px solid var(--rule);
+}
+.od .od-sheet > header > .od-actions {
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+}
+.od .od-sheet > header > .od-actions:last-child {
+  flex: none;
+  gap: 4px;
+}
+.od-sheet-title {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.od-sheet-title p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  font-size: var(--od-fs-meta);
+}
+.od-sheet-title .od-sheet-customer {
+  color: var(--muted);
+}
+.od .od-sheet > :not(header) {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.od .od-sheet > .op-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border-radius: 0;
+}
+
+/* Whose turn it is: the first line of every opened order. */
+.order-turn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--ink);
+  font-size: var(--od-fs-body);
+  line-height: 1.55;
+}
+.order-turn:has(button) {
+  align-items: center;
+}
+.order-turn > svg {
+  margin-block-start: 2px;
+  color: var(--quiet);
+}
+.order-turn[data-mine='true'] {
+  background: var(--tint);
+}
+.order-turn[data-mine='true'] > svg {
+  color: var(--accent);
+}
+.od-sheet .order-turn {
+  flex: none;
+  padding: 12px var(--dialog-inline-inset);
+  border-radius: 0;
+}
+
+/* The parts of the panel. */
+.od-sheet .slip-body {
+  gap: 0;
+  padding-inline: var(--dialog-inline-inset);
+}
+.od-sheet :is(.slip-lines > * + *, .slip-body > .slip-contact) {
+  border-block-start: 1px solid var(--rule);
+}
+.od-sheet .slip-lines > .slip-items-list {
+  border-block-start: 0;
+}
+.od-sheet .slip-section-head {
+  margin: 0;
+  padding-block: 16px 4px;
+}
+.od .od-sheet h3 {
+  font-size: var(--od-fs-body);
+  font-weight: var(--font-weight-semibold);
+}
+.od-sheet .slip-item {
+  --thumb: 56px;
+  padding-block: 12px;
+}
+.od-sheet .slip-product-meta > strong,
+.od-sheet .slip-product-total {
+  font-size: var(--od-fs-body);
+}
+.od-sheet .slip-payment {
+  margin: 0;
+  padding: 14px 0;
+  border-inline: 0;
+  border-block-end: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.od-sheet .slip-contact {
+  padding: 16px 0 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.od-sheet .slip-contact-head h3 {
+  color: var(--ink);
+}
+.od-sheet .op-polished .op-journey article {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.od-sheet .op-route-inline {
+  margin-block: 0;
+}
+.od-sheet .op-polished .op-track {
+  margin: 0;
+  padding-block: 4px;
+}
+.od-sheet .op-polished .op-track > div {
+  gap: 6px;
+}
+.od-sheet .op-stop-label {
+  gap: 0;
+}
+.od-sheet .op-stop-label strong {
+  font-size: var(--od-fs-body);
+  font-weight: var(--font-weight-medium);
+}
+.od-sheet .piece-operations {
+  gap: 8px;
+  margin-block-start: 10px;
+}
+@container (min-width: 521px) {
+  .od-sheet .op-polished .op-track::before,
+  .od-sheet .op-polished .op-track::after {
+    inset-block-start: 25px;
+  }
+}
+
+/* The one full button of an order stays in sight at the foot, however long the order is. */
+.od .od-sheet > .op-main > :is(.op-shipping, .od-stack:has(> .delivery-actions)) {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  flex: none;
+  margin: auto 0 0;
+  padding: 12px var(--dialog-inline-inset);
+  border-block-start: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--paper);
+}
+.od .od-sheet > .op-main > .op-shipping {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.od .od-sheet > .op-main > .op-shipping > h3 {
+  color: var(--quiet);
+  font-weight: var(--font-weight-medium);
+}
+.od .od-sheet > .op-main > .op-shipping > .op-shipping-actions {
+  flex: 1 1 auto;
+}
+.od .od-sheet > .op-main > .od-surface {
+  flex: none;
+  margin-inline: var(--dialog-inline-inset);
+}
+
+/* The order's way: a line of points, the done ones full, the next one a ring, the later ones faint. */
+.order-journey {
+  padding-block: 16px;
+}
+.order-journey ol {
+  display: grid;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.order-journey li {
+  --dot: var(--color-green);
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding-block-end: 14px;
+  padding-inline-start: 26px;
+  font-size: var(--od-fs-body);
+  line-height: 1.5;
+}
+.order-journey li:last-child {
+  padding-block-end: 0;
+}
+.order-journey li::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 3px;
+  block-size: 9px;
+  inline-size: 9px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.order-journey li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-block: 19px -3px;
+  inset-inline-start: 7px;
+  inline-size: 1px;
+  background: var(--wb-border-strong);
+}
+.order-journey li[data-state='stopped'] {
+  --dot: var(--color-red);
+}
+.order-journey li:is([data-state='next'], [data-state='later'])::before {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--wb-border-strong);
+}
+.order-journey li[data-state='next']::before {
+  box-shadow: inset 0 0 0 2px var(--color-orange);
+}
+.order-journey li[data-state='later'] {
+  color: var(--quiet);
+}
+.order-journey-title {
+  font-weight: var(--font-weight-medium);
+}
+.order-journey li:is([data-state='next'], [data-state='later']) .order-journey-title {
+  font-weight: var(--font-weight-normal);
+}
+.order-journey small {
+  display: block;
+}
+.order-journey time {
+  flex: none;
+  color: var(--quiet);
+  font-size: var(--od-fs-meta);
+}
+@container (max-width: 420px) {
+  .order-journey li { display: block; }
+  .order-journey time { display: block; }
+}
+@media (max-width: 640px) {
+  .od .od-dialog.od-sheet { --dialog-inline-inset: 16px; inline-size: 100vw; }
+  .od .od-sheet h2 { font-size: var(--font-size-lg); white-space: nowrap; }
+  /* Owner (#298): on a narrow screen the two stand over each other, «شحن الطلب» on top. Only that one stays in sight;
+     cancelling waits under it at the end of the order, so the order's way is not covered. */
+  .od .od-sheet > .op-main > .op-shipping[data-ready],
+  .od-sheet .op-shipping[data-ready] > .op-shipping-actions { display: contents; }
+  .od .od-sheet > .op-main > .op-shipping[data-ready] > h3 { display: none; }
+  .od-sheet .op-shipping[data-ready] .op-ship {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 2;
+    order: 1;
+    margin-block-start: auto;
+    padding: 8px var(--dialog-inline-inset);
+    border-block-start: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .od-sheet .op-shipping[data-ready] > .op-shipping-actions > button { order: 2; align-self: center; margin-block: 4px 12px; }
+  .od .od-sheet > .op-main > .od-stack:has(> .delivery-actions) { padding-block: 8px; }
+  .od-sheet .delivery-actions > h3 { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .od-sheet .delivery-actions > button { flex: 1; }
+  /* Nothing to press yet, so nothing to keep in sight. */
+  .od .od-sheet > .op-main > .op-shipping:not([data-ready]) { position: static; }
+}

@@ -1,45 +1,28 @@
-/* From the approved prototype's ProductsManagementIntegrationPrototype.module.css (commit 24c50983). */
-.detail, .detailActions {
-  --font-size-xs: 12px;
-  --font-size-tiny: 12px;
-}
-.detail { display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; }
-.detail p { margin-block: 12px; }
-.detail dl > div { display: flex; justify-content: space-between; padding-block: 8px; }
-.detailPhoto { min-inline-size: 0; align-self: start; padding: 20px; background: var(--color-cream); border-radius: 12px; }
-.detailPhoto > img, .noPhoto { width: 100%; height: 260px; object-fit: contain; }
-.noPhoto { display: flex; align-items: center; justify-content: center; color: var(--color-text-secondary); }
-.productCode { display: block; margin-block-start: 14px; color: var(--color-text-secondary); font-size: var(--font-size-sm); text-align: start; }
-.detailPhoto { --gallery-extra: calc(14px + 1.6 * var(--font-size-sm)); }
-.detailPhoto .noPhoto { height: calc(260px + var(--gallery-extra)); }
-.storeGrid { display: grid; inline-size: max-content; max-inline-size: 100%; grid-template-columns: repeat(var(--columns, 1), 1fr); gap: 8px; }
-.storeGrid button, .detailActions [role="switch"] { justify-content: flex-start; text-align: start; }
-.storeGrid button svg, .detailActions [role="switch"] svg { order: -1; }
-.detailInfo > :first-child { color: var(--color-pill-text); }
-.detailActions > button:not(:disabled) { color: var(--color-pill-text); border-color: currentColor; }
-.detailInfo { overflow-wrap: anywhere; min-width: 0; }
-.detailDescription { font-size: var(--font-size-md); line-height: 1.9; }
-.detailPrice { display: flex; align-items: center; justify-content: space-between; padding-block: 14px; border-block-end: 1px solid var(--color-cream-deep); }
-.detailPrice > span { color: var(--color-text-secondary); }
-.detailPrice strong { font-size: var(--font-size-2xl); }
-.detailStock,.detailPublication { margin-block-start:20px; }
-.detailStock dt { overflow-wrap: anywhere; }
-.detailStock dd { margin-inline-start: 8px; white-space: nowrap; }
-.detailStock h3,.detailPublication h3 { font-size:var(--font-size-md); margin-block-end:12px; }
-.detailStock dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 4px 20px; }
-.detailActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-block-start: 20px; padding-block-start: 20px; border-block-start: 1px solid var(--color-cream-deep); }
+/* A product beside its list (#404): what it is, how many and where, then what can be done with it. */
+.lead { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start; }
+.photo { --gallery-size: 240px; min-inline-size: 0; }
+.photo :is(img, .noPhoto) { border-radius: 10px; background: var(--wb-surface-hover); object-fit: cover; }
+.noPhoto { display: grid; place-items: center; block-size: var(--gallery-size); color: var(--wb-ink-muted); }
 
-.disabledAction { display: grid; gap: var(--space-1); text-align: center; }
-.disabledAction > button:disabled { color: var(--color-text-primary); border-color: var(--color-cream-deep); }
-.disabledAction small { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.facts { display: grid; gap: 14px; margin: 0; }
+.facts dt { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.facts dd { margin: 0; color: var(--wb-ink); }
+.price { font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: var(--line-tight); }
 
-@media (max-width: 768px) {
-  .detail { grid-template-columns: 1fr; }
-}
+.part { margin-block-start: 20px; padding-block-start: 16px; border-block-start: 1px solid var(--wb-border); }
+.part h3 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); }
+.partHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-block-size: 36px; }
+.description { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
+.part.part tbody th { font-weight: var(--font-weight-normal); }
+.part.part :is(th, td):first-child { padding-inline-start: 0; }
+.note { display: block; font-weight: var(--font-weight-normal); }
+.none { color: var(--wb-ink-muted); }
+.warning { margin: 0 0 8px; color: var(--color-warning); font-size: var(--font-size-sm); }
+
+.disabledAction { display: grid; justify-items: center; gap: 2px; }
+.disabledAction small { color: var(--wb-ink-muted); font-size: var(--font-size-xs); }
 
 @media (max-width: 600px) {
-  .detailStock dl { grid-template-columns: minmax(0, 1fr); }
-  .detailPhoto > img, .noPhoto { height: 180px; }
-  .detailPhoto .noPhoto { height: calc(180px + var(--gallery-extra)); }
-  .detailActions > button, .disabledAction { flex: 1 1 100%; }
+  .lead { grid-template-columns: 132px minmax(0, 1fr); gap: 16px; }
+  .photo { --gallery-size: 132px; }
 }

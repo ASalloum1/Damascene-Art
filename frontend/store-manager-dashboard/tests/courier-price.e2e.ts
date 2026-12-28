@@ -13,7 +13,8 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   expect((await browserApi(browser, `${tasks}/${task.id}/handoff`, 'POST')).status).toBe(200);
   await switchStaff({ app, browser, screen }, credentials.user('online'));
   const orders = '/api/online-manager/orders';
-  const order = (await browserApi(browser, orders)).payload.data.orders.find((row) => row.order_number === number);
+  const row = (await browserApi(browser, orders)).payload.data.orders.find((item) => item.order_number === number);
+  const { order } = (await browserApi(browser, `${orders}/${row.id}`)).payload.data;
   for (const allocation of order.items[0].allocations) {
     expect((await browserApi(browser, `${orders}/${order.id}/allocations/${allocation.id}/receive`, 'POST')).status).toBe(200);
   }
@@ -21,8 +22,8 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   await app.open('/store/');
   await choosePreference(screen, 'اللغة', 'English');
   const ready = main.getByTestId('dashboard-task-orders_ready_to_ship').filter({ hasText: number });
-  await ready.getByRole('button', /DA-E2E-70-001/).tap();
-  const ship = ready.getByRole('button', 'Confirm Shipment');
+  await ready.getByTestId(/^dashboard-task-item-/).tap();
+  const ship = ready.getByRole('button', 'Confirm shipment');
   await expect(ship).toBeDisabled();
   const price = ready.getByLabel('Agreed shipping price in USD');
   await price.fill('0.001');
@@ -53,7 +54,8 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   await expect(price).toHaveValue('7.50');
   await app.screenshot('inline-courier-price');
   await ship.tap();
-  await expect(ready).toHaveCount(0);
+  // The row says what was done and stays under the pointer, so the list does not move while the next one is pressed.
+  await expect(ready.getByRole('button', /^Shipped/)).toBeVisible();
   await expect(browser).toHaveURL('/store/');
   const shipped = (await browserApi(browser, `${orders}/${order.id}`)).payload.data.order;
   expect(shipped.status).toBe('shipped');
@@ -67,11 +69,10 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   await app.open('/store/returns?section=receipt');
   await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(number);
   await main.getByRole('button', 'بحث').tap();
-  await main.getByRole('button', 'تحديد الكل').tap();
+  await main.getByRole('checkbox', 'تحديد الكل').tap();
   for (const ordinal of [1, 2]) {
     const piece = `Fulfillment Test Bowl، القطعة ${ordinal}`;
-    await main.getByRole('button', `سليمة ${piece}`).tap();
-    await main.getByRole('button', `قبول الإرجاع ${piece}`).tap();
+    await main.getByRole('button', `قبول: سليمة إلى المخزون ${piece}`).tap();
   }
   const payment = main.getByRole('textbox', 'مبلغ الردّ Fulfillment Test Bowl، القطعة 1');
   const confirm = main.getByRole('button', 'تأكيد القرار');
@@ -89,7 +90,7 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   await expect(payment).toHaveAttribute('aria-invalid', 'false');
   await confirm.tap();
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
-  const pay = refund.getByRole('button', 'ردّ المبلغ');
+  const pay = refund.getByRole('button', /^ردّ \$[\d.,]+ للعميل$/);
   await expect(refund.getByLabel(/^المبلغ المُعاد للعميل/)).toHaveCount(0);
   const payout = browser.locator('#refunded-amount');
   await expect(payout).toHaveText('$190');
@@ -98,7 +99,7 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   await expect(summary.getByText('$7.50')).toHaveAttribute('dir', 'ltr');
   await expect(pay).toBeEnabled();
   await expect(payout).toHaveText('$197.50');
-  await expect(summary).toContainText(/إجمالي الفاتورة\s*\$197\.50/);
+  await expect(pay).toHaveText('ردّ $197.50 للعميل');
   const drafts = (await browserApi(browser, '/api/store-manager/return-visits')).payload.data.drafts;
   const draft = drafts.find(row => row.order_number === number);
   expect(draft.shipping_due_amount).toBe(0);

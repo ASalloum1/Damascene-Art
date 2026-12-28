@@ -11,3 +11,16 @@ export function storeDisplayName(store, english) {
   if (english && ENGLISH_SYSTEM_NAMES[store?.kind]) return ENGLISH_SYSTEM_NAMES[store.kind];
   return store?.name ?? store?.store_name ?? '';
 }
+
+/**
+ * The stores a report can be read for: the working ones, and the chosen one even when it was disabled since. Without it
+ * the list would say «كل المتاجر» over the figures of one store.
+ */
+export function storeChoices(stores, chosenId, english) {
+  return stores
+    .filter((store) => store.status === 'active' || String(store.id) === chosenId)
+    .map((store) => ({
+      value: String(store.id),
+      label: `\u2068${storeDisplayName(store, english)}\u2069${store.status === 'active' ? '' : english ? ' (disabled)' : ' (معطّل)'}`,
+    }));
+}

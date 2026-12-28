@@ -23,18 +23,18 @@ test('saved photo deletion visually distinguishes the destructive action', { ses
   await expect(popup.getByRole('button', 'إلغاء')).toBeFocused();
   // The model missed a delete button without its red and a confirm moved over the upload area: measure both.
   const look = await browser.evaluate(() => {
-    const confirm = [...document.querySelectorAll('[role="group"]')].find((group) => group.textContent?.includes('من المعرض نهائياً'))!;
-    const colour = (label: string) => getComputedStyle([...confirm.querySelectorAll('button')].find((button) => button.textContent?.trim() === label)!).color;
+    const confirm = document.querySelector('[role="group"][aria-label="تأكيد حذف الصورة 2"]')!;
+    const button = (label: string) => getComputedStyle([...confirm.querySelectorAll('button')].find((one) => one.textContent?.trim() === label)!);
     const [inner, card] = [confirm, confirm.closest('article')!].map((element) => element.getBoundingClientRect());
     return {
-      remove: colour('حذف'),
-      cancel: colour('إلغاء'),
+      remove: `${button('حذف').color} on ${button('حذف').backgroundColor}`,
+      cancel: button('إلغاء').color,
       insideItsCard: inner.left >= card.left && inner.right <= card.right && inner.top >= card.top && inner.bottom <= card.bottom,
     };
   });
-  expect(look).toEqual({ remove: 'rgb(179, 38, 30)', cancel: 'rgb(26, 31, 58)', insideItsCard: true });
+  expect(look).toEqual({ remove: 'rgb(253, 249, 244) on rgb(158, 35, 32)', cancel: 'rgb(70, 25, 31)', insideItsCard: true });
   await agent.assert(
-    'In the upper part of the editor, a red question asks whether to delete photo 2. Under it are two buttons: حذف in red with a trash icon, and إلغاء in a neutral look. The question and both buttons are easy to read, and none of them lies over the text or the buttons of another box.',
+    'In the upper part of the editor, a red question asks whether to delete photo 2. Under it are two buttons: حذف on red with a trash icon, and إلغاء in a neutral look. The question and both buttons are easy to read, and none of them lies over the text or the buttons of another box.',
     { vision: 'only', timeout: 120_000 },
   );
 });

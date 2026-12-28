@@ -56,6 +56,7 @@ export default function useRefusedParcels() {
     [request, showToast, t, english, reload],
   );
 
-  // A notification may select a parcel that arrived after this desk was opened.
-  return { ...state, loading: state.loading || state.open !== open, pending, receive, reload };
+  // A notification may select a parcel that arrived after this desk was opened: it is awaited. A known one opens at once.
+  const awaited = open && state.open !== open && !state.parcels.some((parcel) => String(parcel.id) === open);
+  return { ...state, loading: state.loading || Boolean(awaited), pending, receive, reload };
 }

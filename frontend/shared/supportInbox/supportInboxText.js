@@ -1,9 +1,6 @@
-// Text the «دعم العملاء» tab derives from a conversation: times, linked records,
-// list previews and the claim groups.
+// What the «دعم العملاء» tab derives from a conversation: its linked record, who waits and the claim groups.
 
-import { shortDayTimeText } from '../staffDateTime.mjs';
-
-export const formatSupportTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
+import { holdsPhone, holdsWords } from '../searchText.mjs';
 
 const LINKED_RECORD_LABELS = {
   order: ['طلب', 'Order'],
@@ -27,17 +24,33 @@ export function linkedRecordLabel(record, english) {
   return `${labels[english ? 1 : 0]} ${record.reference}`;
 }
 
-export function previewText(conv, english) {
-  return conv.last_message?.body
-    || (conv.last_message?.attachments?.length
-      ? (english ? 'Image attachment' : 'صورة مرفقة')
-      : (english ? 'No messages yet' : 'لا توجد رسائل بعد'));
+/** An open conversation whose last word is the customer's waits for an answer. */
+export const waitsForUs = (conv) => conv.status !== 'closed' && conv.last_message?.sender_role === 'customer';
+
+const saidAt = (conv) => Date.parse(conv.last_message_at ?? '') || 0;
+
+// Who waits comes first, the longest on top; the answered ones follow, the newest on top.
+const inTurn = (a, b) => waitsForUs(b) - waitsForUs(a) || (waitsForUs(a) ? saidAt(a) - saidAt(b) : saidAt(b) - saidAt(a)) || a.id - b.id;
+
+/** A customer waits for this person's answer: the conversation is nobody's yet, or claimed by them. */
+export const waitsForMe = (conv, currentUserId) => waitsForUs(conv) && (!conv.claimed_by || Number(conv.claimed_by.id) === Number(currentUserId));
+
+/** The conversations whose customer waits for this person, the longest wait first. */
+export function waitForAnswer(items, currentUserId) {
+  return items.filter((conv) => waitsForMe(conv, currentUserId)).sort(inTurn);
+}
+
+/** Whether the typed words, or a phone number, are in the conversation as the list knows it. */
+export function matchesSupport(conv, typed) {
+  const { customer } = conv;
+  return holdsPhone([customer?.phone], typed)
+    || holdsWords([conv.subject, customer?.full_name, customer?.email, conv.claimed_by?.full_name, conv.last_message?.body], typed);
 }
 
 /** The inbox grouped by what needs doing: waiting to be claimed, claimed by you, with a colleague, closed. */
 export function supportGroups(items, currentUserId) {
   const me = Number(currentUserId);
-  const open = items.filter((c) => c.status !== 'closed');
+  const open = items.filter((c) => c.status !== 'closed').sort(inTurn);
   return [
     { key: 'unclaimed', title: ['تنتظر الاستلام', 'Waiting to be claimed'], items: open.filter((c) => !c.claimed_by) },
     { key: 'mine', title: ['مستلمة منك', 'Claimed by you'], items: open.filter((c) => c.claimed_by && Number(c.claimed_by.id) === me) },

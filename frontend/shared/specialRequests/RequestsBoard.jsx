@@ -1,330 +1,241 @@
-// The admin's board of custom and wholesale requests (spec #245), prototype round 4 (owner,
-// 12 Dec 2026): it answers «الدور عند مين؟», whose turn is it. Three columns fill the board
-// at every desktop width: «بانتظارنا» (new first, badged «جديد»; then the requests we are
-// talking about and pricing), «بانتظار العميل» (we sent the price) and «قيد التنفيذ»
-// (preparing, shipped). No route line above them (owner, round 5).
-// Each card has one button, and it does exactly what it says: «أرسل السعر للعميل»,
-// «العميل وافق», «تم الشحن», then «تم التسليم» (asks for the amount received). Reject, close
-// and cancel are on the request's own page. A card that changes column says where it went
-// (the toast), and one that leaves the board for the log leaves a notice with a link to it.
-// Phones show one column at a time. Opening a card replaces the board with the request page.
+// The admin's board of custom, wholesale and restoration requests (#245, #404). It answers «الدور عند مين؟», whose turn is
+// it (owner, 12 Dec 2026), in three columns: «بانتظارنا» (new first, then what we are talking about and pricing), «بانتظار
+// العميل» (we sent the price) and «قيد التنفيذ» (preparing, shipped).
+// Each card has one button, and it does exactly what it says: «أرسل السعر», «العميل وافق», «تم الشحن», then «تم التسليم»
+// (asks for the amount received). Reject, close and cancel are in the request's panel. A card that changes column says
+// where it went, and one that leaves the board leaves a notice with a link to the log. Phones show one column at a time.
 
-import { useId, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, History, MessageSquareText, PackageCheck, Search, ThumbsUp, Truck, X } from 'lucide-react';
+import { useId } from 'react';
+import { ClipboardList, History, MessageSquareText, PackageCheck, ThumbsUp, Truck, X } from 'lucide-react';
+import LoadFailure from '../LoadFailure.jsx';
 import SendIcon from '../SendIcon.jsx';
+import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import { countWords } from '../countWords.mjs';
+import { ageOf } from '../home/homeModel.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
+import { pressedRow } from '../pressedRow.mjs';
 import look from '../tabLook.module.css';
-import { useTabKeys } from '../useTabKeys.js';
-import { ListState, NoMatches, StatusPill, TypeTag, UnreadDot, budgetText, useRequestActions, useSettledPress, whatLine } from './RequestParts.jsx';
-import RequestDialog from './RequestDialogs.jsx';
-import RequestPage from './RequestPage.jsx';
-import {
-  LANES, LANE_META, countRequests, filterRequests, formatAge, formatMoney, formatNumber, laneLabel,
-  laneRequests, mainAction, onBoard, requestKind, totalQuantity,
-} from './requestsModel.js';
+import Button from '../ui/Button.jsx';
+import c from '../ui/controls.module.css';
+import EmptyList from '../ui/EmptyList.jsx';
+import { TabTools } from '../ui/PageTabs.jsx';
+import SearchInput from '../ui/SearchInput.jsx';
+import Tabs from '../ui/Tabs.jsx';
+import { DeliveryFlag, KindTag, StatusBadge, UnreadDot, WhatLine, budgetText, useSettledPress } from './RequestParts.jsx';
+import { formatDate, formatMoney, formatNumber, laneLabel, laneOf, laneSince, leftAt, mainAction, whoSent } from './requestsModel.js';
 import s from './RequestsBoard.module.css';
 
 const pick = (english, ar, en) => (english ? en : ar);
 
-/** The one button on a card, by stage. `dialog` opens a dialog; `to` saves the next step at once. */
-export function nextStep(request) {
-  switch (request.status) {
-    case 'awaiting_customer':
-      return { dialog: 'accept', icon: ThumbsUp, label: ['العميل وافق', 'Customer approved'] };
-    case 'processing':
-      return { to: 'shipped', icon: Truck, label: ['تم الشحن', 'Mark as shipped'] };
-    case 'shipped':
-      return { dialog: 'deliver', icon: PackageCheck, label: ['تم التسليم', 'Mark as delivered'] };
-    case 'new':
-    case 'in_progress':
-    case 'replied':
-    case 'awaiting_quote':
-      return { dialog: 'quote', icon: SendIcon, label: ['أرسل السعر للعميل', 'Send the price to the customer'] };
-    default:
-      return null;
-  }
-}
+/** The one button on a card, by what it does: the word on it, and its whole name where the word is shorter. */
+const STEPS = {
+  quote: { icon: SendIcon, label: ['أرسل السعر', 'Send the price'], name: ['أرسل السعر للعميل', 'Send the price to the customer'] },
+  accept: { icon: ThumbsUp, label: ['العميل وافق', 'Customer approved'] },
+  ship: { icon: Truck, label: ['تم الشحن', 'Mark as shipped'], title: ['اضغط بعد تجهيز الطلب وشحنه.', 'Press once the order is prepared and sent.'] },
+  deliver: { icon: PackageCheck, label: ['تم التسليم', 'Mark as delivered'] },
+};
 
-/**
- * @param requests every request, in the board's shape (`fromApi`)
- * @param status 'loading' | 'error' | 'ready'
- * @param loadError the failed load's error, for its reason
- * @param filters `{ search, type, turn }`: `turn` is the column a phone shows
- * @param onFilters `(changed)` puts changed filters in the URL
- * @param selectedId the request open on its own page (`?request=`), or null
- * @param onOpen `(id | null)` opens a request, or returns to where it was opened from
- * @param onMarkUnread `(request)` marks it unread and returns to the board
- * @param onShowLog opens the log (a notice's «فتح السجلّ»)
- * @param handlers the saves the server supports (see useRequestActions)
- */
-export default function RequestsBoard({
-  requests, status, loadError, onRetry, filters, onFilters, selectedId, onOpen, onMarkUnread, onShowLog, backLabel, english, notify, handlers,
-}) {
-  const actions = useRequestActions({ handlers, notify, english });
-  const { search, type, turn: phoneLane } = filters;
-  const laneId = useId();
-  const { listProps, tabProps } = useTabKeys({
-    active: phoneLane, onSelect: (turn) => onFilters({ turn }), panelId: (lane) => `${laneId}-${lane}`,
-  });
-  const [dialog, setDialog] = useState(null);
-  // The requests that left the board from here, each with a notice saying where they went.
-  const [departed, setDeparted] = useState([]);
-  // The card that just changed column, outlined for a moment so the eye finds it.
-  const [movedKey, setMovedKey] = useState(null);
-  const t = (ar, en) => pick(english, ar, en);
-
-  const board = useMemo(() => requests.filter(onBoard), [requests]);
-  const visible = useMemo(() => filterRequests(board, { type, search }), [board, type, search]);
-  const counts = useMemo(() => countRequests(board), [board]);
-  const lanes = useMemo(() => LANES.map((lane) => ({ lane, items: laneRequests(visible, lane) })), [visible]);
-  // A notification or the log can open a request that has left the board, so look in every request.
-  const active = selectedId ? requests.find((r) => r.id === selectedId) ?? null : null;
-  const state = status === 'ready' && board.length === 0 && departed.length === 0 ? 'empty' : status;
-  const openDialog = (kind, request) => setDialog({ kind, key: request.key });
-  const dialogRequest = dialog ? requests.find((r) => r.key === dialog.key) : null;
-
-  function moved(request, saved, kind) {
-    if (!saved) return;
-    if (kind === 'deliver') {
-      setDeparted((list) => [{ key: request.key, id: request.id, kind: requestKind(request) }, ...list.filter((d) => d.key !== request.key)]);
-    } else {
-      setMovedKey(request.key);
-      window.setTimeout(() => setMovedKey((key) => (key === request.key ? null : key)), 2400);
-    }
-  }
-
-  const dialogs = (
-    <RequestDialog
-      kind={dialog?.kind}
-      request={dialogRequest}
-      english={english}
-      actions={actions}
-      onClose={() => setDialog(null)}
-      onSaved={active ? undefined : moved}
-    />
-  );
-
-  if (active) {
-    return (
-      <>
-        <RequestPage
-          request={active}
-          english={english}
-          actions={actions}
-          onDialog={openDialog}
-          onBack={() => onOpen(null)}
-          backLabel={backLabel}
-          onShowLog={onShowLog}
-          onMarkUnread={onMarkUnread && onBoard(active) ? () => onMarkUnread(active) : undefined}
-        />
-        {dialogs}
-      </>
-    );
-  }
-
-  async function shipFromCard(request, to) {
-    moved(request, await actions.advance?.(request, to), 'advance');
-  }
-
-  return (
-    <div className={s.wrap}>
-      <div className={s.toolbar}>
-        <label className={s.searchField}>
-          <Search size={16} aria-hidden="true" />
-          <input
-            dir="auto"
-            type="search"
-            value={search}
-            onChange={(event) => onFilters({ search: event.target.value })}
-            placeholder={t('ابحث باسم العميل أو الجهة أو المنتج أو الرقم', 'Search by customer, organization, product or number')}
-            aria-label={t('بحث في الطلبات', 'Search requests')}
-          />
-        </label>
-        <div className={s.typeSwitch} role="group" aria-label={t('نوع الطلب', 'Request type')}>
-          {[
-            ['all', t('كل الطلبات', 'All requests'), counts.all],
-            ['custom', t('المخصصة', 'Custom'), counts.custom],
-            ['wholesale', t('الجملة', 'Wholesale'), counts.wholesale],
-          ].map(([key, label, count]) => (
-            <button key={key} type="button" className={look.sectionTab} aria-pressed={type === key} onClick={() => onFilters({ type: key })}>
-              {label}
-              <span className={`${look.count} ${s.count}`}>{status === 'ready' ? formatNumber(count, english) : '—'}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {departed.map((gone) => (
-        <DepartedNotice
-          key={gone.key}
-          gone={gone}
-          english={english}
-          onShowLog={onShowLog}
-          onDismiss={() => setDeparted((list) => list.filter((d) => d.key !== gone.key))}
-        />
-      ))}
-
-      {state !== 'ready' ? (
-        <div className={s.statePanel}><ListState status={state} error={loadError} english={english} onRetry={onRetry} rows={4} /></div>
-      ) : visible.length === 0 && board.length > 0 ? (
-        <div className={s.statePanel}><NoMatches english={english} onClear={() => onFilters({ type: 'all', search: '' })} /></div>
-      ) : (
-        <>
-          <div {...listProps} className={s.phoneLanes} aria-label={t('لمن الدور الآن؟', 'Whose turn')}>
-            {lanes.map(({ lane, items }) => (
-              <button key={lane} {...tabProps(lane)} className={look.sectionTab} data-lane={lane}>
-                <span className={s.laneDot} aria-hidden="true" />
-                {laneLabel(lane, english)}
-                <span className={`${look.count} ${s.count}`}>{formatNumber(items.length, english)}</span>
-              </button>
-            ))}
-          </div>
-          <div className={s.board} data-board="">
-            {lanes.map(({ lane, items }) => (
-              <section
-                key={lane}
-                id={`${laneId}-${lane}`}
-                className={s.lane}
-                data-lane={lane}
-                data-phone-visible={phoneLane === lane ? '' : undefined}
-                aria-label={laneLabel(lane, english)}
-              >
-                <header className={s.laneHead}>
-                  <h2 className={s.laneTitle}>
-                    <span className={s.laneDot} aria-hidden="true" />
-                    {laneLabel(lane, english)}
-                    <span className={`${look.count} ${s.count}`}>{formatNumber(items.length, english)}</span>
-                  </h2>
-                  <p className={s.laneHint}>{LANE_META[lane].hint[english ? 'en' : 'ar']}</p>
-                </header>
-                <div className={s.cards}>
-                  {items.length === 0 ? (
-                    <p className={s.laneEmpty}>{t('لا طلبات هنا الآن.', 'Nothing here right now.')}</p>
-                  ) : items.map((request) => (
-                    <RequestCard
-                      key={request.key}
-                      request={request}
-                      english={english}
-                      actions={actions}
-                      justMoved={movedKey === request.key}
-                      onDialog={openDialog}
-                      onStep={shipFromCard}
-                      onOpen={onOpen}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        </>
-      )}
-      {dialogs}
-    </div>
-  );
-}
-
-const DEPARTED_NAMES = {
+/** A request that was delivered, in the notice about it. */
+const DEPARTED = {
   custom: ['الطلب المخصص', 'Custom order'],
   wholesale: ['طلب الجملة', 'Wholesale request'],
   restoration: ['طلب الترميم', 'Restoration request'],
 };
 
-/** A request that left the board from here: where it went, and the way there. */
-function DepartedNotice({ gone, english, onShowLog, onDismiss }) {
-  const reference = pick(english, ...DEPARTED_NAMES[gone.kind]);
+/** Which day a card's age counts from, for who wants to know. */
+const SINCE = {
+  ours: ['أُرسل الطلب في', 'Sent on'],
+  customer: ['أُرسل السعر في', 'Price sent on'],
+  execution: ['قُبل في', 'Accepted on'],
+};
+
+/**
+ * @param status 'loading' | 'error' | 'ready'
+ * @param {Array<{ lane: string, items: Array<object>, empty: boolean }>} lanes — the columns as searched and filtered;
+ *   `empty` is a column that has no request at all
+ * @param {Array<object>} left — while searching, the matching requests that left the board
+ * @param counts `countRequests` of the whole board
+ * @param filters `{ search, type, turn }`: `turn` is the column a phone shows; `onFilters(changed)` puts changed ones in the URL
+ * @param selectedId the request open beside the board
+ * @param departed `{ id, kind }` of the requests that left the board from here, each with a notice; `onDismiss(id)`
+ * @param movedId the card that just changed its column, outlined for a moment so the eye finds it
+ * @param onDialog `(kind, request)`, `onOpen(id)`, `onShowLog()`
+ */
+export default function RequestsBoard({
+  status, loadError, onRetry, lanes, left, counts, filters, onFilters, selectedId, departed, onDismiss, movedId, now, actions, onDialog, onOpen, onShowLog, english,
+}) {
+  const { search, type, turn: phoneLane } = filters;
+  const laneId = useId();
+  const t = (ar, en) => pick(english, ar, en);
+  const ready = status === 'ready';
+  const found = lanes.some(({ items }) => items.length > 0);
+
   return (
-    <div className={s.notice} role="status">
-      <History size={18} aria-hidden="true" />
-      <p>
-        {pick(
-          english,
-          `سُلّم ${reference} #${gone.id} وخرج من اللوحة. يظهر قبض المبلغ في السجلّ.`,
-          `${reference} #${gone.id} was delivered and left the board. The payment shows in the log.`,
-        )}
-      </p>
-      {onShowLog ? (
-        <button type="button" className={s.noticeLink} onClick={onShowLog}>{pick(english, 'فتح السجلّ', 'Open the log')}</button>
-      ) : null}
-      <button type="button" className={s.noticeClose} onClick={onDismiss} aria-label={pick(english, 'إخفاء التنبيه', 'Dismiss')}>
-        <X size={16} aria-hidden="true" />
-      </button>
+    <div className={s.wrap}>
+      <TabTools>
+        <div className={s.tools} role="search" aria-label={t('البحث في الطلبات', 'Find requests')}>
+          <div className={s.search}>
+            <SearchInput lang={english ? 'en' : 'ar'} value={search} onChange={(text) => onFilters({ search: text })} label={t('بحث في الطلبات', 'Search requests')}
+              placeholder={t('بحث بالعميل أو الجهة أو المنتج أو الرقم…', 'Search by customer, organization, product or number…')} />
+          </div>
+          <div className={`${c.segments} ${s.types}`} role="group" aria-label={t('نوع الطلب', 'Request type')}>
+            {[
+              ['all', t('كل الطلبات', 'All requests')],
+              ['custom', t('المخصصة', 'Custom')],
+              ['wholesale', t('الجملة', 'Wholesale')],
+            ].map(([key, label]) => (
+              <button key={key} type="button" className={c.segment} aria-pressed={type === key} onClick={() => onFilters({ type: key })}>
+                {label}
+                <span className={look.count}>{ready ? formatNumber(counts[key], english) : '—'}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </TabTools>
+
+      {departed.map((gone) => (
+        <div key={gone.id} className={s.notice} role="status">
+          <History size={18} strokeWidth={1.75} aria-hidden="true" />
+          <p>{t(`سُلّم ${DEPARTED[gone.kind][0]} #${gone.id} وخرج من اللوحة. يظهر قبض المبلغ في السجلّ.`, `${DEPARTED[gone.kind][1]} #${gone.id} was delivered and left the board. The payment shows in the log.`)}</p>
+          <Button variant="outline" size="sm" data-request-left={gone.id} onClick={onShowLog}>{t('فتح السجلّ', 'Open the log')}</Button>
+          <button type="button" className={c.icon} onClick={() => onDismiss(gone.id)} aria-label={t('إخفاء التنبيه', 'Dismiss')}><X size={18} strokeWidth={1.75} aria-hidden="true" /></button>
+        </div>
+      ))}
+
+      {status === 'loading' ? (
+        <div className={s.board} role="status" aria-label={t('جارٍ تحميل الطلبات', 'Loading requests')}>
+          {lanes.map(({ lane }) => <div key={lane} className={s.lane} data-phone-visible={phoneLane === lane || undefined}><i className={s.skeleton} /><i className={s.skeleton} /></div>)}
+        </div>
+      ) : status === 'error' ? (
+        <LoadFailure title={t('تعذّر تحميل الطلبات', 'The requests did not load')} cause={loadError ? apiErrorMessage(loadError, { lang: english ? 'en' : 'ar' }) : undefined} onRetry={onRetry} />
+      ) : !found && left.length === 0 && (counts.all > 0 || departed.length === 0) ? (
+        <EmptyList icon={ClipboardList} english={english} filtered={counts.all > 0} noMatch={t('لا طلبات تطابق البحث والتصفية', 'No requests match the search and filters')}
+          onClear={() => onFilters({ type: 'all', search: '' })} none={t('لا طلبات على اللوحة الآن', 'No requests on the board right now')}
+          hint={t('حين يرسل عميل طلباً مخصصاً أو طلب جملة أو طلب ترميم من الموقع يظهر هنا.', 'A custom, wholesale or restoration request sent from the site appears here.')} />
+      ) : (
+        <>
+          <Tabs
+            className={s.phoneLanes}
+            tabs={lanes.map(({ lane, items }) => ({ id: lane, label: laneLabel(lane, english), count: items.length }))}
+            activeTab={phoneLane}
+            onChange={(turn) => onFilters({ turn })}
+            panelId={(lane) => `${laneId}-${lane}`}
+            label={t('لمن الدور الآن؟', 'Whose turn')}
+          />
+          <div className={s.board} data-board="">
+            {lanes.map(({ lane, items, empty }) => (
+              <section key={lane} id={`${laneId}-${lane}`} className={s.lane} data-lane={lane} data-empty={empty || undefined} data-phone-visible={phoneLane === lane || undefined} aria-label={laneLabel(lane, english)}>
+                <h2 className={s.laneHead}>
+                  {laneLabel(lane, english)}
+                  <span className={look.count}>{formatNumber(items.length, english)}</span>
+                </h2>
+                {items.length ? items.map((request) => (
+                  <RequestCard key={request.key} request={request} english={english} now={now} actions={actions} open={selectedId === request.id} moved={movedId === request.id}
+                    onDialog={onDialog} onOpen={onOpen} />
+                )) : <p className={s.none}>{empty ? t('لا طلبات هنا الآن.', 'Nothing here right now.') : t('لا شيء هنا يطابق البحث.', 'Nothing here matches.')}</p>}
+              </section>
+            ))}
+          </div>
+          {left.length ? <LeftTheBoard requests={left} selectedId={selectedId} onOpen={onOpen} english={english} /> : null}
+        </>
+      )}
     </div>
   );
 }
 
-function RequestCard({ request, english, actions, justMoved, onDialog, onStep, onOpen }) {
-  const kind = requestKind(request);
-  const step = nextStep(request);
-  const pending = actions.busyKey === `status:${request.key}`;
-  const failed = actions.errorKey === request.key;
+/** How many of the requests that left the board a search shows. */
+const LEFT_SHOWN = 12;
+
+/** What the search finds among the requests that left the board. */
+function LeftTheBoard({ requests, selectedId, onOpen, english }) {
   const t = (ar, en) => pick(english, ar, en);
-  const quantity = totalQuantity(request.items);
+  const rest = requests.length - LEFT_SHOWN;
+  return (
+    <section className={s.left} aria-label={t('خرجت من اللوحة', 'Left the board')}>
+      <h2>{t('خرجت من اللوحة', 'Left the board')} <span className={look.count}>{formatNumber(requests.length, english)}</span></h2>
+      <div className={s.leftCards}>
+        {requests.slice(0, LEFT_SHOWN).map((request) => (
+          <article key={request.key} className={s.card} aria-labelledby={`left-${request.id}`} data-selected={selectedId === request.id || undefined} onClick={(event) => { if (pressedRow(event)) onOpen(request.id); }}>
+            <div className={s.cardTop}>
+              <button type="button" id={`left-${request.id}`} className={s.name} data-request={request.id} aria-haspopup="dialog" onClick={() => onOpen(request.id)}><bdi>{whoSent(request)}</bdi></button>
+              <time className={s.age} dateTime={leftAt(request)}>{formatDate(leftAt(request), english)}</time>
+            </div>
+            <WhatOf request={request} english={english} />
+            <div className={s.state}>
+              <StatusBadge status={request.status} english={english} />
+              <span className={s.money}>{moneyLine(request, english)}</span>
+            </div>
+          </article>
+        ))}
+      </div>
+      {rest > 0 ? <p className={s.none}>{t(`و${countWords('request', rest)} غيرها. اكتب كلمة أخرى لتضييق البحث.`, `And ${countWords('request', rest, 'en')} more. Type another word to narrow the search.`)}</p> : null}
+    </section>
+  );
+}
+
+/** The kind, the number and what the customer asks for: one line of a card, two for a restoration, whose price hangs on its text (owner, 2026-12-27). */
+function WhatOf({ request, english }) {
+  return (
+    <p className={s.what}>
+      <KindTag request={request} english={english} />
+      <span className={s.number}>#{request.id}</span>
+      <WhatLine request={request} english={english} wraps />
+    </p>
+  );
+}
+
+/** What it is worth so far: the agreed price, the price sent, or the customer's budget. */
+function moneyLine(request, english) {
+  const line = (ar, en, amount) => isolateMoney(pick(english, `${ar} ${amount}`, `${en} ${amount}`));
+  if (request.decision?.kind === 'accepted') return line('المتفق عليه', 'Agreed', formatMoney(request.decision.price, english));
+  if (request.status === 'awaiting_customer' && request.quote) return line('السعر المرسل', 'Price sent', formatMoney(request.quote.price, english));
+  const budget = budgetText(request, english);
+  return budget ? line('الميزانية', 'Budget', budget) : null;
+}
+
+function RequestCard({ request, english, now, actions, open, moved, onDialog, onOpen }) {
+  const t = (ar, en) => pick(english, ar, en);
+  const nameId = useId();
+  const lane = laneOf(request);
+  const action = mainAction(request.status);
+  const step = STEPS[action];
+  const age = ageOf(laneSince(request), now, english ? 'en' : 'ar');
   const unreadMessages = request.support_conversation?.unread ?? 0;
-  const StepIcon = step?.icon;
-  const NextIcon = english ? ArrowRight : ArrowLeft;
-  const disabled = pending || (step?.to ? !actions.advance : !actions[{ quote: 'quote', accept: 'accept', deliver: 'advance' }[step?.dialog]]);
+  const can = { quote: actions.quote, accept: actions.accept, ship: actions.advance, deliver: actions.advance }[action];
   // The button changes in place when the stage does: a double click must not run the next one.
-  const settled = useSettledPress(mainAction(request.status));
+  const settled = useSettledPress(action);
 
   return (
-    <article className={s.card} data-unread={request.unread ? '' : undefined} data-just-moved={justMoved ? '' : undefined}>
-      <button type="button" className={s.cardOpen} onClick={() => onOpen(request.id)}>
-        <span className={s.cardTop}>
-          <TypeTag type={kind} english={english} compact />
-          <span className={s.cardRef}>#{request.id}</span>
-          {request.unread ? <UnreadDot english={english} /> : null}
-          <span className={s.cardAge}>{formatAge(request.date, english)}</span>
-        </span>
-        <strong className={s.cardTitle}><bdi>{request.organization?.name ?? request.customer.name}</bdi></strong>
-        <span className={s.cardWhat}>{whatLine(request, english)}</span>
-        <span className={s.cardFacts}>
-          <StatusPill status={request.status} english={english} />
-          {request.status === 'awaiting_customer' && request.quote ? (
-            <span className={s.cardMoney}>{isolateMoney(t(`السعر المرسل ${formatMoney(request.quote.price, false)}`, `Price sent ${formatMoney(request.quote.price, true)}`))}</span>
-          ) : request.decision?.kind === 'accepted' ? (
-            <span className={s.cardMoney}>{isolateMoney(t(`المتفق عليه ${formatMoney(request.decision.price, false)}`, `Agreed ${formatMoney(request.decision.price, true)}`))}</span>
-          ) : kind === 'restoration' ? null : (
-            <span>
-              {t(`الكمية ${formatNumber(quantity, false)}`, countWords('piece', quantity, 'en'))}
-              {budgetText(request, english) ? isolateMoney(` · ${t(`الميزانية ${budgetText(request, false)}`, `budget ${budgetText(request, true)}`)}`) : ''}
-            </span>
-          )}
-        </span>
-        {unreadMessages ? (
-          <span className={s.cardReply}>
-            <MessageSquareText size={14} aria-hidden="true" />
-            {t(
-              `ردّ العميل: ${countWords('unreadMessage', unreadMessages)}`,
-              `The customer replied: ${countWords('unreadMessage', unreadMessages, 'en')}`,
-            )}
-          </span>
-        ) : null}
-      </button>
-      {step ? (
-        <div className={s.cardFooter}>
-          <button
-            type="button"
-            className={s.stepBtn}
-            disabled={disabled}
-            title={request.status === 'processing' ? t('اضغط بعد تجهيز الطلب وشحنه.', 'Press once the order is prepared and sent.') : undefined}
-            onClick={() => {
-              if (!settled()) return;
-              if (step.to) onStep(request, step.to);
-              else onDialog(step.dialog, request);
-            }}
-          >
-            {pending ? t('جارٍ الحفظ…', 'Saving…') : (
-              <>
-                <StepIcon size={15} aria-hidden="true" />
-                {t(...step.label)}
-                <NextIcon size={14} className={s.stepArrow} aria-hidden="true" />
-              </>
-            )}
-          </button>
-          {failed ? <p className={s.cardError} role="alert">{actions.errorText}</p> : null}
-        </div>
+    <article className={s.card} aria-labelledby={nameId} data-selected={open || undefined} data-moved={moved || undefined} onClick={(event) => { if (pressedRow(event)) onOpen(request.id); }}>
+      <div className={s.cardTop}>
+        {request.unread ? <UnreadDot english={english} /> : null}
+        <button type="button" id={nameId} className={s.name} data-request={request.id} aria-haspopup="dialog" onClick={() => onOpen(request.id)}><bdi>{whoSent(request)}</bdi></button>
+        {age ? <time className={s.age} dateTime={laneSince(request)} data-late={(lane === 'ours' && age.late) || undefined} title={`${t(...SINCE[lane])} ${formatDate(laneSince(request), english, true)}`}>{age.text}</time> : null}
+      </div>
+      <WhatOf request={request} english={english} />
+      {unreadMessages ? (
+        <p className={s.reply}>
+          <MessageSquareText size={14} strokeWidth={1.75} aria-hidden="true" />
+          {t(`ردّ العميل: ${countWords('unreadMessage', unreadMessages)}`, `The customer replied: ${countWords('unreadMessage', unreadMessages, 'en')}`)}
+        </p>
       ) : null}
+      <div className={s.cardFoot}>
+        <div className={s.state}>
+          {/* In «بانتظار العميل» every card is in the one state that names the column. */}
+          {lane === 'customer' ? null : <StatusBadge status={request.status} english={english} />}
+          <span className={s.money}>{moneyLine(request, english)}</span>
+          <DeliveryFlag request={request} english={english} />
+        </div>
+        <Button
+          variant="outline" size="sm" icon={step.icon} disabled={!can}
+          aria-label={step.name ? t(...step.name) : undefined} title={step.title ? t(...step.title) : undefined}
+          onClick={() => {
+            if (settled()) onDialog(action, request);
+          }}
+        >
+          {t(...step.label)}
+        </Button>
+      </div>
     </article>
   );
 }

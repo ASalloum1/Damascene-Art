@@ -6,6 +6,8 @@ use App\Http\Controllers\Auth\CustomerPasswordResetController;
 use App\Http\Controllers\Auth\CustomerRegisterController;
 use App\Http\Controllers\Auth\GoogleSignInController;
 use App\Http\Controllers\Auth\PortalSessionController;
+use App\Http\Controllers\Auth\StaffProfilePhotoController;
+use App\Http\Controllers\Auth\StaffSessionsController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\customers\VisualSearchController;
 use App\Http\Controllers\Messaging\FulfillmentMessageController;
@@ -58,12 +60,17 @@ foreach (['customers' => 'customer', 'staff' => 'staff'] as $path => $scope) {
 
 Route::prefix('staff/scene')->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:staff', 'auth:sanctum', 'reject-personal-access-token', 'portal-csrf:staff', 'actor:staff'])->group(function (): void {
     Route::get('themes', [SceneController::class, 'themes'])->middleware('throttle:30,1');
+    Route::get('allowance', [SceneController::class, 'staffAllowance']);
     Route::post('marketing', [SceneController::class, 'storeMarketingDraft'])->middleware('throttle:scene-staff');
     Route::post('marketing/{draft}/save', [SceneController::class, 'saveMarketingDraft'])->whereUuid('draft');
 });
 
 Route::prefix('staff')->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:staff', 'auth:sanctum', 'reject-personal-access-token', 'portal-csrf:staff', 'actor:staff'])->group(function (): void {
     Route::post('broadcasting/auth', [StaffBroadcastAuthController::class, 'authenticate']);
+    Route::post('profile/photo', [StaffProfilePhotoController::class, 'store'])->middleware('throttle:20,1');
+    Route::delete('profile/photo', [StaffProfilePhotoController::class, 'destroy'])->middleware('throttle:20,1');
+    Route::get('sessions', [StaffSessionsController::class, 'index']);
+    Route::delete('sessions/others', [StaffSessionsController::class, 'endOthers']);
 
     Route::prefix('internal-conversations')->group(function (): void {
         Route::get('contacts', [InternalConversationController::class, 'contacts']);

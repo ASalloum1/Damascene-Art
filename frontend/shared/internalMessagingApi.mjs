@@ -249,29 +249,32 @@ export async function sendFulfillmentMessage(allocationId, body) {
   });
 }
 
+const CHANNEL_TRIES = 3;
+
+/**
+ * The server's permission for one live channel. SQLite only: it refuses for a moment while somebody else saves
+ * (ADR 0054), and pusher-js never asks twice, so without another try the page would stay without live news until it
+ * is loaded again.
+ */
+async function channelPermission(socketId, channelName) {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await staffSession.request('/api/staff/broadcasting/auth', postJson({ socket_id: socketId, channel_name: channelName }));
+    const data = await response.json().catch(() => null);
+    if (response.ok && data) return data;
+    if (response.status !== 503 || attempt === CHANNEL_TRIES) {
+      throw new Error(data?.message || `Channel authorization failed (${response.status}).`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
+  }
+}
+
 export function createStaffEchoAuthorizer() {
   return (channel) => ({
     authorize(socketId, callback) {
-      staffSession
-        .request('/api/staff/broadcasting/auth', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            socket_id: socketId,
-            channel_name: channel.name,
-          }),
-        })
-        .then(async (response) => {
-          const data = await response.json().catch(() => null);
-          if (!response.ok || !data) {
-            callback(new Error(data?.message || `Channel authorization failed (${response.status}).`), null);
-            return;
-          }
-          callback(null, data);
-        })
-        .catch((error) => {
-          callback(error instanceof Error ? error : new Error('Channel authorization failed.'), null);
-        });
+      channelPermission(socketId, channel.name).then(
+        (data) => callback(null, data),
+        (error) => callback(error instanceof Error ? error : new Error('Channel authorization failed.'), null),
+      );
     },
   });
 }

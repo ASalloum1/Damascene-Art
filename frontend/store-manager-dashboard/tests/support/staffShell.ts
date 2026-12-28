@@ -3,8 +3,9 @@ import { expect } from 'e2e';
 
 export async function openFromRail(screen: Screen, destination: string | RegExp) {
   await screen.getByRole('navigation', /^(القائمة الرئيسية|Main navigation)$/).getByRole('link', destination).tap();
-  // Move off the expanded rail before interacting with the content it covers.
-  await screen.getByRole('banner').hover();
+  // Move off the open menu before interacting with the content it covers. The page's name stands over the
+  // middle of the top bar, so the pointer goes to a button in it.
+  await screen.getByRole('button', /^(قائمة الحساب|Account menu)$/).hover();
 }
 
 export async function expectMobileDrawerClosed(screen: Screen) {

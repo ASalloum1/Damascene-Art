@@ -9,15 +9,17 @@ import MarketingSceneSection from './MarketingSceneSection.jsx';
 import { draftSceneImage, galleryErrorMessage } from './productGallery.mjs';
 import { useSceneDraft } from './useSceneDraft.js';
 import { sceneSourceFile } from './sceneSource.mjs';
+import useSceneAllowance from './marketingScene/useSceneAllowance.js';
 
 /**
  * @param images the window's gallery images (draft or proposal)
  * @param onAddScene `(sceneImage) => { added, error }`; the window appends the scene with
  *   `addDraftSceneToImages` (draft) or forwards it to `ProposalGalleryEditor`'s `appendImages`
- * @param api `{ fetchSceneThemes, generateMarketingScene }` from the app's `sceneMarketingApi.js`
+ * @param api `{ fetchSceneAllowance, fetchSceneThemes, generateMarketingScene }` from the app's `sceneMarketingApi.js`
  */
 export default function DraftMarketingScene({ images = [], onAddScene, api, english = false, busy = false }) {
   const { scene, generated, sourceImageId, select, cleared } = useSceneDraft(images);
+  const { allowance, refresh: refreshAllowance } = useSceneAllowance(api.fetchSceneAllowance);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
   const themeIdRef = useRef(null);
@@ -40,6 +42,7 @@ export default function DraftMarketingScene({ images = [], onAddScene, api, engl
       setError(english ? 'The marketing scene could not be generated. Try again.' : 'تعذّر توليد المشهد التسويقي. حاول مجدداً.');
     } finally {
       setGenerating(false);
+      refreshAllowance();
     }
   }
 
@@ -62,6 +65,8 @@ export default function DraftMarketingScene({ images = [], onAddScene, api, engl
       onGenerate={generate}
       onAddSceneToGallery={addToGallery}
       sceneAdded={sceneAdded}
+      allowance={allowance}
+      unkept={generating ? 'generating' : scene && !sceneAdded ? 'picture' : null}
       english={english}
     />
   );

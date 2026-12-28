@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Inbox } from 'lucide-react';
 import LoadFailure from '../LoadFailure.jsx';
 import StaffDialogClose from '../StaffDialogClose.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
-import look from '../tabLook.module.css';
-import { useTabKeys } from '../useTabKeys.js';
+import Tabs from '../ui/Tabs.jsx';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { useStaffDark } from '../useStaffDark.js';
 import './desk.css';
 import './dispatch.css';
 
 import { DeskContext, useDesk } from './deskContext.js';
+import PageHead from '../staffShell/PageHead.jsx';
 
 function catalogIndex(products = []) {
   const index = new Map();
@@ -36,35 +36,32 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
   const active = tabs?.some(([id]) => id === query.tab) ? query.tab : tabs?.[0]?.[0];
-  const { listProps, tabProps } = useTabKeys({
-    active,
-    panelId: () => 'desk-panel',
-    onSelect: (id) =>
-      change({
-        tab: id,
-        q: null,
-        status: null,
-        customer: null,
-        find: null,
-        store: null,
-        payment: null,
-        dateMode: null,
-        dateDay: null,
-        dateMonth: null,
-        dateFrom: null,
-        dateTo: null,
-        sort: null,
-        direction: null,
-        open: null,
-        order: null,
-        orderId: null,
-        allocationId: null,
-        allocation: null,
-        section: null,
-        invoice: null,
-        receipt: null,
-      }),
-  });
+  const openTab = (id, extra = {}) =>
+    change({
+      tab: id,
+      q: null,
+      status: null,
+      customer: null,
+      find: null,
+      store: null,
+      payment: null,
+      dateMode: null,
+      dateDay: null,
+      dateMonth: null,
+      dateFrom: null,
+      dateTo: null,
+      sort: null,
+      direction: null,
+      open: null,
+      order: null,
+      orderId: null,
+      allocationId: null,
+      allocation: null,
+      section: null,
+      invoice: null,
+      receipt: null,
+      ...extra,
+    });
   return (
     <DeskContext.Provider
       value={{
@@ -79,6 +76,7 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
         change,
         variant,
         activeTab: active,
+        openTab,
         setTabCount,
         lightbox,
         openPhoto: (src, name) => setLightbox({ src, name }),
@@ -92,17 +90,16 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
         dir={english ? 'ltr' : 'rtl'}
         data-layout={variant}
       >
+        <PageHead />
         {tabs && (
-          <div {...listProps} className="od-tabs" aria-label={t('طلبات العملاء', 'Customer orders')}>
-            {tabs.map(([id, ar, en]) => (
-              <button key={id} id={`desk-tab-${id}`} {...tabProps(id)} className={`${look.sectionTab} od-tab`}>
-                {t(ar, en)}
-                {tabCounts[id] != null ? (
-                  <span className={`${look.count} od-tab-count`}>{tabCounts[id]}</span>
-                ) : null}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            tabs={tabs.map(([id, ar, en]) => ({ id, label: t(ar, en), count: tabCounts[id] }))}
+            activeTab={active}
+            onChange={(id) => openTab(id)}
+            panelId={() => 'desk-panel'}
+            tabId={(id) => `desk-tab-${id}`}
+            label={t('طلبات العملاء', 'Customer orders')}
+          />
         )}
         {tabs ? (
           <div role="tabpanel" id="desk-panel" className="od-tab-panel" aria-labelledby={`desk-tab-${active}`}>
@@ -114,7 +111,7 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
             title={<bdi>{lightbox.name}</bdi>}
             label={lightbox.name}
             className="od-dialog-photo"
-            backLabel={query.open ? t('رجوع', 'Back') : null}
+            backLabel={query.open && variant === 'D' ? t('رجوع', 'Back') : null}
             close={() => setLightbox(null)}
           >
             <img className="slip-full" width="720" height="720" src={lightbox.src} alt={lightbox.name} />
@@ -125,6 +122,32 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
   );
 }
 
+function holds(node, { clientX: x, clientY: y }) {
+  const box = node.getBoundingClientRect();
+  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+}
+
+/** Opens the dialog and returns how to close it. */
+function openModal(node, returnFocus, sheet) {
+  // Unmounting removes the dialog, so focus would fall to <body>; hand it back to the opener.
+  const opener = returnFocus?.current ?? document.activeElement;
+  node.showModal();
+  // The first thing read is which record this is, not one of its buttons. A link to one of its pieces goes to that piece.
+  if (sheet) (node.querySelector('[data-linked]') ?? node).focus();
+  // A window with a form is opened to fill it.
+  else node.querySelector(':scope > form :is(input, select, textarea)')?.focus();
+  return () => {
+    node.close();
+    const back = (sheet && returnFocus?.current) || opener;
+    if (back?.isConnected) back.focus();
+  };
+}
+
+/**
+ * @param sheet — stands at the end side over its list, full screen on a phone, and a press on the list closes it
+ * @param returnFocus — a ref to the control that gets the focus back, when a link or a draft decision opened the
+ *   dialog. A sheet moves on to other rows while it is open, so it is asked again on closing.
+ */
 export function Dialog({
   title,
   label = title,
@@ -133,26 +156,25 @@ export function Dialog({
   headerEnd = null,
   backLabel = null,
   returnFocus = null,
+  sheet = false,
   children,
 }) {
   const ref = useRef(null);
   const { t } = useDesk();
-  useEffect(() => {
-    const node = ref.current;
-    // Unmounting removes the dialog, so focus would fall to <body>; hand it back to the opener.
-    // `returnFocus` names the opener when a link or a draft decision opened the dialog instead.
-    const opener = returnFocus?.current ?? document.activeElement;
-    node.showModal();
-    return () => {
-      node.close();
-      if (opener?.isConnected) opener.focus();
-    };
-  }, [returnFocus]);
+  // A link can draw an order together with a window inside it (`?open=refuse`), and React runs the inner effects first.
+  // The sheet opens one phase earlier, or it would lie on top of that window.
+  useLayoutEffect(() => (sheet ? openModal(ref.current, returnFocus, sheet) : undefined), [returnFocus, sheet]);
+  useEffect(() => (sheet ? undefined : openModal(ref.current, returnFocus, sheet)), [returnFocus, sheet]);
   return (
     <dialog
       ref={ref}
-      className={['od-dialog', className].filter(Boolean).join(' ')}
+      className={['od-dialog', sheet && 'od-sheet', className].filter(Boolean).join(' ')}
       aria-label={label}
+      tabIndex={sheet ? -1 : undefined}
+      onClick={sheet ? (event) => {
+        // The veil belongs to the dialog itself; its content covers all of its box.
+        if (event.target === ref.current && !holds(ref.current, event)) close();
+      } : undefined}
       onCancel={(event) => {
         event.preventDefault();
         // React bubbles this non-bubbling event to an enclosing Dialog; Escape closes only the top one.
@@ -168,7 +190,7 @@ export function Dialog({
               <span>{backLabel}</span>
             </button>
           ) : null}
-          <strong>{title}</strong>
+          {sheet ? title : <strong>{title}</strong>}
         </div>
         <div className="od-actions">
           {headerEnd}
@@ -181,7 +203,7 @@ export function Dialog({
 }
 
 /** @param {boolean | Error} [error] — the failed request's error adds the reason. */
-export function State({ loading, error, empty, retry, compact }) {
+export function State({ loading, error, empty, retry, compact, children }) {
   const { t, english } = useDesk();
   if (error && !loading) {
     return (
@@ -207,6 +229,7 @@ export function State({ loading, error, empty, retry, compact }) {
       <strong>
         {loading ? t('جارٍ تحميل السجل…', 'Loading records…') : empty || t('لا توجد نتائج', 'No results')}
       </strong>
+      {children}
     </div>
   );
 }

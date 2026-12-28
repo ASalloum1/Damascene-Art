@@ -5,6 +5,7 @@ namespace App\Services\backoffice;
 use App\Models\Cart;
 use App\Models\InStoreSale;
 use App\Models\OrderItemAllocation;
+use App\Models\ProductCart;
 use App\Models\ProductRequest;
 use App\Models\Shipping;
 use App\Models\StockTransfer;
@@ -17,13 +18,21 @@ use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
 use App\Support\StaffText;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class DashboardService
 {
+    /** How many rows of each kind of work a home lists, the longest waiting first. The counts are always of all that waits. */
+    private const LISTED = 8;
+
+    /** Fewer for the admin, whose table of stores stands under the list. */
+    private const LISTED_FOR_ADMIN = 5;
+
     public function __construct(
         private readonly BranchSettlementService $branchSettlementService,
         private readonly FinancialReportService $financialReportService,
+        private readonly SalesPaceService $salesPaceService,
     ) {}
 
     /** @return array<string, mixed> */
@@ -47,22 +56,27 @@ class DashboardService
             ->where('from_store_id', $branch->id)
             ->where('status', 'awaiting_sender')
             ->with('toStore:id,name,kind')
-            ->latest('id');
-        $transferItems = $transferQuery->limit(5)->get();
+            ->oldest()
+            ->oldest('id');
+        $transferItems = $transferQuery->limit(self::LISTED)->get();
 
         $incomingTransferQuery = StockTransfer::query()
             ->where('to_store_id', $branch->id)
             ->where('status', 'in_transit')
             ->with('fromStore:id,name,kind')
-            ->latest('id');
-        $incomingTransferItems = $incomingTransferQuery->limit(5)->get();
+            ->orderByRaw('COALESCE(shipped_at, updated_at)')
+            ->oldest('id');
+        $incomingTransferItems = $incomingTransferQuery->limit(self::LISTED)->get();
+
+        $shortTransferQuery = $this->shortTransfers()->where('from_store_id', $branch->id);
+        $shortTransferItems = $shortTransferQuery->limit(self::LISTED)->get();
 
         $settlementData = $this->branchSettlementService->branchIndex($actor);
         $openSettlements = collect($settlementData['settlements'])
             ->whereIn('status', ['in_transit', 'shortage'])
-            ->sortByDesc('id')
+            ->sortBy([['sent_at', 'asc'], ['id', 'asc']])
             ->values();
-        $settlementItems = $openSettlements->take(5)->map(fn (array $settlement): array => [
+        $settlementItems = $openSettlements->take(self::LISTED)->map(fn (array $settlement): array => [
             'id' => $settlement['id'],
             'reference' => $settlement['reference'],
             'label' => $settlement['reference'],
@@ -76,9 +90,10 @@ class DashboardService
             ->whereHas('productCart.cart', fn ($query) => $query
                 ->whereNotNull('status')
                 ->whereNotIn('status', ['in-progres', 'in_progress', 'cart', 'cancelled', 'canceled', 'ملغي']))
-            ->with(['productCart.cart:id,order_number', 'productCart:id,cart_id,product_snapshot'])
-            ->latest('id');
-        $allocationModels = $allocationQuery->limit(5)->get();
+            ->with(['productCart.cart:id,order_number', 'productCart:id,cart_id,product_id,product_snapshot', 'productCart.product:id,image'])
+            ->oldest()
+            ->oldest('id');
+        ['orders' => $ordersToPrepare, 'allocations' => $allocationModels] = $this->wholeOrders($allocationQuery, self::LISTED);
         $allocationItems = $allocationModels->map(fn (OrderItemAllocation $allocation): array => [
             'id' => $allocation->id,
             'reference' => $allocation->productCart?->cart?->order_number ?? (string) $allocation->id,
@@ -104,7 +119,7 @@ class DashboardService
         ];
 
         $workbenchTasks = [];
-        foreach ($openSettlements->take(5) as $settlement) {
+        foreach ($openSettlements->take(self::LISTED) as $settlement) {
             $sent = $this->moneyString($this->cents($settlement['sent_amount'] ?? 0));
             $outstanding = $this->moneyString($this->cents($settlement['outstanding_amount'] ?? $settlement['sent_amount'] ?? 0));
             $sentText = StaffText::money($sent);
@@ -118,6 +133,7 @@ class DashboardService
                 'priority' => 'high',
                 'ref' => $settlement['reference'],
                 'time' => $this->formatTime($settlement['sent_at'] ?? null, $timezone),
+                'since' => $settlement['sent_at'] ?? null,
                 'site_id' => $branch->id,
                 'destination' => 'settlements',
                 'options' => ['settlementId' => $settlement['id']],
@@ -126,6 +142,8 @@ class DashboardService
                     'settlement_id' => $settlement['id'],
                     'sent_amount' => $sent,
                     'outstanding_amount' => $outstanding,
+                    // The branch has counted it once and it was short: the stores manager knows, and the rest may still come.
+                    'reported_short' => $settlement['status'] === 'shortage',
                 ],
                 'ar' => [
                     'type_label' => 'دفعة بانتظار الاستلام',
@@ -160,6 +178,9 @@ class DashboardService
                 'priority' => 'normal',
                 'ref' => $transfer->reference(),
                 'time' => $this->formatTime($transfer->created_at?->toIso8601String(), $timezone),
+                'since' => $this->since($transfer->created_at),
+                'image' => $transfer->product_image,
+                'quantity' => $transfer->quantity,
                 'site_id' => $branch->id,
                 'destination' => 'stock-transfers',
                 'options' => ['transferId' => $transfer->id],
@@ -201,6 +222,9 @@ class DashboardService
                 'priority' => 'normal',
                 'ref' => $transfer->reference(),
                 'time' => $this->formatTime($transfer->updated_at?->toIso8601String(), $timezone),
+                'since' => $this->since($transfer->shipped_at ?? $transfer->updated_at),
+                'image' => $transfer->product_image,
+                'quantity' => $transfer->quantity,
                 'site_id' => $branch->id,
                 'destination' => 'stock-transfers',
                 'options' => ['transferId' => $transfer->id],
@@ -228,6 +252,48 @@ class DashboardService
             ];
         }
 
+        foreach ($shortTransferItems as $transfer) {
+            ['title' => $title, 'route' => $route] = $this->shortTransferText($transfer);
+            // The sender looks for the pieces, and then the admin approves what was found (#71).
+            [$turn, $turnEn] = $transfer->receivableQuantity() > 0
+                ? ['ابحث عنها عندك', 'Look for them at your branch']
+                : ['بانتظار اعتماد مدير المتاجر لما وُجد', 'Waiting for the Stores Manager to approve what was found'];
+            $workbenchTasks[] = [
+                'id' => 'br-tr-short-'.$transfer->id,
+                'key' => 'transfer_shortages_to_follow_up',
+                'item_id' => $transfer->id,
+                'category' => 'transfer',
+                'sub_type' => 'transfer_shortage',
+                'priority' => 'normal',
+                'ref' => $transfer->reference(),
+                'time' => $this->formatTime($transfer->updated_at?->toIso8601String(), $timezone),
+                'since' => $this->since($transfer->updated_at),
+                'image' => $transfer->product_image,
+                'quantity' => $transfer->outstandingQuantity(),
+                'site_id' => $branch->id,
+                'destination' => 'stock-transfers',
+                'options' => ['transferId' => $transfer->id],
+                'action_type' => 'navigate',
+                'action_payload' => ['transfer_id' => $transfer->id],
+                'ar' => [
+                    'type_label' => 'نقص قيد التحقق',
+                    'title' => $title['ar'],
+                    'subtitle' => $route['ar'].' · '.$turn,
+                    'counterparty' => "إلى {$transfer->toStore?->name}",
+                    'cta' => 'متابعة النقص',
+                    'destination' => 'إدارة المنتجات · التحويلات',
+                ],
+                'en' => [
+                    'type_label' => 'Shortage Under Review',
+                    'title' => $title['en'],
+                    'subtitle' => $route['en'].' · '.$turnEn,
+                    'counterparty' => "To {$this->englishStoreName($transfer->toStore)}",
+                    'cta' => 'Follow Up',
+                    'destination' => 'Products Management · Transfers',
+                ],
+            ];
+        }
+
         foreach ($allocationModels as $allocation) {
             $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
             $productName = is_array($allocation->productCart?->product_snapshot)
@@ -244,6 +310,9 @@ class DashboardService
                 'priority' => 'high',
                 'ref' => $orderRef,
                 'time' => $this->formatTime($allocation->created_at?->toIso8601String(), $timezone),
+                'since' => $this->since($allocation->created_at),
+                'image' => $allocation->productCart?->product?->image,
+                'quantity' => $allocation->quantity,
                 'site_id' => $branch->id,
                 'destination' => 'order-fulfillment-tasks',
                 'options' => ['allocationId' => $allocation->id],
@@ -273,13 +342,14 @@ class DashboardService
 
         $todayRefundsCents = $this->cents($siteTreasury['treasury']['online_returns_paid'])
             + $this->cents($siteTreasury['treasury']['pos_returns']);
+        [$transfersToSend, $piecesToHandOver] = [$transferQuery->count(), $allocationQuery->count()];
 
         return [
             'scope' => 'branch',
             'as_of' => $asOf->toIso8601String(),
             'business_date' => $day->date(),
             'tasks' => [
-                $this->task('outgoing_transfers_awaiting_dispatch', $transferQuery->count(), 'stock-transfers', $transferItems->map(fn (StockTransfer $transfer): array => [
+                $this->task('outgoing_transfers_awaiting_dispatch', $transfersToSend, 'stock-transfers', $transferItems->map(fn (StockTransfer $transfer): array => [
                     'id' => $transfer->id,
                     'reference' => $transfer->reference(),
                     'label' => $transfer->product_name,
@@ -287,7 +357,7 @@ class DashboardService
                     'options' => ['transferId' => $transfer->id],
                 ])),
                 $this->task('branch_settlements_awaiting_receipt', $openSettlements->count(), 'settlements', $settlementItems),
-                $this->task('order_allocations_awaiting_handoff', $allocationQuery->count(), 'order-fulfillment-tasks', $allocationItems),
+                $this->task('order_allocations_awaiting_handoff', $piecesToHandOver, 'order-fulfillment-tasks', $allocationItems),
             ],
             'metrics' => [
                 $this->metric('today_pos_sales', $this->money($todayPosSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
@@ -301,19 +371,31 @@ class DashboardService
                 'as_of' => $asOf->toIso8601String(),
                 'timezone' => $timezone,
                 /** @var list<array{
-                 *     id: string, key: 'branch_settlements_awaiting_receipt'|'outgoing_transfers_awaiting_dispatch'|'incoming_transfers_awaiting_receipt'|'order_allocations_awaiting_handoff',
+                 *     id: string, key: 'branch_settlements_awaiting_receipt'|'outgoing_transfers_awaiting_dispatch'|'incoming_transfers_awaiting_receipt'|'transfer_shortages_to_follow_up'|'order_allocations_awaiting_handoff',
                  *     item_id: int, category: 'settlement'|'transfer'|'fulfillment',
-                 *     sub_type: 'settlement_receipt'|'outgoing_transfer'|'incoming_transfer'|'allocation_handoff',
+                 *     sub_type: 'settlement_receipt'|'outgoing_transfer'|'incoming_transfer'|'transfer_shortage'|'allocation_handoff',
                  *     priority: 'high'|'normal', ref: string, time: string, site_id: int,
                  *     destination: 'settlements'|'stock-transfers'|'order-fulfillment-tasks',
                  *     options: array{settlementId?: int, transferId?: int, allocationId?: int},
-                 *     action_type: 'confirm_settlement_receipt'|'ship_transfer'|'receive_transfer'|'handoff_allocation',
+                 *     action_type: 'confirm_settlement_receipt'|'ship_transfer'|'receive_transfer'|'navigate'|'handoff_allocation',
                  *     action_payload: array{settlement_id?: int, sent_amount?: string, outstanding_amount?: string,
                  *         transfer_id?: int, sent_quantity?: int, allocation_id?: int, quantity?: int},
                  *     ar: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string},
                  *     en: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string}
                  * }> */
                 'tasks' => $workbenchTasks,
+                'counts' => [
+                    'branch_settlements_awaiting_receipt' => $openSettlements->count(),
+                    'outgoing_transfers_awaiting_dispatch' => $transfersToSend,
+                    'incoming_transfers_awaiting_receipt' => $incomingTransferQuery->count(),
+                    'transfer_shortages_to_follow_up' => $shortTransferQuery->count(),
+                    'order_allocations_awaiting_handoff' => $piecesToHandOver,
+                    // One order is one thing to do, however many of its products wait (#404).
+                    'orders_awaiting_handoff' => $ordersToPrepare,
+                ],
+                /** @var list<int> */
+                'handed_over' => $this->handedOver($branch->id),
+                'sales_pace' => $this->salesPaceService->compare(null, [$branch->id], $asOf),
                 'site' => [
                     'store_id' => $branch->id,
                     'store_name' => $branch->name,
@@ -348,7 +430,7 @@ class DashboardService
         $day = BusinessDay::containing($asOf);
         $start = $day->startUtc();
         $end = $day->endUtc();
-        $terminalStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'shipped', 'completed', 'returned', 'refused']);
+        $terminalStatuses = ApiPresenter::orderStatusAliases(ApiPresenter::CLOSED_ORDER_STATUSES);
         // A refused parcel is not a sale, like a cancelled order (#194).
         $nonSalesStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'refused']);
 
@@ -357,9 +439,10 @@ class DashboardService
             ->whereHas('productCart.cart', fn ($query) => $query
                 ->whereNotNull('status')
                 ->whereNotIn('status', $terminalStatuses))
-            ->with(['store:id,name,kind', 'productCart.cart:id,order_number', 'productCart:id,cart_id,product_snapshot'])
-            ->latest('id');
-        $incomingModels = $incomingQuery->limit(5)->get();
+            ->with(['store:id,name,kind', 'productCart.cart:id,order_number', 'productCart:id,cart_id,product_id,product_snapshot', 'productCart.product:id,image'])
+            ->orderByRaw('COALESCE(handed_off_at, updated_at)')
+            ->oldest('id');
+        ['orders' => $ordersArriving, 'allocations' => $incomingModels] = $this->wholeOrders($incomingQuery, self::LISTED);
         $incomingItems = $incomingModels->map(fn (OrderItemAllocation $allocation): array => [
             'id' => $allocation->id,
             'reference' => $allocation->productCart?->cart?->order_number ?? (string) $allocation->id,
@@ -376,9 +459,21 @@ class DashboardService
             ->whereNotIn('status', $terminalStatuses)
             ->whereHas('productCarts.allocations')
             ->whereDoesntHave('productCarts.allocations', fn ($query) => $query->whereNotIn('fulfillment_status', ['received', 'replaced']))
-            ->with(['productCarts.allocations:id,product_cart_id,fulfillment_status', 'customer.user:id,first_name,last_name'])
-            ->latest('id');
-        $readyOrderModels = $readyOrderQuery->limit(5)->get();
+            ->with(['productCarts.allocations:id,product_cart_id,fulfillment_status', 'productCarts.product:id,image', 'customer.user:id,first_name,last_name'])
+            ->orderByRaw('COALESCE(placed_at, created_at)')
+            ->oldest('id');
+        $readyOrderModels = $readyOrderQuery->limit(self::LISTED)->get();
+
+        // A piece a source cannot find holds its whole order until the online manager picks another source or cancels.
+        $shortageQuery = OrderItemAllocation::query()
+            ->where('fulfillment_status', 'shortage')
+            ->whereHas('productCart.cart', fn ($query) => $query
+                ->whereNotNull('status')
+                ->whereNotIn('status', $terminalStatuses))
+            ->with(['store:id,name,kind', 'productCart.cart:id,order_number', 'productCart:id,cart_id,product_id,product_snapshot', 'productCart.product:id,image'])
+            ->orderByRaw('COALESCE(shortage_reported_at, updated_at)')
+            ->oldest('id');
+        $shortageModels = $shortageQuery->limit(self::LISTED)->get();
         $readyOrderItems = $readyOrderModels->map(fn (Cart $cart): array => [
             'id' => $cart->id,
             'reference' => $cart->order_number ?? (string) $cart->id,
@@ -387,14 +482,14 @@ class DashboardService
             'options' => ['orderId' => $cart->id],
         ]);
 
-        // The review list of the online manager leaves restocks out: the admin answers them.
-        $pendingRequests = ProductRequest::query()
+        // Restock lines wait for the admin alone; the online manager's review page does not list them (#404).
+        $requestQuery = ProductRequest::query()
             ->where('status', 'pending')
             ->whereNull('restock_request_id')
-            ->with('store:id,name,kind')
-            ->latest('id')
-            ->limit(5)
-            ->get();
+            ->with(['store:id,name,kind', 'product:id,name,image'])
+            ->oldest()
+            ->oldest('id');
+        $pendingRequests = $requestQuery->limit(self::LISTED)->get();
 
         $settlementData = $this->branchSettlementService->onlineIndex($actor);
         $receivablesList = collect($settlementData['branches'])->map(fn (array $branch): array => [
@@ -420,14 +515,64 @@ class DashboardService
         $directShippingRefundsCents = $this->cents($siteTreasury['treasury']['direct_shipping_refunds']);
         $directDailyNetSalesCents = $todayOnlineSalesCents - $directShippingRefundsCents;
 
-        $allRefundsToday = $this->money(-TreasuryMovement::query()
-            ->where('movement_type', 'customer_return_refund')
-            ->where('posted_at', '>=', $start->format('Y-m-d H:i:s'))
-            ->where('posted_at', '<', $end->format('Y-m-d H:i:s'))
-            ->where('signed_amount', '<', 0)
-            ->sum('signed_amount'));
+        $onlineRefundsCents = $this->onlineRefundsCents($day);
+        $allRefundsToday = $this->money($onlineRefundsCents / 100);
 
         $workbenchTasks = [];
+        foreach ($shortageModels as $allocation) {
+            $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
+            $fromName = $allocation->store?->name ?? '';
+            $fromNameEn = $this->englishStoreName($allocation->store);
+            $piecesEn = StaffText::count('piece', $allocation->quantity, 'en');
+            $onTheWay = $allocation->wentMissingOnTheWay();
+            $pieces = StaffText::count('piece', $allocation->quantity, afterPreposition: ! $onTheWay);
+            $productName = $allocation->productCart?->product_snapshot['name'] ?? $orderRef;
+            $workbenchTasks[] = [
+                'id' => 'on-short-'.$allocation->id,
+                'key' => 'order_shortages_awaiting_decision',
+                'item_id' => $allocation->id,
+                'category' => 'shortage',
+                'sub_type' => 'allocation_shortage',
+                'priority' => 'urgent',
+                'ref' => $orderRef,
+                'time' => $this->formatTime($this->since($allocation->shortage_reported_at ?? $allocation->updated_at), $timezone),
+                'since' => $this->since($allocation->shortage_reported_at ?? $allocation->updated_at),
+                'image' => $allocation->productCart?->product?->image,
+                'quantity' => $allocation->quantity,
+                'site_id' => $onlineStore->id,
+                'destination' => 'online-orders',
+                'options' => [
+                    'orderId' => $allocation->productCart?->cart?->id,
+                    'allocationId' => $allocation->id,
+                ],
+                'action_type' => 'navigate',
+                'action_payload' => [
+                    'order_id' => $allocation->productCart?->cart?->id,
+                    'allocation_id' => $allocation->id,
+                ],
+                'ar' => [
+                    'type_label' => 'نقص في طلب',
+                    'title' => $productName,
+                    'subtitle' => $onTheWay
+                        ? "لم تصل {$pieces} مما سلّمه {$fromName} · الطلب متوقف حتى يصل الباقي أو تختار بديلاً أو تلغيه"
+                        : "أبلغ {$fromName} عن نقص {$pieces} · الطلب متوقف حتى تختار بديلاً أو تلغيه",
+                    'counterparty' => "من {$fromName}",
+                    'cta' => 'حلّ النقص',
+                    'destination' => 'طلبات العملاء · الطلبات',
+                ],
+                'en' => [
+                    'type_label' => 'Order Shortage',
+                    'title' => $productName,
+                    'subtitle' => $onTheWay
+                        ? "{$piecesEn} that {$fromNameEn} handed over did not arrive · The order waits until the rest arrives, or you choose another source or cancel it"
+                        : "{$fromNameEn} reported {$piecesEn} missing · The order waits until you choose another source or cancel it",
+                    'counterparty' => "From {$fromNameEn}",
+                    'cta' => 'Resolve Shortage',
+                    'destination' => 'Customer Orders · Orders',
+                ],
+            ];
+        }
+
         foreach ($incomingModels as $allocation) {
             $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
             $fromName = $allocation->store?->name ?? '';
@@ -446,6 +591,9 @@ class DashboardService
                 'priority' => 'high',
                 'ref' => $orderRef,
                 'time' => $this->formatTime($allocation->updated_at?->toIso8601String(), $timezone),
+                'since' => $this->since($allocation->handed_off_at ?? $allocation->updated_at),
+                'image' => $allocation->productCart?->product?->image,
+                'quantity' => $allocation->quantity,
                 'site_id' => $onlineStore->id,
                 'destination' => 'online-orders',
                 'options' => [
@@ -493,6 +641,9 @@ class DashboardService
                 'priority' => 'high',
                 'ref' => $orderRef,
                 'time' => $this->formatTime(($cart->placed_at ?? $cart->created_at)?->toIso8601String(), $timezone),
+                'since' => $this->since($cart->placed_at ?? $cart->created_at),
+                'image' => $cart->productCarts->first()?->product?->image,
+                'quantity' => $cart->productCarts->count(),
                 'site_id' => $onlineStore->id,
                 'destination' => 'online-orders',
                 'options' => ['orderId' => $cart->id],
@@ -522,10 +673,10 @@ class DashboardService
         }
 
         foreach ($pendingRequests as $productRequest) {
-            $reqRef = 'REQ-'.$productRequest->id;
+            $reqRef = $productRequest->request_number;
             $storeName = $productRequest->store?->name ?? '';
             $storeNameEn = $this->englishStoreName($productRequest->store);
-            $proposalName = is_array($productRequest->proposal) ? ($productRequest->proposal['name'] ?? $reqRef) : $reqRef;
+            $proposalName = $productRequest->proposal['name'] ?? $productRequest->product?->name ?? $reqRef;
             $workbenchTasks[] = [
                 'id' => 'on-req-'.$productRequest->id,
                 'key' => 'product_requests_awaiting_review',
@@ -535,11 +686,14 @@ class DashboardService
                 'priority' => 'normal',
                 'ref' => $reqRef,
                 'time' => $this->formatTime($productRequest->created_at?->toIso8601String(), $timezone),
+                'since' => $this->since($productRequest->created_at),
+                'image' => $productRequest->product?->image,
+                'quantity' => $productRequest->quantity,
                 'site_id' => $productRequest->store_id,
                 'destination' => 'product-requests',
                 'options' => ['requestId' => $productRequest->id],
                 'action_type' => 'navigate',
-                'action_payload' => ['request_id' => $productRequest->id],
+                'action_payload' => ['request_id' => $productRequest->id, 'request_type' => $productRequest->type],
                 'ar' => [
                     'type_label' => 'مراجعة طلب منتج',
                     'title' => $proposalName,
@@ -601,13 +755,15 @@ class DashboardService
             ];
         }
 
+        [$piecesToReceive, $ordersToShip] = [$incomingQuery->count(), $readyOrderQuery->count()];
+
         return [
             'scope' => 'online',
             'as_of' => $asOf->toIso8601String(),
             'business_date' => $day->date(),
             'tasks' => [
-                $this->task('incoming_allocations_awaiting_receipt', $incomingQuery->count(), 'online-orders', $incomingItems),
-                $this->task('orders_ready_to_ship', $readyOrderQuery->count(), 'online-orders', $readyOrderItems),
+                $this->task('incoming_allocations_awaiting_receipt', $piecesToReceive, 'online-orders', $incomingItems),
+                $this->task('orders_ready_to_ship', $ordersToShip, 'online-orders', $readyOrderItems),
             ],
             'metrics' => [
                 $this->metric('today_online_sales', $this->money($todayOnlineSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
@@ -634,6 +790,15 @@ class DashboardService
                  *     en: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string}
                  * }> */
                 'tasks' => $workbenchTasks,
+                'counts' => [
+                    'order_shortages_awaiting_decision' => $shortageQuery->count(),
+                    'incoming_allocations_awaiting_receipt' => $piecesToReceive,
+                    'orders_awaiting_receipt' => $ordersArriving,
+                    'orders_ready_to_ship' => $ordersToShip,
+                    'product_requests_awaiting_review' => $requestQuery->count(),
+                    'branch_settlements_available' => collect($workbenchTasks)->where('key', 'branch_settlements_available')->count(),
+                ],
+                'sales_pace' => $this->salesPaceService->compare($onlineStore->id, [], $asOf),
                 'site' => [
                     'store_id' => $onlineStore->id,
                     'store_name' => $onlineStore->name,
@@ -643,6 +808,7 @@ class DashboardService
                         'orders_count' => $todayOnlineOrdersCount,
                         'direct_shipping_refunds' => $this->moneyString($directShippingRefundsCents),
                         'direct_daily_net_sales' => $this->moneyString($directDailyNetSalesCents),
+                        'net_sales' => $this->moneyString($todayOnlineSalesCents - $onlineRefundsCents),
                     ],
                     'treasury' => $siteTreasury['treasury'],
                     'latest_count' => $siteTreasury['latest_count'],
@@ -665,16 +831,13 @@ class DashboardService
         $start = $day->startUtc();
         $end = $day->endUtc();
 
-        $transferQuery = StockTransfer::query()
-            ->where('status', 'shortage')
-            ->with(['fromStore:id,name,kind', 'toStore:id,name,kind'])
-            ->latest('id');
-        $transferItems = $transferQuery->limit(5)->get();
+        $transferQuery = $this->shortTransfers();
+        $transferItems = $transferQuery->limit(self::LISTED_FOR_ADMIN)->get();
 
         $settlementData = $this->branchSettlementService->adminIndex($actor);
         $shortSettlements = collect($settlementData['settlements'])
             ->where('status', 'shortage')
-            ->sortByDesc('id')
+            ->sortBy([['sent_at', 'asc'], ['id', 'asc']])
             ->values();
 
         // Explicit sales-site scope: Online Store + active physical branches ONLY (Central Warehouse excluded)
@@ -697,6 +860,7 @@ class DashboardService
                 ->get(['id', 'total_price_after_coupon'])
             : collect();
         $onlineSalesCents = $this->sumCents($onlineOrdersToday->pluck('total_price_after_coupon'));
+        $onlineNetCents = $onlineSalesCents - $this->onlineRefundsCents($day);
         $onlineOrdersCount = $onlineOrdersToday->count();
 
         $posSalesByStore = InStoreSale::query()
@@ -738,6 +902,7 @@ class DashboardService
                     'orders_count' => $onlineOrdersCount,
                     'direct_shipping_refunds' => $this->moneyString($onlineDirectRefundsCents),
                     'direct_daily_net_sales' => $this->moneyString($onlineSalesCents - $onlineDirectRefundsCents),
+                    'net_sales' => $this->moneyString($onlineNetCents),
                 ],
                 'treasury' => $onlineTreasury['treasury'],
                 'latest_count' => $onlineTreasury['latest_count'],
@@ -841,26 +1006,28 @@ class DashboardService
             ];
         }
 
-        $pendingRequests = ProductRequest::query()
+        $requestQuery = ProductRequest::query()
             ->where('status', 'pending')
-            ->with('store:id,name,kind')
-            ->latest('id')
-            ->limit(5)
-            ->get();
+            ->with(['store:id,name,kind', 'product:id,name,image', 'restockRequest:id'])
+            ->oldest()
+            ->oldest('id');
+        ['requests' => $requestsToReview, 'listed' => $pendingRequests] = $this->wholeRequests($requestQuery, self::LISTED_FOR_ADMIN);
 
         $warehouseStore = Store::query()->where('system_key', 'central-warehouse')->first();
-        $warehouseAllocations = $warehouseStore
+        $warehouseQuery = $warehouseStore
             ? OrderItemAllocation::query()
                 ->where('store_id', $warehouseStore->id)
                 ->where('fulfillment_status', 'reserved')
                 ->whereHas('productCart.cart', fn ($query) => $query
                     ->whereNotNull('status')
                     ->whereNotIn('status', ['in-progres', 'in_progress', 'cart', 'cancelled', 'canceled', 'ملغي']))
-                ->with(['productCart.cart:id,order_number', 'productCart:id,cart_id,product_snapshot'])
-                ->latest('id')
-                ->limit(5)
-                ->get()
-            : collect();
+                ->with(['productCart.cart:id,order_number', 'productCart:id,cart_id,product_id,product_snapshot', 'productCart.product:id,image'])
+                ->oldest()
+                ->oldest('id')
+            : null;
+        ['orders' => $warehouseOrders, 'allocations' => $warehouseAllocations] = $warehouseQuery
+            ? $this->wholeOrders($warehouseQuery, self::LISTED_FOR_ADMIN)
+            : ['orders' => 0, 'allocations' => collect()];
 
         $workbenchTasks = [];
         foreach ($transferItems as $transfer) {
@@ -868,10 +1035,7 @@ class DashboardService
             $toName = $transfer->toStore?->name ?? '';
             $fromNameEn = $this->englishStoreName($transfer->fromStore);
             $toNameEn = $this->englishStoreName($transfer->toStore);
-            $received = (int) ($transfer->received_quantity ?? 0);
-            $missing = max(0, $transfer->quantity - $received);
-            $pieces = StaffText::count('piece', $missing);
-            $piecesEn = StaffText::count('piece', $missing, 'en');
+            ['title' => $title, 'route' => $route] = $this->shortTransferText($transfer, forAdmin: true);
             $workbenchTasks[] = [
                 'id' => 'ad-tr-'.$transfer->id,
                 'key' => 'transfer_differences_awaiting_review',
@@ -881,6 +1045,9 @@ class DashboardService
                 'priority' => 'urgent',
                 'ref' => $transfer->reference(),
                 'time' => $this->formatTime($transfer->updated_at?->toIso8601String(), $timezone),
+                'since' => $this->since($transfer->updated_at),
+                'image' => $transfer->product_image,
+                'quantity' => $transfer->outstandingQuantity(),
                 'site_id' => $transfer->to_store_id,
                 'destination' => 'stock-transfers',
                 'options' => ['transferId' => $transfer->id],
@@ -888,16 +1055,16 @@ class DashboardService
                 'action_payload' => ['transfer_id' => $transfer->id],
                 'ar' => [
                     'type_label' => 'فرق تحويل مفتوح',
-                    'title' => "نقص في تحويل {$transfer->product_name}: {$pieces}",
-                    'subtitle' => "{$fromName} ← {$toName} · المرسل {$transfer->quantity} والمستلم {$received}",
+                    'title' => $title['ar'],
+                    'subtitle' => $route['ar'],
                     'counterparty' => "{$fromName} · {$toName}",
                     'cta' => 'مراجعة الفرق',
                     'destination' => 'إدارة المنتجات · التحويلات',
                 ],
                 'en' => [
                     'type_label' => 'Open Transfer Shortage',
-                    'title' => "Shortage on {$transfer->product_name}: {$piecesEn}",
-                    'subtitle' => "{$fromNameEn} → {$toNameEn} · Sent {$transfer->quantity}, received {$received}",
+                    'title' => $title['en'],
+                    'subtitle' => $route['en'],
                     'counterparty' => "{$fromNameEn} · {$toNameEn}",
                     'cta' => 'Review Shortage',
                     'destination' => 'Products Management · Transfers',
@@ -905,7 +1072,7 @@ class DashboardService
             ];
         }
 
-        foreach ($shortSettlements->take(5) as $settlement) {
+        foreach ($shortSettlements->take(self::LISTED_FOR_ADMIN) as $settlement) {
             $outstanding = $this->moneyString($this->cents($settlement['outstanding_amount'] ?? 0));
             $sent = $this->moneyString($this->cents($settlement['sent_amount'] ?? 0));
             $received = $this->moneyString($this->cents($settlement['received_amount'] ?? 0));
@@ -922,6 +1089,7 @@ class DashboardService
                 'priority' => 'urgent',
                 'ref' => $settlement['reference'],
                 'time' => $this->formatTime($settlement['sent_at'] ?? null, $timezone),
+                'since' => $settlement['sent_at'] ?? null,
                 'site_id' => $settlement['branch']['id'] ?? null,
                 'destination' => 'branch-settlements',
                 'options' => ['settlementId' => $settlement['id']],
@@ -954,11 +1122,13 @@ class DashboardService
             $workbenchTasks[] = $task;
         }
 
-        foreach ($pendingRequests as $productRequest) {
-            $reqRef = 'REQ-'.$productRequest->id;
+        foreach ($pendingRequests as $lines) {
+            $productRequest = $lines->first();
+            $refill = $productRequest->restockRequest;
+            $reqRef = $refill?->request_number ?? $productRequest->request_number;
             $storeName = $productRequest->store?->name ?? '';
             $storeNameEn = $this->englishStoreName($productRequest->store);
-            $proposalName = is_array($productRequest->proposal) ? ($productRequest->proposal['name'] ?? $reqRef) : $reqRef;
+            $proposalName = $productRequest->proposal['name'] ?? $productRequest->product?->name ?? $reqRef;
             $workbenchTasks[] = [
                 'id' => 'ad-req-'.$productRequest->id,
                 'key' => 'product_requests_awaiting_review',
@@ -968,11 +1138,15 @@ class DashboardService
                 'priority' => 'normal',
                 'ref' => $reqRef,
                 'time' => $this->formatTime($productRequest->created_at?->toIso8601String(), $timezone),
+                'since' => $this->since($productRequest->created_at),
+                'image' => $productRequest->product?->image,
+                'quantity' => $lines->sum('quantity') ?: null,
                 'site_id' => $productRequest->store_id,
                 'destination' => 'product-requests',
-                'options' => ['requestId' => $productRequest->id],
+                // The page lists a refill as one request, whatever its number of products.
+                'options' => ['requestId' => $refill ? 'restock-'.$refill->id : $productRequest->id],
                 'action_type' => 'navigate',
-                'action_payload' => ['request_id' => $productRequest->id],
+                'action_payload' => ['request_id' => $productRequest->id, 'request_type' => $productRequest->type, 'products_count' => $lines->count()],
                 'ar' => [
                     'type_label' => 'طلب منتج / تعبئة',
                     'title' => $proposalName,
@@ -994,6 +1168,7 @@ class DashboardService
 
         foreach ($warehouseAllocations as $allocation) {
             $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
+            $productName = $allocation->productCart?->product_snapshot['name'] ?? $orderRef;
             $pieces = StaffText::count('piece', $allocation->quantity);
             $piecesEn = StaffText::count('piece', $allocation->quantity, 'en');
             $workbenchTasks[] = [
@@ -1005,6 +1180,10 @@ class DashboardService
                 'priority' => 'normal',
                 'ref' => 'WH-'.$allocation->id,
                 'time' => $this->formatTime($allocation->created_at?->toIso8601String(), $timezone),
+                'since' => $this->since($allocation->created_at),
+                'image' => $allocation->productCart?->product?->image,
+                'quantity' => $allocation->quantity,
+                'product_name' => $productName,
                 'site_id' => $onlineStore?->id,
                 'destination' => 'warehouse-fulfillment',
                 'options' => ['allocationId' => $allocation->id],
@@ -1015,10 +1194,10 @@ class DashboardService
                     'quantity' => $allocation->quantity,
                 ],
                 'ar' => [
-                    'type_label' => 'حصة مستودع للتجهيز',
-                    'title' => "تجهيز حصة المستودع لطلب أونلاين {$orderRef}",
-                    'subtitle' => "{$pieces} من حصة المستودع المعتمدة · بانتظار التسليم للأونلاين",
-                    'counterparty' => 'حصة المستودع للأونلاين',
+                    'type_label' => 'قطع للتجهيز من المستودع',
+                    'title' => "تجهيز قطع المستودع المركزي لطلب أونلاين {$orderRef}",
+                    'subtitle' => "{$pieces} من منحة المستودع · بانتظار التسليم للأونلاين",
+                    'counterparty' => 'المستودع المركزي',
                     'cta' => 'تأكيد التسليم',
                     'destination' => 'طلبات العملاء · تجهيز المستودع',
                 ],
@@ -1034,13 +1213,14 @@ class DashboardService
         }
 
         $onlineDirectNetCents = $onlineSalesCents - $onlineDirectRefundsCents;
+        $transfersToReview = $transferQuery->count();
 
         return [
             'scope' => 'admin',
             'as_of' => $asOf->toIso8601String(),
             'business_date' => $day->date(),
             'tasks' => [
-                $this->task('transfer_differences_awaiting_review', $transferQuery->count(), 'stock-transfers', $transferItems->map(fn (StockTransfer $transfer): array => [
+                $this->task('transfer_differences_awaiting_review', $transfersToReview, 'stock-transfers', $transferItems->map(fn (StockTransfer $transfer): array => [
                     'id' => $transfer->id,
                     'reference' => $transfer->reference(),
                     'label' => $transfer->product_name,
@@ -1048,7 +1228,7 @@ class DashboardService
                     'destination' => 'stock-transfers',
                     'options' => ['transferId' => $transfer->id],
                 ])),
-                $this->task('settlements_with_shortfalls', $shortSettlements->count(), 'branch-settlements', $shortSettlements->take(5)->map(fn (array $settlement): array => [
+                $this->task('settlements_with_shortfalls', $shortSettlements->count(), 'branch-settlements', $shortSettlements->take(self::LISTED_FOR_ADMIN)->map(fn (array $settlement): array => [
                     'id' => $settlement['id'],
                     'reference' => $settlement['reference'],
                     'label' => $settlement['branch']['name'].' · '.$settlement['reference'],
@@ -1075,25 +1255,38 @@ class DashboardService
                  *     sub_type: 'transfer_shortage'|'settlement_shortfall'|'cash_count'|'restock_request'|'warehouse_handoff',
                  *     priority: 'urgent'|'normal', ref: string, time: string, site_id: int|null,
                  *     destination: 'stock-transfers'|'branch-settlements'|'financial-reports'|'product-requests'|'warehouse-fulfillment',
-                 *     options: array{transferId?: int, settlementId?: int, tab?: 'treasury', filters?: array{storeId: int, countId: int|null}, requestId?: int, allocationId?: int},
+                 *     options: array{transferId?: int, settlementId?: int, tab?: 'treasury', filters?: array{storeId: int, countId: int|null}, requestId?: int|string, allocationId?: int},
                  *     action_type: 'navigate'|'resolve_settlement_shortfall'|'audit_site'|'handoff_warehouse_allocation',
                  *     action_payload: array{transfer_id?: int, settlement_id?: int, outstanding_amount?: string, branch_name?: string,
-                 *         store_id?: int, count_id?: int|null, diff?: string, request_id?: int, allocation_id?: int, order_ref?: string, quantity?: int},
+                 *         store_id?: int, count_id?: int|null, diff?: string, request_id?: int, request_type?: string, products_count?: int,
+                 *         allocation_id?: int, order_ref?: string, quantity?: int},
                  *     ar: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string},
                  *     en: array{type_label: string, title: string, subtitle: string, counterparty: string, cta: string, destination: string}
                  * }> */
                 'tasks' => $workbenchTasks,
+                'counts' => [
+                    'transfer_differences_awaiting_review' => $transfersToReview,
+                    'settlements_with_shortfalls' => $shortSettlements->count(),
+                    'cash_count_discrepancies' => count($cashCountDiscrepancyTasks),
+                    'product_requests_awaiting_review' => $requestsToReview,
+                    'warehouse_allocations_awaiting_handoff' => $warehouseQuery?->count() ?? 0,
+                    'warehouse_orders_awaiting_handoff' => $warehouseOrders,
+                ],
+                /** @var list<int> */
+                'handed_over' => $this->handedOver($warehouseStore?->id),
+                'sales_pace' => $this->salesPaceService->compare($onlineStore?->id, $physicalStores->pluck('id')->all(), $asOf),
                 'sites' => $workbenchSites,
                 'receivables' => $receivablesList,
                 'totals' => [
                     'online_gross_sales' => $this->moneyString($onlineSalesCents),
                     'online_direct_net_sales' => $this->moneyString($onlineDirectNetCents),
+                    'online_net_sales' => $this->moneyString($onlineNetCents),
                     'online_direct_shipping_refunds' => $this->moneyString($onlineDirectRefundsCents),
                     'online_paid_to_branches_today' => $this->moneyString($onlinePaidToBranchesCents),
                     'branch_pos_sales' => $this->moneyString($branchSalesCents),
                     'branch_pos_refunds' => $this->moneyString($branchPosRefundsCents),
                     'branch_pos_net_sales' => $this->moneyString($branchSalesCents - $branchPosRefundsCents),
-                    'combined_sales' => $this->moneyString($onlineDirectNetCents + $branchSalesCents - $branchPosRefundsCents),
+                    'combined_sales' => $this->moneyString($onlineNetCents + $branchSalesCents - $branchPosRefundsCents),
                     'combined_treasury' => $this->moneyString($combinedTreasuryCents),
                     'cash_alert_count' => $cashAlertCount,
                     'total_receivables' => $this->moneyString($totalRecCents),
@@ -1105,6 +1298,17 @@ class DashboardService
         ];
     }
 
+    /** What was paid back today for online orders, whichever store paid it: the refunds of the sales report's online channel. */
+    private function onlineRefundsCents(BusinessDay $day): int
+    {
+        return $this->cents(-TreasuryMovement::query()
+            ->where('movement_type', 'customer_return_refund')
+            ->where('posted_at', '>=', $day->startUtc()->format('Y-m-d H:i:s'))
+            ->where('posted_at', '<', $day->endUtc()->format('Y-m-d H:i:s'))
+            ->where('signed_amount', '<', 0)
+            ->sum('signed_amount'));
+    }
+
     /**
      * @param  array<string, mixed>  $siteTreasury
      * @return array<string, mixed>
@@ -1113,21 +1317,20 @@ class DashboardService
     {
         $latest = $siteTreasury['latest_count'];
         $status = $siteTreasury['cash_count_status'];
-        $calculated = $siteTreasury['treasury']['calculated_balance'];
-        $counted = $latest['actual_amount'] ?? '0.00';
-        $diff = $status['current_diff'] ?? '0.00';
+        // The difference that the count found. What came and went since then is the day's work, not a difference.
+        $diff = $status['variance_at_count'];
+        $counted = $status['counted_balance'];
+        $calculated = $this->moneyString($this->cents($counted) - $this->cents($diff));
         $countedBy = $latest['counted_by'] ?? '';
         $time = $this->formatTime($latest['counted_at'] ?? null, $timezone);
         $clockAr = StaffText::clock($time);
         $clockEn = StaffText::clock($time, 'en');
         $storeNameEn = $this->englishStoreName($store);
         $ref = 'CC-'.str_pad((string) ($latest['id'] ?? $store->id), 4, '0', STR_PAD_LEFT);
-        $isStale = $status['state'] === 'stale';
         $amount = StaffText::money(ltrim($diff, '-'));
         $short = $this->cents($diff) < 0;
         $varianceAr = $short ? "نقص {$amount}" : "زيادة {$amount}";
         $varianceEn = $short ? "{$amount} shortage" : "{$amount} surplus";
-        $currentDiff = StaffText::money($diff);
         $calculated = StaffText::money($calculated);
         $counted = StaffText::money($counted);
 
@@ -1140,6 +1343,7 @@ class DashboardService
             'priority' => 'urgent',
             'ref' => $ref,
             'time' => $time,
+            'since' => $latest['counted_at'] ?? null,
             'site_id' => $store->id,
             'destination' => 'financial-reports',
             'options' => ['tab' => 'treasury', 'filters' => ['storeId' => $store->id, 'countId' => $latest['id'] ?? null]],
@@ -1150,20 +1354,16 @@ class DashboardService
                 'diff' => $diff,
             ],
             'ar' => [
-                'type_label' => $isStale ? 'تغيّر رصيد بعد العدّ' : 'فرق عدّ خزينة',
-                'title' => $isStale
-                    ? "تغيّر الرصيد بعد العدّ في {$store->name} (فرق حالي {$currentDiff})"
-                    : "{$varianceAr} في العدّ الفعلي لخزينة {$store->name}",
+                'type_label' => 'فرق عدّ خزينة',
+                'title' => "{$varianceAr} في العدّ الفعلي لخزينة {$store->name}",
                 'subtitle' => "الرصيد المحسوب {$calculated} · المعدود فعلياً {$counted} · سجّله {$countedBy} الساعة {$clockAr}",
                 'counterparty' => $store->name,
                 'cta' => 'تدقيق كشف الخزينة',
                 'destination' => 'التقارير والإحصائيات · الخزينة',
             ],
             'en' => [
-                'type_label' => $isStale ? 'Balance Changed After Count' : 'Cash Count Discrepancy',
-                'title' => $isStale
-                    ? "Balance changed after count at {$storeNameEn} (current diff {$currentDiff})"
-                    : "{$varianceEn} in {$storeNameEn} physical cash count",
+                'type_label' => 'Cash Count Discrepancy',
+                'title' => "{$varianceEn} in {$storeNameEn} physical cash count",
                 'subtitle' => "Calculated {$calculated} · Counted {$counted} · Recorded by {$countedBy} at {$clockEn}",
                 'counterparty' => $storeNameEn,
                 'cta' => 'Audit Treasury Ledger',
@@ -1202,6 +1402,57 @@ class DashboardService
         return round((float) $amount, 2);
     }
 
+    /** @return Builder<StockTransfer> every transfer whose missing pieces nobody has settled, the one that waits longest first */
+    private function shortTransfers(): Builder
+    {
+        return StockTransfer::query()
+            ->where('status', 'shortage')
+            ->with(['fromStore:id,name,kind', 'toStore:id,name,kind', 'orderPiece.productCart.cart'])
+            ->oldest('updated_at')
+            ->oldest('id');
+    }
+
+    /**
+     * What is missing and on which way. A branch knows its own name. Pieces that a place could not find for an order were
+     * sent nowhere (ADR 0064), so their row names the order.
+     *
+     * @return array{title: array{ar: string, en: string}, route: array{ar: string, en: string}}
+     */
+    private function shortTransferText(StockTransfer $transfer, bool $forAdmin = false): array
+    {
+        $missing = $transfer->outstandingQuantity();
+        $pieces = ['ar' => StaffText::count('piece', $missing), 'en' => StaffText::count('piece', $missing, 'en')];
+        [$from, $to] = [$transfer->fromStore, $transfer->toStore];
+        if ($transfer->neverLeft()) {
+            $order = ApiPresenter::orderNumber($transfer->orderPiece->productCart->cart);
+
+            return [
+                'title' => [
+                    'ar' => "نقص في {$transfer->product_name}: {$pieces['ar']}",
+                    'en' => "{$transfer->product_name} is short: {$pieces['en']}",
+                ],
+                'route' => $forAdmin
+                    ? ['ar' => "{$from?->name} · للطلب {$order} · لم تُرسل", 'en' => "{$this->englishStoreName($from)} · For order {$order} · Not sent"]
+                    : ['ar' => "للطلب {$order}", 'en' => "For order {$order}"],
+            ];
+        }
+
+        $counted = [
+            'ar' => "المرسل {$transfer->quantity} والمستلم {$transfer->received_quantity}",
+            'en' => "Sent {$transfer->quantity}, received {$transfer->received_quantity}",
+        ];
+
+        return [
+            'title' => [
+                'ar' => "نقص في تحويل {$transfer->product_name}: {$pieces['ar']}",
+                'en' => "Shortage on {$transfer->product_name}: {$pieces['en']}",
+            ],
+            'route' => $forAdmin
+                ? ['ar' => "{$from?->name} ← {$to?->name} · {$counted['ar']}", 'en' => "{$this->englishStoreName($from)} → {$this->englishStoreName($to)} · {$counted['en']}"]
+                : ['ar' => "إلى {$to?->name} · {$counted['ar']}", 'en' => "To {$this->englishStoreName($to)} · {$counted['en']}"],
+        ];
+    }
+
     /**
      * The name of a store in an English line (#243): a store has one stored name, in Arabic for the two
      * system locations, so those are named by their kind; a branch keeps its stored name.
@@ -1213,6 +1464,73 @@ class DashboardService
             'warehouse' => 'Central Warehouse',
             default => $store?->name ?? '',
         };
+    }
+
+    /**
+     * What a place handed over and can still take back: the online store has not received it yet (ADR 0064). A home shows
+     * «تراجع» by it on the rows that were just pressed. It is no work that waits, so no list and no count has it.
+     *
+     * @return list<int>
+     */
+    private function handedOver(?int $storeId): array
+    {
+        return OrderItemAllocation::query()->where('store_id', $storeId)->where('fulfillment_status', 'in_transit')->oldest('id')->pluck('id')->all();
+    }
+
+    /**
+     * The products at the head of a list, with their orders whole: an order never stands half on a home (#404).
+     * The order that waited longest comes first, so the list can go past `$listed` to finish its last order.
+     *
+     * @param  Builder<OrderItemAllocation>  $query  in the order in which its products wait
+     * @return array{orders: int, allocations: Collection<int, OrderItemAllocation>}
+     */
+    private function wholeOrders(Builder $query, int $listed): array
+    {
+        $orders = (clone $query)->withoutEagerLoads()
+            ->select('order_item_allocations.id')
+            ->addSelect(['cart_id' => ProductCart::query()->select('cart_id')->whereColumn('product_carts.id', 'order_item_allocations.product_cart_id')])
+            ->get()
+            ->groupBy('cart_id');
+        $places = [];
+        foreach ($orders as $products) {
+            if (count($places) >= $listed) {
+                break;
+            }
+            foreach ($products as $product) {
+                $places[$product->id] = count($places);
+            }
+        }
+
+        return [
+            'orders' => $orders->count(),
+            'allocations' => (clone $query)->whereKey(array_keys($places))->get()
+                ->sortBy(fn (OrderItemAllocation $allocation): int => $places[$allocation->id])
+                ->values(),
+        ];
+    }
+
+    /**
+     * The requests at the head of a list as the review page lists them: a restock request is one, with all of its products (#404).
+     *
+     * @param  Builder<ProductRequest>  $query  the one that waits longest first
+     * @return array{requests: int, listed: Collection<int, Collection<int, ProductRequest>>}
+     */
+    private function wholeRequests(Builder $query, int $listed): array
+    {
+        $thingOf = fn (ProductRequest $line): string => $line->restock_request_id ? "refill-{$line->restock_request_id}" : "request-{$line->id}";
+        $requests = (clone $query)->withoutEagerLoads()->get(['id', 'restock_request_id'])->groupBy($thingOf);
+        $shown = $requests->take($listed)->flatten(1)->pluck('id');
+
+        return [
+            'requests' => $requests->count(),
+            'listed' => (clone $query)->whereKey($shown)->get()->groupBy($thingOf)->values(),
+        ];
+    }
+
+    /** The full moment behind a task's clock time, for its age: a clock alone hides that it is days old. */
+    private function since(mixed $moment): ?string
+    {
+        return $moment ? CarbonImmutable::parse($moment)->toIso8601String() : null;
     }
 
     private function formatTime(?string $iso, string $timezone): string

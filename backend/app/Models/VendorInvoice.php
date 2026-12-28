@@ -29,6 +29,12 @@ class VendorInvoice extends Model
         ];
     }
 
+    /** The one number of an invoice, for a record that holds only its id. */
+    public static function numberOf(int $id): string
+    {
+        return 'F-'.str_pad((string) $id, 6, '0', STR_PAD_LEFT);
+    }
+
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);

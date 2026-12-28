@@ -82,3 +82,24 @@ test('a request that never reaches the server is a connection failure, and an ab
   };
   await assert.rejects(api.fetchInternalContacts({ signal: controller.signal }), { name: 'AbortError' });
 });
+
+test('a live channel that the server is too busy to allow is asked for again, and another refusal is not', async (t) => {
+  // No pause between two tries.
+  t.mock.method(globalThis, 'setTimeout', (() => { const real = globalThis.setTimeout; return (run) => real(run, 0); })());
+  const ask = (statuses) => {
+    const asked = [];
+    globalThis.fetch = async (_url, init) => {
+      const status = statuses[asked.length];
+      asked.push(JSON.parse(init.body));
+      const body = status === 200 ? { auth: 'key:signature' } : { message: 'Session storage is busy.' };
+      return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    };
+    return new Promise((resolve) => {
+      api.createStaffEchoAuthorizer()({ name: 'private-staff.1' }).authorize('12.34', (error, data) => resolve({ asked, error: error?.message, data }));
+    });
+  };
+  const request = { socket_id: '12.34', channel_name: 'private-staff.1' };
+  assert.deepEqual(await ask([503, 200]), { asked: [request, request], error: undefined, data: { auth: 'key:signature' } });
+  assert.equal((await ask([503, 503, 503])).error, 'Session storage is busy.');
+  assert.equal((await ask([403, 200])).asked.length, 1);
+});

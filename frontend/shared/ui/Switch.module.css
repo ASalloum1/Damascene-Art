@@ -1,0 +1,31 @@
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: var(--control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--wb-ink);
+  font: inherit;
+  font-size: var(--font-size-base);
+  text-align: start;
+  cursor: pointer;
+}
+.switch:is(:disabled, [aria-busy]) { cursor: default; opacity: .55; }
+.states { display: grid; justify-items: start; white-space: nowrap; }
+.states > span { grid-area: 1 / 1; }
+.states > [data-now='false'] { visibility: hidden; }
+.switch[aria-checked='false'] .states { color: var(--wb-ink-muted); }
+
+/* On is a filled track with a large knob, off an empty one with a small knob. */
+.track { flex: none; box-sizing: border-box; display: flex; align-items: center; block-size: 22px; inline-size: 38px; padding-inline: 2px; border: 1px solid var(--color-field-border); border-radius: 11px; background: none; transition: background-color 120ms ease, border-color 120ms ease; }
+.track::before { content: ''; block-size: 16px; inline-size: 16px; border-radius: 50%; background: var(--color-field-border); scale: .625; transition: translate 120ms ease, scale 120ms ease, background-color 120ms ease; }
+.switch:hover:not(:disabled, [aria-busy]) .track { background: var(--wb-surface-hover); }
+.switch[aria-checked='true'] .track, .switch[aria-checked='true']:hover:not(:disabled, [aria-busy]) .track { border-color: var(--color-main); background: var(--color-main); }
+.switch[aria-checked='true'] .track::before { background: var(--color-on-main); scale: 1; translate: 16px 0; }
+.switch[aria-checked='true'] .track:dir(rtl)::before { translate: -16px 0; }
+@media (prefers-reduced-motion: reduce) { .track, .track::before { transition: none; } }
+@media (pointer: coarse) { .switch { min-block-size: 44px; } }
+@media (forced-colors: active) { .track::before { background: ButtonText; } .switch[aria-checked='true'] .track::before { background: Highlight; } }

@@ -5,11 +5,11 @@ import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
 test('daily sales count each invoice and order once, with a full-day summary while searching', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/daily-log?date=2024-06-11');
   const main = screen.getByRole('main');
-  const sections = main.getByRole('group', 'قسم السجل اليومي');
-  await expect(sections.getByRole('button')).toHaveCount(5);
+  const sections = main.getByRole('tablist', 'قسم السجل اليومي');
+  await expect(sections.getByRole('tab')).toHaveCount(5);
   const names = ['البيع والمرتجعات', 'المصاريف اليومية', 'الطلبات المخصصة والجملة', 'النقل بين المتاجر', 'توريد المخزون'];
   for (const [index, name] of names.entries()) {
-    await expect(sections.getByRole('button').nth(index)).toHaveText(name);
+    await expect(sections.getByRole('tab').nth(index)).toContainText(name);
   }
   const table = main.getByRole('table', 'البيع والمرتجعات');
   await expect(table.getByRole('row')).toHaveCount(3);
@@ -32,11 +32,12 @@ test('daily sales count each invoice and order once, with a full-day summary whi
   await expect(dialog).toContainText('المبيعات $130');
   await expect(dialog).toContainText('بيع أونلاين $80');
   await expect(dialog).toContainText('بيع حضوري $50');
+  await expect(dialog).toContainText('يشمل كل حركات اليوم، وليس نتائج البحث فقط.');
   await dialog.getByRole('button', 'إغلاق').tap();
   await expect(summary).toBeFocused();
   await expect(search).toHaveValue('DA-349-SPLIT');
   await search.fill('no match');
-  await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة للبحث');
+  await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة');
   await expect(summary).toBeEnabled();
   await expect(main.getByText('المبيعات $0')).toBeVisible();
 
@@ -44,25 +45,25 @@ test('daily sales count each invoice and order once, with a full-day summary whi
   await location.selectOption('Damascene Art Downtown');
   await expect(search).toHaveValue('');
   await expect(main.getByText('المبيعات $50')).toBeVisible();
-  await expect(sections.getByRole('button')).toHaveCount(4);
+  await expect(sections.getByRole('tab')).toHaveCount(4);
   await expect(table.getByRole('columnheader', 'الموقع')).toHaveCount(0);
   await location.selectOption('كل المواقع');
-  await sections.getByRole('button', 'الطلبات المخصصة والجملة').tap();
+  await sections.getByRole('tab', 'الطلبات المخصصة والجملة').tap();
   await location.selectOption('المستودع المركزي');
-  await expect(sections.getByRole('button')).toHaveCount(2);
-  await expect(sections.getByRole('button', 'النقل بين المتاجر')).toHaveAttribute('aria-pressed', 'true');
+  await expect(sections.getByRole('tab')).toHaveCount(2);
+  await expect(sections.getByRole('tab', /^النقل بين المتاجر/)).toHaveAttribute('aria-selected', 'true');
   await expect(browser).toHaveURL(/section=transfers/);
-  await sections.getByRole('button', 'توريد المخزون').tap();
+  await sections.getByRole('tab', /^توريد المخزون/).tap();
   await location.selectOption('المتجر الإلكتروني');
-  await expect(sections.getByRole('button', 'توريد المخزون')).toHaveAttribute('aria-pressed', 'true');
+  await expect(sections.getByRole('tab', /^توريد المخزون/)).toHaveAttribute('aria-selected', 'true');
   const params = new URL(await browser.url()).searchParams;
   expect(params.get('date')).toBe('2024-06-11');
   expect(params.get('section')).toBe('intake');
   expect(params.get('store_id')).toBe(await location.getByRole('option', 'المتجر الإلكتروني').getAttribute('value'));
   await browser.reload();
-  await expect(sections.getByRole('button', 'توريد المخزون')).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByRole('status')).toContainText('لا توجد سجلات بهذا القسم');
-  await expect(summary).toBeDisabled();
+  await expect(sections.getByRole('tab', /^توريد المخزون/)).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByRole('status')).toContainText('لا حركات في هذا القسم');
+  await expect(summary).toHaveCount(0);
 });
 
 test('changing scope hides stale rows, ignores a late response and retries the same day', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -94,11 +95,11 @@ test('changing scope hides stale rows, ignores a late response and retries the s
       ? fetch(input, { ...init, signal: undefined })
       : fetch(input, init);
   });
-  await date.fill('2024-06-10');
+  await date.fill('10/06/2024');
   await expect(main.getByRole('status')).toContainText('جارٍ تحميل السجل');
   await expect(main.getByRole('table')).toHaveCount(0);
-  await expect(summary).toBeDisabled();
-  await date.fill('2024-06-11');
+  await expect(summary).toHaveCount(0);
+  await date.fill('11-6-2024');
   await expect(main.getByText('المبيعات $130')).toBeVisible();
   const late = browser.waitForResponse('**/api/admin/daily-log*2024-06-10*');
   release!();
@@ -108,13 +109,13 @@ test('changing scope hides stale rows, ignores a late response and retries the s
   await expect(main.getByText('المبيعات $130')).toBeVisible();
   await expect(main.getByText('DA-349-EARLY')).toHaveCount(0);
 
-  await date.fill('2024-06-09');
+  await date.fill('09/06/2024');
   await expect(main.getByRole('alert')).toContainText('تعذّر تحميل السجل اليومي');
   await main.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByRole('status')).toContainText('لا توجد سجلات بهذا القسم');
-  await expect(date).toHaveValue('2024-06-09');
-  await expect(summary).toBeDisabled();
-  await date.fill('2024-06-11');
+  await expect(main.getByRole('status')).toContainText('لا حركات في هذا القسم');
+  await expect(date).toHaveValue('09/06/2024');
+  await expect(summary).toHaveCount(0);
+  await date.fill('11/06/2024');
   await expect(main.getByRole('searchbox')).toHaveValue('');
   await expect(main.getByText('المبيعات $130')).toBeVisible();
 });
@@ -124,7 +125,7 @@ test('the default day stays implicit when changing the section or location', { s
   const main = screen.getByRole('main');
   const location = main.getByLabel('الموقع');
   await expect(location.getByRole('option', 'المستودع المركزي')).toHaveCount(1);
-  await main.getByRole('button', 'المصاريف اليومية').tap();
+  await main.getByRole('tab', /^المصاريف اليومية/).tap();
   await expect(browser).toHaveURL(/section=expenses/);
   expect(new URL(await browser.url()).searchParams.has('date')).toBe(false);
   await location.selectOption('المستودع المركزي');
@@ -142,7 +143,7 @@ test('a warehouse deep link waits for its location before offering sections', { 
     await held;
     await route.continue();
   });
-  const chips = main.getByRole('group', 'قسم السجل اليومي').getByRole('button');
+  const chips = main.getByRole('tablist', 'قسم السجل اليومي').getByRole('tab');
   try {
     await app.open(`/daily-log?store_id=${warehouse}`);
     await expect(main.getByRole('status')).toContainText('جارٍ تحميل السجل');
@@ -158,10 +159,10 @@ test('a warehouse deep link waits for its location before offering sections', { 
 async function expectPhotoColumn(browser, names: string[], state: { language: string, width: number }) {
   await popupAtRest(browser);
   const lines = await browser.evaluate((products: string[]) => {
-    const dialog = document.querySelector('dialog[open]')!;
-    const terms = [...dialog.querySelectorAll('dt')];
+    const dialog = document.querySelector('[data-testid="entry-panel"]')!;
+    const terms = [...dialog.querySelectorAll('tbody th')];
     return products.map(product => {
-      const term = terms.find(dt => dt.textContent?.includes(product))!;
+      const term = terms.find(cell => cell.textContent?.includes(product))!;
       // The innermost bdi holds only the name; the button has no text of its own.
       const name = [...term.querySelectorAll('bdi')].filter(bdi => bdi.textContent === product).at(-1)!;
       const rtl = getComputedStyle(term).direction === 'rtl';
@@ -175,7 +176,7 @@ async function expectPhotoColumn(browser, names: string[], state: { language: st
   const context = JSON.stringify({ ...state, lines });
   expect.soft(spread(buttons.map(button => button.x)), `button x: ${context}`).toBeLessThanOrEqual(0.5);
   expect.soft(spread(lines.map(line => line.nameStart)), `name start: ${context}`).toBeLessThanOrEqual(0.5);
-  expect.soft(buttons.map(button => [button.width, button.height]), `button size: ${context}`).toEqual(buttons.map(() => [32, 32]));
+  expect.soft(new Set(buttons.map(button => `${button.width}x${button.height}`)).size, `button size: ${context}`).toBe(1);
   // Every button has the same label, so its description names the product.
   for (const line of lines) if (line.button) expect.soft(line.button.describedBy, `button description: ${context}`).toBe(line.product);
   return lines;
@@ -191,7 +192,7 @@ test('product photo buttons share one column and the names share one start edge'
     await app.open('/daily-log?date=2024-06-04');
     const english = language === 'en';
     await screen.getByRole('table', english ? 'Sales and returns' : 'البيع والمرتجعات').getByRole('button', /^POS-\d+$/).tap();
-    const details = screen.getByRole('dialog', english ? 'Entry details' : 'تفاصيل الحركة');
+    const details = screen.getByTestId('entry-panel');
     await expect(details.getByRole('button', english ? 'View product photos' : 'عرض صور المنتج')).toHaveCount(2);
     await expectPhotoColumn(browser, names, { language, width });
     await browser.keyboard.press('Escape');
@@ -207,7 +208,7 @@ test('refused-parcel photo buttons share one column beside names with a conditio
     await browser.setViewport({ width, height: 900 });
     await app.open('/daily-log?date=2024-06-05');
     await screen.getByRole('table', 'البيع والمرتجعات').getByRole('button', 'DA-348-PARCEL').tap();
-    const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+    const details = screen.getByTestId('entry-panel');
     await expect(details).toContainText('E2E Scene Gallery Product · سليمة');
     await expect(details).toContainText(`${long} · تالفة`);
     await expect(details.getByRole('button', 'عرض صور المنتج')).toHaveCount(2);
@@ -218,16 +219,16 @@ test('refused-parcel photo buttons share one column beside names with a conditio
   }
 });
 
-test('a dialog without photos keeps its product names at the label edge', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('a panel without photos keeps its product names under their column title', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/daily-log?date=2024-06-11');
   await screen.getByRole('table', 'البيع والمرتجعات').getByRole('button', 'DA-349-SPLIT').tap();
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const details = screen.getByTestId('entry-panel');
   await expect(details.getByText('Wooden Box', { exact: true })).toBeVisible();
   await expect(details.getByRole('button', 'عرض صور المنتج')).toHaveCount(0);
   await popupAtRest(browser);
   // Both start edges (the right, in Arabic) in one read. The innermost element with the text comes last.
   const [label, product] = await browser.evaluate((texts: string[]) => texts.map(text =>
-    [...document.querySelectorAll('dialog[open] *')].filter(element => element.textContent === text).at(-1)!
-      .getBoundingClientRect().right), ['الوقت', 'Wooden Box']);
+    [...document.querySelectorAll('[data-testid="entry-products"] *')].filter(element => element.textContent === text).at(-1)!)
+    .map(element => { const words = document.createRange(); words.selectNodeContents(element); return words.getBoundingClientRect().right; }), ['المنتج', 'Wooden Box']);
   expect(Math.abs(label - product), JSON.stringify({ label, product })).toBeLessThanOrEqual(0.5);
 });

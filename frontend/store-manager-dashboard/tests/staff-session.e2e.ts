@@ -1,5 +1,11 @@
 import { test } from '@e2e-dev/web';
-import { credentials, expect } from 'e2e';
+import { afterEach, credentials, expect } from 'e2e';
+import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
+
+// backend/app/Services/customers/ProfilePhotoService.php: MAX_KILOBYTES.
+const MAX_PHOTO_BYTES = laravelMaxBytes(5120);
+
+afterEach(removeRealSizePhotos);
 
 test('gateway login opens the requested page in the signed-in manager’s dashboard', async ({ app, browser, screen }) => {
   const manager = credentials.user('manager');
@@ -8,7 +14,7 @@ test('gateway login opens the requested page in the signed-in manager’s dashbo
   await screen.getByLabel('كلمة المرور').fill(manager.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
   await expect(browser).toHaveURL('/store/profile');
-  await expect(screen.getByRole('heading', 'Store Manager One', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'Store Manager One', { level: 2 })).toBeVisible({ timeout: 10_000 });
 });
 
 test('store manager session survives reload and ends on logout', async ({ app, browser, screen }) => {
@@ -38,7 +44,7 @@ test('same staff identity stays mounted but hidden until a bfcache session check
   await app.open('/store/');
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('link', 'الملف الشخصي').tap();
-  await expect(screen.getByRole('button', 'تغيير الصورة')).toBeVisible();
+  await expect(screen.getByRole('button', 'إضافة صورة')).toBeVisible();
   const draftName = screen.getByLabel('الاسم الأول');
   const draftEmail = screen.getByLabel('البريد الإلكتروني');
   await draftName.fill('مسودة غير محفوظة');
@@ -63,12 +69,9 @@ test('same staff identity stays mounted but hidden until a bfcache session check
       return Boolean(wrapper?.hidden && wrapper.getAttribute('aria-hidden') === 'true');
     })).toBe(true);
     expect(await browser.evaluate(() => {
-      const label = Array.from(document.querySelectorAll('label')).find((item) => item.textContent?.trim() === 'الاسم الأول');
-      return label ? (document.getElementById(label.htmlFor) as HTMLInputElement | null)?.value : undefined;
-    })).toBe('مسودة غير محفوظة');
-    expect(await browser.evaluate(() => {
+      // A required field's label ends with an asterisk.
       const valueFor = (labelText: string) => {
-        const label = Array.from(document.querySelectorAll('label')).find((item) => item.textContent?.trim() === labelText);
+        const label = Array.from(document.querySelectorAll('label')).find((item) => item.firstChild?.textContent === labelText);
         return label ? (document.getElementById(label.htmlFor) as HTMLInputElement | null)?.value : undefined;
       };
       return { firstName: valueFor('الاسم الأول'), email: valueFor('البريد الإلكتروني') };
@@ -77,7 +80,7 @@ test('same staff identity stays mounted but hidden until a bfcache session check
     releaseResponse();
     const response = await responsePromise;
     expect(response.status).toBe(200);
-    await expect(screen.getByRole('button', 'تغيير الصورة')).toBeVisible();
+    await expect(screen.getByRole('button', 'إضافة صورة')).toBeVisible();
     expect(await browser.evaluate(() => document.getElementById('root')?.hidden)).toBe(false);
     await expect(draftName).toHaveValue('مسودة غير محفوظة');
     await expect(draftEmail).toHaveValue('draft@example.com');
@@ -110,7 +113,7 @@ test('online manager opens the online dashboard with a staff session', async ({ 
   await screen.getByLabel('البريد الإلكتروني').fill(online.username);
   await screen.getByLabel('كلمة المرور').fill(online.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveURL('/store/');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'طلبات العملاء')).toBeVisible();
   await screen.getByRole('button', 'قائمة الحساب').tap();
@@ -118,7 +121,7 @@ test('online manager opens the online dashboard with a staff session', async ({ 
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 });
 
-test('unsupported avatar upload stays disabled and sends no request', async ({ app, browser, screen }) => {
+test('#404 a branch manager gives their account a photo in English and takes it away', async ({ app, browser, screen }) => {
   const manager = credentials.user('manager');
   await app.open('/staff/login');
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
@@ -127,23 +130,20 @@ test('unsupported avatar upload stays disabled and sends no request', async ({ a
   await screen.getByRole('button', 'Sign in').tap();
   await screen.getByRole('button', 'Account menu').tap();
   await screen.getByRole('link', 'Profile').tap();
-  await expect(screen.getByRole('button', 'Change photo')).toBeVisible();
-  await expect(screen.getByText('Profile photo uploads are not available yet.')).toBeVisible();
-  const result = await browser.evaluate(() => {
-    const button = Array.from(document.querySelectorAll('button')).find((item) => item.textContent?.trim() === 'Change photo');
-    if (!button) throw new Error('Avatar button is missing.');
-    const originalFetch = window.fetch;
-    let avatarRequests = 0;
-    window.fetch = (input, init) => {
-      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
-      if (new URL(url, window.location.href).pathname === '/api/store-manager/profile/avatar') avatarRequests += 1;
-      return originalFetch(input, init);
-    };
-    button.click();
-    window.fetch = originalFetch;
-    return { disabled: button.disabled, fileInputs: document.querySelectorAll('input[type="file"]').length, avatarRequests };
+  const main = screen.getByRole('main');
+  // The photo has no name of its own, because the person's name stands beside it.
+  const accountPhoto = () => browser.evaluate(() => {
+    const photo = document.querySelector<HTMLImageElement>('[popovertarget="staff-account"] img');
+    return Boolean(photo?.complete && photo.naturalWidth > 0);
   });
-  expect(result).toEqual({ disabled: true, fileInputs: 0, avatarRequests: 0 });
+  await expect(main.getByRole('button', 'Add a photo')).toBeVisible({ timeout: 10_000 });
+  expect(await accountPhoto()).toBe(false);
+  await main.getByLabel('Add a photo').setInputFiles(realSizePhoto('tests/fixtures/gallery-landscape.png', 'profile-largest.png', MAX_PHOTO_BYTES));
+  await expect(main.getByRole('button', 'Change photo')).toBeVisible({ timeout: 10_000 });
+  await expect.poll(accountPhoto).toBe(true);
+  await main.getByRole('button', 'Remove photo').tap();
+  await expect(main.getByRole('button', 'Add a photo')).toBeVisible({ timeout: 10_000 });
+  await expect.poll(accountPhoto).toBe(false);
 });
 
 test('store dashboard checking state keeps auth preferences available and retries', async ({ app, browser, screen }) => {
@@ -302,7 +302,7 @@ test('online manager product image API reuses one staff upload bootstrap across 
 // #243: a refused sign-out says so; the session and the live connection stay until one succeeds.
 test('#243 a failed sign-out says so and keeps the branch session and its live updates', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/');
-  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible({ timeout: 15_000 });
   // The header's live notifications ride one Reverb socket (pusher-js keeps every client in Pusher.instances).
   const socketState = () => browser.evaluate(() => {
     const live = (window as typeof window & { __liveSocket?: { connection: { state: string } } }).__liveSocket;
@@ -334,6 +334,6 @@ test('#243 a failed sign-out says so and keeps the branch session and its live u
   await expect(screen.getByRole('alert').filter({ hasText: 'تعذّر تسجيل الخروج، أعد المحاولة.' })).toBeVisible();
   expect(signOutRequests).toBe(1);
   expect(await socketState()).toBe('connected');
-  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible();
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible();
   expect(await browser.evaluate(async () => (await fetch('/api/staff/me', { credentials: 'include' })).status)).toBe(200);
 });

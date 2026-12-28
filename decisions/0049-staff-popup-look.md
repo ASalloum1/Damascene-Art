@@ -1,6 +1,6 @@
 # 0049. Give every staff popup one look
 
-- **Status:** Accepted by the owner on 2026-12-20, while reviewing the [refused delivery specification](https://github.com/ASalloum1/Damascene-Art/issues/297).
+- **Status:** Accepted by the owner on 2026-12-20, while reviewing the [refused delivery specification](https://github.com/ASalloum1/Damascene-Art/issues/297). Since 2026-12-27 the title bar is light, without the navy and the gold line ([ADR 0065](0065-the-staff-panels-look-on-base-ui.md)).
 - **Scope:** Every popup in the Admin panel and the physical and online manager dashboards. The photo lightbox, navigation drawer, menus, popovers, toasts and the confirm that opens over a product photo's card are not popups here. The customer storefront is out of scope.
 
 ## Context

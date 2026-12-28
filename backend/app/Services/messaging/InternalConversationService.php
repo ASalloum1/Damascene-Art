@@ -64,17 +64,11 @@ class InternalConversationService
             ->orderByDesc('id')
             ->get();
 
-        $totalUnread = 0;
-        $presented = $conversations->map(function (Conversation $conversation) use ($actor, &$totalUnread): array {
-            $item = $this->conversationFor($conversation, $actor);
-            $totalUnread += $item['unread_count'];
-
-            return $item;
-        })->values()->all();
+        $unread = ConversationMessage::unreadCounts($actor->id, $conversations->modelKeys());
 
         return [
-            'conversations' => $presented,
-            'total_unread_count' => $totalUnread,
+            'conversations' => $conversations->map(fn (Conversation $conversation): array => $this->conversationFor($conversation, $actor, $unread))->values()->all(),
+            'total_unread_count' => array_sum($unread),
         ];
     }
 
@@ -300,42 +294,44 @@ class InternalConversationService
         $presentedConversation = $this->conversationFor($savedConversation, $actor);
 
         // Broadcast after commit; never fail an already-committed message on broadcast outage.
-        try {
-            broadcast(new InternalMessageSent($savedConversation->id, $presentedMessage));
-        } catch (Throwable $exception) {
-            Log::error('InternalConversationService.sendMessage: failed to broadcast message event', [
-                'conversation_id' => $savedConversation->id,
-                'message_id' => $savedMessage->id,
-                'exception_class' => $exception::class,
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-        }
-
-        if ($recipient && $notification) {
+        DB::afterCommit(function () use ($savedConversation, $savedMessage, $presentedMessage, $recipient, $notification, $actor): void {
             try {
-                $recipient->notify(new InternalMessageReceivedNotification([
-                    'notification_id' => $notification->id,
-                    'conversation_id' => $savedConversation->id,
-                    'message_id' => $savedMessage->id,
-                    'sender_id' => $actor->id,
-                    'sender_name' => $actor->nameOrEmail(),
-                    'title' => $notification->title,
-                    'description' => $notification->description,
-                    'link' => $notification->link,
-                    'created_at' => $savedMessage->created_at?->toISOString(),
-                ]));
+                broadcast(new InternalMessageSent($savedConversation->id, $presentedMessage));
             } catch (Throwable $exception) {
-                Log::error('InternalConversationService.sendMessage: failed to broadcast recipient notification', [
+                Log::error('InternalConversationService.sendMessage: failed to broadcast message event', [
                     'conversation_id' => $savedConversation->id,
                     'message_id' => $savedMessage->id,
-                    'recipient_user_id' => $recipient->id,
                     'exception_class' => $exception::class,
                     'file' => $exception->getFile(),
                     'line' => $exception->getLine(),
                 ]);
             }
-        }
+
+            if ($recipient && $notification) {
+                try {
+                    $recipient->notify(new InternalMessageReceivedNotification([
+                        'notification_id' => $notification->id,
+                        'conversation_id' => $savedConversation->id,
+                        'message_id' => $savedMessage->id,
+                        'sender_id' => $actor->id,
+                        'sender_name' => $actor->nameOrEmail(),
+                        'title' => $notification->title,
+                        'description' => $notification->description,
+                        'link' => $notification->link,
+                        'created_at' => $savedMessage->created_at?->toISOString(),
+                    ]));
+                } catch (Throwable $exception) {
+                    Log::error('InternalConversationService.sendMessage: failed to broadcast recipient notification', [
+                        'conversation_id' => $savedConversation->id,
+                        'message_id' => $savedMessage->id,
+                        'recipient_user_id' => $recipient->id,
+                        'exception_class' => $exception::class,
+                        'file' => $exception->getFile(),
+                        'line' => $exception->getLine(),
+                    ]);
+                }
+            }
+        });
 
         return [
             'conversation' => $presentedConversation,
@@ -386,13 +382,12 @@ class InternalConversationService
             ->where('is_read', false)
             ->update(['is_read' => true]);
 
-        $unreadCount = $this->unreadCountForParticipant($conversation->id, $actor->id, $participant->last_read_message_id);
         $list = $this->listForUser($actor);
 
         return [
             'conversation_id' => $conversation->id,
             'last_read_message_id' => $participant->last_read_message_id,
-            'unread_count' => $unreadCount,
+            'unread_count' => ConversationMessage::unreadCounts($actor->id, [$conversation->id])[$conversation->id] ?? 0,
             'total_unread_count' => $list['total_unread_count'],
         ];
     }
@@ -486,26 +481,14 @@ class InternalConversationService
         return $prefix.'?page=messages&tab=internal&conversation='.$conversationId;
     }
 
-    private function unreadCountForParticipant(int $conversationId, int $userId, ?int $lastReadMessageId): int
-    {
-        return ConversationMessage::query()
-            ->where('conversation_id', $conversationId)
-            ->where('sender_user_id', '!=', $userId)
-            ->when($lastReadMessageId !== null, fn ($query) => $query->where('id', '>', $lastReadMessageId))
-            ->count();
-    }
-
     /**
+     * @param  array<int, int>|null  $unread  a list's counts by conversation, read at once
      * @return array<string, mixed>
      */
-    private function conversationFor(Conversation $conversation, User $actor): array
+    private function conversationFor(Conversation $conversation, User $actor, ?array $unread = null): array
     {
-        $own = $conversation->participants->firstWhere('user_id', $actor->id);
+        $unread ??= ConversationMessage::unreadCounts($actor->id, [$conversation->id]);
 
-        return InternalConversationResource::make(
-            $conversation,
-            $actor,
-            $own ? $this->unreadCountForParticipant($conversation->id, $actor->id, $own->last_read_message_id) : 0,
-        )->resolve();
+        return InternalConversationResource::make($conversation, $actor, $unread[$conversation->id] ?? 0)->resolve();
     }
 }

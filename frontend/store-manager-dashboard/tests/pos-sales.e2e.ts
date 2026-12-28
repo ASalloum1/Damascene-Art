@@ -4,6 +4,7 @@ import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { unsavedForms } from '../../tests/support/unsavedText.mjs';
 import { browserApi } from './support/staffSignIn';
+import { pressEnter } from './support/till';
 
 // Leaving the page releases its invoice lease with DELETE, but the page also
 // renews that lease with POST to the same URL every 5 s, so a wait on the URL
@@ -35,7 +36,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   await openFromRail(screen, 'Point of Sale');
 
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'In-Store Sale (POS)', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Point of Sale', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'Scan with camera')).toBeHidden();
   await browser.setViewport({ width: 390, height: 844 });
   await expect(main.getByRole('button', 'Scan with camera')).toBeVisible();
@@ -65,7 +66,9 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
 
   await scanSharedCode();
   await scanSharedCode();
-  await expect(main.getByText('Mosaic Mirror × 2')).toBeVisible();
+  // On the phone too a line holds its own quantity, with nothing to open first (#404).
+  const cartEditor = main.getByRole('group', 'Quantity of Mosaic Mirror');
+  await expect(cartEditor).toHaveText('2');
 
   const zxingModuleUrl = await browser.evaluate(async () => {
     const moduleUrl = new URL('tests/browser-modules.js', document.baseURI).href;
@@ -252,10 +255,10 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   expect(cameraFeed.presentedFrames).toBeGreaterThan(0);
   expect(cameraFeed.acquisitions).toBeGreaterThan(0);
   const cameraTheme = await browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).backgroundColor);
-  expect(cameraTheme).toBe('rgb(37, 43, 74)');
+  expect(cameraTheme).toBe('rgb(60, 36, 36)');
 
   await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1000)));
-  await expect(main.getByText('Mosaic Mirror × 3')).toBeVisible();
+  await expect(camera.getByText('Invoice: 3 pieces', { exact: true })).toBeVisible();
   const heldCodeSuccesses = await browser.evaluate(() => Number(document.documentElement.dataset.e2eDecodeSuccesses));
   expect(heldCodeSuccesses).toBeGreaterThan(firstDecodeSuccesses);
   const firstVideoFrameHash = await browser.evaluate(() => {
@@ -354,9 +357,8 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   expect(finalCameraErrors).toEqual({ fatal: 0, callback: 0 });
   await camera.getByRole('button', 'Done Scanning, Return to Invoice').tap();
   await expect(camera).toBeHidden();
-  await expect(main.getByText('Mosaic Mirror × 3')).toBeVisible();
-  await expect(main.getByText('Stock Transfer Test Tray × 2')).toBeVisible();
-  await main.getByText('Edit quantities or remove products').tap();
+  await expect(main.getByRole('group', 'Quantity of Mosaic Mirror')).toHaveText('3');
+  await expect(main.getByRole('group', 'Quantity of Stock Transfer Test Tray')).toHaveText('2');
   await main.getByRole('button', 'Remove Mosaic Mirror from invoice').tap();
   await main.getByRole('button', 'Remove Stock Transfer Test Tray from invoice').tap();
   await expect(main.getByText('Invoice is empty')).toBeVisible();
@@ -378,13 +380,14 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   await openFromRail(screen, 'بيع حضوري');
 
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'بيع حضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeHidden();
-  // Owner, 2026-12-23: the page says its name once, and both actions sit in the navy band beside it.
-  await expect(main.getByRole('heading', 'البيع الحضوري')).toHaveCount(1);
-  const band = browser.locator('main header');
-  await expect(band.getByRole('button', 'ربط الهاتف كقارئ')).toBeVisible();
-  await expect(band.getByRole('button', 'الإرجاعات والتالف')).toBeVisible();
+  // Owner, 2026-12-23: the page says its name once. Since 2026-12-27 (#404) the top bar holds that name alone, and
+  // both actions stand in the page's first row.
+  await expect(main.getByRole('heading', 'بيع حضوري')).toHaveCount(1);
+  await expect(browser.locator('[data-staff-page-head]').getByRole('button')).toHaveCount(0);
+  await expect(main.getByRole('button', 'ربط الهاتف كقارئ')).toBeVisible();
+  await expect(main.getByRole('button', 'الإرجاعات والتالف')).toBeVisible();
   await browser.setViewport({ width: 390, height: 844 });
   await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeVisible();
   const product = await browser.evaluate(async () => {
@@ -398,7 +401,7 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
       document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     }
   }, product.qr_code);
-  await expect(main.getByText('Mosaic Mirror × 1')).toBeVisible();
+  await expect(main.getByRole('group', 'كمية Mosaic Mirror')).toHaveText('1');
   await browser.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 640;
@@ -420,7 +423,6 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   await browser.setViewport({ width: 390, height: 844 });
   await camera.getByRole('button', 'إنهاء المسح والعودة للفاتورة').tap();
   await expect(camera).toBeHidden();
-  await main.getByText('تعديل الكميات أو حذف منتج').tap();
   await main.getByRole('button', 'حذف Mosaic Mirror من الفاتورة').tap();
   await expect(main.getByText('الفاتورة فارغة')).toBeVisible();
   await browser.setViewport({ width: 1280, height: 800 });
@@ -436,7 +438,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
 
   await openFromRail(screen, 'بيع حضوري');
-  await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'بيع حضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'إضافة Mosaic Mirror')).toBeVisible();
   await app.screenshot('pos-desktop');
   await browser.setViewport({ width: 390, height: 844 });
@@ -456,12 +458,12 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await addMirror.tap();
   await addMirror.tap();
   await expect(main.getByText('قطعتان')).toBeVisible();
-  await expect(main.getByText('Mosaic Mirror × 2')).toBeVisible();
+  // On the phone too a line holds its own quantity, with nothing to open first (#404).
+  const cartEditor = main.getByRole('group', 'كمية Mosaic Mirror');
+  await expect(cartEditor).toHaveText('2');
   await app.screenshot('pos-mobile-cart');
-  await main.getByText('تعديل الكميات أو حذف منتج').tap();
-  const cartEditor = main.getByRole('group', 'تعديل بنود الفاتورة');
   await cartEditor.getByRole('button', 'إنقاص كمية Mosaic Mirror').tap();
-  await expect(main.getByText('Mosaic Mirror × 1')).toBeVisible();
+  await expect(cartEditor).toHaveText('1');
   await cartEditor.getByRole('button', 'زيادة كمية Mosaic Mirror').tap();
   await main.getByRole('button', 'مراجعة الفاتورة').tap();
 
@@ -486,6 +488,8 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(main.getByText('2 × $80', { exact: true })).toBeVisible();
   await expect(main.getByText('$150', { exact: true })).toBeVisible();
   await expect(main.getByText('فاتورة بيع حضوري', { exact: true })).toBeVisible();
+  // Only a receipt printed again, from the daily log, says that it is a copy.
+  await expect(main.getByRole('article', 'فاتورة البيع المؤكد')).not.toContainText('نسخة');
   await app.screenshot('pos-mobile-receipt');
   // Paper is white: with a dark screen the printed receipt is still black on white (#201).
   await browser.emulateMedia({ colorScheme: 'dark' });
@@ -554,11 +558,14 @@ test('the POS explains a draft held elsewhere and shows failed review, sale and 
   });
 
   await app.open('/store/pos');
-  await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'بيع حضوري', { level: 1 })).toBeVisible({ timeout: 15_000 });
   const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
-  const heldElsewhere = toasts.filter({ hasText: 'نقطة البيع مفتوحة في تبويب أو جهاز آخر' });
+  // The reason and the way out stand where the invoice would be (#404), not in a message in the corner.
+  const heldElsewhere = main.getByRole('status').filter({ hasText: 'البيع مفتوح في مكان آخر' });
   await expect(heldElsewhere).toBeVisible({ timeout: 10_000 });
-  await expect(heldElsewhere.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
+  await expect(heldElsewhere).toContainText('أغلقها هناك');
+  await expect(toasts).toHaveCount(0);
+  await expect(main.getByRole('button', 'مراجعة الفاتورة')).toHaveCount(0);
   await expect(screen.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
   await expect(screen.getByText('POS is already open in another tab.', { exact: false })).toHaveCount(0);
 
@@ -596,4 +603,120 @@ test('the POS explains a draft held elsewhere and shows failed review, sale and 
   failEdit = false;
   await main.getByRole('button', 'بيع جديد').tap();
   await expect(main.getByText('الفاتورة فارغة')).toBeVisible({ timeout: 10_000 });
+});
+
+test('«عرض … أيضاً» asks for the next page also when a product moved between two answers', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const pages: number[] = [];
+  const product = (id: number) => ({ id, name: `Tray ${id}`, sku: `T-${id}`, price: '10.00', available_quantity: 3, images: [], image: null });
+  await browser.route('**/api/store-manager/pos/products**', async (route) => {
+    const page = Number(new URL(route.request.url).searchParams.get('page') ?? 1);
+    pages.push(page);
+    // Page 2 begins with the last product of page 1, and page 3 has the rest.
+    const [from, to] = [[1, 50], [50, 99], [100, 120]][page - 1];
+    await route.fulfill({ json: { message: 'Products', data: { products: Array.from({ length: to - from + 1 }, (_, index) => product(from + index)), total: 120 } } });
+  });
+  await app.open('/store/pos');
+  const main = screen.getByRole('main');
+  const more = main.getByRole('button', /^عرض .* أيضاً$/);
+  await more.tap({ timeout: 15_000 });
+  await expect(main.getByText('Tray 99', { exact: true })).toBeVisible();
+  await more.tap();
+  await expect(main.getByText('Tray 120', { exact: true })).toBeVisible();
+  await expect(more).toHaveCount(0);
+  expect(Math.max(...pages)).toBe(3);
+});
+
+test('a late answer to Enter leaves the next typed name in the field', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const product = (id: number, name: string) => ({ id, name, sku: `T-${id}`, price: '10.00', available_quantity: 3, images: [], image: null });
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  const address = '**/api/store-manager/pos/products**';
+  await browser.route(address, async (route) => {
+    const words = new URL(route.request.url).searchParams.get('search') ?? '';
+    if (words === 'Mosaic') await held;
+    // The page holds 1 of 120 products. The product of the first name comes with its answer; the second name fits nothing.
+    const products = words ? (words === 'Mosaic' ? [product(1, 'Mosaic Mirror')] : []) : [product(900, 'Tray')];
+    await route.fulfill({ json: { message: 'Products', data: { products, total: words ? products.length : 120 } } });
+  });
+  const lines: string[] = [];
+  const line = /\/pos\/draft\/line$/;
+  await browser.route(line, async (route) => { lines.push(route.request.method); await route.fulfill({ status: 409, json: {} }); });
+  await app.open('/store/pos');
+  const search = screen.getByRole('main').getByLabel('البحث عن منتج بالاسم');
+  await expect(screen.getByRole('main').getByRole('button', /Tray/)).toBeEnabled({ timeout: 30_000 });
+  await search.fill('Mosaic');
+  await pressEnter(browser);
+  await search.fill('Next name');
+  answer();
+
+  await expect.poll(() => lines.length).toBe(1);
+  await expect(search).toHaveValue('Next name');
+  // The name is not marked, so the next key does not write over it.
+  expect(await browser.evaluate(() => (document.activeElement as HTMLInputElement).selectionStart)).toBe('Next name'.length);
+  await browser.unroute(address);
+  await browser.unroute(line);
+});
+
+test('the till asks the server once for a typed word, and Enter asks without waiting', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const asked: string[] = [];
+  let answerAfter = 0;
+  const product = (id: number, name: string) => ({ id, name, sku: `T-${id}`, price: '10.00', available_quantity: 3, images: [], image: null });
+  await browser.route('**/api/store-manager/pos/products**', async (route) => {
+    const words = new URL(route.request.url).searchParams.get('search') ?? '';
+    // The page holds 50 trays of 120 products. A word brings two that it does not hold.
+    const products = words
+      ? [1, 2].map((copy) => product(200 + copy, `${words} ${copy}`))
+      : Array.from({ length: 50 }, (_, index) => product(index + 1, `Tray ${index + 1}`));
+    if (words) {
+      asked.push(words);
+      await new Promise((resolve) => setTimeout(resolve, answerAfter));
+    }
+    await route.fulfill({ json: { message: 'Products', data: { products, total: words ? 2 : 120 } } });
+  });
+  await app.open('/store/pos');
+  const main = screen.getByRole('main');
+  const search = main.getByLabel('البحث عن منتج بالاسم');
+  // The invoice is ready too: the page of the test before gives it back a moment later.
+  await expect(main.getByRole('button', /Tray 50/)).toBeEnabled({ timeout: 30_000 });
+  // What the page says on the way, and when the last letter and Enter came.
+  await browser.evaluate(() => {
+    const page = Object.assign(window, { saidNothing: false, lastLetter: 0, enter: 0 });
+    new MutationObserver(() => { page.saidNothing ||= document.body.innerText.includes('لا يوجد منتج بهذا الاسم'); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    document.addEventListener('input', (event) => { page.lastLetter = event.timeStamp; }, true);
+    document.addEventListener('keydown', (event) => { if (event.key === 'Enter') page.enter = event.timeStamp; }, true);
+  });
+  const askedAfter = (moment: 'lastLetter' | 'enter') => browser.evaluate((name) => performance.getEntriesByType('resource').filter((entry) => /pos\/products\?.*search=[^&]/.test(entry.name)).at(-1)!.startTime
+    - (window as unknown as Record<string, number>)[name], moment);
+
+  // Products of the page show while the server is still asked; the rest comes with its one answer.
+  answerAfter = 600;
+  await search.pressSequentially('Tray 4');
+  await expect(main.getByText('Tray 44', { exact: true })).toBeVisible();
+  await expect(main.getByText('Tray 50', { exact: true })).toHaveCount(0);
+  await expect(main.getByText('Tray 4 2', { exact: true })).toBeVisible();
+  expect(asked).toEqual(['Tray 4']);
+
+  // An emptied field has the catalog at once. A word that the page does not know counts as searching until the answer.
+  await search.fill('');
+  await expect(main.getByText('Tray 50', { exact: true })).toBeVisible();
+  await search.pressSequentially('صندوق');
+  await expect(main.getByText('جارٍ البحث…')).toBeVisible();
+  await expect(main.getByText('صندوق 2', { exact: true })).toBeVisible();
+  expect(asked).toEqual(['Tray 4', 'صندوق']);
+  expect(await askedAfter('lastLetter')).toBeGreaterThan(200);
+
+  // Enter right after the last letter asks at once. The end of the wait asks no second time, the answer here or not.
+  for (const [word, delay] of [['فانوس', 0], ['مبخرة', 600]] as const) {
+    asked.length = 0;
+    answerAfter = delay;
+    await search.fill('');
+    await search.pressSequentially(word);
+    await search.press('Enter');
+    await expect(main.getByRole('button', new RegExp(`${word} 1`))).toBeFocused();
+    expect(await askedAfter('enter')).toBeLessThan(100);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(asked).toEqual([word]);
+    await expect(main.getByText(`${word} 2`, { exact: true })).toBeVisible();
+  }
+  expect(await browser.evaluate(() => (window as unknown as { saidNothing: boolean }).saidNothing)).toBe(false);
 });

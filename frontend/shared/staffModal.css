@@ -14,7 +14,6 @@
   --color-stone-dark: var(--dark-text);
   --color-text-primary: var(--dark-text);
   --color-text-secondary: var(--dark-muted);
-  --overlay-bg: rgb(8 11 27 / 78%); /* darker than the page, so the page steps back behind the popup */
 }
 
 /* Invisible normally; Windows contrast themes draw it as the popup's edge, as they do for the

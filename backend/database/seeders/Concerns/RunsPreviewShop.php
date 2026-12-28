@@ -1,0 +1,255 @@
+<?php
+
+namespace Database\Seeders\Concerns;
+
+use App\Models\Cart;
+use App\Models\Category;
+use App\Models\Coupon;
+use App\Models\Customer;
+use App\Models\InStoreSale;
+use App\Models\OnlineProductSourcePreference;
+use App\Models\OnlineSourcePreference;
+use App\Models\OrderItemAllocation;
+use App\Models\Product;
+use App\Models\Store;
+use App\Models\StoreStockBalance;
+use App\Models\User;
+use App\Services\backoffice\BackofficeService;
+use App\Services\backoffice\PointOfSaleService;
+use App\Services\customers\CustomerPortalService;
+use App\Services\customers\ProductCartService;
+use App\Services\online\OnlineOrderFulfillmentService;
+use App\Services\online\OrderRefusalService;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/**
+ * The shop of the owner's staff previews (#404): its products, its customers, and the way an order or a sale at the
+ * counter goes through the real services with the clock set back to its own time.
+ *
+ * OWNER_PREVIEW_PHOTOS may name a folder with the products' photos (1.jpg, 2.jpg …). They stay out of
+ * the repository; without the folder each product keeps a placeholder picture.
+ */
+trait RunsPreviewShop
+{
+    /** Photo number, name, English name, category, price, quantity at Downtown. */
+    private const PRODUCTS = [
+        [31, 'صندوق بنجوم من الصدف الأبيض', 'Box with white shell stars', 'صناديق صدف', 220, 9],
+        [2, 'صندوق مربّع بزهور الصدف الأبيض', 'Square box with white shell flowers', 'صناديق صدف', 185, 14],
+        [3, 'صينية مثمّنة محفورة ومطعّمة بالصدف', 'Carved octagonal tray with shell inlay', 'صواني صدف', 82.5, 21],
+        [4, 'شنتة خشب بأربع نجوم من الصدف', 'Wooden clutch with four shell stars', 'شناتي خشب', 175, 7],
+        [5, 'فازة قيشاني بحافة مسننة', 'Ceramic vase with a pointed rim', 'فازات قيشاني', 88, 12],
+        [1, 'فازة قيشاني بخط عربي', 'Ceramic vase with Arabic calligraphy', 'فازات قيشاني', 130, 6],
+        [6, 'صندوق طاولة زهر مطعّم بالصدف', 'Backgammon box with shell inlay', 'صناديق موزاييك', 260, 4],
+        [7, 'علبة مجوهرات بأغصان الصدف', 'Jewellery box with shell branches', 'صناديق صدف', 120, 18],
+        [8, 'صندوق مقبّب بالصدف الأزرق', 'Domed chest in blue shell', 'صناديق صدف', 215, 5],
+        [18, 'صندوق مقبّب بالصدف والعنبر', 'Domed chest in shell and amber', 'صناديق صدف', 230, 8],
+        [28, 'شنتة خشب بمقبض من الصدف', 'Wooden bag with a shell handle', 'شناتي خشب', 195, 10],
+        [29, 'صندوق بأغصان الصدف الأبيض', 'Box with white shell branches', 'صناديق صدف', 190, 11],
+        [30, 'صندوق بنجمة ودوائر من الصدف', 'Box with a star and circles in shell', 'صناديق صدف', 150, 16],
+        [32, 'صندوق بنجوم من صدف أبالون', 'Box with abalone shell stars', 'صناديق صدف', 210, 6],
+        [33, 'صندوق محفور ببتلات من الصدف', 'Carved box with shell petals', 'صناديق صدف', 160, 13],
+        [34, 'صندوق موزاييك مثمّن', 'Octagonal mosaic box', 'صناديق موزاييك', 140, 9],
+        [35, 'صينية بيضوية مزخرفة', 'Decorated oval tray', 'صواني صدف', 110, 15],
+    ];
+
+    private const CATEGORIES = [
+        'صناديق صدف' => 'Shell boxes',
+        'صواني صدف' => 'Shell trays',
+        'شناتي خشب' => 'Wooden bags',
+        'فازات قيشاني' => 'Ceramic vases',
+        'صناديق موزاييك' => 'Mosaic boxes',
+    ];
+
+    private const CUSTOMERS = [
+        ['لينا', 'سعد', 'lina.saad@example.com', '0944310101', 'دمشق', 'المزة، شارع الجلاء'],
+        ['كريم', 'الحموي', 'karim.hamwi@example.com', '0944310102', 'حلب', 'العزيزية، شارع فارس الخوري'],
+        ['نور', 'الأتاسي', 'nour.atassi@example.com', '0944310103', 'حمص', 'الإنشاءات، شارع البرازيل'],
+        ['Maya', 'Richardson', 'maya.richardson@example.com', '0944310104', 'دمشق', 'Abu Rummaneh, Jawaharlal Nehru Street'],
+        ['سامر', 'القدسي', 'samer.qudsi@example.com', '0944310105', 'اللاذقية', 'المشروع السابع، شارع 8 آذار'],
+        ['رنا', 'العظم', 'rana.azem@example.com', '0944310106', 'دمشق', 'القصاع، برج الروس'],
+        ['بشار', 'مردم بك', 'bashar.mardam@example.com', '0944310107', 'دمشق', 'الشعلان، شارع الحمرا'],
+        ['هدى', 'الجابري', 'huda.jabri@example.com', '0944310108', 'حلب', 'الشهباء الجديدة'],
+        ['طارق', 'صباغ', 'tarek.sabbagh@example.com', '0944310109', 'طرطوس', 'الكورنيش البحري'],
+        ['ميساء', 'الخوري', 'maysaa.khoury@example.com', '0944310110', 'دمشق', 'باب توما، الشارع المستقيم'],
+    ];
+
+    private const REFUSED = 'refused';
+
+    private Store $downtown;
+
+    private User $onlineManager;
+
+    /** @var array<int, Product> */
+    private array $products = [];
+
+    /** @var array<int, Customer> */
+    private array $customers = [];
+
+    private int $placed = 0;
+
+    private Store $coast;
+
+    private User $admin;
+
+    /** Stores, products and customers; what an earlier preview seeder made is used again. */
+    private function openShop(): void
+    {
+        // The seeder runs before Reverb starts and nobody is listening yet.
+        config(['broadcasting.default' => 'null']);
+        $this->downtown = Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail();
+        $this->coast = Store::query()->where('name', 'Damascene Art Coast')->firstOrFail();
+        $this->admin = User::query()->where('email', 'admin@example.com')->firstOrFail();
+        $this->onlineManager = User::query()->where('email', 'online.manager@example.com')->firstOrFail();
+        $this->openProducts();
+        $this->openCustomers();
+        Coupon::query()->firstOrCreate(['code' => 'PREVIEW20'], ['name' => 'Preview', 'type' => 'percentage', 'value' => 20, 'is_active' => true]);
+    }
+
+    private function openProducts(): void
+    {
+        $position = (int) Category::query()->max('position');
+        $categories = [];
+        foreach (self::CATEGORIES as $name => $english) {
+            $categories[$name] = Category::query()->firstOrCreate(['name' => $name], ['name_en' => $english, 'position' => ++$position]);
+        }
+        OnlineSourcePreference::query()->updateOrCreate(['store_id' => $this->downtown->id], ['enabled' => true]);
+        foreach (self::PRODUCTS as [$photo, $name, $english, $category, $price, $quantity]) {
+            if ($known = Product::query()->where('name', $name)->first()) {
+                $this->products[] = $known;
+
+                continue;
+            }
+            $product = Product::query()->create([
+                'category_id' => $categories[$category]->id, 'name' => $name, 'name_en' => $english,
+                'old_price' => $price, 'new_price' => $price, 'amount' => 0,
+                'image' => $this->photo($photo), 'status' => 'available', 'qr_enabled' => true,
+            ]);
+            // The orders below take pieces from this balance; the branch keeps $quantity.
+            StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $this->downtown->id, 'quantity' => $quantity + 40]);
+            OnlineProductSourcePreference::query()->create(['product_id' => $product->id, 'store_id' => $this->downtown->id, 'visible' => true]);
+            $this->products[] = $product;
+        }
+    }
+
+    private function photo(int $number): string
+    {
+        $folder = (string) env('OWNER_PREVIEW_PHOTOS', '');
+        $file = "{$folder}/{$number}.jpg";
+        if ($folder === '' || ! is_file($file)) {
+            return '/storage/wooden-box.jpg';
+        }
+        Storage::disk('public')->put("owner-preview/{$number}.jpg", (string) file_get_contents($file));
+
+        return "/storage/owner-preview/{$number}.jpg";
+    }
+
+    private function openCustomers(): void
+    {
+        foreach (self::CUSTOMERS as [$first, $last, $email, $phone]) {
+            if ($known = Customer::query()->whereHas('user', fn ($query) => $query->where('email', $email))->first()) {
+                $this->customers[] = $known;
+
+                continue;
+            }
+            $user = app(BackofficeService::class)->createUser([
+                'first_name' => $first, 'last_name' => $last, 'email' => $email, 'phone' => $phone,
+                'role' => 'customers', 'password' => 'password123', 'status' => 'active',
+            ]);
+            $this->customers[] = Customer::query()->where('user_id', $user['id'])->firstOrFail();
+        }
+    }
+
+    /** @param array<int, int> $lines how many pieces of each product, by its place in PRODUCTS */
+    private function sell(Store $store, \DateTimeInterface $time, array $lines): InStoreSale
+    {
+        $this->setClock($time);
+        $sale = app(PointOfSaleService::class)->confirmSale($store, $store->manager->user, [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => array_map(fn (int $index, int $quantity): array => ['product_id' => $this->products[$index]->id, 'quantity' => $quantity], array_keys($lines), $lines),
+        ]);
+
+        return InStoreSale::query()->with('items')->findOrFail($sale['id']);
+    }
+
+    /** @param int $step minutes between the steps of one order */
+    private function order(\DateTimeInterface $time, int $index, string $state, int $step = 45): void
+    {
+        $clock = Carbon::instance($time)->utc();
+        $this->setClock($clock);
+        $order = $this->place($index);
+        if ($state === 'reserved') {
+            return;
+        }
+        $fulfillment = app(OnlineOrderFulfillmentService::class);
+        $forward = fn () => $this->setClock($clock = $clock->copy()->addMinutes($step));
+        $forward();
+        if ($state === 'cancelled') {
+            $fulfillment->cancelOrder($order->id, $this->onlineManager);
+
+            return;
+        }
+        $allocations = OrderItemAllocation::query()->with('store.manager.user')
+            ->whereHas('productCart', fn ($query) => $query->where('cart_id', $order->id))->orderBy('id')->get();
+        foreach ($allocations as $position => $allocation) {
+            $manager = $allocation->store->manager->user;
+            if ($state === 'shortage' && $position === 0) {
+                $fulfillment->reportShortage($allocation->store, $allocation->id, $manager, 'القطعة غير موجودة على الرف.');
+
+                continue;
+            }
+            $fulfillment->handoff($allocation->store, $allocation->id, $manager);
+        }
+        if (in_array($state, ['shortage', 'in_transit'], true)) {
+            return;
+        }
+        $forward();
+        foreach ($allocations as $allocation) {
+            $fulfillment->receive($order->id, $allocation->id, $this->onlineManager);
+        }
+        if ($state === 'ready') {
+            return;
+        }
+        $forward();
+        $fulfillment->shipOrder($order->id, $this->onlineManager, [6, 8.5, 12][$index % 3]);
+        if ($state === 'shipped') {
+            return;
+        }
+        $this->setClock($clock->copy()->addDay());
+        if ($state === self::REFUSED) {
+            app(OrderRefusalService::class)->refuse($order->id, $this->onlineManager, [
+                'reason' => 'no_defect', 'note' => 'العميل لم يرد على المندوب.', 'destination_store_id' => $this->downtown->id,
+            ]);
+
+            return;
+        }
+        app(BackofficeService::class)->updateOrderStatus($order->id, 'completed');
+    }
+
+    private function place(int $index): Cart
+    {
+        $customer = $this->customers[$index % count($this->customers)];
+        [$first, $last, , $phone, $city, $street] = self::CUSTOMERS[$index % count(self::CUSTOMERS)];
+        $lines = [[($index * 5) % 17, 1 + $index % 2], [($index * 7 + 3) % 17, 1], [($index * 3 + 9) % 17, 1]];
+        foreach (array_slice($lines, 0, 1 + $index % 3) as [$product, $count]) {
+            app(ProductCartService::class)->store($customer, $this->products[$product]->id, $count);
+        }
+        $order = app(CustomerPortalService::class)->checkout($customer, [
+            'country' => 'SY', 'city' => $city, 'street' => $street, 'zip_code' => '10011',
+            'shipping_type' => 'standard', 'payment_method' => 'cash_on_delivery',
+            'first_name' => $first, 'last_name' => $last, 'phone' => $phone,
+        ]);
+        $this->placed++;
+
+        return Cart::query()->findOrFail($order['id']);
+    }
+
+    private function setClock(?\DateTimeInterface $now): void
+    {
+        $clock = $now === null ? null : Carbon::instance($now);
+        Carbon::setTestNow($clock);
+        CarbonImmutable::setTestNow($clock?->toImmutable());
+    }
+}

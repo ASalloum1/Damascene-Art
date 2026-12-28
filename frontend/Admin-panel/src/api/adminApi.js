@@ -49,12 +49,14 @@ export const ENDPOINTS = {
   user: (userId) => `/api/admin/users/${userId}`,
   userStatus: (userId) => `/api/admin/users/${userId}/status`,
   userPassword: (userId) => `/api/admin/users/${userId}/reset-password`,
+  userDisableImpact: (userId) => `/api/admin/users/${userId}/disable-impact`,
   stores: '/api/admin/stores',
   store: (storeId) => `/api/admin/stores/${storeId}`,
   storeStatus: (storeId) => `/api/admin/stores/${storeId}/status`,
   warehouseAllowances: '/api/admin/warehouse-allowances',
   warehouseAllowance: (productId) => `/api/admin/warehouse-allowances/${productId}`,
   stockTransfers: '/api/admin/transfers',
+  finishedTransfers: '/api/admin/transfers/finished',
   stockTransfer: (transferId) => `/api/admin/transfers/${transferId}`,
   branchSettlements: '/api/admin/branch-settlements',
   branchSettlement: (settlementId) => `/api/admin/branch-settlements/${settlementId}`,
@@ -84,6 +86,7 @@ export const ENDPOINTS = {
   orderStatus: (orderId) => `/api/admin/orders/${orderId}/status`,
   orderFulfillmentTasks: '/api/admin/order-fulfillment-tasks',
   orderFulfillmentHandoff: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/handoff`,
+  orderFulfillmentUndoHandoff: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/undo-handoff`,
   orderFulfillmentShortage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/shortage`,
   orderFulfillmentMessage: (allocationId) => `/api/admin/order-fulfillment-tasks/${allocationId}/messages`,
   reviews: '/api/admin/reviews',
@@ -174,19 +177,6 @@ export function fetchProfile(options) {
   return request(ENDPOINTS.profile, options);
 }
 
-/** PUT /api/admin/profile { first_name, last_name, email, phone, address } → { profile } */
-export function updateProfile(fields) {
-  return request(ENDPOINTS.profile, { method: 'PUT', body: fields });
-}
-
-/**
- * PUT /api/admin/profile/password { current_password, password, password_confirmation }.
- * Success revokes every session of the account (#91), this one included.
- */
-export function updatePassword(fields) {
-  return request(`${ENDPOINTS.profile}/password`, { method: 'PUT', body: fields });
-}
-
 // ── Coupons ────────────────────────────────────────────────────────────
 
 /** GET /api/admin/coupons → { coupons } (public and VIP) */
@@ -240,7 +230,7 @@ export function fetchTreasury({ date, store_id, signal }) {
   return request(ENDPOINTS.treasury, { query: { date, store_id }, signal });
 }
 
-/** GET /api/admin/treasury/management → site cash accounts, management balance, and withdrawals. */
+/** GET /api/admin/treasury/management → site cash accounts, management balance, and a page of its movements. */
 export function fetchManagementTreasury(options) {
   return request(ENDPOINTS.managementTreasury, options);
 }
@@ -344,9 +334,9 @@ export function updateProductOnlineVisibility(productId, visible) {
   return request(`/api/admin/products/${productId}/online-visibility`, { method: 'PUT', body: { visible } });
 }
 
-/** GET /api/admin/product-requests → { requests } */
-export function fetchProductRequests(options) {
-  return request(ENDPOINTS.productRequests, options);
+/** GET /api/admin/product-requests → { requests, page }: the open ones, one by its id, or a page of all of them. */
+export function fetchProductRequests(query, signal) {
+  return request(ENDPOINTS.productRequests, { query, signal });
 }
 
 /** GET /api/admin/product-requests/locations → { locations } */
@@ -413,6 +403,11 @@ export function updateUserStatus(userId, status) {
   return request(ENDPOINTS.userStatus(userId), { method: 'POST', body: { status } });
 }
 
+/** GET /api/admin/users/{id}/disable-impact → { impact }: what stopping this account would end, and what waits for its owner now. */
+export function fetchUserDisableImpact(userId, options) {
+  return request(ENDPOINTS.userDisableImpact(userId), options);
+}
+
 /** POST /api/admin/users/{id}/reset-password → [] */
 export function resetUserPassword(userId, password, passwordConfirmation) {
   return request(ENDPOINTS.userPassword(userId), {
@@ -467,9 +462,14 @@ export function updateWarehouseAllowance(productId, quantity) {
   });
 }
 
-/** GET /api/admin/transfers → { current_location, locations, products, balances, transfers } */
+/** GET /api/admin/transfers → { current_location, locations, products, balances, transfers, finished_count }; `transfers` are the ones that still go on */
 export function fetchStockTransfers(options) {
-  return request(ENDPOINTS.stockTransfers, options);
+  return request(ENDPOINTS.stockTransfers, { ...options, query: { open: 1 } });
+}
+
+/** GET /api/admin/transfers/finished { per_page, cursor, q, transfer } → { transfers, page } */
+export function fetchFinishedTransfers(query, signal) {
+  return request(ENDPOINTS.finishedTransfers, { query, signal });
 }
 
 /** POST /api/admin/transfers → { transfer } */
@@ -551,9 +551,9 @@ export function cancelSpecialRequest(requestId, reason) {
   return request(ENDPOINTS.specialRequestMove(requestId, 'cancel'), { method: 'POST', body: { reason: reason || null } });
 }
 
-/** GET /api/admin/notifications → { notifications } */
-export function fetchNotifications(options) {
-  return request(ENDPOINTS.notifications, options);
+/** GET /api/admin/notifications { per_page, cursor, read, category } → { notifications, page } */
+export function fetchNotifications(query, signal) {
+  return request(ENDPOINTS.notifications, { query, signal });
 }
 
 /** POST /api/admin/notifications/{id}/read */
@@ -605,9 +605,17 @@ export function handoffOrderFulfillmentTask(allocationId) {
   return request(ENDPOINTS.orderFulfillmentHandoff(allocationId), { method: 'POST' });
 }
 
-/** POST /api/admin/order-fulfillment-tasks/{id}/shortage → { task } */
-export function reportOrderFulfillmentShortage(allocationId, note) {
-  return request(ENDPOINTS.orderFulfillmentShortage(allocationId), { method: 'POST', body: { note } });
+/** POST /api/admin/order-fulfillment-tasks/{id}/undo-handoff → { task }, while the online store has not received it */
+export function undoOrderFulfillmentHandoff(allocationId) {
+  return request(ENDPOINTS.orderFulfillmentUndoHandoff(allocationId), { method: 'POST' });
+}
+
+/**
+ * POST /api/admin/order-fulfillment-tasks/{id}/shortage → { task }
+ * `part` is { quantity, out_of, idempotency_key } when only some of the pieces are missing.
+ */
+export function reportOrderFulfillmentShortage(allocationId, note, part) {
+  return request(ENDPOINTS.orderFulfillmentShortage(allocationId), { method: 'POST', body: { note, ...part } });
 }
 
 /** POST /api/admin/order-fulfillment-tasks/{id}/messages → { message_item } */
@@ -720,7 +728,7 @@ export function reorderAdminCategories(categoryIds) {
   return request(ENDPOINTS.adminCategoriesReorder, { method: 'PUT', body: { category_ids: categoryIds } });
 }
 
-/** DELETE /api/admin/categories/{id} { target_category_id? } → { deleted_id, moved_products_count, target_category_id } */
+/** DELETE /api/admin/categories/{id} { target_category_id? } → { deleted_id, moved_products_count, target_category_id, products_stay_hidden } */
 export function deleteAdminCategory(categoryId, body = {}) {
   return request(ENDPOINTS.adminCategory(categoryId), { method: 'DELETE', body });
 }

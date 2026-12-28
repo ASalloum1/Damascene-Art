@@ -1,44 +1,42 @@
-// Pieces of the admin's request board (spec #245): the type and status tags, the request's
-// facts, its product lines, photo, contact block, the list states, and the actions with
-// their busy and error state. An action whose handler is missing renders disabled.
-// Round 4 (#244): no stage picker; the follow-up stages move by themselves on the server.
+// Pieces of the admin's custom, wholesale and restoration requests (#245, #415, #404): the kind and the state, what the
+// customer sent, how to reach them, and the actions with their busy and error state.
 
 import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react';
-import {
-  AlertTriangle, Boxes, CalendarClock, ImageOff, Mail, MessageSquareText,
-  MessagesSquare, Phone, Sparkles, Wrench, ZoomIn,
-} from 'lucide-react';
-import ImageLightbox from '../ImageLightbox.jsx';
-import LoadFailure from '../LoadFailure.jsx';
-import { apiErrorMessage } from '../apiErrorMessages.mjs';
+import { AlertTriangle, Boxes, CalendarClock, Mail, MessageSquareText, MessagesSquare, Phone, Sparkles, Wrench, ZoomIn } from 'lucide-react';
+import { countWords } from '../countWords.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
+import TruncatedValue from '../TruncatedValue.jsx';
+import Badge from '../ui/Badge.jsx';
+import Button from '../ui/Button.jsx';
 import {
-  TYPE_META, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney, formatNumber, productName,
+  STATUS_LOOK, TYPE_META, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney, formatNumber, productName,
   requestKind, requestReference, saveErrorText, statusLabel, totalQuantity,
 } from './requestsModel.js';
 import { customizationLabel, organizationTypeLabel } from './wholesaleFields.js';
 import s from './RequestParts.module.css';
 
-export const scopeClass = s.scope;
-
 const pick = (english, ar, en) => (english ? en : ar);
 
-const MARK_ICONS = { wholesale: Boxes, restoration: Wrench };
+const KIND_ICONS = { wholesale: Boxes, restoration: Wrench };
 
-export function TypeTag({ type, english, compact = false }) {
-  const Icon = MARK_ICONS[type] ?? Sparkles;
-  const meta = TYPE_META[type] ?? TYPE_META.custom;
+/** What kind of request it is: its sign and one word. */
+export function KindTag({ request, english }) {
+  const kind = requestKind(request);
+  const Icon = KIND_ICONS[kind] ?? Sparkles;
   return (
-    // The pill's colours are keyed by round 3's type names: a custom order is `special_order`.
-    <span className={s.typeTag} data-type={MARK_ICONS[type] ? type : 'special_order'}>
-      <Icon size={compact ? 12 : 14} aria-hidden="true" />
-      {compact ? meta.short[english ? 'en' : 'ar'] : meta[english ? 'en' : 'ar']}
+    <span className={s.kind}>
+      <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
+      {TYPE_META[kind].short[english ? 'en' : 'ar']}
     </span>
   );
 }
 
-export function StatusPill({ status, english }) {
-  return <span className={s.statusPill} data-status={status}>{statusLabel(status, english)}</span>;
+export function StatusBadge({ status, english }) {
+  return <Badge variant={STATUS_LOOK[status]} text={statusLabel(status, english)} />;
+}
+
+export function UnreadDot({ english }) {
+  return <span className={s.unreadDot} role="img" aria-label={pick(english, 'غير مقروء', 'Unread')} />;
 }
 
 /** What the customer's «طلباتي» shows for this request, so the admin knows what they see. */
@@ -50,7 +48,7 @@ export function CustomerSees({ request, english }) {
     ? pick(english, '، وقد وصله السعر في الرسائل', ', and has the price in Messages')
     : pick(english, ' (لم يصله سعر بعد)', ' (no price sent yet)');
   return (
-    <span className={s.customerSees}>
+    <p className={s.quiet}>
       {pick(english, 'يراه العميل في «طلباتي»:', 'The customer sees in My orders:')}
       {' '}
       {/* One run of text, so the suffix's comma never starts a line of its own. */}
@@ -58,7 +56,7 @@ export function CustomerSees({ request, english }) {
         <strong>{customerStatusLabel(request, english)}</strong>
         {staffNote}
       </span>
-    </span>
+    </p>
   );
 }
 
@@ -80,25 +78,17 @@ export function useSettledPress(action, quietMs = 1000) {
   return useCallback(() => changedAt.current === null || performance.now() - changedAt.current >= quietMs, [quietMs]);
 }
 
-export function UnreadDot({ english }) {
-  return <span className={s.unreadDot} role="img" aria-label={pick(english, 'غير مقروء', 'Unread')} />;
-}
-
+/** A wholesale delivery date that comes near: red once it passed, orange within two days (round-4 test, 13 Dec 2026). */
 export function DeliveryFlag({ request, english }) {
   if (!deliverySoon(request)) return null;
   const days = daysUntil(request.delivery.date);
-  let arabic = `التسليم بعد ${days} يوماً`;
-  if (days === 0) arabic = 'التسليم اليوم';
-  else if (days === 1) arabic = 'التسليم غداً';
-  else if (days === 2) arabic = 'التسليم بعد يومين';
-  else if (days <= 10) arabic = `التسليم بعد ${days} أيام`;
-  const text = days < 0
-    ? pick(english, 'فات موعد التسليم', 'Delivery date passed')
-    : pick(english, arabic, `Delivery in ${days} day${days === 1 ? '' : 's'}`);
+  let text = pick(english, `التسليم بعد ${countWords('day', days, 'ar', { afterPreposition: true })}`, `Delivery in ${countWords('day', days, 'en')}`);
+  if (days < 0) text = pick(english, 'فات موعد التسليم', 'Delivery date passed');
+  else if (days === 0) text = pick(english, 'التسليم اليوم', 'Delivery today');
+  else if (days === 1) text = pick(english, 'التسليم غداً', 'Delivery tomorrow');
   return (
-    // Red once overdue, amber within two days, plain before that (round-4 test, 13 Dec 2026).
-    <span className={s.deliveryFlag} data-tone={days < 0 ? 'overdue' : days <= 2 ? 'soon' : undefined}>
-      <CalendarClock size={13} aria-hidden="true" />
+    <span className={s.deliveryFlag} data-tone={days < 0 ? 'overdue' : days <= 2 ? 'soon' : undefined} title={formatDate(request.delivery.date, english)}>
+      <CalendarClock size={14} strokeWidth={1.75} aria-hidden="true" />
       {text}
     </span>
   );
@@ -107,24 +97,29 @@ export function DeliveryFlag({ request, english }) {
 const NO_NOTE = ['لم يكتب العميل ملاحظة', 'The customer wrote no note'];
 
 /**
- * What the customer asks for in one line: the products, or a restoration's note, which has
- * none. Isolate each product and description separately from the list punctuation.
+ * What the customer asks for, in one line that is cut at its end: the products with their quantities, or a restoration's
+ * note, which has none. A text alone in the line is cut at its own end, so an English note keeps its first words.
+ *
+ * @param {boolean} [wraps] — a restoration's note takes a second line where it needs one
  */
-export function whatLine(request, english, Value = 'bdi') {
+export function WhatLine({ request, english, wraps }) {
   if (requestKind(request) === 'restoration') {
-    return request.restoration.note ? <Value>{request.restoration.note}</Value> : pick(english, ...NO_NOTE);
+    const { note } = request.restoration;
+    if (wraps && note) return <span className={`${s.what} ${s.wraps}`}><bdi>{note}</bdi></span>;
+    return <span className={s.what}>{note ? <TruncatedValue>{note}</TruncatedValue> : pick(english, ...NO_NOTE)}</span>;
   }
-  return request.items.map((item, index) => {
-    const name = productName(item, english);
-    const other = !item.product && !item.product_name && item.description;
-    return (
-      <Fragment key={item.position}>
-        {index > 0 ? (english ? ', ' : '، ') : ''}
-        {item.product || item.product_name ? <Value>{name}</Value> : name}
-        {other ? <>: <bdi>{item.description}</bdi></> : null}
-      </Fragment>
-    );
-  });
+  const { items } = request;
+  // What the customer wrote says more than «أخرى».
+  const nameOf = (item) => (!item.product && !item.product_name && item.description) || productName(item, english);
+  const count = (item) => (item.quantity > 1 ? <bdi dir={english ? 'ltr' : 'rtl'}>{formatNumber(item.quantity, english)} ×</bdi> : null);
+  if (items.length === 1) return <span className={`${s.what} ${s.one}`}>{count(items[0])}<TruncatedValue>{nameOf(items[0])}</TruncatedValue></span>;
+  return (
+    <span className={s.what}>
+      {items.map((item, index) => (
+        <Fragment key={item.position}>{index > 0 ? (english ? ', ' : '، ') : null}{count(item)} <bdi>{nameOf(item)}</bdi></Fragment>
+      ))}
+    </span>
+  );
 }
 
 /** The headline amount: the custom budget, or the wholesale budget with its basis. */
@@ -138,7 +133,7 @@ export function budgetText(request, english) {
 
 function Fact({ label, children, wide = false }) {
   return (
-    <div className={s.fact} data-wide={wide ? '' : undefined}>
+    <div data-wide={wide ? '' : undefined}>
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
@@ -150,269 +145,162 @@ const telHref = (phone) => `tel:${String(phone).replace(/\s/g, '')}`;
 /** What the customer wrote with a restoration: it asks for no product, quantity or budget. */
 export function RestorationNote({ request, english }) {
   const { note } = request.restoration;
-  if (!note) return <p className={`${s.prose} ${s.none}`}>{pick(english, ...NO_NOTE)}</p>;
+  if (!note) return <p className={s.quiet}>{pick(english, ...NO_NOTE)}</p>;
   return <p className={s.prose} dir="auto">{note}</p>;
 }
 
-/** Every field the customer sent, for a custom or a wholesale request. */
+/**
+ * What else the customer sent with a custom or a wholesale request. The budget, the delivery and the photo say so when
+ * the customer left them out; the rest stands only when it was given. The phone is in the contact row alone (owner, round 5).
+ */
 export function RequestFacts({ request, english }) {
-  const none = <span className={s.none}>{pick(english, 'لم يُحدَّد', 'Not given')}</span>;
-  if (request.type === 'wholesale' && request.organization) {
-    return (
-      <dl className={s.facts}>
-        <Fact label={pick(english, 'الجهة', 'Organization')}>
-          <bdi>{request.organization.name}</bdi>
-          <span className={s.factNote}>{organizationTypeLabel(request.organization.type, english)}</span>
-        </Fact>
-        <Fact label={pick(english, 'الشخص المسؤول', 'Contact person')}>
-          <bdi>{request.contact?.name}</bdi>
-          {request.contact?.phone ? <a className={s.factLink} href={telHref(request.contact.phone)}><bdi dir="ltr">{request.contact.phone}</bdi></a> : null}
-        </Fact>
-        <Fact label={pick(english, 'موعد التسليم المطلوب', 'Requested delivery')}>
-          {request.delivery?.date ? formatDate(request.delivery.date, english) : none}
-          {request.delivery?.city ? <span className={s.factNote}><bdi>{request.delivery.city}</bdi></span> : null}
-          <DeliveryFlag request={request} english={english} />
-        </Fact>
-        <Fact label={pick(english, 'الميزانية التقريبية', 'Approximate budget')}>
-          {isolateMoney(budgetText(request, english)) ?? none}
-        </Fact>
-        {/* Named as the form's step 3 names it (round 4 default 11). */}
-        <Fact label={pick(english, 'ملاحظات على الطلب', 'Notes on the request')} wide>
-          {request.customizations?.length ? (
-            <span className={s.chips}>
-              {request.customizations.map((value) => <span key={value} className={s.chip}>{customizationLabel(value, english)}</span>)}
-            </span>
-          ) : none}
-        </Fact>
-        <Fact label={pick(english, 'ملاحظات العميل', 'Customer notes')} wide>
-          {request.notes ? <p className={s.prose} dir="auto">{request.notes}</p> : none}
-        </Fact>
-      </dl>
-    );
-  }
-  // The custom order form sends product lines, a budget and a photo. A request sent with
-  // the old single-field form also keeps its category and variants. The account phone is in
-  // the contact block, not repeated here (owner, round 5).
+  const none = <span className={s.quiet}>{pick(english, 'لم يُحدَّد', 'Not given')}</span>;
+  const wholesale = request.type === 'wholesale' && request.organization;
   return (
     <dl className={s.facts}>
-      <Fact label={pick(english, 'الميزانية', 'Budget')}>{isolateMoney(budgetText(request, english)) ?? none}</Fact>
-      {request.legacy?.category ? (
-        <Fact label={pick(english, 'الفئة', 'Category')}><bdi>{request.legacy.category}</bdi></Fact>
+      <Fact label={wholesale ? pick(english, 'الميزانية التقريبية', 'Approximate budget') : pick(english, 'الميزانية', 'Budget')}>
+        {isolateMoney(budgetText(request, english)) ?? none}
+      </Fact>
+      {wholesale ? (
+        <>
+          <Fact label={pick(english, 'موعد التسليم المطلوب', 'Requested delivery')}>
+            {request.delivery?.date ? formatDate(request.delivery.date, english) : none}
+            {request.delivery?.city ? <> · <bdi>{request.delivery.city}</bdi></> : null}
+          </Fact>
+          <Fact label={pick(english, 'الجهة', 'Organization')}>
+            <bdi>{request.organization.name}</bdi> · {organizationTypeLabel(request.organization.type, english)}
+          </Fact>
+          <Fact label={pick(english, 'الشخص المسؤول', 'Contact person')}><bdi>{request.contact?.name}</bdi></Fact>
+        </>
       ) : null}
-      {request.legacy?.variants ? (
-        <Fact label={pick(english, 'المواصفات', 'Specifications')}><bdi>{request.legacy.variants}</bdi></Fact>
+      {request.legacy?.category ? <Fact label={pick(english, 'الفئة', 'Category')}><bdi>{request.legacy.category}</bdi></Fact> : null}
+      {request.legacy?.variants ? <Fact label={pick(english, 'المواصفات', 'Specifications')}><bdi>{request.legacy.variants}</bdi></Fact> : null}
+      {request.photo ? null : (
+        <Fact label={pick(english, 'الصورة المرجعية', 'Reference photo')}><span className={s.quiet}>{pick(english, 'لم يرفق العميل صورة', 'No photo attached')}</span></Fact>
+      )}
+      {/* Named as the form's step 3 names it (round 4 default 11). */}
+      {request.customizations?.length ? (
+        <Fact label={pick(english, 'ملاحظات على الطلب', 'Notes on the request')} wide>
+          {request.customizations.map((value) => customizationLabel(value, english)).join(english ? ', ' : '، ')}
+        </Fact>
+      ) : null}
+      {request.notes ? (
+        <Fact label={pick(english, 'ملاحظات العميل', 'Customer notes')} wide><p className={s.prose} dir="auto">{request.notes}</p></Fact>
       ) : null}
     </dl>
   );
 }
 
-/** The product lines of a custom or a wholesale request: a catalog product or «أخرى», what the customer wrote, and the quantity. */
-export function RequestItems({ request, english }) {
-  const total = totalQuantity(request.items);
-  return (
-    <div className={s.itemsWrap}>
-      <table className={s.items}>
-        <caption className={s.srOnly}>{pick(english, 'المنتجات المطلوبة', 'Requested products')}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{pick(english, 'المنتج', 'Product')}</th>
-            <th scope="col" className={s.num}>{pick(english, 'الكمية', 'Quantity')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {request.items.map((item) => {
-            const fromCatalog = Boolean(item.product || item.product_name);
-            const image = item.product?.image_url;
-            let origin = pick(english, 'غير موجود في المتجر', 'Not in the catalog');
-            if (item.product) origin = pick(english, 'من المتجر', 'From the catalog');
-            else if (item.product_name) origin = pick(english, 'لم يعد في المتجر', 'No longer in the catalog');
-            return (
-              <tr key={item.position}>
-                <td>
-                  <span className={s.itemName}>
-                    {image
-                      ? <ItemPicture src={image} name={productName(item, english)} english={english} />
-                      : <span className={s.itemThumb} data-empty="" aria-hidden="true"><Boxes size={14} /></span>}
-                    <span>
-                      <strong>{fromCatalog ? <bdi>{productName(item, english)}</bdi> : productName(item, english)}</strong>
-                      <span className={s.itemMeta}>{origin}</span>
-                      {item.description ? <span className={s.itemNote} dir="auto">{item.description}</span> : null}
-                    </span>
-                  </span>
-                </td>
-                <td className={s.num}>{formatNumber(item.quantity, english)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-        {request.items.length > 1 ? (
-          <tfoot>
-            <tr>
-              <th scope="row">{pick(english, 'المجموع', 'Total')}</th>
-              <td className={s.num}>{formatNumber(total, english)}</td>
-            </tr>
-          </tfoot>
-        ) : null}
-      </table>
-    </div>
-  );
-}
-
 /**
- * A requested product's picture, big enough to see, that opens larger (owner, round 5:
- * «صورة لمنتج صغيرة كتير كبرها وحط امكانية الضغط عليها»).
+ * The product lines of a custom or a wholesale request: a catalog product or what the customer wrote, and the quantity.
+ * A picture is big enough to see and opens larger (owner, round 5).
+ *
+ * @param onEnlarge `({ src, alt })`
  */
-function ItemPicture({ src, name, english }) {
-  const [open, setOpen] = useState(false);
+export function RequestItems({ request, english, onEnlarge }) {
+  const quantity = (value) => <span className={s.quantity}>{pick(english, 'الكمية', 'Quantity')} <strong>{formatNumber(value, english)}</strong></span>;
   return (
-    <>
-      <button
-        type="button"
-        className={s.itemPicture}
-        onClick={() => setOpen(true)}
-        aria-label={pick(english, `تكبير صورة ${name}`, `Enlarge the picture of ${name}`)}
-      >
-        <img src={src} alt="" loading="lazy" />
-        <span className={s.itemPictureZoom} aria-hidden="true"><ZoomIn size={13} /></span>
-      </button>
-      {open ? <ImageLightbox src={src} alt={name} title={<bdi>{name}</bdi>} english={english} onClose={() => setOpen(false)} /> : null}
-    </>
+    <ul className={s.items} aria-label={pick(english, 'المنتجات المطلوبة', 'Requested products')}>
+      {request.items.map((item) => {
+        const fromCatalog = Boolean(item.product || item.product_name);
+        const name = productName(item, english);
+        const image = item.product?.image_url;
+        return (
+          <li key={item.position}>
+            {image ? (
+              <button type="button" className={s.itemPicture} onClick={() => onEnlarge({ src: image, alt: name })} aria-label={pick(english, `تكبير صورة ${name}`, `Enlarge the picture of ${name}`)}>
+                <img src={image} alt="" loading="lazy" />
+                <span className={s.zoom} aria-hidden="true"><ZoomIn size={14} /></span>
+              </button>
+            ) : null}
+            <div className={s.itemWords}>
+              {/* What the customer wrote says more than «أخرى»; a product of the shop needs no word about it. */}
+              {fromCatalog || !item.description ? <strong>{fromCatalog ? <bdi>{name}</bdi> : name}</strong> : null}
+              {item.description ? <p dir="auto">{item.description}</p> : null}
+              {item.product ? null : (
+                <small>{item.product_name ? pick(english, 'لم يعد في المتجر', 'No longer in the catalog') : pick(english, 'غير موجود في المتجر', 'Not in the catalog')}</small>
+              )}
+            </div>
+            {quantity(item.quantity)}
+          </li>
+        );
+      })}
+      {request.items.length > 1 ? (
+        <li className={s.itemsTotal}>
+          <span>{pick(english, 'المجموع', 'Total')}</span>
+          {quantity(totalQuantity(request.items))}
+        </li>
+      ) : null}
+    </ul>
   );
 }
 
-/** Reference photo with a zoom button; a broken or missing photo says so. */
-export function RequestPhoto({ request, english, size = 'md' }) {
-  const [open, setOpen] = useState(false);
+/** The photo the customer sent with the request, with a zoom button; one that did not load says so. */
+export function RequestPhoto({ request, english, onEnlarge }) {
   const [broken, setBroken] = useState(false);
-  if (!request.photo) {
-    return (
-      <div className={s.photoEmpty} data-size={size}>
-        <ImageOff size={18} aria-hidden="true" />
-        <span>{pick(english, 'لم يرفق العميل صورة', 'No photo attached')}</span>
-      </div>
-    );
-  }
   if (broken) {
     return (
-      <div className={s.photoEmpty} data-size={size} data-error="" role="status">
-        <AlertTriangle size={18} aria-hidden="true" />
-        <span>{pick(english, 'تعذّر تحميل الصورة المرفقة. حدّث الصفحة أو افتحها لاحقاً.', 'The attached photo did not load. Refresh or try again later.')}</span>
-      </div>
+      <p className={s.broken} role="status">
+        <AlertTriangle size={16} strokeWidth={1.75} aria-hidden="true" />
+        {pick(english, 'تعذّر تحميل الصورة المرفقة. حدّث الصفحة أو افتحها لاحقاً.', 'The attached photo did not load. Refresh or try again later.')}
+      </p>
     );
   }
   const alt = pick(english, `صورة مرجعية أرفقها ${request.customer.name}`, `Reference photo from ${request.customer.name}`);
   return (
-    <>
-      <button type="button" className={s.photo} data-size={size} onClick={() => setOpen(true)} aria-label={pick(english, 'تكبير الصورة المرجعية', 'Enlarge the reference photo')}>
-        <img src={request.photo} alt={alt} onError={() => setBroken(true)} loading="lazy" />
-        <span className={s.photoZoom} aria-hidden="true"><ZoomIn size={16} /></span>
-      </button>
-      {open ? (
-        <ImageLightbox src={request.photo} alt={alt} title={pick(english, 'الصورة المرجعية', 'Reference photo')} english={english} onClose={() => setOpen(false)} />
-      ) : null}
-    </>
+    <button type="button" className={s.photo} onClick={() => onEnlarge({ src: request.photo, alt })} aria-label={pick(english, 'تكبير الصورة المرجعية', 'Enlarge the reference photo')}>
+      <img src={request.photo} alt={alt} onError={() => setBroken(true)} loading="lazy" />
+      <span className={s.zoom} aria-hidden="true"><ZoomIn size={16} /></span>
+    </button>
   );
 }
 
 /** Who sent it and how to reach them about this request. */
-export function ContactBlock({ request, english, actions, layout = 'stack' }) {
+export function ContactBlock({ request, english, actions }) {
   const conversation = request.support_conversation;
-  const busy = actions.busyKey === `contact:${request.key}`;
+  const busy = actions.busy(`contact:${request.key}`);
   const phone = request.contact?.phone ?? request.customer.phone;
   return (
-    <div className={s.contact} data-layout={layout}>
-      {/* Only the name contributes to the group's direction. Keep the links' values isolated. */}
+    <div className={s.contact}>
+      {/* The name alone gives the group its direction, so the phone and the email stand after it (ADR 0039). */}
       <div className={s.contactWho} dir="auto">
         <strong>{request.customer.name}</strong>
-        {request.customer.email ? (
-          <a href={`mailto:${request.customer.email}`} className={s.factLink}>
-            <Mail size={13} aria-hidden="true" />
-            <bdi dir="ltr">{request.customer.email}</bdi>
-          </a>
-        ) : null}
         {phone ? (
-          <a href={telHref(phone)} className={s.factLink}>
-            <Phone size={13} aria-hidden="true" />
+          <a href={telHref(phone)}>
+            <Phone size={14} strokeWidth={1.75} aria-hidden="true" />
             <bdi dir="ltr">{phone}</bdi>
           </a>
         ) : null}
+        {request.customer.email ? (
+          <a href={`mailto:${request.customer.email}`}>
+            <Mail size={14} strokeWidth={1.75} aria-hidden="true" />
+            <bdi dir="ltr">{request.customer.email}</bdi>
+          </a>
+        ) : null}
       </div>
-      {/* SEAM(#262): opening or starting the site conversation about this request. */}
       {conversation ? (
-        <button type="button" className={s.btn} data-tone="secondary" disabled={!actions.openConversation} onClick={() => actions.openConversation?.(request)}>
-          <MessagesSquare size={15} aria-hidden="true" />
-          {pick(english, 'فتح الرسائل مع العميل', 'Open messages with the customer')}
-          {conversation.unread ? <span className={`${s.countBadge} centred-digits`}>{conversation.unread}</span> : null}
-        </button>
+        <Button variant="outline" size="sm" icon={MessagesSquare} disabled={!actions.openConversation} onClick={() => actions.openConversation(request)}>
+          {pick(english, 'فتح المحادثة', 'Open the conversation')}
+          {conversation.unread ? <span className={`${s.unreadCount} centred-digits`} role="img" aria-label={countWords('unreadMessage', conversation.unread, english ? 'en' : 'ar')}>{conversation.unread}</span> : null}
+        </Button>
       ) : (
-        <button type="button" className={s.btn} data-tone="secondary" disabled={busy || !actions.startConversation} onClick={() => actions.startConversation?.(request)}>
-          <MessageSquareText size={15} aria-hidden="true" />
-          {busy ? pick(english, 'جارٍ البدء…', 'Starting…') : pick(english, 'مراسلة العميل من رسائل الموقع', 'Message the customer on the site')}
-        </button>
+        <Button variant="outline" size="sm" icon={MessageSquareText} loading={busy} disabled={!actions.startConversation} onClick={() => actions.startConversation(request)}>
+          {pick(english, 'مراسلة العميل', 'Message the customer')}
+        </Button>
       )}
     </div>
   );
 }
 
+/** An answer recorded before the site had conversations. */
 export function ReplyNote({ request, english }) {
   if (!request.reply) return null;
-  return (
-    <p className={s.replyNote}>
-      <strong>{pick(english, 'آخر رد مسجّل:', 'Last recorded reply:')}</strong>
-      {' '}
-      <bdi>{request.reply}</bdi>
-    </p>
-  );
-}
-
-/** Loading skeleton, a first-time empty state that explains the list, or a load error. */
-export function ListState({ status, error, english, onRetry, rows = 5 }) {
-  if (status === 'loading') {
-    return (
-      <div className={s.skeleton} role="status" aria-label={pick(english, 'جارٍ تحميل الطلبات', 'Loading requests')}>
-        {Array.from({ length: rows }, (_, index) => <span key={index} className={s.skeletonRow} />)}
-      </div>
-    );
-  }
-  if (status === 'error') {
-    return (
-      <LoadFailure
-        inPanel
-        title={pick(english, 'تعذّر تحميل الطلبات', 'The requests did not load')}
-        cause={error ? apiErrorMessage(error, { lang: english ? 'en' : 'ar' }) : undefined}
-        onRetry={onRetry}
-      />
-    );
-  }
-  return (
-    <div className={s.stateBox}>
-      <Boxes size={28} aria-hidden="true" className={s.stateIcon} />
-      <h2>{pick(english, 'لا توجد طلبات مخصصة أو طلبات جملة بعد', 'No custom or wholesale requests yet')}</h2>
-      <p>
-        {pick(
-          english,
-          'حين يرسل عميل طلباً مخصصاً أو طلب جملة من الموقع يظهر هنا، ويصلك إشعار يفتحه مباشرة.',
-          'When a customer sends a custom or wholesale request from the site it appears here, and a notification opens it directly.',
-        )}
-      </p>
-    </div>
-  );
-}
-
-/** «لا نتائج» for filters that match nothing, with a way out. */
-export function NoMatches({ english, onClear }) {
-  return (
-    <div className={s.stateBox} data-compact="">
-      <p>{pick(english, 'لا طلبات تطابق هذه الفلاتر.', 'No requests match these filters.')}</p>
-      <button type="button" className={s.btn} data-tone="secondary" onClick={onClear}>{pick(english, 'مسح الفلاتر', 'Clear filters')}</button>
-    </div>
-  );
+  return <p className={s.quiet}>{pick(english, 'آخر رد مسجّل:', 'Last recorded reply:')} <bdi>{request.reply}</bdi></p>;
 }
 
 /**
- * Every action on a request, with its busy and error state: `busyKey` is
- * `<kind>:<request key>` while saving, `errorKey` the request whose last save failed and
- * `errorText` the board's own text for that failure (`saveErrorText`, never the server's).
+ * Every action on a request, with its busy and error state: `busy('<kind>:<request key>')` while that is saving, and
+ * `errorFor(request)` the board's own text for that request's last failed save (`saveErrorText`, never the server's).
  * The save actions resolve to true on success, so a dialog knows when to close; each success
  * notice says where the request went (no card leaves the screen unannounced).
  * `handlers` holds the saves the server supports; an action without one is left out, and its
@@ -422,11 +310,13 @@ export function NoMatches({ english, onClear }) {
  * `startConversation(request)`. `notify` is the host app's toast.
  */
 export function useRequestActions({ handlers = {}, notify, english }) {
-  const [busyKey, setBusyKey] = useState(null);
+  // A set, because one request can still be saving when another one's save starts.
+  const [saving, setSaving] = useState(() => new Set());
   const [failure, setFailure] = useState(null);
 
   const run = useCallback(async (kind, request, save, success) => {
-    setBusyKey(`${kind}:${request.key}`);
+    const key = `${kind}:${request.key}`;
+    setSaving((keys) => new Set(keys).add(key));
     setFailure(null);
     try {
       await save();
@@ -439,12 +329,15 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       notify?.({ type: 'error', message: text });
       return false;
     } finally {
-      setBusyKey(null);
+      setSaving((keys) => new Set([...keys].filter((other) => other !== key)));
     }
   }, [notify, english]);
 
   const { quote, accept, reject, close, advance, cancel, openConversation, startConversation } = handlers;
-  const actions = { busyKey, errorKey: failure?.key ?? null, errorText: failure?.text ?? null };
+  const actions = {
+    busy: (key) => saving.has(key),
+    errorFor: (request) => (failure?.key === request.key ? failure.text : null),
+  };
   const ref = (request, inEnglish) => requestReference(request, inEnglish);
 
   if (quote) {
@@ -515,7 +408,5 @@ export function useRequestActions({ handlers = {}, notify, english }) {
   }
   if (openConversation) actions.openConversation = openConversation;
   if (startConversation) actions.startConversation = startConversation;
-  /** «الرسائل»: opens the linked conversation, or starts one. */
-  actions.messagesFor = (request) => (request.support_conversation ? actions.openConversation : actions.startConversation);
   return actions;
 }

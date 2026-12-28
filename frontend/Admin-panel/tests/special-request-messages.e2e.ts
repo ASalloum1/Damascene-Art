@@ -1,12 +1,13 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { openRequest, requestCard, requestPanel } from '../../tests/support/requestsPage.mjs';
 import { signInCustomer } from './support/customerApi.ts';
 import { startCustomerCombobox, startCustomerValue } from './support/startCustomer.ts';
 
-// #262: messaging the customer from a custom order's page opens Messages on the start form
+// #262: messaging the customer from a custom order opens Messages on the start form
 // for that order. The admin writes the first message, the server names the conversation
 // «طلب مخصص #…», the customer's reply reaches the open thread (and, round 4, moves the request
-// back to our turn, «بانتظار التسعير»), and the request page then opens that conversation.
+// back to our turn, «بانتظار التسعير»), and the request then opens that conversation.
 // The customer side has its own test (customer-guest/tests/custom-order-conversation.e2e.ts).
 
 async function openArabic({ app, browser }, path: string) {
@@ -19,7 +20,7 @@ async function openArabic({ app, browser }, path: string) {
   await app.open(path);
 }
 
-test('an admin messages a customer about a custom order from its page and sees the reply', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('an admin messages a customer about a custom order from its panel and sees the reply', { session: 'admin' }, async ({ app, browser, screen }) => {
   if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
   const customer = credentials.user('customer');
   const customerApi = await signInCustomer(app.baseUrl, customer.username, process.env.E2E_USER_CUSTOMER_PASSWORD || 'password123');
@@ -34,10 +35,8 @@ test('an admin messages a customer about a custom order from its page and sees t
 
   await openArabic({ app, browser }, '/special-requests');
   const main = screen.getByRole('main');
-  const card = main.getByRole('region', 'بانتظارنا').getByRole('article').filter({ hasText: `#${id}` });
-  await expect(card).toBeVisible({ timeout: 15_000 });
-  await card.getByRole('button', new RegExp(`#${id}(?!\\d)`)).tap();
-  await main.getByRole('region', 'التواصل مع العميل').getByRole('button', 'مراسلة العميل من رسائل الموقع').tap({ timeout: 15_000 });
+  const panel = await openRequest(screen, requestCard(browser, main.getByRole('region', 'بانتظارنا'), id));
+  await panel.getByRole('region', 'التواصل مع العميل').getByRole('button', 'مراسلة العميل').tap({ timeout: 15_000 });
 
   // Messages opens on the start form for this order: its customer, and the order instead of a subject.
   await expect(browser).toHaveURL(new RegExp(`/messages\\?.*startOrder=${id}`), { timeout: 15_000 });
@@ -85,8 +84,7 @@ test('an admin messages a customer about a custom order from its page and sees t
 
   // Back on the order, its messages button now opens this conversation.
   await app.open(`/special-requests?request=${id}`);
-  const contact = main.getByRole('region', 'التواصل مع العميل');
-  await contact.getByRole('button', 'فتح الرسائل مع العميل').tap();
+  await requestPanel(screen).getByRole('button', /^فتح المحادثة/).tap({ timeout: 15_000 });
   await expect(browser).toHaveURL(new RegExp(`/messages\\?.*conversationId=${conversationId}`), { timeout: 15_000 });
   await expect(main.getByText(reply).first()).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByRole('dialog', 'محادثة دعم جديدة')).toBeHidden();

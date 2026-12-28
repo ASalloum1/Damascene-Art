@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { notificationsAnswer } from '../../tests/support/notificationsAnswer.mjs';
 
 test('admin standalone base normalizes legacy deep links, focuses warehouse allocation, preserves history, and guards 403', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -80,14 +81,14 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
   expect(historyAfter).toBeLessThanOrEqual(historyBefore + 1);
 
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', /^طلبات التجهيز/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   await expect(main.getByRole('article').first()).toBeVisible({ timeout: 15_000 });
   const focusedId = await browser.evaluate(() => document.activeElement?.id || '');
   expect(focusedId).toBe(`dashboard-allocation-${allocationId}`);
 
   // 3. Reload keeps the exact allocation rendered and focused.
   await browser.reload();
-  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', /^طلبات التجهيز/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   await expect(main.getByRole('article').first()).toBeVisible({ timeout: 15_000 });
   const reloadedHasCard = await browser.evaluate((id) => Boolean(document.getElementById(id)), `dashboard-allocation-${allocationId}`);
   expect(reloadedHasCard).toBe(true);
@@ -95,7 +96,7 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
   // 4. Legacy non-warehouse admin order link (?page=orders&order=...) lands on all-orders tab and opens the exact order.
   await app.open(`/?page=orders&order=${orderId}&allocation=${allocationId}`);
   await expect(browser).toHaveURL(new RegExp(`/orders\\?.*order=${orderId}.*tab=all-orders|/orders\\?.*tab=all-orders.*order=${orderId}`), { timeout: 15_000 });
-  await expect(main.getByRole('tab', 'كل الطلبات')).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true');
 
   // 5. Role-forbidden branch URL (/pos) returns 403 without losing admin session.
   await app.open('/pos');
@@ -112,7 +113,7 @@ type StubNotification = { id: number; type: string; title: string; link: string 
 
 async function stubNotifications(browser, items: StubNotification[], { readStatus = 200, readAllStatus = 200 } = {}) {
   const notifications = items.map((item) => ({ description: '', type_label: '', timestamp: new Date().toISOString(), read: false, ...item }));
-  await browser.route('**/api/admin/notifications', (route) => route.fulfill({ status: 200, json: { data: { notifications } } }));
+  await browser.route('**/api/admin/notifications?*', (route) => route.fulfill({ status: 200, json: notificationsAnswer(route.request.url, notifications) }));
   await browser.route('**/api/admin/notifications/*/read', (route) => route.fulfill(readStatus === 200
     ? { status: 200, json: { data: { notification: {} } } }
     : { status: readStatus, json: { message: 'Server Error' } }));
@@ -175,12 +176,17 @@ test('#243 stored and current order and low-stock notifications open their recor
   await currentOrderDialog.getByRole('button', 'إغلاق').first().tap();
   await expect(currentOrderDialog).toHaveCount(0);
 
-  // A details action that moves to another tab drops the product too, so it does not reopen there.
+  // Moving stock opens over the product: its record keeps its address and stands there again afterwards (#404).
   await openNotification(screen, 'مخزون برابط محفوظ قديم');
   const linkedAgain = screen.getByRole('dialog', product.name);
   await expect(linkedAgain).toBeVisible({ timeout: 15_000 });
   await linkedAgain.getByRole('button', 'نقل بضاعة').tap();
-  await expect(browser).toHaveURL(/\/products\?tab=transfers$/, { timeout: 10_000 });
+  const transfer = screen.getByRole('dialog', 'نقل بضاعة');
+  await expect(transfer).toBeVisible({ timeout: 10_000 });
+  await expect(browser).toHaveURL(new RegExp(`/products\\?(?=.*tab=warehouse)(?=.*product=${product.id}(?:&|$))`));
+  await transfer.getByRole('button', 'إغلاق').first().tap();
+  await expect(transfer).toHaveCount(0);
+  await expect(linkedAgain).toBeVisible();
 });
 
 test('#243 a notification whose page does not exist says so and stays put', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -237,13 +243,13 @@ test('#243 failed reads of one or all notifications say so', { session: 'admin' 
 
   await popover.getByRole('button').filter({ hasText: 'إشعار أول للقراءة' }).tap();
   await expect(browser).toHaveURL(/\/daily-log$/, { timeout: 10_000 });
-  await expect(screen.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
+  await expect(screen.getByRole('tab', /^البيع والمرتجعات/)).toHaveAttribute('aria-selected', 'true');
   // The popover has closed on the way to the page: the app's toast says the read failed.
   await expect(screen.getByRole('alert').filter({ hasText: 'تعذّر تعليم الإشعار كمقروء، أعد المحاولة.' })).toBeVisible();
   await expect(unreadBell).toBeVisible();
 });
 
-test('#243 every unread notification is reachable from the bell, not only the latest 12', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('#243 every unread notification is reachable from the bell, not only the newest few', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await stubNotifications(browser, Array.from({ length: 15 }, (_, index) => ({
     id: 990101 + index,
@@ -256,7 +262,10 @@ test('#243 every unread notification is reachable from the bell, not only the la
 
   await screen.getByRole('button', /^الإشعارات/).tap();
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
-  await expect(popover.getByRole('button').filter({ hasText: 'إشعار متتابع' })).toHaveCount(15);
-  await popover.getByRole('button').filter({ hasText: 'إشعار متتابع 15#' }).tap();
+  await expect(popover.getByRole('button').filter({ hasText: 'إشعار متتابع' })).toHaveCount(8);
+  await popover.getByRole('link', 'جميع الإشعارات').tap();
+  const waiting = screen.getByRole('main').getByRole('list').first();
+  await expect(waiting.getByRole('listitem').filter({ hasText: 'إشعار متتابع' })).toHaveCount(15);
+  await waiting.getByRole('button').filter({ hasText: 'إشعار متتابع 15#' }).tap();
   await expect(browser).toHaveURL(/\/coupons$/, { timeout: 10_000 });
 });

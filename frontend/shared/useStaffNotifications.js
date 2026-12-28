@@ -1,6 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isRead, NO_READS, readAll, readOne, unreadLeft } from './notificationReads.mjs';
 import { createNotificationsReader } from './staffNotificationsReader.mjs';
 
+/** The bell lists the newest few; «جميع الإشعارات» has the rest. */
+const NEWEST = 8;
+
+const NOTHING = { rows: [], unread: 0, tick: 0 };
+
+/**
+ * The staff's notifications: the newest few with the unread number for the bell, and `load` for the page's own lists.
+ *
+ * @param {(query: object, signal?: AbortSignal) => Promise<{ notifications, page }>} loadNotifications — stays the same between renders
+ */
 export function useStaffNotifications({
   english = false,
   logContext = 'StaffNotifications',
@@ -12,22 +23,36 @@ export function useStaffNotifications({
   // header has usually closed on the way to the record, so the app shows it (a toast).
   onReadFailed,
 }) {
-  const [notifications, setNotifications] = useState([]);
+  const [answer, setAnswer] = useState(NOTHING);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // The presses as they are drawn, and the same for a request that leaves in between.
+  const [reads, setReads] = useState(NO_READS);
+  const latestReads = useRef(NO_READS);
+  const note = useCallback((change) => {
+    latestReads.current = change(latestReads.current);
+    setReads(latestReads.current);
+  }, []);
 
   // One reader per mounted hook, so a newer read cancels an older one across refresh callers.
   const [reader] = useState(createNotificationsReader);
 
+  /** One page of the notifications, `{ rows, page }`; each row knows when it was asked for. */
+  const load = useCallback(async (query, signal) => {
+    const { tick } = latestReads.current;
+    const { notifications, page } = await loadNotifications(query, signal);
+    return { rows: notifications.map((row) => ({ ...row, tick })), page, tick };
+  }, [loadNotifications]);
+
   const refresh = useCallback((signal) => reader.read({
     signal,
-    loadNotifications,
-    setNotifications,
+    load: (current) => load({ per_page: NEWEST }, current),
+    onAnswer: ({ rows, page, tick }) => setAnswer({ rows, unread: page.unread_count, tick }),
     setLoading,
     setError,
     failureMessage: english ? 'Could not load notifications' : 'تعذّر تحميل الإشعارات',
     logContext,
-  }), [english, loadNotifications, logContext, reader]);
+  }), [english, load, logContext, reader]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,7 +70,7 @@ export function useStaffNotifications({
   const markRead = useCallback(async (notificationId) => {
     try {
       await markNotificationRead(notificationId);
-      setNotifications((current) => current.map((n) => (n.id === notificationId ? { ...n, read: true } : n)));
+      note((current) => readOne(current, notificationId));
       return true;
     } catch (err) {
       console.error(`${logContext}.handleMarkNotificationRead: failed`, {
@@ -57,12 +82,12 @@ export function useStaffNotifications({
         : 'تعذّر تعليم الإشعار كمقروء، أعد المحاولة.');
       return false;
     }
-  }, [english, logContext, markNotificationRead, onReadFailed]);
+  }, [english, logContext, markNotificationRead, note, onReadFailed]);
 
   const markAllRead = useCallback(async () => {
     try {
       await markAllNotificationsRead();
-      setNotifications((current) => current.map((n) => ({ ...n, read: true })));
+      note(readAll);
       return true;
     } catch (err) {
       console.error(`${logContext}.handleMarkAllNotificationsRead: failed`, {
@@ -70,21 +95,20 @@ export function useStaffNotifications({
       });
       return false;
     }
-  }, [logContext, markAllNotificationsRead]);
-
-  const unreadCount = useMemo(
-    () => notifications.filter((notification) => !notification.read).length,
-    [notifications],
-  );
+  }, [logContext, markAllNotificationsRead, note]);
 
   return useMemo(() => ({
-    notifications,
-    unreadCount,
+    notifications: answer.rows,
+    isRead: (row) => isRead(reads, row),
+    unreadCount: unreadLeft(reads, answer),
+    // Another number after each «تحديد الكل كمقروء».
+    allReadAt: reads.all,
     loading,
     error,
     refresh,
+    load,
     markRead,
     markAllRead,
     select,
-  }), [notifications, unreadCount, loading, error, refresh, markRead, markAllRead, select]);
+  }), [answer, reads, loading, error, refresh, load, markRead, markAllRead, select]);
 }

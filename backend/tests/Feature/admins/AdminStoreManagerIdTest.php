@@ -172,6 +172,33 @@ class AdminStoreManagerIdTest extends TestCase
         }
     }
 
+    /** #404: a branch shows how many online orders wait for it to hand over their pieces. */
+    public function test_a_branch_counts_the_online_orders_that_wait_for_its_pieces(): void
+    {
+        $admin = $this->createAdmin();
+        [, $customer] = $this->createCustomer();
+        [, , $branch] = $this->createStoreManagerWithStore('waiting@example.com', 'Waiting Branch');
+        $other = Store::query()->create(['name' => 'Other Branch', 'status' => 'active']);
+        $order = function (string $number, string $status, array $allocations) use ($customer): void {
+            $cart = Cart::query()->create(['customer_id' => $customer->id, 'status' => $status, 'order_number' => $number, 'placed_at' => now(), 'total_price_after_coupon' => 10]);
+            foreach ($allocations as [$store, $state]) {
+                ProductCart::query()->create(['cart_id' => $cart->id, 'count' => 1, 'sum_price' => 10])
+                    ->allocations()->create(['store_id' => $store->id, 'quantity' => 1, 'fulfillment_status' => $state]);
+            }
+        };
+        // Two pieces of one order are one order.
+        $order('W-1', 'pending', [[$branch, 'reserved'], [$branch, 'reserved'], [$other, 'in_transit']]);
+        $order('W-2', 'processing', [[$branch, 'reserved']]);
+        $order('W-3', 'processing', [[$branch, 'in_transit'], [$other, 'reserved']]);
+        $order('W-4', 'cancelled', [[$branch, 'reserved']]);
+
+        $this->signInPortal($admin);
+        $list = collect($this->getJson('/api/admin/stores')->assertOk()->json('data.stores'))->keyBy('id');
+
+        $this->assertSame(2, $list[$branch->id]['orders_to_prepare_count']);
+        $this->assertSame(1, $list[$other->id]['orders_to_prepare_count']);
+    }
+
     /**
      * #331: the store form creates a branch and edits every field; manager_id is the
      * store_managers id, and fresh reads of the store and of the manager agree.

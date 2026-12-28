@@ -1,92 +1,39 @@
-/* Ported from the #86 prototype (commit 24c50983): ProductRequestCardsPrototype.module.css list
-   views and the ProductRequestReviewPrototype.module.css type tabs. */
-.queue, .panel { display:flex; flex-direction:column; gap:var(--space-4); min-width:0; }
-.sectionTabs { display:flex; flex-wrap:wrap; align-items:stretch; gap:var(--space-2); border-block-end:1px solid var(--color-cream-mid); }
-.sectionTabs button { display:flex; align-items:center; gap:8px; min-height:42px; padding:0 var(--space-3); border:0; border-block-end:2px solid transparent; background:transparent; color:var(--color-text-secondary); font:inherit; font-size:var(--font-size-sm); font-weight:var(--font-weight-semibold); cursor:pointer; }
-.sectionTabs button:hover { color:var(--color-text-primary); }
-.sectionTabs button span { min-width:22px; height:22px; padding-inline:5px; color:var(--color-text-primary); background:var(--color-cream-dark); border-radius:var(--radius-full); font-size:var(--font-size-xs); }
-.sectionTabs button[aria-selected=true] { color:var(--color-text-primary); border-block-end-color:var(--color-gold); }
-.filterRow { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
-.sectionTitle { margin:0 0 4px; font-size:var(--font-size-lg); color:var(--color-text-primary); }
-.sectionSubtitle { margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); }
-.filterControls { display:flex; gap:10px; flex-wrap:wrap; }
-.pillGroup { display:inline-flex; align-items:center; gap:4px; padding:4px; border-radius:22px; background:var(--color-cream-dark); border:1px solid var(--color-cream-deep); max-width:100%; flex-wrap:wrap; }
-/* The chosen chip is tabLook's; the others stay plain inside their frame. */
-.pillGroup button { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 12px; border-width:0; font-family:inherit; font-size:var(--font-size-xs); line-height:inherit; }
-.pillGroup button[aria-pressed=false] { background:transparent; color:var(--color-text-secondary); }
-.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:var(--space-5); align-items:stretch; }
-.card { display:flex; flex-direction:column; position:relative; overflow:hidden; text-align:start; background:var(--color-white); border:1px solid var(--color-cream-mid); border-radius:var(--radius-lg); color:var(--color-navy); cursor:pointer; }
-.card:hover { border-color:var(--color-navy); }
-.card:focus-within { border-color:var(--color-focus-ring); }
-.media { display:block; position:relative; aspect-ratio:4/3; overflow:hidden; background:var(--color-cream); border-block-end:1px solid var(--color-cream-mid); }
-.media>img { display:block; width:100%; height:100%; object-fit:cover; object-position:center; }
-.imagePlaceholder { display:grid; width:100%; height:100%; place-items:center; color:var(--color-gold-dark); }
-.badge { position:absolute; inset-block-start:14px; inset-inline-start:14px; padding:5px 10px; background:var(--color-cream); color:var(--color-navy); font-size:var(--font-size-xs); border-radius:var(--radius-sm); font-weight:var(--font-weight-semibold); }
-.typeBadge { position:absolute; inset-block-start:14px; inset-inline-end:14px; padding:5px 10px; background:var(--color-navy); color:var(--color-white); font-size:var(--font-size-xs); border-radius:var(--radius-sm); font-weight:var(--font-weight-semibold); }
-.miniThumbs { position:absolute; inset-block-end:10px; inset-inline-start:10px; display:flex; align-items:center; gap:4px; padding:4px; border-radius:8px; background:rgba(255,255,255,0.92); border:1px solid var(--color-cream-deep); }
-.miniThumbs img, .miniThumbs .thumbPlaceholder { width:30px; height:30px; border-radius:6px; object-fit:cover; }
-.miniThumbs>span:last-child { font-size:12px; font-weight:700; color:var(--color-navy); padding-inline:4px; }
-.thumbPlaceholder { display:grid; flex-shrink:0; place-items:center; background:var(--color-cream); color:var(--color-gold-dark); }
-.cardInfo { flex:1; display:flex; flex-direction:column; gap:12px; padding:var(--space-4); }
-.cardInfo h3 { margin:0; font-size:var(--font-size-base); line-height:1.7; overflow-wrap:anywhere; }
-.requestMeta { display:flex; justify-content:space-between; gap:8px; color:var(--color-text-secondary); font-size:var(--font-size-xs); }
-.sceneMeta { display:inline-flex; align-self:start; margin-block-start:8px; padding:4px 9px; border-radius:var(--radius-sm); background:var(--color-cream); color:var(--color-navy); font-size:var(--font-size-xs); }
-.store { display:flex; align-items:center; gap:7px; margin:0; font-size:var(--font-size-sm); }
-.store>span { margin-inline-start:auto; color:var(--color-text-secondary); }
-.cardBottom { margin-block-start:auto; display:flex; align-items:center; justify-content:space-between; gap:10px; padding-block-start:14px; border-block-start:1px solid var(--color-cream-mid); }
-.cardBottom>strong { font-size:var(--font-size-lg); }
-.cardTrigger { display:inline-flex; align-items:center; gap:8px; padding:0; border:0; background:transparent; color:inherit; font:inherit; font-size:var(--font-size-sm); font-weight:var(--font-weight-semibold); cursor:pointer; }
-.cardTrigger::after { content:''; position:absolute; inset:0; z-index:1; }
-.alphaGroups { display:grid; gap:14px; }
-.alphaGroup { display:grid; gap:12px; padding:16px; border:1px solid var(--color-cream-deep); border-radius:var(--radius-lg); background:var(--color-white); }
-.alphaGroupHead { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-block-end:10px; border-block-end:1px solid var(--color-cream-mid); }
-.groupProduct { display:flex; align-items:center; gap:12px; min-width:0; flex:1 1 200px; overflow-wrap:anywhere; }
-.groupProduct img, .groupProduct .thumbPlaceholder { width:56px; height:56px; border-radius:8px; object-fit:cover; border:1px solid var(--color-cream-deep); flex-shrink:0; }
-.alphaRows { display:grid; gap:8px; }
-.alphaRow { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:10px 12px; border-radius:var(--radius-sm); background:var(--color-cream); border:1px solid var(--color-cream-mid); }
-.alphaRowMeta { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-.alphaRowId { color:var(--color-text-secondary); font-size:var(--font-size-xs); }
-.alphaOpenBtn { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 12px; border-radius:var(--radius-sm); border:1px solid var(--color-cream-deep); background:var(--color-white); color:var(--color-text-primary); font:inherit; font-size:var(--font-size-xs); font-weight:600; cursor:pointer; }
-.alphaOpenBtn:hover { background:var(--color-cream-dark); border-color:var(--color-gold-dark); }
-.empty { display:flex; flex-direction:column; align-items:center; gap:14px; padding:48px 24px; text-align:center; border:1px solid var(--color-cream-mid); border-radius:var(--radius-lg); background:var(--color-white); color:var(--color-navy); }
-.empty>p { max-width:50ch; margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); line-height:1.8; }
-.card:has(.cardTrigger:focus-visible), .sectionTabs button:focus-visible, .pillGroup button:focus-visible, .alphaOpenBtn:focus-visible { outline:2px solid var(--color-focus-ring); outline-offset:3px; }
-.cardTrigger:focus-visible { outline:none; }
-@supports not selector(:has(*)) {
-  .cardTrigger:focus-visible { outline:2px solid var(--color-focus-ring); outline-offset:3px; border-radius:var(--radius-sm); }
-}
-@media(max-width:600px) {
-  .sectionTabs { width:100%; }
-  .sectionTabs button { flex:1; justify-content:center; padding-inline:6px; }
-  .grid { grid-template-columns:1fr; }
-  .requestMeta { flex-wrap:wrap; }
-}
+/* The list of product requests (#86, #404). */
+.queue { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; color: var(--wb-ink); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
+.end > :last-child { inline-size: max-content; }
+.product { display: flex; align-items: center; gap: 12px; min-inline-size: 0; }
+.product > div { min-inline-size: 0; }
+.list small { display: block; font-weight: var(--font-weight-normal); }
+/* A request for several products names them all; one line of it is enough here. */
+.product .name { display: block; max-inline-size: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asked { max-inline-size: 260px; }
+.list td:nth-last-child(2) { white-space: nowrap; }
+.empty { display: grid; justify-items: center; gap: 12px; padding: 40px 16px; color: var(--wb-ink-muted); text-align: center; }
+.ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.empty strong { color: var(--wb-ink); font-weight: var(--font-weight-medium); }
 
-/* Dark theme, explicit and system. */
-:global(body[data-auth-theme="dark"]) .card, :global(body[data-auth-theme="dark"]) .empty, :global(body[data-auth-theme="dark"]) .alphaGroup { color: var(--color-text-primary); }
-:global(body[data-auth-theme="dark"]) .card:hover { border-color: var(--color-gold); }
-:global(body[data-auth-theme="dark"]) .badge { background: var(--color-input-bg); color: var(--color-text-primary); border: 1px solid var(--color-cream-deep); }
-:global(body[data-auth-theme="dark"]) .typeBadge { background: var(--color-gold-solid); color: var(--color-on-gold); }
-:global(body[data-auth-theme="dark"]) .miniThumbs { background: color-mix(in srgb, var(--dark-page) 92%, transparent); border-color: var(--color-cream-deep); }
-:global(body[data-auth-theme="dark"]) .miniThumbs>span:last-child { color: var(--color-text-primary); }
-:global(body[data-auth-theme="dark"]) .pillGroup button[aria-pressed="false"] { color: var(--color-muted-control); }
-:global(body[data-auth-theme="dark"]) .alphaOpenBtn { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
-:global(body[data-auth-theme="dark"]) .alphaOpenBtn:hover { background: var(--color-control-hover); }
-:global(body[data-auth-theme="dark"]) .sceneMeta { background: var(--color-selected-bg); color: var(--color-text-primary); }
-@media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme="system"]) .card, :global(body[data-auth-theme="system"]) .empty, :global(body[data-auth-theme="system"]) .alphaGroup { color: var(--color-text-primary); }
-  :global(body[data-auth-theme="system"]) .card:hover { border-color: var(--color-gold); }
-  :global(body[data-auth-theme="system"]) .badge { background: var(--color-input-bg); color: var(--color-text-primary); border: 1px solid var(--color-cream-deep); }
-  :global(body[data-auth-theme="system"]) .typeBadge { background: var(--color-gold-solid); color: var(--color-on-gold); }
-  :global(body[data-auth-theme="system"]) .miniThumbs { background: color-mix(in srgb, var(--dark-page) 92%, transparent); border-color: var(--color-cream-deep); }
-  :global(body[data-auth-theme="system"]) .miniThumbs>span:last-child { color: var(--color-text-primary); }
-  :global(body[data-auth-theme="system"]) .pillGroup button[aria-pressed="false"] { color: var(--color-muted-control); }
-  :global(body[data-auth-theme="system"]) .alphaOpenBtn { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
-  :global(body[data-auth-theme="system"]) .alphaOpenBtn:hover { background: var(--color-control-hover); }
-  :global(body[data-auth-theme="system"]) .sceneMeta { background: var(--color-selected-bg); color: var(--color-text-primary); }
-}
+@media (max-width: 1100px) { .product .name { max-inline-size: 220px; } }
 
-@media (max-width: 600px) {
-  /* The prototype's phone type size for the request-type tabs. */
-  .sectionTabs button { font-size: 12px; padding-inline: var(--space-2); }
+/* A phone shows a request as one block: the product, then what is asked and by whom, then its state and its button. */
+@media (max-width: 760px) {
+  .tools > :first-child { flex: 1 1 100%; max-inline-size: none; }
+  .end { inline-size: 100%; margin: 0; }
+  .end > :last-child { flex: 1; inline-size: auto; }
+  .list, .list tbody { display: block; }
+  .list thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .list tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 14px 12px; border-block-end: 1px solid var(--wb-border); }
+  .list tbody tr:last-child { border-block-end: 0; }
+  .list.list.list tbody :is(td, th) { block-size: auto; padding: 0; border: 0; background: none; }
+  .list tbody tr[data-selected] { background: var(--color-gold-bg); }
+  .list tbody th { grid-column: 1 / -1; }
+  .product .name { max-inline-size: 100%; }
+  .list td:nth-child(2) { grid-area: 2 / 2; text-align: end; color: var(--wb-ink-muted); }
+  .list td:nth-child(3) { grid-area: 2 / 1; max-inline-size: none; }
+  .list:not([data-own]) td:nth-child(4) { grid-area: 3 / 1; }
+  .list td:nth-last-child(3) { grid-area: 4 / 1; }
+  .list td:nth-last-child(2) { grid-area: 3 / 2; color: var(--wb-ink-muted); font-size: var(--font-size-xs); text-align: end; }
+  .list td:nth-last-child(1) { grid-area: 4 / 2; align-self: center; }
 }

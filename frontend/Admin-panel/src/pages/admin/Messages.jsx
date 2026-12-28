@@ -1,20 +1,9 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  Lock,
-  MessageSquare,
-  Wifi,
-  WifiOff,
-  X,
-} from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { useConnectionStatus, useEcho } from '@laravel/echo-react';
 import InternalMessagesWorkspace from '../../../../shared/InternalMessagesWorkspace.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { useAdmin } from '../../context/adminContext.js';
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
-
-const ICONS = { ArrowLeft, ArrowRight, Lock, MessageSquare, Wifi, WifiOff, X };
 
 const positiveId = (value) => {
   const id = Number(value);
@@ -39,7 +28,16 @@ function orderStartFrom(options) {
 
 const START_KEYS_CLEARED = { startOrder: null, startCustomer: null, startOrderType: null };
 
-export default function MessagesPage({ navigationOptions, onNavigate, onTabChange, onFilterChange }) {
+/** The page that shows what a customer's conversation is about, or null when this panel has none for it. */
+function recordPage({ type, id }) {
+  if (type === 'order') return ['orders', { order: id }];
+  if (type === 'special_order') return ['special-requests', { request: id }];
+  if (type === 'product_review') return ['reviews', { review: `product-${id}` }];
+  if (type === 'store_rating') return ['reviews', { source: 'customer', review: `customer-${id}` }];
+  return null;
+}
+
+export default function MessagesPage({ navigationOptions, onNavigate, onFilterChange }) {
   const { showToast } = useToast();
   const { profile, broadcastChannelKey } = useAdmin();
   const echoReady = ensureStaffEcho(
@@ -50,18 +48,6 @@ export default function MessagesPage({ navigationOptions, onNavigate, onTabChang
   const handleSupportStartForDone = useCallback((conversationId) => {
     onFilterChange?.({ ...START_KEYS_CLEARED, ...(conversationId ? { conversationId } : {}) });
   }, [onFilterChange]);
-  const handleMessagesTabChange = (nextTab) => {
-    if (onFilterChange && navigationOptions?.tab !== nextTab) {
-      onFilterChange({ tab: nextTab, conversation: null, conversationId: null, ...START_KEYS_CLEARED });
-      return;
-    }
-    onTabChange?.(nextTab);
-  };
-  // An open conversation belongs to the direct list, so its link goes when the section changes.
-  const handleSectionChange = (section) => onFilterChange({
-    section: section === 'direct' ? null : section, conversation: null, conversationId: null,
-  });
-
   return (
     <div className="page-enter">
       <InternalMessagesWorkspace
@@ -72,15 +58,15 @@ export default function MessagesPage({ navigationOptions, onNavigate, onTabChang
         initialConversationId={navigationOptions?.conversationId ?? null}
         initialTab={navigationOptions?.tab || 'internal'}
         initialSection={navigationOptions?.section}
+        task={navigationOptions?.task ?? null}
         navNonce={navigationOptions?.navNonce ?? 0}
         supportStartFor={supportStartFor}
         onSupportStartForDone={handleSupportStartForDone}
         useEcho={echoReady ? useEcho : null}
         useConnectionStatus={echoReady ? useConnectionStatus : null}
-        icons={ICONS}
         onNavigate={onNavigate}
-        onTabChange={handleMessagesTabChange}
-        onSectionChange={handleSectionChange}
+        onFilterChange={onFilterChange}
+        recordPage={recordPage}
       />
     </div>
   );

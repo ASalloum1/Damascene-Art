@@ -10,7 +10,7 @@ test('a failed branch inventory load offers retry without an empty-stock message
   const main = screen.getByRole('main');
   const alert = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل أرصدة المخزون' });
   await expect(alert).toBeVisible({ timeout: 15_000 });
-  await expect(main).not.toContainText('لا توجد منتجات متوفرة');
+  await expect(main).not.toContainText('لا توجد منتجات');
   // No count is known yet, so the three indicators say so instead of zero.
   const indicators = main.getByRole('group', 'مؤشرات المخزون');
   await expect(indicators.getByText('—')).toHaveCount(3);
@@ -20,6 +20,27 @@ test('a failed branch inventory load offers retry without an empty-stock message
   await expect(main.getByRole('button', /^Mosaic Mirror/)).toBeVisible();
   await expect(alert).toHaveCount(0);
   await expect(indicators.getByText('—')).toHaveCount(0);
+});
+
+test('closing a window opened from a product in the stock tab comes back to that product and its search', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/products?tab=inventory');
+  const main = screen.getByRole('main');
+  await main.getByLabel('بحث في أرصدة المنتجات').fill('Mosaic Mirror');
+  await main.getByRole('button', /^Mosaic Mirror/).tap();
+  const details = screen.getByRole('dialog', 'Mosaic Mirror');
+  for (const [action, window] of [['طلب تعديل', 'طلب تعديل: Mosaic Mirror'], ['إضافة كمية', 'إضافة كمية لمنتج موجود'], ['طباعة ملصقات QR', 'طباعة ملصقات QR لمنتج واحد']]) {
+    await details.getByRole('button', action).tap();
+    const opened = screen.getByRole('dialog', window);
+    await expect(opened).toBeVisible({ timeout: 10_000 });
+    await opened.press('Escape');
+    await expect(opened).toHaveCount(0);
+    await expect(details).toBeVisible();
+    const { searchParams } = new URL(await browser.url());
+    expect([searchParams.get('tab'), searchParams.get('q')]).toEqual(['inventory', 'Mosaic Mirror']);
+  }
+  await details.press('Escape');
+  await expect(details).toHaveCount(0);
+  await expect(main.getByLabel('بحث في أرصدة المنتجات')).toHaveValue('Mosaic Mirror');
 });
 
 test('a branch manager adds a never-held catalog product to a refill and submits it once', { session: 'store-manager' }, async ({ app, browser, screen }) => {

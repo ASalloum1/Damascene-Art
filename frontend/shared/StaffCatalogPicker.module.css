@@ -4,38 +4,7 @@
   gap: var(--space-4);
 }
 
-.search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding-inline: var(--space-3);
-  border: 1.5px solid var(--color-field-border);
-  border-radius: var(--radius-full);
-  background: var(--color-white);
-  color: var(--color-text-secondary);
-}
-
-.search:focus-within {
-  border-color: var(--color-focus-ring);
-}
-
-/* The pill shows focus (focus-within), so the field itself draws no second ring. */
-.search input:focus-visible {
-  outline: none;
-}
-
-.search input::placeholder { color: var(--color-text-secondary); opacity: 1; }
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  border: none;
-  background: transparent;
-  color: var(--color-text-primary);
-  font: inherit;
-  outline: none;
-}
+.search { composes: searchBox from './ui/controls.module.css'; }
 
 .srOnly {
   position: absolute;

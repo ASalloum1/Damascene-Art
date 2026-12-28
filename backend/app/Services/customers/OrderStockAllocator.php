@@ -13,6 +13,8 @@ use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Support\ApiPresenter;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -214,46 +216,32 @@ class OrderStockAllocator
      */
     public function suggestedAlternativeSources(OrderItemAllocation $allocation): array
     {
-        $allocation->loadMissing(['productCart.product', 'productCart.allocations']);
-        $product = $allocation->productCart?->product;
-        if (! $product) {
+        return $this->alternativesFor(new EloquentCollection([$allocation]))[$allocation->id];
+    }
+
+    /**
+     * The other places that could send each of these pieces, the best one first. The stock is read once for all of them.
+     *
+     * @param  EloquentCollection<int, OrderItemAllocation>  $pieces
+     * @return array<int, list<array{store_id:int,name:string,kind:string,available_quantity:int,stock_type:string}>> by the piece's id
+     */
+    public function alternativesFor(EloquentCollection $pieces): array
+    {
+        if ($pieces->isEmpty()) {
             return [];
         }
 
-        $quantity = (int) $allocation->quantity;
-        $usedStoreIds = $allocation->productCart->allocations->pluck('store_id')->map(fn ($id): int => (int) $id)->all();
+        $pieces->loadMissing(['productCart.product', 'productCart.allocations']);
+        $productIds = $pieces->map(fn (OrderItemAllocation $piece): ?int => $piece->productCart?->product?->id)->filter()->unique()->values();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $onlineBalance = StoreStockBalance::query()
-            ->where('product_id', $product->id)
-            ->where('store_id', $onlineStore->id)
-            ->first();
-        $onlineQuantity = $onlineBalance?->availableQuantity() ?? 0;
-        $alternatives = [];
-
-        if (! in_array((int) $onlineStore->id, $usedStoreIds, true) && $onlineQuantity >= $quantity) {
-            $alternatives[] = [
-                'store_id' => (int) $onlineStore->id,
-                'name' => $onlineStore->name,
-                'kind' => $onlineStore->kind,
-                'available_quantity' => $onlineQuantity,
-                'stock_type' => 'location',
-            ];
-        }
-
         $sources = $this->activeSources();
         $sourceIds = $sources->modelKeys();
         $sourcePreferences = OnlineSourcePreference::query()->whereIn('store_id', $sourceIds)->get()->keyBy('store_id');
-        $productPreferences = OnlineProductSourcePreference::query()
-            ->where('product_id', $product->id)
-            ->whereIn('store_id', $sourceIds)
-            ->get()
-            ->keyBy('store_id');
-        $balances = StoreStockBalance::query()
-            ->where('product_id', $product->id)
-            ->whereIn('store_id', $sourceIds)
-            ->get()
-            ->keyBy('store_id');
-        $allowance = OnlineWarehouseAllowance::query()->where('product_id', $product->id)->first();
+        $byProduct = fn (Builder $rows): Collection => $rows->whereIn('product_id', $productIds)->get()
+            ->groupBy('product_id')->map(fn (Collection $ofProduct): Collection => $ofProduct->keyBy('store_id'));
+        $productPreferences = $byProduct(OnlineProductSourcePreference::query()->whereIn('store_id', $sourceIds));
+        $balances = $byProduct(StoreStockBalance::query()->whereIn('store_id', [...$sourceIds, $onlineStore->id]));
+        $allowances = OnlineWarehouseAllowance::query()->whereIn('product_id', $productIds)->get()->keyBy('product_id');
         $sourceOrder = $sources->sort(function (Store $left, Store $right) use ($sourcePreferences): int {
             $leftOrder = $sourcePreferences->get($left->id)?->sort_order;
             $rightOrder = $sourcePreferences->get($right->id)?->sort_order;
@@ -262,39 +250,68 @@ class OrderStockAllocator
                 <=> ($rightOrder === null ? PHP_INT_MAX : (int) $rightOrder)
                 ?: ($left->id <=> $right->id);
         })->values();
+        $chosen = $sourceOrder->filter(fn (Store $source): bool => (bool) $sourcePreferences->get($source->id)?->enabled);
 
-        foreach ($sourceOrder as $source) {
-            if (in_array((int) $source->id, $usedStoreIds, true)
-                || ! $sourcePreferences->get($source->id)?->enabled
-                || ! $productPreferences->get($source->id)?->visible) {
-                continue;
-            }
+        return $pieces->mapWithKeys(function (OrderItemAllocation $piece) use ($onlineStore, $chosen, $sourceOrder, $productPreferences, $balances, $allowances): array {
+            $product = $piece->productCart?->product;
 
-            $physicalQuantity = $balances->get($source->id)?->availableQuantity() ?? 0;
-            $available = $source->system_key === 'central-warehouse'
-                ? min($physicalQuantity, $allowance?->remainingQuantity() ?? 0)
-                : $physicalQuantity;
-            if ($available < $quantity) {
-                continue;
-            }
+            return [$piece->id => $product ? $this->alternativesOf(
+                $piece,
+                $onlineStore,
+                $chosen->filter(fn (Store $source): bool => (bool) $productPreferences->get($product->id)?->get($source->id)?->visible),
+                $sourceOrder,
+                $balances->get($product->id) ?? collect(),
+                $allowances->get($product->id),
+            ) : []];
+        })->all();
+    }
 
-            $alternatives[] = [
-                'store_id' => (int) $source->id,
-                'name' => $source->name,
-                'kind' => $source->kind,
-                'available_quantity' => $available,
-                'stock_type' => 'location',
-            ];
+    /**
+     * @param  Collection<int, Store>  $sources  the places that sell this product online
+     * @param  Collection<int, Store>  $sourceOrder
+     * @param  Collection<int, StoreStockBalance>  $balances  of this product, by place
+     * @return list<array{store_id:int,name:string,kind:string,available_quantity:int,stock_type:string}>
+     */
+    private function alternativesOf(OrderItemAllocation $piece, Store $onlineStore, Collection $sources, Collection $sourceOrder, Collection $balances, ?OnlineWarehouseAllowance $allowance): array
+    {
+        $quantity = (int) $piece->quantity;
+        // A place that is on the line already is no other source, except when its pieces went missing on the way and it never
+        // said that it is short itself: it may have more of them, or find them (ADR 0064).
+        $usedStoreIds = $piece->productCart->allocations->groupBy('store_id')
+            ->reject(fn (Collection $rows): bool => $rows->contains(fn (OrderItemAllocation $row): bool => $row->wentMissingOnTheWay())
+                && $rows->every(fn (OrderItemAllocation $row): bool => $row->shortage_reported_at === null || $row->wentMissingOnTheWay()))
+            ->keys()->all();
+        $source = fn (Store $store, int $available): array => [
+            'store_id' => (int) $store->id,
+            'name' => $store->name,
+            'kind' => $store->kind,
+            'available_quantity' => $available,
+            'stock_type' => 'location',
+        ];
+        $own = [];
+        $onlineQuantity = $balances->get($onlineStore->id)?->availableQuantity() ?? 0;
+        if (! in_array((int) $onlineStore->id, $usedStoreIds, true) && $onlineQuantity >= $quantity) {
+            $own[] = $source($onlineStore, $onlineQuantity);
         }
 
-        $ownStockCount = count($alternatives) > 0 && $alternatives[0]['store_id'] === (int) $onlineStore->id ? 1 : 0;
-        $externalAlternatives = array_slice($alternatives, $ownStockCount);
-        usort($externalAlternatives, function (array $left, array $right) use ($sourceOrder): int {
-            return ($right['available_quantity'] <=> $left['available_quantity'])
-                ?: ($this->sourceOrderIndex($left['store_id'], $sourceOrder) <=> $this->sourceOrderIndex($right['store_id'], $sourceOrder));
-        });
+        $external = [];
+        foreach ($sources as $store) {
+            if (in_array((int) $store->id, $usedStoreIds, true)) {
+                continue;
+            }
 
-        return [...array_slice($alternatives, 0, $ownStockCount), ...$externalAlternatives];
+            $physicalQuantity = $balances->get($store->id)?->availableQuantity() ?? 0;
+            $available = $store->system_key === 'central-warehouse'
+                ? min($physicalQuantity, $allowance?->remainingQuantity() ?? 0)
+                : $physicalQuantity;
+            if ($available >= $quantity) {
+                $external[] = $source($store, $available);
+            }
+        }
+        usort($external, fn (array $left, array $right): int => ($right['available_quantity'] <=> $left['available_quantity'])
+            ?: ($this->sourceOrderIndex($left['store_id'], $sourceOrder) <=> $this->sourceOrderIndex($right['store_id'], $sourceOrder)));
+
+        return [...$own, ...$external];
     }
 
     /**

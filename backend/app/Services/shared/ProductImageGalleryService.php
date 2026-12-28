@@ -67,7 +67,8 @@ class ProductImageGalleryService
     /** @return array<int, array<string, mixed>> */
     public function gallery(Product $product): array
     {
-        return $this->serializeGallery($this->images($product->id));
+        // A list has read the images of all its products already.
+        return $this->serializeGallery($product->relationLoaded('productImages') ? $product->productImages : $this->images($product->id));
     }
 
     /** @return array{fingerprint:string,images:array<int,array<string,mixed>>} */
@@ -468,7 +469,7 @@ class ProductImageGalleryService
 
     private function lockProduct(int $productId, ?int $allowedRequestId = null): Product
     {
-        if (DB::connection()->getDriverName() === 'sqlite') {
+        if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
             // SQLite ignores SELECT ... FOR UPDATE. A no-op update obtains the
             // write reservation before we inspect gallery capacity or rows.
             DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);

@@ -1,229 +1,60 @@
-/* R-TRS a4e996fd, WithdrawSiteForm. Reuse the workbench modal and field styles. */
-dialog.withdrawal {
-  margin: auto;
-  padding: 0;
-  gap: 0;
-  font-size: 13px;
-  max-inline-size: calc(100vw - 28px);
-}
+.form { display: grid; gap: 16px; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 
-dialog.withdrawal:not([open]) {
-  display: none;
-}
+/* What the withdrawal does to both treasuries. It stands over the choices, so the eye sees each one change it. */
+.effect { inline-size: 100%; overflow: hidden; border: 1px solid var(--wb-border); border-spacing: 0; border-radius: var(--radius-card); background: var(--wb-surface-subtle); color: var(--wb-ink); font-size: var(--font-size-base); font-variant-numeric: tabular-nums; }
+.effect :is(th, td) { padding: 8px 14px; font-weight: var(--font-weight-normal); line-height: var(--line-tight); text-align: start; }
+.effect :is(th, td):not(:first-child) { inline-size: 1%; text-align: right; white-space: nowrap; }
+.effect thead th { padding-block: 8px 2px; color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.effect tbody tr + tr > * { border-block-start: 1px solid var(--wb-border); }
+.effect tbody th { overflow-wrap: anywhere; }
+.effect tbody th > span { display: inline-flex; margin-inline-start: 10px; }
+.effect strong { font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
 
-.withdrawal::backdrop {
-  background: rgb(11 15 31 / 62%);
-  backdrop-filter: blur(4px);
-}
-
-.form {
-  min-inline-size: 0;
-  border: none;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.form > * {
-  min-inline-size: 0;
-}
-
-.form :is(input, select) {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-
-.form :is(input[type="number"], select) {
-  font-variant-numeric: tabular-nums;
-}
-
-/* The confirm button and its summary sit in a band out to the popup's edges, at the end of its body
-   (owner review, 2026-12-20); its colours are the staff popups' (staffDialogHeader.css). */
-.footer {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 0 -22px -20px;
-  padding: 14px 22px;
-}
-
-.form button[type="submit"] {
-  padding-block: 6px;
-  text-wrap: balance;
-}
-
-.balanceLabel {
-  font-size: 12px;
-  color: var(--wb-ink-muted);
-  font-weight: 700;
-}
-
-.balanceStrip > span {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.varianceFields {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.disclosureLink {
-  background: transparent;
-  border: none;
-  align-self: flex-start;
-  padding: 6px 10px;
-  margin-inline-start: -10px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--wb-gold-text);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.checkboxRow {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 11px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--wb-border-strong);
-  background: var(--wb-surface-subtle);
-  cursor: pointer;
-}
-
-.checkboxInput {
-  inline-size: 17px;
-  block-size: 17px;
-  margin-block-start: 2px;
-  accent-color: var(--wb-gold);
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-.checkboxCopy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.checkboxTitle {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--wb-ink);
-}
-
-.checkboxHint {
-  font-size: 12px;
-  color: var(--wb-ink-muted);
-  line-height: 1.45;
-}
-
-.balanceStrip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--wb-surface-subtle);
-  border: 1px solid var(--wb-border);
-  flex-wrap: wrap;
-}
-
-.balanceStripNum {
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--wb-ink);
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-
-.oneLineSummary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--wb-surface-subtle);
-  border: 1px solid var(--wb-border);
-  font-size: 12px;
-  color: var(--wb-ink-muted);
-}
-
-.oneLineSummary strong {
-  color: var(--wb-ink);
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-
-.disclosureLink:hover {
-  background: var(--wb-gold-bg);
-}
-
-.disclosureBox {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--wb-border);
-  background: var(--wb-surface-subtle);
-}
-
-.presetModeGrid {
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.choice {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.presetModeCard {
-  padding: 12px 14px;
-  border-radius: 12px;
+  align-content: start;
+  gap: 3px;
+  min-block-size: 60px;
+  padding: 10px 14px;
   border: 1px solid var(--wb-border-strong);
+  border-radius: var(--radius-card);
   background: var(--wb-surface);
-  text-align: start;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.presetModeCard:hover:not(:disabled) {
-  background: var(--wb-surface-subtle);
-}
-
-.presetModeCardActive {
-  border-color: var(--wb-gold);
-  background: var(--wb-gold-bg);
-  box-shadow: inset 0 0 0 1px var(--wb-gold);
-}
-
-.presetModeCard:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.presetModeTitle {
-  font-size: 13px;
-  font-weight: 800;
   color: var(--wb-ink);
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
+.choice small { color: var(--wb-ink-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-normal); }
+.choice:hover:not(:disabled) { border-color: var(--color-field-border); }
+/* The chosen one lights up like every chosen answer (controls.module.css). */
+.choice[aria-pressed='true'] { border-color: var(--wb-ink); box-shadow: inset 0 0 0 1px var(--wb-ink); background: color-mix(in srgb, var(--color-gold) 26%, var(--wb-surface)); }
+.choice[aria-pressed='true'] small { color: inherit; }
+.choice:disabled { opacity: .55; cursor: default; }
 
-.presetModeSub {
-  font-size: 12px;
-  color: var(--wb-ink-muted);
-  font-variant-numeric: tabular-nums;
-}
+.more { display: inline-flex; align-items: center; justify-self: start; gap: 6px; min-block-size: var(--control-sm); margin-inline-start: -10px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--wb-gold-text); font: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); cursor: pointer; }
+.more:hover:not(:disabled) { background: var(--wb-surface-hover); }
+.more:disabled { opacity: .55; cursor: default; }
+@media (pointer: coarse) { .more { min-block-size: 44px; } }
+
+.count { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--wb-border); border-radius: var(--radius-card); background: var(--wb-surface-subtle); font-size: var(--font-size-sm); }
+.count p { margin: 0; }
+.close { display: flex; align-items: flex-start; gap: 10px; color: var(--wb-ink); font-size: var(--font-size-base); cursor: pointer; }
+.close input { flex: none; block-size: 18px; inline-size: 18px; margin: 2px 0 0; accent-color: var(--color-main); }
+.close small { display: block; color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.wrong { flex: 1 1 100%; margin: 0; color: var(--color-red); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.right { color: var(--color-green); font-weight: var(--font-weight-medium); }
+
+.attest { flex: 1 1 100%; margin: 0; color: var(--wb-ink-body); font-size: var(--font-size-sm); }
+/* The button says the store and the sum in full: a long name takes a second line and is never cut. */
+.confirm { min-inline-size: 0; padding-block: 6px; white-space: normal; text-wrap: balance; }
 
 @media (max-width: 680px) {
-  .presetModeGrid {
-    grid-template-columns: 1fr;
-  }
+  .effect :is(th, td) { padding-inline: 8px; }
+  .effect tbody th > span { min-inline-size: 0; margin: 0; }
+  .choices { grid-template-columns: 1fr; }
+  .confirm { flex: 1; }
 }

@@ -18,7 +18,7 @@ class VendorInvoiceResource extends ApiResource
     {
         return [
             'id' => $this->id,
-            'invoice_number' => 'F-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT),
+            'invoice_number' => VendorInvoice::numberOf($this->id),
             'store' => ApiPresenter::storeRef($this->store),
             'vendor' => ['id' => $this->vendor->id, 'name' => $this->vendor->name],
             'total_amount' => (float) $this->total_amount,

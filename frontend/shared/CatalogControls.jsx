@@ -1,4 +1,4 @@
-// R-IMG Hub, e13c4f18. ProductsHubChrome supplies the header action slot.
+// R-IMG Hub, e13c4f18. The products page puts them at the end of its tabs' row (TabActions).
 import { Grid2X2, List, Plus } from 'lucide-react';
 import ProductLoadFailure from './ProductLoadFailure.jsx';
 import catalog from './productCatalog.module.css';
@@ -8,8 +8,8 @@ export function CatalogControls(props) {
   return (
     <>
       <div className={catalog.viewToggle} role="group" aria-label={english ? 'Product view' : 'طريقة عرض المنتجات'}>
-        <Button size="sm" aria-pressed={view === 'table'} variant={view === 'table' ? 'primary' : 'ghost'} icon={List} aria-label={english ? 'Table view' : 'عرض الجدول'} onClick={() => setView('table')} />
-        <Button size="sm" aria-pressed={view === 'grid'} variant={view === 'grid' ? 'primary' : 'ghost'} icon={Grid2X2} aria-label={english ? 'Grid view' : 'عرض الشبكة'} onClick={() => setView('grid')} />
+        <button type="button" className={catalog.view} aria-pressed={view === 'table'} aria-label={english ? 'Table view' : 'عرض الجدول'} onClick={() => setView('table')}><List size={18} aria-hidden="true" /></button>
+        <button type="button" className={catalog.view} aria-pressed={view === 'grid'} aria-label={english ? 'Grid view' : 'عرض الشبكة'} onClick={() => setView('grid')}><Grid2X2 size={18} aria-hidden="true" /></button>
       </div>
       <Button icon={Plus} onClick={onAdd}>
         {english ? 'Add Product' : 'إضافة منتج'}

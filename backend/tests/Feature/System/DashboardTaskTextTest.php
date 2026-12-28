@@ -60,6 +60,27 @@ class DashboardTaskTextTest extends TestCase
         $this->assertSame('طلب عميل مكتمل التجميع · ORD-2', $tasks->firstWhere('key', 'orders_ready_to_ship')['ar']['title']);
     }
 
+    /** Who reported it, and what the order waits for: the branch has none, or handed over more than arrived (ADR 0064). */
+    public function test_an_orders_shortage_says_whether_the_pieces_were_handed_over(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore(storeName: 'Al-Midan Branch');
+        $this->allocation($this->order('ORD-1'), $branch, 2, 'shortage');
+        $this->allocation($this->order('ORD-2'), $branch, 1, 'shortage')->update(['handed_off_at' => now(), 'shortage_reported_at' => now()]);
+
+        $subtitles = $this->tasks($onlineManager, '/api/online-manager/dashboard')->where('key', 'order_shortages_awaiting_decision')
+            ->mapWithKeys(fn (array $task): array => [$task['ref'] => [$task['ar']['subtitle'], $task['en']['subtitle']]]);
+
+        $this->assertSame([
+            'أبلغ Al-Midan Branch عن نقص قطعتين · الطلب متوقف حتى تختار بديلاً أو تلغيه',
+            'Al-Midan Branch reported 2 pieces missing · The order waits until you choose another source or cancel it',
+        ], $subtitles['ORD-1']);
+        $this->assertSame([
+            'لم تصل قطعة واحدة مما سلّمه Al-Midan Branch · الطلب متوقف حتى يصل الباقي أو تختار بديلاً أو تلغيه',
+            '1 piece that Al-Midan Branch handed over did not arrive · The order waits until the rest arrives, or you choose another source or cancel it',
+        ], $subtitles['ORD-2']);
+    }
+
     public function test_admin_tasks_count_the_missing_pieces_and_tell_the_time_on_the_twelve_hour_clock(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-03 15:05', BusinessDay::timezone())->utc());
@@ -83,7 +104,7 @@ class DashboardTaskTextTest extends TestCase
         $this->assertSame('نقص في تحويل Mosaic Mirror: قطعتان', $shortage['ar']['title']);
         $this->assertSame('Shortage on Mosaic Mirror: 2 pieces', $shortage['en']['title']);
         $this->assertSubtitle($tasks, 'warehouse_allocations_awaiting_handoff',
-            '10 قطع من حصة المستودع المعتمدة · بانتظار التسليم للأونلاين', '10 pieces from approved warehouse allowance · Awaiting handoff to Online');
+            '10 قطع من منحة المستودع · بانتظار التسليم للأونلاين', '10 pieces from approved warehouse allowance · Awaiting handoff to Online');
 
         $this->assertSubtitle($tasks, 'cash_count_discrepancies',
             'الرصيد المحسوب $1,300 · المعدود فعلياً $1,287.50 · سجّله Admin User الساعة 03:05 م', 'Calculated $1,300 · Counted $1,287.50 · Recorded by Admin User at 03:05 PM');
@@ -131,12 +152,13 @@ class DashboardTaskTextTest extends TestCase
         ]);
     }
 
-    private function allocation(Cart $order, Store $from, int $quantity, string $status): void
+    private function allocation(Cart $order, Store $from, int $quantity, string $status): OrderItemAllocation
     {
         $line = ProductCart::query()->create([
             'cart_id' => $order->id, 'count' => $quantity, 'sum_price' => '10.00', 'product_snapshot' => ['name' => 'Inlaid Box'],
         ]);
-        OrderItemAllocation::query()->create([
+
+        return OrderItemAllocation::query()->create([
             'product_cart_id' => $line->id, 'store_id' => $from->id, 'quantity' => $quantity, 'stock_type' => 'location', 'fulfillment_status' => $status,
         ]);
     }

@@ -10,7 +10,7 @@ test('the admin sees a refused order in all orders, filters by its status and op
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/orders?tab=all-orders');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const orders: Order[] = await browser.evaluate(async () =>
     (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
   const order = orders.find((item) => item.email === 'refused-order@example.com')!;
@@ -52,7 +52,7 @@ test('staff order details show the delivery country by name, not its code', { se
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/orders?tab=all-orders');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const orders: Order[] = await browser.evaluate(async () =>
     (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
   const order = orders.find((item) => item.email === 'refused-order@example.com')!;

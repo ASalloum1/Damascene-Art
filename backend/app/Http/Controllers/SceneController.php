@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\customers\StoreCustomerSceneEditRequest;
 use App\Http\Requests\MarketingSceneDraftRequest;
+use App\Http\Resources\Scenes\SceneAllowanceResource;
 use App\Models\CustomerSceneEdit;
 use App\Models\MarketingSceneDraft;
 use App\Models\Product;
@@ -11,6 +12,7 @@ use App\Models\ProductImage;
 use App\Models\ProductRequest;
 use App\Services\Auth\EnsurePortalGrant;
 use App\Services\shared\ProductImageGalleryService;
+use App\Services\shared\SceneAllowance;
 use App\Services\shared\SceneGenerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,6 +39,9 @@ class SceneController extends Controller
     /** Body of the 429 from the scene rate limiters (AppServiceProvider). */
     public const RATE_LIMITED_MESSAGE = 'كثرة المحاولات. حاول مرة أخرى بعد قليل.';
 
+    /** The same person asked for the same scene while it is still being drawn (SceneGenerationService::askOnce). */
+    public const IN_PROGRESS_MESSAGE = 'هذا المشهد قيد الرسم الآن. انتظر حتى يكتمل.';
+
     /** ADR 0011: the approval is saved; only the copy to the public gallery must be retried. */
     public const PUBLICATION_PENDING_MESSAGE = 'اعتُمد المشهد، لكن تعذّر نشره في معرض المنتج الآن. أعد محاولة النشر بعد قليل.';
 
@@ -58,6 +63,12 @@ class SceneController extends Controller
         }
 
         return response()->json(['themes' => $themes]);
+    }
+
+    /** Said beside the button before anybody pays for a picture; a failed one counts too. */
+    public function staffAllowance(Request $request, SceneAllowance $allowance): JsonResponse
+    {
+        return response()->json(SceneAllowanceResource::make($allowance->of($request))->resolve());
     }
 
     /**
@@ -128,20 +139,21 @@ class SceneController extends Controller
         }
 
         try {
-            $draft = MarketingSceneDraft::query()->create([
+            $draft = app(EnsurePortalGrant::class)->save($request, fn (): MarketingSceneDraft => MarketingSceneDraft::query()->create([
                 'id' => (string) Str::uuid(),
                 'user_id' => $request->user()->id,
                 'product_id' => $data['product_id'] ?? null,
                 'theme_id' => $data['theme_id'],
                 'image_path' => $path,
                 'status' => 'pending',
-            ]);
+            ]));
         } catch (Throwable $exception) {
             $this->sceneService->deleteMarketingDraftImage($path);
             throw $exception;
         }
 
         return response()->json([
+            /** @var string */
             'id' => $draft->id,
             'image_url' => URL::temporarySignedRoute(
                 'scene.marketing-draft.preview',
@@ -215,12 +227,7 @@ class SceneController extends Controller
 
         // The private original stays (16.16): the scene remains viewable through its preview and can
         // return to the gallery after its gallery copy is deleted.
-        DB::transaction(function () use ($scene): void {
-            $locked = MarketingSceneDraft::query()->whereKey($scene->id)->lockForUpdate()->firstOrFail();
-            if ($locked->published_at === null) {
-                $locked->forceFill(['published_at' => now()])->save();
-            }
-        });
+        MarketingSceneDraft::query()->whereKey($scene->id)->whereNull('published_at')->update(['published_at' => now()]);
         if ($firstPublication && $scene->gallery_index !== null) {
             // A direct addition's retried scene returns to its arranged place (it is never made primary here).
             app(ProductImageGalleryService::class)->moveImage(Product::query()->findOrFail((int) $scene->product_id), (int) $image->id, $scene->gallery_index);

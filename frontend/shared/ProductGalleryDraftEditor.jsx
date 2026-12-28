@@ -17,9 +17,10 @@ import styles from './ProductGalleryEditor.module.css';
  *   uploads in gallery order, `primaryIndex` is the primary's position among all `entries`, and
  *   `entries[i].kind` is `'file'`, `'scene'` or `'image'` (a scene keeps its payload, e.g. a token)
  * @param required shows the 1-photo minimum hint while the gallery is empty
+ * @param refused the form was sent without a photo: the hint is now an error
  * @param busy disables edits during the window's submit
  */
-export default function ProductGalleryDraftEditor({ images = [], onChange, required = false, busy = false, title, productName }) {
+export default function ProductGalleryDraftEditor({ images = [], onChange, required = false, refused = false, busy = false, title, productName }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
 
@@ -38,7 +39,7 @@ export default function ProductGalleryDraftEditor({ images = [], onChange, requi
         productName={productName}
       />
       {required && images.length === 0 ? (
-        <p className={styles.required}>{requiredPhotoMessage(english)}</p>
+        <p className={styles.required} role={refused ? 'alert' : undefined} data-refused={refused}>{requiredPhotoMessage(english)}</p>
       ) : null}
     </div>
   );

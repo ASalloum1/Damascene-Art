@@ -23,8 +23,7 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
 
   const navigation = screen.getByRole('navigation');
   await navigation.getByRole('link', 'المصاريف والدفعات').tap();
-  await expect(main.getByRole('heading', 'مراجعة المصاريف والتجار', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('heading', 'E2E Cedar Supplier')).toBeVisible();
+  await expect(main.getByRole('heading', 'المصاريف والدفعات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   const downtownInvoice = main.getByRole('button', /E2E Cedar Supplier.*Damascene Art Downtown/);
   const coastInvoice = main.getByRole('button', /E2E Cedar Supplier.*Damascene Art Coast/);
   await expect(downtownInvoice).toBeVisible();
@@ -34,9 +33,11 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   await app.screenshot('admin-expenses-vendors-desktop');
 
   await downtownInvoice.tap();
-  const paymentEntry = main.getByRole('listitem').filter({ hasText: 'E2E payment before correction' });
+  const panel = screen.getByTestId('invoice-panel');
+  await expect(panel.getByRole('heading', 'فاتورة E2E Cedar Supplier')).toBeVisible();
+  const paymentEntry = panel.getByRole('listitem').filter({ hasText: 'E2E payment before correction' });
   await expect(paymentEntry).toBeVisible();
-  await expect(main.getByText('E2E note before correction', { exact: true })).toBeVisible();
+  await expect(panel.getByText('E2E note before correction', { exact: true })).toBeVisible();
 
   await paymentEntry.getByRole('button', 'تصحيح دفعة').tap();
   const paymentDialog = screen.getByRole('dialog');
@@ -49,25 +50,26 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   await paymentNote.fill('E2E payment corrected');
   await paymentReason.fill('E2E payment amount verified');
   await paymentDialog.getByRole('button', 'حفظ التصحيح').tap();
-  const correctedPaymentEntry = main.getByRole('listitem').filter({ hasText: 'E2E payment amount verified' });
+  const correctedPaymentEntry = panel.getByRole('listitem').filter({ hasText: 'E2E payment amount verified' });
   await expect(correctedPaymentEntry).toBeVisible({ timeout: 10_000 });
   await expect(correctedPaymentEntry).toHaveText(/E2E payment corrected/);
   await expect(correctedPaymentEntry).toHaveText(/Admin User/);
   await expect(correctedPaymentEntry).toHaveText(/E2E payment before correction.*E2E payment corrected/s);
 
-  const noteEntry = main.getByRole('listitem').filter({ hasText: 'E2E note before correction' });
+  const noteEntry = panel.getByRole('listitem').filter({ hasText: 'E2E note before correction' });
   await noteEntry.getByRole('button', 'تصحيح ملاحظة').tap();
   const noteDialog = screen.getByRole('dialog');
   expect.soft(await growingNoteProblems(browser, noteDialog.getByLabel('نص الملاحظة المصحح'))).toEqual([]);
   await noteDialog.getByLabel('نص الملاحظة المصحح').fill('E2E note corrected');
   await noteDialog.getByLabel('سبب التصحيح').fill('E2E delivery count verified');
   await noteDialog.getByRole('button', 'حفظ التصحيح').tap();
-  const correctedNoteEntry = main.getByRole('listitem').filter({ hasText: 'E2E delivery count verified' });
+  const correctedNoteEntry = panel.getByRole('listitem').filter({ hasText: 'E2E delivery count verified' });
   await expect(correctedNoteEntry).toBeVisible({ timeout: 10_000 });
   await expect(correctedNoteEntry).toHaveText(/E2E note corrected/);
   await expect(correctedNoteEntry).toHaveText(/Admin User/);
   await expect(correctedNoteEntry).toHaveText(/E2E note before correction.*E2E note corrected/s);
 
+  await panel.getByRole('button', 'إغلاق').tap();
   await main.getByRole('tab', /المصاريف/).tap();
   const expenseRow = main.getByRole('row').filter({ hasText: 'E2E packing before correction' });
   await expect(expenseRow).toBeVisible();
@@ -116,8 +118,8 @@ test('the search of the expenses page stays in the address', { session: 'admin' 
   await expect(search).toHaveValue('Damascene Art Coast');
   await expect(invoices).toHaveCount(1);
 
-  // The branch filter joins the search in the address.
-  await main.getByLabel('الفرع').selectOption('Damascene Art Coast');
+  // The store joins the search in the address.
+  await main.getByLabel('المتجر', { exact: true }).selectOption('Damascene Art Coast');
   await expect.poll(() => browser.evaluate(() => [...new URLSearchParams(location.search).keys()].sort().join())).toBe('q,store_id');
   await search.fill('');
   await expect.poll(() => browser.evaluate(() => [...new URLSearchParams(location.search).keys()].join())).toBe('store_id');
@@ -129,7 +131,8 @@ test('an admin corrects a vendor discount', { session: 'admin' }, async ({ app, 
   const dialog = screen.getByRole('dialog');
   await app.open('/expenses-vendors');
   await main.getByRole('button', /E2E Cedar Supplier.*Damascene Art Coast/).tap({ timeout: 15_000 });
-  const entry = main.getByRole('listitem').filter({ hasText: 'E2E discount before correction' });
+  const panel = screen.getByTestId('invoice-panel');
+  const entry = panel.getByRole('listitem').filter({ hasText: 'E2E discount before correction' });
   await expect(entry).toContainText('$50,000');
 
   await entry.getByRole('button', 'تصحيح حسم').tap();
@@ -156,11 +159,11 @@ test('an admin corrects a vendor discount', { session: 'admin' }, async ({ app, 
   await amount.fill('40000.5');
   await expect(dialog.getByText('المتبقي للتاجر من دون هذا الحسم: $0')).toBeVisible();
   await save.tap();
-  const corrected = main.getByRole('listitem').filter({ hasText: 'E2E two pieces, not three' });
+  const corrected = panel.getByRole('listitem').filter({ hasText: 'E2E two pieces, not three' });
   await expect(corrected).toBeVisible({ timeout: 10_000 });
   await expect(corrected).toHaveText(/\$40,000\.50.*E2E discount corrected.*Admin User.*\$50,000.*\$40,000\.50.*E2E discount before correction.*E2E discount corrected/s);
-  await expect(main.getByRole('article')).toContainText('$459,999.50');
-  await expect(dialog).toBeHidden();
+  await expect(panel.getByRole('group', 'المتبقي للتاجر')).toContainText('$459,999.50');
+  await expect(dialog.getByRole('heading', 'تصحيح حسم الفاتورة')).toHaveCount(0);
 
   // The reason alone can be corrected too: the amount stays as the server sent it.
   await corrected.getByRole('button', 'تصحيح حسم').tap();

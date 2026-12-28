@@ -25,7 +25,9 @@ export function isOnlineManager(user) {
 
 function transferApi(base) {
   return {
-    transfers: (token, signal) => apiFetch(`${base}/transfers`, { token, signal }),
+    // `transfers` in its answer are the ones that still go on; the finished ones come in pages.
+    transfers: (token, signal) => apiFetch(`${base}/transfers`, { query: { open: 1 }, token, signal }),
+    finishedTransfers: (token, query, signal) => apiFetch(`${base}/transfers/finished`, { query, token, signal }),
     createTransfer: (token, body) => apiFetch(`${base}/transfers`, { method: 'POST', body, token }),
     shipTransfer: (token, transferId, idempotencyKey) => apiFetch(`${base}/transfers/${transferId}/ship`, {
       method: 'POST', body: { idempotency_key: idempotencyKey }, token,
@@ -71,13 +73,10 @@ export const storeApi = {
   ...transferApi(BASE),
   settlements: (token, signal) => apiFetch(`${BASE}/settlements`, { token, signal }),
   receiveSettlement: (token, settlementId, body) => apiFetch(`${BASE}/settlements/${settlementId}/receipts`, { method: 'POST', body, token }),
-  notifications: (token, signal) => apiFetch(`${BASE}/notifications`, { token, signal }),
+  notifications: (token, query, signal) => apiFetch(`${BASE}/notifications`, { query, token, signal }),
   markNotificationRead: (token, notificationId) => apiFetch(`${BASE}/notifications/${notificationId}/read`, { method: 'POST', token }),
   markAllNotificationsRead: (token) => apiFetch(`${BASE}/notifications/read-all`, { method: 'POST', token }),
   profile: (token, signal) => apiFetch(`${BASE}/profile`, { token, signal }),
-  updateProfile: (token, body) => apiFetch(`${BASE}/profile`, { method: 'PUT', body, token }),
-  // Success revokes every session of the account (#91), this one included.
-  updatePassword: (token, body) => apiFetch(`${BASE}/profile/password`, { method: 'PUT', body, token }),
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
   dailyLog: (token, query, signal) => apiFetch(`${BASE}/daily-log`, { query, token, signal }),
   messages: (token, signal) => apiFetch(`${BASE}/messages`, { token, signal }),
@@ -86,14 +85,16 @@ export const storeApi = {
   recordTreasuryCount: (token, body) => apiFetch(`${BASE}/treasury/counts`, { method: 'POST', body, token }),
   products: (token, signal) => apiFetch(`${BASE}/products`, { token, signal }),
   productImages: (token, productId, signal) => apiFetch(`${BASE}/products/${productId}/images`, { token, signal }),
-  productRequests: (token, signal) => apiFetch(`${BASE}/product-requests`, { token, signal }),
+  // { requests, page }: the open ones, one by its id, or a page of all of them.
+  productRequests: (token, query, signal) => apiFetch(`${BASE}/product-requests`, { query, token, signal }),
+  openProductRequests: (token, signal) => apiFetch(`${BASE}/product-requests`, { query: { state: 'open' }, token, signal }),
   submitProductRequest: (token, body) =>
     apiFetch(`${BASE}/product-requests`, { method: 'POST', body, token }),
   generateProductRequestScene: (token, requestId, body) =>
     apiFetch(`${BASE}/product-requests/${requestId}/scene`, { method: 'POST', body, token }),
   addProductRequestSceneToGallery: (token, requestId) =>
     apiFetch(`${BASE}/product-requests/${requestId}/gallery/scene`, { method: 'POST', token }),
-  posProducts: (token, search, signal) => apiFetch(`${BASE}/pos/products${search ? `?${new URLSearchParams({ search })}` : ''}`, { token, signal }),
+  posProducts: (token, query, signal) => apiFetch(`${BASE}/pos/products`, { query, token, signal }),
   posLease: (token, body) => apiFetch(`${BASE}/pos/draft/lease`, { method: 'POST', body, token }),
   posRelease: (token, body) => apiFetch(`${BASE}/pos/draft/lease`, { method: 'DELETE', body, token }),
   posDraftCoupon: (token, body) => apiFetch(`${BASE}/pos/draft/coupon`, { method: 'PUT', body, token }),
@@ -128,7 +129,9 @@ export const storeApi = {
   orders: (token, signal) => apiFetch(`${BASE}/orders`, { token, signal }),
   orderFulfillmentTasks: (token, signal) => apiFetch(`${BASE}/order-fulfillment-tasks`, { token, signal }),
   handoffFulfillmentTask: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/handoff`, { method: 'POST', token }),
-  reportFulfillmentShortage: (token, allocationId, note) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/shortage`, { method: 'POST', body: { note }, token }),
+  undoFulfillmentHandoff: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/undo-handoff`, { method: 'POST', token }),
+  // `part` is { quantity, out_of, idempotency_key } when only some of the pieces are missing.
+  reportFulfillmentShortage: (token, allocationId, note, part) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/shortage`, { method: 'POST', body: { note, ...part }, token }),
   sendFulfillmentMessage: (token, allocationId, body) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
   updateOrderStatus: (token, orderId, status) =>
     apiFetch(`${BASE}/orders/${orderId}/status`, { method: 'POST', body: { status }, token }),
@@ -171,13 +174,10 @@ export const onlineManagerApi = {
   treasuryReport: (token, query, signal) => apiFetch(`${ONLINE_BASE}/treasury`, { query, token, signal }),
   recordTreasuryCount: (token, body) => apiFetch(`${ONLINE_BASE}/treasury/counts`, { method: 'POST', body, token }),
   sendSettlement: (token, body) => apiFetch(`${ONLINE_BASE}/settlements`, { method: 'POST', body, token }),
-  notifications: (token, signal) => apiFetch(`${ONLINE_BASE}/notifications`, { token, signal }),
+  notifications: (token, query, signal) => apiFetch(`${ONLINE_BASE}/notifications`, { query, token, signal }),
   markNotificationRead: (token, notificationId) => apiFetch(`${ONLINE_BASE}/notifications/${notificationId}/read`, { method: 'POST', token }),
   markAllNotificationsRead: (token) => apiFetch(`${ONLINE_BASE}/notifications/read-all`, { method: 'POST', token }),
   profile: (token, signal) => apiFetch(`${ONLINE_BASE}/profile`, { token, signal }),
-  updateProfile: (token, body) => apiFetch(`${ONLINE_BASE}/profile`, { method: 'PUT', body, token }),
-  // Success revokes every session of the account (#91), this one included.
-  updatePassword: (token, body) => apiFetch(`${ONLINE_BASE}/profile/password`, { method: 'PUT', body, token }),
   returnRequests: (token, search = '', signal) => {
     const query = search ? `?${new URLSearchParams({ q: search })}` : '';
     return apiFetch(`${ONLINE_BASE}/return-requests${query}`, { token, signal });
@@ -185,7 +185,8 @@ export const onlineManagerApi = {
   closeReturnFollowup: (token, itemId, note) => apiFetch(`${ONLINE_BASE}/return-followups/${itemId}/close`, { method: 'POST', body: { note }, token }),
   orders: (token, signal) => apiFetch(`${ONLINE_BASE}/orders`, { token, signal }),
   order: (token, orderId, signal) => apiFetch(`${ONLINE_BASE}/orders/${orderId}`, { token, signal }),
-  receiveOrderAllocation: (token, orderId, allocationId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/receive`, { method: 'POST', token }),
+  // `quantity` only when fewer arrived than were handed over.
+  receiveOrderAllocation: (token, orderId, allocationId, quantity) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/receive`, { method: 'POST', body: quantity === undefined ? undefined : { quantity }, token }),
   replaceOrderAllocation: (token, orderId, allocationId, sourceStoreId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/replace`, { method: 'POST', body: { source_store_id: sourceStoreId }, token }),
   sendFulfillmentMessage: (token, orderId, allocationId, body) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
   cancelOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/cancel`, { method: 'POST', token }),
@@ -200,8 +201,9 @@ export const onlineManagerApi = {
   receiveRefusedParcel: (token, refusalId, body) => apiFetch(`${ONLINE_BASE}/refused-parcels/${refusalId}/receive`, { method: 'POST', body, token }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
   productImages: (token, productId, signal) => apiFetch(`${ONLINE_BASE}/products/${productId}/images`, { token, signal }),
-  productRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { token, signal }),
-  myProductRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests/mine`, { token, signal }),
+  productRequests: (token, query, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { query, token, signal }),
+  myProductRequests: (token, query, signal) => apiFetch(`${ONLINE_BASE}/product-requests/mine`, { query, token, signal }),
+  myOpenProductRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests/mine`, { query: { state: 'open' }, token, signal }),
   submitRestockRequest: (token, body) => apiFetch(`${ONLINE_BASE}/product-requests/restock`, { method: 'POST', body, token }),
   reviews: (token, signal) => apiFetch(`${ONLINE_BASE}/reviews`, { token, signal }),
   updateReviewStatus: (token, source, reviewId, { status, reason }) =>

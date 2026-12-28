@@ -1,24 +1,5 @@
 import { useMemo } from 'react';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Calculator,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  ClipboardCheck,
-  Eye,
-  LayoutDashboard,
-  PackageCheck,
-  ReceiptText,
-  Store,
-  Truck,
-  Wallet,
-  X,
-} from 'lucide-react';
-import SendIcon from '../../../shared/SendIcon.jsx';
-import DailyWorkbench from '../../../shared/DailyWorkbench.jsx';
+import StaffHome from '../../../shared/home/StaffHome.jsx';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -26,26 +7,7 @@ import { useWorkbenchLiveRefresh } from '../../../shared/useWorkbenchLiveRefresh
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-
-const WORKBENCH_ICONS = {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Calculator,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  ClipboardCheck,
-  Eye,
-  LayoutDashboard,
-  PackageCheck,
-  ReceiptText,
-  Send: SendIcon,
-  Store,
-  Truck,
-  Wallet,
-  X,
-};
+import { resolveImageUrl } from '../utils/imageUrl.js';
 
 export default function DashboardPage({ onNavigate = () => {} }) {
   const { user } = useAuth();
@@ -80,7 +42,8 @@ export default function DashboardPage({ onNavigate = () => {} }) {
       generateIdempotencyKey('wb-trecv'),
     ),
     handoffAllocation: (allocationId) => request('handoffFulfillmentTask', allocationId),
-    receiveAllocation: (orderId, allocationId) => request('receiveOrderAllocation', orderId, allocationId),
+    undoHandoff: (allocationId) => request('undoFulfillmentHandoff', allocationId),
+    receiveAllocation: (orderId, allocationId, quantity) => request('receiveOrderAllocation', orderId, allocationId, quantity),
     shipOrder: (orderId, price) => request('shipOrder', orderId, price),
     sendSettlement: (branchStoreId, amount) => request('sendSettlement', {
       branch_store_id: branchStoreId,
@@ -90,8 +53,8 @@ export default function DashboardPage({ onNavigate = () => {} }) {
   }), [request]);
 
   return (
-    <DailyWorkbench
-      icons={WORKBENCH_ICONS}
+    <StaffHome
+      imageUrl={resolveImageUrl}
       notify={showToast}
       role={role}
       data={data}

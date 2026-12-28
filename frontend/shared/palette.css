@@ -1,5 +1,8 @@
-/* The colours of the three apps, in light and dark (ADR 0053). The owner approved these
-   values on 2026-12-22. Change a colour here only. Every text colour passes WCAG AA
+/* The colours of both staff apps, in light and dark (ADR 0053). The values are the new customer
+   site's: pearl ground, walnut and wine ink (ADR 0065). The names are older than
+   the values: navy is the walnut of the frame and the title bars, gold is a quiet copper for accents, and
+   --color-main is the one colour of a main button. States mean the same on every screen: green is done,
+   blue is on its way, orange needs somebody, purple came back, red is cancelled or missing. Change a colour here only. Every text colour passes WCAG AA
    (4.5:1) on the backgrounds it is used on: shared/palette.test.mjs checks the pairs.
 
    Each app's index.html sets data-color-mode on <html> before the first paint, and
@@ -10,33 +13,38 @@
   color-scheme: light;
 
   /* ── The dark roles. Fixed values: rules written for dark read these names. ── */
-  --dark-page: #111528;
-  --dark-field: #161B34;
-  --dark-bar: #1A1F3A;
-  --dark-surface: #252B4A;
-  --dark-raised: #2D3460;
-  --dark-hover: #343C6C;
-  --dark-line: #394276;
-  --dark-line-strong: #7A86BC;
-  --dark-text: #F3EDE2;
-  --dark-text-2: #E7E0D3;
-  --dark-muted: #BDB7AB;
-  --dark-gold: #D4B062;
-  --dark-gold-hi: #E2BE74;
-  --dark-gold-text: #E8D5A3;
-  --dark-on-gold: #121628;
-  --dark-danger: #FFA195;
-  --dark-danger-fill: #B03A2E;
-  --dark-success: #7BE3A5;
-  --dark-warning: #F5B95C;
-  --dark-info: #8CCBF9;
-  --dark-purple: #D3B4EA;
+  --dark-page: #261414;
+  --dark-field: #2D1919;
+  --dark-bar: #301B1B;
+  --dark-surface: #3C2424;
+  --dark-raised: #472D2E;
+  --dark-hover: #533737;
+  --dark-line: #5F4545;
+  --dark-line-strong: #A48784;
+  --dark-text: #F6EAE6;
+  --dark-text-2: #EADAD6;
+  --dark-muted: #D2BBB5;
+  --dark-gold: #E1B29D;
+  --dark-gold-hi: #EDC3B0;
+  --dark-gold-text: #F2D1C7;
+  --dark-on-gold: #2E0F12;
+  --dark-danger: #FFA997;
+  --dark-danger-fill: #9E2D28;
+  --dark-success: #B1D18A;
+  --dark-warning: #EDC387;
+  --dark-info: #99C8E6;
+  --dark-purple: #D7B2DF;
+
+  /* ── The main button: one per screen part, pearl on walnut ── */
+  --color-main: #46191F;
+  --color-main-hover: #5C2F33;
+  --color-on-main: #F6F1E9;
 
   /* ── Gold ── */
-  --color-gold: #C8A45A;
-  --color-gold-light: #E8D5A3;
-  --color-gold-dark: #7F5A1A; /* gold as text */
-  --color-gold-hover: #BC9648; /* a gold button under the pointer */
+  --color-gold: #D8A68D;
+  --color-gold-light: #F2D8CB;
+  --color-gold-dark: #74422F; /* gold as text */
+  --color-gold-hover: #CB957C; /* a gold button under the pointer */
   --color-gold-bg: var(--color-gold-alpha-15);
   --color-gold-alpha-04: color-mix(in srgb, var(--color-gold) 4%, transparent);
   --color-gold-alpha-05: color-mix(in srgb, var(--color-gold) 5%, transparent);
@@ -56,23 +64,37 @@
   --color-gold-alpha-70: color-mix(in srgb, var(--color-gold) 70%, transparent);
 
   /* ── Navy ── */
-  --color-navy: #1A1F3A;
-  --color-navy-light: #252B4A;
-  --color-navy-mid: #2D3460;
-  --color-navy-deep: #111528;
+  --color-navy: #46191F;
+  --color-navy-light: #57292E;
+  --color-navy-mid: #673A3E;
+  --color-navy-deep: #331116;
   --color-navy-deepest: var(--color-navy-deep);
   --color-navy-alpha-12: color-mix(in srgb, var(--color-navy) 12%, transparent);
   --color-navy-alpha-60: color-mix(in srgb, var(--color-navy) 60%, transparent);
 
+  /* ── The frame round the pages: side menu, top bar, and the side of the sign-in with the logo ──
+     Walnut round the light pages, pearl round the dark ones (the owner, 2026-12-26). So "written on navy" is not
+     "written on the frame": what stands on it reads these names only. */
+  --color-frame: #46191F;
+  --color-frame-ink: #F6F1E9;
+  --color-frame-muted: color-mix(in srgb, var(--color-frame-ink) 66%, var(--color-frame));
+  --color-frame-accent: #F2D8CB; /* the open page's icon, and the focus ring */
+  --color-frame-gold: #D8A68D; /* the inlay of the sign-in */
+  --color-frame-open: color-mix(in srgb, var(--color-frame-gold) 26%, transparent); /* behind the open page's entry */
+  --color-frame-badge: #F2D8CB;
+  --color-frame-on-badge: #331116;
+
+  --color-plate: #46191F; /* a tooltip, and the walnut under the logo on a page: dark in both modes */
+
   /* ── Cream and white ── */
-  --color-cream: #FFF8F0;
-  --color-cream-dark: #F5EDE0;
-  --color-cream-mid: #EDE3D4;
-  --color-cream-deep: #DDD0BE;
+  --color-cream: #E8E3DC;
+  --color-cream-dark: #E1DAD2;
+  --color-cream-mid: #DBD2C8;
+  --color-cream-deep: #CFC2B8;
   --color-bg-primary: var(--color-cream);
-  --color-row-alt: #F5EDE0; /* every second table row */
+  --color-row-alt: #F3EFEA; /* every second table row */
   --color-row-hover: var(--color-gold-bg); /* badges on it stay readable */
-  --color-white: #FFFFFF;
+  --color-white: #FDF9F4;
   --color-behind-google-logo: #FFFFFF; /* Google allows its logo on white: the same in both modes */
   --color-white-alpha-03: rgb(255 255 255 / 3%);
   --color-white-alpha-07: rgb(255 255 255 / 7%);
@@ -87,39 +109,44 @@
   --color-black-alpha-40: rgb(0 0 0 / 40%);
 
   /* ── Stone and text ── */
-  --color-stone-light: #DDD0BE;
-  --color-stone: #665E57;
-  --color-stone-mid: #665E57;
-  --color-stone-dark: #3D3830;
-  --color-text-primary: #3D3830;
-  --color-text-secondary: #665E57;
-  --color-text-on-navy: #FFFFFF;
+  --color-stone-light: #CFC2B8;
+  --color-stone: #624848;
+  --color-stone-mid: #624848;
+  --color-stone-dark: #432326;
+  --color-text-primary: #361418;
+  --color-text-secondary: #624848;
+  --color-text-on-navy: #F6F1E9;
   --color-on-media: var(--color-text-on-navy);
-  --color-text-on-gold: #1A1F3A;
+  --color-text-on-gold: #331116;
+
+  /* ── The box that holds the names of a page's parts, and the open one raised in it (ui/Tabs.jsx) ── */
+  --color-tabs: color-mix(in srgb, var(--color-gold-dark) 13%, transparent); /* see-through: one value for a page, a card and a window */
+  --color-tabs-open: #FDFAF5;
+  --shadow-tab: 0 1px 3px rgb(70 25 31 / 22%);
 
   /* ── Bands and lines of the staff workbench ── */
-  --color-band: #F8F2E7;
-  --color-band-hover: #F3E9D8;
-  --color-line: #E5D9C4;
-  --color-line-strong: #D3C1A3;
+  --color-band: #F2EEE7;
+  --color-band-hover: #EDE7DF;
+  --color-line: #DED2CA;
+  --color-line-strong: #C1ACA3;
 
   /* ── Controls ── */
-  --color-field-border: #948469; /* 3:1 on white: a field's edge */
-  --color-focus: #7F5A1A;
+  --color-field-border: #886D6A; /* 3:1 on white: a field's edge */
+  --color-focus: #46191F;
 
   /* ── Status: the colour itself is safe as text; *-bg is its tint. ── */
-  --color-red: #B3261E;
+  --color-red: #9E2320;
   --color-red-bg: color-mix(in srgb, var(--color-red) 13%, transparent);
-  --color-danger-fill: #B3261E; /* a red button or badge, in both modes behind a light label */
-  --color-on-danger: #FFFFFF;
-  --color-on-status: #FFFFFF; /* a label on a solid green, orange, blue or purple */
-  --color-green: #1D6A42;
+  --color-danger-fill: #9E2320; /* a red button or badge, in both modes behind a light label */
+  --color-on-danger: #FDF9F4;
+  --color-on-status: #FDF9F4; /* a label on a solid green, orange, blue or purple */
+  --color-green: #39571B;
   --color-green-bg: color-mix(in srgb, var(--color-green) 13%, transparent);
-  --color-orange: #8F4B08;
+  --color-orange: #804B0F;
   --color-orange-bg: color-mix(in srgb, var(--color-orange) 13%, transparent);
-  --color-blue: #1E6495;
+  --color-blue: #1C5576;
   --color-blue-bg: color-mix(in srgb, var(--color-blue) 13%, transparent);
-  --color-purple: #7D3C98;
+  --color-purple: #683976;
   --color-purple-bg: color-mix(in srgb, var(--color-purple) 13%, transparent);
   --color-success-alpha-25: color-mix(in srgb, var(--color-green) 25%, transparent);
   --color-error-alpha-20: color-mix(in srgb, var(--color-red) 20%, transparent);
@@ -151,19 +178,23 @@
   --gradient-sidebar: linear-gradient(180deg, var(--color-navy) 0%, var(--color-navy-deep) 100%);
   --gradient-gold: linear-gradient(135deg, var(--color-gold) 0%, var(--color-gold-light) 40%, var(--color-gold) 60%, var(--color-gold-dark) 100%);
   --gradient-gold-subtle: linear-gradient(135deg, var(--color-gold-alpha-04) 0%, var(--color-gold-alpha-08) 50%, var(--color-gold-alpha-04) 100%);
-  --gradient-dialog-header: linear-gradient(135deg, #1E2547 0%, #141A33 100%); /* light text on it, in both modes */
+  --gradient-dialog-header: linear-gradient(135deg, #4C1E24 0%, #3C161B 100%); /* light text on it, in both modes */
   --glass-bg: var(--color-white-alpha-85);
   --glass-border: var(--color-gold-alpha-15);
   --glow-gold: 0 0 0 1px var(--color-gold-alpha-25), 0 4px 16px var(--color-gold-alpha-15);
   --glow-error: 0 0 0 2px var(--color-error-alpha-20), 0 0 8px var(--color-error-alpha-40);
   --backdrop-blur: blur(12px);
-  --overlay-bg: rgb(17 21 40 / 50%);
+  --overlay-bg: rgb(28 17 17 / 58%);
 }
 
 /* On paper every page stays light. */
 @media screen {
   :root[data-color-mode='dark'] {
     color-scheme: dark;
+
+    --color-main: #E9DFD2;
+    --color-main-hover: #F6EEE3;
+    --color-on-main: #331116;
 
     --color-gold: var(--dark-gold);
     --color-gold-light: var(--dark-gold-text);
@@ -178,6 +209,17 @@
     --color-navy-light: var(--dark-surface);
     --color-navy-mid: var(--dark-line);
     --color-navy-deep: var(--dark-page);
+    --color-plate: var(--dark-bar);
+
+    --color-frame: #DDD3C6;
+    --color-frame-ink: #3A1519;
+    --color-frame-muted: color-mix(in srgb, var(--color-frame-ink) 74%, var(--color-frame)); /* 66% would be 4.5:1 only */
+    --color-frame-accent: #74422F;
+    --color-frame-gold: #74422F;
+    --color-frame-open: color-mix(in srgb, var(--color-frame-ink) 15%, transparent);
+    --color-frame-badge: #46191F;
+    --color-frame-on-badge: #F6F1E9;
+
     --color-cream: var(--dark-text);
     --color-cream-dark: var(--dark-text-2);
     --color-cream-mid: var(--dark-text-2);
@@ -193,6 +235,10 @@
     --color-text-on-navy: var(--dark-text);
     --color-text-on-gold: var(--dark-on-gold);
 
+    --color-tabs: color-mix(in srgb, var(--dark-text) 10%, transparent);
+    --color-tabs-open: #5D4343;
+    --shadow-tab: 0 1px 3px rgb(0 0 0 / 40%);
+
     --color-band: var(--dark-raised);
     --color-band-hover: var(--dark-hover);
     --color-line: var(--dark-line);
@@ -201,7 +247,7 @@
     --color-row-alt: color-mix(in srgb, var(--dark-raised) 55%, var(--dark-surface));
     --color-row-hover: color-mix(in srgb, var(--dark-gold) 7%, transparent);
     --color-field-border: var(--dark-line-strong);
-    --color-focus: var(--dark-gold-text);
+    --color-focus: #E9DFD2;
 
     --color-red: var(--dark-danger);
     --color-red-bg: color-mix(in srgb, var(--dark-danger) 16%, transparent);

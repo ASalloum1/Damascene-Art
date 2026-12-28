@@ -2,6 +2,7 @@
 
 namespace App\Services\backoffice;
 
+use App\Http\Resources\ProductRequests\ProductRequestPageResource;
 use App\Http\Resources\ProductRequests\ProductRequestResource;
 use App\Http\Resources\ProductRequests\RestockLineResource;
 use App\Http\Resources\ProductRequests\RestockRequestResource;
@@ -41,6 +42,9 @@ class ProductRequestService
         'lines.restockAllocations.source', 'lines.restockAllocations.transfer.events.actor', 'lines.restockEvents.actor',
     ];
 
+    /** Somebody still has to answer the request, or to fill the line. */
+    private const OPEN_STATUSES = ['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase'];
+
     /** @var EloquentCollection<int, Category>|null Categories by id, loaded once for request lists. */
     private ?EloquentCollection $categoryLookup = null;
 
@@ -50,6 +54,7 @@ class ProductRequestService
         private readonly ProductRequestGalleryService $requestGalleryService,
         private readonly ProductImageCleanupService $cleanupService,
         private readonly NotificationService $notificationService,
+        private readonly ProductRequestIndex $index,
     ) {}
 
     /** @return array<int, array{id:int,name:string,kind:string}> */
@@ -222,18 +227,37 @@ class ProductRequestService
     }
 
     /**
-     * @param  array<string, mixed>  $filters
-     * @return array<int, array<string, mixed>>
+     * The requests that fit the filters, or one page of the whole list with what a list shows beside its rows.
      *
-     * @scramble-return list<ProductRequestResource|RestockRequestResource>
+     * @param  array<string, mixed>  $filters
+     * @return array{requests: array<int, array<string, mixed>>, page: array<string, mixed>|null}
+     *
+     * @scramble-return array{requests: list<ProductRequestResource|RestockRequestResource>, page: ProductRequestPageResource|null}
      */
     public function requests(array $filters = [], ?Store $store = null, bool $includeRestock = true, ?User $requester = null): array
     {
-        $requests = ProductRequest::query()
-            ->with(['store', 'product', 'resolvedProduct'])
+        $page = isset($filters['page']) ? $this->index->page($filters, $store, $includeRestock, $requester) : null;
+        $only = match (true) {
+            $page !== null => array_values(array_unique(array_column($page['rows'], 'request_id'))),
+            isset($filters['request']) => [$filters['request']],
+            default => null,
+        };
+        [$restockIds, $ids] = $only === null ? [null, null] : collect($only)
+            ->partition(fn (int|string $id): bool => str_starts_with((string) $id, 'restock-'))
+            ->map(fn (Collection $some): array => $some->map(fn (int|string $id): int => (int) Str::after((string) $id, 'restock-'))->all())->all();
+        if ($page !== null) {
+            // The index has read the filters of the page.
+            $filters = [];
+        }
+        $open = ($filters['state'] ?? null) === 'open';
+
+        $requests = $ids === [] ? collect() : ProductRequest::query()
+            ->with(['store', 'product.productImages', 'resolvedProduct.productImages'])
             ->whereNull('restock_request_id')
+            ->when($ids !== null, fn ($query) => $query->whereKey($ids))
             ->when($store, fn ($query) => $query->where('store_id', $store->id))
             ->when($requester, fn ($query) => $query->where('requester_id', $requester->id))
+            ->when($open, fn ($query) => $query->whereIn('status', self::OPEN_STATUSES))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))
             ->when($filters['type'] ?? null, fn ($query, string $type) => $query->where('type', $type))
             ->latest('id')
@@ -242,14 +266,16 @@ class ProductRequestService
             ->values()
             ->toBase();
 
-        if ($includeRestock && (! isset($filters['type']) || $filters['type'] === 'restock')) {
-            // One question for all requests: this list holds every request there ever was.
+        if ($includeRestock && $restockIds !== [] && (! isset($filters['type']) || $filters['type'] === 'restock')) {
+            // One question for all requests, however many the list holds.
             $balances = DB::table('store_stock_balances')->when($store, fn ($query) => $query->where('store_id', $store->id))
                 ->get(['store_id', 'product_id', 'quantity'])->groupBy('store_id')->map->pluck('quantity', 'product_id');
             $restocks = RestockRequest::query()
                 ->with(self::RESTOCK_PARTS)
+                ->when($restockIds !== null, fn ($query) => $query->whereKey($restockIds))
                 ->when($store, fn ($query) => $query->where('store_id', $store->id))
                 ->when($requester, fn ($query) => $query->where('requester_id', $requester->id))
+                ->when($open, fn ($query) => $query->whereHas('lines', fn ($lines) => $lines->whereIn('status', self::OPEN_STATUSES)))
                 ->latest('id')
                 ->get()
                 ->map(fn (RestockRequest $request): array => $this->restockAnswerOf($request, $balances))
@@ -260,7 +286,10 @@ class ProductRequestService
             $requests = $requests->concat($restocks->toBase());
         }
 
-        return $requests->sortByDesc('created_at')->values()->all();
+        return [
+            'requests' => $requests->sortByDesc('created_at')->values()->all(),
+            'page' => $page === null ? null : ProductRequestPageResource::make($page)->resolve(),
+        ];
     }
 
     /**
@@ -321,7 +350,8 @@ class ProductRequestService
         }
 
         try {
-            return DB::transaction(function () use ($actor, $requestId, $themeId, $scenePath, $store): array {
+            /** @var ProductRequest $saved */
+            $saved = app(EnsurePortalGrant::class)->save(request(), function () use ($actor, $requestId, $themeId, $scenePath, $store): ProductRequest {
                 $locked = ProductRequest::query()
                     ->whereKey($requestId)
                     ->where('status', 'pending')
@@ -370,12 +400,14 @@ class ProductRequestService
                     $this->cleanupService->queue([$previousPath]);
                 }
 
-                return $this->answerOf($locked->fresh(['store', 'product', 'resolvedProduct']));
+                return $locked;
             });
         } catch (Throwable $exception) {
             $this->cleanupService->queue([$scenePath]);
             throw $exception;
         }
+
+        return $this->answerOf($saved->fresh(['store', 'product', 'resolvedProduct']));
     }
 
     /** @return array<string,mixed> */
@@ -714,7 +746,7 @@ class ProductRequestService
                 // This helps only a caller that owns the outermost transaction (a direct service call). Over
                 // HTTP the staff session middleware's transaction has already read the session, so the request
                 // still fails behind another writer, as before this check.
-                if (DB::connection()->getDriverName() === 'sqlite') {
+                if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                     DB::table('stores')->where('id', $store->id)->update(['id' => DB::raw('id')]);
                 }
                 // A shared lock is enough: it only has to hold off a status change until this add commits.

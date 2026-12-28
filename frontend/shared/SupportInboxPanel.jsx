@@ -11,6 +11,7 @@ import {
   updateSupportConversationStatus,
 } from './internalMessagingApi.mjs';
 import SupportInboxLayout from './supportInbox/SupportInboxLayout.jsx';
+import { matchesSupport } from './supportInbox/supportInboxText.js';
 import { useStartPhoto } from './supportInbox/useStartPhoto.js';
 import { focusFirstInvalid } from './focusFirstInvalid.mjs';
 import { useUnsavedChanges } from './unsavedChanges.js';
@@ -83,7 +84,9 @@ export default function SupportInboxPanel({
   currentUserRole,
   broadcastChannelKey = null,
   english,
-  initialConversationId = null,
+  openId = null,
+  onOpen,
+  recordOpener,
   navNonce = 0,
   startFor = null,
   onStartForDone,
@@ -98,7 +101,8 @@ export default function SupportInboxPanel({
   const reportFailure = (message) => notify({ message, type: 'error' });
 
   const [conversations, setConversations] = useState([]);
-  const [selectedId, setSelectedId] = useState(() => (initialConversationId ? Number(initialConversationId) : null));
+  // The opened conversation stands in the address, so Back closes it and a reload finds it again.
+  const selectedId = openId;
   const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState('');
   const [loadingList, setLoadingList] = useState(true);
@@ -127,16 +131,22 @@ export default function SupportInboxPanel({
   const startPhotoInputRef = useRef(null);
   const startPhoto = useStartPhoto(startPhotoInputRef);
 
-  const messagesEndRef = useRef(null);
   const selectedIdRef = useRef(selectedId);
   useEffect(() => {
     selectedIdRef.current = selectedId;
   }, [selectedId]);
 
-  const loadConversations = useCallback(async (signal) => {
+  // How many changes were answered so far: a list asked for before one of them holds a conversation as it was.
+  const changes = useRef(0);
+  const loadConversations = useCallback(async function load(signal) {
+    const before = changes.current;
     try {
       const data = await fetchSupportConversations({ signal });
       if (signal?.aborted) return;
+      if (changes.current !== before) {
+        await load(signal);
+        return;
+      }
       setConversations(data.conversations ?? []);
       onUnreadChange?.(Number(data.total_unread_count ?? 0));
       setListError(null);
@@ -199,12 +209,6 @@ export default function SupportInboxPanel({
     return () => controller.abort();
   }, [loadConversations]);
 
-  useEffect(() => {
-    if (initialConversationId) {
-      setSelectedId(Number(initialConversationId));
-    }
-  }, [initialConversationId, navNonce]);
-
   // Opening Messages to start a conversation about a record opens the start form for it.
   const startForCustomer = startFor?.customerUserId ?? null;
   const startForType = startFor?.linkedType ?? null;
@@ -242,10 +246,6 @@ export default function SupportInboxPanel({
     window.addEventListener('support-messages-refresh', handleRefresh);
     return () => window.removeEventListener('support-messages-refresh', handleRefresh);
   }, [loadConversations, loadThread]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length, selectedId]);
 
   const handleThreadMessage = useCallback((payload) => {
     if (payload?.conversation_id && Number(payload.conversation_id) === Number(selectedIdRef.current)) {
@@ -330,12 +330,13 @@ export default function SupportInboxPanel({
         linkedType: link?.linkedType ?? null,
         linkedId: link?.linkedId ?? null,
       });
-      if (data.conversation) {
-        setConversations((prev) => [data.conversation, ...prev.filter((c) => c.id !== data.conversation.id)]);
-        setSelectedId(data.conversation.id);
-      }
-      startedIdRef.current = data.conversation?.id ?? null;
+      const started = data.conversation;
+      if (started) setConversations((prev) => [started, ...prev.filter((c) => c.id !== started.id)]);
+      startedIdRef.current = started?.id ?? null;
+      // The form goes first: it still holds what was sent, and opening a conversation asks before it drops typed text.
       closeProactiveSaved();
+      // A conversation about a record opens as its start form leaves the address, in one step.
+      if (started && !link) onOpen(started.id);
     } catch (err) {
       // The server's message is not shown for a linked conversation: it is English and
       // written for developers.
@@ -350,14 +351,17 @@ export default function SupportInboxPanel({
     }
   }
 
+  function replaceConversation(changed) {
+    changes.current += 1;
+    setConversations((prev) => prev.map((c) => (c.id === changed.id ? changed : c)));
+  }
+
   async function handleClaim(takeover = false) {
     if (!selectedId || busyAction) return;
     setBusyAction(true);
     try {
       const data = await claimSupportConversation(selectedId, { takeover });
-      if (data.conversation) {
-        setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
-      }
+      if (data.conversation) replaceConversation(data.conversation);
     } catch (err) {
       reportFailure(err?.message || (english ? 'Unable to claim conversation.' : 'تعذّر استلام المحادثة.'));
     } finally {
@@ -370,9 +374,7 @@ export default function SupportInboxPanel({
     setBusyAction(true);
     try {
       const data = await releaseSupportConversation(selectedId);
-      if (data.conversation) {
-        setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
-      }
+      if (data.conversation) replaceConversation(data.conversation);
     } catch (err) {
       reportFailure(err?.message || (english ? 'Unable to release conversation.' : 'تعذّر إلغاء الاستلام.'));
     } finally {
@@ -385,9 +387,7 @@ export default function SupportInboxPanel({
     setBusyAction(true);
     try {
       const data = await updateSupportConversationStatus(selectedId, nextStatus);
-      if (data.conversation) {
-        setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
-      }
+      if (data.conversation) replaceConversation(data.conversation);
     } catch (err) {
       reportFailure(err?.message || (english ? 'Unable to update status.' : 'تعذّر تحديث حالة المحادثة.'));
     } finally {
@@ -427,15 +427,7 @@ export default function SupportInboxPanel({
   }
 
   const filteredConversations = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter((conv) => [
-      conv.subject,
-      conv.customer?.full_name,
-      conv.customer?.email,
-      conv.claimed_by?.full_name,
-      conv.last_message?.body,
-    ].join(' ').toLowerCase().includes(q));
+    return search.trim() ? conversations.filter((conv) => matchesSupport(conv, search)) : conversations;
   }, [conversations, search]);
 
   const activeConversation = useMemo(
@@ -452,7 +444,10 @@ export default function SupportInboxPanel({
     english, isAdmin, currentUserId,
     filteredConversations, loadingList, listError, search, setSearch,
     retryList: () => { setLoadingList(true); void loadConversations(); },
-    selectedId, setSelectedId, activeConversation, messages, loadingThread, threadError, onOpenLightbox,
+    selectedId, onOpen, recordOpener, activeConversation,
+    // While the next conversation loads, the one before it never stands under its name.
+    messages: messages.filter((message) => Number(message.conversation_id) === selectedId),
+    loadingThread, threadError, onOpenLightbox,
     retryThread: () => void loadThread(selectedId),
     isClaimedByMe, isClaimedByOther, isClosed, busyAction,
     handleClaim, handleRelease, handleToggleStatus,
@@ -478,7 +473,6 @@ export default function SupportInboxPanel({
 
       <SupportInboxLayout
         inbox={inbox}
-        endRef={messagesEndRef}
         photoInputRef={startPhotoInputRef}
         startFormRef={startFormRef}
       />
@@ -536,7 +530,8 @@ function buildInbox(p) {
       setSearch: p.setSearch,
     },
     selectedId: p.selectedId,
-    select: p.setSelectedId,
+    select: p.onOpen,
+    recordOpener: p.recordOpener,
     active,
     thread: {
       messages: p.messages,

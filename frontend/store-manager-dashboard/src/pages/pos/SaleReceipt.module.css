@@ -1,0 +1,15 @@
+/* The result stands where the invoice stood, so the hand stays where it was. */
+.receipt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 420px); gap: 24px; align-items: start; }
+.result { grid-column: 2; position: sticky; inset-block-start: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px; border-radius: var(--radius-card); background: var(--wb-surface); }
+.result h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--wb-ink); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+.result h2 svg { flex: none; color: var(--color-green); }
+.actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+
+/* The paper stands first and the result beside it; on a narrow screen the result comes first. */
+.paperPlace { grid-area: 1 / 1; min-inline-size: 0; }
+
+@media (max-width: 900px) {
+  .receipt { grid-template-columns: minmax(0, 1fr); }
+  .result { grid-column: auto; position: static; }
+  .paperPlace { grid-area: auto; }
+}

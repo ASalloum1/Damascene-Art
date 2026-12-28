@@ -28,7 +28,7 @@ async function expectCourierFieldSize(browser) {
     const style = getComputedStyle(input);
     return [style.height, style.fontSize, getComputedStyle(input.labels![0]).fontSize];
   });
-  expect(sizes).toEqual(['40px', '14px', '12px']);
+  expect(sizes).toEqual(['40px', '14px', '13px']);
 }
 
 test('the online manager receives a parcel sent to the online store and marks each piece', { session: 'online-manager' }, async ({ app, browser, screen }) => {
@@ -40,23 +40,31 @@ test('the online manager receives a parcel sent to the online store and marks ea
   // Other stack seeders refuse parcels too (E2ERefusalCountSeeder), so count from the API.
   const list = await parcels(browser, 'online-manager');
   const awaiting = list.filter((parcel) => !parcel.received_at).length;
-  const parcelsNav = main.getByRole('navigation', 'أقسام المرتجعات').getByRole('button', /طرود المندوب/);
-  await expect(parcelsNav).toContainText(`${awaiting} بانتظار الاستلام`);
+  const parcelsNav = main.getByRole('tablist', 'أقسام المرتجعات').getByRole('tab', /طرود المندوب/);
+  // The tab counts the parcels that nobody has received yet.
+  await expect(parcelsNav).toHaveText(`طرود المندوب ${awaiting}`);
   const vase = byProduct(list, 'Online Parcel Vase');
   const bowl = byProduct(list, 'Branch Parcel Bowl');
   const plate = byProduct(list, 'Inspected Parcel Plate');
-  // Every parcel is listed, pending first; only the online store's own can be received here.
-  // Each parcel row is an article that counts its pieces.
-  const rows = main.getByRole('article').filter({ hasText: 'قطع' });
+  // Every parcel is listed: those this manager receives, then those the branches receive, then the received ones.
+  const rows = main.getByRole('listitem').filter({ hasText: 'قطع' });
   await expect(rows).toHaveCount(list.length);
+  await expect(rows.first().getByRole('button', /^استلام وفحص/)).toBeVisible();
   await expect(rows.last()).toContainText(plate.order_number);
-  await expect(rows.last()).toContainText('مستلمة');
+  await expect(rows.last()).toContainText('استُلم');
+  const groups = () => browser.evaluate(() => [...document.querySelectorAll('main h3')].map((title) => ({
+    title: title.textContent?.replace(/[\d\s]+$/, ''), parcels: [...title.parentElement!.querySelectorAll('li strong')].map((number) => number.textContent ?? '').filter((text) => text.startsWith('ORD-')),
+  })));
+  const grouped = await groups();
+  expect(grouped.map((group) => group.title)).toEqual(['تعود إليك', 'تعود إلى الفروع', 'مستلمة']);
+  expect(grouped[0].parcels).toContain(vase.order_number);
+  expect(grouped[2].parcels).toEqual([plate.order_number]);
   const bowlRow = rows.filter({ hasText: bowl.order_number });
-  await expect(bowlRow).toContainText('بانتظار رجوع الطرد');
+  expect(grouped[1].parcels).toContain(bowl.order_number);
   await expect(bowlRow).toContainText('Damascene Art Downtown');
   await expect(bowlRow.getByRole('button')).toHaveCount(0);
 
-  await rows.filter({ hasText: vase.order_number }).getByRole('button', 'استلام وفحص').tap();
+  await rows.filter({ hasText: vase.order_number }).getByRole('button', /^استلام وفحص/).tap();
   // The inspection replaces the list inside the parcels panel.
   const card = main;
   await expect(card.getByRole('heading', `فحص الطرد ${vase.order_number}`)).toBeVisible();
@@ -69,7 +77,7 @@ test('the online manager receives a parcel sent to the online store and marks ea
   // No radio circles (owner review 2026-12-19): the native radio stays, transparent, so the arrow
   // keys still move the choice inside each piece's group.
   const opacities: string[] = await browser.evaluate(() =>
-    [...document.querySelectorAll('.parcel-condition-group input[type="radio"]')].map((radio) => getComputedStyle(radio).opacity));
+    [...document.querySelectorAll('[data-condition-group] input[type="radio"]')].map((radio) => getComputedStyle(radio).opacity));
   expect(opacities.length).toBeGreaterThan(0);
   expect(opacities.every((opacity) => opacity === '0')).toBe(true);
   await browser.keyboard.press('ArrowDown');
@@ -109,8 +117,15 @@ test('the online manager receives a parcel sent to the online store and marks ea
 
   // Back in the list it is received; the section meta counts only the branch parcel now.
   await card.getByRole('button', 'رجوع').tap();
-  await expect(rows.filter({ hasText: vase.order_number })).toContainText('مستلمة');
-  await expect(parcelsNav).toContainText(`${awaiting - 1} بانتظار الاستلام`);
+  await expect(rows.filter({ hasText: vase.order_number })).toContainText('استُلم');
+  expect((await groups()).find((group) => group.title === 'مستلمة')?.parcels).toContain(vase.order_number);
+  await expect(parcelsNav).toHaveText(`طرود المندوب ${awaiting - 1}`);
+
+  // An order still waiting for its parcel leads to the inspection (#404).
+  const waiting = list.find((parcel) => !parcel.received_at && parcel.id !== vase.id && parcel.destination.name !== bowl.destination.name)!;
+  await app.open(`/store/orders?tab=orders&open=${waiting.order_id}`);
+  await main.getByRole('article', `تفاصيل الطلب ${waiting.order_number}`).getByRole('button', 'استلام وفحص').tap();
+  await expect(main.getByRole('heading', `فحص الطرد ${waiting.order_number}`)).toBeVisible();
 
   // The order shows who received the parcel and each piece's result, after a fresh load.
   await app.open(`/store/orders?tab=orders&open=${vase.order_id}`);
@@ -129,7 +144,7 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   const main = screen.getByRole('main');
   const list = await (async () => {
     await app.open('/store/returns');
-    await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByRole('tablist', 'أقسام الإرجاع')).toBeVisible({ timeout: 15_000 });
     return parcels(browser, 'store-manager');
   })();
   // Only parcels sent to this branch (E2ERefusedOrderSeeder sends one here too).
@@ -138,7 +153,7 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   expect(list.map((parcel) => parcel.units[0].product_name)).not.toContain('Online Parcel Vase');
   const bowl = byProduct(list, 'Branch Parcel Bowl');
   const awaiting = list.filter((parcel) => !parcel.received_at).length;
-  await expect(main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /طرود المندوب/)).toContainText(`${awaiting} بانتظار الاستلام`);
+  await expect(main.getByRole('tab', /طرود المندوب/)).toHaveText(`طرود المندوب ${awaiting}`);
 
   // E2ERefusedOrderSeeder's note is highlighted only while inspecting that parcel.
   const note = 'العميل غيّر رأيه عند الباب';
@@ -152,11 +167,11 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
     sample.remove();
     return matches;
   }, note);
-  await main.getByRole('button', /^طرود المندوب/).tap();
-  const notedRow = main.getByRole('article').filter({ hasText: note });
+  await main.getByRole('tab', /^طرود المندوب/).tap();
+  const notedRow = main.getByRole('listitem').filter({ hasText: note });
   await expect(notedRow).toBeVisible();
   expect.soft(await noteUsesErrorColour()).toBe(false);
-  await notedRow.getByRole('button', 'استلام وفحص').tap();
+  await notedRow.getByRole('button', /^استلام وفحص/).tap();
   await expect(main.getByRole('heading', /^فحص الطرد /)).toBeVisible();
   await expect(main.getByText(note, { exact: true })).toBeVisible();
   expect.soft(await noteUsesErrorColour()).toBe(true);
@@ -174,6 +189,8 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await app.screenshot('branch-parcel-courier-empty');
   await payment.fill('\u0661\u0662\u0665\u0660\u066b\u0665\u0660');
   await expect(payment).toHaveValue('1250.50');
+  // A sum far above the agreed price is taken, and said before it is paid.
+  await expect(card).toContainText('أعلى من السعر المتفق عليه بـ $1,238');
   const receive = new RegExp(`/api/store-manager/refused-parcels/${bowl.id}/receive$`);
   const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
   await browser.route(receive, (route) => route.fulfill({ status: 500, json: {} }));
@@ -199,11 +216,11 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await expect(card.getByRole('status').filter({ hasText: 'تم استلام الطرد وتسجيل الفحص' })).toBeVisible({ timeout: 10_000 });
 
   await card.getByRole('button', 'رجوع').tap();
-  await expect(main.getByRole('article').filter({ hasText: bowl.order_number })).toContainText('مستلمة');
+  await expect(main.getByRole('listitem').filter({ hasText: bowl.order_number })).toContainText('استُلم');
   await expect(main.getByText('بطريقها إلى فرعك', { exact: false })).toHaveCount(awaiting > 1 ? 1 : 0);
 
   // The damaged piece is in this branch's damaged stock, with its reason.
-  await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /التالف/).tap();
-  const damaged = main.getByRole('region', /^سجل التالف المشترك/).getByRole('article').filter({ hasText: 'Branch Parcel Bowl' });
+  await main.getByRole('tab', /^التالف/).tap();
+  const damaged = main.getByRole('region', /^سجل التالف المشترك/).getByRole('listitem').filter({ hasText: 'Branch Parcel Bowl' });
   await expect(damaged).toContainText('رفض عند الاستلام', { timeout: 10_000 });
 });

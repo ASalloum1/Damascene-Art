@@ -14,12 +14,13 @@ for (const { role, calculated } of [{ role: 'store-manager', calculated: '$200' 
   test(`the ${role} cash count opens empty and saves only a counted amount`, { session: role }, async ({ app, screen }) => {
     await openHome(app, screen);
     await screen.getByRole('main').getByTestId('open-treasury-popup').tap();
-    const count = popupOf(screen).getByRole('spinbutton');
-    const save = popupOf(screen).getByRole('button', 'حفظ العدّ الفعلي');
+    const till = screen.getByTestId('till-panel');
+    const count = till.getByRole('spinbutton');
+    const save = till.getByRole('button', 'حفظ العدّ الفعلي');
     await count.waitFor();
-    const opened = { value: await count.inputValue(), canSave: await save.isEnabled(), verdicts: await popupOf(screen).getByText(/^مطابق تماماً|^فرق قبل الحفظ/).count() };
+    const opened = { value: await count.inputValue(), canSave: await save.isEnabled(), verdicts: await till.getByText(/^مطابق تماماً|^فرق قبل الحفظ/).count() };
     // The calculated balance stays written beside the empty field.
-    const balance = await popupOf(screen).textContent();
+    const balance = await till.textContent();
 
     await count.fill('-3');
     const negative = { canSave: await save.isEnabled(), invalid: await count.getAttribute('aria-invalid') };
@@ -48,7 +49,7 @@ test('a balance that is not known shows a dash, never zero, and nothing is compa
 
   expect(rail).toBe('—');
   expect(opened.value).toBe('');
-  expect(opened.text).toContain('الرصيد المحسوب حتى اللحظة —');
+  expect(opened.text).toMatch(/في الخزينة الآن\s*—/);
   await expect(popupOf(screen).getByText(/مطابق تماماً|فرق قبل الحفظ/)).toHaveCount(0);
   await expect(popupOf(screen).getByRole('button', 'حفظ العدّ الفعلي')).toBeDisabled();
 });
@@ -76,6 +77,32 @@ test('closing the count popup asks before a typed count is lost', { session: 'st
     .toBe('open-cash-count-popup');
 });
 
+test('a count that fails after its popup was closed says so on the page, not in the next popup', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const address = /\/treasury\/counts$/;
+  let answer = () => {};
+  const closed = new Promise<void>((resolve) => { answer = resolve; });
+  await browser.route(address, async (route) => {
+    await closed;
+    await route.fulfill({ status: 503, json: { message: 'down' } });
+  });
+  await openHome(app, screen);
+  await main.getByTestId('open-cash-count-popup').tap();
+  const count = popupOf(screen).getByRole('spinbutton');
+  await count.fill('12.5');
+  await popupOf(screen).getByRole('button', 'حفظ العدّ الفعلي').tap();
+  await browser.keyboard.press('Escape');
+  await screen.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(popupOf(screen)).toHaveCount(0);
+  answer();
+
+  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert')).toBeVisible({ timeout: 5_000 });
+  await main.getByTestId('open-cash-count-popup').tap();
+  await expect(count).toBeVisible();
+  await expect(popupOf(screen).getByRole('alert')).toHaveCount(0);
+  await browser.unroute(address);
+});
+
 test('the open home asks the server again on return to the tab, not every few seconds', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const requests: string[] = [];
   const address = /\/api\/store-manager\/dashboard$/;
@@ -94,18 +121,35 @@ test('the open home asks the server again on return to the tab, not every few se
   await browser.unroute(address);
 });
 
-test('choosing a task filter on the home keeps a typed cash count and asks nothing', { session: 'store-manager' }, async ({ app, screen }) => {
+test('choosing a kind of work on the home keeps a typed amount and asks nothing', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
+  // The seed has no payment on its way to this shop, so the answer gives it one.
+  const address = /\/api\/store-manager\/dashboard$/;
+  await browser.route(address, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const { workbench } = body.data;
+    workbench.tasks.push({
+      id: 'br-st-990', key: 'branch_settlements_awaiting_receipt', item_id: 990, ref: 'BS-0990', since: workbench.as_of,
+      options: { settlementId: 990 }, action_type: 'confirm_settlement_receipt',
+      action_payload: { settlement_id: 990, sent_amount: '40.00', outstanding_amount: '40.00', reported_short: false },
+    });
+    workbench.counts.branch_settlements_awaiting_receipt = 1;
+    await route.fulfill({ status: response.status, json: body });
+  });
   await openHome(app, screen);
-  await main.getByTestId('quick-cash-count-toggle').tap();
-  const count = main.getByLabel(/^المبلغ المعدود فعلياً/);
-  await count.fill('12.5');
-  const filter = main.getByRole('group', 'تصفية المهام').getByRole('button').nth(1);
-  await filter.tap();
+  const kinds = main.getByRole('group', 'تصفية الأعمال');
+  const payment = main.getByTestId('dashboard-task-branch_settlements_awaiting_receipt').first();
+  await payment.getByTestId(/^dashboard-task-item-/).tap();
+  const amount = payment.getByLabel('المبلغ الذي عددته');
+  await amount.fill('12.5');
+  await kinds.getByRole('button', /^للتجهيز/).tap();
 
-  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  await expect(kinds.getByRole('button', /^للتجهيز/)).toHaveAttribute('aria-pressed', 'true');
   await expect(screen.getByRole('dialog')).toHaveCount(0);
-  await expect(count).toHaveValue('12.5');
+  await kinds.getByRole('button', /^الكل/).tap();
+  await expect(amount).toHaveValue('12.5');
+  await browser.unroute(address);
 });
 
 test('a home that fails to load says why and shows no amounts', { session: 'online-manager' }, async ({ app, browser, screen }) => {
@@ -198,7 +242,8 @@ test('the expense sections follow the arrow keys and stay in the address', { ses
 test('an empty invoice says under each field what is missing, and closing asks before typed text is lost', { session: 'store-manager' }, async ({ app, screen }) => {
   const main = screen.getByRole('main');
   const dialog = screen.getByRole('dialog');
-  const opener = main.getByRole('button', 'فاتورة تاجر جديدة');
+  // The first one stands over the list; the empty list has another.
+  const opener = main.getByRole('button', 'فاتورة تاجر جديدة').first();
   await app.open('/store/expenses-vendors');
   await opener.tap({ timeout: 15_000 });
   await dialog.getByRole('button', 'حفظ الفاتورة').tap();

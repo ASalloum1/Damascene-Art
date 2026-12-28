@@ -25,7 +25,7 @@ return [
     | Where the counters of the request limits are kept; null is the default
     | store. Laravel's database store reads a counter and then writes it, and
     | SQLite refuses that write at once while the queue worker is writing. So
-    | they move to the file store there, and only there (ADR 0054).
+    | they move to the file store there: SQLite only (ADR 0054).
     |
     */
 

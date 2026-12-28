@@ -8,21 +8,35 @@
   direction: inherit;
 }
 
-/* Digits in the middle of a small round or pill badge. Tajawal draws digits high in their line,
-   so text centred in the usual way sits about 2px above the middle of the badge.
+/* One veil behind every popup, and one colour for every checkbox and radio (#404). */
+dialog::backdrop { background: var(--overlay-bg); }
+:root { accent-color: var(--color-main); }
+
+/* An amount stays on one line with its sign: a browser may break after the minus (#404). */
+.one-line { white-space: nowrap; }
+
+/* For a band as dark as the main button: there the button takes the light copper. Use it with `composes: dark-band from global`. */
+.dark-band {
+  --color-main: var(--color-gold);
+  --color-main-hover: var(--color-gold-hover);
+  --color-on-main: var(--color-text-on-gold);
+}
+
+/* Digits in the middle of a small round or pill badge. The staff apps' IBM Plex Sans Arabic and the storefront's Tajawal
+   both draw digits off the middle of their line, by different amounts (--digit-drop).
    To use it, give the class to the element that has the background: in JSX beside its own class,
    or in a CSS module with `composes: centred-digits from global;`.
    - Width, side padding, font size and colours stay the page's.
    - The height must be the page's own block-size or min-block-size. A badge that takes its
      height from its line and padding gets shorter, so write its present height down first.
    The class is doubled to win over the page's own padding, line-height and display, whether the
-   page's rule is `.count` or `.tabs button span`. If the font changes, only .36em changes. */
+   page's rule is `.count` or `.tabs button span`. If a font changes, only its drop changes. */
 .centred-digits.centred-digits {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  padding-block: .36em 0;
+  padding-block: var(--digit-drop, .36em) 0;
   line-height: 1;
 }
 

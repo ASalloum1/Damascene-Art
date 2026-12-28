@@ -3,7 +3,7 @@
  * Brand-aligned CSS custom properties for the customer-facing storefront
  */
 
-@import '../../../shared/palette.css';
+@import './palette.css';
 
 :root {
   /* Typography */
@@ -24,6 +24,9 @@
   --font-weight-semibold: 600;
   --font-weight-bold:   700;
   --font-weight-black:  800;
+
+  /* The credit on the branches' map (shared/BranchMap.module.css) */
+  --map-credit-size: 11px;
 
   /* Spacing */
   --space-1: 4px;

@@ -3,18 +3,17 @@ import { expect } from 'e2e';
 
 // #266: the «المبيعات» and «مستحقّات الفروع» tabs as approved on #265 (variant C), for Admin.
 
-// The same Arabic money run the reports print: sign, amount and currency kept left to right.
 // ADR 0037: a whole amount stays whole, any other amount shows exactly two decimals.
 const money = (value: number) => {
   const amount = Math.abs(value);
   const digits = Number.isInteger(amount) ? 0 : 2;
-  return `\u2066${value < 0 ? '−' : ''}$${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}\u2069`;
+  return `${value < 0 ? '−' : ''}$${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 };
 
 // The seed posts its rows on the server's day, which is not the viewer's day around midnight.
 const serverDay = (browser) => browser.evaluate(async () => (await (await fetch('/api/admin/dashboard', { headers: { accept: 'application/json' } })).json()).data.workbench.business_date as string);
 
-test('admin sales opens on today with the report, the analytics view and the store filter', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('admin sales opens on today with its comparison, its stores and the store filter', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
@@ -30,8 +29,8 @@ test('admin sales opens on today with the report, the analytics view and the sto
 
   const period = main.getByRole('group', 'الفترة');
   await expect(period.getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
-  await expect(main.getByText('كل المتاجر، أو متجر واحد من الفلتر')).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('combobox', 'المتجر')).toHaveValue('');
 
   const day = await serverDay(browser);
   expect(initial.period.from).toBe(day);
@@ -50,29 +49,32 @@ test('admin sales opens on today with the report, the analytics view and the sto
   await expect(summary).toContainText(`قيمة البيع بعد المفاصلة ${money(Number(online.sales_amount) + Number(inStore.sales_amount))}`);
   const refunds = Number(online.refunds_amount) + Number(inStore.refunds_amount);
   await expect(summary).toContainText(`المبالغ المردودة بتاريخ ردّها ${money(-refunds)}`);
-  await expect(summary.getByRole('figure', /المبيعات اليومية/)).toBeVisible();
+  await expect(summary).toContainText(`إجمالي المصاريف ${money(Number(report.expenses.expense_total))}`);
+  await expect(summary).toContainText(`إجمالي دفعات التجّار ${money(Number(report.expenses.vendor_payment_total))}`);
+  await expect(summary.getByRole('link').first()).toHaveAttribute('href', '/expenses-vendors');
+  await expect(summary.getByRole('figure', /^مبيعات اليوم/)).toBeVisible();
 
-  const details = main.getByRole('tablist', 'التفاصيل');
-  await expect(details.getByRole('tab', `المبيعات (${report.sales.length})`)).toHaveAttribute('aria-selected', 'true');
+  // A day shows its sales and refunds together; the figure of the refunds opens only them.
   await expect(main.getByRole('row').filter({ hasText: 'DA-E2E-76-SETTLEMENT' })).toContainText(money(300));
-  await details.getByRole('tab', `المبالغ المردودة (${report.returns.length})`).tap();
-  await expect(browser).toHaveURL(/section=returns/);
-  await expect(main.getByRole('columnheader', 'متجر ردّ المبلغ')).toBeVisible();
-  await details.getByRole('tab', 'المصاريف ودفعات التجار').tap();
-  const spending = main.getByRole('tabpanel', 'المصاريف ودفعات التجار');
-  await expect(spending).toContainText(`إجمالي المصاريف ${money(Number(report.expenses.expense_total))}`);
-  await expect(spending).toContainText(`إجمالي دفعات التجّار ${money(Number(report.expenses.vendor_payment_total))}`);
-  await expect(spending.getByRole('link', 'المصاريف والدفعات')).toHaveAttribute('href', '/expenses-vendors');
+  await summary.getByRole('button', /^المبالغ المردودة/).tap();
+  const refunded = screen.getByRole('dialog', 'المبالغ المردودة');
+  await expect(refunded.getByRole('columnheader', 'سجّل الردّ')).toBeVisible();
+  // One row is the head.
+  await expect(refunded.getByRole('row')).toHaveCount(report.returns.length + 1);
+  await refunded.getByRole('button', 'إغلاق').tap();
+  await expect(refunded).toHaveCount(0);
 
-  await main.getByRole('group', 'العرض').getByRole('button', 'التحليلات').tap();
-  await expect(browser).toHaveURL(/view=analytics/);
-  await expect(main.getByRole('heading', 'توزيع البيع بين القناتين')).toBeVisible();
-  await expect(main.getByRole('heading', 'ترتيب المتاجر حسب قيمة البيع')).toBeVisible();
+  // Every store beside the others with the amounts of the server, the best first.
+  const stores = main.getByRole('region', 'المتاجر').getByRole('listitem');
+  await expect(stores).toHaveCount(report.overview.sites.length);
+  for (const [index, site] of report.overview.sites.entries()) {
+    await expect(stores.nth(index)).toContainText(money(Number(site.net_amount)));
+  }
   const bestSellers = main.getByRole('region', 'أكثر المنتجات مبيعاً');
   expect(report.top_products.length).toBeGreaterThan(0);
-  await expect(bestSellers.getByRole('listitem')).toHaveCount(report.top_products.length);
+  await expect(bestSellers.getByRole('listitem')).toHaveCount(Math.min(4, report.top_products.length));
   await expect(bestSellers.getByRole('listitem').first()).toContainText(report.top_products[0].name);
-  await expect(bestSellers.getByRole('listitem').first()).toContainText(`الكمية المباعة · ${report.top_products[0].sold_count}`);
+  await expect(bestSellers.getByRole('listitem').first()).toContainText(String(report.top_products[0].sold_count));
 
   // One branch: its refunds on online orders are owed back, not deducted.
   const downtown = report.returns.find((item: { store: { name: string } }) => item.store.name === 'Damascene Art Downtown').store;
@@ -101,9 +103,7 @@ test('sales keeps the selected preset during reload and usable presets after an 
     await week.tap();
     await expect(main.getByText('جارٍ تحميل التقرير…')).toBeVisible();
     await expect(week).toHaveAttribute('aria-pressed', 'true');
-    await expect(period.getByRole('button', 'فترة أخرى')).toHaveAttribute('aria-pressed', 'false');
-    await expect(main.getByLabel('من', { exact: true })).toHaveCount(0);
-    await expect(main.getByLabel('إلى', { exact: true })).toHaveCount(0);
+    await expect(main.getByRole('button', 'فترة أخرى')).toBeVisible();
   } finally {
     release();
   }
@@ -118,7 +118,7 @@ test('old settlement links open the dues tab, whose board sorts every payment by
   await browser.setViewport({ width: 1440, height: 900 });
   for (const link of ['/reports?section=settlements', '/reports?tab=sales&section=settlements', '/financial-reports?section=settlements']) {
     await app.open(link);
-    await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(browser).toHaveURL(/tab=settlements/);
     await expect(browser).not.toHaveURL(/section=/);
   }

@@ -24,16 +24,19 @@ use App\Http\Requests\admins\UpdateWarehouseAllowancesRequest;
 use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Requests\DailyLogRequest;
 use App\Http\Requests\Messaging\MessageStatusRequest;
+use App\Http\Requests\Notifications\ListNotificationsRequest;
 use App\Http\Requests\Online\OnlineVisibilityRequest;
 use App\Http\Requests\Online\SourceOrderRequest;
 use App\Http\Requests\Online\SourceStatusRequest;
 use App\Http\Requests\Orders\OrderStatusRequest;
 use App\Http\Requests\Orders\ReportShortageRequest;
 use App\Http\Requests\Orders\SendOrderFulfillmentMessageRequest;
+use App\Http\Requests\ProductRequests\ListProductRequestsRequest;
 use App\Http\Requests\ProductRequests\ReviewProductRequest;
 use App\Http\Requests\Settlements\ReceiveSettlementRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
 use App\Models\Store;
+use App\Services\backoffice\AccountDisableImpact;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
 use App\Services\backoffice\DashboardService;
@@ -136,6 +139,13 @@ class PortalController extends Controller
         return $this->respond(fn (): array => [
             'user' => $this->backofficeService->showUser($user),
         ], 'User retrieved successfully.', 'Unable to retrieve user right now.');
+    }
+
+    public function userDisableImpact(AccountDisableImpact $impact, int $user): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'impact' => $impact->of($user),
+        ], 'Impact retrieved successfully.', 'Unable to retrieve the impact right now.');
     }
 
     public function updateUser(UpdateUserRequest $request, int $user): JsonResponse
@@ -327,11 +337,9 @@ class PortalController extends Controller
         ], 'Product status updated successfully.', 'Unable to update product status right now.');
     }
 
-    public function productRequests(Request $request): JsonResponse
+    public function productRequests(ListProductRequestsRequest $request): JsonResponse
     {
-        return $this->respond(fn (): array => [
-            'requests' => $this->productRequestService->requests($request->query()),
-        ], 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
+        return $this->respond(fn (): array => $this->productRequestService->requests($request->validated()), 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
     }
 
     public function productRequestLocations(): JsonResponse
@@ -438,10 +446,17 @@ class PortalController extends Controller
         ], 'Warehouse fulfillment handoff recorded successfully.', 'Unable to record warehouse fulfillment handoff right now.');
     }
 
+    public function undoOrderFulfillmentHandoff(Request $request, int $allocation): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'task' => $this->orderFulfillmentService->undoHandoff($this->warehouseStore(), $allocation, $request->user()),
+        ], 'Warehouse fulfillment handoff taken back successfully.', 'Unable to take the warehouse fulfillment handoff back right now.');
+    }
+
     public function reportOrderFulfillmentShortage(ReportShortageRequest $request, int $allocation): JsonResponse
     {
         return $this->respond(fn (): array => [
-            'task' => $this->orderFulfillmentService->reportShortage($this->warehouseStore(), $allocation, $request->user(), $request->validated('note')),
+            'task' => $this->orderFulfillmentService->reportShortage($this->warehouseStore(), $allocation, $request->user(), ...$request->shortage()),
         ], 'Warehouse fulfillment shortage reported successfully.', 'Unable to report warehouse fulfillment shortage right now.');
     }
 
@@ -480,11 +495,9 @@ class PortalController extends Controller
         ], 'Message updated successfully.', 'Unable to update message right now.');
     }
 
-    public function notifications(Request $request): JsonResponse
+    public function notifications(ListNotificationsRequest $request): JsonResponse
     {
-        return $this->respond(fn (): array => [
-            'notifications' => $this->backofficeService->notifications(null, $request->user()),
-        ], 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
+        return $this->respond(fn (): array => $this->backofficeService->notifications(null, $request->user(), $request->validated()), 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
     }
 
     public function markNotificationRead(Request $request, int $notification): JsonResponse

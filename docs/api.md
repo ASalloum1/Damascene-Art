@@ -131,6 +131,11 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/chat/health` | Readiness probe for operators and monitoring; the customer drawer shows its "service down" banner after three consecutive failed messages without calling it (ADR 0025). |
 | `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
 | `GET` | `/staff/scene/themes` | Marketing scene pages; requires a staff session. |
+| `POST` | `/staff/profile/photo` | Staff profile page of the three roles: upload or replace the photo. |
+| `DELETE` | `/staff/profile/photo` | Staff profile page: remove the photo. |
+| `GET` | `/staff/sessions` | Staff profile page: the devices the account is signed in on. |
+| `DELETE` | `/staff/sessions/others` | Staff profile page: sign out every device but this one. |
+| `GET` | `/staff/scene/allowance` | Every page that generates a marketing picture: how many are left of the 24 hours. Requires a staff session. |
 | `POST` | `/staff/scene/marketing` | Admin or online-manager marketing editor, and add-window scene drafts (admin, online manager, store manager); requires the staff session and an allowed actor type. |
 | `POST` | `/staff/scene/marketing/{draft}/save` | Approve and publish a marketing draft created by the same admin or online manager. |
 | `POST` | `/customers/scene/customer-edit` | Customer site scene editor (`src/api/sceneEditor.js`, `generateCustomerEdit`). Customer session, rate-limited. |
@@ -167,6 +172,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/users` | Admin user management list with search and filters. |
 | `POST` | `/admin/users` | Admin create-user modal or full user creation form. |
 | `GET` | `/admin/users/{user}` | Admin user details drawer or edit page. |
+| `GET` | `/admin/users/{user}/disable-impact` | The question before an account is disabled. |
 | `PUT` | `/admin/users/{user}` | Admin user edit form submit. |
 | `POST` | `/admin/users/{user}/status` | Admin quick activate/disable action in user tables. |
 | `POST` | `/admin/users/{user}/reset-password` | Admin reset-password action for support cases. |
@@ -179,6 +185,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `PUT` | `/admin/warehouse-allowances` | Admin sets several online grants at once; each is saved or rejected on its own. |
 | `PUT` | `/admin/warehouse-allowances/{product}` | Admin sets how many units of a product the warehouse offers online now, bounded by available warehouse stock. |
 | `GET` | `/admin/transfers` | Admin transfer console with all transfer history and location balances. |
+| `GET` | `/admin/transfers/finished` | Finished transfers in pages, for the admin's transfers tab. |
 | `POST` | `/admin/transfers` | Admin creates a transfer between any two active locations; a branch sender still confirms shipment. |
 | `POST` | `/admin/transfers/{transfer}/ship` | Admin confirms shipment only when the central warehouse is the sender. |
 | `POST` | `/admin/transfers/{transfer}/receipt` | Admin confirms counted receipt only when the central warehouse is the destination. |
@@ -309,7 +316,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/store-manager/treasury/counts` | Save an actual cash count against the current calculated balance; mismatch notices administrators without creating a movement. |
 | `GET` | `/store-manager/products` | Store manager products list page. |
 | `GET` | `/store-manager/products/{product}` | Store manager product details page. |
-| `GET` | `/store-manager/product-requests` | Assigned branch's submitted addition, card-edit, and grouped restock request history; accepts optional `type` and `status` filters. |
+| `GET` | `/store-manager/product-requests` | Assigned branch's submitted addition, card-edit, and grouped restock request history; the open ones, or page by page. |
 | `POST` | `/store-manager/product-requests` | Submit a new product request or a multi-item restock request for the assigned branch. |
 | `GET` | `/store-manager/pos/products` | Branch POS catalog with optional product-name search. |
 | `GET` | `/store-manager/expenses-vendors` | Branch ledger for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
@@ -320,7 +327,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/store-manager/vendor-invoices/{invoice}/discounts` | Record a reasoned discount that reduces the invoice balance without recording cash. |
 | `PATCH` | `/store-manager/vendor-invoices/{invoice}/status` | Manually set invoice status to open, on hold, or closed; closed invoices must be reopened before adding a payment, note, or discount. |
 | `GET` | `/store-manager/return-orders?order_number=...` | Look up saved purchase facts, available units, customer request intent, and branch treasury balance without exposing customer identity. |
-| `GET` | `/store-manager/pos/return-sales` | List this branch's eligible invoices, newest first. Each invoice includes `confirmed_at` and the site `timezone` for display. With `?invoice=POS-123` or `POS-000123` (case insensitive), return one invoice and its lines, quantities, unit shares, returned flags and current treasury balance. |
+| `GET` | `/store-manager/pos/return-sales` | List this branch's eligible invoices, newest first. Each invoice includes `confirmed_at` and the site `timezone` for display. Its `items` name each line's `product_id`, `product_name`, `quantity` and the number of pieces already `returned`. With `?invoice=POS-123` or `POS-000123` (case insensitive), return one invoice and its lines, quantities, unit shares, returned flags and current treasury balance. |
 | `GET` | `/store-manager/pos/returns` | List branch sale return drafts including invoice number, items and revision. |
 | `POST` | `/store-manager/pos/returns` | Save a draft with `sale_id` and `items`, each with `sale_item_id`, one-based `unit_ordinal`, `outcome` (`sellable`, `damaged` or `rejected`) and optional `amount` (up to two decimal places). Accepted pieces default to their share and allow zero through that share. Rejected pieces allow only zero and remain eligible. Only a rejected piece may include `rejected_condition` (`good` or `damaged`) to restore its inspection when reopening a draft. |
 | `PATCH` | `/store-manager/pos/returns/{id}` | Replace the draft selection with the same payload plus its current `revision`. |
@@ -337,6 +344,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/store-manager/refused-parcels` | Refused parcels the online manager sent back to the assigned branch. See [Refused parcels](#refused-parcels-receive-and-inspect). |
 | `POST` | `/store-manager/refused-parcels/{refusal}/receive` | Receive such a parcel and record each piece's condition (#302). |
 | `GET` | `/store-manager/transfers` | Assigned branch transfer history and its own balances. Transfer notices appear in `/store-manager/notifications`. |
+| `GET` | `/store-manager/transfers/finished` | Finished transfers of the assigned branch in pages. |
 | `POST` | `/store-manager/transfers` | Create a transfer from the assigned branch to another active location. |
 | `POST` | `/store-manager/transfers/{transfer}/ship` | Sender confirms shipment; quantity becomes reserved without changing physical stock. |
 | `POST` | `/store-manager/transfers/{transfer}/receipt` | Recipient records the actual quantity received; stock moves once from sender to destination. |
@@ -365,8 +373,8 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales, actual refunds, online store expenses and vendor payments, with branch settlement and receivable detail. |
 | `GET` | `/online-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the assigned Online store. |
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
-| `GET` | `/online-manager/orders`, `/online-manager/orders/{order}` | Online orders with their items, allocations and outcome fields; see [Online order outcome](#online-order-outcome-deliver-and-refuse). |
-| `POST` | `/online-manager/orders/{order}/allocations/{allocation}/receive`, `…/replace`, `…/messages` | Confirm a counted receipt, approve a replacement source, or message a source about one allocation. |
+| `GET` | `/online-manager/orders`, `/online-manager/orders/{order}` | The online orders. The list sends what a row shows and is searched, filtered, sorted and counted by; one order sends everything about it. See [Online order outcome](#online-order-outcome-deliver-and-refuse). |
+| `POST` | `/online-manager/orders/{order}/allocations/{allocation}/receive`, `…/replace`, `…/messages` | Confirm a counted receipt (with `quantity` when fewer arrived), approve a replacement source, or message a source about one allocation. See [Putting a hand-over right](#putting-a-hand-over-right). |
 | `POST` | `/online-manager/orders/{order}/cancel` | Cancel before shipment, and email the customer that the order is cancelled. |
 | `POST` | `/online-manager/orders/{order}/ship` | Dispatch one assembled order with its agreed shipping price. |
 | `POST` | `/online-manager/orders/{order}/deliver` | Record «تم التسليم» on a shipped order (#297), and email the customer a request to rate the store. |
@@ -382,19 +390,37 @@ Customers browse one online assortment and never see or choose the branch that s
 | `PUT` | `/online-manager/sources/{store}/status` | Online manager globally enables or disables a physical branch or warehouse source. Disabling a source retains every product-specific visibility choice. |
 | `PUT` | `/online-manager/products/{product}/sources/{store}` | Online manager saves whether one product is visible from one source, including while that source is globally disabled. |
 | `GET` | `/online-manager/transfers` | Assigned Online-store transfer history and its own balances. Transfer notices appear in `/online-manager/notifications`. |
+| `GET` | `/online-manager/transfers/finished` | Finished transfers of the Online store in pages. |
 | `POST` | `/online-manager/transfers` | Create a transfer from the Online store to another active location. |
 | `POST` | `/online-manager/transfers/{transfer}/ship` | Online manager confirms shipment from the Online store. |
 | `POST` | `/online-manager/transfers/{transfer}/receipt` | Online manager records the actual quantity received into the Online store. |
 | `POST` | `/online-manager/transfers/{transfer}/report-found` | Online sender reports shortage stock found for admin approval. |
 | `POST` | `/online-manager/transfers/{transfer}/cancel` | Online sender cancels a transfer the Online store created, while it still awaits shipment. |
 
+### Putting a hand-over right
+
+How the pieces of an order go from a branch or the warehouse to the Online store, and what can be corrected on the way ([ADR 0064](../decisions/0064-putting-a-hand-over-right.md)). Branches use `/store-manager/order-fulfillment-tasks/…`, and the admin `/admin/order-fulfillment-tasks/…` for the warehouse.
+
+- `POST …/{allocation}/handoff`: `reserved` becomes `in_transit`. No body.
+- `POST …/{allocation}/undo-handoff`: `in_transit` becomes `reserved` again. No body, and a second press changes nothing. If the order was cancelled meanwhile, the pieces go back into the place's stock (`cancelled_at_source`). Once the Online store has received them: `409` with `error_code` `handover.already_received`.
+- `POST …/{allocation}/shortage`: optional `note`. Without `quantity` every piece of the allocation is missing. With `quantity` (1 to the allocation's own) and an `idempotency_key` (required with it, max 120 characters) only so many are: they get an allocation of their own in `shortage`, and the rest stays `reserved`. The answer's `task` is the allocation that was pressed. The pages also send `out_of`, how many pieces they showed: `409` with `error_code` `handover.already_reported` when a colleague reported some of them meanwhile. The missing pieces are held in the place's stock and followed up by a `missing_transfer`, except for a product without location balances or without its card. The Online store's manager gets an `order_shortage` notification, one for each report.
+- `POST /online-manager/orders/{order}/allocations/{allocation}/receive`: `quantity` is how many were counted; without it all pieces arrived. The pages always send it, so that somebody who confirms after a colleague counted fewer is told. With fewer (at least 1), the counted ones are `received` and the others get an allocation of their own in `shortage` with a `missing_transfer` (none once the product's card was deleted). The same count again changes nothing. `409` with `error_code` `handover.already_counted` when somebody confirmed another count, and `handover.taken_back` when the sender undid the handoff first.
+
+`missing_transfer` (`{ id, reference, waiting, never_left }`, otherwise `null`) stands on allocations and tasks. It names the stock transfer that follows up what did not arrive, or what the place could not find (`never_left` is `true`); `waiting` is how many pieces it still looks for. When the same pieces went missing twice, it is the last one. That transfer has the order's number in `order_number` and is settled like any other: found, lost, or received late. A late receipt goes to the order while its allocation still waits (the transfer's event is `receipt_for_order`), and into the Online store's stock once another source replaced it or the order was cancelled (`receipt`).
+
+A transfer with `never_left` has no `shipped_at` and only the missing pieces as its `quantity`; its first event is `shortage_reported`, with the place's note as `reason`. It has no receipt: `POST …/receipt` answers `409`. Its place reports what it finds, and the admin's `resolve-found` gives that back to the order while the order still waits (`order_waits` is `true`; the event is `found_for_order`, and the pieces are `reserved` allocations again), otherwise to the place's stock (`found_released`). `resolve-lost` takes the pieces out of the place's stock and leaves the order as it is.
+
 ### Stock Transfer Lifecycle
 
-Transfer creation does not hold inventory. The sender's `ship` confirmation atomically increases `reserved_quantity` while leaving physical `quantity` unchanged. Transfer responses use `awaiting_sender`, `in_transit`, `shortage`, `received`, `resolved`, or `cancelled` statuses and include sent, received, unresolved, event-history, and location details. `creator_name` names who opened the transfer, `created_by_admin` is `true` when an admin opened it, `restock_allocated` is `true` when an Admin allocated it to a restock request, and `request_number` gives that restock request (`RR-…`), otherwise `null`.
+Transfer creation does not hold inventory. The sender's `ship` confirmation atomically increases `reserved_quantity` while leaving physical `quantity` unchanged. Transfer responses use `awaiting_sender`, `in_transit`, `shortage`, `received`, `resolved`, or `cancelled` statuses and include sent, received, unresolved, event-history, and location details. In `balances`, `awaited_quantity` counts the pieces that open orders miss at that place (reported as a shortage). `creator_name` names who opened the transfer, `created_by_admin` is `true` when an admin opened it, `restock_allocated` is `true` when an Admin allocated it to a restock request, and `request_number` gives that restock request (`RR-…`), otherwise `null`. `order_number` gives the customer's order whose missing pieces the transfer follows up, otherwise `null`; `never_left` and `order_waits` are explained under [Putting a hand-over right](#putting-a-hand-over-right).
 
 Every action body includes an `idempotency_key` (string, max 120 characters). Receipt and shortage-resolution actions also include `quantity` (integer, at least 1). Lost resolution also requires `reason` (string, max 2000 characters). Repeating an action with the same transfer key does not apply stock movement twice.
 
 Managers can read balances only for their assigned location. Admins can read balances for all locations and create transfers between any active locations. Admin shipment and receipt confirmations apply only to the warehouse side; branch and Online-store managers confirm their own side. A branch-to-branch transfer created by an admin waits for its actual branch sender.
+
+`GET …/transfers?open=1` leaves the finished transfers (`received`, `resolved`, `cancelled`) out of `transfers`; the pages that show stock and the transfers tab ask for it that way, because a year of work holds hundreds of finished ones. `finished_count` says how many there are. Without `open` the answer holds every transfer.
+
+`GET …/transfers/finished?per_page=25&cursor=&q=&transfer=` returns `transfers`, the latest finished first, and `page` with `per_page`, `remaining` (how many follow this page) and `next_cursor`. `per_page` is 1 to 50 and 25 when it is left out. `cursor` is `next_cursor` of the page before. `q` searches in the product, its code, the numbers of the transfer, of its request and of its order, and the two places: every word must stand somewhere in them. `transfer` gives only the finished transfer with that id, for a link to one.
 
 `POST …/transfers/{transfer}/cancel` (body: `idempotency_key`) cancels a transfer still in `awaiting_sender` (#243). Nothing was reserved yet, so no stock moves: the transfer becomes `cancelled` with `completed_at` set and a `cancelled` event, its quantity stops counting against the sender's transfer planning capacity, and it no longer blocks deleting its product. The admin cancels any such transfer; a branch or Online-store manager cancels only a transfer its own location created as the sender, not one an admin directed (`403`). The other locations on the transfer get an «إلغاء التحويل TR-…» notice. A transfer that already left its sender returns `409` with `error_code: "transfer.not_cancellable"`. An unknown transfer returns `404` on every transfer action.
 
@@ -462,7 +488,7 @@ For cash-on-delivery orders only, shipping can be refunded once when every purch
 
 The return lookup keeps the original `order.shipping_fee` separate from `order.agreed_shipping_price`. The original fee takes precedence for refunds. The draft's `merchandise_due_amount` and `shipping_due_amount` add up to `due_amount`. The `shipping_refund_by_reason` object gives the shipping refund if the branch changes all accepted items to the same reason. Missing keys mean zero. Invalid drafts and confirmed visits have no editable amounts. Confirmation rechecks eligibility across visits under the order lock.
 
-Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up (the request's `customer` also carries `no_defect_refusals`, the count described under [Online order outcome](#online-order-outcome-deliver-and-refuse)), confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state.
+Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up (the request's `customer` also carries `no_defect_refusals`, the count described under [Online order outcome](#online-order-outcome-deliver-and-refuse)), confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state. The answer lists at most 100 requests (the latest first) and 100 open promises (the oldest first); `requests_total` and `open_promises_total` count all of them.
 
 ## Auth
 
@@ -515,6 +541,14 @@ account, or invalid actor configuration; `409` a different account is already
 signed in to that portal. The correct password of a customer account that is not
 activated answers `403` with `"code": "not_activated"` and opens no session.
 - `422` validation failed
+
+### POST and DELETE `/staff/profile/photo`
+
+Upload, replace or remove the photo of the signed-in staff member of any role. `POST` takes `multipart/form-data` with one file `photo`: JPEG, PNG or WebP under the size in `profile_photo_limits`, which `GET /{admin|store-manager|online-manager}/profile` returns inside `data.profile` beside `profile_photo_url`. The new photo is stored before the old one is deleted. Both answer `200` with `data.profile_photo_url` (`null` after a removal); at most 20 of each a minute.
+
+### GET `/staff/sessions` and DELETE `/staff/sessions/others`
+
+The devices the signed-in staff member is signed in on: `data.sessions`, this one first (`current: true`), then the one used last. Each has `user_agent`, as the browser named itself at sign-in (`null` for a session from before this was kept), and `last_used_at`. The answer never carries a session's id, because the id is what the cookie holds. `DELETE` signs out every device but this one and answers with their number in `data.ended`. A phone paired for scanning stays paired.
 
 ### Sign in with Google
 
@@ -833,6 +867,7 @@ These routes do not use the usual `{message, data}` envelope: they return the sh
 | `403` | none (common shape) | Signed in, but not a customer (customer-edit routes) |
 | `404` | `not_found` | used-in-order: the scene does not exist or belongs to another customer |
 | `422` | `validation` | Invalid upload or fields; `message` is the first Arabic error, `errors` lists them all |
+| `409` | `scene.in_progress` | customer-edit: the same picture (same person, wish and photo) is still being drawn. Nothing is asked again, and the press is none of the pictures of the day |
 | `429` | `rate_limited` | Per-customer limit reached; see the `Retry-After` header |
 | `503` | `scene.unavailable` | Service not configured, down, timed out, rate-limited upstream, or returned an error, no usable image, or (customer edits) an image over 2 MB |
 
@@ -865,6 +900,18 @@ Success `200`:
 ```
 
 Possible errors: `401`, `429`, `503`.
+
+### GET `/staff/scene/allowance`
+
+How many paid pictures the signed-in staff member may still generate, read from the limiter of `SCENE_STAFF_PER_DAY`. The scene page and the branch requests spend the same number, and a failed generation counts too (a press that is refused with `409` and `scene.in_progress` does not). The 24 hours begin with the first picture; `resets_at` is `null` before it.
+
+Auth: staff cookie session
+
+Success `200`:
+
+```json
+{ "daily_limit": 60, "remaining": 57, "resets_at": "2026-12-28T13:26:00.000000Z" }
+```
 
 ### POST `/customers/scene/customer-edit`
 
@@ -948,7 +995,7 @@ Generate a marketing scene draft. Admin and online-manager users can create a dr
 
 Auth: staff cookie session for an admin, online manager or store manager. A store manager cannot send `product_id` (`403`).
 
-Rate limit: `SCENE_STAFF_PER_MINUTE` (default 5) and `SCENE_STAFF_PER_DAY` (default 60) per user, shared with the branch request scene route. Over the limit: `429` with `{ "error_code": "rate_limited", "message": "كثرة المحاولات. حاول مرة أخرى بعد قليل." }`.
+Rate limit: `SCENE_STAFF_PER_MINUTE` (default 5) and `SCENE_STAFF_PER_DAY` (default 60) per user, shared with the branch request scene route. Over the limit: `429` with `{ "error_code": "rate_limited", "message": "كثرة المحاولات. حاول مرة أخرى بعد قليل." }`. On both routes the same picture (same person, theme and photo) that is still being drawn answers `409` with `{ "error_code": "scene.in_progress", "message": "هذا المشهد قيد الرسم الآن. انتظر حتى يكتمل." }`: nothing is asked again, and the press is none of the pictures of the day.
 
 Body: `multipart/form-data`
 
@@ -1464,7 +1511,7 @@ available online unit sets the maximum to 1. Otherwise the response gives the po
 limit even if the product is sold out. Neither the raw override nor stock counts
 are returned. At a maximum of 1, omit the stepper and add one unit ([ADR 0051](../decisions/0051-product-order-limits.md)).
 
-`details` is the Arabic description. `details_en` is the staff's English one, or `null`; the English interface then has to show `details` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). No frontend reads or sends `details_en` yet. Every customer product with `details` carries `details_en`.
+`details` is the Arabic description. `details_en` is the staff's English one, or `null`; the English interface then has to show `details` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The staff's product forms write it; the storefront does not show it yet. Every customer product with `details` carries `details_en`.
 
 Auth: none
 
@@ -2359,7 +2406,7 @@ Rules:
 - `budget` is a number above zero, required in a custom order and optional in a wholesale request
 - Wholesale only (dropped from a custom order): `organization[name]` (at most 120 characters), `organization[type]` (`hotel`, `restaurant`, `company`, `retailer`, `public`, `other`), `contact[phone]` (digits, spaces, `+`, `(`, `)`, `-`, at least 7 digits, at most 30 characters) and `delivery[city]` (at most 80) are required. `delivery[date]` is optional, `Y-m-d`, after today in the site's time zone (`APP_SITE_TIMEZONE`, Asia/Damascus). `budget_basis` is `total` (the default) or `unit`, kept only with a budget. `customizations[]` («ملاحظات على الطلب») holds any of `logo`, `gift_wrap`, `card`, `other`. With `other` («أخرى»), `notes` is required (the customer's note, at most 2000 characters, `422` on `notes` when missing or blank); without it `notes` is dropped. Whether the note stays required is open question 6 on #244
 - `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB. Any other file, or a string such as a URL, gets `422`
-- The admin gets a `طلب مخصص جديد` notification, or `طلب جملة جديد` with the organization's name in its description, whose link opens the request: `/admin/special-requests?request={id}`
+- The admin gets a `طلب مخصص جديد #{id}` notification, or `طلب جملة جديد #{id}` with the organization's name in its description, whose link opens the request: `/admin/special-requests?request={id}`
 
 Success `201`:
 
@@ -3306,6 +3353,16 @@ The session must belong to a user with actor type `admin`. Mutations also requir
 
 Return global intervention queues, channel/site financial metrics, and a site breakdown for the admin dashboard. The `branch_receivables` metric is the sum of what each branch is still owed: its settlement receivable less money in transit, floored at zero. The `receivable_amount` fields and `workbench.totals.total_receivables` stay the raw ledger receivable.
 
+The `workbench` of all three dashboards (`/admin`, `/store-manager` and `/online-manager`) also holds:
+
+- `tasks`: at most eight of a kind for the managers and five for the admin, the longest waiting first. `since` is the full time a task began to wait (`null` for a payment that can be sent), `image` the piece's photo and `quantity` its pieces. A warehouse piece also has its `product_name`.
+- `counts`: the whole number of open tasks of each kind, keyed by the task's `key`. Take counts from here, never from the length of `tasks`.
+- `handed_over` (branch and admin only, the admin's for the warehouse): the ids of the place's allocations that are on their way to the Online store, so their hand-over can still be undone.
+- `sales_pace`: today's net sales beside the same weekday last week. `today_hours` and `last_week_hours` are running totals at the end of each hour in the store's time zone; `last_week_same_time` is last week's total at the present clock time, the only fair figure to compare `today_amount` with while the day is running.
+- `sales.net_sales` of the online site and `totals.online_net_sales`: online sales less today's refunds of online orders, whichever store paid them, as the sales report counts them. `totals.combined_sales` and `sales_pace` use the same net, so a home and the report it opens show one number. `direct_daily_net_sales` still subtracts only what the online store paid itself.
+- `cash_count_status.variance_at_count` (counted less calculated at the time of the count) and `change_since_count` (what the balance gained or lost since then). `has_alert`, and with it the admin's `cash_count_discrepancies` task, is true only when the count itself was short or over: a sale after a matching count makes the state `stale` without an alert.
+- `reported_short` in the details of a branch's incoming payment: the branch has counted it once and it was short, so the stores manager already knows and the rest may still arrive.
+
 Integration note: use on the admin landing page cards and charts.
 
 Body: none
@@ -3440,6 +3497,7 @@ Routes:
 - `GET /admin/users`
 - `POST /admin/users`
 - `GET /admin/users/{user}`
+- `GET /admin/users/{user}/disable-impact`
 - `PUT /admin/users/{user}`
 - `POST /admin/users/{user}/status`
 - `POST /admin/users/{user}/reset-password`
@@ -3494,6 +3552,8 @@ Status body for `POST /admin/users/{user}/status`:
   "status": "disabled"
 }
 ```
+
+Disabling an account, a new password from the admin and a change of role all end every session of the account, cut its paired phones off and cancel its unused password-reset and e-mail-change links. Enabling it again brings none of them back. A manager who is disabled keeps the store, and its work stays where it is. `GET /admin/users/{user}/disable-impact` says it beforehand, in `data.impact`: `open_sessions`, `paired_phones`, and `waiting`, the counts of the manager's own home page (`workbench.counts`), or `null` for other roles and for a manager without an active store.
 
 Reset password body for `POST /admin/users/{user}/reset-password`:
 
@@ -3711,10 +3771,10 @@ Categories belong to the whole catalog ([ADR 0043](../decisions/0043-catalog-wid
 
 Routes:
 
-- `GET /admin/categories`: every category in the saved order with `products_count` (all its products, hidden ones included), up to four `preview_products`, plus `uncategorized_count`, `uncategorized_preview_products` and `total_products_count`. «غير مصنف» is not a stored category.
+- `GET /admin/categories`: every category in the saved order with `products_count` (all its products, hidden ones included), `shop_products_count` (those customers find in it now: shown and in stock, 0 while the category is hidden), up to four `preview_products` with their `image`, plus `uncategorized_count`, `uncategorized_shop_count`, `uncategorized_preview_products` and `total_products_count`. «غير مصنف» is not a stored category.
 - `POST /admin/categories` and `PUT /admin/categories/{category}`: `name` (Arabic, required, 2 to 100 characters, unique), `name_en` (optional, at most 100, unique, empty saves `null`) and `is_active` (optional boolean, default `true` on create). A new category goes last. Neither name may be «غير مصنف» or `Uncategorized` (`422` with `codes.<field>: "category_name_reserved"`). Duplicates return `422` with `codes.<field>: "category_name_taken"`. `codes` is the stable key; `errors` keeps Laravel's messages.
 - `PUT /admin/categories/reorder`: `category_ids`, every category id exactly once, in the new order. Positions are saved in one transaction. A list that misses, repeats or adds an id returns `422` on `category_ids` with `codes.category_ids: "category_order_stale"` and changes nothing.
-- `DELETE /admin/categories/{category}`: optional `target_category_id`, another existing category; omitted or `null` leaves the products uncategorized. One transaction moves the products, then deletes the category. Returns `deleted_id`, `moved_products_count` and `target_category_id`. Deleting a category row by any other path also leaves its products uncategorized: the database never deletes a product with its category.
+- `DELETE /admin/categories/{category}`: optional `target_category_id`, another existing category; omitted or `null` leaves the products uncategorized. One transaction moves the products, then deletes the category. The products of a hidden category stay hidden from customers wherever they move: each gets its own online switch turned off, and `products_stay_hidden` is `true`. Returns `deleted_id`, `moved_products_count`, `target_category_id` and `products_stay_hidden`. Deleting a category row by any other path also leaves its products uncategorized: the database never deletes a product with its category.
 
 ### Product image galleries
 
@@ -3862,7 +3922,8 @@ Notes:
 - `audience` path parameter must be `public` or `vip`. It comes from the path and cannot change on edit.
 - A VIP coupon belongs to exactly one customer: `customer_ids` must hold one id. `GET /admin/coupons/customers` lists the active customers as `{ id, name, email }`, sorted by name.
 - `code` is 3 to 20 Latin letters, digits, `_` or `-`, and unique across public and VIP coupons, ignoring case. A code outside that pattern or already taken returns `422` with `errors.code`.
-- `value` must be greater than 0, and at most 100 for a `percentage` coupon. `PUT` accepts any subset of the fields; switching to `percentage` checks the stored value too.
+- `value` must be greater than 0, and from 1 to 100 for a `percentage` coupon. `PUT` accepts any subset of the fields; switching to `percentage` checks the stored value too.
+- `uses` counts the orders and branch sales the coupon was used in, without the cancelled and the refused, and `discount_given` is what it took off them in dollars. An order keeps only the code, so after a change of the code its older orders are no longer counted.
 
 Create body for `POST /admin/coupons`:
 
@@ -3895,7 +3956,9 @@ Success shape:
         "audience": "public",
         "customer_ids": [],
         "customers": [],
-        "is_active": true
+        "is_active": true,
+        "uses": 12,
+        "discount_given": 84.5
       }
     ]
   }
@@ -4033,6 +4096,8 @@ Each request is the customer shape of `POST /customers/special-orders` plus `sta
 - `quote` is `null` until the admin sends a price, then `{ "price", "at", "by" }`, the last price sent; the accept dialog starts from it. The customer's shape never has it
 
 To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}`, `طلب جملة #{id}` or `طلب ترميم #{id}` by the kind of request, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom`, `wholesale` or `restoration`). In the customer's `GET /customers/support-conversations/linkables`, each `return_requests` entry carries the `order_number` of its order, and each `special_orders` entry carries `order_type` and `customer_status` (as in `GET /customers/special-orders`), never the internal stage.
+
+In every staff answer about support conversations `unread_count` and `total_unread_count` count only what customers wrote since the reader last read. A colleague's answer is not new to the staff.
 
 The list has no type filter: the board filters by `type` in the browser, because its type chips count both types (`frontend/shared/specialRequests/requestsModel.js`, `filterRequests` and `countRequests`).
 
@@ -4184,11 +4249,18 @@ Success shape:
 
 Routes:
 
-- `GET /admin/notifications`
+- `GET /admin/notifications?per_page=25&cursor=&read=0&category=order`
 - `POST /admin/notifications/{notification}/read`
 - `POST /admin/notifications/read-all`
 
-Integration note: use on the admin notification bell dropdown and notifications center page.
+Integration note: use on the admin notification bell dropdown and notifications center page. The bell asks for `per_page=8`, the page for the lists that it shows.
+
+Any query parameter gives one page of the list, the latest first; without one the answer holds every notification and `page` is `null`. All three roles take the same parameters:
+
+- `per_page`: 1 to 50, 25 when it is left out.
+- `cursor`: `next_cursor` of the page before. The next page goes on after the last row, so what is read or arrives in between neither hides a row nor brings one twice.
+- `read`: `0` for the ones that nobody has read yet, `1` for the ones that were read.
+- `category`: `order`, `alert`, `message`, `financial` or `user`. `other` is every type that is none of these.
 
 Body for `POST /admin/notifications/read-all`: none
 
@@ -4204,7 +4276,7 @@ Success shape:
         "type": "order",
         "type_label": "طلب",
         "title": "طلب جديد ORD-20260505-0012",
-        "description": "تم استلام طلب جديد من سارة الأحمد بقيمة $185.50.",
+        "description": "من سارة الأحمد بقيمة $185.50.",
         "translation": {
           "key": "new_order",
           "order_number": "ORD-20260505-0012",
@@ -4215,10 +4287,18 @@ Success shape:
         "read": false,
         "link": "/admin/orders/12"
       }
-    ]
+    ],
+    "page": {
+      "per_page": 8,
+      "unread_count": 30,
+      "remaining": 1232,
+      "next_cursor": "1777972800_3"
+    }
   }
 }
 ```
+
+`unread_count` counts every notification that waits to be read, whatever the filters are; `remaining` counts the ones that fit the filters and follow this page. `next_cursor` is `null` on the last page.
 
 The newest `timestamp` comes first. A stock transfer has one notification per location and title: each later step writes over it, marks it unread and gives it the time of that step.
 
@@ -4290,13 +4370,14 @@ Important:
 
 ### GET `/store-manager/pos/products`
 
-Return up to 50 visible products, ordered by name and then ID, with their available quantities at the manager's branch. With no search term, the catalog includes products with positive available stock. A name search can also return matching products with zero available stock. Looking up products and composing an invoice leave stock and cash unchanged.
+Return up to 50 visible products, ordered by name and then ID, with their available quantities at the manager's branch. `total` counts all that match, and `page` brings the next 50. With no search term, the catalog includes products with positive available stock. A name search can also return matching products with zero available stock. Looking up products and composing an invoice leave stock and cash unchanged.
 
 The POS uses this endpoint for the initial catalog and product-name search.
 
 Query params:
 
-- `search` is optional. When provided, it must be a non-blank product name or partial name of up to 100 characters.
+- `search` is optional. When provided, it must be a non-blank product name or partial name of up to 100 characters. Spellings of one letter count as the same (`ة` and `ه`, `أ` and `ا`), and vowel signs are not needed.
+- `page` is optional and starts at 1.
 
 Success `200`:
 
@@ -4316,7 +4397,8 @@ Success `200`:
         "price": 120,
         "available_quantity": 3
       }
-    ]
+    ],
+    "total": 1
   }
 }
 ```
@@ -4335,7 +4417,7 @@ All `/store-manager/pos/...` routes below require the staff cookie, staff CSRF f
 - `PUT /store-manager/pos/draft/line` accepts `tab_id`, `revision`, `product_id`, and `quantity` (zero removes the line); stale revisions or unavailable quantities return `409`. `POST /store-manager/pos/draft/review` freezes the current revision; `POST /store-manager/pos/draft/edit` returns a review to editing or starts a fresh invoice after a receipt.
 - `POST /store-manager/pos/draft/scans/{id}/ack` accepts `tab_id` and atomically applies an eligible pending scan once. `POST /store-manager/pos/draft/sale` confirms the frozen draft with `tab_id`, `revision`, `confirmation_key`, `prices` (product ID and optional overridden unit price entries), and optional `final_total`. For a coupon sale send `coupon_code`, an empty `prices` array and no manual total. The code must match any applied draft coupon. Confirmation rechecks availability, terms and POS limits, then returns `sale.coupon_code`, `sale.coupon_discount` and the net `sale.total`. An identical retry is idempotent. A different code with that confirmation key returns 409.
 
-The phone first exchanges `{ "code": "…", "label": "…", "device_name": "…" }` at `POST /pos/phone-pairings`; this returns a seven-day bearer token with `pos:scan` only. The optional `device_name` (up to 80 characters) describes the model or device family separately from the editable label. Subsequent phone endpoints require that persisted device token, not a staff or customer cookie: `GET /pos/phone`, `POST /pos/phone/heartbeat`, `DELETE /pos/phone`, `PUT /pos/phone/coupon`, `POST /pos/phone/scans`, and `GET /pos/phone/scans/{request_id}`. When ready, the phone status and heartbeat include `generation`, `revision` and `coupon_code`. PUT the generation, revision and a public coupon code (or null) to the phone coupon endpoint. Only the code and new revision are returned. The endpoint rejects stale or non-editable drafts with 409. A scan includes a UUID `request_id` and product `code`; the result contains only its outcome and nonfinancial product/quantity feedback. A rejected scan returns HTTP 409 with `readiness` set to one of `away`, `logged_out`, `review`, `receipt`, `offline`. A conflicting request ID returns 409 without a readiness reason. Unacknowledged requests expire without replay. Camera access on a phone requires HTTPS. See [ADR 0016](../decisions/0016-phone-scanner-draft-and-readiness.md) for the lease, revocation and in-flight boundaries.
+The phone first exchanges `{ "code": "…", "label": "…", "device_name": "…" }` at `POST /pos/phone-pairings`; this returns a seven-day bearer token with `pos:scan` only. The optional `device_name` (up to 80 characters) describes the model or device family separately from the editable label. Subsequent phone endpoints require that persisted device token, not a staff or customer cookie: `GET /pos/phone`, `POST /pos/phone/heartbeat`, `DELETE /pos/phone`, `PUT /pos/phone/coupon`, `POST /pos/phone/scans`, and `GET /pos/phone/scans/{request_id}`. When ready, the phone status and heartbeat include `generation`, `revision` and `coupon_code`. PUT the generation, revision and a public coupon code (or null) to the phone coupon endpoint. Only the code and new revision are returned. The endpoint rejects stale or non-editable drafts with 409. A scan includes a UUID `request_id` and product `code`; the result contains only its outcome and nonfinancial product/quantity feedback. A rejected scan returns HTTP 409 with `readiness` set to one of `away`, `logged_out`, `review`, `receipt`, `offline`. A conflicting request ID returns 409 without a readiness reason. When somebody else writes for longer than the database waits, a phone endpoint returns `503` with `Retry-After: 1`: nothing was saved, and the same request can be sent again. Unacknowledged requests expire without replay. Camera access on a phone requires HTTPS. See [ADR 0016](../decisions/0016-phone-scanner-draft-and-readiness.md) for the lease, revocation and in-flight boundaries.
 
 ### GET `/store-manager/dashboard`
 
@@ -4441,7 +4523,20 @@ Success shape:
 
 Every branch request sends a staff notification after commit (`type: alert`) to its reviewers: Admin for all three types, linking to `/admin/products?tab=requests&request=<id>`, and the online manager for `addition` and `modification`, linking to `/store/products?tab=review-requests&request=<id>`. The titles are «طلب إضافة جديد», «طلب تعديل جديد» and «طلب تعبئة جديد». Their `translation` key is `product_request` (see [Admin notifications](#admin-notifications)). An online manager's own restock request notifies no one.
 
-`GET /store-manager/product-requests` returns requests belonging to the authenticated manager's assigned branch. Optional `type` values are `addition`, `modification`, and `restock`; optional `status` filters a request status. Restocks are grouped into a parent request with stable `id`/`number` and `lines`, each containing a product, line status, optional requested quantity, and current branch balance. Restock lines also include allocated, actually received, outstanding, remaining, and closed quantities; linked transfers and their receipt/shortage events; reviewer decisions, actor, time, and any closure reason. This history is read-only for branch managers.
+The four lists of product requests (`GET /admin/product-requests`, `/store-manager/product-requests`, `/online-manager/product-requests` and `/online-manager/product-requests/mine`) take the same optional filters. Without one, the answer holds every request with `page: null`.
+
+| Filter | Values |
+| --- | --- |
+| `state` | `open`: only requests that still wait (`pending`, `processing`, `partially_fulfilled`, `awaiting_purchase`). A restock is open while one of its lines waits. |
+| `request` | One request in any state, by its `id`: `34`, or `restock-12` for a restock. An unknown one gives an empty list. |
+| `page`, `per_page` | One page of the whole list, `10`, `25` (default) or `50` rows. |
+| `q` | With `page`: every typed word stands in the number, the product names, the QR code, the location or the requester. Letters are folded as in the shop's search. |
+| `sort` | With `page`: `newest` (default), `oldest`, or `name` (one row for each product asked for, so what two places ask for stands together; `q` then looks at that product alone). |
+| `type`, `status` | `restock`, `addition` or `modification`; one request status (without `page` only). |
+
+With `page`, `data.page` holds `page`, `per_page`, `total` (rows that match), `counts` (`all`, `restock`, `addition`, `modification`, before the search and the type) and `rows` in their order (`request_id`, and `line_id` when the row is one line of a restock). `data.requests` holds only the requests of these rows.
+
+`GET /store-manager/product-requests` returns requests belonging to the authenticated manager's assigned branch. Restocks are grouped into a parent request with stable `id`/`number` and `lines`, each containing a product, line status, optional requested quantity, and current branch balance. Restock lines also include allocated, actually received, outstanding, remaining, and closed quantities; linked transfers and their receipt/shortage events; reviewer decisions, actor, time, and any closure reason. This history is read-only for branch managers.
 
 Submit a multi-item restock with `POST /store-manager/product-requests`:
 
@@ -4537,7 +4632,7 @@ Branch managers have no review routes: `/store-manager/reviews…` returns `404`
 
 Routes:
 
-- `GET /store-manager/notifications`
+- `GET /store-manager/notifications`, with the parameters and the `page` of [the admin's list](#admin-notifications)
 - `POST /store-manager/notifications/{notification}/read`
 - `POST /store-manager/notifications/read-all`
 
@@ -4559,7 +4654,8 @@ Success shape:
         "read": false,
         "link": "/store/products/5"
       }
-    ]
+    ],
+    "page": null
   }
 }
 ```
@@ -4629,6 +4725,10 @@ The online manager can configure physical branches and warehouse as sales source
 
 The stores manager has the same online-visibility actions in the Admin Products tab (#59 comment 7133954258), over the same preferences: `GET /admin/online-catalog` (the Online Manager's `sources` and `products`), `PUT /admin/online-sources/{store}/status` (`enabled`), `PUT /admin/online-sources/order` (`store_ids`), `PUT /admin/products/{product}/online-sources/{store}` (`visible`) and `PUT /admin/products/{product}/online-visibility` (`visible`). `PUT /admin/products/{product}` also accepts `details`.
 
+### The order's journey
+
+`GET /admin/orders/{order}` and `GET /online-manager/orders/{order}` return `order.journey` (#404): what happened to the order, who did it and when, read from the order, its allocations, its refusal and its return visits. Each entry has `step`, `at` and `by` (`{ id, name }`), and both are `null` when the step happened but no date or person was kept. The steps are `placed`, `own_stock`, `shortage`, `missing` (handed over and not counted), `found` (its place found what it had reported missing, and prepares it again), `replaced`, `handed_off`, `handoff_undone`, `received`, `shipped`, `delivered`, `refused`, `parcel_received`, `refunded` and `cancelled`. A step about pieces adds `place`, `place_kind`, `quantity` and `piece` (the allocation's id), and `replaced` adds `to`. `shipped` adds the agreed shipping price as `amount`. `refunded` adds the cash given back as `amount`, with the part of it for shipping in `shipping`. The lists leave `journey` out. Each item of an Admin order also has `pieces` (`id`, `source`, `quantity`, `status`), to read where its allocations stand; the Admin does not act on them.
+
 ### Online order outcome: deliver and refuse
 
 A domestic shipped parcel ends in one of two ways (#297). The Admin and online order payloads expose `is_domestic`. For a shipment outside Syria, the online manager sees `can_deliver: true` and `can_refuse: false` while shipped, and a refusal attempt returns `422` on `international_order`. Both answer `409` unless the order is `shipped`, so a second delivery, a refusal after delivery, a delivery after refusal and a second refusal are all refused. Each sends `fulfillment.status.changed` after commit.
@@ -4644,7 +4744,7 @@ A domestic shipped parcel ends in one of two ways (#297). The Admin and online o
 
 A refused order is not a sale, like a cancelled one ([ADR 0044](../decisions/0044-refused-delivery.md)): the financial reports, the online and Admin dashboards' online sales, restock sales in the comparison, the Admin's `/admin/analytics` monthly revenue and product sales counts and `/admin/financials` leave it out. Cash on delivery was never paid, so `/admin/financials` lists no transaction for it and counts it in neither revenue nor refunds. It is not a received order: product reviews, the store rating and return requests answer it as for an undelivered order.
 
-Both answer `{ "message": "…", "data": { "order": { … } } }` with the online order. Online order rows carry:
+Both answer `{ "message": "…", "data": { "order": { … } } }` with the online order. An opened online order (`GET /online-manager/orders/{order}` and the answers of its actions) carries the fields below. A row of the list has `is_domestic`, `can_deliver` and `can_refuse` of them, and of a `refusal` its `id`, `destination` (`name`, `kind`) and `received_at`, which say whose turn it is.
 
 ```json
 {
@@ -4809,6 +4909,7 @@ Success `200` contains `sources` for global source status, `products` with a per
           "http://localhost/storage/product-images/11/side.png"
         ],
         "qr_code": "QR-DA-011",
+        "status": "active",
         "online_visible": true,
         "own_stock": 0,
         "has_site_balance": true,
@@ -4841,7 +4942,7 @@ Success `200` contains `sources` for global source status, `products` with a per
 }
 ```
 
-Warehouse source objects do not include `physical_quantity`. `available_quantity` is zero when a source is disabled globally or hidden for that product.
+`status` is the card's own state: `active`, `hidden` (sold nowhere) or `out_of_stock`. Warehouse source objects do not include `physical_quantity`. `available_quantity` is zero when a source is disabled globally or hidden for that product.
 
 ### Online Manager product requests
 
@@ -5062,7 +5163,20 @@ The optional `date` is a Damascus business day (`YYYY-MM-DD`, default today). Th
 - `401` indicates a missing session. `403` covers the wrong role, a missing assignment or an assignment outside the role’s scope, including a branch manager assigned to a warehouse.
 - `422` identifies an invalid or empty date or an invalid, empty or nonexistent store ID in `errors`.
 
-The response’s `data` contains `date`, `timezone`, `entries` and `movements`. Managers receive `store`. Admins receive `stores` and `selected_store_id` (null for all). Locations contain `id`, `name` and `system_key`. Both activity lists are arrays, empty when there are no results, newest first with natural ID order for ties.
+The response’s `data` contains `date`, `timezone`, `entries`, `totals` and `movements`. Managers receive `store`. Admins receive `stores` and `selected_store_id` (null for all). Locations contain `id`, `name` and `system_key`. Both activity lists are arrays, empty when there are no results, newest first with natural ID order for ties.
+
+### Totals
+
+`totals` adds up the `amount` of the returned `entries`, as two-decimal USD strings, so no screen calculates them again.
+
+```json
+{
+  "sales": { "in": "130.00", "out": "12.50", "kinds": [{ "type": "online_return", "amount": "12.50" }] },
+  "expenses": { "out": "10.35", "kinds": [{ "type": "supplies", "amount": "10.35" }] }
+}
+```
+
+In `sales`, `in` is the in-store and online sales and `out` is what was paid back for returns. `kinds` names only the entry types, or the expense categories, that the day has. A refused parcel has no `amount`, so it stands outside both sections; what the courier was paid for it is an expense.
 
 ### Activity entries
 
@@ -5072,11 +5186,11 @@ Sales, returns and refused parcels include `image_urls` on each line. Transfers 
 
 | Type | Source and time | Additional fields |
 | --- | --- | --- |
-| `pos_sale` | Invoice at confirmation | `amount`, `actor`, `lines` |
-| `online_sale` | Online order at placement, falling back to creation. Excludes carts, cancellations and refusals. | Post-coupon `amount` (zero if missing), `lines` |
-| `online_return` | Confirmed visit at the receiving store with at least one accepted unit | `order_number`, actual `amount`, `actor`, accepted `lines` |
+| `pos_sale` | Invoice at confirmation | `amount`, `actor`, `lines` with `unit_price` and `line_total`, and the rest of the till’s receipt: `subtotal`, nullable `coupon_code`, `coupon_discount` |
+| `online_sale` | Online order at placement, falling back to creation. Excludes carts, cancellations and refusals. | Post-coupon `amount` (zero if missing), `order_id`, `lines` |
+| `online_return` | Confirmed visit at the receiving store with at least one accepted unit | `order_number`, `order_id`, actual `amount`, `actor`, accepted `lines` |
 | `pos_return` | Refund movement or unpaid receipt as described below | `amount`, `actor`, `invoice_number`, accepted `lines`. An unverified local invoice gives null and an empty list. |
-| `refused_parcel` | Refusal at receipt, referenced by order number | `actor`, `lines` grouped by item and `condition` (intact, damaged, missing), `courier_paid` (null for a legacy unknown), `courier_paid_max`. No `amount` or contribution to sales or returns. |
+| `refused_parcel` | Refusal at receipt, referenced by order number | `order_id`, `actor`, `lines` grouped by item and `condition` (intact, damaged, missing), `courier_paid` (null for a legacy unknown), `courier_paid_max`. No `amount` or contribution to sales or returns. |
 | `expense` | Operating expense at payment | `description`, `category`, current corrected `amount`, `actor`, nullable `order_number` for linked courier payments |
 | `custom`, `restoration`, `wholesale` | Special request at creation | Current `status`, nullable `description` and `lines`. A `restoration` request has the customer's note as its `description` and no `lines`, and the page counts it with the custom orders |
 
@@ -5109,11 +5223,13 @@ Omit `date` for the current business day. The response includes the resolved `da
 
 `GET /admin/treasury?date=YYYY-MM-DD[&store_id=...]`, `GET /store-manager/treasury?date=YYYY-MM-DD`, and `GET /online-manager/treasury?date=YYYY-MM-DD` return `opening_balance`, `incoming_amount`, `outgoing_amount`, `calculated_balance`, posted movement details, and cash counts for the site and date. An administrator without `store_id` receives a `sites` array with one statement per active site.
 
+Every posted movement carries `reference` and a nullable `detail`. An expense and a vendor payment use the numbers of the expenses page, `M-000001` and `F-000001`, and `detail` holds the expense's description or the vendor's name.
+
 The opening balance sums signed movements before the local day's start. A current-day statement includes movements through its `as_of` timestamp; a past-day statement includes the full local day. A statement is calculated from treasury movements and does not write a movement. Store-manager and online-manager statements also include `management_movements` for same-day management withdrawals, funding, variance adjustments, and reversals at that site; these rows remain separate from sales, expenses, and the generic site movement list. Each row carries `movement_id` (the site movement, for a reversal request) and `reversed_by` (the reversal reference, or `null`); a reversal row also carries `reverses_reference`, and its `note` is the reversal reason only (clients render the reversed reference in their own language).
 
 ### GET management treasury and POST management operations
 
-`GET /admin/treasury/management` is limited to Admin users. It returns the management balance, active physical stores and the online COD store (never the warehouse), the combined management ledger, and spending totals by category (`salaries`, `owner_draw`, `general_admin`, `other`).
+`GET /admin/treasury/management` is limited to Admin users. It returns the management balance, active physical stores and the online COD store (never the warehouse), the combined management ledger, and spending totals by category (`salaries`, `owner_draw`, `general_admin`, `other`). The ledger comes in pages, the latest movement first: `page` and `per_page` (`10`, `25` by default, or `50`) choose the rows of `movements`, and `movements_page` holds `page`, `per_page` and `total`.
 
 `management.today` summarizes the current business day for the Admin home card: `business_date`, `opening_balance` (the balance carried in from earlier days), `incoming_amount` (cash received today, including store withdrawals and direct deposits) and `outgoing_amount` (spending and store funding paid out today, as a positive amount). A reversal counts on the side its movement falls.
 
@@ -5135,7 +5251,7 @@ The note is optional for each category and required for `other`. `POST /admin/tr
 
 For all three POST operations, the first request returns `201`; an identical retry returns `200` with `data.replayed: true` and creates no extra movement or notification. A changed request under the same key or stale expected balance returns `409`; invalid categories, missing required notes, nonpositive amounts, or management overspending return `422`. Funding includes both submitted balances in its request fingerprint. These operations affect only their treasury movements; they do not create sales, store expenses, vendor payments, receivables, or wallet entries.
 
-In the management response, each site includes `latest_count` (with `adjustment_reference` and an `adjustment` object when an unreversed adjustment closed it: `id`, `reference`, `movement_id` (the site movement to pass to the reversal endpoint, on any later day), signed `variance_amount`, `reason` and `posted_at`; both are `null` otherwise) and `cash_count_status` (`state` is `none`, `matched`, `mismatch`, or `stale`; `counted_balance` is the counted cash less any unreversed withdrawal recorded against that count; `current_diff` compares it with the current balance). Each management ledger row includes `movement_id` (the management movement) and `reversed_by`; reversal rows have `source_type=treasury_movement_reversal` and no `movement_id`.
+In the management response, each site includes `latest_count` (with `adjustment_reference` and an `adjustment` object when an unreversed adjustment closed it: `id`, `reference`, `movement_id` (the site movement to pass to the reversal endpoint, on any later day), signed `variance_amount`, `reason` and `posted_at`; both are `null` otherwise) and `cash_count_status` (`state` is `none`, `matched`, `mismatch`, or `stale`; `counted_balance` is the counted cash less any unreversed withdrawal recorded against that count; `current_diff` compares it with the current balance; `variance_at_count`, `change_since_count` and `has_alert` are explained under [the dashboards](#get-admindashboard)). Each management ledger row includes `movement_id` (the management movement) and `reversed_by`; reversal rows have `source_type=treasury_movement_reversal` and no `movement_id`.
 
 ### POST treasury variance adjustment and reversal
 

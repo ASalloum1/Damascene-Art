@@ -1,0 +1,5 @@
+.empty { display: grid; justify-items: center; gap: 4px; padding: 48px 16px; text-align: center; }
+.glyph { display: grid; place-items: center; block-size: 48px; inline-size: 48px; margin-block-end: 8px; border-radius: 50%; background: var(--wb-surface-subtle); color: var(--wb-ink-muted); }
+.title { margin: 0; color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.text { max-inline-size: 44ch; margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-base); line-height: var(--line-text); }
+.action { margin-block-start: 12px; }

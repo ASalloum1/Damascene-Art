@@ -1,192 +1,166 @@
-// Ported from the approved #86 prototype (commit 24c50983): ProductRequestCardsPrototype.jsx list views
-// and the ProductRequestReviewPrototype.jsx type tabs.
-import { useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpDown, ExternalLink, Inbox, Package, Store } from 'lucide-react';
+// The product requests of both staff apps (#86, #130, #404): one short row each with what is asked, whose turn it is and
+// since when. Pages bring the data of their role and open the request beside the list.
+import { useEffect, useRef, useState } from 'react';
+import { Inbox } from 'lucide-react';
 import { countWords } from './countWords.mjs';
-import { groupProductRequests } from './productRequestGroups.js';
+import { focusWasLost } from './focusWasLost.js';
+import { ageOf } from './home/homeModel.mjs';
+import { pressedRow } from './pressedRow.mjs';
+import { moneyText, qtyText, requestDateText, requestImage, requestTitle } from './productRequestLabels.js';
+import { lineNeedsDecision, lineState, needsDecision, REQUEST_TYPES, requestProgress } from './requestModel.mjs';
+import { changedFieldsText, lineStateBadge, requestStateBadge, TYPE_WORDS, waitingFor } from './requestWords.mjs';
+import { fullDateText } from './staffDateTime.mjs';
+import StockSearch from './StockSearch.jsx';
 import { storeDisplayName } from './storeDisplayName.mjs';
-import {
-  isLineOpen, isRequestOpen, lineStatusLabel, moneyText, qtyText,
-  requestDateText, requestImage, requestStatusLabel, requestTitle, typeLabel,
-} from './productRequestLabels.js';
-import { lineStatusClass } from './RestockLineSummary.jsx';
-import lineStyles from './restockLine.module.css';
 import look from './tabLook.module.css';
-import { useTabKeys } from './useTabKeys.js';
+import Badge from './ui/Badge.jsx';
+import Button from './ui/Button.jsx';
+import { Pages } from './ui/DataTable.jsx';
+import SelectField from './ui/SelectField.jsx';
+import Thumb from './ui/Thumb.jsx';
+import c from './ui/controls.module.css';
+import table from './ui/table.module.css';
 import './approvedRestockTheme.css';
 import styles from './ProductRequestQueue.module.css';
 
-const panelId = (type) => `request-panel-${type}`;
-const TYPE_TABS = {
-  restock: ['طلبات تعبئة', 'Restock Requests'],
-  addition: ['طلبات إضافة', 'Addition Requests'],
-  modification: ['طلبات تعديل', 'Edit Requests'],
-};
-
-function QueueImage({ src, alt, placeholderClassName, width, height = width }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) return <span className={placeholderClassName} aria-hidden="true"><Package size={24} /></span>;
-  return <img src={src} alt={alt} width={width} height={height} loading="lazy" onError={() => setFailed(true)} />;
+/** What a row asks for: how many pieces, or which parts of the card. */
+function Asked({ item, line, english }) {
+  const lines = line ? [line] : item.lines ?? [];
+  if (item.type === 'modification') return changedFieldsText(item, english);
+  if (item.type === 'addition') {
+    const price = item.product ? null : item.proposal?.price;
+    return <>{qtyText(item.quantity, english)}{price ? <small><bdi dir="ltr">{moneyText(price)}</bdi></small> : null}</>;
+  }
+  if (lines.length > 1) return countWords('product', lines.length, english ? 'en' : 'ar');
+  return lines[0]?.quantity == null ? (english ? 'Any quantity' : 'بلا كمية محددة') : qtyText(lines[0].quantity, english);
 }
 
+/**
+ * @param {object} list — what `useProductRequests` brings; `onFilterChange` writes the search, type, state and order into
+ *   the address it reads
+ * @param {string[]} types — the kinds this reader sees
+ * @param {boolean} readOnly — the reader's own requests: no place, and the button only opens
+ * @param {string|number|null} openId — the request that is open beside the list
+ */
 export default function ProductRequestQueue({
-  requests = [],
-  lang = 'ar',
-  types = ['restock', 'addition', 'modification'],
-  // Both read from the address by `requestFilters`; `onFilterChange({ type, status })` writes them back.
-  typeFilter,
-  statusFilter,
-  onFilterChange,
-  sortBy,
-  onSortByChange,
-  readOnly = false,
-  openRequest,
-  imageFor = (image) => image || '',
-  fallbackStoreName = '',
+  list, lang = 'ar', types = REQUEST_TYPES, onFilterChange, readOnly = false, openId = null, onOpen, imageFor = (image) => image || '', fallbackStoreName = '',
 }) {
+  const [now] = useState(() => Date.now());
   const english = lang === 'en';
-  const activeType = typeFilter;
-  const { listProps, tabProps } = useTabKeys({ active: activeType, onSelect: (type) => onFilterChange({ type: type === 'all' ? undefined : type }), panelId });
-  const pool = requests
-    .filter((item) => types.includes(item.type))
-    .filter((item) => statusFilter === 'all' || isRequestOpen(item))
-    .toSorted((left, right) => String(right.created_at || '').localeCompare(String(left.created_at || '')));
-  const items = activeType === 'all' ? pool : pool.filter((item) => item.type === activeType);
-  const groups = sortBy === 'name' ? groupProductRequests(items, lang) : [];
-  const ForwardArrow = english ? ArrowRight : ArrowLeft;
-  const triggerLabel = readOnly ? (english ? 'View Details' : 'عرض التفاصيل') : (english ? 'Review Request' : 'مراجعة الطلب');
+  const tx = (ar, en) => (english ? en : ar);
+  const { rows, counts, filters } = list;
+  // A decided request leaves the open ones and takes the focus with it: the one in its place gets it.
+  const body = useRef(null);
+  const place = useRef(null);
+  useEffect(() => {
+    if (place.current === null || openId !== null || !focusWasLost()) return;
+    const names = [...(body.current?.querySelectorAll('[data-request]') ?? [])];
+    names[Math.min(place.current, names.length - 1)]?.focus();
+    place.current = null;
+  }, [rows, openId]);
+  const heading = readOnly ? tx('طلباتي المرسلة', 'My Submitted Requests') : tx('الطلبات الواردة للمراجعة', 'Incoming Requests for Review');
   const storeName = (item) => storeDisplayName(item.store ?? item.requester?.store, english) || fallbackStoreName;
-
-  function summary(item) {
-    if (item.type === 'restock') {
-      if (item.lines?.length !== 1) return countWords('item', item.lines?.length ?? 0, lang);
-      return item.lines[0].quantity == null ? (english ? 'No qty' : 'بلا كمية') : qtyText(item.lines[0].quantity, english);
-    }
-    if (item.type === 'addition') return qtyText(item.quantity, english);
-    return english ? 'Shared card edit' : 'تعديل بيانات مشتركة';
-  }
-
-  function highlight(item) {
-    if (item.type !== 'restock') return moneyText(item.proposal?.price ?? item.product?.price ?? item.resolved_product?.price, english);
-    const open = item.lines?.filter(isLineOpen).length ?? 0;
-    return countWords('openItem', open, english ? 'en' : 'ar');
-  }
+  const filtered = Boolean(filters.q.trim()) || filters.type !== 'all';
 
   return (
-    <section className={styles.queue} aria-label={english ? 'Product requests' : 'طلبات المنتجات'} data-approved-theme="">
-      <div {...listProps} className={styles.sectionTabs} aria-label={readOnly ? (english ? 'My request types' : 'نوع طلباتي') : (english ? 'Request type' : 'نوع الطلب')}>
-        {['all', ...types].map((type) => (
-          <button key={type} {...tabProps(type)} id={`request-tab-${type}`}>
-            {type === 'all' ? (english ? 'All' : 'الكل') : TYPE_TABS[type][english ? 1 : 0]}
-            <span className="centred-digits">{type === 'all' ? pool.length : pool.filter((item) => item.type === type).length}</span>
-          </button>
-        ))}
+    <section className={styles.queue} aria-label={tx('طلبات المنتجات', 'Product requests')} data-approved-theme="">
+      <h2 className="visually-hidden">{heading}</h2>
+      <div className={styles.tools}>
+        <StockSearch value={filters.q} onChange={(q) => onFilterChange({ q })} label={tx('بحث في الطلبات', 'Search requests')}
+          placeholder={readOnly ? tx('بحث بالمنتج أو رقم الطلب…', 'Search by product or number…') : tx('بحث بالمنتج أو الرقم أو المتجر…', 'Search by product, number or store…')} clearLabel={tx('مسح البحث', 'Clear search')} />
+        <div className={styles.chips} role="group" aria-label={readOnly ? tx('نوع طلباتي', 'My request types') : tx('نوع الطلب', 'Request type')}>
+          {['all', ...types].map((type) => {
+            const name = type === 'all' ? tx('الكل', 'All') : tx(...TYPE_WORDS[type].many);
+            const count = counts[type] ?? '—';
+            return (
+              <button key={type} type="button" className={look.chip} aria-pressed={filters.type === type} aria-label={`${name} ${count}`} onClick={() => onFilterChange({ type: type === 'all' ? undefined : type })}>
+                {name} <span className={look.chipCount}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className={styles.end}>
+          <div className={c.segments} role="group" aria-label={tx('حالة الطلبات', 'Request status')}>
+            <button type="button" className={c.segment} aria-pressed={filters.status === 'open'} onClick={() => onFilterChange({ status: undefined })}>{tx('الطلبات المفتوحة', 'Open Requests')}</button>
+            <button type="button" className={c.segment} aria-pressed={filters.status === 'all'} onClick={() => onFilterChange({ status: 'all' })}>{tx('كل الحالات', 'All Statuses')}</button>
+          </div>
+          <SelectField ariaLabel={tx('ترتيب الطلبات', 'Sort requests')} value={filters.sort} onChange={(event) => onFilterChange({ sort: event.target.value === 'newest' ? undefined : event.target.value })} options={[
+            { value: 'newest', label: tx('الأحدث أولاً', 'Newest First') },
+            { value: 'oldest', label: tx('الأقدم أولاً', 'Oldest First') },
+            { value: 'name', label: tx('اسم المنتج (أبجدي)', 'Product Name (A–Z)') },
+          ]} />
+        </div>
       </div>
 
-      <div id={panelId(activeType)} role="tabpanel" aria-labelledby={`request-tab-${activeType}`} className={styles.panel}>
-        <div className={styles.filterRow}>
-          <div>
-            <h2 className={styles.sectionTitle}>{readOnly ? (english ? 'My Submitted Requests' : 'طلباتي المرسلة') : (english ? 'Incoming Requests for Review' : 'الطلبات الواردة للمراجعة')}</h2>
-            <p className={styles.sectionSubtitle}>
-              {readOnly
-                ? (english ? 'Open any card to track per-item status and decisions.' : 'افتح أي بطاقة لمتابعة تفاصيل البنود وحالتها والقرارات.')
-                : (english ? 'Open a request card to inspect photos, compare branches, and decide.' : 'افتح بطاقة الطلب لمراجعة الصور والبيانات ومقارنة الفروع واتخاذ القرار.')}
-            </p>
+      {rows.length ? (
+        <div className={table.card}>
+          <div className={table.scroll}>
+            <table className={`${table.table} ${table.sticky} ${table.opens} ${styles.list}`} aria-label={heading} aria-busy={list.busy} data-own={readOnly || undefined}>
+              <thead>
+                <tr>
+                  <th scope="col">{tx('المنتج', 'Product')}</th>
+                  <th scope="col">{tx('النوع', 'Type')}</th>
+                  <th scope="col">{tx('المطلوب', 'Asked for')}</th>
+                  {readOnly ? null : <th scope="col">{tx('الجهة الطالبة', 'Asked by')}</th>}
+                  <th scope="col">{tx('الحالة', 'Status')}</th>
+                  <th scope="col">{tx('التاريخ', 'Since')}</th>
+                  <th scope="col"><span className="visually-hidden">{tx('الإجراء', 'Action')}</span></th>
+                </tr>
+              </thead>
+              <tbody ref={body} onFocus={(event) => { place.current = event.target.closest('tr').rowIndex - 1; }}>
+                {rows.map(({ key, item, line }) => {
+                  const title = line?.product?.name ?? requestTitle(item, english);
+                  const { done, total, state } = requestProgress(item);
+                  const badge = line ? lineStateBadge(line, english) : requestStateBadge(item, state, english);
+                  // By name a row is one product, so its state and its button are those of the product alone.
+                  const waits = waitingFor(item, line ? lineState(line) : state, english, line);
+                  const mine = !readOnly && (line ? lineNeedsDecision(line) : needsDecision(item));
+                  return (
+                    <tr key={key} data-selected={openId === item.id || undefined} onClick={(event) => { if (pressedRow(event)) onOpen(item); }}>
+                      <th scope="row">
+                        <div className={styles.product}>
+                          <Thumb src={imageFor(line?.product?.image ?? requestImage(item))} />
+                          <div>
+                            <button type="button" className={`${table.open} ${styles.name}`} data-request={key} title={title} aria-haspopup="dialog" onClick={() => onOpen(item)}><bdi>{title}</bdi></button>
+                            <small><bdi dir="ltr">{item.number}</bdi>{line && total > 1 ? <> · {tx(`مع ${countWords('product', total - 1, 'ar', { afterPreposition: true })} في الطلب نفسه`, `with ${countWords('product', total - 1, 'en')} in one request`)}</> : null}</small>
+                          </div>
+                        </div>
+                      </th>
+                      <td>{tx(...TYPE_WORDS[item.type].one)}{item.proposal?.marketing_scene?.preview_url ? <small>{tx('مع مشهد تسويقي', 'with a marketing scene')}</small> : null}</td>
+                      <td className={styles.asked}><Asked item={item} line={line} english={english} /></td>
+                      {readOnly ? null : <td><bdi>{storeName(item)}</bdi></td>}
+                      <td>
+                        <Badge {...badge} />
+                        {/* The button of the row says that it waits for the reader. */}
+                        {!mine && waits ? <small>{waits}</small> : null}
+                        {done > 0 && done < total ? <small>{tx(`انتهى ${done} من ${total}`, `${done} of ${total} done`)}</small> : null}
+                      </td>
+                      <td><time dateTime={item.created_at ?? undefined} title={requestDateText(item, english)}>{waits ? ageOf(item.created_at, now, lang)?.text ?? '—' : fullDateText(item.created_at)}</time></td>
+                      <td className={table.edge}>
+                        {mine ? <Button size="sm" variant="outline" aria-haspopup="dialog" aria-label={`${tx('مراجعة الطلب', 'Review Request')}: ${title} (${item.number})`} onClick={() => onOpen(item)}>{tx('مراجعة', 'Review')}</Button> : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-          <div className={styles.filterControls}>
-            <div className={styles.pillGroup} role="group" aria-label={english ? 'Request status' : 'حالة الطلبات'}>
-              <button type="button" className={look.chip} aria-pressed={statusFilter === 'open'} onClick={() => onFilterChange({ status: undefined })}>{english ? 'Open Requests' : 'الطلبات المفتوحة'}</button>
-              <button type="button" className={look.chip} aria-pressed={statusFilter === 'all'} onClick={() => onFilterChange({ status: 'all' })}>{english ? 'All Statuses' : 'كل الحالات'}</button>
-            </div>
-            <div className={styles.pillGroup} role="group" aria-label={english ? 'Sort requests' : 'ترتيب الطلبات'}>
-              <button type="button" className={look.chip} aria-pressed={sortBy === 'newest'} onClick={() => onSortByChange('newest')}><ArrowUpDown size={13} aria-hidden="true" />{english ? 'Newest First' : 'الأحدث أولاً'}</button>
-              <button type="button" className={look.chip} aria-pressed={sortBy === 'name'} onClick={() => onSortByChange('name')}><ArrowUpDown size={13} aria-hidden="true" />{english ? 'Product Name (A–Z)' : 'اسم المنتج (أبجدي)'}</button>
-            </div>
+          {list.pagination ? <Pages {...list.pagination} english={english} /> : null}
+        </div>
+      ) : list.waiting ? (
+        <div className={styles.empty} role="status">{tx('جارٍ تحميل الطلبات…', 'Loading requests…')}</div>
+      ) : (
+        <div className={styles.empty} role="status">
+          <Inbox size={28} strokeWidth={1.5} aria-hidden="true" />
+          <strong>{filtered ? tx('لا توجد طلبات مطابقة للفلاتر الحالية.', 'No requests match the current filters.')
+            : filters.status === 'open' ? (readOnly ? tx('لا طلبات مفتوحة لك الآن.', 'You have no open requests.') : tx('لا طلبات تنتظر الآن.', 'No requests wait now.')) : tx('لا توجد طلبات بعد.', 'No requests yet.')}</strong>
+          <div className={styles.ways}>
+            {/* The search looks through the open requests only, until the reader asks for all. */}
+            {filters.status === 'open' ? <Button size="sm" variant="outline" onClick={() => onFilterChange({ status: 'all' })}>{filtered ? tx('البحث في كل الحالات', 'Search all statuses') : tx('عرض كل الحالات', 'Show all statuses')}</Button> : null}
+            {filtered ? <Button size="sm" variant="ghost" onClick={() => onFilterChange({ q: undefined, type: undefined })}>{tx('مسح الفلاتر', 'Clear filters')}</Button> : null}
           </div>
         </div>
-
-        {sortBy === 'newest' ? (
-          <div className={styles.grid}>
-            {items.map((item) => {
-              const title = requestTitle(item, english);
-              const number = item.number || item.id;
-              return (
-                <article className={styles.card} key={item.id}>
-                  <div className={styles.media}>
-                    <QueueImage src={imageFor(requestImage(item))} alt={title} placeholderClassName={styles.imagePlaceholder} width={320} height={240} />
-                    <span className={styles.badge}>{requestStatusLabel(item, english)}</span>
-                    <span className={styles.typeBadge}>{typeLabel(item.type, english)}</span>
-                    {item.type === 'restock' && item.lines?.length > 1 ? (
-                      <span className={styles.miniThumbs}>
-                        {item.lines.slice(0, 3).map((line) => <QueueImage key={line.id} src={imageFor(line.product?.image)} alt={line.product?.name || ''} placeholderClassName={styles.thumbPlaceholder} width={30} />)}
-                        <span>{countWords('item', item.lines.length, lang)}</span>
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className={styles.cardInfo}>
-                    <span className={styles.requestMeta}><span><bdi dir="ltr">{number}</bdi></span><span>{requestDateText(item, english)}</span></span>
-                    <h3><bdi>{title}</bdi></h3>
-                    {item.proposal?.marketing_scene?.preview_url ? <span className={styles.sceneMeta}>{english ? 'Marketing scene attached' : 'مشهد تسويقي مرفق'}</span> : null}
-                    <p className={styles.store}><Store size={15} aria-hidden="true" /><bdi>{storeName(item)}</bdi><span>{summary(item)}</span></p>
-                    <div className={styles.cardBottom}>
-                      <strong>{highlight(item)}</strong>
-                      <button type="button" className={styles.cardTrigger} onClick={() => openRequest(item)} aria-label={`${triggerLabel}: ${title} (${number})`}>
-                        {triggerLabel}<ForwardArrow size={16} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className={styles.alphaGroups}>
-            {groups.map((group) => (
-              <section key={group.key} className={styles.alphaGroup} aria-label={group.name}>
-                <div className={styles.alphaGroupHead}>
-                  <div className={styles.groupProduct}>
-                    <QueueImage src={imageFor(group.image)} alt={group.name} placeholderClassName={styles.thumbPlaceholder} width={56} />
-                    <strong><bdi>{group.name}</bdi></strong>
-                  </div>
-                  <span className={lineStyles.statusPill}>{countWords('request', group.requests.length, lang)}</span>
-                </div>
-                <div className={styles.alphaRows}>
-                  {group.requests.map((row) => (
-                    <div key={row.key} className={styles.alphaRow}>
-                      <div className={styles.alphaRowMeta}>
-                        <strong><bdi>{storeName(row.request)}</bdi></strong>
-                        <span className={styles.alphaRowId}><bdi dir="ltr">{row.requestNumber}</bdi></span>
-                        <span className={lineStyles.statusPill}>{typeLabel(row.type, english)}</span>
-                        {row.line ? (
-                          <>
-                            <span className={lineStyles.restockMetric}>
-                              {english ? 'Requested' : 'المطلوب'}: <strong>{row.line.quantity == null ? (english ? 'No qty (Manager decides)' : 'بلا كمية (تقدير المدير)') : qtyText(row.line.quantity, english)}</strong>
-                            </span>
-                            <span className={lineStatusClass(row.line.status)}>{lineStatusLabel(row.line, english)}</span>
-                          </>
-                        ) : null}
-                      </div>
-                      <button type="button" className={styles.alphaOpenBtn} onClick={() => openRequest(row.request)}>
-                        <ExternalLink size={14} aria-hidden="true" />{english ? 'Open Original Request' : 'فتح الطلب الأصلي'}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        )}
-
-        {items.length === 0 ? (
-          <div className={styles.empty} role="status">
-            <Inbox size={32} aria-hidden="true" />
-            <strong>{english ? 'No requests match the current filters.' : 'لا توجد طلبات مطابقة للفلاتر الحالية.'}</strong>
-            <p>{statusFilter === 'open'
-              ? (english ? 'Switch to All Statuses to view closed and resolved requests.' : 'يمكنك عرض «كل الحالات» لمشاهدة الطلبات المغلقة والمحسومة أيضاً.')
-              : (english ? 'Try another request type.' : 'جرّب تغيير نوع الطلب.')}</p>
-          </div>
-        ) : null}
-      </div>
+      )}
     </section>
   );
 }

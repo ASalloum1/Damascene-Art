@@ -32,7 +32,7 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
   await expect(managerPicker).toBeVisible({ timeout: 10_000 });
   await expect(managerPicker.getByLabel('تصفية المدراء')).toHaveValue('');
   await managerPicker.getByRole('button', /مدير متجر \(/).first().tap();
-  await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByLabel('نص الرسالة')).toBeVisible({ timeout: 10_000 });
 
   const messageText = 'Admin stock audit note 2026';
   const sendPromise = browser.waitForResponse(/\/api\/staff\/internal-conversations\/\d+\/messages$/);
@@ -90,12 +90,9 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
   await expect(screen.getByRole('tab', 'Internal conversations')).toBeVisible({ timeout: 5_000 });
   await expect(screen.getByRole('tab', 'Customer support')).toBeVisible();
 
-  const subtabsBg = await browser.evaluate(() => {
-    const el = document.querySelector('.im-subtabs');
-    return el ? getComputedStyle(el).backgroundColor : '';
-  });
-  expect(subtabsBg).not.toBe('rgba(0, 0, 0, 0)');
-  expect(subtabsBg).not.toBe('transparent');
+  // The open section is raised in the box of its tabs, on a ground of its own (#404).
+  const openGround = await browser.evaluate(() => getComputedStyle(document.querySelector('.im-shell [role="tab"][aria-selected="true"]')!).backgroundColor);
+  expect(openGround).not.toBe('rgba(0, 0, 0, 0)');
 
   await browser.setViewport({ width: 390, height: 844 });
   await expect(screen.getByRole('button', 'Back to conversations')).toBeVisible({ timeout: 5_000 });
@@ -125,7 +122,7 @@ test('the internal and fulfillment panels explain a failed load in Arabic, never
   await banner.getByRole('button', 'إعادة المحاولة').tap();
   await expect(banner).toHaveCount(0);
 
-  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await screen.getByRole('tab', 'رسائل مهام التجهيز').tap();
   await expect(banner).toContainText('تعذّر تحميل رسائل التجهيز', { timeout: 10_000 });
   await expect(screen.getByText('لا توجد رسائل مهام تجهيز')).toHaveCount(0);
   await expect(screen.getByText(serverText.fulfillment)).toHaveCount(0);
@@ -139,10 +136,10 @@ test('#179 a half-written reply or support thread asks before it is lost', { ses
   const main = screen.getByRole('main');
   const question = screen.getByText('لديك تغييرات غير محفوظة. هل تريد تجاهلها؟');
   await app.open('/messages');
-  await main.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await main.getByRole('tab', 'رسائل مهام التجهيز').tap();
   await expect(browser).toHaveURL(/section=fulfillment/);
   await browser.reload();
-  await expect(main.getByRole('button', 'رسائل مهام التجهيز')).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
+  await expect(main.getByRole('tab', 'رسائل مهام التجهيز')).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
 
   await main.getByRole('button', /DA-E2E-70-001/).filter({ hasText: 'Damascene Art Downtown' }).tap();
   const reply = main.getByLabel('نص رسالة التجهيز');
@@ -178,7 +175,7 @@ test('a branch reply on a fulfillment task reaches the open Admin thread without
   if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
   await app.open('/messages');
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
-  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await screen.getByRole('tab', 'رسائل مهام التجهيز').tap();
   const thread = screen.getByRole('button', /DA-E2E-70-001/).filter({ hasText: 'Damascene Art Downtown' });
   await thread.tap();
   await expect(screen.getByLabel('نص رسالة التجهيز')).toBeVisible({ timeout: 10_000 });
@@ -263,7 +260,7 @@ test('a failed internal message send shows the app toast and keeps the draft', {
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير متجر \(/).first().tap();
-  await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByLabel('نص الرسالة')).toBeVisible({ timeout: 10_000 });
   await screen.getByLabel('نص الرسالة').fill('A note that could not be sent');
   await screen.getByRole('button', 'إرسال').tap();
 
@@ -315,7 +312,7 @@ test('#179 a half-written reply stays with its own conversation in the three mes
   await note.fill('');
   await main.getByRole('button', 'إزالة الصورة').tap();
 
-  await main.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await main.getByRole('tab', 'رسائل مهام التجهيز').tap();
   await main.getByRole('button', /DA-E2E-70-001/).first().tap();
   const task = main.getByLabel('نص رسالة التجهيز');
   await task.fill('ملاحظة لمهمة واحدة فقط');

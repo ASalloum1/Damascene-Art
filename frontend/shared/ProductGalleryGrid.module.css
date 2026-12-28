@@ -22,6 +22,7 @@
 }
 
 .variantRoot {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -279,16 +280,22 @@
   gap: 12px;
 }
 
-@media (max-width: 720px) {
+/* The gallery's own width decides: beside the fields it is narrower than the window. */
+@container (max-width: 560px) {
   .aGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 480px) {
+@container (max-width: 300px) {
   .aGrid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Before the first photo the drop area is all there is. */
+.aDropZone:only-child {
+  grid-column: 1 / -1;
 }
 
 .aCard {
@@ -531,32 +538,14 @@
   gap: 6px;
 }
 
-.deleteConfirmBtn,
 .deleteCancelBtn {
+  composes: ghost sm from './ui/controls.module.css';
   flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 32px;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--color-cream);
-  font: inherit;
-  font-size: max(12px, var(--font-size-xs));
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
 }
 
 .deleteConfirmBtn {
+  composes: danger sm from './ui/controls.module.css';
   flex: 1 0 auto;
-  border: 1px solid var(--gallery-danger-text);
-  color: var(--gallery-danger-text);
-}
-
-.deleteCancelBtn {
-  border: 1px solid var(--color-cream-deep);
-  color: var(--gallery-ink);
 }
 
 /* Focus rings */
@@ -568,7 +557,6 @@
 
 /* Production additions: the visually hidden file input, busy state and disabled actions. */
 .deleteIconBtn:disabled,
-.deleteConfirmBtn:disabled,
 .setPrimaryBtn:disabled,
 .restoreBtn:disabled,
 .dragChip:disabled {

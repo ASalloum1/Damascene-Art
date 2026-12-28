@@ -13,6 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import {
+  fetchSceneAllowance,
   fetchSceneThemes,
   generateMarketingScene,
   saveMarketingScene,
@@ -22,6 +23,8 @@ import ThemeStrip from '../components/scene/ThemeStrip.jsx';
 import * as productImagesApi from '../api/productImagesApi.js';
 import ProductLoadFailure from '../../../shared/ProductLoadFailure.jsx';
 import SceneStage from '../../../shared/SceneStage.jsx';
+import { costLines, isSpent, spentText } from '../../../shared/marketingScene/sceneAllowance.mjs';
+import useSceneAllowance from '../../../shared/marketingScene/useSceneAllowance.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { marketingSceneCopy, sceneErrorMessage } from '../../../shared/marketingSceneCopy.mjs';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -30,8 +33,10 @@ import { useToast } from '../components/ui/toastContext.js';
 import MarketingSceneWorkspace from '../../../shared/marketingScene/MarketingSceneWorkspace.jsx';
 import '../../../shared/approvedRestockTheme.css';
 import styles from '../../../shared/MarketingScenePage.module.css';
+import PageHead from '../../../shared/staffShell/PageHead.jsx';
 
 const SCENE_API = {
+  fetchSceneAllowance,
   fetchSceneThemes,
   generateMarketingScene,
   saveMarketingScene,
@@ -60,9 +65,11 @@ function RequestMarketingScenePage() {
   const english = preferences.language === 'en';
   const t = marketingSceneCopy(english);
   const { request } = useStoreManager();
-  const requestsResource = useStoreResource('productRequests');
+  const requestsResource = useStoreResource('openProductRequests');
   const requests = requestsResource.data?.requests ?? [];
   const attachableRequests = requests.filter((item) => item.status === 'pending' && item.proposal?.image);
+  const { allowance, refresh: refreshAllowance } = useSceneAllowance(fetchSceneAllowance);
+  const spent = isSpent(allowance);
   const [requestId, setRequestId] = useState('');
   const [themes, setThemes] = useState([]);
   const [themesLoading, setThemesLoading] = useState(true);
@@ -129,12 +136,13 @@ function RequestMarketingScenePage() {
         const status = generationError?.status;
         setError(status === 422
           ? t.requestNeedsImageError
-          : status === 429 || status === 503
-            ? sceneErrorMessage({ status }, 'generate', english)
+          : status === 429 || status === 503 || generationError?.errorCode === 'scene.in_progress'
+            ? sceneErrorMessage(generationError, 'generate', english)
             : t.requestGenerateFailed);
       }
     } finally {
       if (ownsGeneration()) setSubmitting(false);
+      refreshAllowance();
     }
   }
 
@@ -152,10 +160,7 @@ function RequestMarketingScenePage() {
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
-      <header className={styles.header}>
-        <h1 className={styles.title}>{t.requestTitle}</h1>
-        <p className={styles.sub}>{t.requestSub}</p>
-      </header>
+      <PageHead help={t.requestSub} />
 
       <div className={styles.studio}>
         <div className={styles.setup}>
@@ -180,10 +185,11 @@ function RequestMarketingScenePage() {
 
           <div className={styles.dock}>
             {error ? <div className={styles.errorBanner} role="alert"><AlertCircle size={16} aria-hidden="true" /><span>{error}</span></div> : null}
-            <button type="button" className={styles.primaryButton} disabled={!selectedRequest || !selectedThemeId || submitting} onClick={generateForRequest} aria-busy={submitting}>
+            <button type="button" className={styles.primaryButton} disabled={!selectedRequest || !selectedThemeId || submitting || spent} onClick={generateForRequest} aria-busy={submitting}>
               {submitting ? <><Loader2 size={16} className={styles.spinIcon} aria-hidden="true" />{t.generating}</> : <><Sparkles size={16} aria-hidden="true" />{t.requestGenerate}</>}
             </button>
-            <p className={styles.dockHint}>{submitting || !missingStep ? t.durationHint : missingStep}</p>
+            <p className={styles.dockHint}>{spent ? spentText(allowance, english) : submitting || !missingStep ? t.durationHint : missingStep}</p>
+            {spent ? null : <p className={styles.dockHint}>{costLines(allowance, english).join(' ')}</p>}
           </div>
         </div>
 

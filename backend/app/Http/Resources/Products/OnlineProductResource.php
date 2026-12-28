@@ -4,6 +4,7 @@ namespace App\Http\Resources\Products;
 
 use App\Http\Resources\ApiResource;
 use App\Models\Product;
+use App\Support\ApiPresenter;
 use Illuminate\Http\Request;
 
 /**
@@ -39,6 +40,7 @@ class OnlineProductResource extends ApiResource
             // The edit form opens on the card's category (#325).
             'category_id' => $this->category_id,
             'qr_code' => $this->qr_code,
+            'status' => ApiPresenter::normalizeProductStatus($this->status),
             'online_visible' => ! $this->online_hidden,
             'own_stock' => $this->stock['own_stock'],
             'has_site_balance' => $this->stock['has_site_balance'],

@@ -16,15 +16,20 @@ class Cart extends Model
 {
     use HasFactory;
 
-    public function scopeOnlineSalesBetween(Builder $query, DateTimeInterface $start, DateTimeInterface $endExclusive): Builder
+    /** Online orders that count as sales: neither cancelled nor refused. */
+    public function scopeOnlineSales(Builder $query): Builder
     {
         // Match ApiPresenter's case and separator normalization before loading any order lines.
         $excluded = array_map(fn ($status) => str_replace(['-', ' '], '_', $status),
             ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'refused']));
 
-        return $query->whereRaw('COALESCE(placed_at, created_at) >= ?', [$start])
-            ->whereRaw('COALESCE(placed_at, created_at) < ?', [$endExclusive])
-            ->whereNotIn(DB::raw("REPLACE(REPLACE(LOWER(TRIM(COALESCE(status, ''))), '-', '_'), ' ', '_')"), $excluded);
+        return $query->whereNotIn(DB::raw("REPLACE(REPLACE(LOWER(TRIM(COALESCE(status, ''))), '-', '_'), ' ', '_')"), $excluded);
+    }
+
+    public function scopeOnlineSalesBetween(Builder $query, DateTimeInterface $start, DateTimeInterface $endExclusive): Builder
+    {
+        return $query->onlineSales()->whereRaw('COALESCE(placed_at, created_at) >= ?', [$start])
+            ->whereRaw('COALESCE(placed_at, created_at) < ?', [$endExclusive]);
     }
 
     protected $fillable = [
@@ -106,6 +111,22 @@ class Cart extends Model
         return $this->belongsTo(User::class, 'delivered_by_user_id');
     }
 
+    public function shippedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'shipped_by_user_id');
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by_user_id');
+    }
+
+    /** The visits in which a branch took pieces of this order back and paid the customer. */
+    public function returnVisits(): HasMany
+    {
+        return $this->hasMany(CustomerReturnVisit::class);
+    }
+
     public function refusal(): HasOne
     {
         // The parcel's units (#302) read the order's lines through refusal->cart without a query.
@@ -114,7 +135,7 @@ class Cart extends Model
 
     public function productCarts(): HasMany
     {
-        return $this->hasMany(ProductCart::class);
+        return $this->hasMany(ProductCart::class)->chaperone();
     }
 
     public function shipping(): HasOne

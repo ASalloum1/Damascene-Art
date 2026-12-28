@@ -42,7 +42,7 @@ class StaffNotificationTranslationsTest extends TestCase
         app(NotificationService::class)->notifyNewOrder($this->order($customer));
 
         $this->assertNotification(
-            'تم استلام طلب جديد من '.$this->isolated('Rama Ali').' بقيمة $1,234.50.',
+            'من '.$this->isolated('Rama Ali').' بقيمة $1,234.50.',
             ['key' => 'new_order', 'order_number' => 'DA-2043', 'customer' => 'Rama Ali', 'amount' => '1234.50'],
         );
     }
@@ -66,7 +66,7 @@ class StaffNotificationTranslationsTest extends TestCase
         $later->update(['fulfillment_status' => 'reserved']);
         app(NotificationService::class)->notifyFulfillmentAssigned($later);
         $this->assertNotification(
-            'أُسندت إلى فرعك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.',
+            'أُسندت إلى فرعك، لإرسالها إلى المتجر الإلكتروني.',
             ['key' => 'fulfillment_task', 'order_number' => 'DA-2043', 'with_order' => false],
             ['link' => '/store/fulfillment-tasks?allocation='.$later->id],
         );
@@ -88,7 +88,7 @@ class StaffNotificationTranslationsTest extends TestCase
 
         $number = $this->code('DA-2043');
         $this->assertNotification(
-            'رفض العميل الطلب '.$number.' عند الاستلام، وسيعيد المندوب الطرد إلى فرعك. استلمه وافحص قطعه من «طرود المندوب».',
+            'سيعيده المندوب إلى فرعك. استلمه وافحص قطعه من «طرود المندوب».',
             ['key' => 'refused_parcel', 'order_number' => 'DA-2043'],
             ['title' => 'طرد مرفوض عند الاستلام '.$number],
         );
@@ -109,13 +109,13 @@ class StaffNotificationTranslationsTest extends TestCase
 
         foreach (['admin' => '/admin/products?tab=requests&request=', 'online-manager' => '/store/products?tab=review-requests&request='] as $audience => $link) {
             $this->assertNotification(
-                'طلب تعديل من '.$this->isolated('فرع باب توما').': '.$this->isolated('صينية نحاس').'.',
+                'من '.$this->isolated('فرع باب توما').': '.$this->isolated('صينية نحاس').'.',
                 ['key' => 'product_request', 'type' => 'modification', 'branch' => 'Bab Touma Branch', 'products' => ['Copper Tray']],
                 ['audience' => $audience, 'link' => $link.$edit->id],
             );
             // A proposed product has the name the manager typed only.
             $this->assertNotification(
-                'طلب إضافة من '.$this->isolated('فرع باب توما').': '.$this->isolated('مبخرة ياسمين').'.',
+                'من '.$this->isolated('فرع باب توما').': '.$this->isolated('مبخرة ياسمين').'.',
                 ['key' => 'product_request', 'type' => 'addition', 'branch' => 'Bab Touma Branch', 'products' => ['مبخرة ياسمين']],
                 ['audience' => $audience, 'link' => $link.$addition->id],
             );
@@ -128,7 +128,7 @@ class StaffNotificationTranslationsTest extends TestCase
 
         app(NotificationService::class)->notifyNewContact($this->contact($customer, 'سؤال عن الشحن'));
         $this->assertNotification(
-            'رسالة جديدة بعنوان "'.$this->isolated('سؤال عن الشحن').'" من '.$this->isolated('Rama Ali').'.',
+            '"'.$this->isolated('سؤال عن الشحن').'"، من '.$this->isolated('Rama Ali').'.',
             ['key' => 'contact_message', 'subject' => 'سؤال عن الشحن', 'customer' => 'Rama Ali'],
         );
 
@@ -136,7 +136,7 @@ class StaffNotificationTranslationsTest extends TestCase
         $customer->user->update(['first_name' => '', 'last_name' => '']);
         app(NotificationService::class)->notifyNewContact($this->contact($customer->fresh(), ''));
         $this->assertNotification(
-            'رسالة جديدة بدون عنوان من عميل.',
+            'بدون عنوان، من عميل.',
             ['key' => 'contact_message', 'subject' => null, 'customer' => null],
         );
     }
@@ -151,11 +151,11 @@ class StaffNotificationTranslationsTest extends TestCase
         app(NotificationService::class)->notifyNewSpecialOrder($wholesale);
 
         $this->assertNotification(
-            'طلب مخصص جديد #'.$custom->id.' من '.$this->isolated('Rama Ali').'.',
+            'من '.$this->isolated('Rama Ali').'.',
             ['key' => 'special_request', 'type' => 'custom', 'number' => $custom->id, 'customer' => 'Rama Ali', 'organization' => null],
         );
         $this->assertNotification(
-            'طلب جملة جديد #'.$wholesale->id.' من '.$this->isolated('Rama Ali').': '.$this->isolated('فندق الياسمين').'.',
+            'من '.$this->isolated('Rama Ali').': '.$this->isolated('فندق الياسمين').'.',
             ['key' => 'special_request', 'type' => 'wholesale', 'number' => $wholesale->id, 'customer' => 'Rama Ali', 'organization' => 'فندق الياسمين'],
         );
     }
@@ -170,7 +170,7 @@ class StaffNotificationTranslationsTest extends TestCase
 
         foreach (['admin', 'store-manager'] as $audience) {
             $this->assertNotification(
-                'انخفض مخزون المنتج "'.$this->isolated('صينية نحاس').'". الكمية المتبقية: قطعة واحدة.',
+                '"'.$this->isolated('صينية نحاس').'"، الكمية المتبقية: قطعة واحدة.',
                 ['key' => 'low_stock', 'product' => 'Copper Tray', 'quantity' => 1],
                 ['audience' => $audience],
             );
@@ -230,41 +230,47 @@ class StaffNotificationTranslationsTest extends TestCase
         $followUp = ['title' => 'متابعة نقص تحويل بضاعة '.$reference, 'audience' => 'admin'];
 
         $this->step($senderManager, 'store-manager', $id, 'ship');
-        $this->assertNotification("وصل إليك التحويل {$code}: 3 قطع من {$name}. افتح التحويل لتأكيد ما عُدّ فعلياً.",
+        $this->assertNotification("أُرسل إليك 3 قطع من {$name}. افتح التحويل لتأكيد ما عُدّ فعلياً.",
             ['key' => 'transfer_shipped', 'title' => 'incoming', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'quantity' => 3], $incoming);
         SystemNotification::query()->update(['is_read' => true]);
 
         $this->step($receiverManager, 'store-manager', $id, 'receipt', 1);
-        $this->assertNotification("سُجل استلام قطعة واحدة من {$name} في التحويل {$code}. المتبقي قطعتان، وهو محجوز وقيد التحقق.",
+        $this->assertNotification("سُجل استلام قطعة واحدة من {$name}. المتبقي قطعتان، وهو محجوز وقيد التحقق.",
             ['key' => 'transfer_received_short', 'title' => 'incoming', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'received' => 1, 'remaining' => 2], $incoming);
         $short = ['reference' => $reference, 'product' => 'Mosaic Mirror', 'quantity' => 3, 'received' => 1, 'remaining' => 2];
-        $text = "التحويل {$code}: المرسل 3 قطع من {$name}، والواصل قطعة واحدة، والمتبقي قطعتان قيد التحقق.";
+        $text = "المرسل 3 قطع من {$name}، والواصل قطعة واحدة، والمتبقي قطعتان قيد التحقق.";
         $this->assertNotification($text, ['key' => 'transfer_short', 'title' => 'shortage', ...$short], $shortage);
         $this->assertNotification($text, ['key' => 'transfer_short', 'title' => 'follow_up', ...$short], $followUp);
 
         $this->step($senderManager, 'store-manager', $id, 'report-found', 2);
-        $this->assertNotification("أبلغت عن العثور على قطعتين من {$name} في التحويل {$code}. بانتظار اعتماد مدير المتاجر.",
+        $this->assertNotification("أبلغت عن العثور على قطعتين من {$name}. بانتظار اعتماد مدير المتاجر.",
             ['key' => 'transfer_found_reported', 'title' => 'shortage', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'found' => 2], $shortage);
-        $this->assertNotification('أبلغ المرسل في '.$this->isolated('فرع باب توما')." عن العثور على قطعتين من {$name} في التحويل {$code}. يلزم اعتماد فك الحجز.",
-            ['key' => 'transfer_found_to_approve', 'title' => 'follow_up', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'found' => 2, 'sender' => 'Bab Touma Branch'], $followUp);
+        $this->assertNotification('أبلغ المرسل في '.$this->isolated('فرع باب توما')." عن العثور على قطعتين من {$name}. بانتظار اعتمادك لتعود إلى رصيده المتاح.",
+            ['key' => 'transfer_found_to_approve', 'title' => 'follow_up', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'found' => 2, 'sender' => 'Bab Touma Branch', 'order_number' => null], $followUp);
 
         $this->step($admin, 'admin', $id, 'resolve-found', 2);
         foreach (['incoming' => $incoming, 'shortage' => $shortage, 'follow_up' => $followUp] as $title => $row) {
-            $this->assertNotification("أُغلقت متابعة التحويل {$code}. المرسل 3 قطع والواصل قطعة واحدة، وسُوّي المتبقي بحسب نتيجة التحقق.",
+            $this->assertNotification('أُغلقت المتابعة. المرسل 3 قطع والواصل قطعة واحدة، وسُوّي المتبقي بحسب نتيجة التحقق.',
                 ['key' => 'transfer_resolved', 'title' => $title, 'reference' => $reference, 'quantity' => 3, 'received' => 1], $row);
         }
         $this->assertSame(3, SystemNotification::query()->where('type', 'transfer')->count());
+        // Each of them opens the transfer itself, on the page of its reader.
+        $this->assertSame([
+            "/store/?page=products&tab=transfers&transfer={$id}",
+            "/store/?page=products&tab=transfers&transfer={$id}",
+            "/admin/?page=stock-transfers&transfer={$id}",
+        ], SystemNotification::query()->where('type', 'transfer')->orderByRaw("audience = 'admin'")->pluck('link')->all());
 
         $whole = $this->plan($senderManager, $receiver, $product, 2);
         $this->step($senderManager, 'store-manager', $whole, 'ship');
         $this->step($receiverManager, 'store-manager', $whole, 'receipt', 2);
-        $this->assertNotification("اكتمل استلام {$name} في التحويل ".$this->code($this->reference($whole)).': الواصل قطعتان من أصل قطعتين.',
+        $this->assertNotification("اكتمل استلام {$name}: الواصل قطعتان من أصل قطعتين.",
             ['key' => 'transfer_received', 'title' => 'incoming', 'reference' => $this->reference($whole), 'product' => 'Mosaic Mirror', 'received' => 2, 'quantity' => 2],
             ['title' => 'تحويل وارد '.$this->reference($whole)]);
 
         $cancelled = $this->plan($senderManager, $receiver, $product, 1);
         $this->step($senderManager, 'store-manager', $cancelled, 'cancel');
-        $this->assertNotification('أُلغي التحويل '.$this->code($this->reference($cancelled))." قبل إرساله: قطعة واحدة من {$name}. لم تتحرك أي كمية.",
+        $this->assertNotification("قبل إرساله: قطعة واحدة من {$name}. لم تتحرك أي كمية.",
             ['key' => 'transfer_cancelled', 'title' => 'cancelled', 'reference' => $this->reference($cancelled), 'product' => 'Mosaic Mirror', 'quantity' => 1],
             ['title' => 'إلغاء التحويل '.$this->reference($cancelled)]);
     }
@@ -282,24 +288,24 @@ class StaffNotificationTranslationsTest extends TestCase
         $actor = $this->isolated('Admin User');
 
         $countId = $this->treasury($admin, 'counts', ['store_id' => $branch->id, 'actual_amount' => '1287.50', 'expected_balance' => '1300.00'])->json('data.count.id');
-        $this->assertNotification("سجّل العدّ رقم {$countId} فرقاً قدره −\$12.50 في {$site}.",
+        $this->assertNotification("−\$12.50 في {$site}، العدّ رقم {$countId}.",
             ['key' => 'cash_count_variance', 'count' => $countId, 'amount' => '-12.50', 'site' => 'Bab Touma Branch']);
 
         $adjustment = $this->treasury($admin, 'variance-adjustments', ['count_id' => $countId, 'expected_balance' => '1300.00', 'reason' => 'نقص مؤكد'])->json('data.adjustment.reference');
-        $this->assertNotification('سجّل '.$actor.' تسوية فرق الجرد '.$this->code($adjustment)." في {$site} بمبلغ −\$12.50. الرصيد الدفتري بعد التسوية \$1,287.50. السبب: ".$this->isolated('نقص مؤكد'),
+        $this->assertNotification("−\$12.50 في {$site}، سجّلها {$actor}. الرصيد الدفتري بعدها \$1,287.50. المرجع ".$this->code($adjustment).'. السبب: '.$this->isolated('نقص مؤكد'),
             ['key' => 'variance_adjustment', 'actor' => 'Admin User', 'reference' => $adjustment, 'site' => 'Bab Touma Branch', 'amount' => '-12.50', 'balance' => '1287.50', 'reason' => 'نقص مؤكد']);
 
         $withdrawal = $this->treasury($admin, 'withdrawals', ['store_id' => $branch->id, 'mode' => 'full', 'expected_balance' => '1287.50', 'cash_count_id' => $countId, 'note' => 'تسليم نهاية اليوم'])->json('data.withdrawal.reference');
-        $this->assertNotification("سجّل {$actor} سحب \$1,287.50 من {$site} إلى خزينة الإدارة. الرصيد الدفتري المتبقي \$0. المرجع ".$this->code($withdrawal).'. '.$this->isolated('تسليم نهاية اليوم'),
+        $this->assertNotification("\$1,287.50 من {$site}، سجّله {$actor}. الرصيد الدفتري المتبقي \$0. المرجع ".$this->code($withdrawal).'. '.$this->isolated('تسليم نهاية اليوم'),
             ['key' => 'treasury_withdrawal', 'actor' => 'Admin User', 'reference' => $withdrawal, 'site' => 'Bab Touma Branch', 'amount' => '1287.50', 'balance' => '0.00', 'note' => 'تسليم نهاية اليوم']);
 
         $funding = $this->treasury($admin, 'funding', ['store_id' => $branch->id, 'amount' => '65.00', 'management_expected_balance' => '1287.50', 'store_expected_balance' => '0.00'])->json('data.funding.reference');
-        $this->assertNotification("سجّل {$actor} تغذية بمبلغ \$65 من خزينة الإدارة إلى {$site}. الرصيد الدفتري بعد التغذية \$65. المرجع ".$this->code($funding).'.',
+        $this->assertNotification("\$65 إلى {$site}، سجّلها {$actor}. الرصيد الدفتري بعدها \$65. المرجع ".$this->code($funding).'.',
             ['key' => 'treasury_funding', 'actor' => 'Admin User', 'reference' => $funding, 'site' => 'Bab Touma Branch', 'amount' => '65.00', 'balance' => '65.00', 'note' => null]);
 
         $fundingLeg = TreasuryMovement::query()->where('source_type', 'site_cash_funding')->where('store_id', $branch->id)->sole();
         $reversal = $this->treasury($admin, 'reversals', ['movement_id' => $fundingLeg->id, 'store_expected_balance' => '65.00', 'management_expected_balance' => '1222.50', 'reason' => 'Entered twice'])->json('data.reversal.reference');
-        $this->assertNotification("سجّل {$actor} القيد العكسي ".$this->code($reversal).' للحركة '.$this->code($funding)." في {$site} بمبلغ −\$65. الرصيد الدفتري بعد العكس \$0. السبب: ".$this->isolated('Entered twice'),
+        $this->assertNotification("−\$65 في {$site}، سجّله {$actor}. الحركة الأصلية ".$this->code($funding).'، والقيد العكسي '.$this->code($reversal).'. الرصيد الدفتري بعده $0. السبب: '.$this->isolated('Entered twice'),
             ['key' => 'treasury_reversal', 'actor' => 'Admin User', 'reference' => $reversal, 'site' => 'Bab Touma Branch', 'amount' => '-65.00', 'balance' => '0.00', 'original_reference' => $funding, 'reason' => 'Entered twice']);
     }
 

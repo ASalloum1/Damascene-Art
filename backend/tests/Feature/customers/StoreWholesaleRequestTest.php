@@ -214,8 +214,8 @@ class StoreWholesaleRequestTest extends TestCase
         $this->assertDatabaseHas('system_notifications', [
             'audience' => 'admin',
             'store_id' => null,
-            'title' => 'طلب جملة جديد',
-            'description' => "طلب جملة جديد #{$id} من \u{2068}Rama Ali\u{2069}: \u{2068}فندق الياسمين\u{2069}.",
+            'title' => "طلب جملة جديد \u{2066}#{$id}\u{2069}",
+            'description' => "من \u{2068}Rama Ali\u{2069}: \u{2068}فندق الياسمين\u{2069}.",
             'link' => '/admin/special-requests?request='.$id,
         ]);
         $this->assertDatabaseCount('system_notifications', 1);

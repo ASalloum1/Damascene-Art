@@ -12,7 +12,7 @@ class StoreCouponRequest extends CouponRequest
             'name' => ['required', 'string', 'max:255'],
             'code' => ['required', 'string', Coupon::CODE_RULE, $this->uniqueCode()],
             'type' => ['required', 'in:fixed,percentage'],
-            /** At most 100 for a percentage. */
+            /** From 1 to 100 for a percentage. */
             'value' => $this->valueRules($this->input('type')),
             'audience' => ['required', 'in:public,vip'],
             'customer_ids' => ['exclude_unless:audience,vip', 'required', 'array', 'size:1'],

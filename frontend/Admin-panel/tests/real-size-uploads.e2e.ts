@@ -181,7 +181,7 @@ test('an admin sends an internal message with a photo at the size limit', { sess
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير متجر \(/).first().tap();
-  await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByLabel('نص الرسالة')).toBeVisible({ timeout: 10_000 });
 
   const text = `E2E Real Size Internal ${Date.now()}`;
   await screen.getByLabel('ملف الصورة المرفقة').setInputFiles(realSizePhoto(SOURCE, 'admin-internal-message.png', MESSAGE_PHOTO_BYTES));
@@ -201,7 +201,7 @@ test('an admin generates a marketing scene from a photo at the size limit', { se
   await screen.getByRole('navigation').getByRole('link', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'توليد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   // #345: the photo goes straight into the drop zone; no product is needed.
-  await main.getByRole('button', /اسحب صورة القطعة هنا/).setInputFiles(realSizePhoto(SOURCE, 'admin-scene-source.png', SCENE_PHOTO_BYTES));
+  await main.getByRole('button', /اسحب صورة المنتج هنا/).setInputFiles(realSizePhoto(SOURCE, 'admin-scene-source.png', SCENE_PHOTO_BYTES));
   await expect(main.getByRole('img', 'صورة المصدر الأصلية')).toBeVisible();
   await main.getByRole('radio', new RegExp(THEME.name_ar)).tap();
 
@@ -240,7 +240,7 @@ test('an admin adds a photo at the size limit to a branch gallery proposal and a
   await app.open('/?real-size-uploads=review');
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
-  const card = main.getByRole('article').filter({ hasText: requestNumber });
+  const card = main.getByRole('row').filter({ hasText: requestNumber });
   await expect(card).toBeVisible({ timeout: 10_000 });
   await card.getByRole('button', /مراجعة الطلب/).tap();
   const dialog = screen.getByRole('dialog', /مراجعة الطلب/);

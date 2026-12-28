@@ -167,8 +167,8 @@ class TreasuryVarianceClosureSystemTest extends TestCase
             'store_id' => $branch->id,
             'title' => 'عكس حركة خزينة الإدارة',
         ]);
-        $this->assertStringContainsString('بمبلغ −$30.', SystemNotification::query()->where('title', 'تسوية فرق جرد الخزينة')->value('description'));
-        $this->assertStringContainsString('بمبلغ +$30.', SystemNotification::query()->where('title', 'عكس حركة خزينة الإدارة')->value('description'));
+        $this->assertStringStartsWith('−$30 في ', SystemNotification::query()->where('title', 'تسوية فرق جرد الخزينة')->value('description'));
+        $this->assertStringStartsWith('+$30 في ', SystemNotification::query()->where('title', 'عكس حركة خزينة الإدارة')->value('description'));
     }
 
     public function test_store_manager_workbench_names_management_movements_and_keeps_references(): void
@@ -189,7 +189,9 @@ class TreasuryVarianceClosureSystemTest extends TestCase
 
         $movements = collect($this->signInPortal($branchManager)->getJson('/api/store-manager/dashboard')->assertOk()
             ->json('data.workbench.site.movements'));
-        $this->assertSame(['POS-7', $adjustmentReference, $reversalReference], $movements->pluck('reference')->all());
+        // The sale's own number, as on its receipt and in the daily log.
+        $this->assertSame(['POS-000007', $adjustmentReference, $reversalReference], $movements->pluck('reference')->all());
+        $this->assertSame(['100.00', '90.00', '100.00'], $movements->pluck('balance_after')->all());
         $this->assertSame(['فاتورة بيع حضوري مؤكدة', 'تسوية فرق جرد', 'عكس حركة'], $movements->pluck('description_ar')->all());
         $this->assertSame('Movement Reversal', $movements->last()['description_en']);
         $this->assertSame($reversalReference, $movements->get(1)['reversed_by']);

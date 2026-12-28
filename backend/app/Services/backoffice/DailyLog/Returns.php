@@ -21,7 +21,7 @@ final class Returns
 
     /**
      * @scramble-return list<array{
-     *     id: string, type: 'online_return', store_id: int, occurred_at: string, reference: string, order_number: string, amount: string,
+     *     id: string, type: 'online_return', store_id: int, occurred_at: string, reference: string, order_number: string, order_id: int, amount: string,
      *     actor: string, lines: list<array{name: string|null, quantity: int, image_urls: list<string>}>,
      * }>
      */
@@ -39,6 +39,7 @@ final class Returns
                 'id' => 'online_return:'.$visit->id, 'type' => 'online_return', 'store_id' => $visit->store_id,
                 'occurred_at' => $visit->confirmed_at->toIso8601String(),
                 'reference' => 'RET-'.$visit->id, 'order_number' => ApiPresenter::orderNumber($visit->order),
+                'order_id' => $visit->cart_id,
                 'amount' => $visit->actual_paid,
                 'actor' => ApiPresenter::fullName($visit->confirmedBy?->first_name, $visit->confirmedBy?->last_name),
                 'lines' => $accepted->groupBy('product_cart_id')->map(function ($units) {
@@ -121,7 +122,7 @@ final class Returns
 
     /**
      * @scramble-return list<array{
-     *     id: string, type: 'refused_parcel', store_id: int, occurred_at: string, reference: string,
+     *     id: string, type: 'refused_parcel', store_id: int, occurred_at: string, reference: string, order_id: int,
      *     courier_paid: string|null, courier_paid_max: string, actor: string,
      *     lines: list<array{name: string|null, quantity: int, condition: string, image_urls: list<string>}>,
      * }>
@@ -139,7 +140,7 @@ final class Returns
             $rows[] = [
                 'id' => 'refused_parcel:'.$parcel->id, 'type' => 'refused_parcel',
                 'store_id' => $parcel->destination_store_id, 'occurred_at' => $parcel->received_at->toIso8601String(),
-                'reference' => ApiPresenter::orderNumber($parcel->cart),
+                'reference' => ApiPresenter::orderNumber($parcel->cart), 'order_id' => $parcel->cart_id,
                 'courier_paid' => $parcel->courierPaid(),
                 'courier_paid_max' => OrderRefusal::COURIER_PAID_MAX,
                 'actor' => ApiPresenter::fullName($parcel->receivedBy?->first_name, $parcel->receivedBy?->last_name),

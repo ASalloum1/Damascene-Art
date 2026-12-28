@@ -1,69 +1,39 @@
-// Transfers tab ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983) over the real
-// transfer API. Movement history, found-stock reports and the balance table stay as working extras.
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { TransferRoute, TransferSummary, quantityProblem, transferQty, transferStyles as t, useTransferMotion } from '../../../shared/StockTransferParts.jsx';
+// The transfers tab of a branch and of the online store (#130, #404): what comes in and what goes out of one place.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { cancellationMessage, transferFailure, transferSuccess } from '../../../shared/transferFeedback.js';
+import TransferCreateDialog from '../../../shared/TransferCreateDialog.jsx';
+import { transferFailure, transferSuccess } from '../../../shared/transferFeedback.js';
+import TransfersWorkspace from '../../../shared/TransfersWorkspace.jsx';
+import Button from '../components/ui/Button.jsx';
+import Modal from '../components/ui/Modal.jsx';
+import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { useToast } from '../components/ui/toastContext.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
-import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
-import Button from '../components/ui/Button.jsx';
-import TransferActions from '../../../shared/TransferActions.jsx';
-import TransferList from '../../../shared/TransferList.jsx';
-import { TransferHistoryButton, TransferHistoryDialog } from '../../../shared/TransferHistory.jsx';
-import TransferCreateDialog from '../../../shared/TransferCreateDialog.jsx';
-import ConfirmModal from '../components/ui/ConfirmModal.jsx';
-import EmptyState from '../components/ui/EmptyState.jsx';
-import Modal from '../components/ui/Modal.jsx';
 import styles from './StockTransfersPage.module.css';
 
-function actionKey() {
-  return window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
-function transferSort(left, right) {
-  return (right.id || 0) - (left.id || 0);
-}
-
-export default function StockTransfersPage({ navigationOptions = {}, transferProductId = null }) {
+export default function StockTransfersPage({ navigationOptions = {}, onFilterChange, transferProductId = null }) {
   const { user } = useAuth();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const tx = (ar, en) => (english ? en : ar);
-  const quantity = (value) => transferQty(value, english);
   const { request } = useStoreManager();
   const { showToast } = useToast();
-  const { data, error, isLoading, refresh } = useStoreResource('transfers');
+  const { data, error, refresh } = useStoreResource('transfers');
+  const loadFinished = useCallback((query, signal) => request('finishedTransfers', query, signal), [request]);
   const [createOpen, setCreateOpen] = useState(false);
   const [draft, setDraft] = useState({ productId: '', destinationId: '', quantity: '1' });
-  const [foundDrafts, setFoundDrafts] = useState({});
-  const [busyAction, setBusyAction] = useState('');
-
+  const [creating, setCreating] = useState(false);
   const [actionError, setActionError] = useState('');
-  const [historyId, setHistoryId] = useState(null);
-  const [cancelTarget, setCancelTarget] = useState(null);
 
-  useEffect(() => {
-    if (!isLoading && data && navigationOptions.transferId) {
-      focusDashboardRecord(`dashboard-transfer-${navigationOptions.transferId}`);
-    }
-  }, [data, isLoading, navigationOptions.transferId]);
-
-  const products = data?.products || [];
-  const locations = data?.locations || [];
-  const balances = useMemo(() => data?.balances || [], [data?.balances]);
+  const products = data?.products ?? [];
+  const balances = data?.balances ?? [];
   const currentLocation = data?.current_location;
-  const transfers = useMemo(() => [...(data?.transfers || [])].sort(transferSort), [data]);
-  const { scope, captureJourney, forgetJourney } = useTransferMotion(transfers);
-  const productBalances = useMemo(() => new Map(balances.map((balance) => [balance.product_id, balance])), [balances]);
-  const destinations = locations.filter((location) => location.id !== currentLocation?.id);
+  const destinations = (data?.locations ?? []).filter((location) => location.id !== currentLocation?.id);
   const selectedProduct = products.find((product) => String(product.id) === String(draft.productId));
-  const selectedBalance = selectedProduct ? productBalances.get(selectedProduct.id) : null;
-  const availableToTransfer = Number(selectedBalance?.available_quantity || 0);
+  const selectedBalance = balances.find((balance) => balance.product_id === selectedProduct?.id);
+  const availableToTransfer = Number(selectedBalance?.available_quantity ?? 0);
   const selectedDestination = destinations.find((location) => String(location.id) === String(draft.destinationId));
-  const isOnlineManager = user?.role === 'online-manager';
 
   // «نقل بضاعة» from a product's details (#86): open the window once, with that product chosen.
   const openedForProduct = useRef(null);
@@ -73,11 +43,6 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
     // A product this place holds no stock row for cannot be sent from here: leave the window closed rather than swap in another product.
     if (products.some((product) => product.id === transferProductId)) openCreate(transferProductId);
   });
-
-  function closeCreate() {
-    setCreateOpen(false);
-    setActionError('');
-  }
 
   function openCreate(productId = null) {
     setDraft({
@@ -97,7 +62,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
       return;
     }
 
-    setBusyAction('create');
+    setCreating(true);
     setActionError('');
     try {
       const result = await request('createTransfer', {
@@ -117,67 +82,16 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
       if (requestError?.status === 422 || requestError?.status === 409) setActionError(message);
       else showToast({ type: 'error', message });
     } finally {
-      setBusyAction('');
+      setCreating(false);
     }
   }
 
-  async function runAction(transfer, action, receivedCount) {
-    const key = `${transfer.id}:${action}`;
-    setBusyAction(key);
-    setActionError('');
-    try {
-      if (action === 'ship') {
-        captureJourney(transfer.id);
-        await request('shipTransfer', transfer.id, actionKey());
-        showToast({ type: 'success', message: transferSuccess(english, 'ship', transfer) });
-      } else if (action === 'receive') {
-        const count = receivedCount;
-        captureJourney(transfer.id);
-        const result = await request('receiveTransfer', transfer.id, count, actionKey());
-        showToast({ type: 'success', message: transferSuccess(english, 'receipt', result.transfer, count) });
-      } else if (action === 'found') {
-        const count = Number(foundDrafts[transfer.id] || 1);
-        await request('reportFoundTransfer', transfer.id, count, actionKey());
-        setFoundDrafts((current) => ({ ...current, [transfer.id]: '' }));
-        showToast({ type: 'success', message: tx(`أُبلغ عن العثور على ${transferQty(count, false, { afterPreposition: true })}. فك الحجز بانتظار اعتماد مدير المتاجر.`, `Reported ${quantity(count)} as found. The Stores Manager approves releasing it.`) });
-      }
-      refresh();
-      return true;
-    } catch (requestError) {
-      forgetJourney();
-      console.error(`StockTransfersPage.${action}: request failed`, {
-        transferId: transfer.id,
-        status: requestError?.status,
-        message: requestError?.message,
-      });
-      if (action === 'ship' || action === 'receive') {
-        showToast({ type: 'error', message: transferFailure(requestError, english, action) });
-      } else {
-        setActionError(requestError?.status === 422 || requestError?.status === 409
-          ? tx('تغيّر التحويل أو الرصيد. حدّث الصفحة وراجع الكمية.', 'The transfer or stock changed. Refresh the page and check the quantity.')
-          : tx('تعذّر تحديث التحويل. أعد المحاولة.', 'Could not update the transfer. Try again.'));
-      }
-    } finally {
-      setBusyAction('');
-    }
-  }
-
-  async function confirmCancel() {
-    const transfer = cancelTarget;
-    setActionError('');
-    setBusyAction(`${transfer.id}:cancel`);
-    try {
-      await request('cancelTransfer', transfer.id, actionKey());
-      showToast({ type: 'success', message: transferSuccess(english, 'cancel', transfer) });
-      refresh();
-    } catch (requestError) {
-      console.error('StockTransfersPage.confirmCancel: request failed', { transferId: transfer.id, status: requestError?.status });
-      // #243: an operation error is a Toast, not a line inside the page.
-      showToast({ type: 'error', message: transferFailure(requestError, english, 'cancel') });
-    } finally {
-      setCancelTarget(null);
-      setBusyAction('');
-    }
+  // The server names each step of a manager by itself.
+  function perform(id, action, { quantity, idempotency_key: key }) {
+    if (action === 'ship') return request('shipTransfer', id, key);
+    if (action === 'receipt') return request('receiveTransfer', id, quantity, key);
+    if (action === 'report-found') return request('reportFoundTransfer', id, quantity, key);
+    return request('cancelTransfer', id, key);
   }
 
   function updateDraft(field, value) {
@@ -185,88 +99,24 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
     setActionError('');
   }
 
-  const selectedBalances = selectedBalance ? [{ ...selectedBalance, store_name: currentLocation?.name }] : [];
-
   return (
-    <section ref={scope} className={t.workspace} aria-labelledby="transfers-heading" data-approved-theme="" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-      <TransferList
-        headingId="transfers-heading" english={english} online={isOnlineManager}
-        Modal={Modal} balances={balances} currentLocation={currentLocation}
-        Button={Button} EmptyState={EmptyState} loaded={Boolean(data)} error={error} onRetry={refresh}
-        onCreate={() => openCreate()} canCreate={Boolean(products.length && destinations.length)}
-        beforeTools={actionError && !createOpen ? <p className={styles.error} role="alert">{actionError}</p> : null}
-      >
-        {transfers.map((transfer) => {
-          const isSender = transfer.from.id === currentLocation?.id;
-          const isReceiver = transfer.to.id === currentLocation?.id;
-          const canShip = isSender && transfer.status === 'awaiting_sender';
-          const canReceive = isReceiver && ['in_transit', 'shortage'].includes(transfer.status) && transfer.receivable_quantity > 0;
-          const canReportFound = isSender && transfer.status === 'shortage' && transfer.outstanding_quantity > 0;
-          // The sender cancels only what its own location planned; an admin-directed transfer, which
-          // includes every restock allocation, stays the admin's call (16.8).
-          const canCancel = isSender && transfer.status === 'awaiting_sender' && !transfer.created_by_admin;
-          const busy = busyAction.startsWith(`${transfer.id}:`);
-          const unreportedShortage = Math.max(0, transfer.outstanding_quantity - Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity));
-          const found = foundDrafts[transfer.id] || '';
-          const foundProblem = found ? quantityProblem(found, unreportedShortage, english) : null;
-
-          return (
-            <article key={transfer.id} id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={t.movement} data-status={transfer.status} data-transfer-id={transfer.id} aria-label={tx(`التحويل ${transfer.reference}`, `Transfer ${transfer.reference}`)}>
-              <TransferSummary transfer={transfer} english={english} />
-              <TransferRoute transfer={transfer} english={english} />
-              <TransferActions
-                transfer={transfer} english={english} busy={busy}
-                canShip={canShip} canReceive={canReceive} canCancel={canCancel}
-                hasShortageActions={canReportFound}
-                onShip={() => runAction(transfer, 'ship')}
-                onReceive={(count) => runAction(transfer, 'receive', count)}
-                onCancel={() => setCancelTarget(transfer)}
-              >
-                {canReportFound ? (
-                  <div className={`${t.actionBlock} ${t.receiptControls}`} data-edited={Boolean(found)}>
-                    <div className={t.receiptEntry}>
-                      <h4><label htmlFor={`found-${transfer.id}`}>{tx('الكمية التي عُثر عليها', 'Quantity found')}</label></h4>
-                      <div className={t.receiptQuantity}>
-                        <input id={`found-${transfer.id}`} aria-label={tx(`الكمية التي عُثر عليها ${transfer.reference}`, `Quantity found ${transfer.reference}`)} type="number" min="1" max={unreportedShortage} value={found} placeholder="1" aria-invalid={Boolean(foundProblem)} aria-describedby={foundProblem ? `found-${transfer.id}-error` : undefined} onChange={(event) => setFoundDrafts((current) => ({ ...current, [transfer.id]: event.target.value }))} />
-                        <span className={t.remainder}>{tx('نقص مفتوح:', 'Open shortage:')} {quantity(unreportedShortage)}</span>
-                      </div>
-                      {foundProblem ? <span id={`found-${transfer.id}-error`} className={t.receiptError} role="alert">{foundProblem}</span> : null}
-                    </div>
-                    <button type="button" disabled={busy || Boolean(foundProblem) || unreportedShortage < 1} aria-busy={busy} onClick={() => runAction(transfer, 'found')}>{tx('إبلاغ عن كمية وُجدت', 'Report Found Quantity')}</button>
-                  </div>
-                ) : null}
-              </TransferActions>
-              <TransferHistoryButton Button={Button} transfer={transfer} english={english} onOpen={setHistoryId} />
-            </article>
-          );
-        })}
-      </TransferList>
-
-      <TransferHistoryDialog
-        Modal={Modal} transfer={transfers.find((transfer) => transfer.id === historyId)}
-        english={english} onClose={() => setHistoryId(null)}
-      />
-
-      <ConfirmModal
-        isOpen={cancelTarget !== null}
-        onClose={() => { if (!busyAction) setCancelTarget(null); }}
-        onConfirm={confirmCancel}
-        title={tx('إلغاء التحويل', 'Cancel Transfer')}
-        message={cancellationMessage(cancelTarget, english)}
-        confirmLabel={tx('إلغاء التحويل', 'Cancel Transfer')}
-        cancelLabel={tx('تراجع', 'Keep Transfer')}
-        loading={Boolean(cancelTarget && busyAction === `${cancelTarget.id}:cancel`)}
-      />
-
-      {createOpen ? <TransferCreateDialog
-        Modal={Modal} Button={Button} onClose={closeCreate} english={english}
-        products={products} imageFor={resolveImageUrl} selectedProduct={selectedProduct}
-        draft={draft} onChange={updateDraft}
-        source={currentLocation} destinations={destinations}
-        available={availableToTransfer} balances={selectedBalances}
-        formId="transfer-create-form" onSubmit={createTransfer} busy={busyAction === 'create'}
-        error={actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
-      /> : null}
-    </section>
+    <TransfersWorkspace
+      name="StockTransfersPage" headingId="transfers-heading" english={english} viewer={{ placeId: currentLocation?.id }} online={user?.role === 'online-manager'}
+      data={data} loadFinished={loadFinished} error={error} refresh={refresh} perform={perform} showToast={showToast}
+      navigationOptions={navigationOptions} onFilterChange={onFilterChange} imageFor={resolveImageUrl}
+      onCreate={() => openCreate()} canCreate={Boolean(products.length && destinations.length)}
+    >
+      {createOpen ? (
+        <TransferCreateDialog
+          Modal={Modal} Button={Button} onClose={() => setCreateOpen(false)} english={english}
+          products={products} imageFor={resolveImageUrl} selectedProduct={selectedProduct}
+          draft={draft} onChange={updateDraft}
+          source={currentLocation} destinations={destinations}
+          available={availableToTransfer} balances={selectedBalance ? [{ ...selectedBalance, store_name: currentLocation?.name }] : []}
+          formId="transfer-create-form" onSubmit={createTransfer} busy={creating}
+          error={actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
+        />
+      ) : null}
+    </TransfersWorkspace>
   );
 }

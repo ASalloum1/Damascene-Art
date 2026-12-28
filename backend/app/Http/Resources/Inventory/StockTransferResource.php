@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 /** @mixin StockTransfer */
 class StockTransferResource extends ApiResource
 {
-    public const RELATIONS = ['fromStore', 'toStore', 'events.actor', 'creator', 'restockAllocation.requestLine.restockRequest'];
+    public const RELATIONS = ['fromStore', 'toStore', 'events.actor', 'creator', 'restockAllocation.requestLine.restockRequest', 'orderPiece.productCart.cart'];
 
     public function toArray(Request $request): array
     {
@@ -35,6 +35,11 @@ class StockTransferResource extends ApiResource
             'created_by_admin' => $this->creator?->type === 'admin',
             'restock_allocated' => $this->restockAllocation !== null,
             'request_number' => $this->restockAllocation?->requestLine?->restockRequest?->request_number,
+            // The online order whose missing pieces it follows up (ADR 0064).
+            'order_number' => $this->orderPiece ? ApiPresenter::orderNumber($this->orderPiece->productCart->cart) : null,
+            // Its place reported them missing itself. What is found goes to the order while that still waits.
+            'never_left' => $this->neverLeft(),
+            'order_waits' => $this->orderWaits(),
             'status' => $this->status,
             'created_at' => $this->created_at?->toIso8601String(),
             'shipped_at' => $this->shipped_at?->toIso8601String(),

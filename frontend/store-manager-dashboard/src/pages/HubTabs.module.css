@@ -4,28 +4,6 @@
   gap: var(--space-4, 16px);
 }
 
-.tabBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2, 8px);
-  padding: var(--space-2, 8px);
-  border-radius: var(--radius-lg, 14px);
-  background: var(--color-white);
-  border: 1px solid var(--color-cream-deep);
-}
-
-:global([data-staff-theme="dark"]) .tabBar {
-  background: var(--color-navy-light);
-  border-color: var(--color-navy-mid);
-}
-
-@media (prefers-color-scheme: dark) {
-  :global([data-staff-theme="system"]) .tabBar {
-    background: var(--color-navy-light);
-    border-color: var(--color-navy-mid);
-  }
-}
-
 .toolbarBetween {
   justify-content: space-between;
   align-items: center;
@@ -39,7 +17,7 @@
 
 .headingTitle {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-size-lg);
 }
 
 .errorAlert {
@@ -57,7 +35,7 @@
 .fieldLabel {
   display: grid;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
 }
 
 .fieldControl {

@@ -1,46 +1,12 @@
 /* Variant G («الجدول» Ledger): the online manager's customer orders (#272). */
 
 .od[data-layout='G'] {
-  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--ink));
-  --tint: color-mix(in srgb, var(--color-gold) 12%, var(--paper));
-  --quiet: color-mix(in srgb, var(--ink) 68%, var(--paper));
-  --rule: color-mix(in srgb, var(--ink) 14%, var(--paper));
-  --deep: var(--color-navy);
-  --on-deep: var(--color-cream);
-}
-.od[data-dark='true'][data-layout='G'] {
-  --accent: var(--color-gold-light);
-  --deep: var(--color-navy-deepest, var(--wash));
-}
-@media (prefers-color-scheme: dark) {
-  .od[data-appearance='system'][data-layout='G'] {
-    --accent: var(--color-gold-light);
-    --deep: var(--color-navy-deepest, var(--wash));
-  }
-}
-
-.od[data-layout='G'] .od-status {
-  font-size: var(--od-fs-meta);
-  line-height: 1.35;
-  border-radius: 8px;
-  min-height: 26px;
-  padding: 3px 10px;
-  background: var(--tint);
-  border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
-  color: var(--ink);
-}
-.od[data-layout='G']
-  .od-status:is([data-status='received'], [data-status='completed'], [data-status='ready']) {
-  background: color-mix(in srgb, var(--color-green) 13%, var(--paper));
-  border-color: color-mix(in srgb, var(--color-green) 28%, transparent);
-}
-.od[data-layout='G']
-  .od-status:is([data-status='shortage'], [data-status='cancelled']) {
-  background: color-mix(in srgb, var(--danger) 12%, var(--paper));
-  border-color: color-mix(in srgb, var(--danger) 28%, transparent);
-}
-.od-status[data-status='ready']::before {
-  background: var(--color-green);
+  --accent: var(--wb-gold-text);
+  --tint: var(--wb-gold-bg);
+  --quiet: var(--wb-ink-muted);
+  --rule: var(--wb-border);
+  --deep: var(--color-main);
+  --on-deep: var(--color-on-main);
 }
 
 .vf-sr-only {
@@ -55,101 +21,23 @@
   border: 0;
 }
 
-/* ── Split OrderDetails (G Workbench) ────────────────────────────────────── */
-.op-main[data-split='true'] .slip-body {
-  grid-template-columns: minmax(0, 1.45fr) minmax(245px, 0.9fr);
-  gap: 16px;
-  align-items: start;
-}
-.slip-aside {
-  display: grid;
-  gap: 12px;
-  position: sticky;
-  inset-block-start: 76px;
-  min-width: 0;
-}
-.slip-aside .slip-payment {
-  margin-block-start: 0;
-}
-.slip-aside .slip-contact {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  padding: 12px;
-}
-.slip-aside .slip-contact-col + .slip-contact-col {
-  border-inline-start: 0;
-  padding-inline-start: 0;
-  border-block-start: 1px solid var(--rule);
-  padding-block-start: 10px;
-}
-.slip-aside .op-shipping,
-.slip-aside > .od-stack {
-  border-block-start: 0;
-  padding: 12px;
-  background: var(--wash);
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-}
-@container (max-width: 660px) {
-  .op-main[data-split='true'] .slip-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .slip-aside {
-    position: static;
-  }
-}
-
 /* ── G Ledger table ─────────────────────────────────────────────────────── */
 .vg-table-shell {
   display: block;
   width: 100%;
   background: var(--paper);
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   overflow-x: auto;
   max-width: 100%;
   min-width: 0;
   contain: inline-size;
 }
-.vg-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--od-fs-body);
-  text-align: start;
-}
-.vg-table thead th {
-  padding: 12px 18px;
-  background: var(--wash);
-  color: var(--quiet);
-  font-size: var(--od-fs-meta);
-  font-weight: 600;
-  white-space: nowrap;
-  border-block-end: 1px solid var(--rule);
-  text-align: start;
-}
-.vg-table tbody td {
-  padding: var(--od-pad-row);
-  border-block-end: 1px solid var(--rule);
-  vertical-align: middle;
-}
-.vg-table tbody tr:last-child td {
-  border-block-end: 0;
-}
-.vg-table tbody tr {
-  transition: background-color 120ms ease;
-}
-.vg-table tbody tr:hover {
-  background: var(--tint);
-}
-.vg-table tbody tr[data-selected='true'] {
-  background: var(--color-gold-bg);
-}
+/* On a wide screen it fits, and a scrolling box would keep the head from staying in sight. */
+@media (min-width: 1280px) { .vg-table-shell { overflow: visible; } }
 .vg-col-end {
-  text-align: end;
+  text-align: right;
   white-space: nowrap;
-}
-.vg-table thead th.vg-col-end {
-  text-align: end;
 }
 .vg-th-sort,
 .vg-order-btn {
@@ -164,7 +52,7 @@
   padding: 2px 4px;
   color: inherit;
   font: inherit;
-  border-radius: 5px;
+  border-radius: 8px;
 }
 .vg-th-sort[aria-pressed='true'],
 .vg-th-sort:hover {
@@ -175,7 +63,7 @@
   border: 0;
   padding: 0;
   color: var(--ink);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
 .vg-order-btn:hover {
@@ -188,9 +76,6 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-}
-.vg-primary-cell .slip-photo {
-  --thumb: 46px;
 }
 .vg-primary-cell > div {
   display: grid;
@@ -213,30 +98,19 @@
 .vg-table[data-row-open] :is(.vg-th-sort, .vg-primary-cell small) {
   white-space: nowrap;
 }
-.vg-table[data-row-open] tbody tr:focus-within {
-  background: var(--tint);
+/* The room goes to the products and to the state with its place, not to an empty middle. */
+@container (min-width: 900px) {
+  .vg-table th:nth-child(3) { inline-size: 27%; }
+  .vg-table th:nth-child(4) { inline-size: 27%; }
 }
 .vg-order-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 4px;
-}
-@container (min-width: 641px) {
-  .vg-table[data-row-open] :is(thead th, tbody td),
-  .vg-table[data-row-open] thead th.vg-col-end {
-    text-align: center;
-  }
-  .vg-table[data-row-open] .vg-primary-cell {
-    justify-content: center;
-  }
-  .vg-table[data-row-open] .vg-primary-cell > div {
-    justify-items: center;
-  }
+  border-radius: 8px;
 }
 
-/* ── Variant G: Ledger + Focused Stepper Workbench ───────────────────────── */
-.vg-ledger,
-.vg-workbench {
+/* ── Variant G: Ledger ───────────────────────────────────────────────────── */
+.vg-ledger {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
@@ -245,87 +119,20 @@
 .vg-summary-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 24px;
-  padding: var(--od-pad-row);
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  font-size: var(--od-fs-body);
+  gap: 4px 20px;
   color: var(--quiet);
+  font-size: var(--od-fs-meta);
 }
 .vg-summary-bar strong {
   color: var(--ink);
-  font-size: var(--od-fs-body);
+  font-weight: var(--font-weight-semibold);
 }
 .vg-items-text {
   font-size: var(--od-fs-body);
   color: var(--quiet);
 }
-.vg-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-}
-.vg-back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: var(--wash);
-  color: var(--ink);
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  min-height: var(--od-btn-h);
-  padding: 0 14px;
-  font-size: var(--od-fs-body);
-  font-weight: 600;
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-.vg-back-btn:hover {
-  background: var(--tint);
-  border-color: var(--accent);
-}
-.vg-back-btn svg:dir(rtl) {
-  transform: scaleX(-1);
-}
-.vg-stepper-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.vg-stepper-pos {
-  font-size: var(--od-fs-body);
-  font-weight: 600;
-  color: var(--quiet);
-  padding-inline: 6px;
-}
-.vg-step-btn {
-  min-height: var(--od-btn-h);
-  padding: 0 14px;
-  font-size: var(--od-fs-body);
-}
-.vg-stepper-nav svg:dir(ltr) {
-  transform: scaleX(-1);
-}
-.vg-workbench-body {
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  padding: var(--od-pad-card);
-}
-
 /* ── Responsive Breakpoints (Container Queries) ──────────────────────────── */
-@container (max-width: 820px) {
-  .vg-workbench-body {
-    padding: 12px 14px;
-  }
-}
+/* On a phone each order is a card: its number and amount, the customer, the products, then its state and day. */
 @container (max-width: 640px) {
   .vg-table thead {
     display: none;
@@ -336,32 +143,27 @@
     width: 100%;
   }
   .vg-table tbody tr {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px 10px;
+    gap: 6px 12px;
     padding: 10px 12px;
     border-block-end: 1px solid var(--rule);
   }
   .vg-table tbody tr:last-child {
     border-block-end: 0;
   }
-  .vg-table tbody td {
+  .vg-table.vg-table tbody tr > td {
     display: block;
+    block-size: auto;
+    min-inline-size: 0;
     padding: 0;
     border: 0;
-    max-width: 100%;
   }
-  .vg-table tbody td:nth-child(2) {
-    flex: 1 1 100%;
-    order: 2;
+  .vg-table.vg-table tbody tr > td:is(:nth-child(2), :nth-child(3)) {
+    grid-column: 1 / -1;
   }
-  .vg-table tbody td:nth-child(3) {
-    flex: 1 1 100%;
-    order: 3;
-  }
-  .vg-table tbody td:nth-child(n + 4) {
-    order: 4;
+  .vg-table.vg-table tbody tr > td:nth-child(6) {
+    grid-area: 1 / 2;
   }
 }

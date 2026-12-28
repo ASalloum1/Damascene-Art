@@ -25,8 +25,12 @@ export const AR = {
   changeCatalog: 'تغيير من الكتالوج',
   catalogDialog: 'اختيار صورة من الكتالوج',
   search: 'البحث في الكتالوج',
-  dropZone: /اسحب صورة القطعة هنا/,
+  dropZone: /اسحب صورة المنتج هنا/,
   generate: 'توليد المشهد',
+  generateAnother: 'توليد مشهد آخر',
+  retry: 'إعادة المحاولة',
+  stage: 'معاينة المشهد التسويقي',
+  compare: 'جنباً إلى جنب',
   strip: 'صور المنتج المختار',
   addPhoto: 'رفع صورة جديدة للتوليد فقط',
   uploadedThumb: 'صورة مرفوعة للتوليد فقط',
@@ -53,7 +57,7 @@ export async function setPreferences(app, browser, language: 'ar' | 'en', theme:
 /** Waits for the workspace: its title and the seven styles. */
 export async function expectScenePage(screen, english = false) {
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', english ? 'Marketing Scene Generator' : AR.title, { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', english ? 'Marketing Scene' : AR.title, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('radio')).toHaveCount(7, { timeout: 10_000 });
   return main;
 }

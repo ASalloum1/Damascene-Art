@@ -231,6 +231,62 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->assertJsonPath('data.order.total_price', 338.5);
     }
 
+    /** #404: the opened order tells the admin and the online manager who did each step and when, from what is already recorded. */
+    public function test_the_opened_order_tells_who_did_each_step_and_when(): void
+    {
+        $admin = $this->createAdmin();
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('journey-branch@example.com', 'Bab Touma');
+        $onlineManager = $this->createOnlineManager();
+        [, $customer] = $this->createCustomer('journey@example.com');
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $product = $this->createLegacyProduct($branch, 'Journey vase', amount: 0);
+        $own = $this->createLegacyProduct($branch, 'Journey tray', amount: 0);
+        foreach ([[$product, $branch, 0], [$own, $onlineStore, 0]] as [$item, $store, $quantity]) {
+            StoreStockBalance::query()->create(['product_id' => $item->id, 'store_id' => $store->id, 'quantity' => $quantity]);
+        }
+        $this->travelTo('2026-12-20 08:00:00');
+        [$order, [$piece]] = $this->createOrder($customer->id, [
+            [$product, $branch, 1, 'location', 'reserved'],
+            [$own, $onlineStore, 1, 'location', 'received'],
+        ]);
+        $path = '/api/online-manager/orders/'.$order->id;
+        $steps = fn (User $reader, string $url) => $this->signInPortal($reader)->getJson($url)->assertOk()->json('data.order.journey');
+
+        $this->assertSame(['placed', 'own_stock'], array_column($steps($onlineManager, $path), 'step'));
+        $this->signInPortal($admin)->getJson('/api/admin/orders')->assertOk()
+            ->assertJsonPath('data.orders.0.items.0.pieces', [['id' => $piece->id, 'source' => ['name' => 'Bab Touma', 'kind' => 'physical'], 'quantity' => 1, 'status' => 'reserved']])
+            ->assertJsonMissingPath('data.orders.0.journey');
+
+        $this->travelTo('2026-12-20 09:00:00');
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/order-fulfillment-tasks/'.$piece->id.'/handoff')->assertOk();
+        $this->travelTo('2026-12-20 10:00:00');
+        $this->signInPortal($onlineManager)->postJson($path.'/allocations/'.$piece->id.'/receive')->assertOk();
+        $this->travelTo('2026-12-20 11:00:00');
+        $this->signInPortal($onlineManager)->postJson($path.'/ship', ['agreed_shipping_price' => 12])->assertOk();
+        $this->travelTo('2026-12-21 12:00:00');
+        $this->signInPortal($admin)->postJson('/api/admin/orders/'.$order->id.'/status', ['status' => 'completed'])->assertOk();
+
+        $journey = $steps($admin, '/api/admin/orders/'.$order->id);
+        $this->assertSame($journey, $steps($onlineManager, $path));
+        $this->assertSame([
+            ['placed', '2026-12-20T08:00:00.000000Z', null],
+            ['handed_off', '2026-12-20T09:00:00.000000Z', $branchManager->id],
+            ['received', '2026-12-20T10:00:00.000000Z', $onlineManager->id],
+            ['own_stock', null, null],
+            ['shipped', '2026-12-20T11:00:00.000000Z', $onlineManager->id],
+            ['delivered', '2026-12-21T12:00:00.000000Z', $admin->id],
+        ], array_map(fn (array $step): array => [$step['step'], $step['at'], $step['by']['id'] ?? null], $journey));
+        $this->assertSame(['Bab Touma', 1], [$journey[1]['place'], $journey[1]['quantity']]);
+        $this->assertEquals(12, $journey[4]['amount']);
+
+        // An old order can lack the date or the person of a step. The step is there and says so.
+        $piece->update(['handed_off_at' => null, 'handed_off_by_user_id' => null]);
+        $order->update(['shipped_by_user_id' => null]);
+        $old = collect($steps($admin, '/api/admin/orders/'.$order->id))->keyBy('step');
+        $this->assertSame([null, null], [$old['handed_off']['at'], $old['handed_off']['by']]);
+        $this->assertNull($old['shipped']['by']);
+    }
+
     public function test_shipping_requires_a_positive_agreed_shipping_price_and_keeps_it_out_of_the_order_total(): void
     {
         [$user, $customer] = $this->createCustomer();
@@ -435,6 +491,11 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->signInPortal($sourceManager)->postJson('/api/store-manager/order-fulfillment-tasks/'.$allocation->id.'/shortage', ['note' => 'Only one unit is physically available.'])
             ->assertOk()
             ->assertJsonPath('data.task.status', 'shortage');
+        // #404: the stock lists mark the empty place that an open order waits at, and only that one.
+        $this->signInPortal($sourceManager)->getJson('/api/store-manager/transfers')->assertOk()->assertJsonPath('data.balances.0.awaited_quantity', 2);
+        $admin = $this->createAdmin();
+        $awaited = fn (): array => array_filter(array_column($this->signInPortal($admin)->getJson('/api/admin/transfers')->assertOk()->json('data.balances'), 'awaited_quantity', 'store_id'));
+        $this->assertSame([$source->id => 2], $awaited());
         $this->signInPortal($alternativeManager)->getJson('/api/store-manager/order-fulfillment-tasks')
             ->assertOk()
             ->assertJsonCount(0, 'data.tasks');
@@ -452,6 +513,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->json('data.allocation.id');
 
         $this->assertSame('replaced', $allocation->fresh()->fulfillment_status);
+        $this->assertSame([], $awaited(), 'another shop sends the pieces, so nobody waits here');
         // 16.19: the shortage report and the replacement each update the open pages live.
         Event::assertDispatchedTimes(FulfillmentStatusChanged::class, 2);
         Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $order->id);
@@ -461,6 +523,11 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             SystemNotification::query()->where('audience', 'store-manager')->where('store_id', $alternative->id)->where('type', 'order')->pluck('link')->all(),
         );
         $this->assertSame(2, (int) StoreStockBalance::query()->where('product_id', $product->id)->where('store_id', $alternative->id)->value('quantity'));
+        // #404: the opened order names who reported the shortage, who chose the other shop, and which.
+        $journey = $this->signInPortal($onlineManager)->getJson($orderPath)->assertOk()->json('data.order.journey');
+        $this->assertSame([['placed', null], ['shortage', $sourceManager->id], ['replaced', $onlineManager->id]],
+            array_map(fn (array $step): array => [$step['step'], $step['by']['id'] ?? null], $journey));
+        $this->assertSame(['Midan', 'Qanawat'], [$journey[2]['place'], $journey[2]['to']]);
     }
 
     public function test_replacement_rejects_an_alternative_reserved_after_the_availability_snapshot(): void
@@ -530,7 +597,40 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->assertSame('shortage', $allocation->fresh()->fulfillment_status);
     }
 
-    public function test_warehouse_shortage_releases_the_unused_grant_before_online_reassignment(): void
+    public function test_a_row_of_the_list_says_what_its_opened_order_says_and_leaves_the_rest_to_it(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore('row-branch@example.com', 'Rukneddine');
+        [, , $other] = $this->createStoreManagerWithStore('row-other@example.com', 'Bab Touma');
+        $product = $this->createLegacyProduct($branch, 'Row box', amount: 0);
+        StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $other->id, 'quantity' => 3]);
+        OnlineSourcePreference::query()->create(['store_id' => $other->id, 'enabled' => true]);
+        OnlineProductSourcePreference::query()->create(['product_id' => $product->id, 'store_id' => $other->id, 'visible' => true]);
+        [$order] = $this->createOrder($this->createCustomer('row@example.com')[1]->id, [[$product, $branch, 2, 'location', 'shortage']]);
+
+        $this->signInPortal($onlineManager);
+        $row = $this->getJson('/api/online-manager/orders')->assertOk()->json('data.orders.0');
+        $opened = $this->getJson('/api/online-manager/orders/'.$order->id)->assertOk()->json('data.order');
+
+        // Whatever stands in both says the same, down to the other places that could send the missing pieces.
+        $this->assertSame($row, $this->onlyWhatStandsIn($row, $opened));
+        $this->assertSame([$other->id], array_column($row['items'][0]['allocations'][0]['alternatives'], 'store_id'));
+        $this->assertSame([], array_intersect(array_keys($row), ['refusal_destinations', 'payment_method', 'journey', 'shipped_at']));
+        $this->assertArrayNotHasKey('messages', $row['items'][0]['allocations'][0]);
+        $this->assertSame([], $opened['items'][0]['allocations'][0]['messages']);
+    }
+
+    /** The parts of the second answer that the first one has too. */
+    private function onlyWhatStandsIn(array $first, array $second): array
+    {
+        foreach ($first as $key => $value) {
+            $first[$key] = is_array($value) && is_array($second[$key] ?? null) ? $this->onlyWhatStandsIn($value, $second[$key]) : $second[$key] ?? null;
+        }
+
+        return $first;
+    }
+
+    public function test_a_warehouse_shortage_finds_a_branch_and_uses_its_grant_until_the_piece_is_found(): void
     {
         $admin = $this->createAdmin();
         $onlineManager = $this->createOnlineManager();
@@ -558,7 +658,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->signInPortal($admin)->postJson('/api/admin/order-fulfillment-tasks/'.$allocation->id.'/shortage', ['note' => 'The reserved unit is not on the shelf.'])
             ->assertOk()
             ->assertJsonPath('data.task.status', 'shortage');
-        $this->assertSame(0, (int) OnlineWarehouseAllowance::query()->where('product_id', $product->id)->value('consumed_quantity'));
+        $this->assertSame(1, (int) OnlineWarehouseAllowance::query()->where('product_id', $product->id)->value('consumed_quantity'));
 
         $orderPath = '/api/online-manager/orders/'.$order->id;
         $this->signInPortal($onlineManager)->getJson($orderPath)

@@ -4,13 +4,13 @@
 
 **Category**
 
-A named group of related **Products** for the whole catalog, such as copperware: every branch and the online store share it, and a **Product** belongs to at most one. A category is active or inactive; an inactive one hides itself and its **Products** from customers, not from branch sales. The Arabic interface calls it التصنيف.
+A named group of related **Products** for the whole catalog, such as copperware: every branch and the online store share it, and a **Product** belongs to at most one. A category is shown or hidden; a hidden one hides itself and its **Products** from customers, not from branch sales. The Arabic interface calls it التصنيف.
 _Avoid_: الصنف (the old name of a **Product**), branch category
 
 **Category status**
 
-Whether customers see a **Category**: active or inactive. An inactive category and its **Products** leave the online store until it is active again; saved wishlists, cart lines and online stock choices stay for its return, and branches still sell its **Products**. The Arabic interface calls the states مفعّل and موقف.
-_Avoid_: Disabled, archived, hidden category
+Whether customers see a **Category**: shown or hidden. A hidden category and its **Products** leave the online store until it is shown again; saved wishlists, cart lines and online stock choices stay for its return, and branches still sell its **Products**. Deleting a hidden category leaves its **Products** hidden from customers, wherever they move. The Arabic interface calls the states ظاهر and مخفي; the API and the database say active and inactive.
+_Avoid_: Active, inactive, disabled, archived, مفعّل and موقف (they stay the words for users, branches and coupons)
 
 **Uncategorized**
 
@@ -282,7 +282,7 @@ The quantity still recorded at a location before subtracting outgoing transfer h
 
 **Reserved stock**
 
-The portion of physical stock held for confirmed outgoing transfers. It cannot be sold or reserved again while the transfer is in transit or its shortage is under verification.
+The portion of physical stock held for confirmed outgoing transfers, and for pieces of an order that the place reported missing. It cannot be sold or reserved again while the transfer is in transit or its shortage is under verification.
 
 **Shared product card**
 
@@ -302,7 +302,12 @@ A branch or **Online manager** asks the **Stores Manager** to supply one or more
 
 **Stock transfer**
 
-A movement of a specified product quantity from one named location to another. The sender confirms shipment, then the recipient records the actual count. A partial count leaves the remainder reserved for follow-up.
+A movement of a specified product quantity from one named location to another. The sender confirms shipment, then the recipient records the actual count. A partial count leaves the remainder reserved for follow-up. When fewer pieces of a customer's order arrive at the online store than were handed over, the missing ones are followed up as a stock transfer too, and so are those that a branch or the warehouse cannot find for an order, though they were never sent.
+
+**تراجع عن التسليم** (Undo of a hand-over)
+
+A branch or the warehouse takes back its confirmation that an order's pieces went to the online store. Possible until the online store has confirmed the receipt.
+_Avoid_: إلغاء التسليم, which sounds like cancelling the order
 
 **Online store**
 
@@ -322,7 +327,7 @@ The saved visibility setting for one product at one online sales source. Disabli
 
 **Warehouse allowance**
 
-The quantity of a warehouse product the admin currently offers for online sale. Also called the warehouse grant. Units already sold online no longer count, and it never exceeds the stock available in the warehouse. It does not move or reserve stock: it is a quantity that may be offered online while the goods can still be sold or transferred elsewhere, and online availability falls with warehouse stock. The online manager sees the allowance, never the warehouse's physical stock.
+The quantity of a warehouse product the admin currently offers for online sale. Also called the warehouse grant. Units already sold online no longer count, also those that the warehouse then cannot find, until they are back in its stock. It never exceeds the stock available in the warehouse. It does not move or reserve stock: it is a quantity that may be offered online while the goods can still be sold or transferred elsewhere, and online availability falls with warehouse stock. The online manager sees the allowance, never the warehouse's physical stock.
 
 **Available online stock**
 
@@ -330,7 +335,7 @@ The online store's own stock plus the stock of enabled, product-visible sources.
 
 **Currently unavailable** (غير متوفر حالياً)
 
-A product customers can see whose **Available online stock** is zero: its category is active and it is not hidden online. The shop lists it only on request and never with a price. Its page offers a custom order for one like it.
+A product customers can see whose **Available online stock** is zero: its category is shown and it is not hidden online. The shop lists it only on request and never with a price. Its page offers a custom order for one like it.
 _Avoid_: Hidden product, deleted product
 
 **Damaged inventory**
@@ -388,7 +393,7 @@ _Avoid_: Store treasury funding, float transfer, تحويل عهدة, تمويل
 
 **Treasury cash count**
 
-An actor's timestamped observation of the cash physically counted at a site, saved beside the calculated treasury balance for comparison. A count is an audit record and does not change the treasury balance; only a **Treasury variance adjustment** closes its difference. The count starts empty: the calculated balance is shown beside it, never filled in as the count.
+An actor's timestamped observation of the cash physically counted at a site, saved beside the calculated treasury balance for comparison. A count is an audit record and does not change the treasury balance; only a **Treasury variance adjustment** closes its difference. The count starts empty: the calculated balance is shown beside it, never filled in as the count. A count that found the till right stays right when money moves after it: it is «مطابق وقت العدّ» (Matched when counted), and what moved since stands beside it. A count that was short or over keeps its difference, «فرق».
 
 **Latest cash count**
 

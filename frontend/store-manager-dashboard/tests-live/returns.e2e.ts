@@ -22,16 +22,13 @@ test('a recent in-store sale opens with a separate share for each accepted piece
   if (!invoice) throw new Error('Missing confirmed invoice number');
 
   await app.open('/store/returns');
-  await expect(main.getByRole('button', 'مبيعات آخر 3 أيام')).toBeVisible();
-  await agent.act('افتح قائمة «مبيعات آخر 3 أيام» لرؤية الفواتير المتاحة للإرجاع.');
-  const sales = screen.getByRole('dialog', 'مبيعات آخر 3 أيام');
+  const sales = main.getByRole('region', 'مبيعات آخر 3 أيام');
   await expect(sales).toContainText(invoice);
-  await sales.getByRole('button', new RegExp(invoice)).tap();
-  await main.getByRole('button', 'تحديد الكل').tap();
+  await agent.act('ابدأ إرجاع الفاتورة {invoice} من قائمة «مبيعات آخر 3 أيام».', { params: { invoice } });
+  await expect(main.getByRole('heading', 'منتجات الفاتورة ' + invoice)).toBeVisible();
   for (const [ordinal, share] of [[1, '20.01'], [2, '20.00']] as const) {
     const piece = 'Mosaic Mirror، القطعة ' + ordinal;
-    await main.getByRole('button', 'سليمة ' + piece).tap();
-    await main.getByRole('button', 'قبول الإرجاع ' + piece).tap();
+    await main.getByRole('button', 'قبول: سليمة إلى المخزون ' + piece).tap();
     const card = main.getByRole('article').filter({ hasText: piece });
     await expect(card.getByRole('textbox', /مبلغ الردّ/)).toHaveValue(share);
   }
@@ -56,11 +53,9 @@ test('an online refund makes the reduced pieces and shipping easy to reconcile b
   expect(shipping).toBeGreaterThan(0);
   await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(number);
   await main.getByRole('button', 'بحث').tap();
-  await main.getByRole('button', 'تحديد الكل').tap();
   for (const [ordinal, amount] of [[1, '18.75'], [2, '22.50'], [3, '85.50']] as const) {
     const piece = 'Mosaic Mirror، القطعة ' + ordinal;
-    await main.getByRole('button', 'سليمة ' + piece).tap();
-    await main.getByRole('button', 'قبول الإرجاع ' + piece).tap();
+    await main.getByRole('button', 'قبول: سليمة إلى المخزون ' + piece).tap();
     const card = main.getByRole('article').filter({ hasText: piece });
     const field = card.getByRole('textbox', /مبلغ الردّ/);
     await expect(field).toHaveValue('85.50');
@@ -70,9 +65,9 @@ test('an online refund makes the reduced pieces and shipping easy to reconcile b
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   await refund.getByLabel('سبب الإرجاع').selectOption({ value: 'store_error' });
   await expect(refund.getByText('ردّ تكلفة الشحن')).toBeVisible();
-  await expect(refund.getByRole('button', 'ردّ المبلغ')).toBeEnabled();
+  await expect(refund.getByRole('button', /^ردّ \$[\d.,]+ للعميل/)).toBeEnabled();
   await agent.assert(
-    'في نافذة ردّ المبلغ، يمكن تمييز مبلغ كل قطعة بجوارها بوضوح، $18.75 للقطعة 1 و$22.50 للقطعة 2 و$85.50 للقطعة 3. تظهر كقيم للقراءة فقط. يظهر ردّ الشحن {shipping} منفصلاً ويطابق كل من «إجمالي الفاتورة» و«المبلغ المُعاد للعميل» مجموع القطع والشحن {total}. اختلاف الإجماليين خطأ.',
+    'في نافذة ردّ المبلغ، يمكن تمييز مبلغ كل قطعة بجوارها بوضوح، $18.75 للقطعة 1 و$22.50 للقطعة 2 و$85.50 للقطعة 3. تظهر كقيم للقراءة فقط. «المبلغ المُعاد للعميل» {total} هو أكبر رقم في النافذة، وتحته قيمة القطع المقبولة $126.75 وردّ تكلفة الشحن {shipping} كلٌّ بسطر، ومجموعهما يساويه. زر الدفع أسفل النافذة يذكر المبلغ نفسه {total}. أي اختلاف بين المبلغين خطأ.',
     { vision: true, timeout: 120_000, params: { shipping: formatCurrency(shipping), total: formatCurrency(126.75 + shipping) } },
   );
   await expect(browser.locator('#refunded-amount')).toHaveText(formatCurrency(126.75 + shipping));

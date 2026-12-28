@@ -21,10 +21,17 @@ test('staff login shows the server wait in Western digits after the last allowed
   }
   const limited = await attempt();
   expect(limited.status).toBe(429);
-  const wait = limited.headers['retry-after'];
-  expect(Number(wait)).toBeGreaterThan(0);
+  const wait = Number(limited.headers['retry-after']);
+  expect(wait).toBeGreaterThan(0);
   const alert = screen.getByRole('main').getByRole('alert');
-  await expect(alert).toContainText(`انتظر ${wait} ثانية`);
+  // The wait runs down while it is read, and the button waits with it (#404).
+  const left = async (words: RegExp) => Number(words.exec(await alert.textContent() ?? '')?.[1] ?? NaN);
+  const start = await left(/انتظر (\d+) ثانية/);
+  expect(start).toBeLessThanOrEqual(wait);
+  expect(start).toBeGreaterThan(0);
+  await expect.poll(() => left(/انتظر (\d+) ثانية/)).toBeLessThan(start);
+  await expect(submit).toBeDisabled();
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await expect(alert).toContainText(`Wait ${wait} seconds`);
+  await expect(alert).toContainText(/Wait \d+ seconds/);
+  expect(await left(/Wait (\d+) seconds/)).toBeLessThan(start);
 });

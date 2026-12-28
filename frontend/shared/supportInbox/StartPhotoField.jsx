@@ -9,6 +9,7 @@ import { ImageUp, LoaderCircle } from 'lucide-react';
 import { START_PHOTO_ACCEPT, formatPhotoSize, photoErrorText } from './useStartPhoto.js';
 import parts from './SupportInboxParts.module.css';
 import styles from './StartPhotoField.module.css';
+import ui from '../ui/controls.module.css';
 
 const LABEL_ID = 'support-start-photo-label';
 const ERROR_ID = 'support-start-photo-error';
@@ -32,7 +33,7 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
     <>
       <textarea
         dir="auto"
-        className="im-textarea"
+        className={`${ui.field} ${styles.message}`}
         rows={2}
         value={body}
         onChange={(event) => onBodyChange(event.target.value)}
@@ -68,7 +69,7 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
           ref={inputRef}
           type="file"
           accept={START_PHOTO_ACCEPT}
-          className="im-file-input"
+          className={styles.fileInput}
           aria-label={english ? 'First message photo' : 'صورة الرسالة الأولى'}
           disabled={submitting}
           onChange={(event) => photo.choose(event.target.files?.[0] ?? null)}
@@ -123,11 +124,11 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
 /** The form's buttons, in the popup's footer band below its body (owner review, 2026-12-20). */
 export function StartActions({ english, submitting, onCancel }) {
   return (
-    <div className={`im-thread-actions ${styles.actions}`} data-staff-dialog-footer="">
-      <button type="button" className="im-secondary-btn" onClick={onCancel} disabled={submitting}>
+    <div className={styles.actions} data-staff-dialog-footer="">
+      <button type="button" className={`${ui.outline} ${ui.sm}`} onClick={onCancel} disabled={submitting}>
         {english ? 'Cancel' : 'إلغاء'}
       </button>
-      <button type="submit" className="im-primary-btn" disabled={submitting} aria-busy={submitting}>
+      <button type="submit" className={`${ui.primary} ${ui.sm}`} disabled={submitting} aria-busy={submitting}>
         {submitting ? <LoaderCircle size={15} className={styles.spin} aria-hidden="true" /> : null}
         <span>{submitting ? (english ? 'Starting…' : 'جارٍ البدء…') : (english ? 'Start thread' : 'بدء المحادثة')}</span>
       </button>

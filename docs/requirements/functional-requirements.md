@@ -234,9 +234,9 @@ The system shall provide category filtering that allows users to view products b
 
 **Business Rules:**
 - Only active categories with at least 1 product customers can see are shown, in the order the admin saved
-- An inactive category and its products are hidden from customers
+- A hidden category and its products are not shown to customers
 - "Uncategorized" is never shown as a category
-- A category page link (`/categories/{id}`) to an inactive or deleted category shows the "page not found" page
+- A category page link (`/categories/{id}`) to a hidden or deleted category shows the "page not found" page
 - A shop link (`/shop?category={id}`) to a category customers cannot see keeps the shop open and names the category unavailable ([ADR 0041](../../decisions/0041-shop-branch-visibility.md#shop-links-to-a-category-customers-cannot-see))
 - Category hierarchy: single level for MVP (no nested categories)
 
@@ -824,7 +824,7 @@ The system shall provide a comprehensive product management interface for admins
     - Story (rich text editor)
     - Price
     - SKU
-    - Category (searchable list from the staff category list, inactive categories marked and still selectable; empty means «غير مصنف»)
+    - Category (searchable list from the staff category list, hidden categories marked and still selectable; empty means «غير مصنف»)
     - Dimensions (L, W, H)
     - Materials (wood type, inlay type)
     - Crafting time
@@ -913,14 +913,16 @@ The system shall allow admins to create, edit, and delete product categories.
 - Deleting a category never deletes a product
 - "Uncategorized" is not a stored category: it cannot be edited, deleted or moved, and customers do not see it as a category
 - The storefront shows categories in the saved order
-- An inactive category and its products are hidden from the storefront until it is active again; branch point-of-sale selling is unaffected
+- A hidden category and its products are not in the storefront until it is shown again; branch point-of-sale selling is unaffected
+- Hiding a category asks first and says how many products leave the storefront with it
+- Products of a hidden category that is deleted stay hidden from customers, wherever they move
 
 **Acceptance Criteria:**
 - [ ] Admin can create category
 - [ ] Edit updates category
 - [ ] Deleting a category with products moves them to the chosen category first
 - [ ] Reordering is saved and the storefront follows it
-- [ ] An inactive category and its products do not appear in the storefront
+- [ ] A hidden category and its products do not appear in the storefront
 
 **Dependencies:**
 - FR-011 (Product Management)

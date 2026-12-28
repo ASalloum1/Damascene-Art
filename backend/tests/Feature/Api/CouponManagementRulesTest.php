@@ -2,6 +2,10 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Cart;
+use App\Models\Coupon;
+use App\Models\InStoreSale;
+use App\Models\SpecialCoupon;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
@@ -95,7 +99,7 @@ class CouponManagementRulesTest extends TestCase
     }
 
     #[DataProvider('couponManagers')]
-    public function test_a_coupon_discount_is_positive_and_a_percentage_is_at_most_100(string $prefix): void
+    public function test_a_coupon_discount_is_positive_and_a_percentage_is_from_1_to_100(string $prefix): void
     {
         $this->signInPortal($this->couponManager($prefix));
 
@@ -103,6 +107,10 @@ class CouponManagementRulesTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('value');
         $this->postJson("/api/{$prefix}/coupons", [...$this->publicCoupon('NOTHING'), 'type' => 'fixed', 'value' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('value');
+
+        $this->postJson("/api/{$prefix}/coupons", [...$this->publicCoupon('LESSTHAN1'), 'value' => 0.5])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('value');
 
@@ -144,6 +152,45 @@ class CouponManagementRulesTest extends TestCase
         $this->putJson("/api/{$prefix}/coupons/vip/{$vipId}", ['customer_ids' => [$second->id]])
             ->assertOk()
             ->assertJsonPath('data.coupon.customer_ids', [$second->id]);
+    }
+
+    #[DataProvider('couponManagers')]
+    public function test_a_coupon_says_how_often_it_was_used_and_what_it_took_off(string $prefix): void
+    {
+        [, $customer] = $this->createCustomer('coupon-use@example.com');
+        [, , $store] = $this->createStoreManagerWithStore();
+        $manager = $this->couponManager($prefix);
+        $order = fn (string $code, string $status, float $before, float $after, ?string $at = null): Cart => Cart::query()->create([
+            'customer_id' => $customer->id, 'status' => $status, 'order_number' => 'ORD-'.uniqid(), 'coupon_name' => $code,
+            'total_price_before_coupon' => $before, 'total_price_after_coupon' => $after, 'placed_at' => $at ?? now(),
+        ]);
+        $public = Coupon::query()->create(['name' => 'Spring', 'code' => 'SPRING10', 'type' => 'percentage', 'value' => 10, 'is_active' => true]);
+        $unused = Coupon::query()->create(['name' => 'Unused', 'code' => 'UNUSED', 'type' => 'fixed', 'value' => 5, 'is_active' => true]);
+        $vip = SpecialCoupon::query()->create(['name' => 'Gold', 'code' => 'GOLD20', 'type' => 'fixed', 'value' => 20, 'customer_id' => $customer->id, 'is_active' => true]);
+
+        $order('spring10', 'completed', 100, 90);
+        $order('SPRING10', 'pending', 50.5, 45.45);
+        $order('GOLD20', 'shipped', 80, 60);
+        // No sale: a basket, a cancelled and a refused order. The last one was placed before this coupon existed.
+        $order('SPRING10', 'cart', 70, 63);
+        $order('SPRING10', 'cancelled', 70, 63);
+        $order('SPRING10', 'refused', 70, 63);
+        $order('SPRING10', 'completed', 70, 63, '2020-01-01 10:00:00');
+        // A sale in a branch keeps the coupon, also after its code changed.
+        InStoreSale::query()->create([
+            'store_id' => $store->id, 'confirmed_by_user_id' => $manager->id, 'confirmation_key' => 'coupon-use', 'request_fingerprint' => 'coupon-use',
+            'subtotal' => 200, 'total' => 180, 'confirmed_at' => now(), 'coupon_id' => $public->id, 'coupon_code' => 'OLDCODE', 'coupon_discount' => 20,
+        ]);
+
+        $this->signInPortal($manager);
+        $listed = collect($this->getJson("/api/{$prefix}/coupons")->assertOk()->json('data.coupons'))
+            ->mapWithKeys(fn (array $coupon): array => [$coupon['code'] => [$coupon['uses'], round($coupon['discount_given'], 2)]])->all();
+        $this->assertEquals(['SPRING10' => [3, 35.05], 'UNUSED' => [0, 0], 'GOLD20' => [1, 20]], $listed);
+
+        // The answer to a change says the same.
+        $this->putJson("/api/{$prefix}/coupons/public/{$public->id}", ['is_active' => false])->assertOk()->assertJsonPath('data.coupon.uses', 3);
+        $this->putJson("/api/{$prefix}/coupons/public/{$unused->id}", ['is_active' => false])->assertOk()->assertJsonPath('data.coupon.uses', 0);
+        $this->putJson("/api/{$prefix}/coupons/vip/{$vip->id}", ['is_active' => false])->assertOk()->assertJsonPath('data.coupon.uses', 1);
     }
 
     public function test_coupon_managers_list_active_customers_for_vip_coupons_and_branch_managers_cannot(): void

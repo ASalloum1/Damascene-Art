@@ -5,12 +5,11 @@ import { browserApi } from './support/staffSignIn';
 
 // #266: the «المبيعات» and payments tabs as approved on #265 (variant C), for both manager roles.
 
-// The same Arabic money run the reports print: sign, amount and currency kept left to right.
 // ADR 0037: a whole amount stays whole, any other amount shows exactly two decimals.
 const money = (value: number) => {
   const amount = Math.abs(value);
   const digits = Number.isInteger(amount) ? 0 : 2;
-  return `\u2066${value < 0 ? '−' : ''}$${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}\u2069`;
+  return `${value < 0 ? '−' : ''}$${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 };
 
 // The server records sales on its own day, which is not the viewer's day around midnight.
@@ -40,22 +39,25 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
   expect(requested.has('to')).toBe(false);
   const initial = (await response.json()).data;
   await expect(main.getByRole('group', 'الفترة').getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByText('مبيعات فرعك الحضورية')).toBeVisible();
+  // What the figures cover stands behind the page's «i».
+  await main.getByRole('button', 'شرح هذه الصفحة').tap();
+  await expect(screen.getByText(/^مبيعات فرعك الحضورية/)).toBeVisible();
+  await browser.keyboard.press('Escape');
 
   const day = await serverDay(browser, '/api/store-manager/dashboard');
   expect(initial.period.from).toBe(day);
   expect(initial.period.to).toBe(day);
   expect(initial.period.today).toBe(day);
-  await expect(main.getByRole('row').filter({ hasText: `POS-${sold.payload.sale.id}` })).toBeVisible();
+  await expect(main.getByRole('row').filter({ hasText: sold.payload.sale.sale_number })).toBeVisible();
   await app.screenshot('business-day-branch-sales');
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
-  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue(day);
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue(day.split('-').reverse().join('/'));
   await expect(main.getByRole('region', 'حركات الخزينة').getByText('بيع حضوري').first()).toBeVisible();
   await app.screenshot('business-day-branch-treasury');
   const dayReport = browser.waitForResponse(new RegExp(`/api/store-manager/reports/financial[?].*from=${day}`));
   await app.open(`/store/reports?tab=sales&date=${day}`);
   const report = (await (await dayReport).json()).data;
-  const sale = report.sales.find((item: { reference: string }) => item.reference === `POS-${sold.payload.sale.id}`);
+  const sale = report.sales.find((item: { reference: string }) => item.reference === sold.payload.sale.sale_number);
   expect(sale, 'the sale just made is in the report of its day').toBeTruthy();
   const summary = main.getByRole('region', 'ملخص الفترة');
   const inStore = report.sales_by_channel.in_store;
@@ -64,15 +66,14 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
   await expect(summary).toContainText('دفعه الفرع عن مرتجعات أونلاين');
   await expect(summary).toContainText('مستحق على الأونلاين، لا يُخصم');
   await expect(main.getByRole('row').filter({ hasText: sale.reference })).toContainText(money(Number(sale.amount)));
-  // The branch sees its own store only: no store column, store filter or analytics view.
+  // The branch sees its own store only: no store column, no store filter and no other store beside it.
   await expect(main.getByRole('columnheader', 'المتجر')).toHaveCount(0);
   await expect(main.getByLabel('المتجر', { exact: true })).toHaveCount(0);
-  await expect(main.getByRole('group', 'العرض')).toHaveCount(0);
-  await expect(main.getByRole('tablist', 'التفاصيل').getByRole('tab', `مرتجعات أونلاين دفعها الفرع (${report.returns.length})`)).toBeVisible();
+  await expect(main.getByRole('region', 'المتاجر')).toHaveCount(0);
 
   for (const link of ['/store/reports?section=settlements', '/store/financial-reports?section=settlements']) {
     await app.open(link);
-    await expect(main.getByRole('heading', 'مستحقّاتي على الأونلاين', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByRole('heading', 'مستحقّاتي على الأونلاين', { level: 2 })).toBeVisible({ timeout: 15_000 });
     await expect(browser).toHaveURL(/\/store\/reports\?.*tab=settlements/);
     await expect(browser).not.toHaveURL(/section=/);
   }
@@ -84,9 +85,9 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
     (th) => th.textContent?.trim(),
   ))).toEqual(['الفرع', 'دفعه عن مرتجعات', 'المتبقي له', 'نقص', 'بالطريق', 'وصله']);
   expect(await browser.evaluate(() => Array.from(
-    document.querySelectorAll('main [aria-label="أرصدة الفروع"] table :is(th, td)'),
+    document.querySelectorAll('main [aria-label="أرصدة الفروع"] table tr > :not(:first-child)'),
     (cell) => getComputedStyle(cell).textAlign,
-  ).every((align) => align === 'center'))).toBe(true);
+  ).every((align) => align === 'right'))).toBe(true); // one edge for the amounts of a column (#404)
 });
 
 test('online sales opens on today with online sales only, and the dues board sorts payments by state', { session: 'online-manager' }, async ({ app, browser, screen }) => {
@@ -103,7 +104,9 @@ test('online sales opens on today with online sales only, and the dues board sor
   expect(requested.has('to')).toBe(false);
   const initial = (await response.json()).data;
   await expect(main.getByRole('group', 'الفترة').getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByText('مبيعات المتجر الإلكتروني فقط')).toBeVisible();
+  await main.getByRole('button', 'شرح هذه الصفحة').tap();
+  await expect(screen.getByText(/^مبيعات المتجر الإلكتروني فقط/)).toBeVisible();
+  await browser.keyboard.press('Escape');
 
   const day = await serverDay(browser, '/api/online-manager/dashboard');
   expect(initial.period.from).toBe(day);
@@ -120,12 +123,12 @@ test('online sales opens on today with online sales only, and the dues board sor
   await expect(summary).toContainText(`قيمة البيع بعد المفاصلة ${money(Number(online.sales_amount))}`);
   await expect(summary).toContainText(`المبالغ المردودة بتاريخ ردّها ${money(-Number(online.refunds_amount))}`);
   await expect(main.getByRole('row').filter({ hasText: 'DA-E2E-76-SETTLEMENT' })).toContainText(money(300));
-  await expect(main.getByRole('group', 'العرض')).toHaveCount(0);
-  await main.getByRole('tablist', 'التفاصيل').getByRole('tab', 'المصاريف ودفعات التجار').tap();
-  await expect(main.getByRole('tabpanel', 'المصاريف ودفعات التجار').getByRole('link', 'المصاريف والدفعات')).toHaveAttribute('href', '/store/expenses-vendors');
+  await expect(main.getByRole('region', 'المتاجر')).toHaveCount(0);
+  await expect(summary).toContainText(`إجمالي المصاريف ${money(Number(report.expenses.expense_total))}`);
+  await expect(summary.getByRole('link').first()).toHaveAttribute('href', '/store/expenses-vendors');
 
   await app.open('/store/financial-reports?section=settlements');
-  await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(browser).toHaveURL(/\/store\/reports\?.*tab=settlements/);
   await expect(browser).not.toHaveURL(/section=/);
 

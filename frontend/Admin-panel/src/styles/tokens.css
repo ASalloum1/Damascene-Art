@@ -4,26 +4,9 @@
 
 @import '../../../shared/palette.css';
 @import '../../../shared/workbenchTokens.css';
+@import '../../../shared/type.css';
 
 :root {
-  /* ── Typography ── */
-  --font-arabic: 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif;
-
-  --font-size-tiny: 12px; /* the smallest text on a staff screen (owner, 2026-12-22) */
-  --font-size-xs:   12px;
-  --font-size-sm:   13px;
-  --font-size-base: 14px;
-  --font-size-md:   16px;
-  --font-size-lg:   18px;
-  --font-size-xl:   20px;
-  --font-size-2xl:  28px;
-
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold:   700;
-  --font-weight-black:  800;
-
   /* ── Spacing ── */
   --space-1:  4px;
   --space-2:  8px;
@@ -38,14 +21,14 @@
 
   /* ── Border Radius ── */
   --radius-sm:   6px;
-  --radius-md:   8px;
-  --radius-lg:   14px;
-  --radius-xl:   20px;
+  --radius-md:   10px;
+  --radius-lg:   10px;
+  --radius-xl:   14px;
   --radius-full: 9999px;
 
   /* ── Shadows ── */
-  --shadow-card:     0 2px 12px rgba(0, 0, 0, 0.06);
-  --shadow-card-hover: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(200, 164, 90, 0.12);
+  --shadow-card:     none;
+  --shadow-card-hover: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px var(--color-gold-alpha-12);
   --shadow-dropdown: 0 4px 20px rgba(0, 0, 0, 0.12);
   --shadow-modal:    0 8px 32px rgba(0, 0, 0, 0.15);
 
@@ -54,8 +37,8 @@
 
   /* ── Transitions & Delays ── */
   --transition-fast: 150ms ease;
-  --transition-base: 250ms ease;
-  --transition-slow: 380ms ease;
+  --transition-base: 150ms ease;
+  --transition-slow: 150ms ease;
 
   --delay-1: 100ms;
   --delay-2: 200ms;

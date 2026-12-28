@@ -1,135 +1,86 @@
-/* Keep the approved #293 storefront scale and palette local to staff login.
-   The standalone dashboards have denser type, smaller radii and different shadows. */
+/* The staff sign-in is served by the storefront, whose :root holds other colours and letters under the same names.
+   So the page carries the values that it needs from the staff apps with it: colours of ../palette.css and
+   ../workbenchTokens.css, sizes of ../type.css. ../palette.test.mjs fails when a value here is not the one there.
+   With them the buttons and fields of ../ui/controls.module.css look here as they do inside the panels. */
 .staff-login-surface {
-  --font-size-xs: 12px;
-  --font-size-sm: 13px;
-  --font-size-base: 15px;
-  --font-size-md: 16px;
-  --font-size-xl: 22px;
-  --font-size-2xl: 28px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --transition-fast: 150ms ease;
-
-  --sl-brand-navy: var(--color-navy);
-  --sl-brand-navy-soft: var(--color-navy-light);
-  --sl-brand-navy-mid: var(--color-navy-mid);
-  --sl-brand-ivory: var(--color-cream);
-  --sl-brand-ivory-muted: color-mix(in srgb, var(--color-cream), var(--color-navy) 18%);
-  --sl-brand-ivory-soft: color-mix(in srgb, var(--color-cream), var(--color-navy) 10%);
-  --sl-brand-gold: var(--color-gold);
-  --sl-brand-gold-light: var(--color-gold-light);
-  --sl-brand-gold-dark: var(--color-gold-dark);
-
-  --sl-page-bg: var(--color-cream);
-  --sl-card-bg: var(--color-white);
-  --sl-subtle-bg: var(--color-cream-dark);
-  --sl-input-bg: var(--color-white);
-  --sl-border: var(--color-cream-deep);
-  --sl-border-subtle: var(--color-cream-mid);
-
-  --sl-text: var(--color-navy);
-  --sl-text-muted: var(--color-stone-mid);
-  --sl-link: color-mix(in srgb, var(--color-gold-dark), var(--color-navy) 28%);
-  --sl-link-hover: var(--color-navy);
-
-  --sl-error-base: var(--color-error, var(--color-red));
-  --sl-error-text: color-mix(in srgb, var(--sl-error-base), var(--color-navy) 22%);
-  --sl-error-bg: color-mix(in srgb, var(--sl-error-base), transparent 92%);
-  --sl-error-border: color-mix(in srgb, var(--sl-error-base), transparent 55%);
-
-  --sl-warning-base: var(--color-warning, var(--color-orange));
-  --sl-warning-text: color-mix(in srgb, var(--sl-warning-base), var(--color-navy) 45%);
-  --sl-warning-bg: color-mix(in srgb, var(--sl-warning-base), transparent 90%);
-  --sl-warning-border: color-mix(in srgb, var(--sl-warning-base), transparent 55%);
-
-  --sl-btn-bg: var(--color-gold);
-  --sl-btn-bg-hover: var(--color-gold-dark);
-  --sl-btn-text: var(--color-navy);
-  --sl-btn-text-hover: var(--color-white);
-
-  --sl-shadow: 0 6px 24px color-mix(in srgb, var(--color-navy) 9%, transparent);
-  --sl-focus: var(--color-gold-dark);
-
   color-scheme: light;
+
+  --color-main: #46191F;
+  --color-main-hover: #5C2F33;
+  --color-on-main: #F6F1E9;
+  --color-frame: #46191F;
+  --color-frame-ink: #F6F1E9;
+  --color-frame-gold: #D8A68D;
+  --color-gold: #D8A68D;
+  --color-field-border: #886D6A;
+  --color-focus: #46191F;
+  --color-red: #9E2320;
+  --color-orange: #804B0F;
+
+  --wb-bg: #E8E3DC;
+  --wb-surface: #FDF9F4;
+  --wb-surface-subtle: #F2EEE7;
+  --wb-surface-hover: #EDE7DF;
+  --wb-border: #DED2CA;
+  --wb-border-strong: #C1ACA3;
+  --wb-ink: #46191F;
+  --wb-ink-body: #361418;
+  --wb-ink-muted: #624848;
+
+  --font-arabic: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', system-ui, sans-serif;
+  --font-size-sm: 13px;
+  --font-size-base: 14px;
+  --font-size-md: 16px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 28px;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --line-text: 1.6;
+  --line-tight: 1.4;
+  --control: 40px;
+  --control-sm: 32px;
+  --radius-md: 10px;
+  --radius-full: 9999px;
+
+  accent-color: var(--color-main);
+  background: var(--wb-bg);
+  color: var(--wb-ink-body);
   font-family: var(--font-arabic);
   font-size: var(--font-size-base);
-  line-height: 1.6;
-  background-color: var(--sl-page-bg);
-  color: var(--sl-text);
-  width: 100%;
-  min-width: 0;
+  line-height: var(--line-text);
 }
+.staff-login-surface, .staff-login-surface :is(button, input, select) { font-feature-settings: 'locl' 0; } /* as in ../type.css */
 
-.staff-login-surface ::selection {
-  background: var(--color-gold-alpha-35);
+.staff-login-surface[data-mode='dark'] {
+  color-scheme: dark;
+
+  --color-main: #E9DFD2;
+  --color-main-hover: #F6EEE3;
+  --color-on-main: #331116;
+  --color-frame: #DDD3C6;
+  --color-frame-ink: #3A1519;
+  --color-frame-gold: #74422F;
+  --color-gold: #E1B29D;
+  --color-field-border: #A48784;
+  --color-focus: #E9DFD2;
+  --color-red: #FFA997;
+  --color-orange: #EDC387;
+
+  --wb-bg: #261414;
+  --wb-surface: #3C2424;
+  --wb-surface-subtle: #472D2E;
+  --wb-surface-hover: #533737;
+  --wb-border: #5F4545;
+  --wb-border-strong: #A48784;
+  --wb-ink: #F6EAE6;
+  --wb-ink-body: #EADAD6;
+  --wb-ink-muted: #D2BBB5;
 }
 
 .staff-login-surface :focus-visible {
-  outline: 2px solid var(--sl-focus);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.staff-login-surface[data-auth-theme='dark'] {
-  color-scheme: dark;
-  --sl-page-bg: var(--color-navy-deep);
-  --sl-card-bg: var(--color-navy-light);
-  --sl-subtle-bg: var(--color-navy-mid);
-  --sl-input-bg: var(--color-navy);
-  --sl-border: var(--color-navy-mid);
-  --sl-border-subtle: color-mix(in srgb, var(--color-navy-mid), var(--color-cream) 10%);
-
-  --sl-text: var(--color-cream);
-  --sl-text-muted: color-mix(in srgb, var(--color-cream), var(--color-navy) 26%);
-  --sl-link: var(--color-gold-light);
-  --sl-link-hover: var(--color-cream);
-
-  --sl-error-text: color-mix(in srgb, var(--sl-error-base), var(--color-white) 48%);
-  --sl-error-bg: color-mix(in srgb, var(--sl-error-base), transparent 84%);
-  --sl-error-border: color-mix(in srgb, var(--sl-error-base), transparent 45%);
-
-  --sl-warning-text: color-mix(in srgb, var(--sl-warning-base), var(--color-white) 42%);
-  --sl-warning-bg: color-mix(in srgb, var(--sl-warning-base), transparent 84%);
-  --sl-warning-border: color-mix(in srgb, var(--sl-warning-base), transparent 45%);
-
-  --sl-btn-bg: var(--color-gold);
-  --sl-btn-bg-hover: var(--color-gold-light);
-  --sl-btn-text: var(--color-navy);
-  --sl-btn-text-hover: var(--color-navy);
-
-  --sl-shadow: 0 12px 36px var(--color-black-alpha-40);
-  --sl-focus: var(--color-gold-light);
-}
-
-@media (prefers-color-scheme: dark) {
-  .staff-login-surface[data-auth-theme='system'] {
-    color-scheme: dark;
-    --sl-page-bg: var(--color-navy-deep);
-    --sl-card-bg: var(--color-navy-light);
-    --sl-subtle-bg: var(--color-navy-mid);
-    --sl-input-bg: var(--color-navy);
-    --sl-border: var(--color-navy-mid);
-    --sl-border-subtle: color-mix(in srgb, var(--color-navy-mid), var(--color-cream) 10%);
-
-    --sl-text: var(--color-cream);
-    --sl-text-muted: color-mix(in srgb, var(--color-cream), var(--color-navy) 26%);
-    --sl-link: var(--color-gold-light);
-    --sl-link-hover: var(--color-cream);
-
-    --sl-error-text: color-mix(in srgb, var(--sl-error-base), var(--color-white) 48%);
-    --sl-error-bg: color-mix(in srgb, var(--sl-error-base), transparent 84%);
-    --sl-error-border: color-mix(in srgb, var(--sl-error-base), transparent 45%);
-
-    --sl-warning-text: color-mix(in srgb, var(--sl-warning-base), var(--color-white) 42%);
-    --sl-warning-bg: color-mix(in srgb, var(--sl-warning-base), transparent 84%);
-    --sl-warning-border: color-mix(in srgb, var(--sl-warning-base), transparent 45%);
-
-    --sl-btn-bg: var(--color-gold);
-    --sl-btn-bg-hover: var(--color-gold-light);
-    --sl-btn-text: var(--color-navy);
-    --sl-btn-text-hover: var(--color-navy);
-
-    --sl-shadow: 0 12px 36px var(--color-black-alpha-40);
-    --sl-focus: var(--color-gold-light);
-  }
-}
+.staff-login-surface ::selection { background: color-mix(in srgb, var(--color-gold) 55%, transparent); }

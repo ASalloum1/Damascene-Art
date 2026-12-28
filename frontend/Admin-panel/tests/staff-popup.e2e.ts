@@ -11,11 +11,9 @@ test('the add-user popup separates its title, form and actions', { session: 'adm
   await expect(popup.getByLabel('الاسم الأول')).toBeVisible();
   await expect(popup.getByRole('button', 'إضافة المستخدم')).toBeVisible();
   await popupAtRest(browser);
-  const { form, ...bands } = await browser.evaluate(popupBands);
-  expect(bands).toEqual(LIGHT_POPUP_BANDS);
-  expect([bands.band, 'see-through'], 'the form is lighter than the band').not.toContain(form);
+  expect(await browser.evaluate(popupBands)).toEqual(LIGHT_POPUP_BANDS);
   await agent.assert(
-    'In the open إضافة مستخدم جديد popup, a dark navy title bar spans the full width above a white form. The gold button إضافة المستخدم and the plain word إلغاء sit side by side at the bottom of the popup, under the last fields and clearly apart from them. The title, both buttons and the labels above the fields are easy to read.',
+    'The open إضافة مستخدم جديد popup is one light surface: its title stands at the top, the form fields follow in groups, and at the very bottom, under the last fields and clearly apart from them, the dark wine-red button إضافة المستخدم and the plain word إلغاء sit side by side. Directly above each of the first two fields its own name stands in dark letters, الاسم الأول above one and اسم العائلة above the other. The title and both buttons are easy to read.',
     { vision: 'only', timeout: 120_000 },
   );
 });

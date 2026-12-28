@@ -51,9 +51,6 @@ class ExpensesVendorsService
             ->orderByDesc('id')
             ->get();
         $movements = $this->ledgerMovements($expenses, $store->id);
-        $outstandingCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->remainingCents());
-        $paidCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->paidCents());
-        $expensesCents = $expenses->sum(fn (StoreExpense $expense): int => Money::nearestCents($expense->amount));
 
         return [
             'stores' => [ApiPresenter::storeRef($store)],
@@ -61,11 +58,7 @@ class ExpensesVendorsService
             'invoices' => $invoices->map(fn (VendorInvoice $invoice): array => VendorInvoiceResource::make($invoice)->resolve())->all(),
             'vendors' => $this->vendorLedgers($invoices),
             'treasury_movements' => $movements->map(fn (TreasuryMovement $movement): array => ExpenseMovementResource::make($movement)->resolve())->all(),
-            'totals' => [
-                'vendor_outstanding' => Money::dollars($outstandingCents),
-                'vendor_paid' => Money::dollars($paidCents),
-                'expenses_paid' => Money::dollars($expensesCents),
-            ],
+            'totals' => $this->ledgerTotals($invoices, $expenses, $movements),
         ];
     }
 
@@ -88,9 +81,6 @@ class ExpensesVendorsService
             ->orderByDesc('id')
             ->get();
         $movements = $this->ledgerMovements($expenses, $storeId);
-        $outstandingCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->remainingCents());
-        $paidCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->paidCents());
-        $expensesCents = $expenses->sum(fn (StoreExpense $expense): int => Money::nearestCents($expense->amount));
 
         return [
             'stores' => $stores->map(fn (Store $store): array => StoreRefResource::make($store)->resolve())->all(),
@@ -98,11 +88,22 @@ class ExpensesVendorsService
             'invoices' => $invoices->map(fn (VendorInvoice $invoice): array => VendorInvoiceResource::make($invoice)->resolve())->all(),
             'vendors' => $this->vendorLedgers($invoices),
             'treasury_movements' => $movements->map(fn (TreasuryMovement $movement): array => ExpenseMovementResource::make($movement)->resolve())->all(),
-            'totals' => [
-                'vendor_outstanding' => Money::dollars($outstandingCents),
-                'vendor_paid' => Money::dollars($paidCents),
-                'expenses_paid' => Money::dollars($expensesCents),
-            ],
+            'totals' => $this->ledgerTotals($invoices, $expenses, $movements),
+        ];
+    }
+
+    /**
+     * The sums over the lists of a ledger. `cash_out` is what its movements took from the tills.
+     *
+     * @return array{vendor_outstanding: float, vendor_paid: float, expenses_paid: float, cash_out: float}
+     */
+    private function ledgerTotals(Collection $invoices, Collection $expenses, Collection $movements): array
+    {
+        return [
+            'vendor_outstanding' => Money::dollars($invoices->sum(fn (VendorInvoice $invoice): int => $invoice->remainingCents())),
+            'vendor_paid' => Money::dollars($invoices->sum(fn (VendorInvoice $invoice): int => $invoice->paidCents())),
+            'expenses_paid' => Money::dollars($expenses->sum(fn (StoreExpense $expense): int => Money::nearestCents($expense->amount))),
+            'cash_out' => Money::dollars(-$movements->sum(fn (TreasuryMovement $movement): int => Money::nearestCents($movement->signed_amount))),
         ];
     }
 

@@ -97,10 +97,30 @@ class ExpensesVendorsSystemTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.expenses.0.id', $expenseId)
             ->assertJsonPath('data.totals.expenses_paid', 85_000)
+            ->assertJsonPath('data.totals.cash_out', 85_000)
             ->assertJsonCount(1, 'data.treasury_movements')
             ->assertJsonPath('data.treasury_movements.0.source_type', 'store_expense')
             ->assertJsonPath('data.treasury_movements.0.movement_type', 'store_expense')
             ->assertJsonPath('data.treasury_movements.0.signed_amount', -85_000);
+    }
+
+    public function test_the_till_names_an_expense_and_a_vendor_payment_as_the_expenses_page_does(): void
+    {
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $invoices = collect(['ورشة الصدف', 'ورشة الياسمين'])->map(fn (string $vendor): array => $this->postJson('/api/store-manager/vendor-invoices', [
+            'request_key' => (string) Str::uuid(), 'vendor_name' => $vendor, 'total_amount' => 90,
+        ])->assertCreated()->json('data.invoice'));
+        // The second invoice gets the first payment, so the two numbers differ.
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoices[1]['id']}/payments", ['request_key' => (string) Str::uuid(), 'amount' => 40])->assertCreated();
+        $expense = $this->postJson('/api/store-manager/expenses', [
+            'request_key' => (string) Str::uuid(), 'description' => 'أكياس تغليف', 'category' => 'supplies', 'amount' => 15,
+        ])->assertCreated()->json('data.expense');
+
+        $movements = collect($this->getJson('/api/store-manager/dashboard')->assertOk()->json('data.workbench.site.movements'));
+
+        $this->assertSame([$invoices[1]['invoice_number'], $expense['expense_number']], $movements->pluck('reference')->all());
+        $this->assertSame(['ورشة الياسمين', 'أكياس تغليف'], $movements->pluck('detail')->all());
     }
 
     public function test_invoice_balance_status_and_later_payment_remain_separate_from_manual_close(): void
@@ -135,6 +155,8 @@ class ExpensesVendorsSystemTest extends TestCase
             ->assertJsonPath('data.invoices.0.paid_amount', 900_000)
             ->assertJsonPath('data.invoices.0.discount_amount', 100_000)
             ->assertJsonPath('data.invoices.0.remaining_amount', 0)
+            // The discount lowers what is owed and takes no cash.
+            ->assertJsonPath('data.totals.cash_out', 900_000)
             ->assertJsonCount(1, 'data.treasury_movements')
             ->assertJsonPath('data.treasury_movements.0.signed_amount', -900_000);
 
@@ -533,7 +555,8 @@ class ExpensesVendorsSystemTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2, 'data.invoices')
             ->assertJsonCount(1, 'data.vendors')
-            ->assertJsonPath('data.totals.vendor_outstanding', 1_200_000);
+            ->assertJsonPath('data.totals.vendor_outstanding', 1_200_000)
+            ->assertJsonPath('data.totals.cash_out', 385_000);
 
         $this->patchJson("/api/admin/expenses-vendors/vendor-payments/{$paymentId}/correction", [
             'amount' => 250_000,

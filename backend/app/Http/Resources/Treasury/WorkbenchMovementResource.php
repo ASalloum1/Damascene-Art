@@ -3,7 +3,9 @@
 namespace App\Http\Resources\Treasury;
 
 use App\Models\BranchSettlement;
+use App\Models\InStoreSale;
 use App\Models\TreasuryMovement;
+use App\Models\TreasuryMovementReversal;
 use App\Support\BusinessDay;
 use Illuminate\Http\Request;
 
@@ -15,15 +17,19 @@ use Illuminate\Http\Request;
 class WorkbenchMovementResource extends TreasuryMovementResource
 {
     /**
+     * @param  array{reversal: TreasuryMovementReversal|null, reversed_by: string|null, void_reason: string|null}  $papers
      * @param  BranchSettlement|null  $settlement  of a settlement that this site sent
      * @param  string|null  $managementReference  of a movement with the management treasury
+     * @param  array{string|null, string|null}  $paidFor  the number and the words of an expense or a vendor's invoice
      */
     public function __construct(
         TreasuryMovement $movement,
+        array $papers,
         private readonly ?BranchSettlement $settlement,
         private readonly ?string $managementReference,
+        private readonly array $paidFor,
     ) {
-        parent::__construct($movement);
+        parent::__construct($movement, $papers);
     }
 
     public function toArray(Request $request): array
@@ -36,20 +42,20 @@ class WorkbenchMovementResource extends TreasuryMovementResource
             /** @var string */
             'time' => $this->posted_at?->setTimezone(BusinessDay::timezone())->format('H:i') ?? '',
             'reference' => $reference,
+            'detail' => $this->paidFor[1],
             'description_ar' => $descriptionAr,
             'description_en' => $descriptionEn,
         ];
     }
 
-    private function shownReference(): string
+    private function shownReference(): ?string
     {
         $type = (string) $this->movement_type;
 
         return match ($type) {
-            'pos_sale' => 'POS-'.$this->source_id,
+            'pos_sale' => InStoreSale::numberOf((int) $this->source_id),
             'pos_return_refund' => 'POS-RET-'.$this->source_id,
-            'store_expense', 'store_expense_reversal' => 'EXP-'.$this->source_id,
-            'vendor_invoice_payment' => 'VND-'.$this->source_id,
+            'store_expense', 'store_expense_reversal', 'vendor_invoice_payment' => $this->paidFor[0],
             'customer_return_refund' => 'RET-'.$this->source_id,
             'branch_settlement_sent', 'branch_settlement_receipt' => $this->settlement?->reference()
                 ?? 'BS-'.str_pad((string) $this->source_id, 4, '0', STR_PAD_LEFT),
@@ -58,7 +64,7 @@ class WorkbenchMovementResource extends TreasuryMovementResource
     }
 
     /** @return array{string, string} in Arabic and in English */
-    private function descriptions(string $reference): array
+    private function descriptions(?string $reference): array
     {
         $type = (string) $this->movement_type;
         $branch = $this->settlement?->branchStore?->name;
@@ -68,7 +74,7 @@ class WorkbenchMovementResource extends TreasuryMovementResource
             'pos_return_refund' => ['ردّ بيع الفرع', 'In-store sale refund'],
             'store_expense' => ['مصروف تشغيلي للمتجر', 'Store operating expense'],
             'store_expense_reversal' => ['عكس مصروف المتجر', 'Store expense reversal'],
-            'vendor_invoice_payment' => ['دفعة فاتورة مورّد', 'Vendor invoice payment'],
+            'vendor_invoice_payment' => ['دفعة فاتورة تاجر', 'Vendor invoice payment'],
             'customer_return_refund' => ['دفع مرتجع طلب أونلاين', 'Online order return refund'],
             'branch_settlement_sent' => $branch
                 ? ["تسديد لـ {$branch} ({$reference})", "Settlement paid to {$branch} ({$reference})"]

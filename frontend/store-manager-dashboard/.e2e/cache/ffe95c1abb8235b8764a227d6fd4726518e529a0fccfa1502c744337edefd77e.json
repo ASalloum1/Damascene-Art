@@ -1,0 +1,111 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-12-27T22:21:22.879Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "tap",
+        "summary": "tap button \"إرجاع من POS-000003\" in \"POS-000003\"",
+        "target": {
+          "role": "button",
+          "name": "إرجاع من POS-000003",
+          "text": "إرجاع",
+          "within": "POS-000003"
+        }
+      }
+    ],
+    "executor": {
+      "name": "e2e-default-agent",
+      "version": "2"
+    },
+    "recordedFor": {
+      "testId": "tests-live/returns.e2e.ts::a%20recent%20in-store%20sale%20opens%20with%20a%20separate%20share%20for%20each%20accepted%20piece",
+      "targetId": "web",
+      "instructionDigest": "34ee3648eead0b40f7343d2367c0a4283dc6782a63a807a4c2d5d28973ed021d",
+      "paramsDigest": "6c6b2afdcb1de84e1ba442eb0195894d54a6dca9c0fc72a3283e2d0438622412",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "recordedBy": {
+      "provider": "chatgpt.responses",
+      "model": "gpt-6-luna"
+    },
+    "summary": "بدأت إرجاع الفاتورة POS-000003 من قائمة «مبيعات آخر 3 أيام». تظهر شاشة الفاتورة بقطعتين منفصلتين، لكل قطعة قرار قبول سليم أو تالف أو رفض، مع حصة مستقلة للمبلغ.",
+    "startPath": "/store/returns",
+    "endPath": "/store/returns?receipt=POS-000003",
+    "endAnchors": [
+      {
+        "role": "status",
+        "name": "القطع المختارة: 0، الجاهز: 0 سجّل قرارك على كل قطعة أحضرها العميل."
+      },
+      {
+        "role": "textbox",
+        "name": "رقم الطلب أو فاتورة بيع الفرع",
+        "placeholder": "امسح الإيصال أو القطعة، أو اكتب الرقم أو اسم المنتج",
+        "value": "POS-000003"
+      },
+      {
+        "text": "مبيعات آخر 3 أيام"
+      },
+      {
+        "role": "heading",
+        "name": "منتجات الفاتورة POS-000003"
+      },
+      {
+        "text": "المدفوع $40.01"
+      },
+      {
+        "role": "checkbox",
+        "name": "تحديد الكل"
+      },
+      {
+        "role": "checkbox",
+        "name": "Mosaic Mirror، القطعة 1"
+      },
+      {
+        "role": "image",
+        "name": "Mosaic Mirror"
+      }
+    ],
+    "goneAnchors": [
+      {
+        "role": "textbox",
+        "name": "رقم الطلب أو فاتورة بيع الفرع",
+        "placeholder": "امسح الإيصال أو القطعة، أو اكتب الرقم أو اسم المنتج"
+      },
+      {
+        "role": "heading",
+        "name": "مبيعات آخر 3 أيام"
+      },
+      {
+        "text": "فاتورة واحدة"
+      },
+      {
+        "text": "POS-000003"
+      },
+      {
+        "text": "Mosaic Mirror"
+      },
+      {
+        "text": "×2"
+      },
+      {
+        "text": "المدفوع"
+      },
+      {
+        "text": "$40.01"
+      }
+    ],
+    "endWaitMs": 14636,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "408fe503ada45821d8f15bac8426e3c5c52d61bbc1b15e6b18fb55a13b6cf89c",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "f9f49ed79c2662c7f6e0522da33af26cd0588919fce8b674530ba7c83e5d217c",
+      "agentContextDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

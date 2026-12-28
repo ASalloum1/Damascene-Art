@@ -1,0 +1,170 @@
+/* The buttons and fields of every staff page (#404). A component takes these classes; a page's own CSS module takes
+   them with `composes: outline from '…/shared/ui/controls.module.css'` and keeps only its place on the page.
+   One full button in a part of a screen, everything else is quieter. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: var(--control);
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--wb-ink);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-tight);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.btn > svg { flex: none; }
+.btn:is(:disabled, [aria-disabled='true']) { opacity: .5; cursor: default; }
+
+.primary { composes: btn; border-color: var(--color-main); background: var(--color-main); color: var(--color-on-main); }
+.primary:hover:not(:disabled, [aria-disabled='true']) { border-color: var(--color-main-hover); background: var(--color-main-hover); }
+
+.outline { composes: btn; border-color: var(--wb-border-strong); background: var(--wb-surface); }
+.outline:hover:not(:disabled, [aria-disabled='true']) { border-color: var(--color-field-border); background: var(--wb-surface-subtle); }
+
+.ghost { composes: btn; color: var(--wb-ink); }
+.ghost:hover:not(:disabled, [aria-disabled='true']) { background: var(--wb-surface-hover); }
+
+/* Red and full only where it is confirmed. On the way there a red word is enough. */
+.danger { composes: btn; border-color: var(--color-danger-fill); background: var(--color-danger-fill); color: var(--color-on-danger); }
+.danger:hover:not(:disabled, [aria-disabled='true']) { filter: brightness(.92); }
+.dangerQuiet { composes: btn; color: var(--color-red); }
+.dangerQuiet:hover:not(:disabled, [aria-disabled='true']) { background: var(--color-red-bg); }
+
+.sm { min-block-size: var(--control-sm); padding-inline: 12px; font-size: var(--font-size-sm); }
+.lg { min-block-size: 48px; padding-inline: 24px; font-size: var(--font-size-md); }
+
+/* A button that is only a picture. It always has a name for the reader, and a Tip where the picture is not plain. */
+.icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  block-size: var(--control-sm);
+  inline-size: var(--control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-ink-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.icon:hover:not(:disabled) { background: var(--wb-surface-hover); color: var(--wb-ink); }
+.icon:disabled { opacity: .4; cursor: default; }
+
+/* One of a few views or kinds, side by side: the chosen one stands on a tint. Its buttons carry aria-pressed, or aria-checked as radios. */
+.segments { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--wb-border-strong); border-radius: var(--radius-full); background: var(--wb-surface); }
+.segment {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: var(--control-sm);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--wb-ink-muted);
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.segment:hover { color: var(--wb-ink); }
+.segment:is([aria-pressed='true'], [aria-checked='true'], :has(:checked)) { background: var(--wb-surface-hover); color: var(--wb-ink); }
+
+/* One of a few answers about a piece or a record. The chosen one lights up like every chosen chip (tabLook.module.css);
+   its size never changes, so the others stay where they are. A <button> carries aria-pressed, a <label> holds a radio. */
+.answer {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 38px;
+  padding: 4px 14px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--wb-surface);
+  color: var(--wb-ink);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-tight);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.answer:hover:not(:disabled, :has(:disabled)) { border-color: var(--color-field-border); }
+.answer:is([aria-pressed='true'], :has(:checked)) { border-color: var(--wb-ink); box-shadow: inset 0 0 0 1px var(--wb-ink); background: color-mix(in srgb, var(--color-gold) 26%, var(--wb-surface)); }
+.answer:is(:disabled, :has(:disabled)) { cursor: default; }
+.answer:is(:disabled, :has(:disabled)):not([aria-pressed='true'], :has(:checked)) { opacity: .55; }
+/* The radio lies over the whole answer, unseen, so the keys and the reader work as for any radio. */
+.answer input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.answer:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.field {
+  inline-size: 100%;
+  min-block-size: var(--control);
+  padding: 8px 12px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background-color: var(--wb-surface);
+  color: var(--wb-ink-body);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  line-height: var(--line-tight);
+  text-align: start;
+  transition: border-color 120ms ease;
+}
+.field:focus { border-color: var(--color-focus); }
+.field:disabled { background-color: var(--wb-surface-subtle); color: var(--wb-ink-muted); cursor: default; }
+.field:is([aria-invalid='true'], .wrong) { border-color: var(--color-red); }
+
+/* A search field drawn as a box round its glass and its input, where SearchInput does not fit (a list box, a scanner). */
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: var(--control);
+  padding-inline: 12px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-ink-muted);
+  transition: border-color 120ms ease;
+}
+.searchBox:focus-within { border-color: var(--color-focus); outline: 2px solid var(--color-focus); outline-offset: -1px; }
+.searchBox > svg { flex: none; }
+.searchBox input { flex: 1; min-inline-size: 0; align-self: stretch; padding: 0; border: 0; background: transparent; color: var(--wb-ink-body); font: inherit; font-size: var(--font-size-base); outline: none; }
+/* The box itself wears the ring. */
+.searchBox input:focus-visible { outline: none; }
+.searchBox input::placeholder { color: var(--wb-ink-muted); opacity: 1; }
+
+.label { color: var(--wb-ink); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.required { color: var(--color-red); }
+.hint { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.error { color: var(--color-red); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.warning { color: var(--color-orange); font-size: var(--font-size-sm); }
+
+.group { display: flex; flex-direction: column; gap: 6px; inline-size: 100%; min-inline-size: 0; }
+.wrong { border-color: var(--color-red); }
+
+@media (pointer: coarse) {
+  .btn, .sm, .field, .searchBox, .answer { min-block-size: 44px; }
+  .icon { block-size: 44px; inline-size: 44px; }
+}

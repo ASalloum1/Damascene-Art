@@ -1,44 +1,23 @@
-/* The Admin panel's screen, now for both staff apps. */
-.page {
-  min-height: 100svh;
-  display: grid;
-  place-items: center;
-  padding: 24px 16px;
-  background-color: var(--color-cream);
-}
+/* What a staff app shows while it asks the server who is signed in, or when the server does not answer. */
+.page { position: relative; display: grid; place-items: center; min-block-size: 100svh; padding: 88px 16px 24px; background: var(--wb-bg); }
 
-.status {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  text-align: center;
-  color: var(--color-text-secondary);
-}
+.status { display: grid; justify-items: center; gap: 8px; max-inline-size: 420px; color: var(--wb-ink-muted); font-size: var(--font-size-md); text-align: center; }
+.status p { margin: 0; }
+.status button { margin-block-start: 16px; }
 
-.card {
-  width: 100%;
-  max-width: 400px;
-  padding: 32px 24px;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
+/* The logo stands on walnut, in the dark mode too. */
+.mark { display: grid; place-items: center; block-size: 64px; inline-size: 64px; margin-block-end: 8px; border-radius: 16px; background: var(--color-plate); }
 
-.title {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--color-navy);
-}
+.status .title { color: var(--wb-ink); font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: var(--line-tight); }
+.waiting { display: flex; align-items: center; gap: 8px; }
 
-.spinner {
-  color: var(--color-gold);
-  animation: spin 0.9s linear infinite;
-}
+.preferences { position: absolute; inset-block-start: 16px; inset-inline-end: 24px; }
+.preferences > div { margin: 0; }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
+/* Most checks end before a word could be read, so the words wait a moment. */
+.page[data-waiting] > div { animation: appear 200ms ease 350ms backwards; }
+@keyframes appear { from { opacity: 0; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .spinner { animation: none; }
-}
+.spinner { animation: spin 900ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }

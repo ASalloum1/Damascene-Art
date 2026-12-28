@@ -37,7 +37,13 @@ class FulfillmentTaskResource extends ApiResource
             'destination' => ['name' => $this->destination->name],
             'status' => $this->fulfillment_status,
             'status_label' => ApiPresenter::fulfillmentStatusLabel($this->fulfillment_status),
+            // When the piece reached each stop of its way, and since when it waits for the shop.
+            'reserved_at' => $this->created_at,
+            'handed_off_at' => $this->handed_off_at,
+            'received_at' => $this->received_at,
+            'shortage_reported_at' => $this->shortage_reported_at,
             'shortage_note' => $this->shortage_note,
+            'missing_transfer' => MissingTransferResource::of($this->resource),
             'messages' => $this->messages->map(fn (OrderFulfillmentMessage $message): array => AllocationMessageResource::make($message)->resolve())->values()->all(),
         ];
     }

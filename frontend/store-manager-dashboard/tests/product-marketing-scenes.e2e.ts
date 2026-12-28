@@ -43,12 +43,10 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
   const intake = screen.getByRole('dialog');
-  await intake.getByRole('tab', 'المعلومات').tap();
   await intake.getByLabel('اسم المنتج').fill(product);
   await intake.getByLabel('المادة والمواصفات').fill('مزهرية خزفية بزخرفة شامية');
   await intake.getByLabel('السعر المقترح').fill('180');
   await intake.getByLabel('الكمية المتاحة').fill('2');
-  await intake.getByRole('tab', 'الصور والمشهد').tap();
   await intake.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
   const [createdResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
@@ -69,12 +67,10 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const secondIntake = screen.getByRole('dialog');
-  await secondIntake.getByRole('tab', 'المعلومات').tap();
   await secondIntake.getByLabel('اسم المنتج').fill(otherProduct);
   await secondIntake.getByLabel('المادة والمواصفات').fill('وعاء خزفي بزخرفة شامية');
   await secondIntake.getByLabel('السعر المقترح').fill('140');
   await secondIntake.getByLabel('الكمية المتاحة').fill('2');
-  await secondIntake.getByRole('tab', 'الصور والمشهد').tap();
   await secondIntake.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
   const [secondCreatedResponse] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
@@ -83,7 +79,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   expect(secondCreatedResponse.status).toBe(201);
   const secondRequest = await secondCreatedResponse.json();
 
-  const requestCard = () => main.getByRole('article').filter({ hasText: product });
+  const requestCard = () => main.getByRole('row').filter({ hasText: product });
   const imageIsLoaded = (alt: string) => browser.evaluate((label: string) => {
     const image = Array.from(document.images).find((item) => item.alt === label);
     return Boolean(image?.complete && image.naturalWidth > 0);
@@ -117,8 +113,8 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(requestCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
 
   await openFromRail(screen, 'توليد المشهد التسويقي');
-  await expect(main.getByRole('heading', 'إرفاق مشهد تسويقي بطلب المنتج', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await screen.getByLabel('طلب المنتج').selectOption({ value: String(requestId) });
+  await expect(main.getByRole('heading', 'توليد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await screen.getByLabel('طلبك لإضافة منتج أو تعديل صورته').selectOption({ value: String(requestId) });
   const sourceImageAlt = 'صورة المنتج المرفقة بالطلب';
   await expect(screen.getByRole('img', sourceImageAlt)).toBeVisible();
   await expectImageLoaded(sourceImageAlt);
@@ -150,7 +146,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await screen.getByRole('radio', `اختيار النمط: ${THEME.name_ar}`).tap();
   await screen.getByRole('button', 'توليد المشهد وإرفاقه بالطلب').tap();
   await waitForDeferred(staleErrorStarted, 'branch scene request');
-  await screen.getByLabel('طلب المنتج').selectOption({ value: String(secondRequest.data.request.id) });
+  await screen.getByLabel('طلبك لإضافة منتج أو تعديل صورته').selectOption({ value: String(secondRequest.data.request.id) });
   releaseStaleError.resolve();
   await waitForDeferred(staleErrorHandled, 'branch stale-error response release');
   const requestTheme = screen.getByRole('radio', `اختيار النمط: ${THEME.name_ar}`);
@@ -160,7 +156,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   await screen.getByRole('button', 'توليد المشهد وإرفاقه بالطلب').tap();
   await waitForDeferred(staleSuccessReady, 'branch persisted scene response');
-  await screen.getByLabel('طلب المنتج').selectOption({ value: String(requestId) });
+  await screen.getByLabel('طلبك لإضافة منتج أو تعديل صورته').selectOption({ value: String(requestId) });
   releaseStaleSuccess.resolve();
   await waitForDeferred(staleSuccessHandled, 'branch stale-success response release');
   await requestTheme.tap();
@@ -196,7 +192,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await app.screenshot('online-review-queue-ar-light-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
 
-  const reviewCard = () => main.getByRole('article').filter({ hasText: product });
+  const reviewCard = () => main.getByRole('row').filter({ hasText: product });
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
   await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
   const reviewDialog = screen.getByRole('dialog', /مراجعة الطلب/);
@@ -235,7 +231,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   expect(reviewedRequest.proposal.gallery.entries.find((entry: { source: string }) => entry.source === 'marketing_scene').is_primary).toBe(false);
   await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
   await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
-  await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
+  await reviewCard().getByRole('button', product).tap();
   const approvedDialog = screen.getByRole('dialog', /مراجعة الطلب/);
   const approvedGallery = approvedDialog.getByRole('region', 'الصور المقترحة / المعتمدة');
   await expect(approvedGallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
@@ -253,7 +249,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   });
   const mirrorBefore = await mirrorGallery();
   await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
-  const secondCard = () => main.getByRole('article').filter({ hasText: secondNumber });
+  const secondCard = () => main.getByRole('row').filter({ hasText: secondNumber });
   await secondCard().getByRole('button', /مراجعة الطلب/).tap();
   const linkDialog = screen.getByRole('dialog', /مراجعة الطلب/);
   await expect(linkDialog.getByRole('region', 'صور الطلب المرفوعة')).toBeVisible();
@@ -280,8 +276,8 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   expect(customerProduct.images.some((image: string) => image.includes('/api/scene/product-requests/'))).toBe(false);
 
   // The online manager's «توليد المشهد التسويقي» (#280 design A, ticket #347): the catalog window works
-  // from the keyboard, the source is locked while a scene is generated, another product clears an
-  // unsaved scene, and a product's primary photo is saved to its gallery through the real backend.
+  // from the keyboard, the source is locked while a scene is generated, an unsaved scene stays
+  // with its own product when another one is chosen (#404), and a product's primary photo is saved to its gallery through the real backend.
   // The first generation waits until the test lets it through to the scene-generation stand-in.
   const generationStarted = deferred();
   const releaseGeneration = deferred();
@@ -348,7 +344,8 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await waitForDeferred(generationHandled, 'manager direct scene response release');
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 15_000 });
 
-  // Choosing another product clears the unsaved scene of the first one; its primary photo is the source.
+  // Choosing another product keeps the scene that was paid for, under the name of its own product, until the
+  // next one takes its place (#404). The new product's primary photo is the source.
   const mirrorListed = await browser.evaluate(async () => {
     const products = (await (await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } })).json()).data.products;
     return (products.find((item: { name: string }) => item.name === 'Mosaic Mirror').images ?? []).length as number;
@@ -358,24 +355,27 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await catalog.getByRole('option', /Mosaic Mirror/).tap();
   if (mirrorListed > 1) await catalog.getByRole('listbox', 'Mosaic Mirror').getByRole('option').nth(0).tap();
   await expect(catalog).toHaveCount(0);
-  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
+  const stage = main.getByRole('region', 'المعاينة');
+  await expect(stage.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible();
+  await expect(stage).toContainText('Wooden Box');
   const primaryIndex = mirrorBefore.findIndex((image: { is_primary: boolean }) => image.is_primary);
   await expect(strip.getByRole('button', /^#/).nth(primaryIndex)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
-  await expect(main.getByRole('button', 'توليد المشهد')).toBeEnabled({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'توليد مشهد آخر')).toBeEnabled({ timeout: 10_000 });
   const [generatedResponse] = await Promise.all([
     browser.waitForResponse('**/api/staff/scene/marketing'),
-    main.getByRole('button', 'توليد المشهد').tap(),
+    main.getByRole('button', 'توليد مشهد آخر').tap(),
   ]);
   expect(generatedResponse.status).toBe(200);
   const generated = await generatedResponse.json();
   expect(generated.id).toBeDefined();
-  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 10_000 });
+  await expect(stage.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 10_000 });
+  await expect(stage).toContainText('Mosaic Mirror');
   const [saveResponse] = await Promise.all([
     browser.waitForResponse(`**/api/staff/scene/marketing/${generated.id}/save`),
     main.getByRole('button', 'حفظ في معرض المنتج').tap(),
   ]);
   expect(saveResponse.status).toBe(200);
-  await expect(main.getByRole('button', 'تم الحفظ في المعرض')).toBeDisabled({ timeout: 10_000 });
+  await expect(main.getByText('تم الحفظ في المعرض', { exact: true })).toBeVisible({ timeout: 10_000 });
   const mirrorAfter = await mirrorGallery();
   expect(mirrorAfter).toHaveLength(mirrorBefore.length + 1);
   expect(mirrorAfter.find((image: { is_primary: boolean }) => image.is_primary)?.id).toBe(mirrorBefore[primaryIndex].id);
@@ -430,9 +430,9 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
 
   await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');
   await openFromRail(screen, 'Marketing Scene');
-  await expect(main.getByRole('heading', 'Attach a Marketing Scene to a Product Request', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Marketing Scene', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
-  await main.getByLabel('Product request').selectOption({ value: String(requestId) });
+  await main.getByLabel('Your request to add a product or change its photo').selectOption({ value: String(requestId) });
   await expect(main.getByText('The scene is generated from the request\'s proposed primary photo.')).toBeVisible();
   await main.getByRole('radio', `Choose theme: ${THEME.name_en}`).tap();
   const [branchScene] = await Promise.all([
@@ -462,7 +462,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   });
   const before = await gallery();
   await openFromRail(screen, 'Marketing Scene');
-  await expect(main.getByRole('heading', 'Marketing Scene Generator', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Marketing Scene', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByRole('button', 'Choose from Catalog').tap();
   const catalog = screen.getByRole('dialog', 'Choose a Photo from the Catalog');
@@ -502,7 +502,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   expect(retried.status).toBe(200);
   // The retry publishes the same draft.
   expect(retried.url).toBe(pendingSaves[0]);
-  await expect(main.getByRole('button', 'Saved to Gallery')).toBeDisabled({ timeout: 10_000 });
+  await expect(main.getByText('Saved to Gallery', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByRole('region', 'Notifications').getByRole('alert').filter({ hasText: 'The scene was saved to the product gallery.' })).toBeVisible();
   const after = await gallery();
   expect(after.images).toHaveLength(Math.max(before.images.length, 1) + 1);

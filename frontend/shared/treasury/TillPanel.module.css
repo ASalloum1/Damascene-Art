@@ -1,0 +1,35 @@
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; color: var(--wb-ink-body); font-size: var(--font-size-base); }
+
+.lead { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 28px; margin: 0; }
+.lead > div { display: grid; align-content: start; gap: 2px; min-inline-size: 0; }
+.lead dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-block-size: 24px; color: var(--wb-ink-muted); }
+.lead dd { margin: 0; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.lead .now { color: var(--wb-ink); font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: var(--line-tight); }
+
+.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.part > h3 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+
+/* The head of the panel's own table does not stick: the panel has a title row above it. */
+.movements :is(th, td) { vertical-align: top; }
+.movements tbody :is(th, td) { padding-block: 7px; block-size: auto; line-height: var(--line-tight); }
+.movements tbody th { font-weight: var(--font-weight-medium); }
+.movements :is(time, .end) { white-space: nowrap; }
+.movements td:first-child { color: var(--wb-ink-muted); white-space: nowrap; }
+.movements small { display: block; }
+.kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.movements .timeHere { display: none; }
+.note { display: block; color: var(--wb-ink-body); font-weight: var(--font-weight-normal); }
+.reverse { margin-block-start: 6px; }
+.in { color: var(--wb-success); }
+.out { color: var(--wb-danger); }
+.none { color: var(--wb-ink-muted); }
+
+.wrong { margin: 0; padding: 10px 12px; border: 1px solid var(--wb-danger-border); border-radius: 10px; background: var(--wb-danger-bg); color: var(--wb-danger); line-height: 1.5; }
+
+@media (max-width: 560px) {
+  .lead { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .movements :is(th, td) { padding-inline: 8px; }
+  /* The time stands beside the number, so the movement gets the room of its column. */
+  .movements tr > :first-child { display: none; }
+  .movements .timeHere { display: inline; }
+}

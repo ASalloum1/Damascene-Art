@@ -1,6 +1,7 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { MessageSquare, WifiOff, X } from 'lucide-react';
 import TruncatedValue from './TruncatedValue.jsx';
 import StaffDialogClose from './StaffDialogClose.jsx';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import {
   fetchInternalContacts,
@@ -14,20 +15,22 @@ import {
 import FulfillmentMessagesPanel from './FulfillmentMessagesPanel.jsx';
 import ConversationBar from './ConversationBar.jsx';
 import LoadFailure from './LoadFailure.jsx';
-import NoSearchMatch from './NoSearchMatch.jsx';
 import dialogStyles from './supportInbox/SupportInboxLayout.module.css';
 import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { countWords } from './countWords.mjs';
-import look from './tabLook.module.css';
+import { holdsWords } from './searchText.mjs';
 import { toLatinDigits } from './toLatinDigits.mjs';
-import { shortDayTimeText } from './staffDateTime.mjs';
 import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import SupportInboxPanel from './SupportInboxPanel.jsx';
 import { useReplyDrafts } from './useReplyDrafts.js';
-import { useTabKeys } from './useTabKeys.js';
+import { BackToList, ConversationRow, Talk, TalkHead } from './messages/Conversation.jsx';
+import EmptyList from './ui/EmptyList.jsx';
+import EmptyState from './ui/EmptyState.jsx';
+import Tabs from './ui/Tabs.jsx';
 import './InternalMessagesWorkspace.css';
-
-const messageTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
+import PageHead from './staffShell/PageHead.jsx';
+import PageActions from './ui/PageActions.jsx';
+import ui from './ui/controls.module.css';
 
 function roleLabel(role, storeName, english) {
   if (role === 'admin') return english ? 'Stores Manager' : 'مدير المتاجر';
@@ -169,6 +172,26 @@ function ConnectionStatusReporter({ useConnectionStatus, onChange }) {
   return null;
 }
 
+const DOWN_AFTER = 6_000;
+
+/** Says that new messages do not come by themselves, only once the line has been down for a while; else the reader alone hears that it is up. */
+function ConnectionNote({ english, connected }) {
+  const [down, setDown] = useState(false);
+  useEffect(() => {
+    if (connected) return undefined;
+    const timer = setTimeout(() => setDown(true), DOWN_AFTER);
+    return () => { clearTimeout(timer); setDown(false); };
+  }, [connected]);
+  if (connected) return <span className="visually-hidden" role="status">{english ? 'Live connected' : 'متصل لحظياً'}</span>;
+  if (!down) return null;
+  return (
+    <span className="im-line-down" role="status">
+      <WifiOff size={16} aria-hidden="true" />
+      {english ? 'Not live now. Reload to see new messages.' : 'الاتصال المباشر منقطع. حدّث الصفحة لترى الجديد.'}
+    </span>
+  );
+}
+
 // As in the staff Modal, wrap Tab in both directions. The native dialog
 // makes the rest of the page inert and restores the trigger on close.
 function handlePickerKeyDown(event) {
@@ -194,27 +217,18 @@ export default function InternalMessagesWorkspace({
   initialConversationId = null,
   initialTab = 'internal',
   initialSection = 'direct',
+  task = null,
   navNonce = 0,
   supportStartFor = null,
   onSupportStartForDone,
   useEcho,
   useConnectionStatus,
-  icons,
   onTotalUnreadChange,
   onNavigate,
-  onTabChange,
-  onSectionChange,
+  onFilterChange,
+  recordPage,
   notify,
 }) {
-  const {
-    ArrowLeft,
-    ArrowRight,
-    Lock,
-    MessageSquare,
-    Wifi,
-    WifiOff,
-    X,
-  } = icons;
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   // A failed start or send is an operation error: the app's toast through `notify` (#243, owner decisions
@@ -228,9 +242,10 @@ export default function InternalMessagesWorkspace({
   const [conversations, setConversations] = useState([]);
   const [totalUnread, setTotalUnread] = useState(0);
   const [supportUnread, setSupportUnread] = useState(0);
-  const [selectedId, setSelectedId] = useState(() => (
-    initialTab !== 'support' && initialConversationId ? Number(initialConversationId) : null
-  ));
+  // The opened conversation stands in the address, so Back closes it and a reload finds it again.
+  const openId = Number(initialConversationId) || null;
+  const selectedId = activeTab === 'internal' && internalSection === 'direct' ? openId : null;
+  const openConversation = useCallback((id) => onFilterChange({ conversation: null, conversationId: id }), [onFilterChange]);
   const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState('');
   const [contacts, setContacts] = useState(null);
@@ -246,13 +261,10 @@ export default function InternalMessagesWorkspace({
   const [threadError, setThreadError] = useState(null);
   const [lightboxUrl, setLightboxUrl] = useState(null);
 
-  const messagesEndRef = useRef(null);
   const lightboxTriggerRef = useRef(null);
   const lightboxCloseBtnRef = useRef(null);
   // null until the reporter's first status: the catch-up below only follows a later reconnect.
   const [connectionStatus, setConnectionStatus] = useState(null);
-
-  const { listProps, tabProps } = useTabKeys({ active: activeTab, onSelect: onTabChange, panelId: () => 'messages-panel' });
 
   const openLightbox = useCallback((url, triggerEl = null) => {
     lightboxTriggerRef.current = triggerEl || (typeof document !== 'undefined' ? document.activeElement : null);
@@ -446,10 +458,6 @@ export default function InternalMessagesWorkspace({
   }, [loadConversations, showSupportTab, refreshSupportUnreadCount]);
 
   useEffect(() => {
-    if (activeTab === 'internal' && initialConversationId) setSelectedId(Number(initialConversationId));
-  }, [initialConversationId, activeTab, navNonce]);
-
-  useEffect(() => {
     if (!selectedId || activeTab !== 'internal' || internalSection !== 'direct') {
       if (!selectedId) setMessages([]);
       return undefined;
@@ -498,10 +506,6 @@ export default function InternalMessagesWorkspace({
       void refreshSupportUnreadCount();
     }
   }, [refreshSupportUnreadCount]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length, selectedId]);
 
   const handleIncomingRealtimeMessage = useCallback((incomingMessage) => {
     const identityAtStart = identityTokenRef.current;
@@ -578,7 +582,7 @@ export default function InternalMessagesWorkspace({
           : [conv, ...prev]
       ));
       pickerRef.current?.close();
-      setSelectedId(conv.id);
+      openConversation(conv.id);
     } catch (err) {
       pickerRef.current?.close();
       reportFailure(err?.message || (english ? 'Unable to start conversation.' : 'تعذّر بدء المحادثة.'));
@@ -617,25 +621,13 @@ export default function InternalMessagesWorkspace({
   }
 
   const filteredConversations = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter((conv) => {
-      const name = conv.peer?.full_name?.toLowerCase() || '';
-      const email = conv.peer?.email?.toLowerCase() || '';
-      const preview = conv.last_message?.body?.toLowerCase() || '';
-      return name.includes(q) || email.includes(q) || preview.includes(q);
-    });
+    if (!search.trim()) return conversations;
+    return conversations.filter(({ peer, last_message: last }) => holdsWords([peer?.full_name, peer?.email, last?.body], search));
   }, [conversations, search]);
 
   const filteredContacts = useMemo(() => {
     if (!contacts) return [];
-    const q = contactSearch.trim().toLowerCase();
-    if (!q) return contacts;
-    return contacts.filter((c) => (
-      (c.full_name || '').toLowerCase().includes(q)
-      || (c.email || '').toLowerCase().includes(q)
-      || (c.store_name || '').toLowerCase().includes(q)
-    ));
+    return contacts.filter((c) => holdsWords([c.full_name, c.email, c.store_name], contactSearch));
   }, [contacts, contactSearch]);
 
   const activeConversation = useMemo(
@@ -643,17 +635,35 @@ export default function InternalMessagesWorkspace({
     [conversations, selectedId],
   );
 
-  const BackIcon = english ? ArrowLeft : ArrowRight;
   const lang = english ? 'en' : 'ar';
+  const backLabel = english ? 'Back to conversations' : 'العودة إلى المحادثات';
+  const isOwn = (message) => Number(message.sender_user_id) === Number(currentUserId);
+  // «رسائل مهام التجهيز» is a list of its own beside the two; its address stays the section of the internal messages.
+  const part = activeTab === 'internal' && internalSection === 'fulfillment' ? 'fulfillment' : activeTab;
+  const openPart = (id) => onFilterChange({
+    tab: id === 'support' ? 'support' : 'internal',
+    section: id === 'fulfillment' ? 'fulfillment' : null,
+    conversation: null,
+    conversationId: null,
+    task: null,
+    startOrder: null,
+    startCustomer: null,
+    startOrderType: null,
+  });
+  const recordOpener = (record) => {
+    const page = recordPage?.(record);
+    return page ? () => onNavigate(...page) : null;
+  };
+  const unreadFirst = [...filteredConversations].sort((a, b) => (b.unread_count > 0) - (a.unread_count > 0));
+  const unreadConversations = conversations.filter((conv) => conv.unread_count > 0);
+  const parts = [
+    ['internal', english ? 'Internal conversations' : 'المحادثات الداخلية', totalUnread],
+    ['fulfillment', english ? 'Fulfillment tasks' : 'رسائل مهام التجهيز', 0],
+    ...(showSupportTab ? [['support', english ? 'Customer support' : 'دعم العملاء', supportUnread]] : []),
+  ];
 
   return (
-    <section
-      className="im-shell"
-      lang={english ? 'en' : 'ar'}
-      dir={english ? 'ltr' : 'rtl'}
-      data-im-theme={preferences.theme}
-      aria-label={english ? 'Messages' : 'الرسائل'}
-    >
+    <section className="im-shell" lang={lang} dir={english ? 'ltr' : 'rtl'} aria-label={english ? 'Messages' : 'الرسائل'}>
       {useConnectionStatus ? (
         <ConnectionStatusReporter useConnectionStatus={useConnectionStatus} onChange={setConnectionStatus} />
       ) : null}
@@ -677,68 +687,42 @@ export default function InternalMessagesWorkspace({
         />
       ) : null}
 
-      <header className="im-header">
-        <div className="im-header-title-wrap">
-          <div className="im-header-icon" aria-hidden="true">
-            <MessageSquare size={26} />
-          </div>
-          <div>
-            <h1 className="im-title">{english ? 'Messages' : 'الرسائل'}</h1>
-            <p className="im-subtitle">
-              {activeTab === 'support'
-                ? (english
-                  ? 'Registered customers\' support conversations. Claim one before replying so replies do not clash.'
-                  : 'محادثات دعم العملاء المسجّلين. استلم المحادثة قبل الرد حتى لا تتضارب الردود.')
-                : (english
-                  ? 'Private manager-to-manager conversations with instant delivery and audit history.'
-                  : 'محادثات داخلية خاصة بين المدراء بتسليم فوري وسجل ثابت للتدقيق.')}
-            </p>
-          </div>
-        </div>
+      <PageHead help={activeTab === 'support'
+        ? (english
+          ? 'Registered customers\' support conversations. Claim one before replying so replies do not clash. A sent message can no longer be changed or deleted.'
+          : 'محادثات دعم العملاء المسجّلين. استلم المحادثة قبل الرد حتى لا تتضارب الردود. الرسالة المرسلة لا تُعدّل ولا تُحذف.')
+        : (english
+          ? 'Private manager-to-manager conversations with instant delivery. A sent message can no longer be changed or deleted.'
+          : 'محادثات خاصة بين المدراء تصل فوراً. الرسالة المرسلة لا تُعدّل ولا تُحذف.')} />
 
-        <div className="im-header-controls">
-          <span className="im-status-pill" data-connected={isConnected ? 'true' : 'false'} role="status">
-            {isConnected ? <Wifi size={14} /> : <WifiOff size={14} />}
-            <span>
-              {isConnected
-                ? (english ? 'Live connected' : 'متصل لحظياً')
-                : (english ? 'Connecting…' : 'جارٍ الاتصال…')}
-            </span>
-          </span>
-        </div>
-      </header>
+      <Tabs
+        className="im-parts"
+        label={english ? 'Message sections' : 'أقسام الرسائل'}
+        activeTab={part}
+        onChange={openPart}
+        panelId={() => 'messages-panel'}
+        tabId={(id) => `messages-tab-${id}`}
+        end={<PageActions><ConnectionNote english={english} connected={isConnected} /></PageActions>}
+        tabs={parts.map(([id, label, unread]) => ({
+          id,
+          label,
+          alert: true,
+          count: unread > 0 ? unread : null,
+          countLabel: countWords('unreadMessage', unread, lang),
+        }))}
+      />
 
-      <div className="im-tabs" {...listProps} aria-label={english ? 'Message sections' : 'أقسام الرسائل'}>
-        <button {...tabProps('internal')} id="messages-tab-internal" className={`im-tab-btn ${look.sectionTab}`}>
-          <span>{english ? 'Internal conversations' : 'المحادثات الداخلية'}</span>
-          {totalUnread > 0 ? (
-            <span className={`im-tab-count ${look.count}`} aria-label={countWords('unreadMessage', totalUnread, lang)}>
-              {totalUnread}
-            </span>
-          ) : null}
-        </button>
-
-        {showSupportTab ? (
-          <button {...tabProps('support')} id="messages-tab-support" className={`im-tab-btn ${look.sectionTab}`}>
-            <span>{english ? 'Customer support' : 'دعم العملاء'}</span>
-            {supportUnread > 0 ? (
-              <span className={`im-tab-count ${look.count}`} aria-label={countWords('unreadMessage', supportUnread, lang)}>
-                {supportUnread}
-              </span>
-            ) : null}
-          </button>
-        ) : null}
-      </div>
-
-      <div role="tabpanel" id="messages-panel" className="im-panel" aria-labelledby={`messages-tab-${activeTab}`}>
-      {activeTab === 'support' ? (
+      <div role="tabpanel" id="messages-panel" className="im-panel" aria-labelledby={`messages-tab-${part}`}>
+      {part === 'support' ? (
         <SupportInboxPanel
           currentUserId={currentUserId}
           currentUserRole={currentUserRole}
           broadcastChannelKey={broadcastChannelKey}
           english={english}
           notify={notify}
-          initialConversationId={initialConversationId}
+          openId={openId}
+          onOpen={openConversation}
+          recordOpener={recordOpener}
           navNonce={navNonce}
           startFor={supportStartFor}
           onStartForDone={onSupportStartForDone}
@@ -746,43 +730,19 @@ export default function InternalMessagesWorkspace({
           onUnreadChange={handleSupportUnreadChange}
           onOpenLightbox={openLightbox}
         />
+      ) : part === 'fulfillment' ? (
+        <FulfillmentMessagesPanel
+          currentUserId={currentUserId}
+          broadcastChannelKey={broadcastChannelKey}
+          useEcho={useEcho}
+          english={english}
+          notify={notify}
+          openId={Number(task) || null}
+          onOpen={(id) => onFilterChange({ task: id })}
+          onNavigate={onNavigate}
+        />
       ) : (
-        <>
-          <div className="im-subtabs" role="group" aria-label={english ? 'Internal message sections' : 'أقسام المحادثات الداخلية'}>
-            <button
-              type="button"
-              className={`im-subtab-btn ${look.sectionTab}`}
-              aria-pressed={internalSection === 'direct'}
-              onClick={() => onSectionChange('direct')}
-            >
-              {english ? 'Direct conversations' : 'المحادثات المباشرة'}
-            </button>
-            <button
-              type="button"
-              className={`im-subtab-btn ${look.sectionTab}`}
-              aria-pressed={internalSection === 'fulfillment'}
-              onClick={() => onSectionChange('fulfillment')}
-            >
-              {english ? 'Fulfillment tasks' : 'رسائل مهام التجهيز'}
-            </button>
-          </div>
-
-          {internalSection === 'fulfillment' ? (
-            <FulfillmentMessagesPanel
-              currentUserId={currentUserId}
-              broadcastChannelKey={broadcastChannelKey}
-              useEcho={useEcho}
-              english={english}
-              notify={notify}
-              icons={icons}
-              onNavigate={onNavigate}
-            />
-          ) : (
-              <div
-                className="im-layout im-inbox"
-                data-mobile-view={selectedId ? 'thread' : 'list'}
-                data-edited={replyEdited}
-              >
+        <div className="im-layout" data-mobile-view={selectedId ? 'thread' : 'list'} data-edited={replyEdited}>
           <section className="im-sidebar" aria-label={english ? 'Internal conversations list' : 'قائمة المحادثات الداخلية'}>
             <ConversationBar
               search={search}
@@ -814,11 +774,17 @@ export default function InternalMessagesWorkspace({
                 <input
                   dir="auto"
                   type="search"
-                  className="im-search-input"
+                  className={ui.field}
                   name="managerSearch"
                   autoComplete="off"
                   value={contactSearch}
                   onChange={(e) => setContactSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    // The search left one manager: Enter takes them.
+                    if (e.key !== 'Enter' || e.nativeEvent.isComposing || filteredContacts.length !== 1) return;
+                    e.preventDefault();
+                    void handleStartConversation(filteredContacts[0].id);
+                  }}
                   placeholder={english ? 'Filter managers…' : 'تصفية المدراء…'}
                   aria-label={english ? 'Filter managers' : 'تصفية المدراء'}
                 />
@@ -833,9 +799,9 @@ export default function InternalMessagesWorkspace({
                       retrying={loadingContacts}
                     />
                   ) : !contacts ? (
-                    <p className="im-conv-preview" role="status">{english ? 'Loading managers…' : 'جارٍ تحميل المدراء…'}</p>
+                    <p className="im-talk-note" role="status">{english ? 'Loading managers…' : 'جارٍ تحميل المدراء…'}</p>
                   ) : filteredContacts.length === 0 ? (
-                    <p className="im-conv-preview" role="status">
+                    <p className="im-talk-note" role="status">
                       {contacts.length > 0
                         ? (english ? 'No managers match your search' : 'لا يوجد مدراء مطابقون للبحث')
                         : (english ? 'No active managers available.' : 'لا يوجد مدراء نشطون متاحون.')}
@@ -848,19 +814,14 @@ export default function InternalMessagesWorkspace({
                         className="im-contact-btn"
                         onClick={() => void handleStartConversation(contact.id)}
                       >
-                        <div>
-                          <div className="im-conv-name"><bdi>{toLatinDigits(contact.full_name || contact.email || '')}</bdi></div>
-                          <div className="im-conv-role">
-                            {roleLabel(contact.role, toLatinDigits(contact.store_name || ''), english)}
-                          </div>
-                        </div>
+                        <strong><bdi>{toLatinDigits(contact.full_name || contact.email || '')}</bdi></strong>
+                        <span>{roleLabel(contact.role, toLatinDigits(contact.store_name || ''), english)}</span>
                       </button>
                     ))
                   )}
                 </div>
               </div>
             </dialog>
-
             <div className="im-conv-list">
               {listError ? (
                 <LoadFailure
@@ -872,189 +833,116 @@ export default function InternalMessagesWorkspace({
                   retrying={loadingList}
                 />
               ) : null}
-              {filteredConversations.length > 0 ? (
+              {unreadFirst.length > 0 ? (
                 <div role="list">
-                  {filteredConversations.map((conv) => {
-                    const preview = conv.last_message?.body
-                      || (conv.last_message?.attachments?.length
-                        ? (english ? 'Image attachment' : 'صورة مرفقة')
-                        : (english ? 'No messages yet' : 'لا توجد رسائل بعد'));
-
-                    return (
-                      <div key={conv.id} role="listitem">
-                        <button
-                          type="button"
-                          className="im-conv-item"
-                          data-active={selectedId === conv.id ? 'true' : 'false'}
-                          onClick={() => setSelectedId(conv.id)}
-                        >
-                          <div className="im-conv-top">
-                            <span className="im-conv-name">{conv.peer?.full_name ? <bdi>{conv.peer.full_name}</bdi> : <bdi dir="ltr">{conv.peer?.email || `#${conv.id}`}</bdi>}</span>
-                            <span className="im-conv-time">{messageTime(conv.last_message_at, english)}</span>
-                          </div>
-                          <span className="im-conv-role">
-                            {roleLabel(conv.peer?.role, conv.peer?.store_name, english)}
-                          </span>
-                          <div className="im-conv-preview-row">
-                            <p className="im-conv-preview">{conv.last_message?.body ? <TruncatedValue>{preview}</TruncatedValue> : preview}</p>
-                            {conv.unread_count > 0 ? (
-                              <span className="im-badge centred-digits">{conv.unread_count}</span>
-                            ) : null}
-                          </div>
-                        </button>
-                      </div>
-                    );
-                  })}
+                  {unreadFirst.map((conv) => (
+                    <ConversationRow
+                      key={conv.id}
+                      english={english}
+                      name={conv.peer?.full_name
+                        ? <TruncatedValue>{conv.peer.full_name}</TruncatedValue>
+                        : <TruncatedValue dir="ltr">{conv.peer?.email || `#${conv.id}`}</TruncatedValue>}
+                      second={<TruncatedValue>{roleLabel(conv.peer?.role, conv.peer?.store_name, english)}</TruncatedValue>}
+                      at={conv.last_message_at}
+                      last={conv.last_message}
+                      speaker={conv.last_message && isOwn(conv.last_message) ? (english ? 'You' : 'أنت') : null}
+                      unread={conv.unread_count}
+                      open={selectedId === conv.id}
+                      onOpen={() => openConversation(conv.id)}
+                    />
+                  ))}
                 </div>
               ) : listError ? null : loadingList ? (
-                <div className="im-empty-box" role="status">
-                  <p>{english ? 'Loading conversations…' : 'جارٍ تحميل المحادثات…'}</p>
-                </div>
-              ) : search.trim() ? (
-                <NoSearchMatch>{english ? 'No conversations match your search' : 'لا توجد محادثات مطابقة للبحث'}</NoSearchMatch>
+                <p className="im-talk-note" role="status">{english ? 'Loading conversations…' : 'جارٍ تحميل المحادثات…'}</p>
               ) : (
-                <div className="im-empty-box">
-                  <MessageSquare size={28} />
-                  <h2 className="im-empty-title">
-                    {english ? 'No internal conversations yet' : 'لا توجد محادثات داخلية بعد'}
-                  </h2>
-                  <p>
-                    {english
-                      ? 'Start a private conversation with another active manager.'
-                      : 'ابدأ محادثة خاصة مع أي مدير نشط للتنسيق.'}
-                  </p>
-                </div>
+                <EmptyList
+                  icon={MessageSquare}
+                  english={english}
+                  filtered={Boolean(search.trim())}
+                  noMatch={english ? 'No conversations match your search' : 'لا توجد محادثات مطابقة للبحث'}
+                  onClear={() => setSearch('')}
+                  none={english ? 'No internal conversations yet' : 'لا توجد محادثات داخلية بعد'}
+                  actionLabel={english ? 'Write to a colleague' : 'اكتب لزميل'}
+                  onAction={openManagerPicker}
+                />
               )}
             </div>
           </section>
 
           <div className="im-thread-panel">
+            {!activeConversation && selectedId ? <BackToList english={english} onClick={() => openConversation(null)} label={backLabel} /> : null}
             {!activeConversation ? (
-              <>
-                <div className="im-empty-header" aria-hidden="true" />
-                <div className="im-empty-box">
-                  <MessageSquare size={32} />
-                  <h2 className="im-empty-title">
-                    {english ? 'Select a conversation' : 'اختر محادثة لعرضها'}
-                  </h2>
-                  <p>
-                    {english
-                      ? 'Choose an existing thread or start a new private conversation with an active manager.'
-                      : 'اختر محادثة قائمة أو ابدأ محادثة خاصة جديدة مع مدير نشط.'}
-                  </p>
-                </div>
-              </>
+              threadError ? (
+                <LoadFailure
+                  inPanel
+                  title={english ? 'Could not open this conversation' : 'تعذّر فتح هذه المحادثة'}
+                  cause={apiErrorMessage(threadError, { lang })}
+                  onRetry={() => void loadThread(selectedId)}
+                  retrying={loadingThread}
+                />
+              ) : loadingList || listError || selectedId ? null : unreadConversations.length ? (
+                <EmptyState
+                  icon={MessageSquare}
+                  title={countWords('unreadMessage', totalUnread, lang)}
+                  description={english
+                    ? <>The latest from <bdi>{unreadConversations[0].peer?.full_name}</bdi></>
+                    : <>آخرها من <bdi>{unreadConversations[0].peer?.full_name}</bdi></>}
+                  actionLabel={english ? 'Open it' : 'افتحها'}
+                  onAction={() => openConversation(unreadConversations[0].id)}
+                />
+              ) : (
+                <EmptyState icon={MessageSquare} title={english ? 'Select a conversation' : 'اختر محادثة لعرضها'} />
+              )
             ) : (
               <>
-                <div className="im-thread-header">
-                  <div className="im-thread-peer">
-                    <button
-                      type="button"
-                      className="im-secondary-btn im-back-btn"
-                      onClick={() => setSelectedId(null)}
-                      aria-label={english ? 'Back to conversations' : 'العودة إلى المحادثات'}
-                    >
-                      <BackIcon size={16} />
-                    </button>
-                    <div className="im-thread-peer-meta">
-                      <div className="im-conv-name">
-                        {activeConversation.peer?.full_name
-                          ? <bdi>{activeConversation.peer.full_name}</bdi>
-                          : <bdi dir="ltr">{activeConversation.peer?.email}</bdi>}
-                      </div>
-                      <div className="im-conv-role">
-                        {roleLabel(activeConversation.peer?.role, activeConversation.peer?.store_name, english)}
-                      </div>
-                    </div>
-                  </div>
-                  <span className="im-immutable-note">
-                    <Lock size={13} />
-                    <span>
-                      {english ? 'Immutable private record' : 'سجل خاص ثابت'}
-                    </span>
-                  </span>
-                </div>
-
-                <div className="im-thread-body">
-                  <div className="im-messages" aria-live="polite">
-                    {threadError ? (
-                      <LoadFailure
-                        inPanel
-                        compact
-                        title={english ? 'Could not load the messages' : 'تعذّر تحميل الرسائل'}
-                        cause={apiErrorMessage(threadError, { lang })}
-                        onRetry={() => void loadThread(selectedId)}
-                        retrying={loadingThread}
-                      />
-                    ) : null}
-                    {loadingThread ? (
-                      <div className="im-empty-box" role="status">
-                        <p>{english ? 'Loading messages…' : 'جارٍ تحميل الرسائل…'}</p>
-                      </div>
-                    ) : messages.length === 0 ? (threadError ? null : (
-                      <div className="im-empty-box">
-                        <p>{english ? 'Send the first message in this private conversation.' : 'أرسل أول رسالة في هذه المحادثة الخاصة.'}</p>
-                      </div>
-                    )) : (
-                      messages.map((msg) => {
-                        const isOwn = Number(msg.sender_user_id) === Number(currentUserId);
-                        return (
-                          <div key={msg.id} className="im-msg-row" data-own={isOwn ? 'true' : 'false'}>
-                            <div className="im-bubble">
-                              {msg.body ? <p dir="auto" className="im-msg-text">{msg.body}</p> : null}
-                              {(msg.attachments ?? []).map((att) => (
-                                <button
-                                  key={att.id}
-                                  type="button"
-                                  className="im-msg-image-btn"
-                                  aria-label={english
-                                    ? `Open image preview: ${att.original_name || 'Message attachment'}`
-                                    : `فتح معاينة الصورة: ${att.original_name || 'مرفق صورة'}`}
-                                  onClick={(e) => openLightbox(att.url, e.currentTarget)}
-                                >
-                                  <img
-                                    src={att.url}
-                                    alt={att.original_name || (english ? 'Message attachment' : 'مرفق صورة')}
-                                    className="im-msg-image"
-                                  />
-                                </button>
-                              ))}
-                            </div>
-                            <span className="im-msg-meta">
-                              <bdi>{msg.sender?.full_name || ''}</bdi> · {messageTime(msg.created_at, english)}
-                            </span>
-                          </div>
-                        );
-                      })
-                    )}
-                    <div ref={messagesEndRef} />
-                  </div>
-
-                  <ReplyComposer
-                    className="im-composer"
-                    english={english}
-                    body={body}
-                    onBodyChange={setBody}
-                    image={imageFile}
-                    onPick={setImageFile}
-                    accept="image/jpeg,image/png,image/webp"
-                    sending={sending}
-                    onSend={handleSend}
-                    labels={{
-                      addPhoto: english ? 'Attach image' : 'إرفاق صورة',
-                      photoFile: english ? 'Image attachment file' : 'ملف الصورة المرفقة',
-                      removePhoto: english ? 'Remove image' : 'إزالة الصورة',
-                      replyPlaceholder: english ? 'Write a private message…' : 'اكتب رسالة خاصة…',
-                      replyLabel: english ? 'Message text' : 'نص الرسالة',
-                    }}
-                  />
-                </div>
+                <TalkHead
+                  english={english}
+                  title={activeConversation.peer?.full_name
+                    ? <bdi>{activeConversation.peer.full_name}</bdi>
+                    : <bdi dir="ltr">{activeConversation.peer?.email}</bdi>}
+                  meta={<span>{roleLabel(activeConversation.peer?.role, activeConversation.peer?.store_name, english)}</span>}
+                  back={() => openConversation(null)}
+                  backLabel={backLabel}
+                />
+                <Talk
+                  english={english}
+                  talk={selectedId}
+                  thread={{
+                    // While the next conversation loads, the one before it never stands under its name.
+                    messages: messages.filter((message) => Number(message.conversation_id) === selectedId),
+                    loading: loadingThread,
+                    error: threadError,
+                    retry: () => void loadThread(selectedId),
+                  }}
+                  isOwn={isOwn}
+                  nameOf={(message) => message.sender?.full_name || ''}
+                  onOpenPhoto={openLightbox}
+                  failed={english ? 'Could not load the messages' : 'تعذّر تحميل الرسائل'}
+                  none={english ? 'Send the first message in this private conversation.' : 'أرسل أول رسالة في هذه المحادثة الخاصة.'}
+                />
+                <ReplyComposer
+                  talk={selectedId}
+                  className="im-composer"
+                  english={english}
+                  body={body}
+                  onBodyChange={setBody}
+                  image={imageFile}
+                  onPick={setImageFile}
+                  accept="image/jpeg,image/png,image/webp"
+                  sending={sending}
+                  onSend={handleSend}
+                  labels={{
+                    addPhoto: english ? 'Attach image' : 'إرفاق صورة',
+                    photoFile: english ? 'Image attachment file' : 'ملف الصورة المرفقة',
+                    removePhoto: english ? 'Remove image' : 'إزالة الصورة',
+                    replyPlaceholder: english ? 'Write a private message…' : 'اكتب رسالة خاصة…',
+                    replyLabel: english ? 'Message text' : 'نص الرسالة',
+                  }}
+                />
               </>
             )}
           </div>
         </div>
-          )}
-        </>
       )}
       </div>
 

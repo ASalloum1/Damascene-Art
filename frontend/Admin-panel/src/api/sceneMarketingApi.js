@@ -34,6 +34,7 @@ import { staffSession } from '../../../shared/browserStaffSession.mjs';
 // Anything outside these lists is dropped before we hand data to React.
 const GENERATE_ALLOW = ['id', 'image_url'];
 const SAVE_ALLOW = ['ok'];
+const ALLOWANCE_ALLOW = ['daily_limit', 'remaining', 'resets_at'];
 const THEMES_ALLOW = ['themes'];
 const THEME_ITEM_ALLOW = ['id', 'name_en', 'name_ar'];
 
@@ -123,6 +124,22 @@ export async function fetchSceneThemes({ signal } = {}) {
     ? scrubbed.themes.map((t) => pick(t, THEME_ITEM_ALLOW))
     : [];
   return { themes };
+}
+
+/**
+ * GET /api/staff/scene/allowance — how many paid pictures are left of the 24 hours. Costs nothing.
+ *
+ * Returns: { daily_limit, remaining, resets_at }
+ */
+export async function fetchSceneAllowance({ signal } = {}) {
+  const response = await sceneRequest('/api/staff/scene/allowance', {
+    method: 'GET',
+    headers: defaultHeaders(),
+    signal,
+  });
+  if (!response.ok) await throwForResponse(response);
+
+  return pick(await parseBody(response), ALLOWANCE_ALLOW);
 }
 
 /**

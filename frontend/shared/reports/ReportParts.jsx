@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { AlertTriangle, ArrowDownLeft, Check, CircleSlash } from 'lucide-react';
 import SendIcon from '../SendIcon.jsx';
 import { STATUS } from './receivablesModel.js';
-import { tr, formatDateTime, formatMoney, makeIdempotencyKey, PERIOD_PRESETS, presetOf, presetRange } from './reportFormat.js';
+import { tr, formatDateTime, formatMoney, makeIdempotencyKey } from './reportFormat.js';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import { focusFirstInvalid } from '../focusFirstInvalid.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
@@ -13,59 +13,6 @@ import styles from './parts.module.css';
 
 export function StatusBadge({ status, english }) {
   return <span className={styles.badge} data-status={status}>{STATUS[status]?.[english ? 'en' : 'ar'] ?? status}</span>;
-}
-
-export function PeriodControl({ from, to, today, onChange, english, idPrefix }) {
-  const t = tr(english);
-  const preset = presetOf(from, to, today);
-  const [showCustom, setShowCustom] = useState(false);
-  const custom = showCustom || preset === 'custom';
-  return (
-    <div className={styles.period}>
-      <div className={styles.segmented} role="group" aria-label={t('الفترة', 'Period')}>
-        {PERIOD_PRESETS.map((item) => {
-          const selected = item.id === 'custom' ? custom : (!custom && preset === item.id);
-          return (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={selected}
-              disabled={!today && item.id !== 'custom' && item.id !== 'today'}
-              className={styles.segment}
-              onClick={() => {
-                if (item.id === 'custom') { setShowCustom(true); return; }
-                setShowCustom(false);
-                onChange(item.id === 'today' ? {} : presetRange(item.id, today));
-              }}
-            >
-              {english ? item.en : item.ar}
-            </button>
-          );
-        })}
-      </div>
-      {custom ? (
-        <div className={styles.dates}>
-          <label htmlFor={`${idPrefix}-from`}>{t('من', 'From')}</label>
-          <input id={`${idPrefix}-from`} type="date" lang="en" dir="ltr" value={from} max={to} onChange={(event) => event.target.value && onChange({ from: event.target.value, to })} />
-          <label htmlFor={`${idPrefix}-to`}>{t('إلى', 'To')}</label>
-          <input id={`${idPrefix}-to`} type="date" lang="en" dir="ltr" value={to} min={from} onChange={(event) => event.target.value && onChange({ from, to: event.target.value })} />
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-export function SiteFilter({ stores, storeId, onChange, english }) {
-  const t = tr(english);
-  return (
-    <div className={styles.siteFilter}>
-      <label htmlFor="report-site">{t('المتجر', 'Store')}</label>
-      <select id="report-site" value={storeId} onChange={(event) => onChange(event.target.value)}>
-        <option value="">{t('كل المتاجر', 'All stores')}</option>
-        {stores.map((store) => <option key={store.id} value={store.id}>{`\u2068${storeDisplayName(store, english)}\u2069`}</option>)}
-      </select>
-    </div>
-  );
 }
 
 export function LoadingBlock({ english, rows = 4 }) {

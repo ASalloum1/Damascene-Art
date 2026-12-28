@@ -9,13 +9,14 @@ import ProductGalleryEditor from './ProductGalleryEditor.jsx';
 import { isPublicationPending } from './marketingSceneCopy.mjs';
 import { useSceneDraft } from './useSceneDraft.js';
 import { sceneSourceFile } from './sceneSource.mjs';
+import useSceneAllowance from './marketingScene/useSceneAllowance.js';
 
 
 /**
  * @param productId the saved card
  * @param productName used in the gallery's lightbox title
  * @param imagesApi the app's `src/api/productImagesApi.js` module (see ProductGalleryEditor)
- * @param sceneApi `{ fetchSceneThemes, generateMarketingScene, saveMarketingScene }` from the app's `sceneMarketingApi.js`
+ * @param sceneApi `{ fetchSceneAllowance, fetchSceneThemes, generateMarketingScene, saveMarketingScene }` from the app's `sceneMarketingApi.js`
  * @param onGalleryChanged called after the saved gallery changed (an edit or an added scene),
  *   so the catalog can refresh its primary photo when the window closes
  * @param notify the app's toast (`({ message, type }) => void`), where a failed gallery save shows (ADR 0034)
@@ -48,6 +49,8 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
     if (loadsRef.current > 1) onGalleryChanged?.();
   }, [onGalleryChanged]);
 
+  const { allowance, refresh: refreshAllowance } = useSceneAllowance(sceneApi.fetchSceneAllowance);
+
   async function generate(sourceImage) {
     setGenerating(true);
     setSceneError('');
@@ -69,6 +72,7 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
       setSceneError(english ? 'The marketing scene could not be generated. Try again.' : 'تعذّر توليد المشهد التسويقي. حاول مجدداً.');
     } finally {
       setGenerating(false);
+      refreshAllowance();
     }
   }
 
@@ -127,6 +131,8 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
         onGenerate={generate}
         onAddSceneToGallery={addSceneToGallery}
         sceneAdded={sceneInGallery}
+        allowance={allowance}
+        unkept={generating ? 'generating' : scene && !sceneInGallery ? 'picture' : null}
         addLabel={publicationPending ? (english ? 'Retry scene publishing' : 'إكمال نشر المشهد') : ''}
         english={english}
       />

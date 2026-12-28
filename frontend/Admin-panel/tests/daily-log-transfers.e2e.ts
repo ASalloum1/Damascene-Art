@@ -7,7 +7,7 @@ test('counted transfers keep both sides and each batch separate across Damascus 
   await app.open('/daily-log?date=2024-06-10');
   const main = screen.getByRole('main');
   const location = main.getByLabel('الموقع');
-  const transfers = main.getByRole('button', 'النقل بين المتاجر');
+  const transfers = main.getByRole('tab', /^النقل بين المتاجر/);
   const table = main.getByRole('table', 'النقل بين المتاجر');
   const rows = table.getByRole('row');
   const search = main.getByRole('searchbox');
@@ -16,7 +16,7 @@ test('counted transfers keep both sides and each batch separate across Damascus 
     await expect(main.getByText(`الصادر ${countWords('piece', outgoing)}`, { exact: true })).toBeVisible();
   };
   await location.selectOption('المستودع المركزي');
-  await expect(transfers).toHaveAttribute('aria-pressed', 'true');
+  await expect(transfers).toHaveAttribute('aria-selected', 'true');
   await expect(rows).toHaveCount(4);
   await totals(10, 4);
   const sent = rows.nth(1);
@@ -33,10 +33,10 @@ test('counted transfers keep both sides and each batch separate across Damascus 
     const batch = rows.nth(index);
     await expect(batch).toContainText('من Damascene Art Coast');
     await batch.getByRole('button', inbound).tap();
-    const dialog = screen.getByRole('dialog', 'تفاصيل الحركة');
+    const dialog = screen.getByTestId('entry-panel');
     await expect(dialog).toContainText(time);
     await expect(dialog).toContainText('تحويل وارد');
-    await expect(dialog).toContainText('Wooden Box');
+    await expect(dialog.getByRole('row').filter({ hasText: 'Wooden Box' })).toContainText(quantity);
     await expect(dialog.getByText(quantity, { exact: true })).toBeVisible();
     await expect(dialog).toContainText('Admin User');
     await dialog.getByRole('button', 'إغلاق').tap();
@@ -78,35 +78,35 @@ test('counted transfers keep both sides and each batch separate across Damascus 
   await location.selectOption('Damascene Art Downtown');
   await expect(rows).toHaveCount(2);
   await totals(4, 0);
-  await main.getByRole('button', 'توريد المخزون').tap();
+  await main.getByRole('tab', /^توريد المخزون/).tap();
   const intake = main.getByRole('table', 'توريد المخزون');
   await expect(intake.getByRole('row')).toHaveCount(2);
   await expect(intake).toContainText('Wooden Box');
   await expect(main.getByText('المجموع 3 قطع')).toBeVisible();
   await transfers.tap();
   await location.selectOption('كل المواقع');
-  await main.getByLabel('التاريخ').fill('2024-06-11');
+  await main.getByLabel('التاريخ').fill('11/06/2024');
   await expect(rows).toHaveCount(3);
   await totals(6, 6);
   await pair('12:00 ص', '6');
   await rows.filter({ hasText: 'تحويل وارد' }).getByRole('button', reference).tap();
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const details = screen.getByTestId('entry-panel');
   await expect(details).toContainText('Store Manager One');
   await expect(details).toContainText('12:00 ص');
   await expect(details.getByText('6', { exact: true })).toBeVisible();
 });
 
 test('a transfer keeps its photo button at the start side of the product name', { session: 'admin' }, async ({ app, browser, screen }) => {
-  for (const [language, button, dialog] of [['ar', 'عرض صور المنتج', 'تفاصيل الحركة'], ['en', 'View product photos', 'Entry details']]) {
+  for (const [language, button] of [['ar', 'عرض صور المنتج'], ['en', 'View product photos']]) {
     await app.open('/daily-log?date=2024-06-10&section=transfers');
     await browser.evaluate((value: string) => localStorage.setItem('damascene.auth.staff.language.v1', value), language);
     await app.open('/daily-log?date=2024-06-10&section=transfers');
     await screen.getByRole('main').getByRole('table').getByRole('row').filter({ hasText: 'Inlaid mirror' }).first().getByRole('button').tap();
-    const details = screen.getByRole('dialog', dialog);
+    const details = screen.getByTestId('entry-panel');
     const photo = details.getByRole('button', button);
     await expect(photo).toBeVisible();
     const describedBy = await browser.evaluate(() => document.getElementById(
-      document.querySelector('dialog[open] dd button')?.getAttribute('aria-describedby') ?? '')?.textContent ?? null);
+      document.querySelector('[data-testid="entry-panel"] tbody button')?.getAttribute('aria-describedby') ?? '')?.textContent ?? null);
     expect.soft(describedBy).toBe('Inlaid mirror');
     await popupAtRest(browser);
     const [icon, name] = [await photo.boundingBox(), await details.getByText('Inlaid mirror', { exact: true }).boundingBox()];

@@ -1,19 +1,20 @@
 // Copy and pure helpers for the #116 treasury correction dialogs (kept apart from components for fast refresh).
 import { isolateText } from '../../../../shared/textDirection.js';
+import { countWords } from '../../../../shared/countWords.mjs';
+import { describeCashCountStatus, MATCHED_THEN } from '../../../../shared/dailyWorkbenchHelpers.mjs';
 import { serverMessageOf } from '../../../../shared/apiErrorMessages.mjs';
 import { ApiError } from '../../api/adminApi.js';
 import { cents } from './treasuryMoney.js';
 
 export const CORRECTION_COPY = {
   ar: {
-    countColumn: 'العدّ الفعلي',
-    statement: 'كشف',
-    noCount: 'بلا عدّ',
-    matched: 'مطابق',
-    diff: (amount) => `فرق ${amount}`,
-    changed: (amount) => `تغيّر الرصيد (${amount})`,
+    lastCount: 'آخر عدّ',
+    difference: 'الفرق',
+    wrongCounts: 'خزائن فيها فرق',
+    missingCounts: (count) => `${countWords('till', count)} بلا عدّ`,
     closedLabel: 'مسوّى',
     adjustVariance: 'تسوية الفرق',
+    expectedThen: 'المحسوب وقتها',
     varianceReason: 'سبب الفرق (إلزامي)',
     varianceReasonPlaceholder: 'سبب مختصر لتوثيق التسوية…',
     varianceReasonRequired: 'اكتب سبب الفرق قبل التأكيد.',
@@ -60,14 +61,13 @@ export const CORRECTION_COPY = {
     adjustmentError: 'تعذّر تسجيل التسوية. راجع البيانات وحاول مجدداً.',
   },
   en: {
-    countColumn: 'Cash count',
-    statement: 'Statement',
-    noCount: 'No count',
-    matched: 'Matched',
-    diff: (amount) => `Diff ${amount}`,
-    changed: (amount) => `Changed (${amount})`,
+    lastCount: 'Last count',
+    difference: 'Difference',
+    wrongCounts: 'Tills with a difference',
+    missingCounts: (count) => `${countWords('till', count, 'en')} not counted`,
     closedLabel: 'Adjusted',
     adjustVariance: 'Adjust variance',
+    expectedThen: 'Calculated then:',
     varianceReason: 'Reason for difference (Required)',
     varianceReasonPlaceholder: 'Brief explanation…',
     varianceReasonRequired: 'Enter the reason for the difference before confirming.',
@@ -127,6 +127,29 @@ export function correctionConflict(error) {
   if (/already been reversed/i.test(message)) return 'alreadyReversed';
   if (/idempotency key/i.test(message)) return 'keyReuse';
   return 'stale';
+}
+
+const BADGE = { neutral: 'default', success: 'success', warning: 'warning', danger: 'danger' };
+
+/** A store's last count for its row, in the words of the homes. A difference that an adjustment closed names the adjustment. */
+export function siteCount(site, lang) {
+  const { state, tone, pill, hasAlert } = describeCashCountStatus({ ...site, treasury: { calculated_balance: site.balance } }, lang);
+  const count = site.latest_count;
+  if (state === 'none') return { state, label: pill, badge: 'default', wrong: false, at: null, counted: null };
+  const movedOn = state === 'stale';
+  return {
+    state,
+    // Money that came or went after the count is no difference in the till, so this column does not show it as one.
+    label: movedOn && !hasAlert ? MATCHED_THEN[lang] : pill,
+    closedBy: hasAlert ? null : count.adjustment_reference,
+    badge: movedOn && !hasAlert ? 'success' : BADGE[tone],
+    wrong: hasAlert,
+    at: count.counted_at,
+    // After a withdrawal that used the count, what must be left of it; a count that the till has moved on from stays as counted.
+    counted: movedOn ? count.actual_amount : site.cash_count_status.counted_balance ?? count.actual_amount,
+    // The balance beside it has moved on, so the count stands with the one it was compared with.
+    expected: movedOn ? count.calculated_amount : null,
+  };
 }
 
 /** True when the store's latest count has a variance that no active adjustment closed. */

@@ -62,7 +62,7 @@ export default function ProductGalleryViewer({ images = [], fallbackImage = '', 
           src={active.url}
           alt={active.label || productName}
         />
-        {active.isPrimary && (
+        {active.isPrimary && gallery.length > 1 && (
           <span className={styles.detailPrimaryChip}>
             <Crown size={11} aria-hidden="true" />
             {english ? 'Primary' : 'الأساسية'}

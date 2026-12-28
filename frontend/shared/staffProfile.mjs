@@ -1,10 +1,8 @@
-// Shared logic for the staff "الملف الشخصي" pages (Admin panel, branch and
-// online manager). Each app keeps its own layout and UI components; the copy,
-// the form <-> API mapping and the server-error reading live here once.
-// Every string uses 0-9 digits in both languages (#57).
+// The words of the staff "الملف الشخصي" page (staffProfile/ProfilePage.jsx), the form <-> API mapping
+// and the reading of a refused form. Every string uses 0-9 digits in both languages (#57).
+import { countWords } from './countWords.mjs';
 
 const AR = {
-  pageTitle: 'الملف الشخصي',
   loading: 'جارٍ تحميل الملف الشخصي…',
   loadFailed: 'تعذّر تحميل الملف الشخصي',
   personalTitle: 'المعلومات الشخصية',
@@ -19,10 +17,24 @@ const AR = {
   saving: 'جارٍ الحفظ…',
   saved: 'تم حفظ المعلومات الشخصية',
   saveFailed: 'تعذّر حفظ المعلومات الشخصية، حاول مرة أخرى',
-  avatarLabel: 'صورة الملف الشخصي',
-  avatarUnavailable: 'رفع الصور الشخصية غير متاح حالياً.',
-  avatarButton: 'تغيير الصورة',
+  undo: 'تراجع عن التعديلات',
+  personalNote: 'اسمك كما يراه زملاؤك في الرسائل والسجلّات.',
+  emailHint: 'تسجّل الدخول بهذا البريد.',
+  emailChanged: 'بعد الحفظ تسجّل الدخول بهذا البريد الجديد.',
+  addPhoto: 'إضافة صورة',
+  changePhoto: 'تغيير الصورة',
+  removePhoto: 'إزالة الصورة',
+  photoNote: (mb) => `تظهر في زر حسابك. JPEG أو PNG أو WebP حتى ${mb} MB.`,
+  photoWrong: (mb) => `لم تُقبل الصورة. اختر JPEG أو PNG أو WebP لا يتجاوز ${mb} MB.`,
+  photoFailed: 'تعذّر حفظ الصورة. أعد المحاولة.',
+  photoRemoveFailed: 'تعذّرت إزالة الصورة. أعد المحاولة.',
+  photoSaved: 'تم حفظ الصورة',
+  photoRemoved: 'تمت إزالة الصورة',
   passwordTitle: 'تغيير كلمة المرور',
+  passwordNote: 'بعد التغيير يخرج حسابك من كل الأجهزة، وهذا منها، وتسجّل الدخول بالكلمة الجديدة.',
+  passwordNotePhones: 'وتنفصل الهواتف المقترنة بصندوق البيع، ويلزم ربطها من جديد.',
+  passwordForgotten: 'نسيتها؟ يعيّن لك مدير المتاجر كلمة جديدة.',
+  passwordRule: '8 أحرف على الأقل.',
   currentPassword: 'كلمة المرور الحالية',
   newPassword: 'كلمة المرور الجديدة',
   confirmPassword: 'تأكيد كلمة المرور',
@@ -39,7 +51,18 @@ const AR = {
   emailTaken: 'هذا البريد مستخدم لحساب آخر',
   invalidValue: 'قيمة غير صالحة',
   strength: ['', 'ضعيفة', 'متوسطة', 'جيدة', 'قوية'],
-  memberSince: (date) => `منذ ${date}`,
+  devicesTitle: 'الأجهزة',
+  devicesNote: 'الأجهزة التي حسابك مفتوح عليها الآن.',
+  devicesLoading: 'جارٍ تحميل الأجهزة…',
+  devicesFailed: 'تعذّر تحميل الأجهزة',
+  thisDevice: 'هذا الجهاز',
+  lastUsed: (time) => `آخر استخدام: ${time}`,
+  allDevices: (count) => `عرض الأجهزة كلها (${count})`,
+  onlyHere: 'حسابك مفتوح على هذا الجهاز وحده.',
+  endOthers: 'تسجيل الخروج من الأجهزة الأخرى',
+  endOthersNote: 'من يعمل على أحدها الآن يسجّل الدخول من جديد.',
+  endedOthers: (count) => `تم تسجيل الخروج من ${countWords('device', count, 'ar', { afterPreposition: true })}`,
+  endOthersFailed: 'تعذّر تسجيل الخروج من الأجهزة الأخرى. أعد المحاولة.',
   joined: 'تاريخ الانضمام',
   roles: {
     admin: 'مدير المتاجر',
@@ -49,7 +72,6 @@ const AR = {
 };
 
 const EN = {
-  pageTitle: 'Profile',
   loading: 'Loading your profile…',
   loadFailed: 'Your profile could not be loaded',
   personalTitle: 'Personal information',
@@ -64,10 +86,24 @@ const EN = {
   saving: 'Saving…',
   saved: 'Your personal information was saved',
   saveFailed: 'Your personal information could not be saved. Try again.',
-  avatarLabel: 'Profile picture',
-  avatarUnavailable: 'Profile photo uploads are not available yet.',
-  avatarButton: 'Change photo',
+  undo: 'Undo changes',
+  personalNote: 'Your name as your colleagues see it in messages and logs.',
+  emailHint: 'You sign in with this email.',
+  emailChanged: 'After saving, you sign in with this new email.',
+  addPhoto: 'Add a photo',
+  changePhoto: 'Change photo',
+  removePhoto: 'Remove photo',
+  photoNote: (mb) => `Shown on your account button. JPEG, PNG or WebP, up to ${mb} MB.`,
+  photoWrong: (mb) => `The photo was not accepted. Choose a JPEG, PNG or WebP of at most ${mb} MB.`,
+  photoFailed: 'The photo could not be saved. Try again.',
+  photoRemoveFailed: 'The photo could not be removed. Try again.',
+  photoSaved: 'Your photo was saved',
+  photoRemoved: 'Your photo was removed',
   passwordTitle: 'Change password',
+  passwordNote: 'After the change your account is signed out on every device, this one too, and you sign in with the new password.',
+  passwordNotePhones: 'Phones paired with the till are disconnected and need pairing again.',
+  passwordForgotten: 'Forgot it? The Stores Manager can set a new one for you.',
+  passwordRule: 'At least 8 characters.',
   currentPassword: 'Current password',
   newPassword: 'New password',
   confirmPassword: 'Confirm new password',
@@ -84,7 +120,18 @@ const EN = {
   emailTaken: 'This email belongs to another account',
   invalidValue: 'Invalid value',
   strength: ['', 'Weak', 'Fair', 'Good', 'Strong'],
-  memberSince: (date) => `Since ${date}`,
+  devicesTitle: 'Devices',
+  devicesNote: 'The devices your account is open on now.',
+  devicesLoading: 'Loading devices…',
+  devicesFailed: 'The devices could not be loaded',
+  thisDevice: 'This device',
+  lastUsed: (time) => `Last used: ${time}`,
+  allDevices: (count) => `Show all devices (${count})`,
+  onlyHere: 'Your account is open on this device only.',
+  endOthers: 'Sign out the other devices',
+  endOthersNote: 'Whoever is working on one of them has to sign in again.',
+  endedOthers: (count) => `Signed out on ${countWords('device', count, 'en')}`,
+  endOthersFailed: 'The other devices could not be signed out. Try again.',
   joined: 'Joined',
   roles: {
     admin: 'Stores Manager',
@@ -96,6 +143,9 @@ const EN = {
 export function staffProfileCopy(english) {
   return english ? EN : AR;
 }
+
+/** Each word's own name, for a form that keeps what went wrong and says it in the language of the moment. */
+export const COPY_KEYS = Object.freeze(Object.fromEntries(Object.keys(AR).map((key) => [key, key])));
 
 export const EMPTY_PROFILE_FORM = Object.freeze({ firstName: '', lastName: '', email: '', phone: '', address: '' });
 export const EMPTY_PASSWORD_FORM = Object.freeze({ current: '', newPass: '', confirm: '' });
@@ -206,21 +256,11 @@ export function profileInitials(profile) {
   return parts.slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 }
 
-/** PROTOTYPE (#96, header variants B and C): "كانون الأول 2026" / "December 2026", or null. */
+/** "كانون الأول 2026" / "December 2026", or null. */
 export function profileJoinedMonth(registeredAt, english) {
   if (!registeredAt) return null;
   const date = new Date(registeredAt);
   if (Number.isNaN(date.getTime())) return null;
   const locale = english ? 'en-GB' : 'ar-SY-u-nu-latn';
   return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(date);
-}
-
-/** "منذ كانون الأول 2026" / "Since December 2026", or null without a date. */
-export function profileMemberSince(registeredAt, english) {
-  if (!registeredAt) return null;
-  const date = new Date(registeredAt);
-  if (Number.isNaN(date.getTime())) return null;
-  const locale = english ? 'en-GB' : 'ar-SY-u-nu-latn';
-  const copy = staffProfileCopy(english);
-  return copy.memberSince(new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(date));
 }

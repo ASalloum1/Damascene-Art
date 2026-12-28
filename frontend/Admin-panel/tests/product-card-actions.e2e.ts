@@ -167,10 +167,12 @@ test('inventory details reopen «تعديل البطاقة» on every click and 
 
   for (let round = 1; round <= 2; round += 1) {
     const details = await openInventoryDetails(screen, product!);
-    await details.getByRole('button', 'تعديل البطاقة').tap();
+    await details.getByRole('button', 'تعديل المنتج وصوره').tap();
     await expect.soft(editWindow, `round ${round}: the edit window opens`).toBeVisible({ timeout: 10_000 });
     if (await editWindow.isVisible()) {
       await editWindow.getByRole('button', 'إغلاق').first().tap();
+      // The form was opened from the product, so closing it comes back to the product.
+      await details.getByRole('button', 'إغلاق').tap();
       await expect(screen.getByRole('dialog')).toHaveCount(0);
     }
   }
@@ -191,6 +193,9 @@ test('inventory details reopen «تعديل البطاقة» on every click and 
   await expect(transfer.getByRole('button', /تغيير المنتج/).getByText(product!, { exact: true })).toBeVisible();
   await expect(transfer.getByRole('button', 'إنشاء تحويل')).toBeEnabled();
   await transfer.getByRole('button', 'إغلاق').first().tap();
+  // The window opened over the product, so closing it comes back to the product (#404).
+  await expect(transfer).toHaveCount(0);
+  await details.getByRole('button', 'إغلاق').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 
   // The transfer window does not reopen by itself either.
@@ -219,8 +224,12 @@ test('the English catalog names the central warehouse by kind', { session: 'admi
     await app.open('/products');
     const row = main.getByRole('row').filter({ hasText: product });
     await expect(row).toBeVisible({ timeout: 15_000 });
-    await expect(row).toContainText('Central Warehouse');
-    await expect(row).not.toContainText('المستودع المركزي');
+    // The places stand behind the stock figure (#404).
+    await row.getByRole('button', /^Stock of .+, by place$/).tap();
+    const places = screen.getByRole('dialog', /^Stock of /);
+    await expect(places).toContainText('Central Warehouse');
+    await expect(places).not.toContainText('المستودع المركزي');
+    await browser.keyboard.press('Escape');
     // The inventory details window's «Stock by Store» names both system locations by kind too.
     await screen.getByRole('tab', 'Inventory & Warehouse').tap();
     await main.getByLabel('Search stock items').fill(product);
@@ -257,9 +266,8 @@ test('Admin can edit a warehouse card without assigning a store or category', { 
   expect(original.hasStore).toBe(false);
   expect(original.category).toBeNull();
   const details = await openInventoryDetails(screen, name);
-  await details.getByRole('button', 'تعديل البطاقة').tap();
+  await details.getByRole('button', 'تعديل المنتج وصوره').tap();
   const dialog = screen.getByRole('dialog', `تعديل المنتج وصوره: ${name}`);
-  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('السعر').fill('235');
   const [response] = await Promise.all([
     browser.waitForResponse(`**/api/admin/products/${id}`),
@@ -278,13 +286,14 @@ test('Admin hides and restores a stocked card from the row menu', { session: 'ad
   const row = main.getByRole('row').filter({ hasText: name });
   const search = main.getByLabel('بحث عن منتج أو رمز QR…');
   await search.fill(name);
-  await expect(row.getByRole('cell', 'نشط')).toBeVisible();
+  // Two pieces on sale: the row says that few are left, and a hidden card says only that it is hidden.
+  await expect(row.getByRole('cell', 'مخزون منخفض')).toBeVisible();
 
-  for (const [action, status, label] of [['تعطيل البطاقة', 'hidden', 'مخفي'], ['تفعيل البطاقة', 'active', 'نشط']]) {
+  for (const [action, status, label] of [['تعطيل البطاقة', 'hidden', 'مخفي'], ['تفعيل البطاقة', 'active', 'مخزون منخفض']]) {
     await row.getByRole('button', 'خيارات').tap();
     const [response] = await Promise.all([
       browser.waitForResponse(`**/api/admin/products/${id}/status`),
-      row.getByRole('menuitem', action).tap(),
+      screen.getByRole('menuitem', action).tap(),
     ]);
     expect(response.status).toBe(200);
     expect((await response.json()).data.product.status).toBe(status);

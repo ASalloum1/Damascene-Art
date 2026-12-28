@@ -183,7 +183,7 @@ class PosDraftController extends Controller
             $owner = User::query()->find($device->user_id);
             abort_unless($owner && $owner->type === 'store-manager' && PortalActorAccess::isActive($owner)
                 && (int) $owner->storeManager?->store?->id === (int) $store->id, 409);
-            $product = collect(app(PointOfSaleService::class)->searchProducts($store, $scan->code))
+            $product = collect(app(PointOfSaleService::class)->searchProducts($store, $scan->code)['products'])
                 ->first(fn ($item) => strtoupper($item['qr_code'] ?? '') === $scan->code);
             $lines = json_decode($draft->lines, true);
             $index = $product ? array_search($product['id'], array_column($lines, 'product_id'), true) : false;
@@ -296,7 +296,7 @@ class PosDraftController extends Controller
     private function lockStore(int $storeId): void
     {
         $store = DB::table('stores')->where('id', $storeId);
-        if (DB::connection()->getDriverName() === 'sqlite') {
+        if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
             $store->update(['id' => DB::raw('id')]);
         } else {
             $store->lockForUpdate()->first();

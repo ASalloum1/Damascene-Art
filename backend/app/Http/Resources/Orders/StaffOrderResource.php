@@ -106,6 +106,18 @@ class StaffOrderResource extends ApiResource
                         ])
                         ->values()
                         ->all(),
+                    // Where each piece stands, to say whose turn it is. Read only: the admin does not act on pieces.
+                    /** @var list<array{id: int, source: array{name: string|null, kind: string|null}, quantity: int, status: string}> */
+                    'pieces' => $this->store ? [] : $line->allocations
+                        ->sortBy('id')
+                        ->map(fn (OrderItemAllocation $allocation): array => [
+                            'id' => $allocation->id,
+                            'source' => ['name' => $allocation->store?->name, 'kind' => $allocation->store?->kind],
+                            'quantity' => (int) $allocation->quantity,
+                            'status' => $allocation->fulfillment_status,
+                        ])
+                        ->values()
+                        ->all(),
                 ])
                 ->values()
                 ->all(),

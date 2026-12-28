@@ -151,6 +151,7 @@ return [
             'GET api/admin/users' => 'List the users',
             'POST api/admin/users' => 'Create a user',
             'GET api/admin/users/{user}' => 'Show a user',
+            'GET api/admin/users/{user}/disable-impact' => 'Show what disabling a user ends and leaves waiting',
             'PUT api/admin/users/{user}' => 'Change a user',
             'POST api/admin/users/{user}/status' => 'Enable or disable a user',
             'POST api/admin/users/{user}/reset-password' => 'Set a new password for a user',
@@ -201,6 +202,7 @@ return [
         ],
         'Stock transfers' => [
             'GET api/admin/transfers' => 'List the stock transfers',
+            'GET api/admin/transfers/finished' => 'List the finished transfers in pages',
             'POST api/admin/transfers' => 'Create a stock transfer',
             'POST api/admin/transfers/{transfer}/ship' => 'Send a transfer',
             'POST api/admin/transfers/{transfer}/receipt' => 'Receive a transfer',
@@ -215,6 +217,7 @@ return [
             'POST api/admin/orders/{order}/status' => 'Change the status of an order',
             'GET api/admin/order-fulfillment-tasks' => 'List the warehouse tasks of online orders',
             'POST api/admin/order-fulfillment-tasks/{allocation}/handoff' => 'Hand prepared units to the online store',
+            'POST api/admin/order-fulfillment-tasks/{allocation}/undo-handoff' => 'Take a hand-over back before it is received',
             'POST api/admin/order-fulfillment-tasks/{allocation}/shortage' => 'Report missing units of a task',
             'POST api/admin/order-fulfillment-tasks/{allocation}/messages' => 'Write a message on a task',
             'GET api/admin/branch-settlements' => 'List the branch return settlements',
@@ -334,6 +337,7 @@ return [
         ],
         'Stock transfers' => [
             'GET api/store-manager/transfers' => 'List the transfers of my branch',
+            'GET api/store-manager/transfers/finished' => 'List the finished transfers of my branch in pages',
             'POST api/store-manager/transfers' => 'Create a transfer from my branch',
             'POST api/store-manager/transfers/{transfer}/ship' => 'Send a transfer',
             'POST api/store-manager/transfers/{transfer}/receipt' => 'Receive a transfer',
@@ -348,6 +352,7 @@ return [
             'POST api/store-manager/orders/{order}/status' => 'Change the status of an order',
             'GET api/store-manager/order-fulfillment-tasks' => 'List the online order tasks of my branch',
             'POST api/store-manager/order-fulfillment-tasks/{allocation}/handoff' => 'Hand prepared units to the online store',
+            'POST api/store-manager/order-fulfillment-tasks/{allocation}/undo-handoff' => 'Take a hand-over back before it is received',
             'POST api/store-manager/order-fulfillment-tasks/{allocation}/shortage' => 'Report missing units of a task',
             'POST api/store-manager/order-fulfillment-tasks/{allocation}/messages' => 'Write a message on a task',
         ],
@@ -412,6 +417,7 @@ return [
         ],
         'Stock transfers' => [
             'GET api/online-manager/transfers' => 'List the transfers of the online store',
+            'GET api/online-manager/transfers/finished' => 'List the finished transfers of the online store in pages',
             'POST api/online-manager/transfers' => 'Create a transfer from the online store',
             'POST api/online-manager/transfers/{transfer}/ship' => 'Send a transfer',
             'POST api/online-manager/transfers/{transfer}/receipt' => 'Receive a transfer',
@@ -470,6 +476,12 @@ return [
             'POST api/staff/logout' => 'Sign out',
             'POST api/staff/broadcasting/auth' => 'Join a live channel as staff',
         ],
+        'Staff photo and devices' => [
+            'POST api/staff/profile/photo' => 'Upload my photo',
+            'DELETE api/staff/profile/photo' => 'Remove my photo',
+            'GET api/staff/sessions' => 'List the devices I am signed in on',
+            'DELETE api/staff/sessions/others' => 'Sign out my other devices',
+        ],
         'Staff conversations' => [
             'GET api/staff/internal-conversations' => 'List my conversations with colleagues',
             'POST api/staff/internal-conversations' => 'Start a conversation with a colleague',
@@ -495,6 +507,7 @@ return [
         ],
         'Marketing pictures' => [
             'GET api/staff/scene/themes' => 'List the scene themes',
+            'GET api/staff/scene/allowance' => 'How many pictures I may still generate',
             'POST api/staff/scene/marketing' => 'Generate a marketing picture',
             'POST api/staff/scene/marketing/{draft}/save' => 'Save a generated picture to the product',
             'GET api/scene/marketing-drafts/{draft}/preview' => 'Open the preview of a generated picture',

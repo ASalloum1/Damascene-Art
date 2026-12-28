@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import { staffSession } from './browserStaffSession.mjs';
 import { rememberPlace, restorePlace } from './pagePlace.mjs';
+import { SessionHeldContext } from './sessionHeld.js';
 import './StaffSessionHold.css';
 
 function keepKeysFromPage(event) {
@@ -48,7 +49,7 @@ export default function StaffSessionHold({ held, screen, children }) {
 
   return (
     <>
-      <div hidden={held} inert={held} aria-hidden={held}>{children}</div>
+      <div hidden={held} inert={held} aria-hidden={held}><SessionHeldContext value={held}>{children}</SessionHeldContext></div>
       {held ? (
         <dialog
           ref={cover}

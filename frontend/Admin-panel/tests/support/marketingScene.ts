@@ -11,6 +11,8 @@ export const THEME = sceneTheme('old_damascus_wall');
 export const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
 /** The generate request only; `/save` and the preview link do not match it. */
 export const GENERATE = '**/api/staff/scene/marketing';
+/** How many paid scenes are left (#404). */
+export const ALLOWANCE = '**/api/staff/scene/allowance';
 export const SAVE = '**/api/staff/scene/marketing/*/save';
 /** The signed 30-minute preview link of a generated scene (ADR 0011). */
 export const PREVIEW = '**/api/scene/marketing-drafts/*/preview*';
@@ -28,6 +30,10 @@ export const AR = {
   catalogDialog: 'اختيار صورة من الكتالوج',
   search: 'البحث في الكتالوج',
   generate: 'توليد المشهد',
+  generateAnother: 'توليد مشهد آخر',
+  retry: 'إعادة المحاولة',
+  stage: 'معاينة المشهد التسويقي',
+  compare: 'جنباً إلى جنب',
   strip: 'صور المنتج المختار',
   addPhoto: 'رفع صورة جديدة للتوليد فقط',
   uploadedThumb: 'صورة مرفوعة للتوليد فقط',
@@ -56,7 +62,7 @@ export async function setPreferences(app, browser, language: 'ar' | 'en', theme:
 export async function openScenePage(screen, english = false) {
   const main = screen.getByRole('main');
   await screen.getByRole('navigation').getByRole('link', english ? 'Marketing Scene' : AR.title).tap();
-  await expect(main.getByRole('heading', english ? 'Marketing Scene Generator' : AR.title, { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', english ? 'Marketing Scene' : AR.title, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('radio')).toHaveCount(7, { timeout: 10_000 });
   return main;
 }

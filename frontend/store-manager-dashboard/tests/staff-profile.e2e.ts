@@ -28,11 +28,13 @@ test('a branch manager sees and edits their own profile', async ({ app, browser,
   await signIn(app, screen, manager.username, manager.password);
   await openProfile(screen);
 
-  await expect(main.getByRole('heading', 'Store Manager One', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Store Manager One', { level: 2 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('مدير متجر')).toBeVisible();
-  await expect(main.getByText('Damascene Art Downtown')).toBeVisible();
+  await expect(browser.locator('[data-page-body]').getByText('Damascene Art Downtown')).toBeVisible();
   await expect(main.getByLabel('البريد الإلكتروني')).toHaveValue(manager.username);
   await expect(main.getByLabel('رقم الهاتف')).toHaveValue('0999000002');
+  // #404: what a new password ends is said before the press, the paired phones of the till too.
+  await expect(main.getByText('وتنفصل الهواتف المقترنة بصندوق البيع، ويلزم ربطها من جديد.', { exact: false })).toBeVisible();
 
   let restored: number | null = null;
   try {
@@ -109,10 +111,10 @@ test('an online manager sees their store and role, then changes their password',
   await signIn(app, screen, online.username, online.password);
   await openProfile(screen);
 
-  await expect(main.getByRole('heading', 'Online Manager', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Online Manager', { level: 2 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('مدير متجر إلكتروني')).toBeVisible();
   await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
-  await expect(main.getByText(online.username).first()).toBeVisible();
+  await expect(main.getByLabel('البريد الإلكتروني')).toHaveValue(online.username);
 
   await main.getByLabel('كلمة المرور الحالية').fill('not-the-password');
   await main.getByLabel('كلمة المرور الجديدة').fill(NEW_PASSWORD);

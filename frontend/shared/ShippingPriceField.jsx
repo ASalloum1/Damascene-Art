@@ -28,7 +28,7 @@ export default function ShippingPriceField({ english, disabled, maximum, initial
         disabled={disabled}
         value={value}
         aria-invalid={invalid}
-        aria-describedby={invalid ? `${id}-error` : undefined}
+        aria-describedby={invalid ? `${id}-error` : value ? undefined : `${id}-hint`}
         onBlur={() => setTouched(true)}
         onChange={(event) => {
           const text = toLatinDecimal(event.target.value);
@@ -36,6 +36,10 @@ export default function ShippingPriceField({ english, disabled, maximum, initial
           onPrice(isMoneyAmount(text, { max: maximum }) ? text : null, text);
         }}
       />
+      {/* The confirm button beside this field waits for the price: say so, or it is only grey. */}
+      {!invalid && !value && (
+        <span className={styles.priceHint} id={`${id}-hint`}>{english ? 'Type the price to turn the button on.' : 'اكتب السعر ليعمل زر التأكيد.'}</span>
+      )}
       {invalid && (
         <span className={styles.priceError} id={`${id}-error`} role="status">
           {Number(value) > maximum ? (

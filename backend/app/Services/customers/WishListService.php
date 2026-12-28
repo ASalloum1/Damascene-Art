@@ -19,7 +19,7 @@ class WishListService
         $items = WishList::query()
             ->where('customer_id', $customer->id)
             ->whereHas('product', fn ($query) => $query->customerVisible())
-            ->with('product.category')
+            ->with(['product.category', 'product.productImages'])
             ->latest('id')
             ->get();
         $this->productService->forCustomers(new Collection($items->pluck('product')->filter()->all()));

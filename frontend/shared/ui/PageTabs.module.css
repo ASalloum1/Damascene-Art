@@ -1,0 +1,6 @@
+/* A page of several parts: the row of its tabs, then the open part. */
+.page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; }
+.tools { flex: 1 1 480px; min-inline-size: 0; }
+.tools:empty { display: none; }
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+@media (max-width: 760px) { .tools { flex-basis: 100%; } }

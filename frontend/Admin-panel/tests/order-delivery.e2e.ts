@@ -10,7 +10,7 @@ test('the admin records delivery of a shipped order from its order window', { se
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/orders?tab=all-orders');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const orders: Order[] = await browser.evaluate(async () =>
     (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
   const lamp = orders.find((order) => order.items.some((item) => item.product_name === 'Delivery Test Lamp'))!;
@@ -69,7 +69,7 @@ test('the admin order window shows the inspection of a received refused parcel',
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/orders?tab=all-orders');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const orders: Order[] = await browser.evaluate(async () =>
     (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
   const plate = orders.find((order) => order.items.some((item) => item.product_name === 'Inspected Parcel Plate'))!;
@@ -84,7 +84,7 @@ test('the admin order window shows the inspection of a received refused parcel',
   await expect(dialog.getByRole('radiogroup', 'Inspected Parcel Plate 2').getByRole('radio', 'تالفة')).toBeChecked();
   await expect(dialog.getByRole('radiogroup', 'Inspected Parcel Plate 2').getByRole('radio', 'تالفة')).toBeDisabled();
   await expect(dialog.getByRole('button', 'تأكيد استلام الطرد')).toHaveCount(0);
-  await browser.evaluate(() => document.querySelector('.parcel-exam')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await browser.evaluate(() => document.querySelector('[data-parcel-exam]')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await app.screenshot('admin-order-parcel-inspection');
 });
 
@@ -95,7 +95,7 @@ test('the admin order window shows the retry card when its refetch fails', { ses
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/orders?tab=all-orders');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', /^كل الطلبات/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const orders: Order[] = await browser.evaluate(async () =>
     (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
   const tray = orders.find((order) => order.items.some((item) => item.product_name === 'Refusal Test Tray'))!;

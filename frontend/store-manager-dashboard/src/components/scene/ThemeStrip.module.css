@@ -34,13 +34,20 @@
   gap: var(--space-2);
 }
 
+/* Seven styles beside the stage: four and three, wide enough for their whole names. */
+@container scene-studio (min-width: 700px) {
+  .strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .card {
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr;
   min-width: 0;
   padding: 3px;
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   background: var(--color-white);
   font: inherit;
@@ -92,20 +99,17 @@
 }
 
 .cardLabelMain {
-  color: var(--theme-ink, var(--color-navy));
+  color: var(--theme-ink, var(--wb-ink));
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   line-height: 1.35;
 }
 
 .cardLabelAlt {
-  overflow: hidden;
   color: var(--color-text-secondary);
   font-size: var(--font-size-tiny);
   line-height: 1.35;
   text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .checkBadge {
@@ -127,7 +131,7 @@
   display: grid;
   gap: var(--space-2);
   padding: 3px 3px var(--space-2);
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   background: var(--color-white);
 }

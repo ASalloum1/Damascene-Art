@@ -28,7 +28,6 @@ test('the online manager is notified of a branch product request and opens the r
   await expect(panel.getByText('طلب تعبئة جديد')).toHaveCount(0);
   await entry.tap();
   await expect(browser).toHaveURL(/\/store\/products\?(?=.*tab=review-requests)/, { timeout: 10_000 });
-  const main = screen.getByRole('main');
-  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
-  await expect(main.getByRole('article').filter({ hasText: number })).toBeVisible();
+  // The bell opens the request itself beside its list (#404).
+  await expect(screen.getByRole('dialog')).toContainText(number, { timeout: 10_000 });
 });

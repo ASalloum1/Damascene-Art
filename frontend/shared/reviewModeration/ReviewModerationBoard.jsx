@@ -1,390 +1,294 @@
-// Review moderation board (#96, owner-approved variant B «قائمة ولوحة مراجعة»): a compact
-// queue ordered by deadline beside one review panel. The decision, the reason chips, the
-// public reply, the private contact and the log all live in the panel, with no dialog.
-// On a phone the panel opens over the queue. One toolbar above the split holds the
-// status filter and the host page's search and filters.
-//
-// Emotion analysis (#238) joins through the optional `analysis` slots below: a line on
-// each queue row, a badge in the panel head and a card between the review text and the
-// decision. Without them the board renders exactly as #96 approved it.
+// The reviews of both staff apps (#96, #404): one row each, led by what the customer wrote, with «نشر» and «إخفاء» on the
+// row of a review that needs a decision. A row opens its review beside the list, with the analysis, the public reply,
+// the private contact and the log.
 
-import TruncatedValue from '../TruncatedValue.jsx';
 import { useContext, useMemo, useRef, useState } from 'react';
+import { Check, Mail, MessageCircle, MessageSquareReply, MessagesSquare, PencilLine, Star, Trash2 } from 'lucide-react';
+import { returnFocus } from '../focusWasLost.js';
+import { pressedRow } from '../pressedRow.mjs';
+import { hasDraft } from '../staff-orders/useDraftNavigation.js';
+import { dateTimeText } from '../staffDateTime.mjs';
+import Button from '../ui/Button.jsx';
+import { Pages } from '../ui/DataTable.jsx';
+import EmptyList from '../ui/EmptyList.jsx';
+import Modal from '../ui/Modal.jsx';
+import RecordNav from '../ui/RecordNav.jsx';
+import table from '../ui/table.module.css';
+import { UnsavedChangesContext } from '../unsavedChanges.js';
+import useFocusBack from '../useFocusBack.js';
+import useNeighbours from '../useNeighbours.js';
 import {
-  ArrowLeft, ArrowRight, Check, EyeOff, Gavel, Lock, Mail, MessageCircle, MessagesSquare, MessageSquareReply, PencilLine, Trash2, X,
-} from 'lucide-react';
-import {
-  HIDE_REASONS, STATUS_QUEUE_FILTERS, canMessageCustomer, canReplyPublicly, customerName, matchesQueueFilter, moderationCopy,
-  moderationLane, queueCounts, reasonHint, reasonLabel, reviewKey, reviewSubject, sortByUrgency, timeAgo,
+  canMessageCustomer, canReplyPublicly, customerName, matchesQueueFilter, moderationCopy, reviewKey, reviewSubject, sortByUrgency, timeAgo,
 } from './reviewModerationModel.js';
 import {
-  ConversationComposer, DeadlineChip, DecisionLine, EditedMarker, ModerationLog, PublicReplyComposer, PublicReplyView,
-  ListState, QueueFilter, RemoveReplyDialog, ReviewStars, ReviewText, SourceLabel, StatusBadge,
+  ConversationComposer, EditedMarker, HideMenu, ModerationLog, PublicReplyComposer, PublicReplyView, RemoveReplyDialog, ReviewStars, ReviewState,
 } from './ReviewModerationParts.jsx';
-import { ReviewRulesContext } from './reviewRulesContext.js';
-import { useModerationActions, useNow } from './useModerationActions.js';
-import { handleRadioKeys } from '../radioGroupKeys.js';
-import { hasDraft } from '../staff-orders/useDraftNavigation.js';
-import { UnsavedChangesContext } from '../unsavedChanges.js';
-import partStyles from './ReviewModeration.module.css';
+import { useModerationActions } from './useModerationActions.js';
 import styles from './ReviewModerationBoard.module.css';
 
-/**
- * `status` is the host's list state: 'loading', 'error', 'empty' (no reviews at all) or
- * 'ready', with the failed load's `loadError`. A search or filter that matches nothing keeps the toolbar and says so in the queue.
- * `api` holds updateStatus, savePublicReply, removePublicReply, startConversation and events.
- * `rules` is the review list response's `rules` (the text limits and the auto-publish days).
- *
- * Optional, for #238's review analysis (all default to nothing):
- * - `analysis.row(review)`, `analysis.badges(review)` and `analysis.details(review)` render
- *   into the queue row, the panel head's badge cluster and the panel before the decision.
- * - `queueFilter` and `onQueueFilterChange` let the host own the status filter.
- */
-export default function ReviewModerationBoard({ status, loadError, onRetry, ui, english, rules, ...props }) {
-  return (
-    <div className={partStyles.board} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
-      {status === 'ready' ? (
-        <ReviewRulesContext.Provider value={rules}>
-          <ReviewQueue ui={ui} english={english} {...props} />
-        </ReviewRulesContext.Provider>
-      ) : <ListState status={status} error={loadError} english={english} ui={ui} onRetry={onRetry} />}
-    </div>
-  );
-}
+const PAGE_SIZE = 25;
+const nameOf = (review, english) => (review.customer ? <bdi>{review.customer}</bdi> : customerName(review, english));
 
-function ReviewQueue({
-  reviews, api, ui, english, notify, onUpdated, onEmailReply, onOpenConversation, filters, summary,
-  analysis, queueFilter, onQueueFilterChange,
+/**
+ * Mount it anew (`key`) for every change of the filters.
+ *
+ * @param {Array<object>} reviews — the kind shown, after every filter but the state's
+ * @param {Array<object>} all — every review, for one that was opened from a link
+ * @param {string} filter — one of STATUS_QUEUE_FILTERS
+ * @param {boolean} searched — whether a filter besides the state is on; `onClear` takes them away
+ * @param {string} [openKey] — the review open beside the list; `onOpen(key | null)`
+ * @param {boolean} suspended — a window of the page stands over the review
+ * @param {object} api — updateStatus, savePublicReply, removePublicReply, startConversation and events
+ * @param {{ row: function, details: function }} analysis — what the emotion analysis says, in a row and in the panel
+ */
+export default function ReviewModerationBoard({
+  reviews, all, filter, now, english, api, notify, analysis, searched, onClear, onShowAll, openKey, onOpen, suspended, onUpdated, onEmailReply, onOpenConversation,
 }) {
   const copy = moderationCopy(english);
-  const now = useNow();
   const actions = useModerationActions({ api, english, notify, onUpdated });
-  const [ownFilter, setOwnFilter] = useState('decide');
-  const filter = queueFilter ?? ownFilter;
-  const setFilter = onQueueFilterChange ?? setOwnFilter;
-  // Select the most urgent review once, so a decision never jumps the panel to another review.
-  const [selectedKey, setSelectedKey] = useState(() => {
-    const first = sortByUrgency(reviews).find((review) => matchesQueueFilter(review, filter));
-    return first ? reviewKey(first) : null;
-  });
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [removeTarget, setRemoveTarget] = useState(null);
-  const guard = useContext(UnsavedChangesContext);
+  const [{ page, pageSize }, setPages] = useState({ page: 1, pageSize: PAGE_SIZE });
+  const [removing, setRemoving] = useState(null);
+  // A review decided here keeps its place until the list is opened again: the next one must not slide under a second
+  // press, and a wrong decision is one press away from its answer.
+  const [held, setHeld] = useState(() => new Map());
 
-  const ordered = useMemo(() => sortByUrgency(reviews, now), [reviews, now]);
-  const counts = useMemo(() => queueCounts(ordered, now), [ordered, now]);
-  const queue = useMemo(() => ordered.filter((review) => matchesQueueFilter(review, filter, now)), [ordered, filter, now]);
+  const rows = useMemo(() => {
+    const current = new Map(reviews.map((review) => [reviewKey(review), review]));
+    const asListed = reviews.map((review) => held.get(reviewKey(review)) ?? review);
+    return sortByUrgency(asListed.filter((review) => matchesQueueFilter(review, filter, now)), now)
+      .map((review) => ({ id: reviewKey(review), review: current.get(reviewKey(review)) }));
+  }, [reviews, held, filter, now]);
 
-  // The selection follows the review even when a decision moves it out of the filter.
-  const selected = ordered.find((review) => reviewKey(review) === selectedKey) ?? queue[0] ?? null;
-  const selectedId = selected ? reviewKey(selected) : null;
-
-  async function select(review) {
-    // Opening another review closes this one's reply form, with what was typed in it.
-    if (reviewKey(review) !== selectedId && hasDraft() && !await guard.confirmDiscard()) return;
-    setSelectedKey(reviewKey(review));
-    setPanelOpen(true);
+  async function decide(review, work) {
+    const key = reviewKey(review);
+    setHeld((before) => (before.has(key) ? before : new Map(before).set(key, review)));
+    const done = await work();
+    // The pressed button goes with the state it left.
+    returnFocus(() => {
+      const panel = document.querySelector('[data-testid="review-panel"]');
+      return panel ? panel.querySelector('[data-staff-dialog-footer] button:enabled') : document.querySelector(`[data-review="${key}"]`);
+    });
+    return done;
   }
+  const publish = (review) => decide(review, () => actions.publish(review));
+  const hide = (review, reason) => decide(review, () => actions.hide(review, reason));
+
+  const opened = openKey ? all.find((review) => reviewKey(review) === openKey) : null;
+  const last = Math.max(1, Math.ceil(rows.length / pageSize));
+  const shown = rows.slice((Math.min(page, last) - 1) * pageSize, Math.min(page, last) * pageSize);
 
   return (
-    <div className={styles.layout}>
-      <div className={styles.top}>
-        {summary}
-        <div className={styles.toolbar} role="search" aria-label={english ? 'Find reviews' : 'البحث في التقييمات'}>
-          <QueueFilter value={filter} onChange={setFilter} counts={counts} english={english} keys={STATUS_QUEUE_FILTERS} />
-          {filters ? <div className={styles.hostFilters}>{filters}</div> : null}
-        </div>
-      </div>
-
-      <div className={styles.split}>
-        <section className={styles.queue} aria-label={english ? 'Review queue' : 'قائمة المراجعة'}>
-          {queue.length === 0 ? (
-            <p className={styles.queueEmpty}>{english ? 'No reviews match this view.' : 'لا تقييمات تطابق هذا العرض.'}</p>
-          ) : (
-            <ul className={styles.rows}>
-              {queue.map((review) => {
-                const key = reviewKey(review);
-                const lane = moderationLane(review, now);
-                return (
-                  <li key={key}>
-                    <button
-                      type="button"
-                      className={styles.row}
-                      aria-current={selectedId === key ? 'true' : undefined}
-                      onClick={() => select(review)}
-                    >
-                      <span className={styles.rowTop}>
-                        <span className={styles.rowName}>{review.customer ? <bdi>{review.customer}</bdi> : customerName(review, english)}</span>
-                        <ReviewStars rating={review.rating} english={english} size={12} />
-                      </span>
-                      <span className={styles.rowSource}><SourceLabel review={review} english={english} /></span>
-                      <span className={styles.rowText}><TruncatedValue>{review.text}</TruncatedValue></span>
-                      {analysis?.row ? analysis.row(review) : null}
-                      <span className={styles.rowChips}>
-                        <DeadlineChip review={review} english={english} now={now} />
-                        {lane === 'decided' ? <StatusBadge review={review} english={english} ui={ui} /> : null}
-                        {review.public_reply ? (
-                          <span className={styles.replied} title={copy.publicReplyTitle}>
-                            <MessageSquareReply size={13} aria-hidden="true" />
-                            <span className={styles.srOnly}>{copy.publicReplyTitle}</span>
+    <section className={styles.queue} aria-label={english ? 'Review queue' : 'قائمة المراجعة'}>
+      {rows.length ? (
+        <div className={table.card}>
+          <div className={table.scroll}>
+            <table className={`${table.table} ${table.sticky} ${table.opens} ${styles.list}`}>
+              <thead>
+                <tr>
+                  <th scope="col">{english ? 'Review' : 'التقييم'}</th>
+                  <th scope="col">{english ? 'Customer' : 'العميل'}</th>
+                  <th scope="col">{english ? 'Emotion' : 'المشاعر'}</th>
+                  <th scope="col">{english ? 'Status' : 'الحالة'}</th>
+                  <th scope="col"><span className="visually-hidden">{english ? 'Action' : 'الإجراء'}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map(({ id, review }) => {
+                  const asks = review.status === 'pending' || held.has(id);
+                  const error = actions.errorFor(review, 'decision');
+                  return (
+                    <tr key={id} data-selected={openKey === id || undefined} onClick={(event) => { if (pressedRow(event)) onOpen(id); }}>
+                      <th scope="row">
+                        <ReviewStars rating={review.rating} english={english} />
+                        <button type="button" className={`${table.open} ${styles.text}`} data-review={id} data-none={!review.text || undefined} aria-haspopup="dialog" onClick={() => onOpen(id)}>
+                          {review.text ? <bdi>{review.text}</bdi> : copy.noText}
+                        </button>
+                        {review.public_reply || review.support_conversation ? (
+                          <span className={styles.done}>
+                            {review.public_reply ? <span><MessageSquareReply size={14} aria-hidden="true" />{copy.publicReplyTitle}</span> : null}
+                            {review.support_conversation ? <span><MessagesSquare size={14} aria-hidden="true" />{copy.conversation}</span> : null}
                           </span>
                         ) : null}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                      </th>
+                      <td>
+                        {nameOf(review, english)}
+                        {review.source === 'product' ? <small><bdi>{reviewSubject(review, english)}</bdi></small> : null}
+                      </td>
+                      <td>{analysis.row(review)}</td>
+                      <td><ReviewState review={review} english={english} now={now} /></td>
+                      <td className={table.edge}>
+                        {asks ? (
+                          <span className={table.actions}>
+                            <Decide review={review} english={english} actions={actions} size="sm" onPublish={publish} onHide={hide} />
+                          </span>
+                        ) : null}
+                        {error ? <small className={styles.error} role="alert">{error}</small> : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <Pages page={Math.min(page, last)} pageSize={pageSize} total={rows.length} english={english}
+            onPageChange={(next) => setPages({ page: next, pageSize })} onPageSizeChange={(size) => setPages({ page: 1, pageSize: size })} />
+        </div>
+      ) : (
+        <EmptyList icon={Star} english={english} filtered={searched} noMatch={copy.noMatch} onClear={onClear}
+          none={filter === 'decide' ? copy.noneWaiting : copy.noneHere}
+          actionLabel={filter === 'all' ? undefined : copy.showAll} onAction={onShowAll} />
+      )}
 
-        {selected ? (
-          <ReviewPanel
-            key={selectedId}
-            review={selected}
-            now={now}
-            english={english}
-            ui={ui}
-            api={api}
-            actions={actions}
-            open={panelOpen}
-            onClose={() => setPanelOpen(false)}
-            onEmailReply={onEmailReply}
-            onOpenConversation={onOpenConversation}
-            onRemoveReply={setRemoveTarget}
-            analysis={analysis}
-          />
-        ) : null}
+      {opened ? (
+        <ReviewPanel
+          review={opened} rows={rows} now={now} english={english} api={api} actions={actions} analysis={analysis} suspended={suspended || Boolean(removing)}
+          onOpen={onOpen} onPublish={publish} onHide={hide} onRemoveReply={setRemoving} onEmailReply={onEmailReply} onOpenConversation={onOpenConversation}
+        />
+      ) : null}
 
-        {removeTarget ? (
-          <RemoveReplyDialog
-            english={english}
-            ui={ui}
-            saving={actions.isBusy(removeTarget, 'removeReply')}
-            serverError={actions.errorFor(removeTarget, 'removeReply')}
-            onClose={() => setRemoveTarget(null)}
-            onConfirm={async () => {
-              if (await actions.removeReply(removeTarget)) setRemoveTarget(null);
-            }}
-          />
-        ) : null}
-      </div>
-    </div>
+      {removing ? (
+        <RemoveReplyDialog
+          english={english}
+          saving={actions.isBusy(removing, 'removeReply')}
+          serverError={actions.errorFor(removing, 'removeReply')}
+          onClose={() => setRemoving(null)}
+          onConfirm={async () => { if (await actions.removeReply(removing)) setRemoving(null); }}
+        />
+      ) : null}
+    </section>
   );
 }
 
-function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, onEmailReply, onOpenConversation, onRemoveReply, analysis }) {
-  const { Button } = ui;
+/** «نشر» and «إخفاء», whichever the review does not have yet. */
+function Decide({ review, english, actions, size, onPublish, onHide }) {
   const copy = moderationCopy(english);
-  const [hiding, setHiding] = useState(false);
-  const [reason, setReason] = useState(null);
-  const [missing, setMissing] = useState(false);
-  const reasons = useRef(null);
-  const replyCard = useRef(null);
-  const guard = useContext(UnsavedChangesContext);
-  const [composing, setComposing] = useState(false);
-  const [messaging, setMessaging] = useState(false);
   const busy = Boolean(actions.busy);
-  const hideBusy = actions.isBusy(review, 'hide');
-  const decisionError = actions.errorFor(review, 'decision');
-  const BackIcon = english ? ArrowLeft : ArrowRight;
-  const ids = {
-    decision: `rm-b-decision-${review.id}`, reply: `rm-b-reply-${review.id}`, contact: `rm-b-contact-${review.id}`, log: `rm-b-log-${review.id}`,
-  };
+  return (
+    <>
+      {review.status === 'published' ? null : (
+        <Button variant={size ? 'outline' : 'primary'} size={size} icon={Check} loading={actions.isBusy(review, 'publish')} disabled={busy}
+          aria-label={copy.publishOf(customerName(review, english))} onClick={() => onPublish(review)}>{copy.publish}</Button>
+      )}
+      {review.status === 'rejected' ? null : (
+        <HideMenu review={review} english={english} look={size ? 'ghost' : 'outline'} size={size} disabled={busy} onHide={(reason) => onHide(review, reason)} />
+      )}
+    </>
+  );
+}
 
-  function cancelHide() {
-    setHiding(false);
-    setReason(null);
-    setMissing(false);
-  }
+function ReviewPanel({
+  review, rows, now, english, api, actions, analysis, suspended, onOpen, onPublish, onHide, onRemoveReply, onEmailReply, onOpenConversation,
+}) {
+  const copy = moderationCopy(english);
+  const key = reviewKey(review);
+  const place = useNeighbours(rows, key);
+  const guard = useContext(UnsavedChangesContext);
+  const replyPart = useRef(null);
+  // What is being written belongs to this review: the next one starts without it.
+  const [writing, setWriting] = useState({ key });
+  if (writing.key !== key) setWriting({ key });
+  const write = (form, on = true) => setWriting((before) => ({ ...before, [form]: on }));
+  const replying = Boolean(writing.reply) && canReplyPublicly(review);
+  const messaging = Boolean(writing.message);
+  const busy = Boolean(actions.busy);
+  const error = actions.errorFor(review, 'decision');
+  const conversation = review.support_conversation;
 
-  async function confirmHide() {
-    if (!reason) {
-      setMissing(true);
-      reasons.current.querySelector('[role=radio]').focus();
-      return;
-    }
+  // The focus goes back to what opened the panel, and after ‹ or › to the row's own text.
+  const giveBack = useFocusBack(key, `[data-review="${key}"]`);
+
+  async function hide(target, reason) {
     // A hidden review takes no public reply (ADR 0031), so the one being written goes with it.
-    if (hasDraft(replyCard.current) && !await guard.confirmDiscard()) return;
-    if (await actions.hide(review, reason)) {
-      cancelHide();
-      setComposing(false);
-    }
+    if (hasDraft(replyPart.current) && !await guard.confirmDiscard()) return;
+    if (await onHide(target, reason)) write('reply', false);
   }
 
   return (
-    <article className={styles.panel} data-open={open ? 'true' : undefined} aria-label={`${customerName(review, english)}: ${reviewSubject(review, english)}`}>
-      <button type="button" className={styles.back} onClick={onClose}>
-        <BackIcon size={16} aria-hidden="true" />
-        {english ? 'Back to the queue' : 'العودة إلى القائمة'}
-      </button>
-
-      <header className={styles.panelHead}>
-        <div className={styles.panelWho}>
-          <h2 className={styles.panelName}>{review.customer ? <bdi>{review.customer}</bdi> : customerName(review, english)}</h2>
-          <SourceLabel review={review} english={english} />
+    <Modal
+      isOpen variant="sheet" testId="review-panel" suspended={suspended} onClose={() => onOpen(null)} finalFocus={giveBack}
+      lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}
+      title={nameOf(review, english)}
+      subtitle={<><bdi>{reviewSubject(review, english)}</bdi> · {copy.written(dateTimeText(review.submitted_at ?? review.date, english))}</>}
+      headerEnd={rows.length > 1 ? (
+        <RecordNav place={place} total={rows.length} onSelect={(row) => onOpen(row.id)} previous={english ? 'Previous review' : 'التقييم السابق'} next={english ? 'Next review' : 'التقييم التالي'} />
+      ) : null}
+      footer={(
+        <div className={styles.foot}>
+          {error ? <p className={styles.error} role="alert">{error}</p> : null}
+          <Decide review={review} english={english} actions={actions} onPublish={onPublish} onHide={hide} />
+          <span className={styles.contact}>
+            {canReplyPublicly(review) && !review.public_reply ? (
+              <Button variant="ghost" icon={MessageSquareReply} disabled={busy || replying} onClick={() => write('reply')}>{copy.publicReply}</Button>
+            ) : null}
+            {conversation ? (
+              <Button variant="ghost" icon={MessagesSquare} onClick={() => onOpenConversation(review)}>{copy.openConversation}</Button>
+            ) : canMessageCustomer(review) ? (
+              <Button variant="ghost" icon={MessageCircle} disabled={busy || messaging} onClick={() => write('message')}>{copy.messageCustomer}</Button>
+            ) : null}
+            {review.email ? <Button variant="ghost" icon={Mail} disabled={busy} onClick={() => onEmailReply(review)}>{copy.emailShort}</Button> : null}
+          </span>
         </div>
-        <div className={styles.badges}>
-          <StatusBadge review={review} english={english} ui={ui} />
-          {analysis?.badges ? analysis.badges(review) : null}
+      )}
+    >
+      <article key={key} className={styles.panel} aria-label={`${customerName(review, english)}: ${reviewSubject(review, english)}`}>
+        <div className={styles.lead}>
+          <ReviewStars rating={review.rating} english={english} size={18} />
+          <ReviewState review={review} english={english} now={now} />
+          <EditedMarker review={review} english={english} />
+          <p dir={review.text ? 'auto' : undefined} data-none={!review.text || undefined}>{review.text || copy.noText}</p>
         </div>
-      </header>
 
-      <div className={styles.panelMeta}>
-        <ReviewStars rating={review.rating} english={english} size={16} />
-        <DeadlineChip review={review} english={english} now={now} showAutoIn />
-        <EditedMarker review={review} english={english} />
-      </div>
-
-      <ReviewText text={review.text} english={english} clamp={12} />
-      {analysis?.details ? analysis.details(review) : null}
-
-      <div className={styles.actions}>
-        <section className={styles.card} data-wide={hiding ? 'true' : undefined} aria-labelledby={ids.decision}>
-          <header className={styles.cardHead}>
-            <span className={styles.cardIcon} aria-hidden="true"><Gavel size={15} /></span>
-            <h3 id={ids.decision} className={styles.cardTitle}>{english ? 'Decision' : 'القرار'}</h3>
-          </header>
-          {review.status === 'pending' ? <p className={styles.cardHint}>{copy.decisionPending}</p> : <DecisionLine review={review} english={english} />}
-
-          {hiding ? (
-            <div className={styles.hideForm}>
-              <p className={styles.legend} id={`${ids.decision}-reason`}>{copy.hideReasonLegend}</p>
-              <div
-                ref={reasons}
-                className={styles.chips}
-                role="radiogroup"
-                aria-labelledby={`${ids.decision}-reason`}
-                aria-describedby={`${ids.decision}-hint`}
-                aria-invalid={missing && !reason}
-                onKeyDown={handleRadioKeys}
-              >
-                {HIDE_REASONS.map((value, index) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={reason === value}
-                    tabIndex={(reason ? reason === value : index === 0) ? 0 : -1}
-                    className={styles.chip}
-                    disabled={hideBusy}
-                    onClick={() => { setReason(value); setMissing(false); }}
-                  >
-                    {reason === value ? <Check size={13} aria-hidden="true" /> : null}
-                    {reasonLabel(value, english)}
-                  </button>
-                ))}
-              </div>
-              <p id={`${ids.decision}-hint`} className={styles.reasonHint} data-missing={missing && !reason ? 'true' : undefined} aria-live="polite">
-                {reason ? reasonHint(reason, english) : missing ? copy.hideReasonRequired : copy.hideKeepsText}
-              </p>
-              <div className={styles.inlineActions}>
-                <Button variant="ghost" size="sm" icon={X} onClick={cancelHide} disabled={hideBusy}>{copy.cancel}</Button>
-                <Button variant="danger" size="sm" icon={EyeOff} loading={hideBusy} disabled={busy && !hideBusy} onClick={confirmHide}>{copy.hideConfirm}</Button>
-              </div>
-            </div>
-          ) : (
-            <div className={styles.cardActions}>
-              {review.status !== 'published' ? (
-                <Button variant="success" size="sm" icon={Check} loading={actions.isBusy(review, 'publish')} disabled={busy} onClick={() => actions.publish(review)}>{copy.publish}</Button>
-              ) : null}
-              {review.status !== 'rejected' ? (
-                <Button variant="outline" size="sm" icon={EyeOff} disabled={busy} onClick={() => setHiding(true)}>{copy.hide}</Button>
-              ) : null}
-            </div>
-          )}
-          {decisionError ? <p className={styles.error} role="alert">{decisionError}</p> : null}
-        </section>
-
-        <section ref={replyCard} className={styles.card} data-wide={composing ? 'true' : undefined} aria-labelledby={ids.reply}>
-          <header className={styles.cardHead}>
-            <span className={styles.cardIcon} aria-hidden="true"><MessageSquareReply size={15} /></span>
-            <h3 id={ids.reply} className={styles.cardTitle}>{copy.publicReply}</h3>
-          </header>
-          {composing && canReplyPublicly(review) ? (
-            <PublicReplyComposer
-              review={review}
-              english={english}
-              ui={ui}
-              label={review.public_reply ? copy.publicReplyEdit : copy.publicReplyAdd}
-              saving={actions.isBusy(review, 'reply')}
-              serverError={actions.errorFor(review, 'reply')}
-              onCancel={() => setComposing(false)}
-              onSubmit={async (text) => {
-                if (await actions.saveReply(review, text)) setComposing(false);
-              }}
-            />
-          ) : review.public_reply ? (
-            <>
-              <PublicReplyView reply={review.public_reply} english={english} clamp={3} />
-              {canReplyPublicly(review) ? null : <p className={styles.cardHint}>{copy.publicReplyHiddenHint}</p>}
-              <div className={styles.cardActions}>
-                {canReplyPublicly(review) ? (
-                  <Button variant="ghost" size="sm" icon={PencilLine} disabled={busy} onClick={() => setComposing(true)}>{copy.publicReplyEdit}</Button>
-                ) : null}
-                <Button variant="ghost" size="sm" icon={Trash2} disabled={busy} onClick={() => onRemoveReply(review)}>{copy.publicReplyRemove}</Button>
-              </div>
-            </>
-          ) : canReplyPublicly(review) ? (
-            <>
-              <p className={styles.cardHint}>{copy.publicReplyCardHint}</p>
-              <div className={styles.cardActions}>
-                <Button variant="outline" size="sm" icon={MessageSquareReply} disabled={busy} onClick={() => setComposing(true)}>{copy.publicReplyAdd}</Button>
-              </div>
-            </>
-          ) : (
-            <p className={styles.cardHint}>{copy.publicReplyHiddenNone}</p>
-          )}
-        </section>
-
-        <section className={styles.card} data-wide={messaging ? 'true' : undefined} aria-labelledby={ids.contact}>
-          <header className={styles.cardHead}>
-            <span className={styles.cardIcon} aria-hidden="true"><Lock size={15} /></span>
-            <h3 id={ids.contact} className={styles.cardTitle}>{copy.privateContact}</h3>
-          </header>
-          {messaging ? (
-            <ConversationComposer
-              review={review}
-              english={english}
-              ui={ui}
-              saving={actions.isBusy(review, 'conversation')}
-              serverError={actions.errorFor(review, 'conversation')}
-              onCancel={() => setMessaging(false)}
-              onSubmit={async (message) => {
-                if (await actions.startConversation(review, message)) setMessaging(false);
-              }}
-            />
-          ) : (
-            <>
-              {review.support_conversation ? (
-                <p className={styles.thread}>
-                  <MessagesSquare size={14} aria-hidden="true" />
-                  <span>{copy.conversationOpen(timeAgo(review.support_conversation.last_message_at, english))}</span>
-                </p>
-              ) : (
-                <p className={styles.cardHint}>{canMessageCustomer(review) ? copy.privateContactHint : copy.conversationNoAccount}</p>
-              )}
-              {canMessageCustomer(review) || review.email ? (
-                <div className={styles.cardActions}>
-                  {review.support_conversation ? (
-                    <Button variant="outline" size="sm" icon={MessagesSquare} onClick={() => onOpenConversation?.(review)}>{copy.openConversation}</Button>
-                  ) : canMessageCustomer(review) ? (
-                    <Button variant="outline" size="sm" icon={MessageCircle} disabled={busy} onClick={() => setMessaging(true)}>{copy.messageCustomer}</Button>
-                  ) : null}
-                  {review.email ? (
-                    <Button variant="outline" size="sm" icon={Mail} disabled={busy} onClick={() => onEmailReply?.(review)}>{copy.emailShort}</Button>
-                  ) : null}
+        {replying || review.public_reply || !canReplyPublicly(review) ? (
+          <section ref={replyPart} className={styles.part} aria-label={copy.publicReply}>
+            {replying ? null : <h3>{copy.publicReplyTitle}</h3>}
+            {replying ? (
+              <PublicReplyComposer
+                review={review}
+                english={english}
+                label={review.public_reply ? copy.publicReplyEdit : copy.publicReply}
+                saving={actions.isBusy(review, 'reply')}
+                serverError={actions.errorFor(review, 'reply')}
+                onCancel={() => write('reply', false)}
+                onSubmit={async (text) => { if (await actions.saveReply(review, text)) write('reply', false); }}
+              />
+            ) : review.public_reply ? (
+              <>
+                <PublicReplyView reply={review.public_reply} english={english} />
+                {canReplyPublicly(review) ? null : <p className={styles.quiet}>{copy.publicReplyHiddenHint}</p>}
+                <div className={styles.buttons}>
+                  {canReplyPublicly(review) ? <Button variant="outline" size="sm" icon={PencilLine} disabled={busy} onClick={() => write('reply')}>{copy.publicReplyEdit}</Button> : null}
+                  <Button variant="ghost" size="sm" icon={Trash2} disabled={busy} onClick={() => onRemoveReply(review)}>{copy.publicReplyRemove}</Button>
                 </div>
-              ) : null}
-            </>
-          )}
-        </section>
-      </div>
+              </>
+            ) : <p className={styles.quiet}>{copy.publicReplyHiddenNone}</p>}
+          </section>
+        ) : null}
 
-      <section className={styles.block} aria-labelledby={ids.log}>
-        <h3 id={ids.log} className={styles.blockTitle}>{copy.log}</h3>
-        <ModerationLog review={review} api={api} english={english} />
-      </section>
-    </article>
+        {messaging || conversation || !canMessageCustomer(review) ? (
+          <section className={styles.part} aria-label={copy.privateContact}>
+            {messaging ? null : <h3>{copy.privateContact}</h3>}
+            {messaging && !conversation ? (
+              <ConversationComposer
+                review={review}
+                english={english}
+                saving={actions.isBusy(review, 'conversation')}
+                serverError={actions.errorFor(review, 'conversation')}
+                onCancel={() => write('message', false)}
+                onSubmit={async (message) => { if (await actions.startConversation(review, message)) write('message', false); }}
+              />
+            ) : (
+              <p className={styles.quiet}>{conversation ? copy.conversationOpen(timeAgo(conversation.last_message_at, english)) : copy.conversationNoAccount}</p>
+            )}
+          </section>
+        ) : null}
+
+        {analysis.details(review)}
+
+        <section className={styles.part} aria-label={copy.log}>
+          <h3>{copy.log}</h3>
+          <ModerationLog review={review} api={api} english={english} />
+        </section>
+      </article>
+    </Modal>
   );
 }

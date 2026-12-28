@@ -1,523 +1,251 @@
-import { useContext, useMemo, useRef, useState } from 'react';
-import {
-  DndContext,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import {
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
+// The categories in the order customers see them. The same rows are put in order: only the buttons at their end change.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Check,
-  ExternalLink,
-  GripVertical,
-  Lock,
-  Pencil,
-  Search,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, CircleAlert, FolderTree, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { displayCategoryName } from '../../../../../shared/displayCategoryName.mjs';
-import { focusFirstInvalid } from '../../../../../shared/focusFirstInvalid.mjs';
-import { hasDraft } from '../../../../../shared/staff-orders/useDraftNavigation.js';
-import { UnsavedChangesContext, useUnsavedChanges } from '../../../../../shared/unsavedChanges.js';
+import { focusWasLost } from '../../../../../shared/focusWasLost.js';
+import { pressedRow } from '../../../../../shared/pressedRow.mjs';
+import ActionMenu from '../../../../../shared/ui/ActionMenu.jsx';
+import Button from '../../../../../shared/ui/Button.jsx';
+import c from '../../../../../shared/ui/controls.module.css';
+import EmptyList from '../../../../../shared/ui/EmptyList.jsx';
+import Hint from '../../../../../shared/ui/Hint.jsx';
+import { toLatinNum } from '../../../../../shared/ui/latin.mjs';
+import PageActions from '../../../../../shared/ui/PageActions.jsx';
+import SearchInput from '../../../../../shared/ui/SearchInput.jsx';
+import t from '../../../../../shared/ui/table.module.css';
+import Thumb from '../../../../../shared/ui/Thumb.jsx';
 import VisibilitySwitch from '../../../../../shared/VisibilitySwitch.jsx';
-import { formatNumber } from '../../../utils/formatters.js';
-import { CategoryStatusField } from './CategoryDialogs.jsx';
-import {
-  REORDER_RESULT,
-  UNCATEGORIZED_FILTER_KEY,
-  extractCategoryFieldErrors,
-  moveItemByOffset,
-  productCountLabel,
-} from './categoryHelpers.js';
-import styles from '../CategoriesManagement.module.css';
+import { resolveImageUrl } from '../../../utils/imageUrl.js';
+import { REORDER_RESULT, UNCATEGORIZED_FILTER_KEY, moveItemByOffset, productCountLabel } from './categoryHelpers.js';
+import s from '../CategoriesManagement.module.css';
 
-function SortableBatchRow({ category, index, total, english, onMove }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: category.id });
+const matching = (categories, search, lang) => {
+  const query = search.trim().toLocaleLowerCase(lang);
+  return query ? categories.filter((item) => `${item.name} ${item.name_en ?? ''}`.toLocaleLowerCase(lang).includes(query)) : categories;
+};
+const photoOf = (products = []) => resolveImageUrl(products.find((product) => product.image)?.image);
 
-  const primaryName = displayCategoryName(category, english);
-  const count = Number(category.products_count || 0);
+// Dragging is for the pointer only, so the library has nothing to tell a screen reader; the arrows say each move.
+const say = () => undefined;
+const SILENT = { announcements: { onDragStart: say, onDragOver: say, onDragEnd: say, onDragCancel: say }, screenReaderInstructions: { draggable: '' } };
 
+/** The picture, the name in the reader's language, and the other one under it. */
+function Name({ products, name, under, quiet }) {
   return (
-    <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={styles.reorderRow}
-      data-dragging={isDragging || undefined}
-      data-testid={`reorder-row-${category.id}`}
-    >
-      <div className={styles.reorderRowMain}>
-        <button
-          type="button"
-          ref={setActivatorNodeRef}
-          className={styles.dragHandle}
-          aria-label={english ? `Drag ${primaryName}` : `اسحب ${primaryName}`}
-          {...attributes}
-          {...listeners}
-        >
-          <GripVertical size={16} aria-hidden="true" />
-        </button>
-        <span className={styles.rankBadge}>#{formatNumber(index + 1)}</span>
-        <div className={styles.nameStack}>
-          <span className={styles.categoryPrimaryName}><bdi>{primaryName}</bdi></span>
-          {category.name_en ? (
-            <span className={styles.categorySecondaryName}><bdi dir="ltr">{category.name_en}</bdi></span>
-          ) : null}
-        </div>
-      </div>
-
-      <div className={styles.rowActions}>
-        <span className={`${styles.pill} ${count > 0 ? styles.pillNeutral : styles.pillWarning}`}>
-          {productCountLabel(count, english)}
-        </span>
-        <button
-          type="button"
-          className={styles.iconStepBtn}
-          disabled={index === 0}
-          aria-label={english ? `Move ${primaryName} up` : `تحريك ${primaryName} للأعلى`}
-          onClick={() => onMove(index, -1)}
-        >
-          <ArrowUp size={14} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className={styles.iconStepBtn}
-          disabled={index === total - 1}
-          aria-label={english ? `Move ${primaryName} down` : `تحريك ${primaryName} للأسفل`}
-          onClick={() => onMove(index, 1)}
-        >
-          <ArrowDown size={14} aria-hidden="true" />
-        </button>
+    <div className={s.name}>
+      <Thumb src={photoOf(products)} glyph={FolderTree} />
+      <div>
+        <strong><bdi>{name}</bdi></strong>
+        <small data-quiet={quiet || undefined}>{under}</small>
       </div>
     </div>
   );
 }
 
-function CategoryCardTile({
-  category, index, english, pendingActive, onToggleVisibility, onSaveInline, onDelete, onOpenProducts,
-}) {
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(category.name ?? '');
-  const [nameEn, setNameEn] = useState(category.name_en ?? '');
-  const [active, setActive] = useState(category.is_active);
-  const [errors, setErrors] = useState({});
-  const [saving, setSaving] = useState(false);
-  const form = useRef(null);
-  const toggling = pendingActive !== undefined;
-  const edited = name !== (category.name ?? '') || nameEn !== (category.name_en ?? '');
-  const { requestClose } = useUnsavedChanges(edited, () => setEditing(false));
+function Products({ count, name, english, onOpen }) {
+  const text = productCountLabel(count, english);
+  return count > 0
+    ? <button type="button" className={s.products} onClick={onOpen} aria-label={english ? `${text} in ${name}: open them` : `${text} في ${name}: افتحها`}>{text}</button>
+    : <span className={s.quiet}>{text}</span>;
+}
 
-  const primaryName = displayCategoryName(category, english);
-  const secondaryName = english
-    ? (category.name_en ? category.name : null)
-    : (category.name_en || null);
-  const count = Number(category.products_count || 0);
-
-  function startEdit() {
-    setName(category.name ?? '');
-    setNameEn(category.name_en ?? '');
-    setActive(category.is_active);
-    setErrors({});
-    setEditing(true);
-  }
-
-  async function saveEdit(event) {
-    event.preventDefault();
-    const trimmed = name.trim();
-    if (trimmed.length < 2) {
-      setErrors({ name: english ? 'Enter at least 2 characters.' : 'أدخل حرفين على الأقل.' });
-      focusFirstInvalid(form);
-      return;
-    }
-    setSaving(true);
-    setErrors({});
-    try {
-      await onSaveInline(category.id, { name: trimmed, name_en: nameEn.trim() || null, is_active: active });
-      setEditing(false);
-    } catch (error) {
-      const fieldErrors = extractCategoryFieldErrors(error, english);
-      setErrors(
-        Object.keys(fieldErrors).length > 0
-          ? fieldErrors
-          : { name: english ? 'Could not update category.' : 'تعذّر تعديل التصنيف.' },
-      );
-      focusFirstInvalid(form);
-    } finally {
-      setSaving(false);
-    }
-  }
+function Row({ category, index, total, english, ordering, switching, onMove, onEdit, onDelete, onToggle, onOpenProducts }) {
+  const { listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: category.id, disabled: !ordering });
+  const tx = (ar, en) => (english ? en : ar);
+  const name = displayCategoryName(category, english);
+  const other = english && category.name_en ? category.name : category.name_en;
+  const count = Number(category.products_count);
+  const seen = Number(category.shop_products_count);
+  const saving = switching !== undefined;
+  const shown = switching ?? category.is_active;
 
   return (
-    <article className={styles.categoryCard} data-testid={`category-card-${category.id}`}>
-      {editing ? (
-        <form ref={form} className={styles.inlineEditForm} data-edited={edited} onSubmit={saveEdit} noValidate>
-          <div className={styles.field}>
-            <label className={styles.fieldLabel} htmlFor={`card-ar-${category.id}`}>
-              {english ? 'Arabic Name' : 'الاسم بالعربية'}
-            </label>
-            <input
-              id={`card-ar-${category.id}`}
-              name="card_name"
-              type="text"
-              dir="auto"
-              placeholder=" "
-              autoComplete="off"
-              maxLength={100}
-              className={styles.input}
-              value={name}
-              disabled={saving}
-              aria-invalid={Boolean(errors.name)}
-              aria-describedby={errors.name ? `card-ar-${category.id}-error` : undefined}
-              onChange={(event) => {
-                setName(event.target.value);
-                setErrors({});
-              }}
-            />
-            {errors.name ? <span id={`card-ar-${category.id}-error`} role="alert" className={styles.fieldError}>{errors.name}</span> : null}
-          </div>
-          <div className={styles.field}>
-            <label className={styles.fieldLabel} htmlFor={`card-en-${category.id}`}>
-              {english ? 'English Name (optional)' : 'الاسم بالإنجليزية (اختياري)'}
-            </label>
-            <input
-              id={`card-en-${category.id}`}
-              name="card_name_en"
-              type="text"
-              dir="ltr"
-              lang="en"
-              autoComplete="off"
-              maxLength={100}
-              className={styles.input}
-              value={nameEn}
-              disabled={saving}
-              aria-invalid={Boolean(errors.name_en)}
-              aria-describedby={errors.name_en ? `card-en-${category.id}-error` : undefined}
-              onChange={(event) => {
-                setNameEn(event.target.value);
-                setErrors((current) => ({ ...current, name_en: null }));
-              }}
-            />
-            {errors.name_en ? <span id={`card-en-${category.id}-error`} role="alert" className={styles.fieldError}>{errors.name_en}</span> : null}
-          </div>
-          <CategoryStatusField english={english} checked={active} onChange={setActive} busy={saving} />
-          <div className={styles.inlineRowActions}>
-            <button type="submit" className={`${styles.primaryBtn} ${styles.smallBtn}`} disabled={saving}>
-              <Check size={13} aria-hidden="true" />
-              <span>{saving ? (english ? 'Saving…' : 'جارٍ الحفظ…') : (english ? 'Save' : 'حفظ')}</span>
+    <tr
+      ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} data-testid={`category-row-${category.id}`}
+      data-dragging={isDragging || undefined} onClick={ordering || saving ? undefined : (event) => { if (pressedRow(event)) onEdit(category); }}
+    >
+      <td className={s.place}>{toLatinNum(index + 1)}</td>
+      <td className={s.who}>
+        <Name products={category.preview_products} name={name} quiet={!other} under={other ? <bdi dir={english ? 'rtl' : 'ltr'}>{other}</bdi> : tx('بدون اسم إنجليزي', 'No English name')} />
+      </td>
+      <td className={s.count}><Products count={count} name={name} english={english} onOpen={() => onOpenProducts(category.name)} /></td>
+      <td className={s.seen}>
+        {!category.is_active ? <span className={s.quiet}>—</span>
+          : seen > 0 ? <><span className={s.word}>{tx('المعروض للعملاء الآن: ', 'On show to customers now: ')}</span>{productCountLabel(seen, english)}</>
+            : <span className={s.warns}><CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" />{tx('ينتظر منتجاً متوفراً ليظهر', 'Waits for an available product to show')}</span>}
+      </td>
+      <td className={s.shown}>
+        {ordering ? <span className={s.quiet}>{category.is_active ? tx('ظاهر', 'Shown') : tx('مخفي', 'Hidden')}</span> : (
+          <VisibilitySwitch english={english} name={tx(`ظهور ${name} في المتجر`, `Show ${name} in the store`)} checked={shown} busy={saving} onChange={() => onToggle(category)} />
+        )}
+      </td>
+      <td className={`${t.edge} ${s.does}`}>
+        {ordering ? (
+          <span className={t.actions}>
+            <button type="button" className={c.icon} data-move="-1" disabled={index === 0} aria-label={tx(`تحريك ${name} للأعلى`, `Move ${name} up`)} onClick={() => onMove(category, index, -1)}>
+              <ArrowUp size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              className={`${styles.secondaryBtn} ${styles.smallBtn}`}
-              disabled={saving}
-              onClick={requestClose}
-            >
-              <X size={13} aria-hidden="true" />
-              <span>{english ? 'Cancel' : 'إلغاء'}</span>
+            <button type="button" className={c.icon} data-move="1" disabled={index === total - 1} aria-label={tx(`تحريك ${name} للأسفل`, `Move ${name} down`)} onClick={() => onMove(category, index, 1)}>
+              <ArrowDown size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
-          </div>
-        </form>
-      ) : (
-        <>
-          <div className={styles.cardTop}>
-            <div className={styles.nameStack}>
-              <span className={styles.categoryPrimaryName}><bdi>{primaryName}</bdi></span>
-              <span className={styles.categorySecondaryName}>
-                {secondaryName
-                  ? <bdi dir={english ? 'rtl' : 'ltr'}>{secondaryName}</bdi>
-                  : (english ? 'No English name' : 'بدون اسم إنجليزي')}
-              </span>
-            </div>
-            <div className={styles.rowActions}>
-              <VisibilitySwitch
-                iconOnly
-                english={english}
-                name={english ? `Show ${primaryName} in the store` : `ظهور ${primaryName} في المتجر`}
-                checked={pendingActive ?? category.is_active}
-                busy={toggling}
-                onChange={() => onToggleVisibility(category)}
-              />
-              <span className={styles.rankBadge}>#{formatNumber(index + 1)}</span>
-            </div>
-          </div>
-
-          <div className={styles.cardFoot}>
-            <button
-              type="button"
-              className={styles.tableMetricBtn}
-              disabled={count === 0}
-              onClick={() => onOpenProducts(category.name)}
-            >
-              <span className={`${styles.pill} ${count > 0 ? styles.pillSuccess : styles.pillWarning}`}>
-                {productCountLabel(count, english)}
-              </span>
-              {count > 0 ? <ExternalLink size={12} aria-hidden="true" /> : null}
-            </button>
-
-            <div className={styles.rowActions}>
-              <button
-                type="button"
-                className={`${styles.secondaryBtn} ${styles.smallBtn}`}
-                disabled={toggling}
-                onClick={startEdit}
-              >
-                <Pencil size={13} aria-hidden="true" />
-                <span>{english ? 'Edit' : 'تعديل'}</span>
-              </button>
-              <button
-                type="button"
-                className={styles.dangerOutlineBtn}
-                disabled={toggling}
-                onClick={() => onDelete(category)}
-              >
-                <Trash2 size={13} aria-hidden="true" />
-                <span>{english ? 'Delete' : 'حذف'}</span>
-              </button>
-            </div>
-          </div>
-        </>
-      )}
-    </article>
+            {/* For the pointer only: the keyboard has the arrows beside it. */}
+            <span ref={setActivatorNodeRef} className={s.grip} title={tx('اسحب لتغيير الترتيب', 'Drag to reorder')} {...listeners}><GripVertical size={18} strokeWidth={1.75} aria-hidden="true" /></span>
+          </span>
+        ) : (
+          <ActionMenu label={tx(`خيارات ${name}`, `Actions for ${name}`)} disabled={saving} actions={[
+            { label: tx('تعديل', 'Edit'), icon: Pencil, onClick: () => onEdit(category) },
+            { label: tx('حذف', 'Delete'), icon: Trash2, danger: true, onClick: () => onDelete(category) },
+          ]} />
+        )}
+      </td>
+    </tr>
   );
 }
 
-function matchingCategories(categories, search, locale) {
-  const query = search.trim().toLocaleLowerCase(locale);
-  if (!query) return categories;
-  return categories.filter((item) => `${item.name} ${item.name_en ?? ''}`.toLocaleLowerCase(locale).includes(query));
-}
-
-export default function CategoryBoard({
-  categories,
-  uncategorizedCount,
-  english,
-  busyReorder,
-  onReorder,
-  onSaveInline,
-  pendingVisibility,
-  onToggleVisibility,
-  onDelete,
-  onOpenProducts,
-}) {
+/**
+ * @param {object|null} list — the server's answer; null while it is read for the first time
+ * @param {Object<number, boolean>} switching — the state that is being saved, by category id
+ * @param {(ids: number[]) => Promise<string>} onReorder — one of REORDER_RESULT
+ * @param {(category: string) => void} onOpenProducts — the category's Arabic name, or the key of the products without one
+ */
+export default function CategoryBoard({ list, english, savingOrder, switching, onAdd, onEdit, onDelete, onToggle, onReorder, onOpenProducts }) {
+  const tx = (ar, en) => (english ? en : ar);
+  const lang = english ? 'en' : 'ar';
   const [search, setSearch] = useState('');
-  const [reorderMode, setReorderMode] = useState(false);
-  const [draftOrder, setDraftOrder] = useState([]);
+  // The order that is being made; null outside it.
+  const [draft, setDraft] = useState(null);
+  const [said, setSaid] = useState('');
+  const body = useRef(null);
+  const moved = useRef(null);
+  const reorder = useRef(null);
+  const wasOrdering = useRef(false);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-  );
+  const categories = useMemo(() => list?.categories ?? [], [list]);
+  const places = useMemo(() => new Map(categories.map((item, index) => [item.id, index])), [categories]);
+  const ordering = draft !== null;
+  const rows = draft ?? matching(categories, search, lang);
+  const changed = ordering && draft.some((item, index) => categories[index]?.id !== item.id);
+  const loose = list ? { count: Number(list.uncategorized_count), seen: Number(list.uncategorized_shop_count) } : null;
+  const looseName = displayCategoryName(null, english);
+  const showsLoose = loose && !ordering && looseName.toLocaleLowerCase(lang).includes(search.trim().toLocaleLowerCase(lang));
 
-  const locale = english ? 'en' : 'ar';
-  const filtered = useMemo(() => matchingCategories(categories, search, locale), [categories, search, locale]);
-  const grid = useRef(null);
-  const guard = useContext(UnsavedChangesContext);
+  // The row moves away from under the focus: its button keeps it, or the other one at the end of the list.
+  useEffect(() => {
+    if (!moved.current) return;
+    const { id, step } = moved.current;
+    moved.current = null;
+    const buttons = [...(body.current?.querySelectorAll(`[data-testid="category-row-${id}"] [data-move]`) ?? [])];
+    (buttons.find((button) => button.dataset.move === String(step) && !button.disabled) ?? buttons.find((button) => !button.disabled))?.focus();
+  }, [draft]);
 
-  // A search that hides a card closes it, with the name typed in it.
-  async function changeSearch(text) {
-    const kept = new Set(matchingCategories(categories, text, locale).map((item) => item.id));
-    const closing = filtered.some((item, index) => !kept.has(item.id) && hasDraft(grid.current.children[index]));
-    if (closing && !await guard.confirmDiscard()) return;
-    setSearch(text);
+  // Starting and ending the order take away the button that was pressed.
+  useEffect(() => {
+    if (wasOrdering.current === ordering) return;
+    wasOrdering.current = ordering;
+    if (!focusWasLost()) return;
+    (ordering ? body.current?.querySelector('[data-move]:not(:disabled)') : reorder.current)?.focus();
+  }, [ordering]);
+
+  function move(category, index, step) {
+    moved.current = { id: category.id, step };
+    setDraft((current) => moveItemByOffset(current, index, step));
+    setSaid(tx(`${displayCategoryName(category, false)}: المرتبة ${index + step + 1} من ${rows.length}`, `${displayCategoryName(category, true)}: place ${index + step + 1} of ${rows.length}`));
   }
-
-  async function enterReorderMode() {
-    if (hasDraft(grid.current) && !await guard.confirmDiscard()) return;
-    setDraftOrder(categories);
-    setReorderMode(true);
-  }
-
-  function cancelReorderMode() {
-    setReorderMode(false);
-    setDraftOrder([]);
-  }
-
-  async function saveReorderMode() {
-    // A failed save keeps the draft so it can be saved again; a saved or stale (reloaded) order ends reorder mode.
-    if (await onReorder(draftOrder.map((item) => item.id)) === REORDER_RESULT.failed) return;
-    setReorderMode(false);
-    setDraftOrder([]);
-  }
-
-  function handleDraftDragEnd({ active, over }) {
+  function drop({ active, over }) {
     if (!over || active.id === over.id) return;
-    setDraftOrder((current) => {
+    setDraft((current) => {
       const from = current.findIndex((item) => item.id === active.id);
-      const to = current.findIndex((item) => item.id === over.id);
-      if (from < 0 || to < 0) return current;
-      return moveItemByOffset(current, from, to - from);
+      return moveItemByOffset(current, from, current.findIndex((item) => item.id === over.id) - from);
     });
   }
-
-  function handleDraftMove(index, delta) {
-    setDraftOrder((current) => moveItemByOffset(current, index, delta));
+  async function save() {
+    // A failed save keeps the order that was made, to be saved again.
+    if (await onReorder(draft.map((item) => item.id)) !== REORDER_RESULT.failed) setDraft(null);
   }
 
-  const orderChanged = reorderMode
-    && draftOrder.some((item, idx) => categories[idx]?.id !== item.id);
-
   return (
-    <div className={styles.board} data-testid="category-board">
-      <section
-        className={styles.panel}
-        aria-label={reorderMode ? (english ? 'Reorder Categories' : 'وضع إعادة الترتيب') : undefined}
-        aria-labelledby={reorderMode ? undefined : 'cards-grid-heading'}
-      >
-        {reorderMode ? (
-          <>
-            <div className={styles.reorderBanner}>
-              <span className={styles.reorderBannerText}>
-                {english
-                  ? 'Drag items or use up/down arrows, then press "Save Order" to apply.'
-                  : 'اسحب التصنيفات أو استخدم الأسهم لتعديل الترتيب، ثم اضغط «حفظ الترتيب» لاعتماده دفعة واحدة.'}
-              </span>
-              <div className={styles.rowActions}>
-                <button
-                  type="button"
-                  className={styles.secondaryBtn}
-                  disabled={busyReorder}
-                  onClick={cancelReorderMode}
-                >
-                  {english ? 'Cancel' : 'إلغاء'}
-                </button>
-                <button
-                  type="button"
-                  className={styles.primaryBtn}
-                  disabled={busyReorder || !orderChanged}
-                  onClick={saveReorderMode}
-                >
-                  <Check size={15} aria-hidden="true" />
-                  <span>{busyReorder ? (english ? 'Saving…' : 'جارٍ الحفظ…') : (english ? 'Save Order' : 'حفظ الترتيب')}</span>
-                </button>
-              </div>
-            </div>
-            <div className={styles.reorderRail}>
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDraftDragEnd}>
-                <SortableContext items={draftOrder.map((item) => item.id)} strategy={verticalListSortingStrategy}>
-                  {draftOrder.map((category, index) => (
-                    <SortableBatchRow
-                      key={category.id}
-                      category={category}
-                      index={index}
-                      total={draftOrder.length}
-                      english={english}
-                      onMove={handleDraftMove}
+    <section className={s.board} data-testid="category-board" data-ordering={ordering || undefined} aria-label={ordering ? tx('وضع إعادة الترتيب', 'Reorder Categories') : tx('التصنيفات', 'Categories')} aria-busy={!list}>
+      {ordering ? (
+        <div className={`${t.selection} ${s.selection}`} data-edited={changed}>
+          <span>{tx('اسحب التصنيف من مقبضه أو حرّكه بالأسهم. العملاء يرون الترتيب الجديد بعد الحفظ.', 'Drag a category by its handle or move it with the arrows. Customers see the new order after you save.')}</span>
+          <span>
+            <Button size="sm" icon={Check} loading={savingOrder} disabled={!changed} onClick={save}>{tx('حفظ الترتيب', 'Save Order')}</Button>
+            <Button size="sm" variant="ghost" disabled={savingOrder} onClick={() => setDraft(null)}>{tx('إلغاء', 'Cancel')}</Button>
+          </span>
+          <span className="visually-hidden" role="status">{said}</span>
+        </div>
+      ) : (
+        <div className={s.tools}>
+          <div className={s.search}>
+            <SearchInput name="category_search" lang={lang} label={tx('ابحث في التصنيفات', 'Search categories')} placeholder={tx('ابحث في التصنيفات…', 'Search categories…')} value={search} onChange={setSearch} />
+          </div>
+          <PageActions>
+            <Button ref={reorder} variant="outline" icon={ArrowUpDown} disabled={categories.length < 2} onClick={() => { setSearch(''); setSaid(''); setDraft(categories); }}>{tx('وضع إعادة الترتيب', 'Reorder Categories')}</Button>
+            <Button icon={Plus} data-testid="add-category-btn" disabled={!list} onClick={onAdd}>{tx('إضافة تصنيف', 'Add Category')}</Button>
+          </PageActions>
+        </div>
+      )}
+
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop} accessibility={SILENT}>
+        <SortableContext items={rows} strategy={verticalListSortingStrategy}>
+          <div className={t.card}>
+            <div className={t.scroll}>
+              <table className={`${t.table} ${t.sticky} ${s.table}`}>
+                <thead>
+                  <tr>
+                    <th scope="col">{tx('الترتيب', 'Order')}</th>
+                    <th scope="col">{tx('التصنيف', 'Category')}</th>
+                    <th scope="col">{tx('المنتجات', 'Products')}</th>
+                    <th scope="col"><span className={s.head}>{tx('المعروض للعملاء الآن', 'On show to customers now')}
+                      <Hint label={tx('ماذا يعدّ هذا الرقم', 'What this number counts')}>{tx('منتجات التصنيف الظاهرة والمتوفرة للشراء. لا يُعدّ ما أُخفي منها أو نفد. وتصنيف ليس فيه منتج متوفر لا يظهر للعملاء أبداً.', 'The products of the category that are shown and available to buy, without the hidden and the sold-out ones. Customers never see a category with nothing available in it.')}</Hint>
+                    </span></th>
+                    <th scope="col"><span className={s.head}>{tx('الظهور', 'Visibility')}
+                      <Hint label={tx('ماذا يفعل إخفاء التصنيف', 'What hiding a category does')}>{tx('إخفاء التصنيف يخفي معه كل منتجاته عن العملاء في الحال، ولا يستطيع أحد شراء ما وضعه في سلّته منها حتى تظهره من جديد. البيع في الفروع لا يتأثر.', 'Hiding a category hides all its products from customers at once, and nobody can buy those already in a cart until you show it again. Selling in the branches does not change.')}</Hint>
+                    </span></th>
+                    <th scope="col" className={t.edge}><span className="visually-hidden">{tx('الإجراءات', 'Actions')}</span></th>
+                  </tr>
+                </thead>
+                <tbody ref={body}>
+                  {!list ? Array.from({ length: 6 }, (_, row) => (
+                    <tr key={row}>{Array.from({ length: 6 }, (_cell, cell) => <td key={cell}><div className={`${t.skeleton} skeleton-shimmer`} style={{ inlineSize: `${40 + ((row * 17 + cell * 31) % 45)}%` }} /></td>)}</tr>
+                  )) : null}
+                  {list && rows.length === 0 && search && !showsLoose ? (
+                    <tr className={t.blank}><td colSpan={6}>
+                      <EmptyList icon={FolderTree} english={english} filtered={Boolean(search)} onClear={() => setSearch('')} noMatch={tx('لا توجد تصنيفات مطابقة', 'No categories match')} none="" />
+                    </td></tr>
+                  ) : null}
+                  {list && categories.length === 0 && !search ? (
+                    <tr className={t.blank}><td colSpan={6}>
+                      <EmptyList icon={FolderTree} english={english} filtered={false} none={tx('لا توجد تصنيفات بعد', 'No categories yet')}
+                        hint={tx('تُعرض المنتجات في المتجر حسب تصنيفها.', 'Products are grouped by category in the store.')} actionLabel={tx('إضافة تصنيف', 'Add Category')} onAction={onAdd} />
+                    </td></tr>
+                  ) : null}
+                  {rows.map((category, index) => (
+                    <Row
+                      key={category.id} category={category} index={ordering ? index : places.get(category.id)} total={rows.length} english={english} ordering={ordering}
+                      switching={switching[category.id]} onMove={move} onEdit={onEdit} onDelete={onDelete} onToggle={onToggle} onOpenProducts={onOpenProducts}
                     />
                   ))}
-                </SortableContext>
-              </DndContext>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className={styles.panelHead}>
-              <div className={styles.panelHeadText}>
-                <h2 id="cards-grid-heading" className={styles.panelTitle}>
-                  {english ? 'Manage Categories' : 'إدارة التصنيفات'}
-                </h2>
-                <p className={styles.panelHint}>
-                  {english
-                    ? 'Edit the name and status on each card or open its products in the catalog.'
-                    : 'عدّل الاسم والحالة داخل البطاقة أو افتح منتجات التصنيف في الكتالوج.'}
-                </p>
-              </div>
-              <div className={styles.toolbarControls}>
-                <div className={styles.searchWrap}>
-                  <Search size={15} className={styles.searchIcon} aria-hidden="true" />
-                  <input
-                    type="search"
-                    name="cards_category_search"
-                    dir="auto"
-                    placeholder=" "
-                    autoComplete="off"
-                    className={styles.searchInput}
-                    aria-label={english ? 'Search categories' : 'ابحث في التصنيفات'}
-                    value={search}
-                    onChange={(event) => changeSearch(event.target.value)}
-                  />
-                </div>
-                <button
-                  type="button"
-                  className={styles.secondaryBtn}
-                  disabled={categories.length < 2}
-                  onClick={enterReorderMode}
-                >
-                  <ArrowUpDown size={15} aria-hidden="true" />
-                  <span>{english ? 'Reorder Categories' : 'وضع إعادة الترتيب'}</span>
-                </button>
-              </div>
-            </div>
-
-            {filtered.length > 0 ? (
-              <div ref={grid} className={styles.cardGrid}>
-                {filtered.map((category) => {
-                  const realIndex = categories.findIndex((item) => item.id === category.id);
-                  return (
-                    <CategoryCardTile
-                      key={category.id}
-                      category={category}
-                      pendingActive={pendingVisibility[category.id]}
-                      onToggleVisibility={onToggleVisibility}
-                      index={realIndex}
-                      english={english}
-                      onSaveInline={onSaveInline}
-                      onDelete={onDelete}
-                      onOpenProducts={onOpenProducts}
-                    />
-                  );
-                })}
-              </div>
-            ) : (
-              <div className={styles.stateBox}>
-                {english ? 'No categories match the search.' : 'لا توجد تصنيفات تطابق البحث.'}
-              </div>
-            )}
-          </>
-        )}
-
-        <div className={styles.uncategorizedStrip} data-testid="uncategorized-fixed-row">
-          <div className={styles.rowActions}>
-            <Lock size={15} aria-hidden="true" />
-            <div className={styles.nameStack}>
-              <span className={styles.categoryPrimaryName}>
-                {english ? 'Uncategorized' : 'غير مصنف'}
-              </span>
-              <span className={styles.categorySecondaryName}>
-                {english
-                  ? 'Fixed bucket; cannot be renamed, deleted, or reordered'
-                  : 'تصنيف ثابت؛ لا يمكن تعديله أو حذفه أو تغيير ترتيبه'}
-              </span>
+                  {showsLoose ? (
+                    <tr className={s.loose} data-testid="uncategorized-fixed-row">
+                      <td className={s.place} />
+                      <td className={s.who}><Name products={list.uncategorized_preview_products} name={looseName} quiet under={tx('منتجات بلا تصنيف، يجدها العملاء في «كل المنتجات» وفي البحث', 'Products without a category: customers find them in “All products” and in the search')} /></td>
+                      <td className={s.count}><Products count={loose.count} name={looseName} english={english} onOpen={() => onOpenProducts(UNCATEGORIZED_FILTER_KEY)} /></td>
+                      <td className={s.seen}><span className={s.word}>{tx('المعروض للعملاء الآن: ', 'On show to customers now: ')}</span>{productCountLabel(loose.seen, english)}</td>
+                      <td className={s.shown} />
+                      <td className={s.does} />
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
             </div>
           </div>
-
-          <button
-            type="button"
-            className={styles.tableMetricBtn}
-            disabled={uncategorizedCount === 0}
-            onClick={() => onOpenProducts(UNCATEGORIZED_FILTER_KEY)}
-          >
-            <span className={`${styles.pill} ${styles.pillNeutral}`}>
-              {productCountLabel(uncategorizedCount, english)}
-            </span>
-            {uncategorizedCount > 0 ? <ExternalLink size={12} aria-hidden="true" /> : null}
-          </button>
-        </div>
-      </section>
-    </div>
+        </SortableContext>
+      </DndContext>
+    </section>
   );
 }

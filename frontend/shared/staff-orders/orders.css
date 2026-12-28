@@ -9,11 +9,8 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  flex: 0 1 268px;
+  flex: 0 1 310px;
   position: relative;
-}
-.od-followups .od-filters > label {
-  flex: 0 1 300px;
 }
 .od-filters > label > svg {
   position: absolute;
@@ -74,7 +71,7 @@
 .od-date-sep {
   color: var(--muted);
   font-size: var(--od-fs-meta);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* Admin all-orders filters: search, date control and one «فلاتر» popover (owner, round 6). */
@@ -88,6 +85,7 @@
   min-height: var(--od-input-h);
   inline-size: var(--od-input-h);
   padding: 0;
+  border-radius: 10px;
   justify-content: center;
 }
 .od-filter-btn[data-has-active='true'] {
@@ -113,11 +111,11 @@
   min-inline-size: 22px;
   block-size: 22px;
   padding-inline: 6px;
-  border-radius: 999px;
+  border-radius: 9999px;
   background: var(--deep);
   color: var(--on-deep);
   font-size: var(--od-fs-micro);
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 .od-filter-popover {
   position: absolute;
@@ -126,7 +124,7 @@
   z-index: 40;
   width: min(320px, 88vw);
   padding: var(--od-pad-card);
-  border-radius: 13px;
+  border-radius: 10px;
   background: var(--paper);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-lg);
@@ -163,9 +161,9 @@
   min-height: var(--od-btn-h-sm);
   padding: 0 8px;
   font-size: var(--od-fs-meta);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--accent);
-  border-radius: 6px;
+  border-radius: 9999px;
 }
 .od-filter-reset:hover {
   background: var(--tint);
@@ -190,22 +188,21 @@
   gap: 6px;
   min-height: var(--od-btn-h-sm);
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: 9999px;
   background: var(--tint);
   border: 1px solid color-mix(in srgb, var(--color-gold) 36%, var(--line));
   color: var(--ink);
   font-size: var(--od-fs-meta);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 .od-active-chip:hover {
   border-color: var(--accent);
 }
 
 .od-register {
-  border: 1px solid var(--line);
   background: var(--paper);
-  border-radius: 14px;
-  overflow: hidden;
+  border-radius: 10px;
+  overflow: clip;
 }
 .od-register > div + div {
   border-block-start: 1px solid var(--line);
@@ -223,7 +220,7 @@
   border: none;
   font-size: var(--od-fs-body);
   border-radius: 0;
-  transition: background-color 150ms ease;
+  transition: background-color 120ms ease;
 }
 .od-record > span:not(.od-status) {
   display: grid;
@@ -238,12 +235,19 @@
   background: var(--tint);
 }
 .od-status {
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: var(--font-weight-medium);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  max-inline-size: 100%;
   font-size: var(--od-fs-meta);
   white-space: nowrap;
+}
+/* One colour per meaning, and the word beside it always says it too: green is done, blue is on its
+   way, orange needs somebody, purple came back, red is cancelled or missing. */
+.od-status {
+  --state: var(--color-text-secondary);
 }
 .od-status::before {
   content: '';
@@ -251,15 +255,104 @@
   height: 8px;
   flex: none;
   border-radius: 50%;
-  background: var(--color-gold);
+  background: var(--state);
 }
-.od-status:is([data-status='refused'], [data-status='shortage'], [data-status='cancelled'])::before {
-  background: var(--danger);
+.od-status[data-status='new'] {
+  --state: var(--ink);
 }
-.od-status:is([data-status='completed'], [data-status='received'])::before {
-  background: var(--color-green);
+.od-status:is([data-status='processing'], [data-status='reserved']) {
+  --state: var(--color-orange);
 }
-@container (max-width: 820px) {
+.od-status:is([data-status='shipped'], [data-status='in_transit']) {
+  --state: var(--color-blue);
+}
+.od-status:is([data-status='completed'], [data-status='received'], [data-status='ready']) {
+  --state: var(--color-green);
+}
+.od-status[data-status='returned'] {
+  --state: var(--color-purple);
+}
+.od-status:is([data-status='refused'], [data-status='shortage'], [data-status='cancelled'], [data-status='cancelled_shortage']) {
+  --state: var(--color-red);
+}
+
+/* The state's own word, then the place that holds the order while it is being prepared. */
+.od-status > small {
+  overflow: hidden;
+  color: var(--muted);
+  font-weight: var(--font-weight-normal);
+  text-overflow: ellipsis;
+}
+.od-goods {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Where there is room, one order is one line under the names of its columns, and those stay in sight. */
+.od-register-head {
+  display: none;
+}
+@container (min-width: 900px) {
+  .od-register {
+    --columns: 178px 96px minmax(130px, 0.8fr) minmax(200px, 1.5fr) minmax(200px, 1.4fr) 88px;
+  }
+  .od-register-head,
+  .od-register .od-record {
+    display: grid;
+    grid-template-columns: var(--columns);
+    align-items: center;
+    gap: 0 18px;
+    padding-inline: 18px;
+  }
+  .od-register-head {
+    position: sticky;
+    /* The page's own padding would hold it below the top bar. */
+    inset-block-start: calc(-1 * var(--page-top, 0px));
+    z-index: 2;
+    min-block-size: 38px;
+    border-block-end: 1px solid var(--line);
+    background: var(--wash);
+    color: var(--muted);
+    font-size: var(--od-fs-meta);
+    font-weight: var(--font-weight-semibold);
+  }
+  .od-register .od-record {
+    min-block-size: 46px;
+    padding-block: 6px;
+  }
+  .od-register .od-record > span:not(.od-status) {
+    display: contents;
+  }
+  .od-register .od-record :is(time, .od-goods small) {
+    color: var(--ink);
+    font-size: var(--od-fs-body);
+    font-weight: var(--font-weight-normal);
+  }
+  .od-register .od-record .od-status {
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+  .od-register .od-record :is(strong, small) {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Amounts end on one line, so their digits stand under each other. */
+  .od-register .od-record > strong,
+  .od-register-head > :last-child {
+    text-align: right;
+  }
+  .od-register .od-status {
+    font-size: var(--od-fs-body);
+  }
+}
+.od-every-day {
+  color: var(--muted);
+}
+@container (max-width: 620px) {
   .od-register .od-record {
     grid-template-columns: 1fr auto;
     gap: 6px;
@@ -270,12 +363,13 @@
     grid-column: 1/-1;
   }
   .od-register .od-status {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 3;
   }
   .od-register .od-record > strong {
     grid-row: 1;
     grid-column: 2;
+    white-space: nowrap;
   }
 }
 
@@ -288,7 +382,7 @@
   gap: 8px;
 }
 .od-profile-orders h3 small {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 .od-profile-table-wrap {
   width: 100%;
@@ -297,53 +391,20 @@
   border-radius: 10px;
   background: var(--paper);
 }
-.od-profile-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--od-fs-body);
-  text-align: start;
-}
-.od-profile-table thead th {
-  padding: 11px 18px;
-  background: var(--wash);
-  color: var(--quiet);
-  font-size: var(--od-fs-meta);
-  font-weight: 600;
-  white-space: nowrap;
-  border-block-end: 1px solid var(--rule);
-  text-align: start;
-}
-.od-profile-table tbody td {
-  padding: 13px 18px;
-  border-block-end: 1px solid var(--rule);
-  vertical-align: middle;
-}
-.od-profile-table tbody tr:last-child td {
-  border-block-end: 0;
-}
 .od-profile-table .od-col-end {
-  text-align: end;
+  text-align: right;
   white-space: nowrap;
 }
 
 /* Owner, round 9: list counts beside the tab name (online) or at the end of the filter row
    (branch tasks, which has no tabs). Same geometry as the app's Tabs count badge. */
-.od-tab-count {
-  min-inline-size: 20px;
-  block-size: 20px;
-  padding-inline: 5px;
-  margin-inline-start: 7px;
-  font-size: var(--od-fs-micro);
-}
 .od-list-count {
   display: inline-flex;
+  gap: 6px;
   align-items: center;
   margin-inline-start: auto;
   color: var(--muted);
   font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
-}
-.od-line-end {
-  margin-inline-start: auto;
 }

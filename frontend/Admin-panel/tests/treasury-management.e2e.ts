@@ -3,6 +3,18 @@ import { expect } from 'e2e';
 import { growingNoteProblems } from '../../tests/support/growingNote.mjs';
 import { signedMoney } from '../../tests/support/signedMoney.mjs';
 
+/** The colour the page lies on: the first solid background around its content. */
+const pageGround = (browser) => browser.evaluate(() => {
+  let node = document.querySelector('[data-page-body]');
+  while (node && getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)') node = node.parentElement;
+  return node ? getComputedStyle(node).backgroundColor : 'none';
+});
+
+/** Each operation is a button beside the balance that it changes (#404). */
+async function openOperation(screen, name) {
+  await screen.getByRole('main').getByRole('button', name, { exact: true }).tap();
+}
+
 test('admin records counted cash before withdrawing and can record a zero count without a transfer', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const counts = [];
@@ -22,9 +34,9 @@ test('admin records counted cash before withdrawing and can record a zero count 
           { store: branch, balance: transferred ? '20.00' : '100.00' },
           { store: online, balance: '40.00' },
         ],
-        withdrawals: transferred ? [{
-          id: 7, reference: 'TW-00000007', amount: '80.00', source_store: branch,
-          management_balance_after: '80.00', withdrawn_by: 'Admin User', posted_at: '2026-12-03T10:00:00+03:00',
+        movements: transferred ? [{
+          id: 7, type: 'treasury_withdrawal', reference: 'TW-00000007', amount: '80.00', signed_amount: '80.00', store: branch,
+          balance_after: '80.00', recorded_by: 'Admin User', posted_at: '2026-12-03T10:00:00+03:00', movement_id: 9, reversed_by: null,
         }] : [],
       } } });
       return;
@@ -61,7 +73,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible();
   await expect(main.getByRole('row').filter({ hasText: online.name })).toContainText('نقد الدفع عند الاستلام (COD)');
   await expect(main.getByText('$0', { exact: true })).toBeVisible();
-  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('main > div')).backgroundColor)).toBe('rgb(255, 248, 240)');
+  await expect.poll(() => pageGround(browser)).toBe('rgb(232, 227, 220)');
 
   const branchRow = main.getByRole('row').filter({ hasText: branch.name });
   await branchRow.getByRole('button', 'سحب نقد').tap();
@@ -69,7 +81,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   expect(await dialog.getAttribute('lang')).toBe('ar');
   expect(await dialog.getAttribute('dir')).toBe('rtl');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('rtl');
-  await expect(dialog.getByLabel('المتجر / الفرع')).toHaveValue('41');
+  await expect(dialog.getByLabel('المتجر', { exact: true })).toHaveValue('41');
   await expect.poll(() => browser.evaluate(() => {
     const cards = [...document.querySelectorAll('[data-testid="withdraw-preset-cards"] button')];
     return cards.length >= 2 && Math.abs(cards[0].getBoundingClientRect().top - cards[1].getBoundingClientRect().top) < 1;
@@ -83,7 +95,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('$82.75');
   await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$17.25');
   await dialog.getByTestId('full-reset-btn').tap();
-  await expect(dialog.getByRole('button', /أقر باستلام المبلغ المعروض/)).toBeVisible();
+  await expect(dialog.getByText('أقر باستلام المبلغ المعروض')).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('treasury-withdrawal-arabic-light-modal');
   await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
@@ -91,10 +103,10 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('$0');
   await expect(dialog.getByRole('status')).toContainText('فرق نقص $20 عن المحسوب ($100)');
   await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$80');
-  await dialog.getByRole('button', 'تأكيد سحب $80').tap();
+  await dialog.getByRole('button', 'تأكيد سحب $80 من Damascus branch').tap();
 
-  await expect(main.getByText('تم تسجيل السحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
-  await expect(main.getByText('$80', { exact: true })).toBeVisible();
+  await expect(main.getByText('تم سحب $80 من Damascus branch إلى خزينة الإدارة.', { exact: true })).toBeVisible();
+  await expect(main.getByRole('region', 'إدارة الخزائن').getByText('$80', { exact: true })).toBeVisible();
   expect(counts).toHaveLength(1);
   expect(counts[0]).toMatchObject({ store_id: branch.id, actual_amount: '80.00', expected_balance: '100.00' });
   expect(withdrawals).toHaveLength(1);
@@ -111,7 +123,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await screen.getByRole('navigation').getByRole('link', 'Treasury Management').tap();
   await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible();
   await expect.poll(() => browser.evaluate(() => document.body.dataset.adminTheme)).toBe('dark');
-  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('main > div')).backgroundColor)).toBe('rgb(17, 21, 40)');
+  await expect.poll(() => pageGround(browser)).toBe('rgb(38, 20, 20)');
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
   const onlineRow = main.getByRole('row').filter({ hasText: online.name });
@@ -121,7 +133,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   expect(await onlineDialog.getAttribute('dir')).toBe('ltr');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('ltr');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[data-testid="withdraw-preset-cards"]')).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
-  await expect(onlineDialog.getByRole('button', /I received the amount shown/)).toBeVisible();
+  await expect(onlineDialog.getByText('I received the amount shown')).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('treasury-withdrawal-english-dark-mobile-modal');
   await onlineDialog.getByText('+ Record cash count or variance', { exact: true }).tap();
@@ -154,7 +166,6 @@ test('admin manages spending, direct deposits, and store funding from the three 
       await route.fulfill({ status: 200, json: { message: 'Management treasury', data: {
         management: { id: 1, name: 'Management treasury', balance: state.managementBalance.toFixed(2) },
         sites: sites.map((store) => ({ store, balance: state.siteBalances.get(store.id).toFixed(2) })),
-        withdrawals: [],
         movements: state.movements,
         spending_summary: {
           by_category: Object.fromEntries(['salaries', 'owner_draw', 'general_admin', 'other'].map((category) => [
@@ -208,34 +219,37 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await expect(main.getByText('Central warehouse', { exact: true })).toHaveCount(0);
   const treasuryCard = main.getByRole('region', 'إدارة الخزائن');
 
-  await main.getByRole('button', 'صرف').tap();
+  await openOperation(screen, 'صرف');
   dialog = screen.getByRole('dialog');
-  await dialog.getByLabel('فئة الصرف').selectOption({ value: 'other' });
+  // The category is a choice, never a guess: nothing is chosen, and nothing is spent without one.
+  await expect(dialog.getByLabel('فئة الصرف')).toHaveValue('');
   await dialog.getByLabel('المبلغ').fill('10');
+  await expect(dialog.getByRole('button', 'تأكيد الصرف')).toBeDisabled();
+  await dialog.getByLabel('فئة الصرف').selectOption({ value: 'other' });
   await expect(dialog.getByRole('button', 'تأكيد الصرف')).toBeDisabled();
   expect.soft(await growingNoteProblems(browser, dialog.getByLabel('ملاحظة الصرف (اختيارية، إلزامية لفئة أخرى)'))).toEqual([]);
   await dialog.getByLabel('ملاحظة الصرف (اختيارية، إلزامية لفئة أخرى)').fill('Replacement part');
-  await dialog.getByRole('button', 'تأكيد الصرف').tap();
-  await expect(main.getByText('تم تسجيل الصرف من خزينة الإدارة.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', 'تأكيد صرف $10').tap();
+  await expect(main.getByText('تم صرف $10 من خزينة الإدارة.', { exact: true })).toBeVisible();
   expect(posted[0]).toMatchObject({ pathname: '/api/admin/treasury/spending', payload: { amount: '10.00', category: 'other', note: 'Replacement part', expected_balance: '100.00' } });
 
-  await main.getByRole('button', 'إيداع مباشر').tap();
+  await openOperation(screen, 'إيداع مباشر');
   dialog = screen.getByRole('dialog');
   await dialog.getByLabel('المبلغ').fill('5');
   await expect(dialog.getByRole('button', 'تأكيد الإيداع')).toBeDisabled();
   await dialog.getByLabel('ملاحظة الإيداع (إلزامية)').fill('Cash added after office close');
-  await dialog.getByRole('button', 'تأكيد الإيداع').tap();
-  await expect(main.getByText('تم تسجيل الإيداع في خزينة الإدارة.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', 'تأكيد إيداع $5').tap();
+  await expect(main.getByText('تم إيداع $5 في خزينة الإدارة.', { exact: true })).toBeVisible();
   expect(posted[1]).toMatchObject({ pathname: '/api/admin/treasury/deposits', payload: { amount: '5.00', note: 'Cash added after office close', expected_balance: '90.00' } });
   await expect(treasuryCard).toContainText('$95');
 
-  await treasuryCard.getByRole('button', 'تغذية متجر').tap();
+  await openOperation(screen, 'تغذية متجر');
   dialog = screen.getByRole('dialog');
-  await dialog.getByLabel('المتجر / الفرع').selectOption({ value: '41' });
-  await expect(dialog.getByLabel('المتجر / الفرع')).toHaveValue('41');
+  await dialog.getByLabel('المتجر', { exact: true }).selectOption({ value: '41' });
+  await expect(dialog.getByLabel('المتجر', { exact: true })).toHaveValue('41');
   await dialog.getByLabel('المبلغ').fill('25');
-  await dialog.getByRole('button', 'تأكيد التغذية').tap();
-  await expect(main.getByText('تمت تغذية خزينة المتجر من خزينة الإدارة.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', 'تأكيد تغذية Damascus branch بمبلغ $25').tap();
+  await expect(main.getByText('تمت تغذية Damascus branch بمبلغ $25 من خزينة الإدارة.', { exact: true })).toBeVisible();
   expect(posted[2]).toMatchObject({ pathname: '/api/admin/treasury/funding', payload: { store_id: 41, amount: '25.00', management_expected_balance: '95.00', store_expected_balance: '50.00' } });
 
   await main.getByRole('tab', 'سجل خزينة الإدارة').tap();
@@ -246,12 +260,12 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await main.getByRole('tab', 'ملخص الصرف').tap();
   await expect(main.getByRole('tabpanel', 'ملخص الصرف')).toContainText('$10');
 
-  await treasuryCard.getByRole('button', 'سحب من متجر').tap();
+  await main.getByRole('button', 'سحب من متجر').tap();
   let withdrawalDialog = screen.getByRole('dialog');
   expect(await withdrawalDialog.getAttribute('lang')).toBe('ar');
   expect(await withdrawalDialog.getAttribute('dir')).toBe('rtl');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('rtl');
-  await withdrawalDialog.getByLabel('المتجر / الفرع').selectOption({ value: '41' });
+  await withdrawalDialog.getByLabel('المتجر', { exact: true }).selectOption({ value: '41' });
   await expect(withdrawalDialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$145');
   await withdrawalDialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
@@ -260,9 +274,9 @@ test('admin manages spending, direct deposits, and store funding from the three 
   state.managementBalance = -20;
   state.siteBalances.set(43, -4);
   await browser.reload();
-  await treasuryCard.getByRole('button', 'تغذية متجر').tap();
+  await openOperation(screen, 'تغذية متجر');
   dialog = screen.getByRole('dialog');
-  await dialog.getByLabel('المتجر / الفرع').selectOption({ value: '43' });
+  await dialog.getByLabel('المتجر', { exact: true }).selectOption({ value: '43' });
   await dialog.getByLabel('المبلغ').fill('10');
   await expect(dialog).toContainText('−$30');
   expect.soft(await browser.evaluate(signedMoney, '[role="dialog"]'), 'store funding dialog').toEqual([
@@ -274,15 +288,15 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await dialog.getByRole('button', 'إلغاء').tap();
   await screen.getByRole('button', 'تجاهل التغييرات').tap();
 
-  await treasuryCard.getByRole('button', 'سحب من متجر').tap();
+  await main.getByRole('button', 'سحب من متجر').tap();
   withdrawalDialog = screen.getByRole('dialog');
-  await withdrawalDialog.getByLabel('المتجر / الفرع').selectOption({ value: '43' });
+  await withdrawalDialog.getByLabel('المتجر', { exact: true }).selectOption({ value: '43' });
   await withdrawalDialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
   await withdrawalDialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('10');
   await expect(withdrawalDialog.getByText('فرق زيادة $14 عن المحسوب (−$4).', { exact: true })).toBeVisible();
-  // The calculated balance, the surplus notice, the close-difference checkbox and the management balance.
+  // The store's balance, the management's before and after, the surplus notice and the close-difference checkbox.
   expect.soft(await browser.evaluate(signedMoney, '[role="dialog"]'), 'withdrawal dialog').toEqual([
-    { text: '−$4', sign: 'left' }, { text: '−$4', sign: 'left' }, { text: '+$14', sign: 'left' }, { text: '−$20', sign: 'left' },
+    { text: '−$4', sign: 'left' }, { text: '−$20', sign: 'left' }, { text: '−$20', sign: 'left' }, { text: '−$4', sign: 'left' }, { text: '+$14', sign: 'left' },
   ]);
   await withdrawalDialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
   await screen.getByRole('button', 'تجاهل التغييرات').tap();
@@ -301,12 +315,11 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await main.getByRole('tab', 'Spending Summary').tap();
   await expect(main.getByRole('tabpanel', 'Spending Summary')).toContainText('$10');
 
-  const englishTreasuryCard = main.getByRole('region', 'Treasury Management');
-  await englishTreasuryCard.getByRole('button', 'Withdraw from Store').tap();
+  await main.getByRole('button', 'Withdraw from Store').tap();
   withdrawalDialog = screen.getByRole('dialog');
   expect(await withdrawalDialog.getAttribute('lang')).toBe('en');
   expect(await withdrawalDialog.getAttribute('dir')).toBe('ltr');
-  await withdrawalDialog.getByLabel('Store / Branch').selectOption({ value: '42' });
+  await withdrawalDialog.getByLabel('Store', { exact: true }).selectOption({ value: '42' });
   await expect(withdrawalDialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$120');
   await expect.poll(() => browser.evaluate(() => {
     const cards = [...document.querySelectorAll('[data-testid="withdraw-preset-cards"] button')];
@@ -316,8 +329,8 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await expect.poll(() => browser.evaluate(() => document.body.dataset.adminTheme)).toBe('dark');
 });
 
-// #243: «كشف» shows that the statement is loading, says when it failed, and opens on the next click.
-test('the treasury statement button shows loading and failure and works again after a failure', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+// #243: a store's name opens its till. It shows that the till is loading, says when it failed, and opens on the next press.
+test('a till shows loading and failure and works again after a failure', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   let releaseHeld!: () => void;
   const held = new Promise<void>((done) => { releaseHeld = done; });
@@ -335,10 +348,10 @@ test('the treasury statement button shows loading and failure and works again af
     await app.open('/treasury-management');
     await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible({ timeout: 15_000 });
     const site = main.getByTestId(/^treasury-site-/).first();
-    const siteName = (await site.getByRole('rowheader').textContent())!.trim();
-    const statement = site.getByRole('button', 'كشف');
+    const siteName = (await site.getByRole('rowheader').getByRole('button').textContent())!.trim();
+    const statement = site.getByRole('rowheader').getByRole('button');
     await statement.tap();
-    await expect.soft(statement, 'the statement button shows it is loading').toHaveAttribute('aria-busy', 'true');
+    await expect.soft(statement, 'the till shows it is loading').toHaveAttribute('aria-busy', 'true');
     releaseHeld();
     const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل كشف' });
     await expect.soft(failure, 'the failed statement says so').toBeVisible();
@@ -354,12 +367,26 @@ test('the treasury statement button shows loading and failure and works again af
 
     gate.fail = false;
     await statement.tap();
-    const popup = screen.getByTestId('centered-popup-dialog');
+    const popup = screen.getByTestId('till-panel');
     await expect(popup).toBeVisible({ timeout: 10_000 });
     await expect(popup).toContainText(siteName);
     await expect(failure).toHaveCount(0);
   } finally {
     releaseHeld();
+  }
+});
+
+test('the steps in the till panel follow the order of the table', { session: 'admin', tags: ['treasury', 'issue-404'] }, async ({ app, screen }) => {
+  await app.open('/treasury-management');
+  const openers = screen.getByRole('main').getByTestId(/^treasury-site-/).getByRole('rowheader').getByRole('button');
+  await openers.first().waitFor();
+  const names = (await openers.allTextContents()).map((name) => name.trim());
+  await openers.first().tap();
+  const panel = screen.getByTestId('till-panel');
+  expect(names.length).toBeGreaterThan(2);
+  for (const [index, name] of names.entries()) {
+    if (index) await panel.getByRole('button', 'الخزينة التالية').tap();
+    await expect(panel.getByRole('heading', `خزينة: ${name}`)).toBeVisible();
   }
 });
 
@@ -373,10 +400,10 @@ test('the English treasury page names the online store by kind', { session: 'adm
     await browser.reload();
     await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible({ timeout: 15_000 });
     const sitesTable = main.getByRole('tabpanel', /Store treasuries/);
-    await expect.soft(sitesTable.getByRole('rowheader', 'Online Store')).toHaveCount(1);
+    await expect.soft(sitesTable.getByRole('rowheader').getByRole('button', 'Online Store')).toHaveCount(1);
     await expect.soft(sitesTable).not.toContainText('المتجر الإلكتروني');
 
-    await main.getByRole('region', 'Treasury Management').getByRole('button', 'Fund Store').tap();
+    await openOperation(screen, 'Fund Store');
     const funding = screen.getByRole('dialog');
     await expect(funding).toBeVisible();
     const options = await browser.evaluate(() => [...document.querySelectorAll('[role="dialog"] select option')].map((option) => option.textContent ?? ''));
@@ -395,7 +422,6 @@ test('the English management ledger names the online store by kind', { session: 
   await browser.route(/\/api\/admin\/treasury\/management(\?|$)/, (route) => route.fulfill({ status: 200, json: { message: 'Management treasury', data: {
     management: { id: 1, name: 'Management treasury', balance: '90.00' },
     sites: [{ store: online, balance: '60.00' }],
-    withdrawals: [],
     movements: [{
       id: 1, reference: 'SF-00000001', type: 'site_cash_funding', amount: '10.00', signed_amount: '-10.00', direction: 'outgoing',
       balance_after: '90.00', store: online, destination_store: online, note: null, recorded_by: 'Admin User', posted_at: '2026-12-03T10:00:00+03:00',
@@ -415,4 +441,89 @@ test('the English management ledger names the online store by kind', { session: 
   } finally {
     await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
   }
+});
+
+/** Two stores with cash, and every withdrawal that the page asks the server for. */
+async function watchWithdrawals(browser) {
+  const branch = { id: 41, name: 'Damascus branch', kind: 'physical', cash_type: 'cash' };
+  const online = { id: 42, name: 'Online store', kind: 'online', cash_type: 'cod' };
+  const withdrawals: Record<string, unknown>[] = [];
+  await browser.route(/\/api\/admin\/treasury\/(management|withdrawals)/, async (route) => {
+    if (route.request.method === 'POST') {
+      withdrawals.push(JSON.parse(route.request.postData || '{}'));
+      await route.fulfill({ status: 201, json: { message: 'Withdrawal recorded', data: { withdrawal: { id: 7 } } } });
+      return;
+    }
+    await route.fulfill({ status: 200, json: { message: 'Management treasury', data: {
+      management: { id: 1, name: 'Management treasury', balance: '0.00' },
+      sites_total: '140.00',
+      sites: [{ store: online, balance: '40.00' }, { store: branch, balance: '100.00' }],
+      movements: [], spending_summary: { by_category: {}, total: '0.00' },
+    } } });
+  });
+  return withdrawals;
+}
+
+// The window opens on a store with its whole till chosen (owner, #99 and #165), so nothing but the confirm button may move
+// money: Enter on the button that opened it, or in the note, used to withdraw the till at once (#404).
+for (const opening of [
+  { from: 'the page', store: { id: 42, name: 'Online store' }, sum: '$40', balance: '40.00', opener: (main) => main.getByRole('button', 'سحب من متجر') },
+  { from: 'a store row', store: { id: 41, name: 'Damascus branch' }, sum: '$100', balance: '100.00', opener: (main) => main.getByRole('row').filter({ hasText: 'Damascus branch' }).getByRole('button', 'سحب نقد') },
+]) {
+  test(`opened from ${opening.from}, only the confirm button withdraws, and it names the store and the sum`, { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
+    const main = screen.getByRole('main');
+    const withdrawals = await watchWithdrawals(browser);
+    await app.open('/treasury-management');
+    const opener = opening.opener(main);
+    await opener.waitFor();
+    await opener.focus();
+    await browser.keyboard.press('Enter');
+    const dialog = screen.getByRole('dialog');
+    const confirm = dialog.getByTestId('confirm-withdraw-btn');
+    await confirm.waitFor();
+
+    await browser.keyboard.press('Enter');
+    await browser.keyboard.press('Enter');
+    await dialog.getByLabel('ملاحظة (اختياري)').focus();
+    await browser.keyboard.press('Enter');
+    const label = await confirm.textContent();
+    const early = [...withdrawals];
+    await confirm.tap();
+
+    await expect(main.getByText(`تم سحب ${opening.sum} من ${opening.store.name} إلى خزينة الإدارة.`, { exact: true })).toBeVisible();
+    expect(early, 'withdrawals before the confirm button was pressed').toEqual([]);
+    expect(label).toBe(`تأكيد سحب ${opening.sum} من ${opening.store.name}`);
+    expect(withdrawals).toHaveLength(1);
+    expect(withdrawals[0]).toMatchObject({ store_id: opening.store.id, mode: 'full', expected_balance: opening.balance });
+  });
+}
+
+test('a page of the log that does not come leaves the page before it, and the retry brings it', { session: 'admin', tags: ['treasury', 'issue-404'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const movement = (id: number) => ({
+    id, type: 'direct_deposit', reference: `DD-${id}`, amount: '10.00', signed_amount: '10.00', store: null, balance_after: '10.00',
+    recorded_by: 'Admin User', posted_at: '2026-12-03T10:00:00+03:00', movement_id: id, reversed_by: null,
+  });
+  let fails = true;
+  await browser.route(/\/api\/admin\/treasury\/management(\?|$)/, async (route) => {
+    const page = Number(new URL(route.request.url).searchParams.get('page') ?? 1);
+    if (page === 2 && fails) {
+      await route.fulfill({ status: 500, json: { message: 'Server Error' } });
+      return;
+    }
+    await route.fulfill({ json: { message: 'Management treasury', data: {
+      management: { id: 1, name: 'Management treasury', balance: '300.00' }, sites: [],
+      movements: Array.from({ length: 20 }, (_, index) => movement((page - 1) * 20 + index + 1)),
+      movements_page: { page, per_page: 20, total: 40 }, spending_summary: { by_category: {}, total: '0.00' },
+    } } });
+  });
+  await app.open('/treasury-management?tab=ledger');
+  await expect(main.getByText('DD-20')).toBeVisible({ timeout: 15_000 });
+  await main.getByRole('button', /التالية/).tap();
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل أرصدة الخزائن', { timeout: 15_000 });
+  await expect(main.getByText('DD-20')).toBeVisible();
+  fails = false;
+  await main.getByRole('alert').getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByText('DD-40')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('alert')).toHaveCount(0);
 });

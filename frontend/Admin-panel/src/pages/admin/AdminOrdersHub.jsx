@@ -10,11 +10,11 @@ import Desk from '../../../../shared/staff-orders/Desk.jsx';
 import AdminRecords from './OrdersManagement.jsx';
 
 const sections = [
-  ['fulfillment', 'طلبات التجهيز', 'Fulfilment tasks'],
+  ['fulfillment', 'طلبات التجهيز', 'Fulfillment tasks'],
   ['all-orders', 'كل الطلبات', 'All orders'],
 ];
 
-export default function AdminOrdersHub({ navigationOptions: query = {}, onFilterChange, draftGuard }) {
+export default function AdminOrdersHub({ navigationOptions: query = {}, onNavigate, onFilterChange, draftGuard }) {
   const { showToast } = useToast();
   const { preferences: { language } } = useAuthPreferences();
   const [products, setProducts] = useState([]);
@@ -44,7 +44,7 @@ export default function AdminOrdersHub({ navigationOptions: query = {}, onFilter
       change={onFilterChange}
       variant={approvedVariant}
       tabs={sections}
-      kit={{ products, Button, money, date, showToast, getOrder: fetchOrder }}
+      kit={{ products, Button, money, date, showToast, getOrder: fetchOrder, onNavigate }}
     >
       {catalogError ? (
         <LoadFailure

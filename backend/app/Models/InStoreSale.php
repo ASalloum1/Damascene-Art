@@ -33,7 +33,13 @@ class InStoreSale extends Model
 
     public function invoiceNumber(): string
     {
-        return 'POS-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+        return self::numberOf($this->id);
+    }
+
+    /** The one number of a sale, for a record that holds only its id. */
+    public static function numberOf(int $id): string
+    {
+        return 'POS-'.str_pad((string) $id, 6, '0', STR_PAD_LEFT);
     }
 
     public function store(): BelongsTo

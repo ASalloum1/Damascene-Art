@@ -480,7 +480,7 @@ class BranchSettlementService
             'store_id' => $branch->id,
             'type' => 'financial',
             'title' => 'دفعة تسوية بالطريق '.$settlement->reference(),
-            'description' => sprintf('أرسل مدير المتجر الإلكتروني %s لفرع %s. عدّ المبلغ وأكد ما وصل فعلياً.', StaffText::money($amount), StaffText::name($branch->name)),
+            'description' => sprintf('أرسل مدير المتجر الإلكتروني %s إلى %s. عدّ المبلغ وأكد ما وصل فعلياً.', StaffText::money($amount), StaffText::name($branch->name)),
             'link' => '/store/?page=settlements&settlement='.$settlement->id,
         ]);
     }

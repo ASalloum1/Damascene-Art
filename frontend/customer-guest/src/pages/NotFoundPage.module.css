@@ -1,3 +1,93 @@
-.surface {
-  padding-inline: 0;
+/* The page that is not there. The staff panels have one of their own (shared/StaffRouteStatus.jsx). */
+.surface { padding-inline: 0; }
+
+.status {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  padding: var(--space-6);
+}
+
+.card {
+  width: min(100%, 460px);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  color: var(--color-navy);
+  box-shadow: var(--shadow-card, var(--shadow-md));
+  text-align: center;
+}
+
+.icon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  background: var(--color-gold-bg);
+  color: var(--color-gold-dark);
+}
+
+.code {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  color: var(--color-gold-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.card h1 {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: inherit;
+}
+
+.card p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
+.card button {
+  margin-block-start: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-md);
+  background: var(--color-gold);
+  color: var(--color-navy);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.card button:focus-visible {
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+}
+
+[data-auth-theme='dark'] .card {
+  background: var(--color-navy-light);
+  color: var(--color-cream);
+  border-color: var(--color-navy-mid);
+}
+
+[data-auth-theme='dark'] .card p { color: var(--color-gold-light); }
+
+@media (prefers-color-scheme: dark) {
+  [data-auth-theme='system'] .card {
+    background: var(--color-navy-light);
+    color: var(--color-cream);
+    border-color: var(--color-navy-mid);
+  }
+
+  [data-auth-theme='system'] .card p { color: var(--color-gold-light); }
 }

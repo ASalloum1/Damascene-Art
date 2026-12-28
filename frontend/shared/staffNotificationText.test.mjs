@@ -19,33 +19,36 @@ const treasury = { actor: 'سارة', reference: 'TW-1', site: 'Bab Touma Branch
 // [the values the server sends, the title, the description]
 const EXPECTED = {
   new_order: [
-    [{ order_number: 'DA-2043', customer: 'رامة علي', amount: '1234.50' }, `New order ${c('DA-2043')}`, `New order received from ${n('رامة علي')} for $1,234.50.`],
-    [{ order_number: 'DA-2043', customer: null, amount: '65.00' }, `New order ${c('DA-2043')}`, 'New order received from a customer for $65.'],
+    [{ order_number: 'DA-2043', customer: 'رامة علي', amount: '1234.50' }, `New order ${c('DA-2043')}`, `From ${n('رامة علي')} for $1,234.50.`],
+    [{ order_number: 'DA-2043', customer: null, amount: '65.00' }, `New order ${c('DA-2043')}`, 'From a customer for $65.'],
   ],
   fulfillment_task: [
-    [{ order_number: 'DA-2043', with_order: true }, `New order ${c('DA-2043')}`, 'You have a fulfilment task for this order, to send to the Online Store.'],
-    [{ order_number: 'DA-2043', with_order: false }, `Fulfilment task for order ${c('DA-2043')}`, 'Your branch was assigned a fulfilment task for this order, to send to the Online Store.'],
+    [{ order_number: 'DA-2043', with_order: true }, `New order ${c('DA-2043')}`, 'You have a fulfillment task for this order, to send to the Online Store.'],
+    [{ order_number: 'DA-2043', with_order: false }, `Fulfillment task for order ${c('DA-2043')}`, 'Assigned to your branch, to send to the Online Store.'],
+  ],
+  order_shortage: [
+    [{ order_number: 'DA-2043', source: 'Bab Touma Branch', product: 'Mosaic Mirror', quantity: 2 }, `Shortage on order ${c('DA-2043')}`, `Missing at ${n('Bab Touma Branch')}: 2 pieces of ${n('Mosaic Mirror')}. Choose another source, or agree with the customer.`],
   ],
   refused_parcel: [
-    [{ order_number: 'DA-2043' }, `Parcel refused at delivery ${c('DA-2043')}`, `The customer refused order ${c('DA-2043')} at delivery. The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.`],
+    [{ order_number: 'DA-2043' }, `Parcel refused at delivery ${c('DA-2043')}`, 'The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.'],
   ],
   product_request: [
-    [{ type: 'modification', branch: 'Downtown', products: ['Copper Tray'] }, 'New edit request', `Edit request from ${n('Downtown')}: ${n('Copper Tray')}.`],
-    [{ type: 'addition', branch: 'Downtown', products: [] }, 'New addition request', `Addition request from ${n('Downtown')}.`],
-    [{ type: 'restock', branch: 'Downtown', products: ['Lamp', 'Bowl', 'Vase', 'Box', 'Fan'] }, 'New restock request', `Restock request from ${n('Downtown')}: ${n('Lamp')}, ${n('Bowl')}, ${n('Vase')} (+2).`],
+    [{ type: 'modification', branch: 'Downtown', products: ['Copper Tray'] }, 'New edit request', `From ${n('Downtown')}: ${n('Copper Tray')}.`],
+    [{ type: 'addition', branch: 'Downtown', products: [] }, 'New addition request', `From ${n('Downtown')}.`],
+    [{ type: 'restock', branch: 'Downtown', products: ['Lamp', 'Bowl', 'Vase', 'Box', 'Fan'] }, 'New restock request', `From ${n('Downtown')}: ${n('Lamp')}, ${n('Bowl')}, ${n('Vase')} (+2).`],
   ],
   contact_message: [
-    [{ subject: 'سؤال', customer: 'Rama Ali' }, 'New customer message', `New message titled “${n('سؤال')}” from ${n('Rama Ali')}.`],
-    [{ subject: null, customer: null }, 'New customer message', 'New message without a subject from a customer.'],
+    [{ subject: 'سؤال', customer: 'Rama Ali' }, 'New customer message', `About “${n('سؤال')}”, from ${n('Rama Ali')}.`],
+    [{ subject: null, customer: null }, 'New customer message', 'Without a subject, from a customer.'],
   ],
   special_request: [
-    [{ type: 'custom', number: 12, customer: 'Rama Ali', organization: null }, 'New custom order', `New custom order #12 from ${n('Rama Ali')}.`],
-    [{ type: 'restoration', number: 14, customer: 'Rama Ali', organization: null }, 'New restoration request', `New restoration request #14 from ${n('Rama Ali')}.`],
-    [{ type: 'wholesale', number: 13, customer: null, organization: 'فندق الياسمين' }, 'New wholesale request', `New wholesale request #13 from a customer: ${n('فندق الياسمين')}.`],
+    [{ type: 'custom', number: 12, customer: 'Rama Ali', organization: null }, `New custom order ${c('#12')}`, `From ${n('Rama Ali')}.`],
+    [{ type: 'restoration', number: 14, customer: 'Rama Ali', organization: null }, `New restoration request ${c('#14')}`, `From ${n('Rama Ali')}.`],
+    [{ type: 'wholesale', number: 13, customer: null, organization: 'فندق الياسمين' }, `New wholesale request ${c('#13')}`, `From a customer: ${n('فندق الياسمين')}.`],
   ],
   low_stock: [
-    [{ product: 'Copper Tray', quantity: 1 }, 'Low stock alert', `Stock of “${n('Copper Tray')}” is low. Remaining: 1 piece.`],
-    [{ product: 'Copper Tray', quantity: 3 }, 'Low stock alert', `Stock of “${n('Copper Tray')}” is low. Remaining: 3 pieces.`],
+    [{ product: 'Copper Tray', quantity: 1 }, 'Low stock alert', `Remaining: 1 piece of “${n('Copper Tray')}”.`],
+    [{ product: 'Copper Tray', quantity: 3 }, 'Low stock alert', `Remaining: 3 pieces of “${n('Copper Tray')}”.`],
   ],
   settlement_sent: [
     [{ reference: 'BS-0001', amount: '200.00', branch: 'Bab Touma Branch' }, `Settlement payment in transit ${c('BS-0001')}`, `The online manager sent $200 to ${n('Bab Touma Branch')}. Count the money and confirm what actually arrived.`],
@@ -58,43 +61,50 @@ const EXPECTED = {
     [{ reference: 'BS-0001', branch: 'Bab Touma Branch', sent: '200.00', received: '187.50', missing: '12.50' }, `Settlement payment shortage ${c('BS-0001')}`, `The Online Store sent $200 to ${n('Bab Touma Branch')} and only $187.50 arrived. The difference of $12.50 is under review.`],
   ],
   transfer_shipped: [
-    [{ title: 'incoming', ...transfer, quantity: 3 }, `Incoming transfer ${c('TR-0007')}`, `Transfer ${c('TR-0007')} was sent to you: ${n('Mosaic Mirror')}, 3 pieces. Open it to confirm what you actually counted.`],
+    [{ title: 'incoming', ...transfer, quantity: 3 }, `Incoming transfer ${c('TR-0007')}`, `Sent to you: ${n('Mosaic Mirror')}, 3 pieces. Open it to confirm what you actually counted.`],
   ],
   transfer_received: [
-    [{ title: 'incoming', ...transfer, received: 1, quantity: 1 }, `Incoming transfer ${c('TR-0007')}`, `Receipt of ${n('Mosaic Mirror')} in transfer ${c('TR-0007')} is complete: 1 of 1 arrived.`],
+    [{ title: 'incoming', ...transfer, received: 1, quantity: 1 }, `Incoming transfer ${c('TR-0007')}`, `Receipt of ${n('Mosaic Mirror')} is complete: 1 of 1 arrived.`],
   ],
   transfer_received_short: [
-    [{ title: 'incoming', ...transfer, received: 1, remaining: 2 }, `Incoming transfer ${c('TR-0007')}`, `Receipt recorded in transfer ${c('TR-0007')}: 1 piece of ${n('Mosaic Mirror')}. Still reserved and under review: 2 pieces.`],
+    [{ title: 'incoming', ...transfer, received: 1, remaining: 2 }, `Incoming transfer ${c('TR-0007')}`, `Receipt recorded: 1 piece of ${n('Mosaic Mirror')}. Still reserved and under review: 2 pieces.`],
   ],
   transfer_short: [
-    [{ title: 'shortage', ...transfer, quantity: 3, received: 1, remaining: 2 }, `Transfer shortage ${c('TR-0007')}`, `Transfer ${c('TR-0007')}: 3 pieces of ${n('Mosaic Mirror')} sent, 1 received. Under review: 2 pieces.`],
+    [{ title: 'shortage', ...transfer, quantity: 3, received: 1, remaining: 2 }, `Transfer shortage ${c('TR-0007')}`, `Sent: 3 pieces of ${n('Mosaic Mirror')}. Received: 1. Under review: 2 pieces.`],
   ],
   transfer_found_reported: [
-    [{ title: 'shortage', ...transfer, found: 2 }, `Transfer shortage ${c('TR-0007')}`, `You reported finding 2 pieces of ${n('Mosaic Mirror')} in transfer ${c('TR-0007')}. Waiting for the Stores Manager’s approval.`],
+    [{ title: 'shortage', ...transfer, found: 2 }, `Transfer shortage ${c('TR-0007')}`, `You reported finding 2 pieces of ${n('Mosaic Mirror')}. Waiting for the Stores Manager’s approval.`],
   ],
   transfer_found_to_approve: [
-    [{ title: 'follow_up', ...transfer, found: 1, sender: 'Bab Touma Branch' }, `Transfer shortage follow-up ${c('TR-0007')}`, `The sender at ${n('Bab Touma Branch')} reported finding 1 piece of ${n('Mosaic Mirror')} in transfer ${c('TR-0007')}. The release of the reserved stock needs your approval.`],
+    [{ title: 'follow_up', ...transfer, found: 1, sender: 'Bab Touma Branch', order_number: null }, `Transfer shortage follow-up ${c('TR-0007')}`, `The sender at ${n('Bab Touma Branch')} reported finding 1 piece of ${n('Mosaic Mirror')}. Approving it returns this quantity to their available stock.`],
+    [{ title: 'follow_up', ...transfer, found: 1, sender: 'Bab Touma Branch', order_number: 'DA-2043' }, `Transfer shortage follow-up ${c('TR-0007')}`, `The sender at ${n('Bab Touma Branch')} reported finding 1 piece of ${n('Mosaic Mirror')} for order ${c('DA-2043')}. Waiting for your approval.`],
+  ],
+  transfer_never_left: [
+    [{ title: 'shortage', ...transfer, sender: 'Bab Touma Branch', remaining: 2, order_number: 'DA-2043' }, `Transfer shortage ${c('TR-0007')}`, `Missing at ${n('Bab Touma Branch')}: 2 pieces of ${n('Mosaic Mirror')} for order ${c('DA-2043')}. Reserved and under review.`],
+  ],
+  transfer_never_left_resolved: [
+    [{ title: 'follow_up', ...transfer, found: 2, lost: 1, order_number: 'DA-2043' }, `Transfer shortage follow-up ${c('TR-0007')}`, `The follow-up is closed. ${n('Mosaic Mirror')} for order ${c('DA-2043')}: 2 found, 1 lost.`],
   ],
   transfer_resolved: [
-    [{ title: 'follow_up', reference: 'TR-0007', quantity: 3, received: 1 }, `Transfer shortage follow-up ${c('TR-0007')}`, `Follow-up of transfer ${c('TR-0007')} is closed: 3 pieces sent, 1 received. The rest was settled by the result of the review.`],
+    [{ title: 'follow_up', reference: 'TR-0007', quantity: 3, received: 1 }, `Transfer shortage follow-up ${c('TR-0007')}`, 'The follow-up is closed: 3 pieces sent, 1 received. The rest was settled by the result of the review.'],
   ],
   transfer_cancelled: [
-    [{ title: 'cancelled', ...transfer, quantity: 1 }, `Transfer cancelled ${c('TR-0007')}`, `Transfer ${c('TR-0007')} was cancelled before it was sent: ${n('Mosaic Mirror')}, 1 piece. No stock moved.`],
+    [{ title: 'cancelled', ...transfer, quantity: 1 }, `Transfer cancelled ${c('TR-0007')}`, `Before it was sent: ${n('Mosaic Mirror')}, 1 piece. No stock moved.`],
   ],
   cash_count_variance: [
-    [{ count: 12, amount: '-12.50', site: 'Online Store' }, 'Cash count difference', `Count no. 12 recorded a difference of −$12.50 at ${n('Online Store')}.`],
+    [{ count: 12, amount: '-12.50', site: 'Online Store' }, 'Cash count difference', `At ${n('Online Store')}: −$12.50, in count no. 12.`],
   ],
   variance_adjustment: [
-    [{ ...treasury, amount: '30.00', balance: '1030.00', reason: 'نقد في الدرج' }, 'Treasury variance adjustment', `Variance adjustment ${c('TW-1')} of +$30 at ${n('Bab Touma Branch')} was recorded by ${n('سارة')}. Book balance after the adjustment: $1,030. Reason: ${n('نقد في الدرج')}`],
+    [{ ...treasury, amount: '30.00', balance: '1030.00', reason: 'نقد في الدرج' }, 'Treasury variance adjustment', `At ${n('Bab Touma Branch')}: +$30, recorded by ${n('سارة')}. Book balance after it: $1,030. Reference ${c('TW-1')}. Reason: ${n('نقد في الدرج')}`],
   ],
   treasury_reversal: [
-    [{ ...treasury, original_reference: 'SF-9', amount: '-65.00', balance: '0.00', reason: 'Entered twice' }, 'Management treasury movement reversed', `Reversal ${c('TW-1')} of movement ${c('SF-9')} at ${n('Bab Touma Branch')} for −$65 was recorded by ${n('سارة')}. Book balance after the reversal: $0. Reason: ${n('Entered twice')}`],
+    [{ ...treasury, original_reference: 'SF-9', amount: '-65.00', balance: '0.00', reason: 'Entered twice' }, 'Management treasury movement reversed', `At ${n('Bab Touma Branch')}: −$65, recorded by ${n('سارة')}. Movement ${c('SF-9')}, reversal ${c('TW-1')}. Book balance after it: $0. Reason: ${n('Entered twice')}`],
   ],
   treasury_withdrawal: [
-    [{ ...treasury, amount: '970.00', balance: '30.01', note: 'نهاية اليوم' }, 'Withdrawal to the management treasury', `Withdrawal of $970 from ${n('Bab Touma Branch')} to the management treasury was recorded by ${n('سارة')}. Remaining book balance: $30.01. Reference ${c('TW-1')}. ${n('نهاية اليوم')}`],
+    [{ ...treasury, amount: '970.00', balance: '30.01', note: 'نهاية اليوم' }, 'Withdrawal to the management treasury', `From ${n('Bab Touma Branch')}: $970, recorded by ${n('سارة')}. Remaining book balance: $30.01. Reference ${c('TW-1')}. ${n('نهاية اليوم')}`],
   ],
   treasury_funding: [
-    [{ ...treasury, actor: null, amount: '65.00', balance: '65.00', note: null }, 'Funding from the management treasury', `Funding of $65 from the management treasury to ${n('Bab Touma Branch')} was recorded by the Stores Manager. Book balance after the funding: $65. Reference ${c('TW-1')}.`],
+    [{ ...treasury, actor: null, amount: '65.00', balance: '65.00', note: null }, 'Funding from the management treasury', `To ${n('Bab Touma Branch')}: $65, recorded by the Stores Manager. Book balance after it: $65. Reference ${c('TW-1')}.`],
   ],
   support_message: [
     [{ event: 'created', customer: 'سلمى', preview: 'متى يصل طلبي؟' }, `New support conversation from ${n('سلمى')}`, 'متى يصل طلبي؟'],
@@ -129,6 +139,9 @@ for (const [kind, examples] of Object.entries(EXPECTED)) {
       // The screen takes a text's direction from its first letter; only a quoted message may start in Arabic.
       assert.match(text.title, /^[A-Z]/);
       if (!('preview' in values)) assert.match(text.description, /^[A-Z]/);
+      // They stand side by side, so the description does not say the title or its number again (#404).
+      assert.ok(!text.description.includes(text.title));
+      for (const [number] of text.title.matchAll(/\u2066[^\u2069]+\u2069/g)) assert.ok(!text.description.includes(number));
     }
     assert.equal(log.mock.callCount(), 0);
   });

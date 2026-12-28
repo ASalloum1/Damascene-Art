@@ -5,6 +5,8 @@ namespace App\Http\Controllers\StoreManagers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Requests\DailyLogRequest;
+use App\Http\Requests\Notifications\ListNotificationsRequest;
+use App\Http\Requests\ProductRequests\ListProductRequestsRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Http\Requests\Settlements\ReceiveSettlementRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
@@ -81,9 +83,7 @@ class PortalController extends Controller
         return $this->respond($request, function (Store $store) use ($request): array {
             $data = $request->validated();
 
-            return [
-                'products' => $this->pointOfSaleService->searchProducts($store, isset($data['search']) ? trim($data['search']) : null),
-            ];
+            return $this->pointOfSaleService->searchProducts($store, isset($data['search']) ? trim($data['search']) : null, (int) ($data['page'] ?? 1));
         }, 'POS products retrieved successfully.', 'Unable to retrieve POS products right now.');
     }
 
@@ -231,11 +231,9 @@ class PortalController extends Controller
         ], 'Marketing scene attached to product request.', 'Unable to generate a scene for this request.');
     }
 
-    public function productRequests(Request $request): JsonResponse
+    public function productRequests(ListProductRequestsRequest $request): JsonResponse
     {
-        return $this->respond($request, fn (Store $store): array => [
-            'requests' => $this->productRequestService->requests($request->query(), $store),
-        ], 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
+        return $this->respond($request, fn (Store $store): array => $this->productRequestService->requests($request->validated(), $store), 'Product requests retrieved successfully.', 'Unable to retrieve product requests right now.');
     }
 
     public function showProduct(Request $request, int $product): JsonResponse
@@ -266,10 +264,17 @@ class PortalController extends Controller
         ], 'Fulfillment handoff recorded successfully.', 'Unable to record fulfillment handoff right now.');
     }
 
+    public function undoOrderFulfillmentHandoff(Request $request, int $allocation): JsonResponse
+    {
+        return $this->respond($request, fn (Store $store): array => [
+            'task' => $this->orderFulfillmentService->undoHandoff($store, $allocation, $request->user()),
+        ], 'Fulfillment handoff taken back successfully.', 'Unable to take the fulfillment handoff back right now.');
+    }
+
     public function reportOrderFulfillmentShortage(ReportShortageRequest $request, int $allocation): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => [
-            'task' => $this->orderFulfillmentService->reportShortage($store, $allocation, $request->user(), $request->validated('note')),
+            'task' => $this->orderFulfillmentService->reportShortage($store, $allocation, $request->user(), ...$request->shortage()),
         ], 'Fulfillment shortage reported successfully.', 'Unable to report fulfillment shortage right now.');
     }
 
@@ -308,11 +313,9 @@ class PortalController extends Controller
         ], 403);
     }
 
-    public function notifications(Request $request): JsonResponse
+    public function notifications(ListNotificationsRequest $request): JsonResponse
     {
-        return $this->respond($request, fn (Store $store): array => [
-            'notifications' => $this->backofficeService->notifications($store, $request->user()),
-        ], 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
+        return $this->respond($request, fn (Store $store): array => $this->backofficeService->notifications($store, $request->user(), $request->validated()), 'Notifications retrieved successfully.', 'Unable to retrieve notifications right now.');
     }
 
     public function markNotificationRead(Request $request, int $notification): JsonResponse

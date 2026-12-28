@@ -60,8 +60,8 @@ test('the log and the conversations name a restoration', () => {
     rows: [restoration, custom, wholesale].map((request) => ({
       ...row, request: { ...request, status: 'rejected', decision: { kind: 'rejected', reason: null } },
     })),
-  }, { english: false, onOpen: () => {} });
-  assert.deepEqual(log.rows.map((event) => event.request.type_key), ['restoration', 'special_order', 'wholesale']);
+  });
+  assert.deepEqual(log.rows.map((event) => requestKind(event.request)), ['restoration', 'custom', 'wholesale']);
 
   const linked = (orderType) => ({ type: 'special_order', reference: '#12', order_type: orderType });
   assert.equal(linkedRecordLabel(linked('restoration'), false), 'طلب ترميم #12');

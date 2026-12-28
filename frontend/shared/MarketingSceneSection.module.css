@@ -3,12 +3,12 @@
  * whole image (object-fit: contain). Dark mode: data-approved-theme tokens plus the
  * prototype's gold generate button below. */
 .scene {
+  container-type: inline-size;
   display: grid;
   gap: 12px;
   padding: 14px;
-  border: 1px solid var(--color-cream-deep);
   border-radius: var(--radius-md);
-  background: var(--color-cream);
+  background: var(--wb-surface-subtle);
   color: var(--gallery-ink);
 }
 
@@ -26,20 +26,10 @@
   gap: 10px;
 }
 
-.headingIcon,
-.sourceStateIcon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: var(--radius-sm);
-  background: var(--color-white);
-  color: var(--color-gold-dark);
-}
-
 .headingIcon {
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--color-cream-deep);
+  flex: none;
+  display: grid;
+  color: var(--color-gold-dark);
 }
 
 .headingCopy {
@@ -73,9 +63,9 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
+  border-radius: 9999px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
 
@@ -86,38 +76,12 @@
 }
 
 .generate {
-  display: inline-flex;
+  composes: primary from './ui/controls.module.css';
   flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 8px 12px;
-  border: 1px solid var(--color-navy);
-  border-radius: var(--radius-sm);
-  background: var(--color-navy);
-  color: var(--color-white);
-  font: inherit;
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
 }
 
 .generate svg {
   color: var(--color-gold-light);
-}
-
-.generate:where(:hover):not(:disabled) {
-  border-color: var(--color-navy-light);
-  background: var(--color-navy-light);
-}
-
-.generate:disabled {
-  border-color: var(--color-cream-deep);
-  background: var(--color-cream-mid);
-  color: var(--color-text-secondary);
-  cursor: not-allowed;
 }
 
 .generate:disabled svg {
@@ -138,7 +102,7 @@
   margin: 0;
   padding: 7px;
   overflow: hidden;
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
   background: var(--color-white);
 }
@@ -147,13 +111,13 @@
   position: relative;
   display: grid;
   width: 100%;
-  block-size: clamp(180px, 26vw, 280px);
+  block-size: clamp(140px, 40cqi, 280px);
   min-block-size: 0;
   padding: 0;
   overflow: hidden;
   border: 0;
   place-items: center;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--color-cream);
   cursor: zoom-in;
 }
@@ -188,8 +152,8 @@
   width: 27px;
   height: 27px;
   place-items: center;
-  border: 1px solid var(--color-cream-deep);
-  border-radius: 7px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
   background: var(--color-white);
   color: var(--gallery-ink);
   opacity: 0.94;
@@ -216,14 +180,14 @@
   overflow: hidden;
   color: var(--gallery-ink);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .comparison figcaption > span {
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   white-space: nowrap;
 }
 
@@ -236,51 +200,27 @@
   height: 32px;
   padding: 7px;
   justify-self: center;
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-line);
   border-radius: 50%;
   background: var(--color-white);
   color: var(--color-gold-dark);
 }
 
-.sourceState {
-  display: flex;
-  min-height: 58px;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 11px;
-  border: 1px dashed var(--color-cream-deep);
-  border-radius: var(--radius-sm);
-  background: var(--color-white);
-}
-
-.sourceStateIcon {
-  width: 32px;
-  height: 32px;
-  background: var(--color-cream);
-}
-
-.sourceReady .sourceStateIcon {
-  color: var(--color-gold-dark);
-}
-
-.sourceState div,
 .attachCopy {
   display: grid;
   min-width: 0;
   gap: 3px;
 }
 
-.sourceState strong,
 .attachCopy strong {
   color: var(--gallery-ink);
   font-size: var(--font-size-xs);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
-.sourceState div > span,
 .attachCopy small {
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   line-height: 1.55;
 }
 
@@ -290,7 +230,7 @@
   align-items: center;
   gap: 10px;
   padding: 10px 11px;
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
   background: var(--color-white);
   cursor: pointer;
@@ -308,7 +248,6 @@
   min-height: 18px;
   margin: 0;
   padding: 0;
-  accent-color: var(--color-navy);
 }
 
 .attachStatus {
@@ -399,7 +338,7 @@
 
 .fullAlert strong {
   display: block;
-  font-weight: 700;
+  font-weight: var(--font-weight-semibold);
 }
 
 .fullAlert span {
@@ -421,7 +360,7 @@
   border: 1px solid var(--color-gold);
   background: var(--color-gold-bg);
   font-size: var(--font-size-xs) !important;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--gallery-ink);
   cursor: pointer;
 }
@@ -433,7 +372,6 @@
   padding: 0 !important;
   margin: 0 !important;
   flex-shrink: 0;
-  accent-color: var(--color-navy);
 }
 
 .branchDraftHint {
@@ -464,26 +402,11 @@
   font-size: var(--font-size-xs);
 }
 
-.generate[aria-busy='true'] {
-  cursor: progress;
-}
-
-:global(body[data-auth-theme='dark']) .generate:not(:disabled) {
-  border-color: var(--color-gold);
-  background: var(--color-gold);
-  color: var(--color-on-gold);
-}
-
 :global(body[data-auth-theme='dark']) .generate:not(:disabled) svg {
   color: var(--color-on-gold);
 }
 
 @media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme='system']) .generate:not(:disabled) {
-    border-color: var(--color-gold);
-    background: var(--color-gold);
-    color: var(--color-on-gold);
-  }
 
   :global(body[data-auth-theme='system']) .generate:not(:disabled) svg {
     color: var(--color-on-gold);

@@ -1,80 +1,28 @@
-/* One look for the staff section tabs (the products hub's) and filter chips (the staff home's).
-   It sets colours, weight, radius and the count only. Each page keeps its own heights, paddings
-   and text sizes, and the ARIA state draws the selected one. A second-level underline strip
-   (`Tabs variant="underline"`) keeps its look. */
-
-.sectionTab {
-  border-color: transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 150ms, color 150ms;
-}
-
-.sectionTab:hover {
-  background: var(--wb-surface-hover);
-  color: var(--wb-ink);
-}
-
-.sectionTab:is([aria-selected='true'], [aria-pressed='true'], [aria-current='page']) {
-  background: var(--color-navy);
-  color: var(--color-text-on-navy);
-}
-
-/* The page behind the strip is navy too in dark, so a raised fill and a gold edge mark the tab. */
-@media screen {
-  :global(:root[data-color-mode='dark']) .sectionTab:is([aria-selected='true'], [aria-pressed='true'], [aria-current='page']) {
-    background: var(--dark-raised);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dark-gold) 40%, transparent);
-  }
-}
-
-/* A section tab's count: write the number alone, without brackets. */
-.count {
-  composes: centred-digits from global;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--wb-ink) 10%, transparent);
-  color: var(--wb-ink);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.sectionTab:is([aria-selected='true'], [aria-pressed='true'], [aria-current='page']) .count {
-  background: var(--color-gold);
-  color: var(--color-text-on-gold);
-}
-
+/* Choices that filter one list, as small pills: the chosen one has a tint and a dark edge. The parts of a page are
+   ui/Tabs.jsx, one box that holds their names. Both names below are one look; a page gives them only their place. */
 .chip {
-  border-color: var(--wb-border);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--wb-border-strong);
   border-radius: 9999px;
-  background: var(--wb-surface-subtle);
+  background: var(--wb-surface);
   color: var(--wb-ink-body);
-  font-weight: 600;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-tight);
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
-
-.chip:hover {
-  background: var(--wb-surface-hover);
-}
-
-.chip:is([aria-selected='true'], [aria-pressed='true'], [aria-checked='true'], [aria-current='page']) {
-  border-color: var(--wb-ink);
-  background: var(--wb-ink);
-  color: var(--wb-bg);
-}
-
-@media screen {
-  :global(:root[data-color-mode='dark']) .chip:is([aria-selected='true'], [aria-pressed='true'], [aria-checked='true'], [aria-current='page']) {
-    border-color: var(--wb-gold);
-    background: var(--wb-gold);
-    color: var(--wb-on-gold);
-  }
-}
-
-.chipCount {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.85;
-}
+.chip:hover { background: var(--wb-surface-subtle); }
+.chip:is([aria-selected='true'], [aria-pressed='true'], [aria-checked='true'], [aria-current='page']) { border-color: var(--wb-ink); background: color-mix(in srgb, var(--color-gold) 26%, var(--wb-surface)); color: var(--wb-ink); }
+.sectionTab { composes: chip; }
+.count, .chipCount { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); font-variant-numeric: tabular-nums; }
+/* On the tint of the chosen chip the quiet ink would be a shade too faint in the dark. */
+[aria-pressed='true'] > :is(.count, .chipCount), [aria-selected='true'] > :is(.count, .chipCount), [aria-current] > :is(.count, .chipCount) { color: inherit; }
+@media (pointer: coarse) { .chip { min-block-size: 44px; } }

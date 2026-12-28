@@ -322,7 +322,7 @@ class RestorationLine
      */
     private function move(Restoration $restoration, array $changes): bool
     {
-        // One write needs no transaction, but only a transaction of the worker waits politely (PoliteSqliteConnection).
+        // SQLite only: one write needs no transaction, but only a transaction of the worker waits politely (PoliteSqliteConnection).
         $moved = DB::transaction(fn (): bool => Restoration::query()->whereKey($restoration->id)
             ->where('status', $restoration->status)
             ->where('engine_job_id', $restoration->engine_job_id)

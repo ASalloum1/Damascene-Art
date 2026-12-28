@@ -45,7 +45,10 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(main).not.toContainText('الموقع الذي تديره');
   await expect(main).not.toContainText('صلاحية مدير المتاجر: كل الأرصدة');
-  await expect(main).toContainText('يرى مدير المتاجر كل المواقع.');
+  // The rule stands behind the «i» beside the page's name.
+  await main.getByRole('button', 'شرح هذه الصفحة').tap();
+  await expect(screen.getByText(/لكل حركة منشئ، ومرسل فعلي، ومستلم فعلي/)).toBeVisible();
+  await browser.keyboard.press('Escape');
   await expect(main).not.toContainText('من دون كشف رصيدها');
 
   await main.getByRole('button', 'نقل بضاعة').tap();
@@ -100,18 +103,31 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   // Another journey in this database may send between the same two places, so take the newest transfer.
   const reference = await browser.evaluate(async () => (await (await fetch('/api/admin/transfers', { credentials: 'include', headers: { Accept: 'application/json' } })).json())
     .data.transfers.reduce((latest, item) => (item.id > latest.id ? item : latest)).reference);
-  const transfer = main.getByRole('article', `التحويل ${reference}`);
+  // One row in the list; the rest of the transfer stands in a panel beside it (#404).
+  const row = main.getByRole('row').filter({ hasText: reference });
+  const transfer = screen.getByRole('dialog', 'Mosaic Mirror');
   const toasts = screen.getByRole('region', 'الإشعارات');
   const created = toasts.getByRole('alert').filter({ hasText: `أُنشئ التحويل ${reference}` });
   await expect(created).toBeVisible();
   await expect(created.getByRole('button')).toHaveCount(1);
   await expect(main).not.toContainText(`أُنشئ التحويل ${reference}`);
-  await expect(transfer).toContainText('من المستودع المركزي');
+  await expect(row).toContainText('المستودع المركزي');
+  await expect(row).toContainText('Damascene Art Downtown');
+  await expect(row).toContainText('بانتظار تأكيد المرسل');
+  await expect(row).toContainText('بانتظارك');
+  await row.getByRole('button', 'Mosaic Mirror').tap();
+  await expect(browser).toHaveURL(/[?&]transfer=\d+/);
   await expect(transfer.getByLabel('مسار Mosaic Mirror')).toContainText('Damascene Art Downtown');
-  await expect(transfer).toContainText('بانتظار تأكيد المرسل');
+  await expect(transfer.getByRole('button', 'تأكيد إرسال قطعة واحدة')).toBeVisible();
+  // Back closes the panel, and the row's button opens it again: what cannot be undone is confirmed there.
+  await browser.back();
+  await expect(transfer).toHaveCount(0);
+  await row.getByRole('button', `إرسال ${reference}`).tap();
   await transfer.getByRole('button', 'تأكيد إرسال قطعة واحدة').tap();
   await expect(toasts.getByRole('alert').filter({ hasText: 'بقيت محجوزة خارج المتاح' })).toBeVisible();
-  await expect(transfer).toContainText('بالطريق');
+  await transfer.press('Escape');
+  await expect(row).toContainText('بالطريق');
+  await expect(row).toContainText('بانتظار مدير متجر Damascene Art Downtown ليعدّ الشحنة');
   await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
 
   const showBalances = main.getByRole('button', 'عرض أرصدة المواقع');
@@ -147,12 +163,13 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
   await app.open('/products?tab=transfers');
   await expect(main.getByRole('heading', 'Stock Transfers', { level: 2 })).toBeVisible({ timeout: 15_000 });
-  const englishTransfer = main.getByRole('article', `Transfer ${reference}`);
-  await expect(englishTransfer).toContainText('In Transit');
-  await expect(englishTransfer).toContainText('Qty: 1 piece');
-  await expect(englishTransfer).toContainText('From Central Warehouse');
+  await expect(row).toContainText('In Transit');
+  await expect(row).toContainText('Central Warehouse');
   await expect(await browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="stock-transfers-heading"]')).direction)).toBe('ltr');
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await row.getByRole('button', 'Mosaic Mirror').tap();
+  await expect(transfer).toContainText('1 piece');
+  await expect(transfer.getByLabel('Route for Mosaic Mirror')).toContainText('Here now');
 });
 
 // #243: the admin, as the warehouse's sender, reports stock found on a warehouse transfer in shortage.
@@ -180,36 +197,41 @@ test('an admin reports found stock on a warehouse transfer in shortage, then app
   expect(receipt).toBe(200);
   await signInStaff(browser, credentials.user('admin'));
 
+  // The notice of the shortage opens the transfer itself (#404).
+  const transfer = screen.getByRole('dialog', productName);
+  await app.open('/notifications');
+  await main.getByRole('listitem').filter({ hasText: sent.reference }).filter({ hasText: 'متابعة نقص' }).getByRole('button').first().tap();
+  await expect(transfer).toContainText(sent.reference, { timeout: 15_000 });
+
   await app.open('/products?tab=transfers');
-  const transfer = main.getByRole('article', `التحويل ${sent.reference}`);
-  await expect(transfer).toContainText('نقص قيد التحقق', { timeout: 15_000 });
-  await expect(transfer).toContainText('باقي قطعتان');
+  const row = main.getByRole('row').filter({ hasText: sent.reference });
+  await expect(row).toContainText('نقص قيد التحقق', { timeout: 15_000 });
+  await expect(row).toContainText('وصل 1، ناقص 2');
+  await row.getByRole('button', `متابعة النقص ${sent.reference}`).tap();
   await expect(transfer.getByRole('button', 'إبلاغ عن كمية وُجدت')).toBeVisible();
   const found = transfer.getByLabel('الكمية التي وُجدت في المستودع');
   await found.fill('3');
   await expect(transfer.getByRole('alert')).toContainText('بين 1 و2');
   await expect(transfer.getByRole('button', 'إبلاغ عن كمية وُجدت')).toBeDisabled();
   await found.fill('2');
-  // Leaving the page asks before the typed quantity goes.
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'الرئيسية').tap();
+  // Closing the panel asks before the typed quantity goes.
+  await browser.keyboard.press('Escape');
   await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'متابعة التعديل').tap();
   await expect(found).toHaveValue('2');
   await transfer.getByRole('button', 'إبلاغ عن كمية وُجدت').tap();
 
   // The report opens the release step; nothing is left to report or record as lost.
-  await expect(transfer.getByRole('button', 'اعتماد فك الحجز')).toBeVisible({ timeout: 10_000 });
+  await expect(transfer.getByRole('button', 'اعتماد الكمية الموجودة')).toBeVisible({ timeout: 10_000 });
   await expect(transfer.getByRole('button', 'إبلاغ عن كمية وُجدت')).toHaveCount(0);
   await expect(transfer.getByRole('button', 'تسجيل فاقد')).toHaveCount(0);
-  await transfer.getByRole('button', 'اعتماد فك الحجز').tap();
+  await transfer.getByRole('button', 'اعتماد الكمية الموجودة').tap();
   await expect(transfer).toContainText('أُغلقت المتابعة', { timeout: 10_000 });
-  const historyButton = transfer.getByRole('button', /^سجل الحركة/);
-  await historyButton.tap();
-  const history = screen.getByRole('dialog', /سجل الحركة/);
-  await expect(history).toBeFocused();
+  const history = transfer.getByRole('region', 'سجل الحركة');
   await expect(history).toContainText('أبلغ عن العثور على قطعتين');
   await expect(history).toContainText('اعتمد فك قطعتين');
-  await history.press('Escape');
-  await expect(historyButton).toBeFocused();
+  await browser.keyboard.press('Escape');
+  await expect(transfer).toHaveCount(0);
+  await expect(row).toContainText('وصل 1، وُجد 2');
 });
 
 // #243: a transfer still awaiting its sender can be cancelled, which unblocks deleting its product.
@@ -225,8 +247,10 @@ test('an admin cancels a transfer awaiting its sender, and its product can be de
   expect(await deleteProduct(browser, planned.productId)).toBe(422);
 
   await app.open('/products?tab=transfers');
-  const transfer = main.getByRole('article', `التحويل ${planned.reference}`);
-  await expect(transfer).toContainText('بانتظار تأكيد المرسل', { timeout: 15_000 });
+  const row = main.getByRole('row').filter({ hasText: planned.reference });
+  const transfer = screen.getByRole('dialog', productName);
+  await expect(row).toContainText('بانتظار تأكيد المرسل', { timeout: 15_000 });
+  await row.getByRole('button', productName).tap();
   await expect(transfer.getByRole('button', 'إلغاء التحويل')).toBeVisible();
 
   // A refusal (the warehouse sent it from another tab) reads in Arabic, never the server's English.
@@ -241,31 +265,83 @@ test('an admin cancels a transfer awaiting its sender, and its product can be de
   // #243 item 9: an operation error is a Toast, never a line inside the page.
   const refusal = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'لم يعد ممكنًا إلغاؤه' });
   await expect(refusal).toBeVisible({ timeout: 10_000 });
-  await expect(main).not.toContainText('لم يعد ممكنًا إلغاؤه');
+  await expect(transfer).not.toContainText('لم يعد ممكنًا إلغاؤه');
   await expect(screen.getByRole('region', 'الإشعارات')).not.toContainText('Only a transfer awaiting');
   await browser.unroute(cancelRoute);
 
   await transfer.getByRole('button', 'إلغاء التحويل').tap();
   await screen.getByRole('dialog', 'إلغاء التحويل').getByRole('button', 'إلغاء التحويل').tap();
-  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+  await expect(screen.getByRole('dialog', 'إلغاء التحويل')).toHaveCount(0, { timeout: 10_000 });
   await expect(transfer).toContainText('أُلغي التحويل', { timeout: 10_000 });
   await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: `أُلغي التحويل ${planned.reference}. لم تتحرك أي كمية.` })).toBeVisible();
-  await expect(main).not.toContainText(`أُلغي التحويل ${planned.reference}`);
-  // The badge's dot is painted from a token the Admin app defines (an undefined one leaves it blank).
-  const dotColor = await browser.evaluate((id) => {
-    const dot = document.querySelector(`[data-transfer-id="${id}"] [class*="statusDot"]`);
-    return dot ? getComputedStyle(dot).backgroundColor : 'missing';
+  await expect(transfer).not.toContainText(`أُلغي التحويل ${planned.reference}`);
+  // A cancelled transfer reads as closed and neutral: a grey tag, painted from a token that the Admin app defines.
+  const tagColor = await browser.evaluate((id) => {
+    const tag = document.querySelector(`#dashboard-transfer-${id} td:nth-child(4) > span`);
+    return tag ? getComputedStyle(tag).backgroundColor : 'missing';
   }, planned.id);
-  expect(dotColor).not.toBe('missing');
-  expect(dotColor).not.toBe('rgba(0, 0, 0, 0)');
+  expect(tagColor).not.toBe('missing');
+  expect(tagColor).not.toBe('rgba(0, 0, 0, 0)');
   await expect(transfer.getByRole('button', /تأكيد إرسال/)).toHaveCount(0);
   await expect(transfer.getByRole('button', 'إلغاء التحويل')).toHaveCount(0);
 
   await app.open('/products?tab=transfers');
-  await expect(transfer).toContainText('أُلغي التحويل', { timeout: 15_000 });
-  await transfer.getByRole('button', /^سجل الحركة/).tap();
-  await expect(screen.getByRole('dialog', /سجل الحركة/)).toContainText('ألغى التحويل');
+  await expect(row).toContainText('أُلغي التحويل', { timeout: 15_000 });
+  await row.getByRole('button', productName).tap();
+  await expect(transfer.getByRole('region', 'سجل الحركة')).toContainText('ألغى التحويل');
   expect(await deleteProduct(browser, planned.productId)).toBe(200);
+});
+
+// #404: a year of work holds hundreds of finished transfers. They come a page at a time under the open ones,
+// and the server searches in all of them.
+test('#404 finished transfers come a page at a time, and a search and a link reach the ones not shown yet', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const productName = `Finished Transfer Vase ${Date.now()}`;
+  const rowOf = (reference: string) => main.getByRole('row').filter({ hasText: reference });
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/products?tab=transfers');
+  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 15_000 });
+  const first = await planFromWarehouse(browser, productName, 'Damascene Art Coast', 1, false);
+  // One more than a page, all of them cancelled, the first of them first, so it stands last.
+  const finished = await browser.evaluate(async ([firstId, productId]) => {
+    const xsrf = decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+    const headers = { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf };
+    const send = async (url, body) => {
+      const response = await fetch(url, { method: 'POST', credentials: 'include', headers, body: JSON.stringify(body) });
+      if (!response.ok) throw new Error(`${url} ${response.status}`);
+      return (await response.json()).data.transfer;
+    };
+    const { transfers } = (await (await fetch('/api/admin/transfers?open=1', { credentials: 'include', headers })).json()).data;
+    const { from, to } = transfers.find(({ id }) => id === firstId);
+    await send(`/api/admin/transfers/${firstId}/cancel`, { idempotency_key: `e2e-cancel-${firstId}` });
+    for (let count = 0; count < 25; count += 1) {
+      const { id } = await send('/api/admin/transfers', { from_store_id: from.id, to_store_id: to.id, product_id: productId, quantity: 1 });
+      await send(`/api/admin/transfers/${id}/cancel`, { idempotency_key: `e2e-cancel-${id}` });
+    }
+    return (await (await fetch('/api/admin/transfers/finished?per_page=1', { credentials: 'include', headers })).json()).data.page.remaining + 1;
+  }, [first.id, first.productId]);
+
+  await app.open('/products?tab=transfers&status=done');
+  const rows = main.getByRole('row').filter({ hasText: /TR-\d+/ });
+  await expect(rows).toHaveCount(25, { timeout: 15_000 });
+  await expect(main.getByRole('button', `منتهية ${finished}`)).toBeVisible();
+  await expect(rowOf(first.reference)).toHaveCount(0);
+  await main.getByRole('button', `عرض المزيد (بقي ${finished - 25})`).tap();
+  await expect(rowOf(first.reference)).toContainText('أُلغي التحويل', { timeout: 10_000 });
+  await expect(rows).toHaveCount(Math.min(finished, 50));
+
+  // A word finds what no page has shown yet.
+  await browser.reload();
+  await expect(rows).toHaveCount(25, { timeout: 15_000 });
+  await main.getByRole('searchbox', 'بحث في التحويلات').fill(first.reference);
+  await expect(rows).toHaveCount(1, { timeout: 10_000 });
+  await expect(rowOf(first.reference)).toBeVisible();
+
+  // So does a link, while the list stays on its first page.
+  await app.open(`/products?tab=transfers&status=done&transfer=${first.id}`);
+  await expect(screen.getByRole('dialog', productName)).toContainText(first.reference, { timeout: 15_000 });
+  expect(await browser.evaluate(() => document.querySelectorAll('tr[data-row]').length)).toBe(25);
 });
 
 // #243 (16.7): the admin cancels a transfer allocated to a restock request; the request line opens
@@ -328,15 +404,18 @@ test('an admin cancels a restock transfer and its request line opens again', { s
   expect(await lineState()).toBe('partially_fulfilled:0:2');
 
   await app.open('/products?tab=transfers');
-  const transfer = main.getByRole('article', `التحويل ${transferReference}`);
-  await expect(transfer).toContainText('بانتظار تأكيد المرسل', { timeout: 15_000 });
+  const row = main.getByRole('row').filter({ hasText: transferReference });
+  const transfer = screen.getByRole('dialog', productName);
+  await expect(row).toContainText('بانتظار تأكيد المرسل', { timeout: 15_000 });
+  await expect(row).toContainText(request.number);
+  await row.getByRole('button', productName).tap();
   await expect(transfer).toContainText(request.number);
   await transfer.getByRole('button', 'إلغاء التحويل').tap();
   const confirm = screen.getByRole('dialog', 'إلغاء التحويل');
   // The admin is told the request line opens again before confirming.
   await expect(confirm).toContainText(`طلب التزويد ${request.number}`);
   await confirm.getByRole('button', 'إلغاء التحويل').tap();
-  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+  await expect(confirm).toHaveCount(0, { timeout: 10_000 });
   await expect(transfer).toContainText('أُلغي التحويل', { timeout: 10_000 });
   await expect(transfer.getByRole('button', 'إلغاء التحويل')).toHaveCount(0);
 

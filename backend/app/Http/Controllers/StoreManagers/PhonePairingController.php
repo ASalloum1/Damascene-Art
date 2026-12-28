@@ -54,7 +54,7 @@ class PhonePairingController extends Controller
         DB::transaction(function () use ($request, $storeId, $id): void {
             app(EnsurePortalGrant::class)->insideTransaction($request);
             $store = DB::table('stores')->where('id', $storeId);
-            if (DB::connection()->getDriverName() === 'sqlite') {
+            if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                 $store->update(['id' => DB::raw('id')]);
             } else {
                 $store->lockForUpdate()->first();
@@ -120,13 +120,13 @@ class PhonePairingController extends Controller
         $device = $request->attributes->get('phone.device');
         DB::transaction(function () use ($request, $device): void {
             $owner = DB::table('users')->where('id', $device->user_id);
-            if (DB::connection()->getDriverName() === 'sqlite') {
+            if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                 $owner->update(['session_version' => DB::raw('session_version')]);
             } else {
                 $owner->lockForUpdate()->first();
             }
             $store = DB::table('stores')->where('id', $device->store_id);
-            if (DB::connection()->getDriverName() === 'sqlite') {
+            if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                 $store->update(['id' => DB::raw('id')]);
             } else {
                 $store->lockForUpdate()->first();
@@ -146,7 +146,7 @@ class PhonePairingController extends Controller
         $id = DB::transaction(function () use ($request, $store, $secret): int {
             app(EnsurePortalGrant::class)->insideTransaction($request);
             $lockedStore = DB::table('stores')->where('id', $store->id);
-            if (DB::connection()->getDriverName() === 'sqlite') {
+            if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                 $lockedStore->update(['id' => DB::raw('id')]);
             } else {
                 $lockedStore->lockForUpdate()->first();
@@ -191,13 +191,13 @@ class PhonePairingController extends Controller
 
         $token = DB::transaction(function () use ($data, $hash, $storeId, $candidate): string {
             $owner = DB::table('users')->where('id', $candidate->user_id);
-            if (DB::connection()->getDriverName() === 'sqlite') {
+            if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                 $owner->update(['session_version' => DB::raw('session_version')]);
             } else {
                 $owner->lockForUpdate()->first();
             }
             $storeQuery = DB::table('stores')->where('id', $storeId);
-            if (DB::connection()->getDriverName() === 'sqlite') {
+            if (DB::connection()->getDriverName() === 'sqlite') { // SQLite only
                 $storeQuery->update(['id' => DB::raw('id')]);
             } else {
                 $storeQuery->lockForUpdate()->first();

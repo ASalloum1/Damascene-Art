@@ -87,8 +87,9 @@ test('daily intake counts outside additions separately from a counted transfer r
   expect(movement.store_id).toBe(intake.store.id);
   expect(movement.counterparty).toBeUndefined();
   const time = timeText(movement.occurred_at, false);
-  await main.getByRole('button', 'توريد المخزون').tap();
-  await expect(main.getByLabel('التاريخ')).toHaveValue(log.date);
+  await main.getByRole('tab', /^توريد المخزون/).tap();
+  const day = log.date.split('-').reverse().join('/');
+  await expect(main.getByLabel('التاريخ')).toHaveValue(day);
   await expect(main.getByText('المجموع 3 قطع')).toBeVisible();
   await expect(table.getByRole('row')).toHaveCount(2);
   const row = table.getByRole('row').filter({ hasText: intake.number });
@@ -101,13 +102,11 @@ test('daily intake counts outside additions separately from a counted transfer r
   await search.fill(intake.number);
   const reference = row.getByRole('button', intake.number);
   await reference.press('Enter');
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const details = screen.getByTestId('entry-panel');
   await expect(details).toContainText('Damascene Art Downtown');
-  await expect(details).toContainText(log.date.split('-').reverse().join('/'));
-  await expect(details).toContainText(`الوقت ${time}`);
-  await expect(details).toContainText('Copper Tray');
-  await expect(details).toContainText('الكمية 3');
-  await expect(details).toContainText(`المنفّذ ${reviewed.payload.data.request.reviewer.name}`);
+  await expect(details).toContainText(`${day} · ${time}`);
+  await expect(details.getByRole('row').filter({ hasText: 'Copper Tray' }).getByRole('cell')).toHaveText(['3']);
+  await expect(details.getByRole('definition').filter({ hasText: reviewed.payload.data.request.reviewer.name })).toBeVisible();
   await expect(details.getByText('من', { exact: true })).toHaveCount(0);
   // The photo button stays at the start side of the name, the right in Arabic, as in every dialog.
   await popupAtRest(browser);
@@ -124,7 +123,7 @@ test('daily intake counts outside additions separately from a counted transfer r
   });
   expect(online.status).toBe(201);
   await app.open(`/store/daily-log?section=intake&store_id=${warehouse.id}`);
-  await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
+  await expect(screen.getByRole('button', 'قائمة الحساب')).toContainText('مدير متجر إلكتروني');
   await expect(main.getByText('المجموع 6 قطع')).toBeVisible();
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).toContainText(online.payload.data.request.number);

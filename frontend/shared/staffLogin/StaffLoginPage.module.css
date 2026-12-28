@@ -1,261 +1,86 @@
-/* Staff login (#276) uses the split brand panel from customer login (#250).
-   Back-to-store link and language/theme controls live in the top row of the navy brand panel. */
+/* The staff sign-in: the split card that the owner approved for #276, in the staff panels' look (#404). */
 
 .surface {
-  min-height: 100svh;
   display: grid;
   align-items: center;
-  padding: var(--space-10) var(--space-6) var(--space-16);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 100svh;
+  padding: 24px;
 }
+.surface * { box-sizing: border-box; }
 
 .frame {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  width: 100%;
-  max-width: 1080px;
-  min-height: 600px;
-  margin-inline: auto;
-  border-radius: var(--radius-lg);
   overflow: hidden;
-  background-color: var(--sl-card-bg);
-  box-shadow: var(--sl-shadow);
+  inline-size: 100%;
+  max-inline-size: 1000px;
+  min-block-size: 560px;
+  margin-inline: auto;
+  border-radius: 16px;
+  background: var(--wb-surface);
+  box-shadow: 0 12px 36px color-mix(in srgb, var(--color-frame) 12%, transparent);
 }
+.surface[data-mode='dark'] .frame { box-shadow: 0 0 0 1px var(--wb-border); }
 
+/* The side of the frame, walnut or pearl. Its inner edge carries a strip of inlay, as the edge of a box does. */
 .panel {
   position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-8);
-  padding: var(--space-6) var(--space-10) var(--space-12);
-  background-color: var(--sl-brand-navy);
-  color: var(--sl-brand-ivory);
-  overflow: hidden;
+  padding: 20px 24px;
+  padding-inline-end: 48px;
+  background: var(--color-frame);
+  color: var(--color-frame-ink);
 }
-
-.panelUtility {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-/* On wide screens the brand text sits in the middle of the panel, level with the form;
-   the utility row stays pinned to the top. Narrow screens keep the stacked band. */
-@media (min-width: 901px) {
-  .panel {
-    justify-content: center;
-  }
-
-  .panelUtility {
-    position: absolute;
-    inset-block-start: var(--space-6);
-    /* Keep A1's gutters until the link and preferences need the extra room. */
-    inset-inline: 0;
-    margin-inline: auto;
-    inline-size: max-content;
-    min-inline-size: calc(100% - 2 * var(--space-10));
-    max-inline-size: 100%;
-  }
-}
-
 .pattern {
   position: absolute;
-  inset: 0;
-  inline-size: 100%;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 24px;
   block-size: 100%;
-  z-index: -2;
-  color: var(--sl-brand-gold);
-  opacity: 0.32;
+  border-inline-start: 1px solid color-mix(in srgb, var(--color-frame-gold) 40%, transparent);
+  color: color-mix(in srgb, var(--color-frame-gold) 75%, transparent);
 }
 
-.panel::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    to top,
-    var(--sl-brand-navy) 38%,
-    color-mix(in srgb, var(--sl-brand-navy), transparent 34%) 70%,
-    color-mix(in srgb, var(--sl-brand-navy), transparent 68%)
-  );
-}
-
-.panelBody {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 38ch;
-  text-align: start;
-}
-
-.mark {
-  flex: none;
-  color: var(--sl-brand-gold);
-}
+.panelUtility { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.storeLink { display: inline-flex; align-items: center; gap: 8px; min-block-size: 40px; color: inherit; font-size: var(--font-size-sm); text-decoration: none; white-space: nowrap; }
+.storeLink:hover { text-decoration: underline; text-underline-offset: 4px; }
+.panel :focus-visible { outline-color: var(--color-frame-gold); }
 
 .brand {
   display: flex;
+  flex: 1;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  justify-content: center;
+  gap: 16px;
   margin: 0;
+  padding-block-end: 40px;
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-black);
+  font-weight: var(--font-weight-semibold);
   line-height: 1.2;
-  color: var(--sl-brand-ivory);
 }
+.logo { block-size: 84px; inline-size: 84px; }
 
-.line {
-  margin: 0;
-  font-size: var(--font-size-md);
-  line-height: 1.75;
-  color: var(--sl-brand-ivory-muted);
-}
+.formSide { display: flex; align-items: center; padding: 40px 48px; }
+.formColumn { display: grid; gap: 24px; inline-size: 100%; max-inline-size: 400px; margin-inline: auto; }
+.header { display: grid; gap: 4px; }
+.heading { margin: 0; color: var(--wb-ink); font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 1.3; }
+.subtitle { margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-md); }
 
-.formSide {
-  display: flex;
-  align-items: center;
-  padding: var(--space-10) var(--space-12);
-}
+.footerNote { margin: 0; color: var(--wb-ink-muted); }
+.footerLink { color: var(--wb-ink); font-weight: var(--font-weight-medium); text-decoration: underline; text-underline-offset: 4px; }
 
-.formColumn {
-  display: grid;
-  gap: var(--space-5);
-  inline-size: 100%;
-  max-width: 440px;
-  margin-inline: auto;
-}
-
-.header {
-  display: grid;
-  gap: var(--space-2);
-  text-align: start;
-}
-
-.heading {
-  margin: 0;
-  font-size: 2em;
-  font-weight: var(--font-weight-black);
-  line-height: inherit;
-  color: var(--sl-text);
-  text-wrap: balance;
-}
-
-.subtitle {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  line-height: 1.65;
-  color: var(--sl-text-muted);
-  max-width: 46ch;
-}
-
-.footerNote {
-  margin: 0;
-  padding-block-start: var(--space-2);
-  font-size: var(--font-size-sm);
-  color: var(--sl-text-muted);
-  text-align: start;
-}
-
-.footerLink {
-  font-size: var(--font-size-base);
-  color: var(--sl-link);
-  font-weight: var(--font-weight-bold);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-.footerLink:hover {
-  color: var(--sl-link-hover);
-}
-
-/* Quiet back-to-store link on the navy brand panel */
-.storeLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 36px;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--sl-brand-ivory-soft);
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color var(--transition-fast);
-}
-
-.storeLink:hover {
-  color: var(--sl-brand-gold-light);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* Dark theme: keep a subtle gold hairline around the frame so navy separates cleanly from the ground. */
-.surface[data-auth-theme='dark'] .frame {
-  box-shadow: 0 0 0 1px var(--color-gold-alpha-25), var(--sl-shadow);
-}
-
-@media (prefers-color-scheme: dark) {
-  .surface[data-auth-theme='system'] .frame {
-    box-shadow: 0 0 0 1px var(--color-gold-alpha-25), var(--sl-shadow);
-  }
-}
-
-@media (max-width: 900px) {
-  .surface {
-    align-items: start;
-    padding: var(--space-5) var(--space-4) var(--space-16);
-  }
-
-  .frame {
-    grid-template-columns: 1fr;
-    min-height: 0;
-  }
-
-  .panel {
-    padding: var(--space-5) var(--space-6);
-    gap: var(--space-4);
-  }
-
-  .panelBody {
-    gap: var(--space-2);
-    max-width: none;
-  }
-
-  .mark {
-    display: none;
-  }
-
-  .brand {
-    font-size: var(--font-size-xl);
-  }
-
-  .line {
-    font-size: var(--font-size-sm);
-    line-height: 1.65;
-  }
-
-  .formSide {
-    padding: var(--space-6) var(--space-6) var(--space-8);
-  }
-
-  .formColumn {
-    max-width: 560px;
-  }
-}
-
-@media (max-width: 520px) {
-  .surface {
-    padding: var(--space-4) var(--space-3) var(--space-16);
-  }
-
-  .panel {
-    padding: var(--space-4) var(--space-4);
-  }
-
-  .formSide {
-    padding: var(--space-5) var(--space-4) var(--space-6);
-  }
+@media (max-width: 1000px) { .panel { padding-inline-end: 40px; } }
+@media (max-width: 860px) {
+  .surface { align-items: start; padding: 16px; }
+  .frame { grid-template-columns: minmax(0, 1fr); min-block-size: 0; }
+  .panel { gap: 12px; padding: 8px 16px 40px; }
+  .brand { flex-direction: row; gap: 12px; padding-block-end: 0; font-size: var(--font-size-xl); }
+  .logo { block-size: 40px; inline-size: 40px; }
+  .pattern { inset-block: auto 0; inset-inline: 0; inline-size: 100%; block-size: 24px; border-block-start: 1px solid color-mix(in srgb, var(--color-frame-gold) 40%, transparent); border-inline-start: 0; }
+  .formSide { padding: 24px 16px 32px; }
 }

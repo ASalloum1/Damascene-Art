@@ -1,5 +1,5 @@
-/** The word for an inactive category, as the request dialog's pill shows it. */
-export const inactiveCategoryWord = (english) => (english ? 'Inactive' : 'موقف');
+/** The word for a category customers do not see, the same one on its switch and in the request dialog's pill (owner, 2026-12-27). */
+export const inactiveCategoryWord = (english) => (english ? 'Hidden' : 'مخفي');
 
-/** The mark staff pickers add after an inactive category, which stays selectable (#324). */
+/** The mark staff pickers add after a hidden category, which stays selectable (#324). */
 export const inactiveCategoryLabel = (english) => `(${inactiveCategoryWord(english)})`;

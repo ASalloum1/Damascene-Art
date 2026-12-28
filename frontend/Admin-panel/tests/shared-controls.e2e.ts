@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { choosePreference } from './support/account.ts';
+import { couponAction, couponRow } from '../../tests/support/couponsPage.mjs';
 
 // #179: the controls every staff page shares (src/components/ui, a copy in each staff app).
 const wait = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -8,18 +9,18 @@ const wait = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms);
 test('the products table stays on the page it was turned to, and still searches', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/products');
   const main = screen.getByRole('main');
-  const position = main.getByText(/^\d+ \/ \d+$/);
+  const position = main.getByText(/^\d+ من \d+$/);
   await main.getByRole('button', 'الصفحة التالية').tap();
-  await expect(position).toHaveText(/^2 \/ \d+$/);
+  await expect(position).toHaveText(/^2 من \d+$/);
 
   const search = main.getByRole('searchbox', 'بحث عن منتج أو رمز QR…');
   const rows = main.getByRole('table').getByRole('row');
   await search.fill('لا يوجد منتج بهذا الاسم');
-  await expect(main.getByText(/^2 \/ \d+$/)).toHaveCount(0);
+  await expect(main.getByText(/^2 من \d+$/)).toHaveCount(0);
   await expect(rows.filter({ has: screen.getByRole('button', 'خيارات') })).toHaveCount(0);
   await main.getByRole('button', /مسح الفلاتر/).tap();
   await expect(search).toHaveValue('');
-  await expect(position).toHaveText(/^1 \/ \d+$/);
+  await expect(position).toHaveText(/^1 من \d+$/);
   await expect(rows.filter({ has: screen.getByRole('button', 'خيارات') }).first()).toBeVisible();
 });
 
@@ -47,6 +48,8 @@ test('the table pager stays inside a small screen', { session: 'admin' }, async 
 
 test('a tab strip has one Tab stop, and its arrows go the way they point', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/products');
+  // The product form has tabs only where its two parts do not fit side by side.
+  await browser.setViewport({ width: 900, height: 800 });
   await screen.getByRole('main').getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const intake = screen.getByRole('dialog', 'إضافة منتج جديد');
   const photos = intake.getByRole('tab', 'الصور والمشهد');
@@ -77,9 +80,9 @@ test('a busy button keeps the keyboard and sends one request', { session: 'admin
     await answered;
     await route.fulfill({ status: 503, json: { message: 'Unavailable' } });
   });
-  const ticket = screen.getByRole('main').getByRole('listitem').filter({ hasText: 'BASKET12' });
-  await ticket.getByRole('button', /^حذف /).tap();
-  const remove = ticket.getByRole('button', 'حذف', { exact: true });
+  const row = couponRow(screen.getByRole('main'), 'BASKET12');
+  await couponAction(screen, row, 'حذف');
+  const remove = screen.getByRole('dialog', 'حذف الكوبون').getByRole('button', 'حذف', { exact: true });
   await remove.focus();
   await browser.keyboard.press('Enter');
   await expect(remove).toHaveAttribute('aria-busy', 'true');
@@ -91,7 +94,7 @@ test('a busy button keeps the keyboard and sends one request', { session: 'admin
   await expect(remove).toBeFocused();
   answer();
   await expect(remove).toHaveCount(0);
-  await expect(ticket.getByRole('button', 'حذف BASKET12')).toBeFocused();
+  await expect(row.getByRole('button', 'إجراءات BASKET12')).toBeFocused();
 });
 
 test('a choice’s error text is read with its field', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -124,14 +127,14 @@ test('a page that could not load says why once, and its button asks again', { se
   await expect(card).toContainText('Could not load categories');
   const again = card.getByRole('button', 'Try again');
   await expect(again).toBeVisible();
-  expect(await browser.evaluate(() => document.querySelector('main [role="alert"] button')!.getBoundingClientRect().height)).toBe(38);
+  expect(await browser.evaluate(() => document.querySelector('main [role="alert"] button')!.getBoundingClientRect().height)).toBe(40);
 
   await again.tap();
   await expect(card).toContainText('Could not load categories');
   down = false;
   await again.tap();
   await expect(card).toHaveCount(0);
-  await expect(main.getByRole('article').first()).toBeVisible();
+  await expect(main.getByTestId(/^category-row-/).first()).toBeVisible();
 });
 
 test('typed text and hints never run under the magnifier of a search field', { session: 'admin' }, async ({ app, browser, screen }) => {

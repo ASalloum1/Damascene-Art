@@ -1,7 +1,75 @@
-.workspace{display:flex;flex-direction:column;gap:22px;color:var(--color-navy);padding-block:6px 28px}
-.heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}.heading h2{font-size:22px;margin:0 0 7px}.heading p,.tools>div p{color:var(--color-text-secondary);font-size:14px;line-height:1.8;margin:0}.reset{display:flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid var(--color-cream-deep);border-radius:var(--radius-sm);background:var(--color-white);color:var(--color-text-primary);white-space:nowrap}
-.balance{padding:18px 20px;background:var(--color-cream);border-radius:var(--radius-md)}.balanceHeading{display:flex;align-items:center;justify-content:space-between;gap:12px}.balanceHeading h3{font-size:16px;margin:0 0 5px}.balanceHeading p{font-size:12px;color:var(--color-text-secondary);margin:0;line-height:1.7}.balanceRows{display:flex;gap:12px;flex-wrap:wrap;margin-block-start:14px}.balanceRows>div{display:grid;grid-template-columns:auto auto;column-gap:13px;row-gap:3px;min-width:180px;padding:12px;background:var(--color-white);border-radius:var(--radius-sm)}.balanceRows strong{font-variant-numeric:tabular-nums}.balanceRows small{grid-column:1/-1;color:var(--color-text-secondary);font-size:12px}
-.tools{display:flex;align-items:center;justify-content:space-between;gap:18px}.tools>div{flex:1}.tools>button{flex-shrink:0}.tools>div h3{font-size:19px;margin:0 0 5px}.openTransfer,.submitTransfer{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:11px 18px;border-radius:var(--radius-sm);background:var(--color-navy);color:var(--color-white);font-weight:700;white-space:nowrap}.openTransfer:hover,.submitTransfer:hover{background:var(--color-navy-light)}.createForm{display:flex;flex-direction:column;gap:20px;color:var(--color-navy)}.createForm label,.actionBlock label{display:flex;flex-direction:column;gap:8px;font-size:14px}.createForm input,.createForm select,.actionBlock input{min-width:0;min-height:46px;width:100%;padding:12px;border:1px solid var(--color-field-border);border-radius:var(--radius-sm);background:var(--color-white);color:var(--color-text-primary)}
+/* The transfers of both staff apps (#130, #404): the list, the panel beside it, and the window for a new one. */
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; color: var(--wb-ink); }
+
+/* The list. */
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.product { display: flex; align-items: center; gap: 12px; min-inline-size: 0; }
+.product small { display: block; font-weight: var(--font-weight-normal); }
+.number { color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.parts, .turn { display: block; }
+.parts { white-space: nowrap; }
+.list .parts[data-short='true'], .lead [data-short='true'] { color: var(--color-red); }
+.list .turn[data-mine='true'] { color: var(--wb-ink); font-weight: var(--font-weight-medium); }
+.list td:nth-child(5) { white-space: nowrap; }
+.way { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.way svg { flex: none; color: var(--wb-ink-muted); }
+.none { display: grid; justify-items: center; gap: 12px; padding: 40px 16px; color: var(--wb-ink-muted); }
+
+/* A phone shows a transfer as one block: what and how many, then from where to where, then its state and its button. */
+@media (max-width: 760px) {
+  .tools > :first-child { flex: 1 1 100%; max-inline-size: none; }
+  .list, .list :is(thead, tbody) { display: block; }
+  .list thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .list tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 10px 14px 12px; border-block-end: 1px solid var(--wb-border); }
+  .list tbody tr:last-child { border-block-end: 0; }
+  .list.list.list tbody :is(td, th) { block-size: auto; padding: 0; border: 0; background: none; }
+  .list tbody tr[data-selected] { background: var(--color-gold-bg); }
+  .list.list td:nth-child(2) { text-align: end; }
+  .list td:nth-child(3), .list td:nth-child(4) { grid-column: 1; }
+  .list td:nth-child(5) { grid-area: 2 / 2; color: var(--wb-ink-muted); font-size: var(--font-size-xs); text-align: end; }
+  .list td:nth-child(6) { grid-area: 3 / 2; align-self: center; }
+}
+
+/* The panel of one transfer: one surface, its parts under each other with a hairline between them. */
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; color: var(--wb-ink-body); font-size: var(--font-size-base); font-variant-numeric: tabular-nums; }
+.panel :is(p, ol, h3) { margin: 0; padding: 0; list-style: none; }
+.panel h3 { color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.lead { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 16px; }
+.lead > strong { color: var(--wb-ink); font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); line-height: 1.3; }
+.lead > p { grid-column: 1 / -1; }
+
+.panel .route { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 20px; border-block: 1px solid var(--wb-border); }
+.route > li { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding-inline: 6px; color: var(--wb-ink-muted); font-size: var(--font-size-sm); line-height: var(--line-tight); text-align: center; }
+/* The way between two stops, solid as far as the pieces have come. */
+.route > li + li::before { content: ''; position: absolute; inset-block-start: 17px; inset-inline-start: calc(-50% + 26px); inline-size: calc(100% - 52px); border-block-start: 2px dashed var(--wb-border-strong); }
+.route > li[data-reached]::before { border-block-start: 2px solid var(--color-gold); }
+.route strong { color: var(--wb-ink); font-size: var(--font-size-base); font-weight: var(--font-weight-medium); }
+.route em { padding-block-start: 2px; color: var(--wb-ink); font-style: normal; font-weight: var(--font-weight-semibold); }
+.mark { display: grid; place-items: center; block-size: 36px; inline-size: 36px; margin-block-end: 6px; border: 1px solid var(--wb-border-strong); border-radius: 50%; background: var(--wb-surface); color: var(--wb-ink-muted); }
+.route > li[data-reached] .mark { color: var(--wb-ink); }
+.route > li[aria-current] .mark { border-color: var(--color-main); background: var(--color-main); color: var(--color-on-main); }
+
+.step { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding-block-end: 20px; border-block-end: 1px solid var(--wb-border); }
+.step > label { grid-column: 1 / -1; margin: 0; }
+.count { display: flex; align-items: center; gap: 12px; min-inline-size: 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.count > input { inline-size: 96px; flex: none; }
+.why { grid-area: 3 / 1 / auto / -1; }
+.stepError { grid-column: 1 / -1; color: var(--color-danger-text); font-size: var(--font-size-sm); }
+/* An order's number is long, and a break at its hyphens reads as two numbers. */
+.wholeNumber { white-space: nowrap; }
+.panelFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.history { display: grid; gap: 4px; }
+.history li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding-block: 10px; border-block-end: 1px solid var(--wb-border); }
+.history li:last-child { border-block-end: 0; }
+.history strong { color: var(--wb-ink); font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
+.history :is(time, li > bdi) { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.history li > bdi { grid-column: 1 / -1; justify-self: start; }
+
+/* The window for a new transfer. */
+.createForm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; color: var(--wb-ink); }
+.createForm > label { display: grid; gap: 6px; color: var(--wb-ink); font-size: var(--font-size-base); }
 .selectedProduct {
   display: flex;
   align-items: center;
@@ -50,59 +118,31 @@
   flex: none;
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
-  min-block-size: 44px;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--color-navy);
-  color: var(--color-on-media);
-  border: 1px solid var(--color-gold);
+  min-block-size: var(--control);
+  padding: 0 16px;
+  border: 1px solid var(--color-field-border);
+  border-radius: 9999px;
+  color: var(--wb-ink);
 }
-.selectedProduct:enabled:hover .productAction { background: var(--color-navy-light); color: var(--color-gold-light); }
+.selectedProduct:enabled:hover .productAction { background: var(--wb-surface-hover); }
 @media (max-width: 480px) {
   .selectedProduct { gap: var(--space-2); }
   .selectedProduct img { inline-size: 36px; block-size: 36px; }
   .productAction { padding-inline: var(--space-2); }
 }
-.transferFields{display:grid;grid-template-columns:1fr 1fr;gap:20px}.transferAvailability{margin:0;color:var(--color-text-secondary);font-size:12px;line-height:1.8}.modalBalances{margin-block-start:22px;padding-block-start:18px;border-block-start:1px solid var(--color-cream-mid)}.modalBalances .balance{padding:0;background:transparent;border-radius:0}.modalBalances .balanceRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.modalBalances .balanceRows>div{min-width:0;padding:10px;background:var(--color-cream);grid-template-columns:1fr auto}.transferFooter{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%}.transferFooter>span{font-size:12px;color:var(--color-text-secondary);line-height:1.7}.submitTransfer:disabled{opacity:.48;cursor:not-allowed}
-.actionBlock>button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 14px;border-radius:var(--radius-sm);background:var(--color-navy);color:var(--color-white);font-weight:700;white-space:nowrap}
-:global([role="dialog"]):has(.createForm){border-block-start-width:5px}:global([role="dialog"]):has(.createForm)>:first-child{background:var(--color-navy);border-block-end-color:var(--color-navy)}:global([role="dialog"]):has(.createForm)>:first-child h2{color:var(--color-white)}
-.journeyList{display:flex;flex-direction:column;gap:18px}.movement{min-width:0;display:flex;flex-direction:column;gap:0;padding:24px;background:var(--color-white);border:1px solid var(--color-cream-deep);border-radius:var(--radius-lg)}.movement[data-status="in_transit"],.movement[data-status="shortage"]{border-color:var(--color-gold)}.movement[data-status="received"]{background:var(--color-cream)}
-.transferSummary{display:flex;align-items:center;flex-wrap:wrap;gap:14px}.productHeading{display:flex;align-items:center;gap:14px;min-width:0;flex:1}.productIcon{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:var(--radius-md);background:var(--color-cream-dark);color:var(--color-gold-dark)}.productDetails{display:flex;flex-direction:column;gap:4px;min-width:0}.productDetails>strong{font-size:21px;line-height:1.4}.productDetails>small{font-size:12px;color:var(--color-stone-dark)}.productMeta{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--color-stone-dark);font-size:14px}.status{display:inline-flex;align-items:center;gap:6px;flex:none;margin-inline-start:auto;padding:6px 10px;border-radius:var(--radius-sm);font-size:13px;font-weight:700;white-space:nowrap}.statusDot{inline-size:8px;block-size:8px;border-radius:50%;background:var(--color-gold-dark)}.statusWaiting{background:var(--color-gold-bg)}.statusMoving{background:var(--color-info-bg, var(--color-blue-bg))}.statusMoving .statusDot{background:var(--color-info, var(--color-blue))}.statusAttention{background:var(--color-error-bg, var(--color-red-bg))}.statusAttention .statusDot{background:var(--color-error, var(--color-red))}.statusComplete{background:var(--color-success-bg, var(--color-green-bg))}.statusComplete .statusDot{background:var(--color-success, var(--color-green))}
-.route{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;padding:26px 0 20px;margin-block:8px;gap:0}.route::before{content:"";position:absolute;inset-inline-start:16.66%;top:47px;width:66.66%;height:1px;background:var(--color-cream-deep)}.routeProgress{position:absolute;z-index:0;inset-inline-start:16.66%;top:47px;width:66.66%;height:2px;background:var(--color-gold);transform:scaleX(var(--route-progress));transform-origin:right center}.stop{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0;padding:0 8px;text-align:center;color:var(--color-stone-dark)}.stopReached{color:var(--color-navy);background:transparent}.markerSlot{display:flex;align-items:center;justify-content:center;height:44px}.locationMarker{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 12px;border-radius:var(--radius-md);background:var(--color-navy);color:var(--color-cream);box-shadow:var(--shadow-sm);font-size:13px;white-space:nowrap}.stopIcon{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--color-cream-deep);border-radius:50%;background:var(--color-white);color:var(--color-stone-dark)}.stopDone{border-color:var(--color-gold-light);background:var(--color-cream);color:var(--color-gold-dark)}.stopLabel{display:flex;flex-direction:column;gap:4px}.stopLabel strong{font-size:16px}.mobileHereNow{display:none;font-size:12px;font-weight:400}.stopLabel>span{font-size:13px;line-height:1.5;color:var(--color-stone-dark)}
-.movementFooter{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-block-start:18px;border-block-start:1px solid var(--color-cream-dark)}.actionBlock{display:flex;align-items:center;flex-wrap:wrap;gap:10px;flex:1;min-width:min(100%,340px)}.actionBlock>p{flex:1;min-width:210px;font-size:13px;color:var(--color-stone-dark);line-height:1.7;margin:0}.actionBlock>p strong{color:var(--color-navy)}.actionBlock:has(input)>p{flex-basis:100%}.actionBlock label{min-width:120px}.actionBlock input{min-height:38px}.remainder{align-self:center;color:var(--color-stone-dark);font-size:12px}.waiting{display:flex;align-items:center;gap:7px;color:var(--color-stone-dark);font-size:13px;margin:0}.waiting svg{flex:none;color:var(--color-gold-dark)}.empty{padding:26px 18px;background:var(--color-cream);border-radius:var(--radius-sm);color:var(--color-text-secondary);font-size:14px;line-height:1.8}
-.workspace :focus-visible{outline:2px solid var(--color-gold-dark);outline-offset:3px}.workspace input[type=number]{font-variant-numeric:tabular-nums}
-@media(max-width:1100px){.status{margin-inline-start:66px}}
-@media(max-width:800px){.productDetails>strong{font-size:19px}.productHeading{gap:10px}.productIcon{width:48px;height:48px}.status{margin-inline-start:auto}}
-@media(max-width:620px){.workspace{gap:18px}.heading{align-items:flex-start;flex-direction:column}.heading h2{font-size:20px}.reset{min-height:40px}.balance{padding:15px}.balanceRows{display:grid;grid-template-columns:1fr 1fr}.balanceRows>div{min-width:0;padding:10px}.tools{align-items:flex-start;flex-direction:column}.openTransfer{width:100%}.transferFields{grid-template-columns:1fr;gap:18px}.transferFooter{align-items:stretch;flex-direction:column}.submitTransfer{width:100%;min-height:46px}.movement{padding:20px 16px}.transferSummary{align-items:flex-start}.productDetails>strong{font-size:19px}.productMeta{gap:4px 12px;font-size:12px}.status{margin-inline-start:0;font-size:12px}.route{grid-template-columns:1fr;gap:22px;padding:22px 0}.route::before{inset-inline-start:21px;inset-inline-end:auto;top:44px;bottom:44px;width:1px;height:auto}.routeProgress{inset-inline-start:21px;inset-inline-end:auto;top:44px;bottom:44px;width:2px;height:auto;transform:scaleY(var(--route-progress));transform-origin:center top}.stop{flex-direction:row;align-items:center;gap:14px;padding:0;text-align:start;background:transparent}.markerSlot{width:44px;flex:none}.locationMarker{width:44px;min-height:44px;padding:0}.locationMarker>span{display:none}.stopLabel{gap:2px}.mobileHereNow{display:inline}.stopLabel>span{font-size:12px}.movementFooter{align-items:stretch}.actionBlock{align-items:stretch;flex-direction:column;min-width:100%}.actionBlock>p,.actionBlock:has(input)>p{width:100%;min-width:0;flex-basis:auto}.actionBlock label{width:100%}.actionBlock>button{width:100%;min-height:44px}.waiting{align-self:flex-start}.transferFooter{align-items:stretch;flex-direction:column}.submitTransfer{width:100%;min-height:46px}}
-@media(max-width:620px){:global([role="dialog"]):has(.createForm){max-height:95svh}:global([role="dialog"]):has(.createForm)>:nth-child(2){padding:var(--space-4)}:global([role="dialog"]):has(.createForm)>:last-child{padding-block:var(--space-3)}.createForm{gap:14px}.createForm label{gap:6px}.createForm input,.createForm select{min-height:42px;padding:10px}.transferFields{gap:10px}.modalBalances{margin-block-start:16px;padding-block-start:14px}.modalBalances .balanceRows>div{padding:8px}}
-
-.productMeta{display:block;line-height:1.6}
-.receiptControls{align-items:flex-end;justify-content:space-between;gap:20px}
-.receiptEntry{display:flex;flex-direction:column;gap:10px;min-width:0}
-.receiptEntry h4{margin:0;font-size:14px;font-weight:700;line-height:1.5}
-.receiptError{color:var(--color-danger-text);font-size:var(--font-size-sm)}
-.receiptEntry h4 label{font:inherit}
-.receiptQuantity{display:flex;align-items:center;gap:12px}
-.receiptQuantity input{width:116px;min-height:42px;flex:none}
-.receiptControls>button{margin-inline-start:auto}
-@media(max-width:620px){.receiptControls{align-items:stretch}.receiptQuantity{flex-wrap:wrap}.receiptControls>button{margin-inline-start:0}}
-@media(max-width:620px){.productHeading{flex:1 1 220px}.productMeta{font-size:12px}}
-:global([dir="ltr"]) .routeProgress{transform-origin:left center}
-
-/* App additions (the Admin app names its status tokens --color-green/red/blue, hence the fallbacks above): the busy state of the prototype buttons and the closed follow-up. */
-.openTransfer:disabled,.actionBlock>button:disabled{opacity:.48;cursor:not-allowed}
-.statusResolved{background:var(--color-success-bg, var(--color-green-bg))}.statusResolved .statusDot{background:var(--color-success, var(--color-green))}
-/* #243: a cancelled transfer reads as closed and neutral, from tokens both apps and the approved dark theme define. */
-.statusCancelled{background:var(--color-cream-dark)}.statusCancelled .statusDot{background:var(--color-text-secondary)}
-
-/* Dark theme (prototype lines 33-94) through the approved theme tokens: gold actions and marker. */
-:global(body[data-auth-theme="dark"]) :is(.openTransfer,.submitTransfer,.actionBlock>button,.locationMarker){background:var(--color-gold-solid);color:var(--color-on-gold)}
-:global(body[data-auth-theme="dark"]) :is(.openTransfer,.submitTransfer,.actionBlock>button):hover{background:var(--color-gold)}
-:global(body[data-auth-theme="dark"]) :is(.workspace,.createForm){color:var(--color-text-primary)}
-:global(body[data-auth-theme="dark"]) .stopIcon{background:var(--color-control-bg);border-color:var(--color-control-border);color:var(--color-muted-control)}
-@media (prefers-color-scheme: dark){
-:global(body[data-auth-theme="system"]) :is(.openTransfer,.submitTransfer,.actionBlock>button,.locationMarker){background:var(--color-gold-solid);color:var(--color-on-gold)}
-:global(body[data-auth-theme="system"]) :is(.openTransfer,.submitTransfer,.actionBlock>button):hover{background:var(--color-gold)}
-:global(body[data-auth-theme="system"]) :is(.workspace,.createForm){color:var(--color-text-primary)}
-:global(body[data-auth-theme="system"]) .stopIcon{background:var(--color-control-bg);border-color:var(--color-control-border);color:var(--color-muted-control)}
+.transferFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.transferAvailability { margin: 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); line-height: var(--line-text); }
+.receiptError { color: var(--color-danger-text); font-size: var(--font-size-sm); }
+.transferFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; inline-size: 100%; }
+.transferFooter > span { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.modalBalances { margin-block-start: 20px; padding-block-start: 16px; border-block-start: 1px solid var(--wb-border); }
+.balance :is(h3, p, ul) { margin: 0; padding: 0; list-style: none; }
+.balance h3 { color: var(--wb-ink); font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); }
+.balance p { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.balance li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding-block: 8px; border-block-end: 1px solid var(--wb-border); font-variant-numeric: tabular-nums; }
+.balance li:last-child { border-block-end: 0; }
+.balance li > strong { color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.balance li > small { flex-basis: 100%; color: var(--wb-ink-muted); font-size: var(--font-size-sm); text-align: end; }
+@media (max-width: 620px) {
+  .transferFields { grid-template-columns: minmax(0, 1fr); }
 }

@@ -23,7 +23,7 @@ async function openCatalog({ app, browser, screen }, language: 'ar' | 'en', them
   await expect(navigation.getByRole('link', english ? 'Products' : 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
   await openFromRail(screen, english ? 'Products' : 'إدارة المنتجات');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', english ? 'Products Management' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', english ? 'Products' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   return main;
 }
 
@@ -50,7 +50,7 @@ const isDark = (colour: string) => {
 function headerLayout(browser) {
   return browser.evaluate(() => {
     const title = document.querySelector('[role="dialog"] h2');
-    const close = title?.parentElement?.querySelector('button');
+    const close = title?.closest('[data-staff-dialog-header]')?.querySelector('button');
     if (!title || !close) return 'missing';
     const start = document.querySelector('[role="dialog"]')?.getAttribute('dir') === 'rtl'
       ? title.getBoundingClientRect().right > close.getBoundingClientRect().right
@@ -71,9 +71,9 @@ test('the branch\'s English label windows mirror the reference layout and the da
   const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await row.getByRole('button', 'Options').tap();
   await expect(screen.getByRole('menu')).toBeVisible();
-  expect(isDark(await effectiveBackground(browser, 'main [role="menu"]'))).toBe(true);
-  expect(isDark(await browser.evaluate(() => getComputedStyle(document.querySelector('main [role="menuitem"]')!).color))).toBe(false);
-  await row.getByRole('menuitem', 'Print QR Labels').tap();
+  expect(isDark(await effectiveBackground(browser, '[role="menu"]'))).toBe(true);
+  expect(isDark(await browser.evaluate(() => getComputedStyle(document.querySelector('[role="menuitem"]')!).color))).toBe(false);
+  await screen.getByRole('menuitem', 'Print QR Labels').tap();
   const single = screen.getByRole('dialog', 'Print Single-Product QR Labels');
   await expect(single.getByRole('img', 'QR code for Mosaic Mirror')).toBeVisible();
   await single.getByRole('button', 'A4').tap();
@@ -169,21 +169,21 @@ test('a failed catalog request does not report an empty catalog', { session: 'st
   const main = await openCatalog({ app, browser, screen }, 'en', 'dark');
   await expect(main.getByRole('alert').filter({ hasText: 'Could not load products' })).toBeVisible();
   await expect(main.getByRole('table')).toHaveCount(0);
-  await expect(main.getByText(/No product cards yet|No data/)).toHaveCount(0);
+  await expect(main.getByText(/No products yet|No products match/)).toHaveCount(0);
 });
 
 test('a failed request list shows one failure card with a retry and no empty queue', { session: 'store-manager' }, async ({ app, browser, screen }) => {
-  const endpoint = '**/api/store-manager/product-requests';
+  const endpoint = '**/api/store-manager/product-requests*';
   await browser.route(endpoint, (route) => route.fulfill({ status: 503, json: {} }));
   await app.open('/store/?page=products&tab=requests');
   const main = screen.getByRole('main');
   const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل طلباتك' });
   await expect(failure).toBeVisible({ timeout: 15_000 });
   await expect(main.getByText('لا توجد طلبات مطابقة للفلاتر الحالية.')).toHaveCount(0);
-  await expect(main.getByRole('tablist', 'نوع طلباتي')).toHaveCount(0);
+  await expect(main.getByRole('group', 'نوع طلباتي')).toHaveCount(0);
   await browser.unroute(endpoint);
   await failure.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByRole('tablist', 'نوع طلباتي')).toBeVisible();
+  await expect(main.getByRole('group', 'نوع طلباتي')).toBeVisible();
   await expect(failure).toHaveCount(0);
 });
 
@@ -205,7 +205,7 @@ test('single QR labels use two copies without positive stock and stop at 1000', 
     await findProduct(main, 'Mosaic Mirror');
     const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
     await row.getByRole('button', 'خيارات').tap();
-    await row.getByRole('menuitem', 'طباعة ملصقات QR').tap();
+    await screen.getByRole('menuitem', 'طباعة ملصقات QR').tap();
     const dialog = screen.getByRole('dialog');
     const quantity = dialog.getByRole('group', 'عدد الملصقات');
     results.push(Number(await quantity.textContent()));
@@ -226,19 +226,16 @@ test('a new branch product sends the QR toggle in the multipart request', { sess
   });
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const dialog = screen.getByRole('dialog');
-  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم المنتج').fill('QA Tray');
   await dialog.getByLabel('المادة والمواصفات').fill('Brass');
   await dialog.getByLabel('السعر المقترح').fill('120');
   await dialog.getByLabel('الكمية المتاحة').fill('2');
-  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await dialog.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
   await expect(dialog.getByRole('article')).toHaveCount(1);
   const submit = dialog.getByRole('button', 'إرسال طلب الإضافة');
   await submit.tap();
   await expect.poll(() => flags.length).toBe(1);
-  await dialog.getByRole('tab', 'المعلومات').tap();
-  await dialog.getByRole('button', 'مفعّل').tap();
+  await dialog.getByRole('switch', 'إنشاء رمز QR').tap();
   await submit.tap();
   await expect.poll(() => flags.length).toBe(2);
   expect(flags).toEqual(['1', '0']);
@@ -289,7 +286,17 @@ test('#179 the branch add-product window names each wrong field, and asks before
   await expect(add).toHaveCount(0);
 
   await open.tap();
-  await browser.evaluate(() => (document.querySelector('[role="dialog"] button[type="submit"]') as HTMLButtonElement).click());
+  const submit = () => browser.evaluate(() => (document.querySelector('[role="dialog"] button[type="submit"]') as HTMLButtonElement).click());
+  await submit();
+  // The photos stand first in the window: a missing one is said together with the fields, and takes the focus (#404).
+  const photos = add.getByRole('button', 'Upload product photos by dragging or clicking');
+  const missing = add.getByRole('alert').filter({ hasText: 'Add at least one photo to create this product.' });
+  await expect(photos).toBeFocused();
+  await expect(missing).toHaveCount(1);
+  await expect(add.getByText('Enter the product name.', { exact: true })).toBeVisible();
+  await photos.setInputFiles('tests/fixtures/product-request.png');
+  await expect(missing).toHaveCount(0);
+  await submit();
   await expect(name).toBeFocused();
   // Every marked field, with the text its aria-describedby points at.
   expect(await browser.evaluate(() => Object.fromEntries([...document.querySelectorAll('[role="dialog"] form [aria-invalid="true"]')]
@@ -313,13 +320,13 @@ test('#179 the branch add-product window names each wrong field, and asks before
 test('#179 the request filters stay in the address through a reload, and an unknown value is ignored', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/?page=products&tab=requests&type=no-such-type&status=no-such-status');
   const main = screen.getByRole('main');
-  const types = main.getByRole('tablist', 'نوع طلباتي');
+  const types = main.getByRole('group', 'نوع طلباتي');
   const all = main.getByRole('button', 'كل الحالات');
-  await expect(types.getByRole('tab', /^الكل/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(types.getByRole('button', /^الكل/)).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
   await expect(all).toHaveAttribute('aria-pressed', 'false');
-  await types.getByRole('tab', /^طلبات تعبئة/).tap();
+  await types.getByRole('button', /^طلبات تعبئة/).tap();
   await all.tap();
   await browser.reload();
-  await expect(types.getByRole('tab', /^طلبات تعبئة/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(types.getByRole('button', /^طلبات تعبئة/)).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
   await expect(all).toHaveAttribute('aria-pressed', 'true');
 });

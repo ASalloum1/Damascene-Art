@@ -1,0 +1,89 @@
+.page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; color: var(--wb-ink-body); }
+.tools .store { inline-size: auto; max-inline-size: 260px; field-sizing: content; }
+/* The search, the place and the day stand beside the sections, and together under them when the row is too long. */
+.tools { display: flex; flex: 1 1 380px; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.search { flex: 1 1 160px; max-inline-size: 300px; }
+.note { display: grid; min-block-size: 150px; margin: 0; padding: 20px; place-items: center; color: var(--wb-ink-muted); text-align: center; }
+
+/* The table. What happened and its amount carry the row; when, how and its number stand quietly beside them. */
+.entries { white-space: nowrap; }
+.entries .what { inline-size: 40%; white-space: normal; }
+.entries .time { inline-size: 1%; color: var(--wb-ink-muted); }
+.entries .what small { display: block; }
+.name { color: var(--wb-ink); font-weight: var(--font-weight-medium); }
+.others { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); }
+.kind { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.kind > svg { flex: none; }
+.kind > svg:dir(rtl) { transform: scaleX(-1); }
+.kind[data-way='in'] > svg { color: var(--wb-success); }
+.kind[data-way='out'] > svg { color: var(--wb-danger); }
+.noArrow { inline-size: 16px; }
+.amount { color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.returned { color: var(--wb-danger); }
+.courier { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); }
+.entries .reference { inline-size: 1%; }
+.reference button { color: var(--wb-ink-muted); }
+
+/* The day's sums stay in sight at the end of the list, over the page's own padding. */
+.foot { position: sticky; inset-block-end: calc(-1 * var(--page-end, 0px)); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; min-block-size: 48px; padding: 8px 16px; border-block-start: 1px solid var(--wb-border-strong); border-end-start-radius: var(--radius-card); border-end-end-radius: var(--radius-card); background: var(--wb-surface); color: var(--wb-ink-muted); }
+.sides { display: flex; flex-wrap: wrap; gap: 4px 28px; color: var(--wb-ink-body); font-variant-numeric: tabular-nums; }
+.sides strong { margin-inline-start: 4px; color: var(--wb-ink); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+/* The sums and what they are made of stand together. */
+.sums { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; }
+.sides [data-quiet], .sides [data-quiet] strong { color: var(--wb-ink-muted); font-weight: var(--font-weight-normal); }
+
+/* The panel of one entry. */
+.entry { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; color: var(--wb-ink-body); font-size: var(--font-size-base); }
+.lead { display: grid; gap: 4px; }
+.number { white-space: nowrap; }
+.lead > .kind { color: var(--wb-ink-muted); }
+.lead strong { color: var(--wb-ink); font-size: var(--font-size-2xl); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; line-height: var(--line-tight); }
+.facts { display: grid; margin: 0; }
+.scope { margin: 12px 0 0; color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 10px; }
+.facts > div + div { border-block-start: 1px solid var(--wb-border); }
+.facts dt { flex: none; color: var(--wb-ink-muted); }
+.facts dd { min-inline-size: 0; margin: 0; color: var(--wb-ink); font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
+.sides + .facts { margin-block-start: 12px; border-block-start: 1px solid var(--wb-border); }
+.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.part > h3 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.lines tbody th { font-weight: var(--font-weight-medium); }
+.lines td { white-space: nowrap; }
+.coupon tr + tr > :is(th, td) { border-block-start: 0; }
+.coupon tr:not(:last-child) > :is(th, td) { border-block-end: 0; }
+.coupon tr:not(:last-child) > * { color: var(--wb-ink-body); font-weight: var(--font-weight-normal); }
+.product { display: inline-flex; align-items: center; gap: 8px; max-inline-size: 100%; }
+.product > :last-child { min-inline-size: 0; }
+.photos { border: 1px solid var(--wb-gold-border); color: var(--wb-gold-text); }
+.noPhotos { flex: none; inline-size: var(--control-sm); }
+/* The receipt waits outside the screen; only the printer sees it. */
+@media screen { .offscreen { position: fixed; inset-block-start: 0; inset-inline-start: -200vw; inline-size: 80mm; visibility: hidden; } }
+
+/* On a phone a row is two lines: what and how much, then when, how and its number. */
+@media (max-width: 640px) {
+  .search { flex-basis: 100%; max-inline-size: none; }
+  .tools .store { max-inline-size: none; }
+  .entries, .entries tbody { display: block; }
+  .entries thead { position: absolute; clip-path: inset(50%); }
+  .entries tbody tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; padding: 10px 12px; border-block-end: 1px solid var(--wb-border); }
+  .entries tbody tr:last-child { border-block-end: 0; }
+  .entries.entries tbody td { block-size: auto; padding: 0; border: 0; }
+  .entries .what { grid-area: 1 / 1 / 2 / 4; inline-size: auto; }
+  .entries .amount { grid-area: 1 / 4; justify-self: end; white-space: normal; }
+  .entries .time { grid-area: 2 / 1; inline-size: auto; }
+  .entries .kindCell { grid-area: 2 / 2; }
+  .entries .reference { grid-area: 2 / 4; inline-size: auto; justify-self: end; }
+  .entries .place { grid-area: 2 / 3; overflow: hidden; color: var(--wb-ink-muted); text-overflow: ellipsis; }
+  /* The pieces follow the name, so a row stays at two lines. */
+  .entries .what small { display: inline; white-space: nowrap; }
+  .entries .what small::before { content: '\00b7'; margin-inline: 5px; }
+  .entries :is(.time, .kindCell, .reference, .place) { font-size: var(--font-size-sm); }
+  .foot { padding-inline: 12px; }
+  /* The section above says how many there are; a search says it here. */
+  .foot > [data-count] { display: none; }
+  .foot .sums { flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; gap: 12px; }
+  .foot .sides { gap: 0 16px; }
+  .foot .sides strong { font-size: var(--font-size-md); }
+  .foot button { padding-inline: 14px; }
+  .foot button > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+}

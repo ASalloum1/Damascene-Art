@@ -7,6 +7,7 @@ import {
   normalizeBasePath,
   parsePositiveIntParam,
   resolveStaffRoute,
+  samePageUnder,
 } from './staffRouter.mjs';
 
 const STORE_ROUTES = [
@@ -256,4 +257,20 @@ test('resolveStaffRoute preserves query params across legacy notification aliase
   assert.equal(standaloneReturn.tab, 'returns');
   assert.equal(standaloneReturn.canonicalUrl, '/orders?order=55&tab=returns');
   assert.equal(buildNavigationOptions(standaloneReturn, 1).orderId, 55);
+});
+
+test('an address that only opens or closes a record leaves the page under it', () => {
+  const list = '/store/products?tab=inventory&status=low';
+  assert.equal(samePageUnder(`${list}&product=5`, list), true);
+  assert.equal(samePageUnder('/store/products?product=5&status=low&tab=inventory', list), true);
+  assert.equal(samePageUnder('/admin/orders?open=DA-1&customer=3', '/admin/orders?open=DA-2'), true);
+  assert.equal(samePageUnder('/store/returns?receipt=POS-000004', '/store/returns'), true);
+  assert.equal(samePageUnder('/admin/products?tab=transfers&transfer=7', '/admin/products?tab=transfers'), true);
+  assert.equal(samePageUnder('/admin/products?tab=requests&requestId=restock-7', '/admin/products?tab=requests&requestId=4'), true);
+  assert.equal(samePageUnder('/admin/stores?branch=3', '/admin/stores'), true);
+  assert.equal(samePageUnder('/admin/messages?tab=support&conversationId=7', '/admin/messages?tab=support&conversationId=9'), true);
+  assert.equal(samePageUnder('/store/messages?section=fulfillment&task=12', '/store/messages?section=fulfillment'), true);
+  assert.equal(samePageUnder('/admin/reviews?queue=all&review=product-7', '/admin/reviews?queue=all'), true);
+  assert.equal(samePageUnder(`${list}&product=5`, '/store/products?tab=catalog&status=low'), false);
+  assert.equal(samePageUnder('/store/orders', '/store/products'), false);
 });

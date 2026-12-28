@@ -1,0 +1,1 @@
+.thumb { display: grid; flex: none; place-items: center; border-radius: 8px; background: var(--wb-surface-hover); color: var(--wb-ink-muted); object-fit: cover; }

@@ -38,7 +38,7 @@ class ProductCart extends Model
 
     public function allocations(): HasMany
     {
-        return $this->hasMany(OrderItemAllocation::class);
+        return $this->hasMany(OrderItemAllocation::class)->chaperone();
     }
 
     /** Units a branch accepted back in a confirmed return visit (ADR 0011). */

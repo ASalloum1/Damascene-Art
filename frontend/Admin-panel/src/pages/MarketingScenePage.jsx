@@ -1,6 +1,7 @@
 // Admin «توليد المشهد التسويقي» (#280 redesign: shared balanced studio workspace).
 import { useCallback, useEffect, useState } from 'react';
 import {
+  fetchSceneAllowance,
   fetchSceneThemes,
   generateMarketingScene,
   saveMarketingScene,
@@ -12,6 +13,7 @@ import { useToast } from '../components/ui/Toast.jsx';
 import MarketingSceneWorkspace from '../../../shared/marketingScene/MarketingSceneWorkspace.jsx';
 
 const SCENE_API = {
+  fetchSceneAllowance,
   fetchSceneThemes,
   generateMarketingScene,
   saveMarketingScene,

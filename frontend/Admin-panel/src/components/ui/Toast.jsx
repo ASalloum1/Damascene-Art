@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
+import { isolateMoney } from '../../../../shared/inlineValue.jsx';
 import { documentToastLocale } from '../../../../shared/toastLocale.mjs';
 import { keepToastsAboveModalDialogs } from '../../../../shared/toastTopLayer.mjs';
 import styles from './Toast.module.css';
@@ -55,7 +56,7 @@ function ToastItem({ id, message, type = 'info', locale, duration, onDismiss }) 
       dir={locale.dir}
     >
       <Icon size={18} strokeWidth={1.8} className={styles.toastIcon} />
-      <span className={styles.toastMessage}>{message}</span>
+      <span className={styles.toastMessage}>{isolateMoney(message)}</span>
       <button
         type="button"
         onClick={handleDismiss}
@@ -130,6 +131,9 @@ export function ToastProvider({ children }) {
       {host ? (
         createPortal(
           <div ref={regionRef} className={styles.container} role="region" aria-label={containerLocale.regionLabel} lang={containerLocale.lang} dir={containerLocale.dir}>
+            {/* An open dialog hides everything from screen readers that holds no live region at that moment; this keeps the
+                place of the coming toasts readable. Every toast is a live region of its own. */}
+            <span aria-live="polite" hidden />
             {toasts.map((t) => (
               <ToastItem
                 key={t.id}

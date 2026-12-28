@@ -1,0 +1,47 @@
+/* One request beside its list (#245, #404). */
+.panel { display: grid; outline: none; grid-template-columns: minmax(0, 1fr); gap: 24px; color: var(--wb-ink-body); font-size: var(--font-size-base); }
+.lead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-block-end: -8px; }
+.unread { margin-inline-start: auto; }
+.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.part > h3 { margin: 0; color: var(--wb-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-semibold); }
+.quiet { margin: 0; color: var(--wb-ink-muted); line-height: var(--line-text); }
+.link { padding: 0; border: 0; background: none; color: var(--wb-ink); font: inherit; font-weight: var(--font-weight-medium); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* Where the request stands and what it asks of us, over its route. */
+.now { font-weight: var(--font-weight-semibold); }
+.now > span { color: var(--wb-ink); font-size: var(--font-size-lg); font-weight: inherit; }
+.next { margin: 0; color: var(--wb-ink); line-height: var(--line-text); }
+.next > strong { font-weight: var(--font-weight-semibold); }
+
+/* The route: a tick on what is done, a full circle on the step it stands at, an empty one on what is left. */
+.stepper { counter-reset: step; display: flex; margin: 0; padding: 4px 0 0; list-style: none; }
+.stepper > li { position: relative; counter-increment: step; display: grid; flex: 1 1 0; justify-items: center; align-content: start; gap: 8px; min-inline-size: 0; padding-inline: 2px; color: var(--wb-ink-muted); font-size: var(--font-size-sm); line-height: var(--line-tight); text-align: center; }
+.stepper > li:not(:last-child)::before { content: ''; position: absolute; inset-block-start: 15px; inset-inline-start: calc(50% + 20px); inline-size: calc(100% - 40px); border-block-start: 2px solid var(--wb-border-strong); }
+.stop { display: grid; place-items: center; block-size: 32px; inline-size: 32px; border: 2px solid var(--wb-border-strong); border-radius: 50%; color: var(--wb-ink-muted); font-variant-numeric: tabular-nums; }
+.stop:empty::before { content: counter(step); }
+.stepper > li[data-done] { color: var(--wb-ink-body); }
+.stepper > li[data-done]::before { border-color: var(--color-green); }
+.stepper > li[data-done] > .stop { border-color: var(--color-green); color: var(--color-green); }
+.stepper > li[aria-current] { color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.stepper > li[aria-current] > .stop { border-color: var(--color-main); background: var(--color-main); color: var(--color-on-main); }
+@media (max-width: 500px) {
+  .stepper > li { font-size: var(--font-size-xs); }
+  .stop { block-size: 28px; inline-size: 28px; }
+  .stepper > li:not(:last-child)::before { inset-block-start: 13px; inset-inline-start: calc(50% + 17px); inline-size: calc(100% - 34px); }
+}
+
+.figures { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0; }
+.figures > [data-wide] { flex: 1 1 100%; }
+.figures dt { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.figures dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; color: var(--wb-ink); }
+.figures dd > strong { font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.figures dd > small { color: var(--wb-ink-muted); font-size: var(--font-size-sm); }
+.figures dd > p { margin: 0; line-height: var(--line-text); overflow-wrap: anywhere; }
+
+.steps { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; }
+.steps > p { flex-basis: 100%; margin: 0; }
+.ways { display: flex; flex-wrap: wrap; gap: 4px; margin-inline-start: auto; }
+@media (max-width: 500px) {
+  .steps > button { flex: 1 0 auto; }
+  .ways { flex: 1 0 100%; justify-content: space-between; }
+}
