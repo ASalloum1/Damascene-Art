@@ -39,7 +39,8 @@ class StoreCustomerSceneEditRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('text'))) {
-            $this->merge(['text' => Str::squish($this->input('text')) ?: null]);
+            $text = Str::squish($this->input('text'));
+            $this->merge(['text' => $text === '' ? null : $text]);
         }
     }
 

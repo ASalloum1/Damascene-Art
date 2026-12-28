@@ -87,6 +87,15 @@ class ProductWishTest extends TestCase
         $this->assertSame(['prompt' => 'هدية', 'text' => 'رؤى وآية', 'hand' => 'ruqaa', 'craft' => 'laser'], $this->sent());
     }
 
+    public function test_a_single_zero_is_lettering_too(): void
+    {
+        $this->serviceDraws();
+
+        $this->ask(['text' => '0'])->assertOk();
+
+        $this->assertSame('0', $this->sent()['text']);
+    }
+
     /** The commonest wish from the assistant: a name, and nothing else to say. */
     public function test_a_name_alone_is_enough(): void
     {
