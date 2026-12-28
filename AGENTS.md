@@ -13,7 +13,7 @@ Apply the global `AGENTS.md` first. This file adds repository-specific guidance.
 | `ai-services/` | Python 3.12 FastAPI services: `damascene-chatbot/`, `visual-search/`, `scene-generation/`, `mosaic-restore/`, plus the `serve_all.py` gateway. `mosaic-restore/engine/` is a colleague's code under a hash manifest: never reformat or tidy it ([its README](ai-services/mosaic-restore/README.md#the-engine)) |
 | `ai-services/review-emotion/` | The #134 review emotion analysis experiment. Keep corpora, benchmark items and the shared Jev spend ledger in the same external `REVIEW_EMOTION_DATA_DIR` across runs. [Jev commands](ai-services/review-emotion/README.md#part-b-jev) are paid and gated on frozen dev. Only the scoring workflow may use benchmark test gold. |
 | `docs/` | Requirements, API reference (`docs/api.md`), agent workflows (`docs/agents/`), approved design references, audits and QA evidence |
-| `docs/academic/` | English research write-ups for the AIU graduation report (`review-emotion/` for #134) |
+| `docs/academic/` | English research write-ups for the AIU graduation report (`review-emotion/` for #134, `assistant-agents/` for #199) |
 | `decisions/` | Architecture decision records |
 | `package.json`, `tools/dev/` | Root commands that run the whole application (`npm run dev`, `stop`, `doctor`, `secrets:sync`) |
 | `.github/workflows/ci.yml` | CI for pull requests to `sandbox` and `main` |

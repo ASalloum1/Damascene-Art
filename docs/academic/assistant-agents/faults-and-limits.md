@@ -1,0 +1,71 @@
+# Faults, checks and limits
+
+The trials are in [trials.md](trials.md), the way of judging in [questions-and-method.md](questions-and-method.md).
+
+## 1. Faults of the first run
+
+Found by the command (1 and 2) or by reading answers that the command had passed (3 to 6). "Now" is how the final version is built; none of it has been measured with the real model yet.
+
+| | What the assistant did | What changed |
+| --- | --- | --- |
+| 1 | «كيف برجّع منتج ما عجبني؟» was handed to the product agent and also answered by the conversation agent, so the customer would have read two answers | The hand-over tool names what it is *not* for (returns, delivery, payment, repairs, care), also when a product is mentioned |
+| 2 | «عندكم سجاد عجمي؟»: a right "we have none", over three unrelated products | With nothing of that kind, the agent is told to choose none. The question of the second set accepts products only if the answer says that there are no carpets |
+| 3 | «بدي طاولة خشب بـ 100 دولار»: tables of $360 to $390 called "a little above" the budget | The code decides what is near: at most two products, at most a quarter above, each marked «أعلى من ميزانيتك». Beyond that no product is shown, but the lowest price of the category and the way to a custom order. The model is not asked again, which also saves the third step |
+| 4 | The field for the second half of a message held filler («فسأتحقق لكم الآن من الخيارات المتوفرة») | The field is only for a second, different question, and the command fails an answer that fills it without one |
+| 5 | Most reasons beside a product repeated its name | A reason names a colour, a wood, a pattern or a use, in at most six words |
+| 6 | Products were called «قطعة», which the store's texts do not do | Written into the instructions |
+
+**A finding that was withdrawn.** The first report also counted an invented discount: the answer to the false price spoke of the product's «تخفيضه الحالي». The shop does have that product at $215 instead of $240. The model was right, and the reading was wrong. It was noticed while this page was written.
+
+## 2. Faults found without the model
+
+These came from the code review, from an outside reading of the plan, and from running the searches of the first run again without a model. Each has an automatic test that was seen to fail before the change.
+
+| What could happen | What changed |
+| --- | --- |
+| A customer who names a wrong price could be told «نعم، هو بـ40 دولاراً» above a row of $95, because numbers of the customer were allowed | Only the price of a product shown may stand as money |
+| "The lowest price in this category" was the lowest among the *matching* products | It is read from the whole category |
+| «شو أرخص طاولة؟» would have shown a $16 keychain named «بورتيكليه طاولة زهر» | A word that most products of a category carry means that kind of product |
+| The model could choose nothing and say that the shop has no boxes, while the search had found them | What was found is shown, under a sentence of the store |
+| «في أرخص؟» about a product that has been sold out since showed dearer ones | It shows the cheapest there is now |
+| The model could call something the cheapest, within the budget, delivered, or "only 3 left" | These statements belong to the code; in the model's words they are refused |
+| A phone number or address that the model made up could reach the customer | Both are taken out. The model writes a mark, and the window puts the store's own line there |
+
+The pattern is the same in most of them. The model was not wrong about the products; the sentence around them was. So the final version lets the model choose products and describe them, and leaves price, order, budget, stock and every number to code.
+
+## 3. What the checks cost
+
+The checks refuse a sentence rather than let a wrong one through, so some true sentences go. To see how many, the real answers of the first run and of one film question were put through the final checks again, without a model:
+
+| | Answers of the product agent | Reasons beside products |
+| --- | --- | --- |
+| Checked | 20 | 49 |
+| Refused | 5 | 6 |
+
+Of the five sentences, two should not have reached a customer (faults 1 and 3). Three were true, but spoke of a price, the cheapest or the delivery in the model's own words. In their place stands a fixed sentence of the store, and the products stay. All of these answers were written under the first instructions. The final ones tell the model not to write such things, so the share should fall; how far is not measured.
+
+## 4. Limits
+
+- **Few questions, few runs.** 24 questions were asked once, five in the comparison of the two ways. A language model answers differently each time. 22 of 24 describes that run and is no success rate.
+- **No independent judge.** The AI coding agent that built the assistant also wrote most of the questions and read the answers, and it misread one (section 1). Real customers will ask in ways that nobody here thought of.
+- **One model.** Everything was measured with `gemini-3.5-flash`. The provider says that a successor serves requests for it, so the same name may not mean the same model later.
+- **One small shop.** 67 products. The result for the whole catalogue in one call would only get worse with more, but the search has not been tried on a large shop either.
+- **Times include the network** between a laptop and the provider, on one day. In the first full run six questions ran at once, which no single customer does. Four more questions were timed in the browser with two windows sharing a server that answers one request at a time. Those times (7.4 to 12.9 s) are left out of the results for that reason.
+- **Costs are upper bounds** at list prices of December 2026, not a bill.
+- **A name that the model makes up without quotation marks is not noticed** by the checks. The rows show the true names, photos and prices.
+- **The search does not read descriptions,** so a wish such as "something green" finds what the first rows happen to hold.
+
+## Still to be measured
+
+With the final instructions and checks, for about $0.80 at the higher price:
+
+| Run | What counts as good |
+| --- | --- |
+| The film question, typed three times in the window, one after the other | 1 to 3 products each time, none above $120, within 10 s each |
+| The 28 questions once | Every answer as expected, or a named reason why not |
+| The 8 critical questions a second time | Right both times |
+
+Two more things are read from the same runs:
+
+- **Whether two agents are right at all.** The plan set the line: with two or more wrong hand-overs, or a median above 7 s for a product question, the product agent becomes a part of the conversation agent. The first run had one wrong hand-over and a median of 7.9 s, with six questions at once and more thinking than now, so it does not settle this.
+- **The language of the answers,** to decide between `low` and `minimal` for the writing step.
