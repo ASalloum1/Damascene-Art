@@ -34,8 +34,8 @@ final readonly class AnswerCheck
     /** Before a sentence that answers with a no. */
     private const NO = '/^(?:و?لا|كلا|ابدا|no|nope|never|not)\b/u';
 
-    /** A question for a cost: a bare number that answers it is money. */
-    private const ASKS_THE_COST = '/\b(?:قديش|اديش|بكم|بقديش|كم \p{L}{0,2}(?:توصيل|شحن|كلف|تكلف|اجر|سعر|ثمن|رسوم)\p{L}*|[وبفل]?(?:سعر|اسعار|ثمن|اجره|اجور|رسوم)\p{L}*|\p{L}{0,2}كلف\p{L}*|how much|prices?|costs?|fees?|charges?)\b/u';
+    /** A question for a cost: a bare number that answers it is money. «مرحبا بكم» asks for none. */
+    private const ASKS_THE_COST = '/^و?بكم\b|\b(?:قديش|اديش|بقديش|كم \p{L}{0,2}(?:توصيل|شحن|كلف|تكلف|اجر|سعر|ثمن|رسوم)\p{L}*|[وبفل]?(?:سعر|اسعار|ثمن|اجره|اجور|رسوم)\p{L}*|\p{L}{0,2}كلف\p{L}*|how much|prices?|costs?|fees?|charges?)\b/u';
 
     /** The customer's own money: «لديك 120 دولاراً». */
     private const THEIRS = '/^[وف]?(?:لديك|معك|عندك|ميزاني.*|budget.*|have)$/u';

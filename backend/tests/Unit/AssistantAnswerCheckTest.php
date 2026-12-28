@@ -255,6 +255,8 @@ class AssistantAnswerCheckTest extends TestCase
             'in English' => ['How much is shipping?', 'It is 40.', false],
             'one that the store names' => ['قديش أقل طلب؟', 'هو 25 فقط.', true],
             'one way to ship' => ['كيف تُحسب تكلفة الشحن؟', 'داخل سوريا طريقة شحن واحدة، يدفعها العميل عند الاستلام.', true],
+            'a greeting' => ['مرحباً بكم، منذ متى تعملون؟', 'نعمل منذ 1960.', true],
+            'for how much' => ['بكم التوصيل؟', 'التوصيل 40 فقط.', false],
             'no question for a cost' => ['ما دلالة النجمة المثمّنة؟', 'نجمة ذات 16 رأساً.', true],
             'days' => ['قديش بياخد التوصيل؟', 'يصل خلال 7 أيام.', true],
             'steps' => ['كيف أطلب؟', 'الطلب بثلاث خطوات.', true],
