@@ -27,8 +27,10 @@ class StepResponse(BaseModel):
 @dataclass(frozen=True)
 class Agent:
     name: str
-    # When the conversation agent hands over: it reads this and nothing else about the agent.
+    # When the conversation agent hands over: what the tool says of itself, and a rule among those of handover.py. It
+    # reads nothing else about the agent.
     hand_over_when: str
+    hand_over_rule: str
     request: type[StepRequest]
     messages: Callable[[Any], list[dict]]
     tools: Callable[[Any], list[dict]]

@@ -94,6 +94,7 @@ SHOW = tool(
 AGENT = Agent(
     name="products",
     hand_over_when="Finds and compares products in the shop: a wish, a gift, a budget, a price, or a follow-up about products shown before. Not for returns, delivery, payment, repairs or care.",
+    hand_over_rule="""Products: you know the crafts, but not which products are in the shop now; `hand_over_to_products` does. Call it when the customer wants to find, choose or compare products, asks for a gift or a suggestion, asks what there is or what it costs, or goes on about products shown before (cheaper, smaller, the second one, is it in a branch). Do not suggest or describe a product yourself. Never for a question about returns, delivery, payment, repairs, care, an order, an account or how to reach the store, even when the question names a product: answer that yourself as described above.""",
     request=ProductStepRequest,
     messages=messages,
     tools=lambda request: [SHOW] if request.must_finish else [SEARCH, SHOW],

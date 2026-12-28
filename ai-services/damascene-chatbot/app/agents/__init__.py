@@ -4,7 +4,7 @@ A new one is a file like products.py with a line here, and a class with a line i
 (backend/app/Services/assistant/Assistant.php), which runs the loop and decides what it may read.
 """
 
-from app.agents import products
+from app.agents import orders, products
 from app.agents.base import Agent
 
-AGENTS: dict[str, Agent] = {agent.name: agent for agent in (products.AGENT,)}
+AGENTS: dict[str, Agent] = {agent.name: agent for agent in (products.AGENT, orders.AGENT)}

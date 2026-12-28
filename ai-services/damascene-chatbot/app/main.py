@@ -171,7 +171,7 @@ def create_app(warmup: bool = True) -> FastAPI:
         amounts = store_amounts(messages[0]["content"])
         agents = [AGENTS[name] for name in request.agents if name in AGENTS]
         if agents:
-            messages[0]["content"] += f"\n\n{rules(history)}"
+            messages[0]["content"] += f"\n\n{rules(agents, history)}"
         # In a thread: another customer's question, or an agent's step, does not wait for this model call.
         reply = await run_in_threadpool(llm.answer, messages, hand_over_tools(agents))
         handover = None
