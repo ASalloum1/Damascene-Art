@@ -1,26 +1,35 @@
 // The six checks share a built shop, never its writable database or sessions.
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createLayout } from '../../../tools/dev/layout.mjs';
+import { redactor, secretValues } from '../../../tools/dev/redact.mjs';
 import { REVERB_APP_KEY } from '../../e2e-stack.mjs';
+import { apps, demoHost } from './journey-apps.mjs';
 
 const [name, size] = process.argv.slice(2);
 const folder = path.resolve(process.env.JOURNEY_DIR || '.e2e/journey-shop');
-const run = (command, args, cwd, env) => execFileSync(command, args, {
-  cwd, env: { ...process.env, ...env }, stdio: 'inherit',
-});
+function run(command, args, cwd, overrides) {
+  const env = { ...process.env, ...overrides, TYPESAFE_API_KEY: '' };
+  const secrets = Object.entries(env).filter(([key]) => /(KEY|SECRET|TOKEN|PASSWORD)$/i.test(key));
+  const redact = redactor([...secretValues(createLayout()), ...secrets.map(([, value]) => value)]);
+  const result = spawnSync(command, args, { cwd, env, encoding: 'utf8' });
+  if (result.stdout) process.stdout.write(redact(result.stdout));
+  if (result.stderr) process.stderr.write(redact(result.stderr));
+  if (result.status !== 0) throw new Error(`${command} failed (${result.error?.code ?? result.signal ?? result.status})`);
+}
 
 if (name === 'prepare') {
   mkdirSync(path.dirname(folder), { recursive: true });
   mkdirSync(folder);
   run('php', ['artisan', 'demo:build', '--database=' + path.join(folder, 'shop.sqlite')], '../../backend', {
     APP_KEY: 'base64:' + randomBytes(32).toString('base64'),
-    APP_URL: 'http://journeys.test', APP_CONFIG_CACHE: '/dev/null/config.php',
-    DEMO_NAMES_PATH: '', TYPESAFE_API_KEY: '', MAIL_MAILER: 'array',
+    APP_URL: 'http://' + demoHost, APP_CONFIG_CACHE: '/dev/null/config.php',
+    DEMO_NAMES_PATH: '', MAIL_MAILER: 'array',
   });
-  for (const [app, base] of [['customer-guest', '/'], ['Admin-panel', '/admin/'], ['store-manager-dashboard', '/store/']]) {
+  for (const { app, base } of apps) {
     run('npm', ['run', 'build', '--', '--outDir', path.join(folder, app)], '../' + app, {
       APP_BASE_PATH: base, VITE_REVERB_APP_KEY: REVERB_APP_KEY, VITE_API_BASE_URL: '',
     });

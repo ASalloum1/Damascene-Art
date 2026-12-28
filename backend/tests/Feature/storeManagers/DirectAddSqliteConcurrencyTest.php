@@ -13,7 +13,7 @@ use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
 /**
- * On SQLite a direct `ProductRequestService::directAdd()` call waits for another writer instead of failing
+ * SQLite only. A direct `ProductRequestService::directAdd()` call waits for another writer instead of failing
  * with «database is locked». StaffWritesOnSqliteTest covers the outer transaction for HTTP requests.
  */
 class DirectAddSqliteConcurrencyTest extends TestCase

@@ -3,6 +3,7 @@ import { constants, copyFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { preview } from 'vite';
+import { apps, demoHost } from './journey-apps.mjs';
 import { createE2EStack, startStaffSceneStandIn } from '../../e2e-stack.mjs';
 
 const folder = process.env.JOURNEY_DIR;
@@ -25,8 +26,8 @@ await stack.startBackend({
         ['customer_return_visit_items', 'product_snapshot'], ['stock_transfers', 'product_image'],
         ['damaged_inventory_units', 'product_image'],
       ]) {
-        db.prepare(`UPDATE ${table} SET ${column} = replace(${column}, 'journeys.test', ?)
-          WHERE ${column} LIKE '%journeys.test%'`).run(new URL(origin).host);
+        db.prepare(`UPDATE ${table} SET ${column} = replace(${column}, ?, ?)
+          WHERE ${column} LIKE ?`).run(demoHost, new URL(origin).host, '%' + demoHost + '%');
       }
     } finally {
       db.close();
@@ -44,14 +45,11 @@ async function serve(app, base) {
   return String(port);
 }
 
+const ports = {};
+for (const { app, base, port } of apps) ports[port] = await serve(app, base);
 const gateway = spawn(process.execPath, ['../dev-gateway.mjs'], {
-  env: {
-    ...process.env, PUBLIC_PORT: String(stack.appPort),
-    CUSTOMER_PORT: await serve('customer-guest', '/'),
-    ADMIN_PORT: await serve('Admin-panel', '/admin/'),
-    STORE_PORT: await serve('store-manager-dashboard', '/store/'),
-  },
-  stdio: ['ignore', 'inherit', 'inherit'],
+  env: { ...process.env, ...ports, PUBLIC_PORT: String(stack.appPort) },
+  stdio: 'ignore',
 });
 stack.killOnStop(gateway);
 gateway.on('error', error => stack.fail('journeyGateway', error.message));

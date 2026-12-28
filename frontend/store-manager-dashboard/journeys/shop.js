@@ -23,6 +23,7 @@ export function journey(title, play) {
     const url = app.baseUrl;
     const phone = process.env.JOURNEY_PHONE === '1';
     const output = dirname(process.env.E2E_DATABASE_PATH);
+    // SQLite only. Observe the same committed rows the other roles see.
     const db = new DatabaseSync(process.env.E2E_DATABASE_PATH, { readOnly: true });
     db.exec('PRAGMA busy_timeout = 5000');
     const browser = await chromium.launch();
