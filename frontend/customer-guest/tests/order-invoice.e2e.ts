@@ -28,6 +28,7 @@ const COPY = {
   },
 };
 type Page = { app: App; browser: Browser; screen: Screen };
+const scrolled = (browser: Browser) => browser.evaluate(() => Math.round(window.scrollY));
 
 async function signOut(screen: Screen) {
   await fromAccount(screen, 'تسجيل الخروج');
@@ -46,7 +47,12 @@ async function buy({ app, browser, screen }: Page, language: 'ar' | 'en', theme:
   await app.open('/checkout');
   await expect(main.getByRole('heading', COPY[language].review)).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(PRODUCT, { exact: true })).toBeVisible();
-  await main.getByRole('button', COPY[language].confirm).tap();
+  // On a phone the button stands far down the page, so where the next page opens says something.
+  await browser.setViewport({ width: 390, height: 844 });
+  const confirm = main.getByRole('button', COPY[language].confirm);
+  await confirm.scrollIntoView();
+  expect(await scrolled(browser)).toBeGreaterThan(300);
+  await confirm.tap();
   const thanks = main.getByRole('status').filter({ hasText: COPY[language].thanks });
   await expect(thanks).toBeVisible({ timeout: 10_000 });
   return (await thanks.getByText(/^ORD-\d{8}-\d{4}$/).textContent())!.trim();
@@ -59,7 +65,8 @@ test('a confirmed order sends one invoice, and its button opens that order after
   const orderNumber = await buy({ app, browser, screen }, 'ar', 'light');
   await expect.soft(main.getByText(COPY.ar.onItsWay(customer))).toBeVisible();
   // The page opens at its very top, so the header covers nothing of it.
-  await expect.poll(() => browser.evaluate(() => Math.round(window.scrollY))).toBe(0);
+  await expect.poll(() => scrolled(browser)).toBe(0);
+  await browser.setViewport({ width: 1280, height: 720 });
 
   const invoice = await waitForEmail({ to: customer, subject: orderNumber });
   expect(invoice.subject).toBe(`فاتورة طلبك ${orderNumber}`);
