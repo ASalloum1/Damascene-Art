@@ -28,7 +28,7 @@ export function ReturnForm({ of, form, first }: { of: Omit<ReturnRequesting, 'fo
               <span><strong><bdi>{unit.name}</bdi></strong><small>{unit.of > 1 && <>{t(`${unit.number} من ${unit.of}`, `${unit.number} of ${unit.of}`)}{t('، ', ', ')}</>}<Money amount={unit.price} /></small></span>
             </label>
             {unit.chosen && (
-              <div className="mo-unit-why">
+              <div className="mo-unit-why" role="group" aria-label={unit.of > 1 ? RETURN[lang].unit(unit.number, unit.of) : undefined}>
                 <Select label={t('السبب', 'Reason')} value={unit.reason} error={unit.reasonMissing && RETURN[lang].missingReason} onChange={(event) => change(unit.id, { reason: event.target.value })}>
                   <option value="">{RETURN[lang].chooseReason}</option>
                   {Object.entries(RETURN[lang].reasons).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
