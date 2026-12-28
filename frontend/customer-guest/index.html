@@ -19,8 +19,10 @@
         if (lang === 'en') { root.lang = 'en'; root.dir = 'ltr'; }
         if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         root.dataset.theme = theme;
-        // The home page opens with the mirror, so its picture is asked for before the script that draws it.
-        if (location.pathname === '/') document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', href: '/mirror/mirror.webp', crossOrigin: 'anonymous' }));
+        // The home page opens with the mirror, so its pictures are asked for before the script that draws them (src/mirror/scene.ts).
+        if (location.pathname === '/') (matchMedia('(prefers-reduced-motion: reduce)').matches ? ['mirror'] : ['mirror', 'mirror-data', 'mirror-shadow']).forEach(function (name) {
+          document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', href: '/mirror/' + name + '.webp', crossOrigin: 'anonymous' }));
+        });
       })();
     </script>
   </head>
