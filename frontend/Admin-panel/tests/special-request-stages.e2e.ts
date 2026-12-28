@@ -157,7 +157,6 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   const amount = dialog.getByLabel(/^المبلغ المقبوض \(\$\)/);
   await expect(amount).toHaveValue('450');
   await amount.fill('440');
-  const neighbours = await lane('قيد التنفيذ').getByRole('article').count() - 1;
   await dialog.getByRole('button', 'تأكيد التسليم').tap();
   await expect(dialog).toBeHidden({ timeout: 15_000 });
 
@@ -166,7 +165,7 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   await expect(main.getByRole('article').filter({ hasText: description })).toHaveCount(0, { timeout: 15_000 });
   const notice = main.getByRole('status').filter({ hasText: `#${id}` });
   await expect(notice).toContainText('السجلّ');
-  if (neighbours === 0) await expect(notice.getByRole('button', 'فتح السجلّ')).toBeFocused();
+  if (await lane('قيد التنفيذ').getByRole('article').count() === 0) await expect(notice.getByRole('button', 'فتح السجلّ')).toBeFocused();
   else await expect.poll(() => browser.evaluate(() => document.activeElement?.closest('[data-lane]')?.getAttribute('aria-label') ?? '')).toBe('قيد التنفيذ');
   const delivered = await onServer(browser, id);
   expect(delivered.status).toBe('completed');
