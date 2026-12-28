@@ -30,4 +30,4 @@ The customer site got a new look (walnut, wine ink and pearl), and the three sta
 
 - A new page takes its parts from `frontend/shared/ui/`. A part that is missing is added there, not in the page.
 - A Base UI part first imported in a lazy piece also goes into `optimizeDeps.include` of both apps ([AGENTS.md](../AGENTS.md)).
-- The customer storefront keeps its old look, its own parts and a copy of the old colours (`frontend/customer-guest/src/styles/palette.css`) until it changes over ([#402](https://github.com/ASalloum1/Damascene-Art/issues/402)). Then the copy goes, and one palette serves the three apps again, as ADR 0053 wants.
+- The customer site has a look and colours of its own ([ADR 0066](0066-the-new-customer-site.md)). The palette and the parts of this record are for the staff panels, and for the staff sign-in page at `/staff/login`.
