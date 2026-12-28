@@ -339,8 +339,12 @@ test('the store rating tag stands at the bottom right, and waits behind the assi
     await expect.poll(() => browser.evaluate(() => {
       const { left, right, top, bottom } = document.querySelector('.st-tag')!.getBoundingClientRect();
       const flower = document.querySelector('.ask-button')!.getBoundingClientRect();
-      return { right: innerWidth - right > 0 && innerWidth - right < 40, bottom: innerHeight - bottom > 0 && innerHeight - bottom < 40, half: left > innerWidth / 2 && top > innerHeight / 2, apart: flower.right < left };
-    })).toEqual({ right: true, bottom: true, half: true, apart: true });
+      return {
+        right: innerWidth - right > 0 && innerWidth - right < 40, bottom: innerHeight - bottom > 0 && innerHeight - bottom < 40, half: left > innerWidth / 2 && top > innerHeight / 2,
+        // The assistant's jasmine stands clear of the other corner (owner, 28 Dec 2026).
+        flower: { left: Math.round(flower.left), bottom: Math.round(innerHeight - flower.bottom) },
+      };
+    })).toEqual({ right: true, bottom: true, half: true, flower: { left: 24, bottom: 22 } });
 
     await screen.getByRole('button', english ? 'Smart assistant, Damascene Art' : 'المساعد الذكي، Damascene Art').tap();
     const assistant = screen.getByRole('dialog', english ? 'Smart assistant window' : 'نافذة المساعد الذكي');
