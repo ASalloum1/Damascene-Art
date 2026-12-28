@@ -225,6 +225,8 @@ test('a late cart summary cannot replace the next customer’s header count', as
   await askToSignIn(app, screen, '/account');
   await signInAs(screen, 'stockCheckout');
   await oldSummarySeen;
+  // The account closes an open list of the header when it arrives.
+  await expect(screen.getByRole('main').getByRole('heading', /^أهلاً، /)).toBeVisible({ timeout: 10_000 });
   try {
     await signOut(screen);
     // Without opening the page anew, which would end the late request too.
