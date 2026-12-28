@@ -7,6 +7,7 @@ import { customerRequest } from './support/customer-api.ts';
 import { accountButton, goTo } from './support/header.ts';
 import { ratingTag, ratingWindow, receipt } from './support/orders.ts';
 import { productLink } from './support/shop.ts';
+import { still } from './support/still.ts';
 import { trouble } from './support/toast.ts';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php: Rama Ali
@@ -360,15 +361,22 @@ test('the store rating tag stands at the bottom right, and waits behind the assi
 test('an address that does not ask about the store opens no question about it', async ({ app, browser, screen }) => {
   await signIn(app, screen, 'storeFeedback');
   const { id } = (await customerRequest(browser, '/api/customers/orders')).body.data.orders[0];
+  // The question comes in a file of its own a moment after it is wanted, so an early look would find none in any case.
+  let wanted = false;
+  await browser.route(/\/StoreQuestion[^/]*$/, (route) => { wanted = true; return route.fallback(); });
   for (const address of [`/orders/${id}?rate=products`, '/orders?rate=store']) {
     const asked = browser.waitForResponse(PENDING_FEEDBACK);
     await app.open(address);
     await asked;
-    // The question would open with the order, so the order has to be here first.
     await expect(address.startsWith('/orders/') ? receipt(screen) : screen.getByRole('main').getByRole('listitem').first()).toBeVisible({ timeout: 10_000 });
+    await still(browser);
+    expect({ address, wanted }).toEqual({ address, wanted: false });
     await expect(ratingWindow(screen)).toHaveCount(0);
     await expect(ratingTag(screen)).toHaveCount(0);
   }
+  await app.open(`/orders/${id}?rate=store`);
+  await expect(ratingWindow(screen)).toBeVisible({ timeout: 10_000 });
+  expect(wanted).toBe(true);
 });
 
 test('the store rating question asks on the pages where nothing else is asked, «ليس الآن» outlasts a reload, and the order still takes its rating', async ({ app, browser, screen }) => {
