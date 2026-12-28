@@ -68,7 +68,7 @@ function OneOf<T extends string>({ title, all, chosen, choose, say, children }: 
 export function PictureCard({ id, picture, change, among = [], signIn }: { id: string; picture: Picture; change: (fields: Partial<Picture>) => void; among?: number[]; signIn: ReactNode }) {
   const { lang } = useLang(), words = PICTURE[lang], go = useNavigate(), { state } = useSession(), by = `card:${id}`;
   const { kind, product } = picture, inRoom = kind === 'room', { piece, retry } = usePiece(product), name = piece ? nameOf(piece, lang) : '';
-  const named = kind === 'writing' || (kind === 'change' && plain(picture.text) !== ''), shell = piece?.lettering !== 'no_shell';
+  const named = kind === 'writing' || (kind === 'change' && plain(picture.text) !== ''), shell = piece?.lettering === 'any';
   const { going, elsewhere, made: fresh, failed } = usePicture(by), made = fresh ?? picture.made ?? null;
   const { left, full } = useAllowance(state === 'in' && !going && (inRoom || !made));
   const [wrong, setWrong] = useState<string | null>(null), field = useId();
@@ -82,7 +82,7 @@ export function PictureCard({ id, picture, change, among = [], signIn }: { id: s
   const stay = () => card.current?.focus({ preventScroll: true });
   const set = (fields: Partial<Picture>) => { setWrong(null); if (failed) letGo(by); change(fields); };
   const ask = (place?: File) => {
-    if (!product) return;
+    if (!product || (!inRoom && !piece)) return;
     const asked = askedFor(picture, shell), missing = place || asked.text ? null : kind === 'writing' ? words.nameMissing : asked.wish ? null : words.wishMissing;
     setWrong(missing);
     if (missing) { document.getElementById(field)?.focus(); return; }
@@ -129,7 +129,7 @@ export function PictureCard({ id, picture, change, among = [], signIn }: { id: s
           {state === 'guest' ? signIn : (
             <>
               {inRoom && !before ? <button type="button" className="pc-do" disabled={!idle} onClick={choosePhoto}><Camera aria-hidden /> {words.addPlace}</button>
-                : <button type="button" className="pc-do" disabled={!idle} onClick={() => ask(before ?? undefined)}>{words.show}</button>}
+                : <button type="button" className="pc-do" disabled={!idle || (!inRoom && !piece)} onClick={() => ask(before ?? undefined)}>{words.show}</button>}
               {before && <button type="button" className="link pc-other" disabled={!idle} onClick={choosePhoto}>{words.changePlace}</button>}
               {(blocked || !asking) && <p className="pc-note">{blocked ?? (inRoom ? words.placeNote : [words.takes, left !== null && leftToday(left, lang)].filter(Boolean).join(' '))}</p>}
             </>

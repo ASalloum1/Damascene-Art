@@ -128,6 +128,20 @@ test('on copper a name is never offered in shell, and on painted tile not at all
   expect(await browser.evaluate(() => JSON.parse(sessionStorage.getItem('asked')!))).toEqual({ source_type: 'catalog', source_product_id: String(tray), text: 'محمد وسارة', hand: 'naskh' });
 });
 
+test('a saved picture waits for the product before it can ask for shell', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const lookup = Promise.withResolvers<void>();
+  await browser.route('**/api/customers/search', async (route) => { await lookup.promise; await route.continue(); });
+  const allowance = browser.waitForResponse(/\/api\/customers\/scene\/customer-edits/);
+  try {
+    await openCards(app, browser, ['Copper Tray'], ([product]) => [{ id: 'old', picture: { ...writing, product, craft: 'shell', ready: true } }]);
+    await allowance;
+    await expect(show(cardAt(screen))).toBeDisabled();
+  } finally { lookup.resolve(); }
+  await expect(show(cardAt(screen))).toBeEnabled();
+  await Promise.all([browser.waitForResponse(MAKE), show(cardAt(screen)).tap()]);
+  await expect.poll(async () => (await kept(browser))[0].picture.made?.asked.craft).toBe(null);
+});
+
 test('a guest can fill the card in, and signs in instead of asking for the picture', async ({ app, browser, screen }) => {
   await openCards(app, browser, [SHOWN_PRODUCT], ([id]) => [{ id: 'one', picture: { ...writing, product: id } }]);
   const card = cardAt(screen);
