@@ -64,7 +64,7 @@
 .hr-list bdi { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hr-list [aria-current] { font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.36em; }
 /* The menu of the phone */
-.hr-menu { display: none; }
+.hr .hr-menu { display: none; } /* only in the header: the open menu keeps its X when a phone is turned */
 .hd-sheet.hr-sheet { transform: translateY(-100%); }
 .hd-sheet.hr-sheet[open] { transform: none; }
 @starting-style { .hd-sheet.hr-sheet[open] { transform: translateY(-100%); } }
@@ -123,7 +123,8 @@
   .hr-nav, .hr-row .hr-tools > .hr-lang { display: none; }
   /* The first cell of the frame is gone, and with it the line before the second. */
   .hr-tools > .hr-search::before { content: none; }
-  .hr-menu { display: inline-flex; margin-inline-start: -13px; }
+  .hr .hr-menu { display: inline-flex; }
+  .hr-menu { margin-inline-start: -13px; }
   .hr[data-stuck] .hr-house img { inline-size: var(--seal); block-size: var(--seal); }
   :root .eg-says { inset-block-start: 0; }
 }

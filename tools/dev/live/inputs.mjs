@@ -12,8 +12,9 @@ export const HELD_OUT_PHOTOS = [
   { path: 'مراية صدف 1/IMG_0327.jpg', product: 'مراية صدف 1' },
 ];
 
-// The owner's two scene photos, kept apart from the catalog photos (#93, #119).
+// Two photos kept apart from the catalog photos (#93, #119): a room, for a product of the shop to stand in (#402), and the
+// owner's photo of a clutch.
 export const SCENE_INPUTS = {
-  customerEdit: 'box-shell-flowers.jpg',
+  customerPlace: 'living-room.jpg',
   branchRequest: 'clutch-mosaic-shell.jpg',
 };

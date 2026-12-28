@@ -62,8 +62,7 @@ test('a picture reads well in light and dark, and comes back from the last ones'
   await expect(last.getByText('معروض الآن')).toBeVisible();
   expect(await marked()).toEqual([`أظهر الصورة: ${words}`]);
   await expect(main.getByRole('button', 'احفظ الصورة')).toBeVisible();
-  // Only the main button, «اطلب منتجاً كما في الصورة», is a light area on dark, by design.
-  expect(await problems('dark')).toEqual(['a picture: light area, solid']);
+  expect(await problems('dark')).toEqual([]);
 });
 
 // #255: a picture that is not 4:3 is shown whole. Portrait 9:16 and landscape 16:9, the usual other shapes.
