@@ -163,10 +163,9 @@ test('the colours of the printed labels are the light values of the palette', ()
 test('the words of the emails reach 4.5:1 on their backgrounds', () => {
   const php = readFileSync(new URL('../../backend/app/Support/EmailColors.php', import.meta.url), 'utf8');
   const emails = Object.fromEntries([...php.matchAll(/const (\w+) = '([^']*)'/g)].map(([, name, value]) => [name, value]));
-  assertPairs(emails, ['TEXT', 'TEXT_SOFT', 'NAVY', 'GOLD_DARK', 'GREEN', 'RED'], ['WHITE'], 4.5);
-  assertPairs(emails, ['GOLD_DARK'], ['CREAM'], 4.5);
-  assertPairs(emails, ['NAVY'], ['CREAM_DARK', 'GOLD'], 4.5);
-  assertPairs(emails, ['WHITE', 'GOLD', 'GOLD_LIGHT'], ['NAVY'], 4.5);
+  assertPairs(emails, ['INK', 'INK_SOFT', 'SAVING'], ['SHEET'], 4.5);
+  assertPairs(emails, ['INK'], ['PAGE'], 4.5);
+  assertPairs(emails, ['ON_BUTTON'], ['BUTTON'], 4.5);
 });
 
 // The storefront serves the staff sign-in, and its own :root has other values under these names.

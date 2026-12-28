@@ -3,35 +3,31 @@
 namespace App\Support;
 
 /**
- * The colours of the store's emails. They are the light colours that the customer site had before its new
- * look (ADR 0066); the emails keep them until their own look is decided. Gmail and Outlook do not read declared
- * CSS variables (https://www.caniemail.com/features/css-variables/), so a view takes them from here.
- * frontend/shared/palette.test.mjs checks that the words can be read.
+ * The colours of the store's emails, the paper receipt of the new customer site (ADR 0054). Gmail and Outlook do not
+ * read declared CSS variables (https://www.caniemail.com/features/css-variables/), so a view takes them from here.
+ * frontend/shared/palette.test.mjs checks that the words can be read. resources/email/draw.mjs draws with them too.
  */
 final class EmailColors
 {
-    public const NAVY = '#1A1F3A';
+    /** What the receipt lies on. */
+    public const PAGE = '#E8E3DC';
 
-    public const GOLD = '#C8A45A';
+    /** The paper of the receipt. */
+    public const SHEET = '#FDF9F4';
 
-    public const GOLD_LIGHT = '#E8D5A3';
+    /** Titles, names, amounts and links. */
+    public const INK = '#361418';
 
-    /** Gold as text on a light background. */
-    public const GOLD_DARK = '#7F5A1A';
+    /** All other words. */
+    public const INK_SOFT = '#5E4042';
 
-    public const CREAM = '#FFF8F0';
+    /** The dashed lines between the parts. */
+    public const DASH = '#A08E88';
 
-    public const CREAM_DARK = '#F5EDE0';
+    public const BUTTON = '#46191F';
 
-    public const LINE = '#E5D9C4';
+    public const ON_BUTTON = '#F6F1E9';
 
-    public const WHITE = '#FFFFFF';
-
-    public const TEXT = '#3D3830';
-
-    public const TEXT_SOFT = '#665E57';
-
-    public const GREEN = '#1D6A42';
-
-    public const RED = '#B3261E';
+    /** What a coupon takes off. */
+    public const SAVING = '#1D6A42';
 }

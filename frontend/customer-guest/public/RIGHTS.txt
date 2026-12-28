@@ -3,7 +3,8 @@ Damascene Art: rights to the pictures in this folder
 The photographs, the film, everything made from them, the Damascene Art name and
 the Damascene Art logo belong to the store. All rights reserved. They stand in this
 public repository only so that the site can show them, at the size the site shows,
-and may not be copied, changed or used anywhere else.
+and may not be copied, changed or used anywhere else. The logo in the store's emails
+(backend/resources/email/logo.png) is one of these files, under the same terms.
 
 The maps in map/ are drawn from OpenStreetMap data: (c) OpenStreetMap contributors,
 Open Database License, https://www.openstreetmap.org/copyright. The site shows this

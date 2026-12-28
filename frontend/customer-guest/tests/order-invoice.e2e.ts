@@ -71,7 +71,7 @@ test('a confirmed order sends one invoice, and its button opens that order after
   const invoice = await waitForEmail({ to: customer, subject: orderNumber });
   expect(invoice.subject).toBe(`فاتورة طلبك ${orderNumber}`);
   expect(invoice.to).toEqual([customer]);
-  for (const fact of ['dir="rtl"', orderNumber, PRODUCT, '$65.00', 'Corniche Street', 'الدفع عند الاستلام', 'src="cid:']) {
+  for (const fact of ['dir="rtl"', orderNumber, PRODUCT, '$65<', 'Corniche Street', 'الدفع عند الاستلام', 'src="cid:']) {
     expect(invoice.html).toContain(fact);
   }
   const link = invoice.links.find((address) => address.includes('/orders/'))!;
