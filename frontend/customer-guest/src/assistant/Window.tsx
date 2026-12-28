@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { STORE_CONTACT } from '../lib/contact';
 import { useMedia } from '../lib/media';
 import { whatsappFor } from '../parts/Help';
+import { Products } from './Products';
 import { Answer, Question } from './Said';
 import { useConversation, type Said } from './useConversation';
 
@@ -53,7 +54,12 @@ type Words = ReturnType<typeof useConversation>['words'];
 
 function One({ one, words, busy }: { one: Said; words: Words; busy: boolean }) {
   if (one.by === 'shop') return <div className="as-shop"><Answer>{one.text}</Answer></div>;
-  if (one.by === 'assistant') return <div className="as-answer" aria-busy={one.writing || undefined}><span className="sr">{words.its}</span><Answer>{one.text}</Answer></div>;
+  if (one.by === 'assistant') return (
+    <>
+      <div className="as-answer" aria-busy={one.writing || undefined}><span className="sr">{words.its}</span><Answer>{one.text}</Answer></div>
+      {one.products && <Products shown={one.products} />}
+    </>
+  );
   return (
     <div className="as-question">
       <div className="as-mine"><span className="sr">{words.mine}</span><Question>{one.text}</Question></div>

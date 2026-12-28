@@ -2,12 +2,16 @@
 // The conversation stays in this browser for 7 days or until the customer signs out, under the keys the shop has always used,
 // and all open tabs show the same one.
 import { useSyncExternalStore } from 'react';
-import { api } from '../lib/api';
+import { api, toPiece, type Piece } from '../lib/api';
 import { ApiError } from '../lib/answer';
+import { put } from '../lib/load';
 import { calm } from '../lib/near';
 
 export type Trouble = 'too_long' | 'rate_limited' | 'server' | 'network';
-export type Message = { id: string; role: 'user' | 'assistant' | 'system'; content: string; createdAt: number; error: { kind: Trouble; message: string } | null };
+/** A product that an answer showed, and why. Its name and its price are read from the shop each time, so an old conversation never shows an old price. */
+export type Shown = { id: number; reason: string };
+type Answer = { response?: string; session_id?: string; products?: (Parameters<typeof toPiece>[0] & { reason: string })[] };
+export type Message = { id: string; role: 'user' | 'assistant' | 'system'; content: string; createdAt: number; error: { kind: Trouble; message: string } | null; products?: Shown[] };
 type State = {
   messages: Message[]; draft: string; offline: boolean;
   /** `down`: three attempts in a row reached no assistant (decisions/0025). */
@@ -34,7 +38,7 @@ function transcript(stored: string | null): Message[] {
   try {
     const list: unknown = JSON.parse(stored ?? '[]'), oldest = Date.now() - KEPT_FOR;
     if (!Array.isArray(list)) return [];
-    return (list as (Partial<Message> | null)[]).filter((one): one is Message => typeof one?.id === 'string' && typeof one.role === 'string' && typeof one.content === 'string' && typeof one.createdAt === 'number' && one.createdAt >= oldest).slice(-KEPT);
+    return (list as (Partial<Message> | null)[]).filter((one): one is Message => typeof one?.id === 'string' && typeof one.role === 'string' && typeof one.content === 'string' && typeof one.createdAt === 'number' && one.createdAt >= oldest && (one.products === undefined || Array.isArray(one.products))).slice(-KEPT);
   } catch { return []; }
 }
 
@@ -58,14 +62,14 @@ let session = read(SESSION) || newId();
 write(SESSION, session);
 
 /** The question on its way, or the answer being written. */
-let current: { id: string; request: AbortController; answer: string | null; frame: number } | null = null;
+let current: { id: string; request: AbortController; answer: string | null; products?: Shown[]; frame: number } | null = null;
 const listeners = new Set<() => void>();
 let kept: string | null = null, keeping = 0;
 function keep() {
   clearTimeout(keeping);
   keeping = 0;
   // An answer is kept whole, also while it is still being written out.
-  const now = JSON.stringify(state.messages.slice(-KEPT).map((one) => (current?.answer && one.id === current.id ? { ...one, content: current.answer } : one)));
+  const now = JSON.stringify(state.messages.slice(-KEPT).map((one) => (current?.answer && one.id === current.id ? { ...one, content: current.answer, products: current.products } : one)));
   if (now === kept) return;
   kept = now;
   write(TRANSCRIPT, now);
@@ -97,13 +101,19 @@ export function stop() {
   cancelAnimationFrame(was.frame);
   was.request.abort();
   if (was.answer === null) change({ messages: state.messages.filter((one) => one.id !== was.id), status: 'idle' });
-  else { edit(was.id, { content: was.answer }); change({ status: 'idle' }); }
+  else { edit(was.id, { content: was.answer, products: was.products }); change({ status: 'idle' }); }
+}
+
+/** The shop's list with the products as this answer has them, which is newer than the list. */
+function withThese(all: Piece[], these: Piece[]) {
+  const newer = new Map(these.filter((one) => one.in_stock).map((one) => [one.id, one]));
+  return [...all.map((one) => newer.get(one.id) ?? one), ...these.filter((one) => one.in_stock && !all.some(({ id }) => id === one.id))];
 }
 
 function writeOut(mine: NonNullable<typeof current>, answer: string) {
   mine.answer = answer;
   const all = letters(answer), each = Math.max(1, Math.min(WRITING.letter, Math.floor(WRITING.most / Math.max(1, all.length)))), start = performance.now();
-  const end = () => { current = null; edit(mine.id, { content: answer }); change({ status: 'idle' }); };
+  const end = () => { current = null; edit(mine.id, { content: answer, products: mine.products }); change({ status: 'idle' }); };
   if (calm() || !all.length) { end(); return; }
   change({ status: 'writing' });
   const step = () => {
@@ -118,18 +128,22 @@ function writeOut(mine: NonNullable<typeof current>, answer: string) {
 async function ask(words: string) {
   stop();
   // A question that got no answer stays out as well: the assistant would answer it now.
-  const history = state.messages.filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content }) => ({ role, content }));
+  const history = state.messages.filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content, products }) => ({ role, content, products: products?.map(({ id }) => id) }));
   const now = Date.now(), answer: Message = { id: newId(), role: 'assistant', content: '', createdAt: now, error: null };
-  const mine = { id: answer.id, request: new AbortController(), answer: null, frame: 0 };
+  const mine: NonNullable<typeof current> = { id: answer.id, request: new AbortController(), answer: null, frame: 0 };
   current = mine;
   change({ messages: [...state.messages, { id: newId(), role: 'user', content: words, createdAt: now, error: null }, answer], status: 'sending' });
   let late = false;
   const patience = setTimeout(() => { late = true; mine.request.abort(); }, PATIENCE);
   try {
-    const { response, session_id } = await api<{ response?: string; session_id?: string }>('/chat', { method: 'POST', body: { message: words, session_id: session, conversation_history: history }, signal: mine.request.signal, guest: true });
+    const { response, session_id, products } = await api<Answer>('/chat', { method: 'POST', body: { message: words, session_id: session, conversation_history: history }, signal: mine.request.signal, guest: true });
     if (current !== mine) return;
     failures = 0;
     if (session_id && session_id !== session) { session = session_id; write(SESSION, session); }
+    if (products?.length) {
+      mine.products = products.map(({ id, reason }) => ({ id, reason }));
+      put<Piece[]>('pieces', (all) => withThese(all, products.map(toPiece)));
+    }
     writeOut(mine, response ?? '');
   } catch (error) {
     if (current !== mine) return; // stopped by the customer

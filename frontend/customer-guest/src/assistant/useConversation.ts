@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type UIEvent } from 'react';
 import { useLang } from '../lib/lang';
 import { useToast } from '../lib/toast';
-import { beginDraft, clear, MOST, resend, send, setDraft, stop, useChat } from './chat';
+import { beginDraft, clear, MOST, resend, send, setDraft, stop, useChat, type Shown } from './chat';
 import { closeAssistant, useAskedProduct } from './open';
 import { wordsOf } from './words';
 
@@ -17,6 +17,8 @@ export type Said = {
   writing: boolean;
   /** The question got no answer: `again` sends it once more, at the end. Undefined for everything else. */
   again?: () => void;
+  /** The products that this answer shows, once it is written. */
+  products?: Shown[];
 };
 
 /**
@@ -46,7 +48,7 @@ export function useConversation({ covers }: { covers: boolean }) {
   useLayoutEffect(() => { const here = thread.current; if (here && atEnd.current && messages.length) here.scrollTop = here.scrollHeight; });
 
   const said: Said[] = messages.flatMap((one, i) => (one.error || (one.role === 'assistant' && !one.content) ? [] : [{
-    id: one.id, by: one.role === 'user' ? 'customer' as const : one.role === 'system' ? 'shop' as const : 'assistant' as const, text: one.content, writing: one.id === writing,
+    id: one.id, by: one.role === 'user' ? 'customer' as const : one.role === 'system' ? 'shop' as const : 'assistant' as const, text: one.content, writing: one.id === writing, products: one.products,
     again: one.role === 'user' && messages[i + 1]?.error ? () => { atEnd.current = true; thread.current?.focus(); resend(one.id); } : undefined,
   }]));
   const over = draft.length > MOST;

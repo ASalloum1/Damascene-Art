@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { setTimeout as wait } from 'node:timers/promises';
+import { close, load } from './load.mjs';
+
+// The products of an answer (#199): the conversation keeps which ones they were and why, never what they cost.
+const storage = () => { const kept = new Map(); return { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) }; };
+globalThis.localStorage = storage();
+globalThis.sessionStorage = storage();
+globalThis.window ??= globalThis;
+globalThis.document ??= { documentElement: { lang: 'ar' }, cookie: 'XSRF-CUSTOMER=token' };
+globalThis.matchMedia ??= () => ({ matches: true, addEventListener() {} });
+globalThis.requestAnimationFrame ??= (step) => setTimeout(() => step(performance.now()), 1);
+globalThis.cancelAnimationFrame ??= clearTimeout;
+Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
+
+const box = { id: 7, name: 'صندوق موزاييك', english_name: 'Mosaic box', details: null, details_en: null, image: null, images: ['/storage/product-images/7/0.jpg'], price: 95, old_price: 120, new_price: 95, in_stock: true, average_rate: 4.5, category: null, created_at: '2026-12-01' };
+const asked = [];
+let products = [{ ...box, reason: 'خشب ملوّن بنقش هندسي' }];
+globalThis.fetch = async (address, options = {}) => {
+  if (!String(address).includes('/api/chat')) return new Response('{}', { status: 404 });
+  asked.push(JSON.parse(options.body));
+  return new Response(JSON.stringify({ response: 'هذه هدية تناسبها.', session_id: 's', products }), { headers: { 'Content-Type': 'application/json' } });
+};
+after(close);
+const { send } = await load('assistant/chat.ts');
+const kept = () => JSON.parse(globalThis.localStorage.getItem('damascene.chatbot.transcript') ?? '[]');
+const answered = async (count) => { for (let i = 0; i < 100 && kept().filter(({ role, content }) => role === 'assistant' && content).length < count; i++) await wait(20); };
+
+test('the conversation keeps which products were shown and why, without their price', async () => {
+  send('بدي هدية لأمي');
+  await answered(1);
+  const [, answer] = kept();
+  assert.deepEqual(answer.products, [{ id: 7, reason: 'خشب ملوّن بنقش هندسي' }]);
+  assert.doesNotMatch(JSON.stringify(kept()), /95|120/);
+});
+
+test('the next question says which products were shown, and an answer without products keeps none', async () => {
+  products = [];
+  send('في شي أرخص؟');
+  await answered(2);
+  assert.deepEqual(asked[1].conversation_history, [
+    { role: 'user', content: 'بدي هدية لأمي' },
+    { role: 'assistant', content: 'هذه هدية تناسبها.', products: [7] },
+  ]);
+  assert.equal('products' in kept()[3], false);
+});
