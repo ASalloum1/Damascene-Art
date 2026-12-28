@@ -153,12 +153,11 @@ final readonly class AnswerCheck
 
     public function keep(string $text): string
     {
-        $text = OwnerFacts::withoutKindOfShell($text);
-        $sentences = self::sentences($text);
+        $sentences = array_map(OwnerFacts::withoutKindOfShell(...), self::sentences($text));
         $kept = array_filter($sentences, fn (string $sentence): bool => $this->fault($sentence) === null);
 
         return match (true) {
-            count($kept) === count($sentences) => $text,
+            count($kept) === count($sentences) => implode('', $sentences),
             $this->aboutProducts => '',
             default => trim(implode('', $kept)),
         };
@@ -167,9 +166,10 @@ final readonly class AnswerCheck
     /** @return list<string> what kind of thing was wrong, for the log: the text itself does not belong there */
     public function faults(string $text): array
     {
-        $plain = OwnerFacts::withoutKindOfShell($text);
+        $sentences = self::sentences($text);
+        $plain = array_map(OwnerFacts::withoutKindOfShell(...), $sentences);
 
-        return array_values(array_unique(array_filter([$plain === $text ? null : 'shell', ...array_map($this->fault(...), self::sentences($plain))])));
+        return array_values(array_unique(array_filter([$plain === $sentences ? null : 'shell', ...array_map($this->fault(...), $plain)])));
     }
 
     private function fault(string $sentence): ?string

@@ -5,10 +5,11 @@ namespace App\Services\assistant;
 use App\Services\search\SearchText;
 
 /**
- * What the store's owner settled about the products (2026-12-28), where the store's own texts say otherwise in many
- * places (#199): some products have natural shell and some artificial, no name or logo can be put on painted tile, and
- * the woods are five. The shop's data does not say which shell or which wood a product has. So a sentence of ours
- * answers (lang/{ar,en}/assistant.php), and what a model says of it goes, also when it would be right.
+ * What the store's owner settled about the products (2026-12-28), and a model believes otherwise (#199): some products
+ * have natural shell and some artificial, no name or logo can be put on painted tile, and the woods are five. The
+ * shop's data does not say which shell or which wood a product has. So a sentence of ours answers who asks
+ * (lang/{ar,en}/assistant.php), and what a model says of it goes, also when it would be right. When nobody asked, only
+ * a wrong claim goes: the store's own texts say it right.
  */
 final class OwnerFacts
 {
@@ -34,13 +35,26 @@ final class OwnerFacts
         .'|\b\p{L}{0,2}(?:بديل\p{L}*|بدائل|بدايل)(?: \p{L}+)? (?:مصنعه|'.self::KIND.')|\b(?:synthetic|plastic|artificial|imitation|fake)(?: \w+){0,3} (?:substitutes?|alternatives?|shells?|ones?|pearl|nacre)\b)'
         .'|\b(?:shells?|pearl|nacre)(?: \w+){0,5} (?:is|are|s)(?: \w+){0,2} (?:'.self::KIND.')(?= (?:and|or|not|but|never|shells?|mother|nacre|sea|river|abalone)\b|$)/u';
 
+    private const NATURAL = '[وبفل]{0,2}(?:طبيعي\p{L}*|natural)';
+
+    private const ARTIFICIAL = '[وبفل]{0,2}(?:صناعي\p{L}*|اصطناعي\p{L}*|artificial|synthetic)';
+
+    /** Nothing else may stand between the two kinds: «الطبيعي ونرفض الصناعي» is a wrong claim. */
+    private const AND_ALSO = '(?: (?:[وبف]{0,2}(?:في|بعض\p{L}*|اخر\p{L}*|صدف\p{L}*|منتج\p{L}*|قطع\p{L}*)|او|و|من|عن|or|and|from|in|with|some|others?|of|our|products?|pieces?|have|has|use|shells?))';
+
+    /** «بعضها بصدف طبيعي وبعضها بصدف صناعي», "natural or artificial shell": as the owner settled it. */
+    private const BOTH_KINDS = '/\b(?:'.self::NATURAL.self::AND_ALSO.'{0,7} '.self::ARTIFICIAL.'|'.self::ARTIFICIAL.self::AND_ALSO.'{0,7} '.self::NATURAL.')\b/u';
+
     /** «شو نوع الصدف؟» */
     private const WHICH_SHELL = '/\b(?:اي|انو|(?:شو|ايش|ما|ما هو|ما هي) (?:نوع|انواع))(?: من)? \p{L}{0,3}(?:صدف|اصداف|لولو)\p{L}*|\b\p{L}{0,3}(?:صدف|لولو)\p{L}* (?:شو|ايش|ما) نوع\p{L}*|\b(?:what|which)(?: (?:kind|type|sort)s?(?: of)?)? (?:shells?|pearl|nacre|mother)\b/u';
 
     private const TILE = '/قيشان|خزف|سيراميك|بورسل|^(?:tiles?|ceramics?|porcelain|faience)$/u';
 
-    /** To put words on a product. «عليها كتابة عربية» and «منقوش» only describe one that has them already. */
-    private const TO_WRITE = '\b[وفبل]?(?:[انتي]{1,2}(?:كتب|حفر|نقش|طبع)\p{L}*|شعار\p{L}*|لو[غجق]و\p{L}*|write|engrav\p{L}*|personali\p{L}*|print|logos?|initials)\b';
+    /**
+     * To put words on a product. «عليها كتابة عربية» and «منقوش» only describe one that has them already, and
+     * craftsmen who «يحفرون الخشب» write nothing.
+     */
+    private const TO_WRITE = '\b[وفبل]?(?:[انتي]{1,2}(?:كتب|حفر(?!ون خشب(?! قيشان))|نقش|طبع)\p{L}*|شعار\p{L}*|لو[غجق]و\p{L}*|write|engrav\p{L}*|personali\p{L}*|print|logos?|initials)\b';
 
     private const NAME_ON_IT = '\b[وفبل]?(?:اسم(?! (?:الله|مكتوب))\p{L}*|اسماء|names?)\b.*\b[وف]?(?:علي\p{L}{0,2}|on)\b|\b[وف]?(?:علي\p{L}{0,2}|on|put|add|كتابه|[انتي]?(?:ضع|حط|ضيف)\p{L}*)\b.*\b[وفبل]?(?:اسم(?! (?:الله|مكتوب))\p{L}*|اسماء|names?)\b';
 
@@ -49,6 +63,14 @@ final class OwnerFacts
 
     /** «يمكن حفر القيشاني», «ممكن النقش عليه؟». «بنقش نباتي» and «تنظيف النقش» do not offer it. */
     private const CAN_ENGRAVE = '\b(?:[يت]?مكن\p{L}*|ممكن|فيك\p{L}?|فينا|فيني|[امنب]?[نت]?قدر\p{L}*|[نت]ستطيع\p{L}*|\p{L}{0,2}صير)(?: (?:\p{L}{0,2}عمل\p{L}*|اجراء|اضافه|وضع))? [وفل]?(?:حفر|نقش|كتابه|طباعه|طبع)\b';
+
+    /** «لا يمكن نقش القيشاني», "tiles cannot be engraved". «لا مشكلة، نكتب اسمك» offers it. */
+    private const NO_WRITING = '/\b(?:لا|لن|ما) \p{L}{0,3}(?:مكن|قدر|ستطيع|صير|كتب|حفر|نقش|طبع)\p{L}*|\bغير ممكن|\b(?:cannot|cant|not|dont)(?: \w+){0,2} (?:engrav\w*|writ\w*|print\w*|put|add\w*|personali\w*)\b/u';
+
+    private const BUT = '\b(?:و?لكن\p{L}*|و?انما|بل|الا|but|however|though|except|unless)\b';
+
+    /** «لكن يمكن على الخشب» takes nothing back. */
+    private const BUT_STILL = '/'.self::BUT.'(?!.*(?:خشب|نحاس|\b(?:wood\w*|copper|brass)\b))/u';
 
     /** «فيني اكتب اسم بنتي عليها؟», on the page of a product or under one. */
     private const THIS_ONE = '/\b(?:علي(?:ه|ها)|في(?:ه|ها)|ه(?:ذا|ذه|اد|اي|ي|و)|it|this|these)\b/u';
@@ -62,6 +84,9 @@ final class OwnerFacts
         'oak' => 'oak', 'pine' => 'pine', 'apricot' => 'apricot', 'cherry' => 'cherry', 'cypress' => 'cypress', 'teak' => 'teak',
         'ebony' => 'ebony', 'mahogany' => 'mahogany', 'mulberry' => 'mulberry', 'sandalwood' => 'sandalwood', 'maple' => 'maple', 'poplar' => 'poplar', 'chestnut' => 'chestnut',
     ];
+
+    /** «المشمش ليس من أخشابنا», "outside our range". */
+    private const NOT_OURS = '/\bليس\p{L}* من \p{L}?(?:خشب|اخشاب)\p{L}*|\bلا نستخدم\p{L}*|\boutside our (?:\w+ )?range\b|\b(?:do not|dont) (?:use|have|offer|work with)\b|\bexclud\w+/u';
 
     private const OF_THE_STORE = ['beech', 'rosewood', 'lemon', 'walnut', 'olive'];
 
@@ -113,19 +138,23 @@ final class OwnerFacts
         $text = implode(' ', $words);
 
         return match (true) {
-            in_array('shell', $asked, true) ? self::namesTheKind($text) : preg_match(self::SAYS_THE_KIND, $text) === 1 => 'shell',
-            self::putsWordsOn($text) && (in_array('tile', $asked, true) || self::has(self::TILE, $words)) => 'tile',
-            array_diff(self::woods($words), $woodsInTexts ?? (in_array('wood', $asked, true) ? [] : self::OF_THE_STORE)) !== [] => 'wood',
+            in_array('shell', $asked, true) ? self::namesTheKind($text) : preg_match(self::SAYS_THE_KIND, $text) === 1 && ! self::namesBothKinds($text) => 'shell',
+            self::putsWordsOn($text) && (in_array('tile', $asked, true) || (self::has(self::TILE, $words) && ! self::deniesWriting($text))) => 'tile',
+            array_diff(self::woods($words), $woodsInTexts ?? (in_array('wood', $asked, true) ? [] : self::OF_THE_STORE)) !== []
+                && (in_array('wood', $asked, true) || ! self::deniesAWood($text)) => 'wood',
             default => null,
         };
     }
 
     /**
      * Takes «طبيعي» off the shell, where the sentence can stand without it: «الصدف الطبيعي لا يحب العطور» is good advice.
-     * After «الصدف طبيعي» nothing would be left, so that one stays for the check.
+     * After «الصدف طبيعي» nothing would be left, so that one stays for the check, and so does one that names both kinds.
      */
-    public static function withoutKindOfShell(string $text): string
+    public static function withoutKindOfShell(string $sentence): string
     {
+        if (self::namesBothKinds(implode(' ', SearchText::fold($sentence)))) {
+            return $sentence;
+        }
         $shell = '(?:صدف|أصداف|لؤلؤ)\p{M}*';
         $kind = '(?:طبيعي|أصلي|اصلي|حقيقي)\p{M}*(?:ة|ات|ا)?\p{M}*(?:\s+(?:ال)?(?:خالص|نقي)\p{L}*)?(?:\s+بنسبة)?(?:\s*\d+\s*[%٪])?(?!\p{L})';
         // «الصدف البحري والنهري الطبيعي»
@@ -133,7 +162,7 @@ final class OwnerFacts
         $text = (string) preg_replace([
             "/((?<!\p{L})(?:[وفبك]{0,2}ال|و?لل)$shell$which)\s+ال$kind/u",
             "/((?<!\p{L})[وفبكل]{0,2}$shell(?:ا\p{M}*)?$which)\s+$kind/u",
-        ], '$1', $text);
+        ], '$1', $sentence);
 
         return (string) preg_replace_callback(
             '/\b(?:100% |purely |pure )?(natural|genuine|real|authentic),? (?=(?:(?!of |with )[\w-]+,? ){0,3}?(?:shells?|mother[- ]of[- ]pearl|nacre)\b)(\w)/iu',
@@ -157,6 +186,21 @@ final class OwnerFacts
     private static function namesTheKind(string $text): bool
     {
         return preg_match('/\b[وبفل]{0,2}(?:'.self::KIND.')\b/u', self::withoutSomethingElse($text)) === 1;
+    }
+
+    private static function namesBothKinds(string $text): bool
+    {
+        return preg_match(self::BOTH_KINDS, $text) === 1;
+    }
+
+    private static function deniesWriting(string $text): bool
+    {
+        return preg_match(self::NO_WRITING, $text) === 1 && preg_match(self::BUT_STILL, $text) !== 1;
+    }
+
+    private static function deniesAWood(string $text): bool
+    {
+        return preg_match(self::NOT_OURS, $text) === 1 && preg_match('/'.self::BUT.'/u', $text) !== 1;
     }
 
     private static function withoutSomethingElse(string $text): string
