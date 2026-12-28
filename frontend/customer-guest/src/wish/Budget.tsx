@@ -21,7 +21,7 @@ export function Budget({ order }: { order: Ordering }) {
         {wholesale && form.budget && <fieldset className="wr-ticks" disabled={busy}><legend>{words.budgetBasisLabel}</legend>{(['total', 'unit'] as const).map((one) => <label key={one} className="tick"><input type="radio" name="basis" checked={form.basis === one} onChange={() => set('basis', one)} />{one === 'total' ? words.basisTotal : words.basisUnit}</label>)}</fieldset>}
         {wholesale && <fieldset className="wr-ticks" disabled={busy}><legend>{words.customizations} <small>{t('(اختياري)', '(optional)')}</small></legend>
           {customizations.map((one) => <label key={one.value} className="tick"><input type="checkbox" checked={form.customizations.includes(one.value)} onChange={(event) => setCustomization(one.value, event.target.checked)} />{one[lang]}</label>)}</fieldset>}
-        {wholesale && form.customizations.includes('other') && <Words label={words.customizationOtherNote} placeholder={words.customizationOtherPlaceholder} value={form.notes} most={FIELD_MAX.notes} onChange={(event) => set('notes', event.target.value)} error={problem('notes')} disabled={busy} required />}
+        {wholesale && form.customizations.includes('other') && <Words name="notes" label={words.customizationOtherNote} placeholder={words.customizationOtherPlaceholder} value={form.notes} most={FIELD_MAX.notes} onChange={(event) => set('notes', event.target.value)} error={problem('notes')} disabled={busy} required />}
       </div>
       <Photo order={order} />
     </div>
