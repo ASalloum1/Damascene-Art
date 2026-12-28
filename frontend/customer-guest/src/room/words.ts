@@ -114,6 +114,7 @@ export const SCENE_ERRORS: Record<string, [ar: string, en: string]> = {
   forbidden_actor: ['هذه الميزة متاحة لحسابات العملاء فقط.', 'This feature is for customer accounts only.'],
   rate_limited: ['محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.', 'Too many attempts. Wait a moment and try again.'],
   today_used_up: ['انتهت حصّة اليوم. أعد المحاولة غداً.', 'Today\'s limit is used up. Try again tomorrow.'],
+  'scene.in_progress': ['هذه الصورة تُصنع الآن. انتظر حتى تكتمل.', 'This picture is being made now. Wait until it is finished.'],
   'scene.unavailable': ['لا نستطيع صنع الصور الآن. أعد المحاولة بعد قليل.', 'We cannot make pictures right now. Try again shortly.'],
   validation: ['راجع المنتج وصورة المكان، ثم أعد المحاولة.', 'Check the product and the photo of the place, then try again.'],
   unknown: ['لم تُصنع الصورة. ما اخترته وكتبته باقٍ، أعد المحاولة.', 'The picture was not made. What you chose and wrote is still here. Try again.'],

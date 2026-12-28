@@ -47,6 +47,9 @@ test('why a picture was not made follows the language, and the server text is ne
   assert.equal(sceneError(failed(503, 'scene.unavailable'), 'ar'), 'لا نستطيع صنع الصور الآن. أعد المحاولة بعد قليل.');
   assert.equal(sceneError(failed(503, 'scene.unavailable'), 'en'), 'We cannot make pictures right now. Try again shortly.');
   assert.match(sceneError(failed(429, 'rate_limited'), 'en'), /^Too many/);
+  // The same picture asked for again while the first one is still being made.
+  assert.equal(sceneError(failed(409, 'scene.in_progress'), 'ar'), 'هذه الصورة تُصنع الآن. انتظر حتى تكتمل.');
+  assert.equal(sceneError(failed(409, 'scene.in_progress'), 'en'), 'This picture is being made now. Wait until it is finished.');
   assert.match(sceneError(failed(422, 'validation'), 'en'), /photo/);
   assert.match(sceneError(failed(500, 'something_new'), 'en'), /^The picture was not made/);
 });
