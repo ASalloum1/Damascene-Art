@@ -734,7 +734,7 @@ Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LIN
 
 ## Chatbot
 
-Proxy to the AI chatbot service (`ai-services/damascene-chatbot`, see its `INTEGRATION.md`). Laravel forwards the request to `CHATBOT_URL` with the `X-API-Key` header (only when `CHATBOT_API_KEY` is set) and returns the service's answer.
+Proxy to the AI chatbot service (`ai-services/damascene-chatbot`, see its `INTEGRATION.md`). Laravel sends the message to `CHATBOT_URL` with the `X-API-Key` header (only when `CHATBOT_API_KEY` is set), finds products when the customer wants some, checks what the models wrote and returns the answer ([ADR 0067](../decisions/0067-the-assistant-finds-products-with-an-agent-of-its-own.md)).
 
 Configuration in `backend/.env`:
 
@@ -742,10 +742,10 @@ Configuration in `backend/.env`:
 | --- | --- |
 | `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and both routes return `503`. |
 | `CHATBOT_API_KEY` | Same value as the service's `API_KEY`. Leave both empty to turn auth off locally. |
-| `CHATBOT_TIMEOUT` | Optional, seconds, default `55`: just under the chat widget's own 60 s abort. |
+| `CHATBOT_TIMEOUT` | Optional, seconds, default `20`: for a whole question, all the calls it takes together. Each call has a limit of its own (`ChatbotService`). |
 | `CHATBOT_PER_MINUTE` | Optional, default `10`: messages per minute per IP on `POST /chat`. |
 
-These two routes do not use the usual `{message, data}` envelope: the success bodies are the chatbot service's own shapes, because the chat widget reads them as is.
+These two routes do not use the usual `{message, data}` envelope: the chat widget reads their success bodies as they are.
 
 ### POST `/chat`
 
@@ -770,7 +770,7 @@ Body:
   "session_id": "6f1c2a7e-3b0d-4c55-9a1e-2f0e8f1d4b11",
   "conversation_history": [
     { "role": "user", "content": "مرحبا" },
-    { "role": "assistant", "content": "أهلاً بكم في Damascene Art..." }
+    { "role": "assistant", "content": "هذه صناديق موزاييك تليق بهدية.", "products": [51, 49], "asked": false }
   ]
 }
 ```
@@ -784,20 +784,32 @@ Validation:
 | `conversation_history` | optional array, at most 20 items, oldest first |
 | `conversation_history.*.role` | required, `user` or `assistant` |
 | `conversation_history.*.content` | required, string, max 10000 characters |
+| `conversation_history.*.products` | optional array of at most 3 product ids: the products that this answer showed |
+| `conversation_history.*.asked` | optional boolean: this answer ended in a question, so the next one does not ask again |
 
 Notes:
 
-- The chatbot service is stateless and the backend stores no chat history yet: the widget keeps the transcript and sends its last 20 turns with every message, and Laravel forwards them unchanged.
+- The chatbot service is stateless and the backend stores no chat history yet: the widget keeps the transcript and sends its last 20 turns with every message, and Laravel forwards them. It adds the names of the products that an answer showed, as the shop has them now.
 - Laravel does not forward the client's `session_id`. It sends a stable id derived from it with an HMAC of the app key (`web-...`), as `INTEGRATION.md` section 10 asks, and returns the client's own id in the response.
 
 Success `200`:
 
 ```json
 {
-  "response": "نركّز حالياً على التوصيل داخل سوريا...",
-  "session_id": "6f1c2a7e-3b0d-4c55-9a1e-2f0e8f1d4b11"
+  "response": "هذه صناديق موزاييك تليق بهدية للأم.",
+  "also": "يمكنك إرجاع المنتج خلال 3 أيام من يوم الاستلام...",
+  "session_id": "6f1c2a7e-3b0d-4c55-9a1e-2f0e8f1d4b11",
+  "products": [
+    { "id": 51, "name": "صندوق موزاييك بشمس ملوّنة", "price": 95, "reason": "ألوان دافئة ومبهجة" }
+  ],
+  "asked": false
 }
 ```
+
+- `products`: up to 3 products to show under `response`, in the shape of the shop's lists (shortened here) with a `reason`, which can be empty. An empty list for every other answer.
+- `also`: the answer to a second question in the same message, to show under the products, or empty.
+- `asked`: `response` ends in a question to the customer.
+- When products cannot be searched, the answer is still `200`, with a sentence that links to the shop.
 
 Service unavailable `503` (not configured, timeout, connection refused, or an error from the service, including the LLM provider's own errors: missing key, rejected key, provider quota `429`, provider down or timeout; the service URL, key and error body are never returned):
 

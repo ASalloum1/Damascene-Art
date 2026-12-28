@@ -1,0 +1,57 @@
+# 0067. The assistant finds products with an agent of its own, and the code decides every fact
+
+- **Status:** Accepted
+- **Date:** 2026-12-28
+- **Decided by:** the owner approved the small version of [#199](https://github.com/ASalloum1/Damascene-Art/issues/199), the look of the product rows, and the order of the next agents (orders, then handing over to a person). How it is built was chosen while building it.
+
+## Context
+
+The assistant answered questions about the store from its knowledge base. It did not know the products: asked for a gift up to $120, it could only point to the shop page. A customer describes a wish in their own words («بدي هدية لأمي»), and most of those words are in no product's name.
+
+A model that knows the products can also be wrong about them. A price that is one digit off reads as well as the right one, and a customer who was promised it has a point.
+
+## Decision
+
+**Two roles, and a hand-over for one answer.** Every message goes to the *conversation agent*, which has the store's texts as before. When the customer wants a product, it calls a tool that hands the question to the *product agent*. That one answers this message; the next message starts at the conversation agent again. A second question in the same message («وكيف برجّعها؟») is answered by the conversation agent and stands under the products.
+
+**The product agent has two tools and nothing else.** `search_products` fills in a wish (words, categories, price bounds, order), at most twice. `show_products` ends its turn with one sentence, up to three product ids and a few words for each. It must call a tool, so it can never answer in loose words.
+
+**Laravel runs the loop; the Python service keeps nothing.** `POST /chat` returns an answer or a hand-over, and `POST /agents/products` returns the tool that the model chose. Laravel carries it out with the shop's own query (`CustomerPortalService::searchProducts`), so a hidden product stays hidden, and calls again. Nothing about products is copied into the service or its index.
+
+**The model chooses, the code decides.** The browser gets ids, and names, prices and photos come from the database in the same request. Facts are worked out and said by code, in fixed sentences (`lang/*/assistant.php`):
+
+- the cheapest and the dearest: sorted and picked by price, whatever the model picked;
+- the budget: with fewer than three products inside it, at most two of the nearest above come along, up to a quarter above, each marked «أعلى من ميزانيتك»;
+- nothing near the budget: the lowest price in that category and the way to a custom order. The model is not asked again;
+- size, branch and other currencies, which the shop's data does not hold.
+
+The model's sentence stays only over exactly the products that it picked.
+
+**What a model writes is checked before a customer reads it** (`AnswerCheck`). An amount has to be a price of a product shown, a number of the customer or one in the product's own text, also when it is spelled («خمسة وتسعون دولاراً»). The product agent may not speak of delivery, guarantees or returns, name a discount that the product has not, give an address, or quote a name that no search found. One wrong sentence takes its whole text with it, and a fixed sentence stands over the rows. In the conversation agent's answers only the wrong sentence goes: an amount that is not in the store's texts, or a link that leads elsewhere.
+
+**Text of a product or a customer is data.** It reaches the model as JSON on one line, apart from the instructions. If a description still talks the model into something, all it can do is pick from the shop's products and write a text that has to pass the check.
+
+**What the model gets of a product:** id, names, category, price, the price before a discount, whether it is available, and 300 letters of the description without addresses. Never a quantity, a branch, sales or anything about a customer.
+
+**Limits.** 10 seconds for the conversation agent, 8 for each step, no second try, 20 for the whole question (`CHATBOT_TIMEOUT`). When the product agent fails, the customer gets a sentence with the way to the shop; when the service is down, the notice of [ADR 0025](0025-chatbot-failure-and-limit-contract.md). The limit of messages per minute counts a customer's question once, however many calls it takes.
+
+**The browser keeps ids, never prices.** The conversation stays in the browser for seven days. Each row reads its product from the shop again, so an old conversation shows today's price, or that the product is gone.
+
+## How an agent is added
+
+One file in `ai-services/damascene-chatbot/app/agents/` with a line in its `__init__.py`: its instructions, its tools, and when the conversation agent hands over to it. One class in `backend/app/Services/assistant/` with a line in `Assistant::AGENTS`: what it may read, and what is checked. The hand-over tool, the route and the limits follow by themselves.
+
+## Alternatives
+
+- **The whole catalogue in the prompt, and one call.** Tried on 2026-12-28 with five questions each on the demo shop of 67 products. It took 4.7 s (median) and up to $0.087 for the five, and it left out the third-cheapest box when asked for the cheapest. Searching first took 3.9 s and up to $0.055, all right. The catalogue also grows with the shop. It has one advantage: it can find a word that stands only in descriptions, such as a colour, which the search does not look at.
+- **One agent with all the tools.** One call less for a product question. But it could answer about products in loose words, every question about returns would carry the products too, and the store's rule «never name a price» would stand beside a tool that is all about prices. If handing over turns out to go wrong often, this is the way back: the product agent's file becomes a part of the conversation agent's.
+- **An agent framework** (Google ADK, OpenAI Agents SDK). Both let several agents work together, and [a handoff in OpenAI's SDK](https://openai.github.io/openai-agents-python/handoffs/) is a tool call too, the same mechanism as here. They run the loop and the tools in the Python process, while the shop's rules, its data and the checks are in Laravel. For two roles the loop is a few lines, and the present client already speaks to Gemini.
+- **Claude Agent SDK.** It [runs the Claude Code program](https://code.claude.com/docs/en/agent-sdk/overview) with tools for files and commands. A shop's assistant needs neither, and it would be a second provider.
+- **Buying in the chat.** One press on a row opens the product's page, which has the photos, the details and the button that customers know.
+
+## Consequences
+
+- A question about a product takes two model calls more than before, about 5 to 8 seconds in all, and costs up to $0.025 at the model's list price of December 2026. A question about the store costs what it did.
+- The checks prefer to remove a true sentence rather than let a wrong one stand. A fixed sentence then replaces it, and the log says that this happened, never the text.
+- The tests play a model that invents a price, an id, a product, a promise and an address (`tests/Feature/Assistant`, `tests/Unit/AssistantAnswerCheckTest.php`). `php artisan assistant:questions` asks the real models and costs money: run it after a change to a prompt, a tool or the model.
+- A chat request holds a PHP worker for as long as the models take. The development server has one, so a photo waits until the answer is there; a production server needs several.

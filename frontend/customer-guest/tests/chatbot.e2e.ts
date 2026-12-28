@@ -54,7 +54,9 @@ test('an Arabic Markdown reply renders formatted, without raw markers or HTML', 
   await expect(drawer.getByRole('heading', 'طرق الدفع', { level: 3 })).toBeVisible();
   await expect(drawer.getByText('الدفع عند الاستلام')).toBeVisible();
   await expect(drawer.getByRole('listitem')).toHaveCount(2);
-  await expect(drawer.getByRole('link', 'تصفح المتجر')).toHaveAttribute('href', 'https://example.com/shop');
+  await expect(drawer.getByRole('link', 'اكتب لفريقنا')).toHaveAttribute('href', 'https://wa.me/963937257257');
+  // A link that leads elsewhere never reaches the customer (ADR 0067).
+  await expect(drawer.getByText('ادفع من هنا')).toHaveCount(0);
   // The raw tag stays text: nothing is injected as HTML.
   await expect(drawer.getByText('<b>نص خام</b>', { exact: false })).toBeVisible();
 

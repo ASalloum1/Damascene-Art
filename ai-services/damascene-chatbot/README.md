@@ -164,12 +164,23 @@ python -m venv .venv && .venv/bin/pip install -r requirements-test.txt
 
 CI runs them in the `chatbot-tests` job.
 
-## Out of scope: multi-agent upgrade
+## Agents
 
-The current service is a fixed RAG pipeline over the knowledge base. A later
-upgrade to a multi-agent design (for example Google ADK: a conversation agent,
-an agent that searches the live product database, and product suggestions) is
-future work outside the scope of the #93 audit and #118.
+`POST /chat` is the conversation agent: it answers from the knowledge base. When
+Laravel names other agents in the request, it may hand the question over to one
+of them instead of answering. Each of those is a file in `app/agents/` with a
+route of its own, `POST /agents/<name>`, which returns the tool that its model
+chose. Laravel carries the tool out, owns the loop and checks every word
+([ADR 0067](../../decisions/0067-the-assistant-finds-products-with-an-agent-of-its-own.md)).
+
+- `products.py`: finds products for a wish. The rows come with the request; this
+  service never reads the shop's database.
+
+A new agent needs its file, a line in `app/agents/__init__.py` and its class in
+Laravel (`backend/app/Services/assistant/`). To try the real models on the
+questions of `backend/resources/assistant/questions.php` (this costs money), run
+`php artisan assistant:questions` against a database such as
+[the demo shop](../../docs/demo-shop.md).
 
 ## Project Structure
 
@@ -177,12 +188,14 @@ future work outside the scope of the #93 audit and #118.
 damascene-chatbot/
 ├── app/
 │   ├── __init__.py
+│   ├── agents/            # The agents that a question can be handed over to
 │   ├── config.py          # Environment configuration
 │   ├── embeddings.py      # ChromaDB + embedding model
 │   ├── errors.py          # Typed failures and their HTTP statuses
 │   ├── language.py        # Session language (short replies keep it)
 │   ├── llm.py             # OpenAI-compatible LLM client
 │   ├── prompts.py         # System prompts (AR/EN)
+│   ├── store_amounts.py   # The amounts of money that the store's own texts name
 │   └── main.py            # FastAPI app + endpoints
 ├── scripts/
 │   ├── ingest.py          # KB ingestion script

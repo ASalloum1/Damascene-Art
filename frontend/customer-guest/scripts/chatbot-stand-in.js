@@ -5,6 +5,10 @@
 //   message contains "[markdown]"       → 200 with a Markdown-formatted Arabic reply
 //   message contains "[provider-down]"  → 503 {detail: {code: "provider_unavailable"}}
 //   message contains "[fail-once:<id>]" → 503 the first time for <id>, then 200
+//   message contains "[wish:<words>:<dollars>]" → handed over to the product agent, which searches for
+//                                         that (each part may be empty) and shows the first three found;
+//                                         "[and-returns]" beside it: a second question, answered apart;
+//                                         "[wish-down]" beside it: the agent's own call answers 503
 //   anything else                       → 200 echo in the message's script with
 //                                         the number of history turns received
 //
@@ -18,8 +22,22 @@ const MARKDOWN_REPLY = [
   '**الدفع عند الاستلام** فقط، نقداً عند وصول الطلب.',
   '- لا نقبل البطاقات أو الدفع الإلكتروني',
   '- تظهر رسوم الشحن عند إتمام الطلب',
-  '<b>نص خام</b> [تصفح المتجر](https://example.com/shop)',
+  '<b>نص خام</b> [اكتب لفريقنا](https://wa.me/963937257257)',
+  // Laravel lets a link lead to the store only (AnswerCheck).
+  'أو [ادفع من هنا](https://example.com/pay).',
 ].join('\n');
+
+const RETURNS = { ar: 'يمكنك إرجاع المنتج خلال 3 أيام من يوم الاستلام.', en: 'You can return a product within 3 days of receiving it.' };
+const isEnglish = (message) => !/[\u0600-\u06FF]/.test(message.replace(/\[[^\]]*\]/g, ''));
+const wishOf = (message) => /\[wish:([^:\]]*):(\d*)\]/.exec(message);
+
+/** The product agent (app/agents/products.py): searches first, then shows the first three of what Laravel found. */
+function productStep({ message, searches = [] }) {
+  const [, words, dollars] = wishOf(message);
+  if (!searches.length) return { tool: 'search_products', arguments: { words, category_ids: [], order: 'best', ...(dollars && { max_price: Number(dollars) }) } };
+  const reason = isEnglish(message) ? 'Made by hand' : 'مصنوع يدوياً';
+  return { tool: 'show_products', arguments: { reply: isEnglish(message) ? 'These may suit your wish.' : 'هذه تليق بهدية هادئة.', picks: searches.at(-1).found.slice(0, 3).map(({ id }) => ({ id, reason })) } };
+}
 
 export async function startChatbotStandIn(port) {
   const failedOnce = new Set();
@@ -33,17 +51,22 @@ export async function startChatbotStandIn(port) {
       response.writeHead(200).end(JSON.stringify({ status: 'ok', kb_size: 2035, model: 'stand-in' }));
       return;
     }
-    if (request.method !== 'POST' || request.url !== '/chat') {
+    if (request.method !== 'POST' || !['/chat', '/agents/products'].includes(request.url)) {
       response.writeHead(404).end(JSON.stringify({ detail: 'Not Found' }));
       return;
     }
 
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
-    const { message = '', session_id: sessionId = '', conversation_history: history = [] } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const { message = '', session_id: sessionId = '', conversation_history: history = [], agents = [] } = body;
+    if (request.url === '/agents/products' && !message.includes('[wish-down]')) {
+      response.writeHead(200).end(JSON.stringify(productStep(body)));
+      return;
+    }
 
     const failOnce = /\[fail-once:([\w-]+)\]/.exec(message);
-    if (message.includes('[provider-down]') || (failOnce && !failedOnce.has(failOnce[1]))) {
+    if (request.url !== '/chat' || message.includes('[provider-down]') || (failOnce && !failedOnce.has(failOnce[1]))) {
       if (failOnce) failedOnce.add(failOnce[1]);
       response.writeHead(503).end(JSON.stringify({
         detail: { code: 'provider_unavailable', message: 'The language model provider is unavailable.' },
@@ -51,13 +74,18 @@ export async function startChatbotStandIn(port) {
       return;
     }
 
-    const english = !/[؀-ۿ]/.test(message);
+    const english = isEnglish(message), language = english ? 'en' : 'ar';
+    if (wishOf(message) && agents.includes('products')) {
+      const also = message.includes('[and-returns]') ? RETURNS[language] : '';
+      response.writeHead(200).end(JSON.stringify({ response: '', session_id: sessionId, language, handover: { agent: 'products', also }, store_amounts: [] }));
+      return;
+    }
     const reply = message.includes('[markdown]')
       ? MARKDOWN_REPLY
       : english
         ? `English reply ${history.length}: ${message}`
         : `رد عربي ${history.length}: ${message}`;
-    response.writeHead(200).end(JSON.stringify({ response: reply, session_id: sessionId }));
+    response.writeHead(200).end(JSON.stringify({ response: reply, session_id: sessionId, language, handover: null, store_amounts: [] }));
   });
 
   await new Promise((resolve, reject) => {

@@ -62,15 +62,21 @@ X-API-Key: <required when auth is on>
 |-------|------|----------|-------|
 | `message` | string | yes | 1–500 chars. Arabic, English, or mixed. |
 | `session_id` | string | yes | Any non-empty string. Used only for correlating logs; the service does not persist it. |
-| `conversation_history` | array | no | Max 20 items. Each item: `{"role": "user"\|"assistant", "content": string}`. Items missing either field are silently dropped. |
+| `conversation_history` | array | no | Max 20 items. Each item: `{"role": "user"\|"assistant", "content": string}`. Items missing either field are silently dropped. An answer that showed products also has `products_shown`, their names. |
+| `agents` | array | no | The agents that this question may be handed over to, such as `["products"]`. Without it `/chat` always answers by itself. |
 
 **Response (200):**
 ```json
 {
   "response": "نركّز حالياً على التوصيل داخل سوريا...",
-  "session_id": "user-42-conv-7"
+  "session_id": "user-42-conv-7",
+  "language": "ar",
+  "handover": null,
+  "store_amounts": []
 }
 ```
+
+`handover` is `{"agent": "products", "also": "..."}` when another agent has to answer: `response` is then empty, and `also` holds the answer to a second question in the same message, if there was one. `store_amounts` are the amounts of money in the store's texts that the model read: any other amount in its answer is made up.
 
 **Error responses:**
 | Status | Body | Meaning |
@@ -78,9 +84,9 @@ X-API-Key: <required when auth is on>
 | 401 | `{"detail": "Invalid or missing API key"}` | Auth is on; header is wrong/missing. |
 | 422 | `{"detail": [...]}` (Pydantic shape) | Body schema invalid (message empty/too long, missing session_id, etc.). |
 | 429 | `{"detail": {"code": "provider_rate_limited", "message": "..."}}` | The LLM provider is rate limiting or out of quota. |
-| 502 | `{"detail": {"code": "provider_auth" \| "provider_error" \| "provider_empty", "message": "..."}}` | The provider rejected the key (401/403), refused the request (other 4xx), or returned an empty answer. |
+| 502 | `{"detail": {"code": "provider_auth" \| "provider_error" \| "provider_empty" \| "tool_call_unusable", "message": "..."}}` | The provider rejected the key (401/403), refused the request (other 4xx), returned an empty answer, or an agent's model chose no usable tool. |
 | 503 | `{"detail": {"code": "llm_not_configured" \| "provider_unavailable" \| "retrieval_unavailable", "message": "..."}}` | No `LLM_API_KEY`, the provider is down (5xx or unreachable), or the vector store failed. |
-| 504 | `{"detail": {"code": "provider_timeout", "message": "..."}}` | The provider did not answer within `LLM_TIMEOUT` (40 s). |
+| 504 | `{"detail": {"code": "provider_timeout", "message": "..."}}` | The provider did not answer in time: the limits for an answer to a customer are in `app/llm.py`, the one for translations is `LLM_TIMEOUT`. |
 | 500 | `{"detail": "Internal Server Error"}` | Unexpected exception. Check chatbot service logs. |
 
 A failure is never a 200 with an apology text. The `message` is generic: the
@@ -95,7 +101,19 @@ customer's latest longer message in `conversation_history`
 (`app/language.py`), and such a short reply is searched together with that
 previous question.
 
-**Latency:** typically 3–10 s. A long, multi-paragraph Arabic answer can reach 20–30 s. Set your HTTP client timeout to **≥ 60 s**.
+**Latency:** typically 2–8 s. The call to the provider ends after 9.5 s, without a second try.
+
+---
+
+### `POST /agents/products`: one step of the product agent
+
+Laravel's loop only ([ADR 0067](../../decisions/0067-the-assistant-finds-products-with-an-agent-of-its-own.md)). The body has the fields of `/chat` without `agents`, plus `language` (`ar` or `en`), `must_finish` (only an answer is allowed now), `categories`, `shown_before` (the products of earlier answers) and `searches` (each `{"wish": ..., "found": [...]}`). The answer is the tool that the model chose:
+
+```json
+{ "tool": "search_products", "arguments": { "words": "صندوق", "category_ids": [2], "max_price": 120, "order": "best" } }
+```
+
+or `show_products` with `reply`, `picks` (`id` and `reason`), `ask` and `not_in_data`. The arguments are a model's words: check every one of them. Failures have the typed errors of `/chat`. Requires `X-API-Key`.
 
 ---
 
