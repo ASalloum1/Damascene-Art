@@ -12,6 +12,14 @@ export const FAQ: Part[] = [
     },
   },
   {
+    id: 'see-at-home',
+    title: { ar: 'هل أستطيع أن أرى المنتج في بيتي قبل الشراء؟', en: 'Can I see the product in my home before I buy it?' },
+    text: {
+      ar: 'نعم. افتح صفحة المنتج واختر «شاهده في غرفتك»، ثم ارفع صورة المكان. نصنع لك صورة تقريبية للمنتج فيه في نحو نصف دقيقة. تحتاج أولاً إلى تسجيل الدخول.',
+      en: "Yes. Open the product's page, choose “See it in your room” and add a photo of the place. We make an approximate picture of the product there in about half a minute. You need to sign in first.",
+    },
+  },
+  {
     id: 'shipping',
     title: { ar: 'كيف يتم الشحن داخل سوريا؟', en: 'How does shipping work inside Syria?' },
     text: {

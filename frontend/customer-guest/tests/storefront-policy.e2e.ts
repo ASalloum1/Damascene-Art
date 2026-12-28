@@ -84,12 +84,14 @@ for (const language of ['ar', 'en'] as const) {
     };
     for (const [question, says] of ar ? [
       ['هل يمكنني الطلب من خارج سوريا؟', /يتواصل معك الفريق.*طريقة الشحن وتكلفتها ووسيلة الدفع.*بعد موافقتك/s],
+      ['هل أستطيع أن أرى المنتج في بيتي قبل الشراء؟', /«شاهده في غرفتك».*صورة تقريبية.*تسجيل الدخول/s],
       ['كيف يتم الشحن داخل سوريا؟', 'منفصلة عن ثمن المنتجات'],
       ['هل أختار طريقة التغليف؟', 'لا توجد خيارات أو رسوم للتغليف'],
       ['كيف أطلب منتجاً بمواصفاتي أو أقدّم طلب جملة؟', 'السعر والإلغاء والإرجاع'],
       ['هل يمكنني إرجاع طلب من الموقع داخل سوريا؟', /3 أيام.*أي فرع.*نقداً.*لا يوجد استبدال مباشر/s],
     ] as const : [
       ['Can I order from outside Syria?', /team contacts you.*shipping method, cost and payment method.*after you agree/s],
+      ['Can I see the product in my home before I buy it?', /“See it in your room”.*approximate picture.*sign in first/s],
       ['How does shipping work inside Syria?', 'separately from the product price'],
       ['Can I choose the packaging?', 'no packaging options or fees'],
       ['How do I arrange a custom or wholesale order?', 'price, cancellation and returns'],

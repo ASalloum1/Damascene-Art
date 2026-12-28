@@ -29,7 +29,7 @@ export const REVIEW_NOTES = {
 /** The question about the store's service. {store} and {order} stand for the store's name and the order's number. */
 export const STORE_QUESTION = {
   name: ['تقييم المتجر لهذا الطلب', 'Store rating for this order'],
-  question: ['كيف كان تعاملك مع {store} في طلب {order}؟', 'How was dealing with {store} on order {order}?'],
+  question: ['كيف كان تعاملك مع {store} في طلب {order}؟', 'How was your experience with {store} on order {order}?'],
   scope: ['تقييم لخدمتنا (التواصل والتغليف والتوصيل). المنتجات تُقيَّم من صفحاتها.', 'This rates our service (contact, packing, delivery). Products are reviewed on their own pages.'],
   already: ['تقييمك للمتجر في طلب {order}', 'Your store rating for order {order}'],
   notReceived: ['يمكنك تقييم المتجر بعد استلام الطلب. لم نسجّل استلام الطلب {order}.', 'You can rate the store once an order is received. Order {order} is not recorded as received.'],

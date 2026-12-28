@@ -90,7 +90,7 @@ const EN: SceneWords = {
   photoType: 'Unsupported photo type. Supported types: JPEG, PNG, WebP',
   photoSize: 'The photo is larger than 10 MB. Choose a smaller one.',
   description: 'Where should we put it?',
-  descriptionExample: 'For example: on the table',
+  descriptionExample: 'For example: on the table by the window',
   descriptionHint: 'If you leave it empty, we put it in the spot that suits it best.',
   descriptionTooLong: 'The text is longer than 1000 characters. Make it a little shorter.',
   make: 'Make the picture',
