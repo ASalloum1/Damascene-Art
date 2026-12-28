@@ -4,18 +4,13 @@ namespace App\Services\assistant;
 
 use App\Models\Cart;
 use App\Models\ProductCart;
-use App\Services\customers\CustomerPortalService;
 use App\Services\returns\OrderReturnWindow;
-use App\Services\shared\ChatbotService;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
 use App\Support\DomesticDelivery;
 use App\Support\ReturnWindow;
 use App\Support\Storefront;
 use DateTimeInterface;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Answers a customer about their own orders (#199). Its model only says which orders are meant and what about them.
@@ -24,49 +19,29 @@ use Illuminate\Support\Facades\Log;
  */
 final class OrdersAgent implements Agent
 {
-    public const MOST_SHOWN = 3;
-
-    /** The latest orders that the model hears of. Older ones are in «طلباتي». */
-    private const MOST_KNOWN = 5;
-
     private const OVER = ['cancelled', 'returned', 'refused'];
 
-    public function __construct(
-        private readonly ChatbotService $chatbot,
-        private readonly CustomerPortalService $shop,
-    ) {}
+    public function __construct(private readonly CustomerOrders $orders) {}
 
-    public function answer(Question $question, string $language): Answer
+    public function answer(Question $question, string $language, array $details = []): Answer
     {
         if ($question->customer === null) {
             return new Answer(Sentences::say('order.sign_in', $language), signIn: true);
         }
-        $orders = $this->shop->latestOrders($question->customer, self::MOST_KNOWN);
-        if ($orders->isEmpty()) {
+        $latest = $this->orders->latest($question);
+        if ($latest->isEmpty()) {
             return new Answer(Sentences::say('order.none', $language));
         }
 
-        $step = $this->chatbot->step('orders', $question, $language, [
-            'conversation_history' => self::withRows($question->history, $orders),
-            'today' => BusinessDay::today()->date(),
-            'orders' => $orders->map(fn (Cart $order, int $place): array => self::forModel($order, $place + 1, $language))->all(),
-        ], mustFinish: true);
-        $rows = $step['arguments']['rows'] ?? null;
-        if ($rows === []) {
-            return new Answer(Sentences::say('order.missing', $language));
-        }
+        $meant = $this->orders->meant($question, $latest, $language);
 
-        $meant = collect(is_array($rows) ? $rows : [])->filter(fn (mixed $row): bool => is_int($row))->unique()
-            ->map(fn (int $row): ?Cart => $orders->get($row - 1))->filter()->take(self::MOST_SHOWN)->values();
-        if ($step !== null && $meant->isEmpty()) {
-            Log::notice('OrdersAgent::answer was given no order that it could use.', ['agent' => 'orders']);
-        }
-        if ($meant->count() === 1) {
-            return new Answer(self::about($meant[0], $step['arguments']['about'] ?? null, $language), orders: $meant->all());
-        }
-
-        // Without a choice the latest ones answer most questions all the same.
-        return new Answer(Sentences::say('order.several', $language), orders: ($meant->isEmpty() ? $orders->take(self::MOST_SHOWN) : $meant)->all());
+        return match ($meant === null ? null : $meant['orders']->count()) {
+            // Without a choice the latest ones answer most questions all the same.
+            null => new Answer(Sentences::say('order.several', $language), orders: $latest->take(CustomerOrders::MOST_SHOWN)->all()),
+            0 => new Answer(Sentences::say('order.missing', $language), weak: true),
+            1 => new Answer(self::about($meant['orders'][0], $meant['about'], $language), orders: $meant['orders']->all()),
+            default => new Answer(Sentences::say('order.several', $language), orders: $meant['orders']->all()),
+        };
     }
 
     private static function about(Cart $order, mixed $subject, string $language): string
@@ -116,55 +91,13 @@ final class OrdersAgent implements Agent
 
     private static function products(Cart $order, string $language): string
     {
-        return $order->productCarts->map(fn (ProductCart $line): string => self::name($line, $language).($line->count > 1 ? " ($line->count)" : ''))
+        return $order->productCarts->map(fn (ProductCart $line): string => CustomerOrders::nameOf($line, $language).($line->count > 1 ? " ($line->count)" : ''))
             ->implode(Sentences::say('order.and', $language));
-    }
-
-    /** As it was sold, in the language of the conversation where the shop has it. */
-    private static function name(ProductCart $line, string $language): string
-    {
-        $english = $language === 'en' ? $line->product_snapshot['english_name'] ?? $line->product?->english_name : null;
-
-        return $english ?: $line->soldName();
     }
 
     /** «27 كانون الأول 2026», as on the site and in the emails. */
     private static function day(DateTimeInterface $moment, string $language): string
     {
         return BusinessDay::containing($moment)->start->locale($language === 'ar' ? 'ar_SY' : 'en')->isoFormat('D MMMM YYYY');
-    }
-
-    /**
-     * What the model hears of an order: no amount, no address, nothing about the customer.
-     *
-     * @return array<string, mixed>
-     */
-    private static function forModel(Cart $order, int $row, string $language): array
-    {
-        return [
-            'row' => $row,
-            'number' => ApiPresenter::orderNumber($order),
-            'placed_on' => BusinessDay::containing($order->placed_at ?? $order->created_at)->date(),
-            'stage' => ApiPresenter::normalizeOrderStatus($order->status),
-            'products' => $order->productCarts->map(fn (ProductCart $line): array => ['name' => self::name($line, $language), 'count' => (int) $line->count])->values()->all(),
-        ];
-    }
-
-    /**
-     * Which of these orders an earlier answer was about. The ids come from the browser, so one that is not among them says nothing.
-     *
-     * @param  list<array{role: string, content: string, orders?: list<int>}>  $history
-     * @param  Collection<int, Cart>  $orders
-     * @return list<array{role: string, content: string, orders_shown?: list<int>}>
-     */
-    private static function withRows(array $history, Collection $orders): array
-    {
-        $rows = $orders->pluck('id')->flip();
-
-        return array_map(function (array $turn) use ($rows): array {
-            $shown = $rows->only($turn['orders'] ?? [])->map(fn (int $place): int => $place + 1)->values()->all();
-
-            return [...Arr::only($turn, ['role', 'content']), ...($shown === [] ? [] : ['orders_shown' => $shown])];
-        }, $history);
     }
 }

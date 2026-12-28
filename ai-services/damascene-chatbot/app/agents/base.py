@@ -1,6 +1,6 @@
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -31,11 +31,14 @@ class Agent:
     # reads nothing else about the agent.
     hand_over_when: str
     hand_over_rule: str
-    request: type[StepRequest]
-    messages: Callable[[Any], list[dict]]
-    tools: Callable[[Any], list[dict]]
+    # What a step reads and may do. Without `tools` the agent has no step: the hand-over says everything.
+    request: type[StepRequest] = StepRequest
+    messages: Callable[[Any], list[dict]] | None = None
+    tools: Callable[[Any], list[dict]] | None = None
     # The thinking effort of a step, or None for the usual one.
     effort: Callable[[Any], str | None] = lambda _request: None
+    # What the conversation agent has to say with the hand-over, as properties of its tool.
+    details: dict = field(default_factory=dict)
 
 
 def tool(name: str, description: str, properties: dict, required: list[str]) -> dict:

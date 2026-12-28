@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-28
-- **Decided by:** the owner approved the small version of [#199](https://github.com/ASalloum1/Damascene-Art/issues/199), the look of the product rows, and the order of the next agents (orders, then handing over to a person). How it is built was chosen while building it.
+- **Decided by:** the owner approved the small version of [#199](https://github.com/ASalloum1/Damascene-Art/issues/199), the look of the product rows, the order of the next agents (orders, then handing over to a person), and the cases that a person takes at once. How it is built was chosen while building it.
 - **Amends:** [ADR 0025](0025-chatbot-failure-and-limit-contract.md): when only an agent that the question was handed over to fails, the answer is `200` with the way to the shop or to the customer's orders, and the service has one more error code, `tool_call_unusable` 502.
 
 ## Context
@@ -47,6 +47,16 @@ The model's sentence stays only over exactly the products that it picked.
 - When the model fails, the latest orders are shown: they answer most questions all the same.
 - `POST /api/customers/chat` is the same endpoint for a signed-in customer. `POST /api/chat` stays without a session and knows nobody.
 - SQLite only: the new address takes no write lock, because it writes nothing and can wait 20 seconds for the models ([ADR 0054](0054-store-emails-through-gmail.md)).
+
+**A person takes over at once where the owner said so:** something broken, wrong or missing, a late or lost order, cancelling, money back for a concrete case, a complaint, or the wish to speak to somebody. The assistant does not try to solve it first. It says one sentence of regret and prepares the customer's message to the team, which the customer reads, changes and sends in the form of the contact page. The assistant sends nothing, and never says when somebody answers. How returning or cancelling works in general stays with the conversation agent.
+
+- The conversation agent names the topic and writes the message. The sentence and the subject come from code.
+- The message goes out in the customer's name. One with a number, an amount or an address that they did not write gives way to their own words.
+- The orders agent's step finds the order that it is about. Between two orders none is linked.
+- Code offers a person too when the customer asks for one in plain words and the model missed it, and after two answers in a row that did not help.
+- A guest keeps the message, is asked to sign in, and hears the store's phone and WhatsApp.
+
+**Each agent can be turned off** (`CHATBOT_AGENTS`), so one that goes wrong in front of customers is gone without a new version. `orders` and `person` are off until the window can show an order and a message.
 
 **The browser keeps ids, never prices.** The conversation stays in the browser for seven days. Each row reads its product from the shop again, so an old conversation shows today's price, or that the product is gone.
 

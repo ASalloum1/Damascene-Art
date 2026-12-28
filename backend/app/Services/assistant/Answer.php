@@ -14,6 +14,8 @@ final readonly class Answer
      * @param  string  $also  the answer to another part of the question, under the rows
      * @param  list<Cart>  $orders  the customer's own
      * @param  bool  $signIn  it needs the customer to sign in first
+     * @param  MessageToTeam|null  $person  the offer of a person: a message that is ready to be sent
+     * @param  bool  $weak  it did not help. After two of these a person is offered
      */
     public function __construct(
         public string $text,
@@ -22,10 +24,13 @@ final readonly class Answer
         public string $also = '',
         public array $orders = [],
         public bool $signIn = false,
+        public ?MessageToTeam $person = null,
+        public bool $weak = false,
     ) {}
 
-    public function withAlso(string $also): self
+    /** @param  array<string, mixed>  $changes  by the name of the property */
+    public function with(array $changes): self
     {
-        return new self($this->text, $this->products, $this->asked, $also, $this->orders, $this->signIn);
+        return new self(...[...get_object_vars($this), ...$changes]);
     }
 }

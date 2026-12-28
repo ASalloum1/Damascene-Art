@@ -3,7 +3,7 @@
 namespace App\Http\Requests\shared;
 
 use App\Http\Requests\ApiFormRequest;
-use App\Services\assistant\OrdersAgent;
+use App\Services\assistant\CustomerOrders;
 use App\Services\assistant\ProductAgent;
 use App\Services\shared\ChatbotService;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -27,11 +27,13 @@ class SendChatMessageRequest extends ApiFormRequest
             // The products that an answer showed, so that «the second one, but cheaper» can be understood (#199).
             'conversation_history.*.products' => ['sometimes', 'array', 'max:'.ProductAgent::MOST_SHOWN],
             'conversation_history.*.products.*' => ['integer'],
-            // The customer's own orders that an answer was about. Any other id means nothing (OrdersAgent).
-            'conversation_history.*.orders' => ['sometimes', 'array', 'max:'.OrdersAgent::MOST_SHOWN],
+            // The customer's own orders that an answer was about. Any other id means nothing (CustomerOrders).
+            'conversation_history.*.orders' => ['sometimes', 'array', 'max:'.CustomerOrders::MOST_SHOWN],
             'conversation_history.*.orders.*' => ['integer'],
             // The answer ended in a question to the customer.
             'conversation_history.*.asked' => ['sometimes', 'boolean'],
+            // The answer did not help.
+            'conversation_history.*.weak' => ['sometimes', 'boolean'],
         ];
     }
 }

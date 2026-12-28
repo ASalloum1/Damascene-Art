@@ -9,6 +9,10 @@ namespace App\Services\assistant;
  */
 interface Agent
 {
-    /** Null when it has no answer: the customer then gets an ordinary one. It may throw as well. */
-    public function answer(Question $question, string $language): ?Answer;
+    /**
+     * Null when it has no answer: the customer then gets an ordinary one. It may throw as well.
+     *
+     * @param  array<string, string>  $details  what the conversation agent's model said with the hand-over
+     */
+    public function answer(Question $question, string $language, array $details): ?Answer;
 }

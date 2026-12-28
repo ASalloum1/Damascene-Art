@@ -744,6 +744,7 @@ Configuration in `backend/.env`:
 | `CHATBOT_URL` | Base URL of the chatbot service, for example `http://127.0.0.1:18001`. Empty means the chatbot is off and all three routes return `503`. |
 | `CHATBOT_API_KEY` | Same value as the service's `API_KEY`. Leave both empty to turn auth off locally. |
 | `CHATBOT_TIMEOUT` | Optional, seconds, default `20`: for a whole question, all the calls it takes together. Each call has a limit of its own (`ChatbotService`). |
+| `CHATBOT_AGENTS` | Optional, default `products`: the agents that may answer, separated by commas. `orders` and `person` exist too, and stay off until the chat window can show an order and a prepared message. |
 | `CHATBOT_PER_MINUTE` | Optional, default `10`: messages per minute per IP on `POST /chat` and `POST /customers/chat` together. |
 
 These routes do not use the usual `{message, data}` envelope: the chat widget reads their success bodies as they are.
@@ -788,6 +789,7 @@ Validation:
 | `conversation_history.*.products` | optional array of at most 3 product ids: the products that this answer showed |
 | `conversation_history.*.orders` | optional array of at most 3 order ids: the orders that this answer was about. An id that is not one of the customer's own means nothing |
 | `conversation_history.*.asked` | optional boolean: this answer ended in a question, so the next one does not ask again |
+| `conversation_history.*.weak` | optional boolean: this answer did not help |
 
 Notes:
 
@@ -807,13 +809,17 @@ Success `200`:
   ],
   "orders": [],
   "sign_in": false,
-  "asked": false
+  "asked": false,
+  "weak": false,
+  "person": null
 }
 ```
 
 - `products`: up to 3 products to show under `response`, in the shape of the shop's lists (shortened here) with a `reason`, which can be empty. An empty list for every other answer.
 - `orders`: up to 3 of the customer's own orders, to show under `response`: `id`, `order_number`, `status` (`new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`, `refused`) and `placed_at`. An empty list for every other answer.
-- `sign_in`: the question is about an own order and nobody is signed in: offer the way to sign in.
+- `sign_in`: the answer needs a signed-in customer (an own order, or a message to the team) and nobody is signed in: offer the way to sign in.
+- `person`: a message to the team that is ready to be sent: `subject`, `message`, and `order_id` when it is clear which order it is about (that order is in `orders` too). Nothing has been sent: the customer reads it, changes it and sends it with `POST /customers/support-conversations`. `null` for every other answer.
+- `weak`: the answer did not help. After the second one in a row a person is offered.
 - `also`: the answer to a second question in the same message, to show under the rows, or empty.
 - `asked`: `response` ends in a question to the customer.
 - When products cannot be searched or orders cannot be read, the answer is still `200`, with a sentence that links to the shop or to «طلباتي».

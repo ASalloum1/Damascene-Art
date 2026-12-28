@@ -20,15 +20,17 @@ final class Assistant
     private const AGENTS = [
         'products' => ProductAgent::class,
         'orders' => OrdersAgent::class,
+        'person' => PersonAgent::class,
     ];
 
     public function __construct(
         private readonly ChatbotService $chatbot,
         private readonly ProductFinder $finder,
+        private readonly PersonAgent $person,
     ) {}
 
     /**
-     * @param  list<array{role: string, content: string, products?: list<int>, orders?: list<int>, asked?: bool}>  $history
+     * @param  list<array{role: string, content: string, products?: list<int>, orders?: list<int>, asked?: bool, weak?: bool}>  $history
      * @param  Customer|null  $customer  who asks, when they are signed in
      * @return Answer|null null when the assistant cannot be reached
      */
@@ -36,31 +38,38 @@ final class Assistant
     {
         $deadline = CarbonImmutable::now()->addSeconds((int) config('services.chatbot.timeout'));
         $question = new Question($message, $sessionId, $history, $deadline, $this->finder->byIds(Question::shownIds($history)), $customer);
-        $said = $this->chatbot->chat($question, array_keys(self::AGENTS));
+        $offered = array_values(array_intersect(array_keys(self::AGENTS), config('services.chatbot.agents')));
+        $said = $this->chatbot->chat($question, $offered);
         if ($said === null) {
             return null;
         }
 
-        $name = $said['handover']['agent'] ?? '';
-        $agent = self::AGENTS[$name] ?? null;
-        if ($agent === null) {
-            return new Answer($this->checked($said['response'], $question, $said['store_amounts']) ?: Sentences::say('elsewhere', $said['language']));
-        }
+        $answer = $said['handover'] === null
+            ? $this->ordinary($said['response'], $question, $said['language'], $said['store_amounts'])
+            : $this->fromAgent($said['handover'], $question, $said['language'])->with(['also' => $this->checked($said['handover']['also'], $question, $said['store_amounts'])]);
+        $needsAPerson = in_array('person', $offered, true) && (PersonAgent::isWanted($message) || ($answer->weak && $question->lastWasWeak()));
 
-        $answer = $this->fromAgent($agent, $question, $said['language']) ?? new Answer(Sentences::say("failed.$name", $said['language']));
-
-        return $answer->withAlso($this->checked($said['handover']['also'], $question, $said['store_amounts']));
+        return $answer->person === null && $needsAPerson ? $this->person->addTo($answer, $question, $said['language']) : $answer;
     }
 
-    /** @param  class-string<Agent>  $agent */
-    private function fromAgent(string $agent, Question $question, string $language): ?Answer
+    /** @param  list<float>  $storeAmounts */
+    private function ordinary(string $text, Question $question, string $language, array $storeAmounts): Answer
     {
+        $kept = $this->checked($text, $question, $storeAmounts);
+
+        return new Answer($kept ?: Sentences::say('elsewhere', $language), weak: $kept === '');
+    }
+
+    /** @param  array{agent: string, details: array<string, string>}  $handover */
+    private function fromAgent(array $handover, Question $question, string $language): Answer
+    {
+        $failed = new Answer(Sentences::say("failed.{$handover['agent']}", $language), weak: true);
         try {
-            return app($agent)->answer($question, $language);
+            return app(self::AGENTS[$handover['agent']])->answer($question, $language, $handover['details']) ?? $failed;
         } catch (Throwable $exception) {
             report($exception);
 
-            return null;
+            return $failed;
         }
     }
 

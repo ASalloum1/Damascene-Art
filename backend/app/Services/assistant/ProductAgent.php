@@ -37,7 +37,7 @@ final class ProductAgent implements Agent
         private readonly CustomerPortalService $shop,
     ) {}
 
-    public function answer(Question $question, string $language): ?Answer
+    public function answer(Question $question, string $language, array $details = []): ?Answer
     {
         $categories = $this->categories->all();
         $known = $question->shownBefore;
@@ -76,7 +76,7 @@ final class ProductAgent implements Agent
         $last = $others[0] ?? null;
         $isMeant = $last !== null && ($last->matched || $wish->categoryIds !== [] || $wish->relative !== null);
         if ($last?->price === null || ! $isMeant) {
-            return new Answer(Sentences::say('nothing', $language));
+            return new Answer(Sentences::say('nothing', $language), weak: true);
         }
         if ($wish->relative !== null || $order === 'dearest') {
             return new Answer(Sentences::say("already_$order", $language), $this->cards([$last->id => Sentences::say("reasons.$order", $language)]));
@@ -85,7 +85,7 @@ final class ProductAgent implements Agent
         $lowest = collect($others)->pluck('categoryId')->filter()->unique()->take(self::MOST_CATEGORIES)
             ->map(fn (int $category): FoundProduct => $this->finder->find(ProductWish::cheapestOf($category))[0]);
 
-        return new Answer($lowest->isEmpty() ? Sentences::say('nothing', $language) : Sentences::lowest($lowest->all(), $language));
+        return new Answer($lowest->isEmpty() ? Sentences::say('nothing', $language) : Sentences::lowest($lowest->all(), $language), weak: $lowest->isEmpty());
     }
 
     /**
@@ -135,7 +135,7 @@ final class ProductAgent implements Agent
         }, $language);
         $ask = $question->askedLast() ? '' : $this->checked($ask, $check);
 
-        return new Answer(implode("\n\n", array_filter([$sentence, $ask], filled(...))), $this->cards($reasons->all()), $ask !== '');
+        return new Answer(implode("\n\n", array_filter([$sentence, $ask], filled(...))), $this->cards($reasons->all()), $ask !== '', weak: $chosen->isEmpty() && $ask === '');
     }
 
     /**

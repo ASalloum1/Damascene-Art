@@ -26,7 +26,7 @@ def test_a_question_about_an_own_order_can_be_handed_over(make_client):
 
     answer = make_client(llm_client=llm).post("/chat", json={"message": "وين صار طلبي؟", "session_id": "s", "agents": ["products", "orders"]}).json()
 
-    assert answer["handover"] == {"agent": "orders", "also": ""}
+    assert answer["handover"] == {"agent": "orders", "also": "", "details": {}}
     assert tools_of(llm.calls[-1]) == ["hand_over_to_products", "hand_over_to_orders"]
 
 

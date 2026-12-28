@@ -177,6 +177,8 @@ chose. Laravel carries the tool out, owns the loop and checks every word
   service never reads the shop's database.
 - `orders.py`: says which of the signed-in customer's own orders a question means,
   and what about them. It writes no text.
+- `person.py`: hands over to the store's team. It has no route: the topic and the
+  customer's message come with the hand-over.
 
 A new agent needs its file, a line in `app/agents/__init__.py` and its class in
 Laravel (`backend/app/Services/assistant/`). To try the real models on the

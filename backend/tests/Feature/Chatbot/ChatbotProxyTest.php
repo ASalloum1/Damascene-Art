@@ -50,6 +50,8 @@ class ChatbotProxyTest extends TestCase
                 'orders' => [],
                 'sign_in' => false,
                 'asked' => false,
+                'weak' => false,
+                'person' => null,
             ]);
 
         Http::assertSent(function (Request $request): bool {

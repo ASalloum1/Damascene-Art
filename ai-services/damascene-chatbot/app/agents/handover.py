@@ -21,4 +21,4 @@ def rules(agents: list[Agent], history: list[dict]) -> str:
 
 def hand_over_tools(agents: list[Agent]) -> list[dict]:
     also = {"type": "string", "description": "Only for a second, different question in the same message: the complete answer to it."}
-    return [tool(PREFIX + agent.name, agent.hand_over_when, {"also_answer": also}, []) for agent in agents]
+    return [tool(PREFIX + agent.name, agent.hand_over_when, {**agent.details, "also_answer": also}, list(agent.details)) for agent in agents]

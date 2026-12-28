@@ -49,6 +49,8 @@ class Handover(BaseModel):
     agent: str
     # The answer to another question in the same message, which is not for the agent.
     also: str
+    # What the agent's tool asks for besides (Agent.details), as the model wrote it. Laravel checks it.
+    details: dict[str, str] = {}
 
 
 class ChatResponse(BaseModel):
@@ -176,7 +178,10 @@ def create_app(warmup: bool = True) -> FastAPI:
         reply = await run_in_threadpool(llm.answer, messages, hand_over_tools(agents))
         handover = None
         if reply.tool:
-            handover = Handover(agent=reply.tool.removeprefix(PREFIX), also=str((reply.arguments or {}).get("also_answer") or ""))
+            said, name = reply.arguments or {}, reply.tool.removeprefix(PREFIX)
+            # A name that the model made up brings no details, and Laravel does not know it either.
+            asked_for = AGENTS[name].details if name in AGENTS else {}
+            handover = Handover(agent=name, also=str(said.get("also_answer") or ""), details={detail: str(said.get(detail) or "") for detail in asked_for})
         return ChatResponse(
             response="" if handover else reply.text, session_id=request.session_id, language=language, handover=handover, store_amounts=amounts,
         )
@@ -192,7 +197,8 @@ def create_app(warmup: bool = True) -> FastAPI:
             return StepResponse(tool=choice.tool, arguments=choice.arguments)
 
     for agent in AGENTS.values():
-        add_agent(agent)
+        if agent.tools:
+            add_agent(agent)
 
     @app.post("/translate/product-name", response_model=ProductNameResponse, dependencies=[Depends(require_api_key)])
     def translate_product_name(request: ProductNameRequest, llm: LLMService = Depends(get_llm_service)):

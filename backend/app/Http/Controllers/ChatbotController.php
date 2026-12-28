@@ -49,6 +49,7 @@ class ChatbotController extends Controller
         }
 
         return response()->json([
+            /** @var string */
             'response' => $answer->text,
             // The answer to another part of the question, under the products.
             'also' => $answer->also,
@@ -61,6 +62,14 @@ class ChatbotController extends Controller
             'sign_in' => $answer->signIn,
             // It ends in a question. The browser sends it back, so that the next answer does not ask again.
             'asked' => $answer->asked,
+            // It did not help. Sent back too: after the second one in a row, a person is offered.
+            'weak' => $answer->weak,
+            // A message to the team that is ready to be sent, for the customer to read first.
+            'person' => $answer->person === null ? null : [
+                'subject' => $answer->person->subject,
+                'message' => $answer->person->message,
+                'order_id' => $answer->person->order?->id,
+            ],
         ]);
     }
 

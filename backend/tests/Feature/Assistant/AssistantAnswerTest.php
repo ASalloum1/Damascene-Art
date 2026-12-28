@@ -42,7 +42,7 @@ class AssistantAnswerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.chatbot.url' => self::SERVICE, 'services.chatbot.api_key' => 'key', 'app.storefront_url' => 'https://shop.test']);
+        config(['services.chatbot.url' => self::SERVICE, 'services.chatbot.api_key' => 'key', 'services.chatbot.agents' => ['products', 'orders', 'person'], 'app.storefront_url' => 'https://shop.test']);
         $this->boxes = Category::query()->create(['name' => 'صناديق موزاييك', 'name_en' => 'Mosaic boxes', 'is_active' => true])->id;
         $this->product(1, 'صندوق موزاييك مثمّن', 95);
         $this->product(2, 'صندوق موزاييك كبير', 150, ['new_price' => 120]);
@@ -355,9 +355,9 @@ class AssistantAnswerTest extends TestCase
         $this->said = ['response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'language' => 'ar', 'handover' => null];
 
         $this->ask('كيف برجّع منتج؟')->assertOk()->assertExactJson([
-            'response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'also' => '', 'session_id' => 'browser-session', 'products' => [], 'orders' => [], 'sign_in' => false, 'asked' => false,
+            'response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'also' => '', 'session_id' => 'browser-session', 'products' => [], 'orders' => [], 'sign_in' => false, 'asked' => false, 'weak' => false, 'person' => null,
         ]);
-        $this->assertSame([['products', 'orders']], $this->offered);
+        $this->assertSame([['products', 'orders', 'person']], $this->offered);
         $this->assertSame([], $this->asked);
     }
 
@@ -405,7 +405,7 @@ class AssistantAnswerTest extends TestCase
     public function test_when_the_agent_fails_the_customer_gets_the_way_to_the_shop(): void
     {
         $this->assertOnlyTheWayToTheShop($this->ask('بدي صندوق'));
-        $this->assertSame([['products', 'orders']], $this->offered);
+        $this->assertSame([['products', 'orders', 'person']], $this->offered);
     }
 
     public function test_when_the_search_fails_the_customer_gets_the_way_to_the_shop(): void

@@ -71,6 +71,8 @@ class AskAssistant extends Command
             $this->steps[] = $path.' '.json_encode($event->response->json('arguments') ?? $event->response->json('handover') ?? $event->response->status(), JSON_UNESCAPED_UNICODE);
         });
 
+        // All of them, also those that are still turned off.
+        config(['services.chatbot.agents' => ['products', 'orders', 'person']]);
         $failed = 0;
         foreach ($mine as $name) {
             $this->steps = [];
@@ -195,8 +197,16 @@ class AskAssistant extends Command
             'words missing' => isset($question['says']) && preg_match($question['says'], $answer->text) !== 1,
             'the other answer missing' => isset($question['also']) && preg_match($question['also'], $answer->also) !== 1,
             'another answer that nobody asked for' => ! isset($question['also']) && $answer->also !== '',
+            'another topic for a person' => preg_match('/^'.($question['person'] ?? 'none').'$/', $this->topicOf($answer) ?? 'none') !== 1,
             'no way to sign in' => $answer->signIn !== ($question['guest'] ?? false),
         ]));
+    }
+
+    private function topicOf(Answer $answer): ?string
+    {
+        $subjects = [...array_flip(trans('assistant.person.subject', locale: 'ar')), ...array_flip(trans('assistant.person.subject', locale: 'en'))];
+
+        return $answer->person === null ? null : $subjects[$answer->person->subject];
     }
 
     /** @return list<float> */
@@ -228,6 +238,9 @@ class AskAssistant extends Command
         }
         foreach ($answer->orders ?? [] as $order) {
             $this->line('       · '.(array_search($order->id, $this->orders, true) ?: 'an order of somebody else'));
+        }
+        if (($answer->person ?? null) !== null) {
+            $this->line("     ✉ {$answer->person->subject}: {$answer->person->message}");
         }
         if (($answer->also ?? '') !== '') {
             $this->line('     + '.str_replace("\n", ' / ', $answer->also));

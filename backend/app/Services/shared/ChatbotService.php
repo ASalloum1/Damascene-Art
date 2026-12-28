@@ -33,7 +33,7 @@ class ChatbotService
      * Asks the conversation agent, which may hand the question over to one of $agents (#199).
      *
      * @param  list<string>  $agents
-     * @return array{response: string, language: string, handover: array{agent: string, also: string}|null, store_amounts: list<float>}|null
+     * @return array{response: string, language: string, handover: array{agent: string, also: string, details: array<string, string>}|null, store_amounts: list<float>}|null
      */
     public function chat(Question $question, array $agents): ?array
     {
@@ -59,7 +59,11 @@ class ChatbotService
         return [
             'response' => (string) ($answer['response'] ?? ''),
             'language' => ($answer['language'] ?? null) === 'en' ? 'en' : 'ar',
-            'handover' => $handedOver ? ['agent' => $agent, 'also' => is_string($answer['handover']['also'] ?? null) ? $answer['handover']['also'] : ''] : null,
+            'handover' => $handedOver ? [
+                'agent' => $agent,
+                'also' => is_string($answer['handover']['also'] ?? null) ? $answer['handover']['also'] : '',
+                'details' => array_filter((array) ($answer['handover']['details'] ?? []), is_string(...)),
+            ] : null,
             'store_amounts' => array_map(floatval(...), array_values(array_filter((array) ($answer['store_amounts'] ?? []), is_numeric(...)))),
         ];
     }

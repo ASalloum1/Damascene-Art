@@ -63,7 +63,7 @@ X-API-Key: <required when auth is on>
 | `message` | string | yes | 1–500 chars. Arabic, English, or mixed. |
 | `session_id` | string | yes | Any non-empty string. Used only for correlating logs; the service does not persist it. |
 | `conversation_history` | array | no | Max 20 items. Each item: `{"role": "user"\|"assistant", "content": string}`. Items missing either field are silently dropped. An answer that showed products also has `products_shown`, their names. |
-| `agents` | array | no | The agents that this question may be handed over to, such as `["products", "orders"]`. Without it `/chat` always answers by itself. |
+| `agents` | array | no | The agents that this question may be handed over to, such as `["products", "orders", "person"]`. Without it `/chat` always answers by itself. |
 
 **Response (200):**
 ```json
@@ -127,6 +127,8 @@ Laravel's loop only. The body has the same fields, with `today` and `orders` (at
 ```
 
 `about` is `stage`, `arrival`, `products`, `return`, `amount` or `other`. Empty `rows` mean that none of these orders fits. It writes no text: Laravel writes the answer from its records. Requires `X-API-Key`.
+
+`person` has no route. `handover.details` of `/chat` holds what it needs: `topic` (`damaged`, `wrong`, `late`, `cancel`, `refund`, `complaint` or `asked`) and `message`, the customer's message to the team as the model wrote it. Check both.
 
 ---
 

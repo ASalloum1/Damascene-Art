@@ -37,7 +37,7 @@ def test_a_product_question_is_handed_over(make_client):
     answer = make_client(llm_client=llm).post("/chat", json=ASK)
 
     assert answer.status_code == 200
-    assert answer.json()["handover"] == {"agent": "products", "also": "التوصيل داخل سوريا عادي."}
+    assert answer.json()["handover"] == {"agent": "products", "also": "التوصيل داخل سوريا عادي.", "details": {}}
     assert answer.json()["language"] == "ar"
     assert tools_of(llm.calls[-1]) == ["hand_over_to_products"]
 
@@ -65,7 +65,7 @@ def test_without_agents_the_model_hears_nothing_of_them(make_client):
 def test_a_hand_over_without_readable_arguments_is_still_one(make_client):
     llm = FakeLLMClient(tool_call=("hand_over_to_products", "{not json"))
 
-    assert make_client(llm_client=llm).post("/chat", json=ASK).json()["handover"] == {"agent": "products", "also": ""}
+    assert make_client(llm_client=llm).post("/chat", json=ASK).json()["handover"] == {"agent": "products", "also": "", "details": {}}
 
 
 def test_the_conversation_agent_knows_the_names_of_what_was_shown(make_client):

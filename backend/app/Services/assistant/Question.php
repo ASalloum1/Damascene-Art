@@ -12,7 +12,7 @@ final readonly class Question
     private const REMEMBERED = 9;
 
     /**
-     * @param  list<array{role: string, content: string, products?: list<int>, orders?: list<int>, asked?: bool}>  $history
+     * @param  list<array{role: string, content: string, products?: list<int>, orders?: list<int>, asked?: bool, weak?: bool}>  $history
      * @param  list<FoundProduct>  $shownBefore  the products of the answers before, as the shop has them now
      * @param  Customer|null  $customer  who is signed in
      */
@@ -44,6 +44,13 @@ final readonly class Question
         $answers = array_filter($this->history, fn (array $turn): bool => $turn['role'] === 'assistant');
 
         return array_last($answers)['asked'] ?? false;
+    }
+
+    public function lastWasWeak(): bool
+    {
+        $answers = array_filter($this->history, fn (array $turn): bool => $turn['role'] === 'assistant');
+
+        return array_last($answers)['weak'] ?? false;
     }
 
     /** @return list<FoundProduct> what «a little cheaper» is measured against */

@@ -42,7 +42,7 @@ class OrdersAgentTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.chatbot.url' => self::SERVICE, 'services.chatbot.api_key' => 'key', 'app.storefront_url' => 'https://shop.test']);
+        config(['services.chatbot.url' => self::SERVICE, 'services.chatbot.api_key' => 'key', 'services.chatbot.agents' => ['products', 'orders', 'person'], 'app.storefront_url' => 'https://shop.test']);
         Carbon::setTestNow('2026-12-28 12:00:00');
         [$user, $this->customer] = $this->createCustomer();
         $this->signInPortal($user);

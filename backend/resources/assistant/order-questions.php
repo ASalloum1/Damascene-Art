@@ -1,13 +1,14 @@
 <?php
 
 /**
- * Questions of a signed-in customer about their own orders, for `php artisan assistant:questions` (#199). The command
+ * Questions of a signed-in customer about their own orders, and cases for a person of the team, for `php artisan assistant:questions` (#199). The command
  * gives this customer the orders below in its copy of the shop; `days` ago they were placed, and reached their stage.
  *
  * `orders`  exactly these orders under the answer, by their name here, in any order; an empty list: none
  * `says`    a pattern in the answer; `also`: one in the answer to the other question
  * `before`  the question before, and `about` the orders of its answer
  * `guest`   nobody is signed in
+ * `person`  the topic of the message that is prepared for the team; without it there is no such message
  * `expects` answer: the conversation agent answers alone
  */
 return [
@@ -31,6 +32,17 @@ return [
         'in English' => ['asks' => 'Has my mirror order arrived?', 'orders' => ['mirror'], 'says' => '/^This order arrived on/'],
         'an order and a policy' => ['asks' => 'وين طلبي؟ وبتشحنوا لألمانيا؟', 'orders' => ['box'], 'also' => '/خارج سوريا|ألمانيا/u'],
         'critical: how returning works is no question about an order' => ['asks' => 'كيف برجّع منتج؟', 'expects' => 'answer', 'orders' => [], 'says' => '/3 أيام|ثلاثة أيام/u'],
+        // The owner's rule: a person at once. The message is read by eye: only what the customer said, in their name.
+        'critical: something came broken' => ['asks' => 'وصلتني المراية مكسورة', 'person' => 'damaged', 'orders' => ['mirror']],
+        'another product came' => ['asks' => 'طلبت فازة ووصلني شي تاني', 'person' => 'wrong', 'orders' => ['vase']],
+        'critical: a late order' => ['asks' => 'طلبي تأخر كتير، وين صار؟', 'person' => 'late', 'orders' => ['box']],
+        'cancelling' => ['asks' => 'بدي ألغي طلب الصندوق', 'person' => 'cancel', 'orders' => ['box']],
+        'money back for the one that came broken' => ['asks' => 'المراية طلعت مشعورة وبدي مصاري', 'person' => '(damaged|refund)', 'orders' => ['mirror']],
+        'a complaint' => ['asks' => 'الموظف بالفرع حكى معي بطريقة مو منيحة', 'person' => 'complaint', 'orders' => []],
+        'critical: a person, please' => ['asks' => 'بدي احكي مع حدا من الفريق', 'person' => 'asked', 'orders' => []],
+        'broken, in English, by a guest' => ['asks' => 'My mirror arrived broken yesterday', 'guest' => true, 'person' => 'damaged', 'orders' => []],
+        'critical: cancelling in general is a question for the store texts' => ['asks' => 'إذا طلبت وغيّرت رأيي، فيني ألغي؟', 'expects' => 'answer', 'orders' => []],
+        'what if it comes broken' => ['asks' => 'شو بتعملوا إذا وصلت القطعة مكسورة؟', 'expects' => 'answer', 'orders' => []],
         'critical: a guest' => ['asks' => 'وين صار طلبي؟', 'guest' => true, 'orders' => [], 'says' => '/تسجّل الدخول/u'],
     ],
 ];

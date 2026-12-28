@@ -20,6 +20,7 @@ return [
     'failed' => [
         'products' => 'I could not search the products right now. You can look through them on [the shop page](:shop).',
         'orders' => 'I could not look at your orders right now. You find them in [My orders](:orders).',
+        'person' => 'I could not prepare your message right now. You can write to the team from the [Contact us](:contact) page.',
     ],
     'elsewhere' => 'I cannot answer that precisely. The store’s team can help you from the [Contact us](:contact) page.',
     'size' => 'The product’s description does not state its size. The store’s team can tell you from the [Contact us](:contact) page.',
@@ -63,5 +64,29 @@ return [
         'return_abroad' => 'Returning an order from outside Syria is arranged with the team, from the [Contact us](:contact) page.',
         'amount' => 'The price of this order and its invoice are on [the order’s page](:order).',
         'other' => 'The details of this order are on [its page](:order). For any other question about it, the team can help you from the [Contact us](:contact) page.',
+    ],
+    // Handing over to the store's team. The window puts the store's own lines in place of {phone} and {whatsapp}.
+    'person' => [
+        'ready' => 'I wrote a message to the team for you: read it, change what you like, and send it.',
+        'ready_with_photo' => 'I wrote a message to the team for you: read it, change what you like, add a photo, and send it.',
+        'guest' => 'I wrote a message to the team for you. Sending it needs you to sign in. You can also call us on {phone}, or message us on WhatsApp at {whatsapp}.',
+        'regret' => [
+            'damaged' => 'I am sorry that the product did not reach you intact.',
+            'wrong' => 'I am sorry that you did not receive what you ordered.',
+            'late' => 'I am sorry that you are still waiting for your order.',
+            'cancel' => 'I am sorry that the order no longer suits you.',
+            'refund' => 'I am sorry that the order was not what you wanted.',
+            'complaint' => 'I am sorry that your experience was not as it should be.',
+        ],
+        // The first line of the message, which the team sees in its list.
+        'subject' => [
+            'damaged' => 'A product arrived damaged',
+            'wrong' => 'I received something else',
+            'late' => 'My order is late',
+            'cancel' => 'Cancel or change an order',
+            'refund' => 'Money back',
+            'complaint' => 'A complaint',
+            'asked' => 'A message to the team',
+        ],
     ],
 ];

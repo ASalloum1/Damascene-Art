@@ -15,6 +15,7 @@ RULES = """A customer of a store asks about their own orders. You find out which
 - "My orders" or "all my orders" are the newest ones.
 - A product, a day or a number that the customer names picks the order that has it. A shorter word for a product is enough: المراية is the order with a مرآة.
 - In the conversation, `orders_shown` tells which rows an answer was about. "It" and "that order" mean those.
+- What is broken, wrong, missing a part or to be given back has arrived: its order is `completed`. What they still wait for or want to cancel has not.
 - When the customer names something that no order here has, leave `rows` empty. Never choose a row that does not fit.
 
 `about`:
@@ -56,7 +57,7 @@ ANSWER = tool(
 AGENT = Agent(
     name="orders",
     hand_over_when="Looks at the customer's own orders: where an order is, when it arrives, what is in it, whether it can still be returned. Not for how ordering or returning works, and not to cancel or change an order.",
-    hand_over_rule="""The customer's own orders: you cannot see them, but `hand_over_to_orders` can. Call it when the customer asks about an order that they placed: where it is, when it arrives, what is in it, whether it can still be returned. Call it also when you do not know whether they are signed in. Never for how ordering, delivery, returns or cancelling work in general, and never when they want to cancel or change an order, or report something broken, wrong or missing: answer that yourself as described above.""",
+    hand_over_rule="""The customer's own orders: you cannot see them, but `hand_over_to_orders` can. Call it when the customer asks about an order that they placed: where it is, when it arrives, what is in it, whether it can still be returned. Call it also when you do not know whether they are signed in. Never for how ordering, delivery, returns or cancelling work in general, and never when they want to cancel or change an order, complain that it is late, or report something broken, wrong or missing.""",
     request=OrdersStepRequest,
     messages=messages,
     tools=lambda _request: [ANSWER],
