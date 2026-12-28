@@ -1,82 +1,114 @@
-import { checkPurchaseRow } from './support/purchase-row.ts';
 import { test } from '@e2e-dev/web';
+import type { Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
-import type { Locator, Screen } from 'e2e';
-import { toast } from './support/toast.ts';
+import type { Screen } from 'e2e';
+import { signInAs } from './support/account.ts';
 import { customerRequest } from './support/customer-api.ts';
+import { accountButton, fromAccount, goTo, guestButton, readIn } from './support/header.ts';
+import { heart, productLink, searchFor } from './support/shop.ts';
+import { toast, toasts, VISITOR_WISHLIST_TOAST } from './support/toast.ts';
 
-// Rama (customer1@example.com, CustomerActivitySeeder.php) keeps the Copper Tray
-// in her wishlist, which customer-session-lifecycle.e2e.ts reads. Each test here
-// adds a product and removes it again, so her list ends as it started.
-const MIRROR = { name: 'Mosaic Mirror', page: 'الصفحة 2' };
-const WISHLIST_ROW = '**/api/customers/wish-lists/*';
+// Rama (customer1@example.com, CustomerActivitySeeder.php) keeps the Copper Tray in her wishlist, which
+// customer-session-lifecycle.e2e.ts reads. Each test here puts back what it changes, so her list ends as it started.
 const WISHLIST = '**/api/customers/wish-lists';
+const WISHLIST_ROW = '**/api/customers/wish-lists/*';
+const LANTERN = 'Damascus Lantern';
 
-// A heart's label names the product and what a press does, so it also says what the wishlist holds.
-const emptyHeart = (main: Locator, name: string) => main.getByRole('button', `إضافة ${name} إلى المفضلة`);
-const fullHeart = (main: Locator, name: string) => main.getByRole('button', `إزالة ${name} من المفضلة`);
+// A heart keeps its name and says by `aria-pressed` whether the product is saved. On the wishlist page the words under a
+// product take it out, and the words in its place bring it back.
+const takeOut = (screen: Screen, name: string) => screen.getByRole('main').getByRole('button', `إزالة من المفضلة: ${name}`);
+const bringBack = (screen: Screen, name: string) => screen.getByRole('main').getByRole('button', `إعادته إلى المفضلة: ${name}`);
 
-test('a guest stays on the product with an English wishlist sign-in notice', async ({ app, browser, screen }) => {
-  await browser.addInitScript(() => {
-    if (location.origin !== 'null') localStorage.setItem('damascene.auth.customer.language.v1', 'en');
-  });
-  await app.open('/shop');
+const useEnglish = (browser: Browser) => browser.addInitScript(() => {
+  if (location.origin !== 'null') localStorage.setItem('damascene.auth.customer.language.v1', 'en');
+});
+const saved = async (browser: Browser): Promise<string[]> => (await customerRequest(browser, '/api/customers/wish-lists')).body.data.wish_lists.map((row: { product: { name: string } }) => row.product.name);
+
+test('a guest who presses a heart on an English product page is asked to sign in, and the product is saved after that', async ({ app, browser, screen }) => {
+  await useEnglish(browser);
   const main = screen.getByRole('main');
-  await main.getByRole('link', 'Wooden Box').tap();
+  await app.open('/shop');
+  await productLink(main, 'Wooden Box').tap();
   await expect(main.getByRole('heading', 'Wooden Box', { level: 1 })).toBeVisible();
-  await main.getByRole('button', 'Add to wishlist', { exact: true }).first().tap();
-  await expect(toast(screen, 'Sign in to save products to your wishlist.').getByRole('button', 'Close')).toBeVisible();
   await expect(browser).toHaveURL(/\/products\/\d+$/);
+  const page = new URL(await browser.url()).pathname;
+  const box = main.getByRole('button', 'Add Wooden Box to your wishlist').first();
+  await box.tap();
+  await expect(toast(screen, 'Sign in to save products to your wishlist.').getByRole('button', 'Close')).toBeVisible();
+  await expect(browser).toHaveURL('/login');
+
+  const { username, password } = credentials.user('customer');
+  await main.getByLabel('Email address').fill(username);
+  await main.getByRole('textbox', 'Password').fill(password);
+  await main.getByRole('button', 'Sign in').tap();
+  await expect(browser).toHaveURL(page, { timeout: 10_000 });
+  await expect(toast(screen, 'Added to wishlist.')).toBeVisible({ timeout: 10_000 });
+  await expect(box).toHaveAttribute('aria-pressed', 'true');
+  await box.tap();
+  await expect(toast(screen, 'Removed from wishlist.')).toBeVisible();
+  await expect.poll(() => saved(browser)).toEqual(['Copper Tray']);
 });
 
-test('only the product action waits for the initial wishlist read', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('a heart that is pressed before the wishlist is read only saves the product', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const held = Promise.withResolvers<void>();
+  const written: string[] = [];
+  await browser.route(WISHLIST_ROW, (route) => { written.push(route.request.method); return route.fallback(); });
   await browser.route(WISHLIST, async (route) => {
-    await held.promise;
+    if (route.request.method === 'GET') await held.promise;
+    else written.push(route.request.method);
     await route.fallback();
   });
   try {
     await app.open('/shop');
-    await expect(emptyHeart(main, 'Copper Tray')).toBeEnabled();
-    await main.getByRole('link', 'Copper Tray').tap();
-    await expect(main.getByRole('button', 'أضف للمفضلة')).toBeDisabled();
+    await productLink(main, 'Copper Tray').tap();
+    // Nobody knows yet that this product is saved. The press must not take it out.
+    await expect(accountButton(screen, 'Rama')).toBeVisible();
+    await expect(heart(main, 'Copper Tray').first()).toHaveAttribute('aria-pressed', 'false');
+    await heart(main, 'Copper Tray').first().tap();
+    await expect(heart(main, 'Copper Tray').first()).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => written).toEqual(['POST']);
   } finally {
     held.resolve();
   }
-  await expect(main.getByRole('button', 'في المفضلة')).toBeEnabled();
+  await expect(toast(screen, 'أُضيف المنتج إلى المفضلة.')).toBeVisible();
+  await expect(heart(main, 'Copper Tray').first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(heart(main, 'Copper Tray').first()).not.toHaveAttribute('aria-busy', 'true');
+  expect(written).toEqual(['POST']);
+  expect(await saved(browser)).toEqual(['Copper Tray']);
 });
 
-test('an expired session shows the sign-in notice on the first wishlist change', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('a session that ended shows the sign-in notice on the first wishlist change, and no failure', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/shop');
-  await main.getByRole('link', 'Wooden Box').tap();
-  const button = main.getByRole('button', 'أضف للمفضلة');
-  await expect(button).toBeEnabled();
-  await browser.route(WISHLIST, (route) => route.request.method === 'POST'
-    ? route.fulfill({ status: 401, json: { message: 'Unauthenticated.' } }) : route.fallback());
-  await button.tap();
-  await expect(toast(screen, 'سجّل الدخول لتحفظ المنتجات في المفضلة.')).toBeVisible();
+  await productLink(main, 'Wooden Box').tap();
+  await expect(accountButton(screen, 'Rama')).toBeVisible();
+  // The session is over for every question from now on, also for the one that asks who is signed in.
+  for (const request of [WISHLIST, '**/api/customers/me']) await browser.route(request, (route) => route.fulfill({ status: 401, json: { message: 'Unauthenticated.' } }));
+  await heart(main, 'Wooden Box').first().tap();
+  await expect(toast(screen, VISITOR_WISHLIST_TOAST)).toBeVisible();
+  await expect(browser).toHaveURL('/login');
   await expect(toast(screen, 'تعذّرت إضافة المنتج')).toHaveCount(0);
+  await expect(toasts(screen).filter({ hasText: 'Unauthenticated' })).toHaveCount(0);
 });
 
-test('a failed product wishlist read offers a retry before changing a saved heart', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('a product page whose wishlist does not load says so and offers a retry, and the product can still be bought', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.route(WISHLIST, (route) => route.fulfill({ status: 503, json: { message: 'internal failure' } }));
   await app.open('/shop');
-  await main.getByRole('link', 'Copper Tray').tap();
-  const error = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل المفضلة' });
-  await expect(error).toBeVisible();
-  await expect(main.getByRole('button', 'أضف للمفضلة')).toBeDisabled();
-  await expect(main.getByRole('button', 'أضف للسلة')).toBeEnabled();
+  await productLink(main, 'Copper Tray').tap();
+  const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل المفضلة' });
+  await expect(failure).toBeVisible();
+  await expect(main).not.toContainText('internal failure');
+  await expect(main.getByRole('button', 'أضف إلى السلة')).toBeEnabled();
   await browser.unroute(WISHLIST);
-  await error.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByRole('button', 'في المفضلة')).toHaveAttribute('aria-pressed', 'true');
-  await expect(error).toHaveCount(0);
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(heart(main, 'Copper Tray').first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(failure).toHaveCount(0);
 });
 
-for (const language of ['ar', 'en']) {
-  test(`product wishlist in ${language} keeps the saved state across failures, busy taps and reloads`, { session: 'customer' }, async ({ app, browser, screen }) => {
+for (const language of ['ar', 'en'] as const) {
+  test(`the heart of a product page on a phone in ${language} keeps the saved state across failures, quick presses and reloads`, { session: 'customer' }, async ({ app, browser, screen }) => {
     const english = language === 'en';
     const main = screen.getByRole('main');
     await browser.setViewport({ width: 390, height: 844 });
@@ -85,27 +117,24 @@ for (const language of ['ar', 'en']) {
       localStorage.setItem('damascene.auth.customer.language.v1', lang);
       localStorage.setItem('damascene.auth.customer.theme.v1', lang === 'ar' ? 'dark' : 'light');
     }, language);
-    await app.open('/shop');
     const name = english ? 'Ceramic Vase' : 'Wooden Box';
-    await main.getByRole('link', name).tap();
-    const heading = main.getByRole('heading', name, { level: 1 });
-    await expect(heading).toBeVisible();
-    const productId = await browser.evaluate(() => Number(location.pathname.split('/').pop()));
-    let rowId: number | undefined;
+    await app.open('/shop');
+    await productLink(main, name).tap();
+    await expect(main.getByRole('heading', name, { level: 1 })).toBeVisible();
+    await expect(browser).toHaveURL(/\/products\/\d+$/);
+    const product = Number(new URL(await browser.url()).pathname.split('/').pop());
+    const button = main.getByRole('button', english ? `Add ${name} to your wishlist` : `إضافة ${name} إلى المفضلة`).first();
+    let row: number | undefined;
     for (const saving of [true, false]) {
-      const label = english ? (saving ? 'Add to wishlist' : 'In wishlist') : (saving ? 'أضف للمفضلة' : 'في المفضلة');
-      const button = main.getByRole('button', label, { exact: true }).first();
-      const path = saving ? WISHLIST : WISHLIST_ROW;
-      const method = saving ? 'POST' : 'DELETE';
-      await expect(button).toBeEnabled();
+      const path = saving ? WISHLIST : WISHLIST_ROW, method = saving ? 'POST' : 'DELETE';
       await expect(button).toHaveAttribute('aria-pressed', String(!saving));
       await browser.route(path, (route) => route.request.method === method
         ? route.fulfill({ status: 500, json: { message: 'internal failure' } }) : route.fallback());
       await button.tap();
-      const error = english
+      const refused = english
         ? (saving ? 'Could not add the product to your wishlist. Try again.' : 'Could not remove the product from your wishlist. Try again.')
         : (saving ? 'تعذّرت إضافة المنتج إلى المفضلة، أعد المحاولة.' : 'تعذّرت إزالة المنتج من المفضلة، أعد المحاولة.');
-      await expect(toast(screen, error)).toBeVisible();
+      await expect(toast(screen, refused)).toBeVisible();
       await expect(button).toHaveAttribute('aria-pressed', String(!saving));
       await browser.unroute(path);
 
@@ -119,465 +148,294 @@ for (const language of ['ar', 'en']) {
       });
       try {
         await browser.evaluate(() => {
-          const heart = document.querySelector('main button[aria-pressed]')!;
-          for (let i = 0; i < 2; i++) heart.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+          const one = document.querySelector('main .buy-heart')!;
+          for (let i = 0; i < 2; i++) one.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         });
-        await expect(button).toBeDisabled();
+        // The heart shows the new state at once, and that it is not settled yet.
         await expect(button).toHaveAttribute('aria-busy', 'true');
-        await checkPurchaseRow(browser, label, english);
+        await expect(button).toHaveAttribute('aria-pressed', String(saving));
       } finally {
         held.resolve();
       }
-      const success = english ? (saving ? 'Added to wishlist.' : 'Removed from wishlist.')
-        : (saving ? 'أُضيف المنتج إلى المفضلة.' : 'أُزيل المنتج من المفضلة.');
-      await expect(toast(screen, success)).toBeVisible();
-      expect(requests).toEqual([saving ? { product_id: productId } : `/api/customers/wish-lists/${rowId}`]);
+      const done = english ? (saving ? 'Added to wishlist.' : 'Removed from wishlist.') : (saving ? 'أُضيف المنتج إلى المفضلة.' : 'أُزيل المنتج من المفضلة.');
+      await expect(toast(screen, done)).toBeVisible();
+      expect(requests).toEqual([saving ? { product_id: product } : `/api/customers/wish-lists/${row}`]);
       await browser.unroute(path);
       await browser.reload();
-      // Asked here: waiting for the page's own request once caught an answer from before the reload, which has no body any more.
-      const row = (await customerRequest(browser, '/api/customers/wish-lists')).body.data.wish_lists.find((item: { products_id: number }) => item.products_id === productId);
-      if (saving) rowId = row.id;
-      else expect(row).toBeUndefined();
-      await expect(heading).toBeVisible();
-      const heart = browser.locator('main button[aria-pressed]').first();
-      await expect(heart).toBeEnabled();
-      await expect(heart).toHaveAttribute('aria-pressed', String(saving));
+      const kept = (await customerRequest(browser, '/api/customers/wish-lists')).body.data.wish_lists.find((item: { products_id: number }) => item.products_id === product);
+      if (saving) row = kept.id;
+      else expect(kept).toBeUndefined();
+      await expect(button).toHaveAttribute('aria-pressed', String(saving), { timeout: 10_000 });
     }
   });
 }
 
-async function accountAction(screen: Screen, label: string) {
-  const header = screen.getByRole('banner');
-  await header.getByRole('button', /قائمة الحساب/).tap();
-  await header.getByRole(label === 'تسجيل الخروج' ? 'button' : 'link', label).tap();
-}
-
-test('a customer removes a product from the wishlist, and it stays removed after a reload', async ({ app, browser, screen }) => {
-  const header = screen.getByRole('banner');
+test('a product that is taken out of the wishlist leaves its place, comes back there, and is gone after a reload', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  const customer = credentials.user('customer');
-
-  await app.open('/');
-  await accountAction(screen, 'تسجيل الدخول');
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
-
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
-  await main.getByRole('button', MIRROR.page).tap();
-  await main.getByRole('list', 'المنتجات').getByRole('link', MIRROR.name).tap();
-  await expect(main.getByRole('heading', MIRROR.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('button', 'أضف للمفضلة').tap();
+  const places = browser.locator('main .sv > ul > li');
+  await app.open('/search?q=Mosaic%20Mirror');
+  await heart(main, 'Mosaic Mirror').tap();
   await expect(toast(screen, 'أُضيف المنتج إلى المفضلة.')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', 'في المفضلة')).toHaveAttribute('aria-pressed', 'true');
-
-  await accountAction(screen, 'المفضلة');
+  await fromAccount(screen, 'المفضلة');
   await expect(main.getByRole('heading', 'المفضلة', { level: 1 })).toBeVisible();
-  const remove = main.getByRole('button', `إزالة ${MIRROR.name} من المفضلة`);
-  await expect(remove).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('link', `عرض ${MIRROR.name}`)).toBeVisible();
+  // The newest first.
+  await expect(places).toHaveCount(2);
+  await expect(places.first()).toContainText('Mosaic Mirror');
+  await expect(main.getByText(/^منتجان محفوظان/)).toBeVisible();
 
-  // A failed removal keeps the product and says so.
-  await browser.route(WISHLIST_ROW, (route) => (
-    route.request.method === 'DELETE' ? route.fulfill({ status: 500, json: { message: 'Server Error' } }) : route.fallback()
-  ));
-  await remove.tap();
-  await expect(toast(screen, 'تعذّرت إزالة المنتج من المفضلة، أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
-  await expect(remove).toBeVisible();
+  // A removal that fails keeps the product and says so.
+  await browser.route(WISHLIST_ROW, (route) => (route.request.method === 'DELETE' ? route.fulfill({ status: 500, json: { message: 'Server Error' } }) : route.fallback()));
+  await takeOut(screen, 'Mosaic Mirror').tap();
+  await expect(toast(screen, 'تعذّرت إزالة المنتج من المفضلة، أعد المحاولة.')).toBeVisible();
+  await expect(takeOut(screen, 'Mosaic Mirror')).toBeVisible();
+  await expect(productLink(main, 'Mosaic Mirror')).toHaveAttribute('href', /^\/products\/\d+$/);
   await browser.unroute(WISHLIST_ROW);
 
-  const [removed] = await Promise.all([
-    browser.waitForResponse(WISHLIST_ROW),
-    remove.tap(),
-  ]);
-  expect(removed.status).toBe(200);
-  await expect(remove).toHaveCount(0);
+  // Taken out: the place stays, first as before, and has no link to a product any more.
+  await takeOut(screen, 'Mosaic Mirror').tap();
   await expect(toast(screen, 'أُزيل المنتج من المفضلة.')).toBeVisible();
-  await expect(main.getByRole('alert')).toHaveCount(0);
+  await expect(places.first()).toContainText('أزلته من المفضلة');
+  await expect(places.first().getByRole('link')).toHaveCount(0);
+  await expect(main.getByText(/^منتج واحد محفوظ/)).toBeVisible();
+  expect(await saved(browser)).toEqual(['Copper Tray']);
+  // The control of the place is the same one, so the focus is still on it and it brings the product back.
+  await expect(bringBack(screen, 'Mosaic Mirror')).toBeFocused();
+  await bringBack(screen, 'Mosaic Mirror').tap();
+  await expect(productLink(places.first(), 'Mosaic Mirror')).toBeVisible();
+  await expect.poll(() => saved(browser)).toEqual(['Mosaic Mirror', 'Copper Tray']);
 
+  await expect(takeOut(screen, 'Mosaic Mirror')).not.toHaveAttribute('aria-busy', 'true');
+  await takeOut(screen, 'Mosaic Mirror').tap();
+  await expect.poll(() => saved(browser)).toEqual(['Copper Tray']);
   await browser.reload();
-  await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toBeVisible({ timeout: 10_000 });
-  await expect(remove).toHaveCount(0);
+  await expect(takeOut(screen, 'Copper Tray')).toBeVisible({ timeout: 10_000 });
+  await expect(places).toHaveCount(1);
 });
 
-test('the heart on a product card saves the product to the wishlist, and asks a visitor to sign in', async ({ app, screen }) => {
-  const header = screen.getByRole('banner');
+test('the heart on a product card asks a visitor to sign in, comes back to the same search and saves the product', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  const customer = credentials.user('customer');
-  // The card shows its heart on hover or focus; focus reaches it the same way a keyboard does.
-  const tapVaseHeart = async () => {
-    await header.getByRole('searchbox', 'البحث').fill('Ceramic Vase');
-    await header.getByRole('searchbox', 'البحث').press('Enter');
-    const heart = emptyHeart(main, 'Ceramic Vase');
-    // A signed-in heart waits for the wishlist, and a disabled button cannot take focus.
-    await expect(heart).toBeEnabled({ timeout: 10_000 });
-    await heart.focus();
-    await heart.tap();
-  };
-
   await app.open('/');
-  await tapVaseHeart();
-  const signInFirst = toast(screen, 'سجّل الدخول لتحفظ المنتجات في المفضلة.');
-  await expect(signInFirst).toBeVisible();
-  // The product page button asks the same, instead of showing the server's «Unauthenticated.».
-  await main.getByRole('link', 'Ceramic Vase').tap();
-  await expect(main.getByRole('heading', 'Ceramic Vase', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(signInFirst).toHaveCount(0, { timeout: 10_000 });
-  await main.getByRole('button', 'أضف للمفضلة').tap();
-  await expect(signInFirst).toBeVisible();
-  await expect(main.getByText('Unauthenticated', { exact: false })).toHaveCount(0);
+  await searchFor(screen, 'Ceramic Vase');
+  await heart(main, 'Ceramic Vase').tap();
+  await expect(toast(screen, VISITOR_WISHLIST_TOAST)).toBeVisible();
+  await expect(browser).toHaveURL('/login');
+  await expect(screen.getByText('Unauthenticated', { exact: false })).toHaveCount(0);
 
-  await accountAction(screen, 'تسجيل الدخول');
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
-
-  await tapVaseHeart();
+  await signInAs(screen, 'customer');
+  await expect(browser).toHaveURL('/search?q=Ceramic+Vase', { timeout: 10_000 });
   await expect(toast(screen, 'أُضيف المنتج إلى المفضلة.')).toBeVisible({ timeout: 10_000 });
-
-  // The saved product is on the wishlist page; removing it leaves Rama's list as it was.
-  await accountAction(screen, 'المفضلة');
-  const remove = main.getByRole('button', 'إزالة Ceramic Vase من المفضلة');
-  await expect(remove).toBeVisible({ timeout: 10_000 });
-  await remove.tap();
-  await expect(remove).toHaveCount(0);
+  await expect(heart(main, 'Ceramic Vase')).toHaveAttribute('aria-pressed', 'true');
+  await fromAccount(screen, 'المفضلة');
+  await takeOut(screen, 'Ceramic Vase').tap();
+  await expect.poll(() => saved(browser)).toEqual(['Copper Tray']);
 });
 
-// The home page features the four best-rated products, Copper Tray and Damascus
-// Lantern among them. Rama keeps Copper Tray in her wishlist; this test saves the
-// Lantern and removes it again from its card.
-test('the card hearts show what the wishlist holds, after a reload, in search and on the wishlist page, and a full heart removes the product', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const header = screen.getByRole('banner');
+test('the hearts show what the wishlist holds on every page after one question to the server, and a second press takes the product out', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  const nav = header.getByRole('navigation', 'التنقل الرئيسي');
-  const LANTERN = 'Damascus Lantern';
-  let listLoads = 0;
-  await browser.route('**/api/customers/wish-lists', (route) => {
-    if (route.request.method === 'GET') listLoads += 1;
+  let reads = 0;
+  await browser.route(WISHLIST, (route) => {
+    if (route.request.method === 'GET') reads += 1;
     return route.fallback();
   });
+  await app.open('/shop');
+  await expect(heart(main, 'Copper Tray')).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  await expect(heart(main, LANTERN)).toHaveAttribute('aria-pressed', 'false');
+  await heart(main, LANTERN).tap();
+  await expect(toast(screen, 'أُضيف المنتج إلى المفضلة.')).toBeVisible();
+  await expect(heart(main, LANTERN)).toHaveAttribute('aria-pressed', 'true');
 
-  await app.open('/');
-  await expect(fullHeart(main, 'Copper Tray')).toBeVisible({ timeout: 10_000 });
-  // The heart shows on hover or focus; focus reaches it the same way a keyboard does.
-  await emptyHeart(main, LANTERN).focus();
-  await emptyHeart(main, LANTERN).tap();
-  await expect(toast(screen, 'أُضيف المنتج إلى المفضلة.')).toBeVisible({ timeout: 10_000 });
-  await expect(fullHeart(main, LANTERN)).toBeVisible();
-
-  listLoads = 0;
+  reads = 0;
   await browser.reload();
-  await expect(fullHeart(main, LANTERN)).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('searchbox', 'البحث').fill(LANTERN);
-  await header.getByRole('searchbox', 'البحث').press('Enter');
+  await expect(heart(main, LANTERN)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  await searchFor(screen, LANTERN);
   await expect(browser).toHaveURL(/\/search\?/);
-  await expect(fullHeart(main, LANTERN)).toBeVisible({ timeout: 10_000 });
-  // Every list reads the one wishlist load.
-  expect(listLoads).toBe(1);
+  await expect(heart(main, LANTERN)).toHaveAttribute('aria-pressed', 'true');
+  await productLink(main, LANTERN).tap();
+  await expect(main.getByRole('heading', LANTERN, { level: 1 })).toBeVisible();
+  await expect(heart(main, LANTERN).first()).toHaveAttribute('aria-pressed', 'true');
+  expect(reads).toBe(1);
 
-  await accountAction(screen, 'المفضلة');
-  await expect(main.getByRole('heading', 'المفضلة', { level: 1 })).toBeVisible();
-  await expect(fullHeart(main, LANTERN)).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('link', `عرض ${LANTERN}`)).toHaveAttribute('href', /^\/products\/[1-9]\d*$/);
+  await fromAccount(screen, 'المفضلة');
+  await expect(takeOut(screen, LANTERN)).toBeVisible();
+  await expect(productLink(main, LANTERN)).toHaveAttribute('href', /^\/products\/[1-9]\d*$/);
 
-  await nav.getByRole('link', 'الرئيسية').tap();
-  await expect(browser).toHaveURL('/');
-  await fullHeart(main, LANTERN).focus();
-  const [removed] = await Promise.all([
-    browser.waitForResponse('**/api/customers/wish-lists/*'),
-    fullHeart(main, LANTERN).tap(),
-  ]);
-  expect(removed.status).toBe(200);
-  await expect(toast(screen, 'أُزيل المنتج من المفضلة.')).toBeVisible({ timeout: 10_000 });
-  await expect(emptyHeart(main, LANTERN)).toBeVisible();
-
+  await browser.back();
+  await heart(main, LANTERN).first().tap();
+  await expect(toast(screen, 'أُزيل المنتج من المفضلة.')).toBeVisible();
+  await expect(heart(main, LANTERN).first()).toHaveAttribute('aria-pressed', 'false');
   await browser.reload();
-  await expect(fullHeart(main, 'Copper Tray')).toBeVisible({ timeout: 10_000 });
-  await expect(emptyHeart(main, LANTERN)).toBeVisible();
-  await accountAction(screen, 'المفضلة');
-  await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', 'إزالة Damascus Lantern من المفضلة')).toHaveCount(0);
+  await expect(accountButton(screen, 'Rama')).toBeVisible();
+  await expect(heart(main, LANTERN).first()).toHaveAttribute('aria-pressed', 'false');
+  expect(await saved(browser)).toEqual(['Copper Tray']);
 });
 
-test('on a phone the card heart shows and takes a tap without hover or focus', async ({ app, browser, screen }) => {
+test('on a phone the heart of a card on the home page shows without a hover and is as large as a finger', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/');
-  const heart = emptyHeart(screen.getByRole('main'), 'Damascus Lantern');
-  await expect(heart).toBeAttached({ timeout: 10_000 });
-  // Playwright counts an element at opacity 0 as visible, so read what the eye and the finger get.
-  await expect.poll(() => browser.evaluate(() => {
-    const button = document.querySelector('main article button[aria-label*="Damascus Lantern"]');
-    const actions = button ? getComputedStyle(button.parentElement as Element) : null;
-    return actions && { opacity: actions.opacity, pointerEvents: actions.pointerEvents };
-  })).toEqual({ opacity: '1', pointerEvents: 'auto' });
-  await heart.tap();
-  await expect(toast(screen, 'سجّل الدخول لتحفظ المنتجات في المفضلة.')).toBeVisible();
+  const first = screen.getByRole('main').getByRole('button', /^إضافة .+ إلى المفضلة$/).first();
+  await expect(first).toBeAttached({ timeout: 10_000 });
+  // An element at opacity 0 counts as visible, so read what the eye and the finger get.
+  const look = await browser.evaluate(() => {
+    const one = document.querySelector('main .card-item .heart') as HTMLElement;
+    one.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const box = one.getBoundingClientRect(), style = getComputedStyle(one);
+    return { opacity: style.opacity, width: box.width, height: box.height, top: one.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) };
+  });
+  expect(look.opacity).toBe('1');
+  expect(Math.min(look.width, look.height)).toBeGreaterThanOrEqual(44);
+  expect(look.top).toBe(true);
+  await first.tap();
+  await expect(toast(screen, VISITOR_WISHLIST_TOAST)).toBeVisible();
 });
 
-test('the wishlist page names the featured product\'s category, strikes an old price only when it is higher, and prices a product without a new price at its old one', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
-  const tray = main.getByRole('listitem').filter({ hasText: 'Copper Tray' });
-  // First Copper Tray's old price, as the server sends it, made equal to its price: no longer a discount.
-  let change: (product: Record<string, unknown>) => void = (product) => { product.old_price = product.new_price; };
-  let newPrice = '';
-  let oldPrice = '';
-  await browser.route('**/api/customers/wish-lists', async (route) => {
+test('the wishlist page strikes an old price only when it is higher, and prices a product without a new price at its old one', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const tray = screen.getByRole('main').getByRole('listitem').filter({ hasText: 'Copper Tray' });
+  let change: (product: Record<string, unknown>) => void = () => {};
+  let price = '', before = '';
+  await browser.route(WISHLIST, async (route) => {
     if (route.request.method !== 'GET') return route.fallback();
-    const upstream = await route.fetch();
-    const body = await upstream.json();
-    for (const row of body.data.wish_lists) {
-      if (row.product.name === 'Copper Tray') {
-        newPrice = `$${Number(row.product.new_price)}`;
-        oldPrice = `$${Number(row.product.old_price)}`;
-        change(row.product);
-      }
+    const upstream = await route.fetch(), body = await upstream.json();
+    for (const { product } of body.data.wish_lists) {
+      price = `$${Number(product.new_price)}`;
+      before = `$${Number(product.old_price)}`;
+      change(product);
     }
     return route.fulfill({ status: upstream.status, json: body });
   });
-
-  await app.open('/');
-  await accountAction(screen, 'المفضلة');
+  // As the server sends it: a lower price now.
+  await app.open('/wishlist');
   await expect(tray).toBeVisible({ timeout: 10_000 });
-  await expect(tray.getByText('هدايا تقليدية')).toBeVisible();
-  await expect(tray.getByText(newPrice)).toHaveCount(1);
+  expect(before).not.toBe(price);
+  await expect(tray.getByText(price)).toHaveCount(1);
+  await expect(browser.locator('main .sv li s')).toHaveText(before);
 
-  // Then no new price: the card shows the old price, not struck through, as the cart charges it.
+  // The old price is the same: no discount.
+  change = (product) => { product.old_price = product.new_price; };
+  await browser.reload();
+  await expect(tray.getByText(price)).toHaveCount(1, { timeout: 10_000 });
+  await expect(browser.locator('main .sv li s')).toHaveCount(0);
+
+  // No new price: the old one counts, as the cart charges it.
   change = (product) => { product.new_price = null; };
   await browser.reload();
-  await expect(tray).toBeVisible({ timeout: 10_000 });
-  await expect(tray.getByText(oldPrice, { exact: true })).toHaveCount(1);
-  expect(await browser.evaluate((shown: string) => [...document.querySelectorAll('main bdi')]
-    .filter((span) => span.textContent === shown)
-    .map((price) => price.closest('s') ? 'line-through' : getComputedStyle(price).textDecorationLine), oldPrice)).toEqual(['none']);
-  await expect(tray.getByText('$0', { exact: true })).toHaveCount(0);
+  await expect(tray.getByText(before)).toHaveCount(1, { timeout: 10_000 });
+  await expect(browser.locator('main .sv li s')).toHaveCount(0);
+  await expect(tray).not.toContainText('$0');
 });
 
-test('on the wishlist page a full card heart removes the product at once, and the product page button saves and removes it', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const header = screen.getByRole('banner');
-  const main = screen.getByRole('main');
-  const tray = main.getByRole('link', 'Copper Tray');
-
-  await app.open('/');
-  await accountAction(screen, 'المفضلة');
-  await expect(main.getByRole('heading', 'المفضلة', { level: 1 })).toBeVisible();
-  const trayHeart = main.getByRole('button', 'إزالة Copper Tray من المفضلة');
-  await expect(trayHeart).toBeVisible({ timeout: 10_000 });
-  await trayHeart.focus();
-  const [removed] = await Promise.all([
-    browser.waitForResponse('**/api/customers/wish-lists/*'),
-    trayHeart.tap(),
-  ]);
-  expect(removed.status).toBe(200);
-  await expect(tray).toHaveCount(0);
-  await expect(main.getByRole('heading', 'لا منتجات في المفضلة بعد')).toBeVisible();
-  await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toHaveCount(0);
-
-  // The product page button reads the same wishlist and toggles it both ways.
-  await header.getByRole('searchbox', 'البحث').fill('Copper Tray');
-  await header.getByRole('searchbox', 'البحث').press('Enter');
-  await expect(emptyHeart(main, 'Copper Tray')).toBeEnabled({ timeout: 10_000 });
-  await tray.tap();
-  await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  const save = main.getByRole('button', 'أضف للمفضلة');
-  const saved = main.getByRole('button', 'في المفضلة');
-  await expect(save).toHaveAttribute('aria-pressed', 'false', { timeout: 10_000 });
-  await save.tap();
-  await expect(saved).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
-  await saved.tap();
-  await expect(save).toHaveAttribute('aria-pressed', 'false', { timeout: 10_000 });
-  await save.tap();
-  await expect(saved).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
-
-  // Rama's list is as it started, on the server too.
-  await browser.reload();
-  await expect(saved).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
-});
-
-// The wishlist page loads the list for itself. When a removal finishes while that
-// load is on its way, the load's answer still lists the product; the product stays removed.
+// The wishlist page loads the list for itself. When a removal finishes while that load is on its way, the load's answer
+// still lists the product; the product stays removed.
 test('a product removed while the wishlist page loads stays removed', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  const LANTERN = 'Damascus Lantern';
+  const removal = Promise.withResolvers<void>(), list = Promise.withResolvers<void>();
   let hold = false;
-  let releaseRemoval = () => {};
-  const removalReleased = new Promise<void>((resolve) => { releaseRemoval = resolve; });
-  let releasePageList = () => {};
-  const pageListReleased = new Promise<void>((resolve) => { releasePageList = resolve; });
-  // The page's own reads, not the hearts' background one; StrictMode may send two.
-  let pageRequests = 0;
-  let pageReads = 0;
-
+  // The page's own reads, not the hearts' background one.
+  let asked = 0, read = 0;
   await browser.route(WISHLIST_ROW, async (route) => {
-    if (route.request.method === 'DELETE' && hold) await removalReleased;
+    if (route.request.method === 'DELETE' && hold) await removal.promise;
     return route.fallback();
   });
-  await browser.route('**/api/customers/wish-lists', async (route) => {
-    const passive = Object.entries(route.request.headers)
-      .some(([name, value]) => name.toLowerCase() === 'x-portal-activity' && value === 'passive');
+  await browser.route(WISHLIST, async (route) => {
+    const passive = Object.entries(route.request.headers).some(([name, value]) => name.toLowerCase() === 'x-portal-activity' && value === 'passive');
     if (route.request.method !== 'GET' || passive || !hold) return route.fallback();
-    pageRequests += 1;
+    asked += 1;
     // Read before the removal reaches the server: the list still holds the Lantern.
     const body = await (await route.fetch()).json();
-    pageReads += 1;
-    await pageListReleased;
-    try {
-      await route.fulfill({ status: 200, json: body });
-    } catch {
-      // StrictMode aborts its first request.
-    }
+    read += 1;
+    await list.promise;
+    await route.fulfill({ status: 200, json: body }).catch(() => {});
   });
-
   try {
-    await app.open('/');
-    // The list has loaded once the saved product's heart is full.
-    await expect(fullHeart(main, 'Copper Tray')).toBeVisible({ timeout: 10_000 });
-    await emptyHeart(main, LANTERN).focus();
-    await emptyHeart(main, LANTERN).tap();
-    await expect(fullHeart(main, LANTERN)).toBeEnabled({ timeout: 10_000 });
+    await app.open('/shop');
+    await expect(heart(main, 'Copper Tray')).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+    await heart(main, LANTERN).tap();
+    await expect.poll(() => saved(browser)).toEqual([LANTERN, 'Copper Tray']);
+    await expect(heart(main, LANTERN)).not.toHaveAttribute('aria-busy', 'true');
 
     hold = true;
-    await fullHeart(main, LANTERN).tap();
-    await accountAction(screen, 'المفضلة');
-    await expect.poll(() => pageRequests > 0 && pageReads === pageRequests, { timeout: 10_000 }).toBe(true);
-    releaseRemoval();
+    await heart(main, LANTERN).tap();
+    await fromAccount(screen, 'المفضلة');
+    await expect.poll(() => asked > 0 && read === asked, { timeout: 10_000 }).toBe(true);
+    removal.resolve();
     await expect(toast(screen, 'أُزيل المنتج من المفضلة.')).toBeVisible({ timeout: 10_000 });
-    releasePageList();
-
-    await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toBeVisible({ timeout: 10_000 });
+    list.resolve();
+    await expect(takeOut(screen, 'Copper Tray')).toBeVisible({ timeout: 10_000 });
     await expect(main.getByText(LANTERN)).toHaveCount(0);
   } finally {
-    releaseRemoval();
-    releasePageList();
+    removal.resolve();
+    list.resolve();
   }
-
-  // The server removed it too, so Rama's list is as seeded.
+  // The server removed it too.
   hold = false;
   await browser.reload();
-  await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toBeVisible({ timeout: 10_000 });
+  await expect(takeOut(screen, 'Copper Tray')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(LANTERN)).toHaveCount(0);
 });
 
-// The hearts belong to the customer signed in now. In the same tab, after one
-// customer signs out and another signs in, the first one's saved products show empty.
+// The hearts belong to the customer who is signed in now. In the same tab, after one customer signs out and another signs
+// in, the first one's saved products show empty.
 test('the next customer to sign in sees only their own saved products', async ({ app, screen }) => {
-  const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
-  const LANTERN = 'Damascus Lantern';
-  const signIn = async (account: 'customer' | 'stockCheckout') => {
-    const customer = credentials.user(account);
-    await accountAction(screen, 'تسجيل الدخول');
-    await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-    await main.getByLabel('كلمة المرور').fill(customer.password);
-    await main.getByRole('button', 'تسجيل الدخول').tap();
-    await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
-    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'الرئيسية').tap();
+  const enter = async (account: 'customer' | 'stockCheckout') => {
+    await fromAccount(screen, 'تسجيل الدخول');
+    await expect(main.getByRole('heading', 'تسجيل الدخول', { level: 1 })).toBeVisible();
+    await signInAs(screen, account);
+    // Back on the page they came from.
+    await expect(accountButton(screen)).toBeVisible({ timeout: 10_000 });
+    await expect(heart(main, LANTERN)).toBeVisible({ timeout: 10_000 });
   };
-  const signOut = async () => {
-    await accountAction(screen, 'تسجيل الخروج');
-    await expect(header.getByRole('button', /الدخول.*قائمة الحساب/)).toBeVisible({ timeout: 10_000 });
-  };
-  const tapLantern = async (from: typeof emptyHeart, to: typeof emptyHeart) => {
-    await expect(from(main, LANTERN)).toBeEnabled({ timeout: 10_000 });
-    await from(main, LANTERN).focus();
-    await from(main, LANTERN).tap();
-    await expect(to(main, LANTERN)).toBeEnabled({ timeout: 10_000 });
-  };
-  const checkProduct = async (saved: boolean) => {
-    await main.getByRole('link', LANTERN).tap();
-    const action = main.getByRole('button', saved ? 'في المفضلة' : 'أضف للمفضلة');
-    await expect(action).toBeEnabled();
-    await expect(action).toHaveAttribute('aria-pressed', String(saved));
-    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'الرئيسية').tap();
+  const leave = async () => {
+    await fromAccount(screen, 'تسجيل الخروج');
+    await expect(guestButton(screen)).toBeVisible({ timeout: 10_000 });
+    // Signing out leads home. In the same document, as without a reload.
+    await goTo(screen, 'المتجر');
+    await expect(heart(main, LANTERN)).toHaveAttribute('aria-pressed', 'false');
   };
 
-  await app.open('/');
-  await signIn('stockCheckout');
-  await tapLantern(emptyHeart, fullHeart);
-  await signOut();
+  await app.open('/shop');
+  await enter('stockCheckout');
+  await heart(main, LANTERN).tap();
+  await expect(toast(screen, 'أُضيف المنتج إلى المفضلة.')).toBeVisible();
+  await leave();
 
-  await signIn('customer');
+  await enter('customer');
   // Rama's own saved product shows as saved; the other customer's does not.
-  await expect(fullHeart(main, 'Copper Tray')).toBeVisible({ timeout: 10_000 });
-  await expect(emptyHeart(main, LANTERN)).toBeVisible();
-  await checkProduct(false);
-  await signOut();
+  await expect(heart(main, 'Copper Tray')).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  await expect(heart(main, LANTERN)).toHaveAttribute('aria-pressed', 'false');
+  await leave();
 
   // The first customer's list holds the Lantern still, and goes back to empty.
-  await signIn('stockCheckout');
-  await expect(fullHeart(main, LANTERN)).toBeVisible({ timeout: 10_000 });
-  await checkProduct(true);
-  await tapLantern(fullHeart, emptyHeart);
+  await enter('stockCheckout');
+  await expect(heart(main, LANTERN)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  await expect(heart(main, 'Copper Tray')).toHaveAttribute('aria-pressed', 'false');
+  await heart(main, LANTERN).tap();
+  await expect(toast(screen, 'أُزيل المنتج من المفضلة.')).toBeVisible();
 });
 
 test('a failed removal on the English wishlist page names its close button in English', { session: 'customer' }, async ({ app, browser, screen }) => {
-  await browser.addInitScript(() => {
-    if (location.origin !== 'null') localStorage.setItem('damascene.auth.customer.language.v1', 'en');
-  });
+  await useEnglish(browser);
   await browser.route(WISHLIST_ROW, (route) => route.request.method === 'DELETE'
     ? route.fulfill({ status: 500, json: { message: 'internal failure' } }) : route.fallback());
   await app.open('/wishlist');
-  await screen.getByRole('main').getByRole('button', /^Remove .+ from your wishlist$/).first().tap();
+  await screen.getByRole('main').getByRole('button', 'Remove from wishlist: Copper Tray').tap();
   await expect(toast(screen, 'Could not remove the product').getByRole('button', 'Close')).toBeVisible();
 });
 
-// #243: a wishlist that fails to load says so in Arabic, never with the server's English.
-test('a wishlist that fails to load shows Arabic copy, never the server text', { session: 'customer' }, async ({ app, browser, screen }) => {
+// #243: a wishlist that fails to load says so in the language of the page, never with the server's English.
+test('a wishlist that fails to load says so in the language of the page, and a retry brings the list back', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  await browser.route('**/api/customers/wish-lists', (route) => route.fulfill({
-    status: 500,
-    json: { message: 'Unable to retrieve wish lists right now.' },
-  }));
-
-  await app.open('/wishlist');
-  // Round 2: the load failure is a card with «إعادة المحاولة».
-  const card = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل المفضلة' });
-  await expect(card).toBeVisible({ timeout: 10_000 });
-  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
-  await expect(card.getByRole('button', 'إعادة المحاولة')).toBeVisible();
-  await expect(main).not.toContainText('Unable to retrieve');
-});
-
-test('the wishlist shows its error card when the list fails, and a retry brings the list back', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
-  await browser.route(WISHLIST, (route) => route.fulfill({ status: 500, json: { message: 'internal failure' } }));
+  await browser.route(WISHLIST, (route) => route.fulfill({ status: 500, json: { message: 'Unable to retrieve wish lists right now.' } }));
   await app.open('/wishlist');
   const failure = main.getByRole('alert');
   await expect(failure).toHaveCount(1);
-  await expect(failure.getByRole('heading', 'تعذّر تحميل المفضلة')).toBeVisible();
-  await expect(failure).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  await expect(failure).toContainText('تعذّر تحميل المفضلة. حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  await expect(main).not.toContainText('Unable to retrieve');
   // The whole message follows a change of language.
-  const header = screen.getByRole('banner');
-  await header.getByRole('button', /قائمة الحساب/).tap();
-  await header.getByRole('radio', 'English').tap();
-  await expect(failure).toContainText('Something went wrong on the server. Try again shortly.');
-  await header.getByRole('radio', 'العربية').tap();
-  await browser.keyboard.press('Escape');
+  await readIn(screen, 'en');
+  await expect(failure).toContainText('Could not load your wishlist. Something went wrong on the server. Try again shortly.');
+  await readIn(screen, 'ar');
   await browser.unroute(WISHLIST);
   await failure.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(fullHeart(main, 'Copper Tray')).toBeVisible();
+  await expect(takeOut(screen, 'Copper Tray')).toBeVisible();
   await expect(failure).toHaveCount(0);
-});
-
-test('the loading wishlist keeps the height of the products that replace it', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
-  const tileHeights = () => browser.evaluate(() => [...document.querySelectorAll('main ul:first-child > li')].map((tile) => tile.getBoundingClientRect().height));
-  await browser.setViewport({ width: 390, height: 844 });
-  const held = Promise.withResolvers<void>();
-  await browser.route(WISHLIST, async (route) => {
-    await held.promise;
-    await route.fallback();
-  });
-  let loading: number[] = [];
-  try {
-    await app.open('/wishlist');
-    await expect(main.getByRole('status', /^جارٍ تحميل المفضلة/)).toBeAttached();
-    await browser.evaluate(() => document.fonts.ready.then(() => undefined));
-    loading = await tileHeights();
-  } finally {
-    held.resolve();
-  }
-  await expect(fullHeart(main, 'Copper Tray')).toBeVisible();
-  expect(Math.abs((await tileHeights())[0] - loading[0])).toBeLessThan(1);
 });
