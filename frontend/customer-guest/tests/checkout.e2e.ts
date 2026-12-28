@@ -23,6 +23,7 @@ const PAYS_COURIER = 'أجرة التوصيل غير محسوبة هنا: تدف
 const PRICE_REVIEW_LABEL = 'أوافق على الأسعار المحدثة قبل تأكيد الطلب';
 const PRICE_REVIEW_ERROR = 'تغيّرت أسعار السلة. راجع الأسعار الحالية ووافق عليها قبل إتمام الطلب.';
 const SERVER_ERROR = 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.';
+const SUMMARY = '**/api/customers/cart-summary', ADDRESSES = '**/api/customers/addresses';
 
 const mainOf = (screen: Screen) => screen.getByRole('main');
 /** What the order costs, beside its steps. */
@@ -144,6 +145,7 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await app.open('/login');
   await signInAs(screen, 'stockCheckout');
   await expect(accountButton(screen)).toBeVisible({ timeout: 10_000 });
+  await expect(browser).toHaveURL('/account'); // the header knows the customer a moment earlier
 
   // The cart says that there is not enough, without telling how many there are, and leads no further.
   await cartLink(screen).tap();
@@ -214,12 +216,13 @@ test('the order waits for the saved name and phone, and still goes on when they 
   await emptyCart(browser);
   await addProductToCart(browser, PRODUCT);
   try {
-    const held = Promise.withResolvers<void>(), answered: string[] = [];
+    const held = Promise.withResolvers<void>();
     await browser.route(profile, async (route) => { await held.promise; await route.continue(); });
-    for (const path of ['cart-summary', 'addresses']) await browser.route(`**/api/customers/${path}`, async (route) => { await route.continue(); answered.push(path); });
+    // The cart comes after the addresses, so its number in the header says that only the profile is still missing.
+    const addresses = browser.waitForResponse(ADDRESSES);
+    await browser.route(SUMMARY, async (route) => { await addresses; await route.continue(); });
     await app.open('/checkout');
-    await expect.poll(() => answered).toContain('cart-summary');
-    await expect.poll(() => answered).toContain('addresses');
+    await expect(cartLink(screen, 1)).toBeVisible({ timeout: 10_000 });
     await expect.soft(main.getByRole('status')).toHaveText('تصل سلتك وعناوينك…');
     await expect.soft(stepTitle(screen, 'من يستلم الطلب؟')).toHaveCount(0);
     held.resolve();
@@ -384,9 +387,9 @@ for (const words of NOTE_BOX) {
       const phone = await box();
       expect.soft(phone.scrolls).toBe(false);
       await browser.setViewport({ width: 1280, height: 900 });
-      await expect.poll(async () => (await box()).lines).toBeLessThan(phone.lines - 0.9);
+      expect.soft((await box()).lines).toBeLessThan(phone.lines - 0.9);
       await browser.setViewport({ width: 390, height: 844 });
-      await expect.poll(async () => (await box()).height).toBe(phone.height);
+      expect.soft((await box()).height).toBe(phone.height);
 
       // The server refuses a note that is not text, and the page opens the step of the note and names the field.
       await note.fill(lines(3, word));
@@ -407,8 +410,6 @@ for (const words of NOTE_BOX) {
 }
 
 // #179: the checkout with a stand-in cart and addresses, for what the seeded customer cannot show.
-const SUMMARY = '**/api/customers/cart-summary';
-const ADDRESSES = '**/api/customers/addresses';
 const cartOf42 = (charges: { discount: number; total: number } = { discount: 0, total: 42 }) => ({ data: {
   cart: { id: 9200, coupon_name: charges.discount ? 'WELCOME10' : null, total_price_before_coupon: 42, total_price_after_coupon: charges.total },
   items_count: 1, products_count: 1, subtotal: 42, ...charges, price_review_required: false, shipping_cost: 0, wrapping_cost: 0,
@@ -454,7 +455,7 @@ test('the checkout address form shows Arabic copy when the server refuses the ad
   await expect.soft(screen.getByText(/Unable to store/)).toHaveCount(0);
   await readIn(screen, 'en');
   await expect.soft(trouble(screen, 'Something went wrong on the server. Try again shortly.')).toBeVisible();
-  await expect.soft(stepTitle(screen, 'راجع طلبك وأكّده')).toHaveCount(0);
+  await expect.soft(main.getByRole('heading', 'Where does your order go?', { level: 2 })).toBeVisible();
 });
 
 test('on a phone the customer meets the total, then the payment, then the confirm button', { session: 'customer' }, async ({ app, browser, screen }) => {
