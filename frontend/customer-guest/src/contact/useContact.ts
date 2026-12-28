@@ -27,7 +27,7 @@ export function useContact() {
  * The address says what is open, so a reload keeps it and Back returns to where it was opened from. `?product=42` asks
  * about a product, `?request=49` is about a custom order; `conversation` and `new` are added here.
  */
-function readAddress(search: string) {
+export function readAddress(search: string) {
   const query = new URLSearchParams(search);
   const number = (name: string) => { const value = query.get(name) ?? ''; return /^[1-9]\d*$/.test(value) ? Number(value) : null; };
   return { conversation: number('conversation'), asksNew: query.has('new'), product: number('product'), request: number('request') };
