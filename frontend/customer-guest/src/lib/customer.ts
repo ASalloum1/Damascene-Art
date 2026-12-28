@@ -72,7 +72,7 @@ export function watchCustomerSession() {
 
 const csrfToken = () => {
   const entry = document.cookie.split('; ').find((part) => part.startsWith('XSRF-CUSTOMER='));
-  return entry ? decodeURIComponent(entry.slice('XSRF-CUSTOMER='.length)) : null;
+  try { return entry ? decodeURIComponent(entry.slice('XSRF-CUSTOMER='.length)) : null; } catch { return null; } // a broken cookie is like none: a new one is asked for
 };
 
 let bootstrap: Promise<void> | undefined;
