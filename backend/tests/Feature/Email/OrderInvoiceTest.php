@@ -48,9 +48,9 @@ class OrderInvoiceTest extends TestCase
         $this->assertSame('customer@example.com', $message->getOriginalMessage()->getTo()[0]->getAddress());
         $this->assertSame("فاتورة طلبك \u{2066}{$order->order_number}\u{2069}", $message->getOriginalMessage()->getSubject());
         foreach ([
-            $order->order_number, '23 ديسمبر 2026',
+            $order->order_number, '23 كانون الأول 2026',
             'Rana Khatib', '0999000111', 'Bab Touma Street', 'Damascus', 'سوريا',
-            'صندوق صدف', '2', '$92.75', '$185.50', 'مرآة', '$1,000.00',
+            'صندوق صدف', '2', '$92.75', '$185.50', 'مرآة', '$1,000',
             '$1,185.50', 'WELCOME10', '−$118.55', '$1,066.95', 'لا يشمل تكلفة الشحن',
             'الدفع عند الاستلام', 'عرض الطلب',
         ] as $fact) {
@@ -104,10 +104,7 @@ class OrderInvoiceTest extends TestCase
         $this->assertSame(1, substr_count($text, 'الدفع'));
     }
 
-    /**
-     * The owner's place for it, 2026-12-23: between the total and the button, small, red, and on the
-     * side where the text starts. Both sentences look the same: not bold, so the long one is one line on a phone.
-     */
+    /** In the middle, between the total and the button, in the ink of the receipt. */
     #[DataProvider('paymentLines')]
     public function test_the_payment_line_stands_between_the_total_and_the_button(string $country, string $language, string $line): void
     {
@@ -121,10 +118,7 @@ class OrderInvoiceTest extends TestCase
             __('emails.invoice.view_order', locale: $language), __('emails.invoice.check_address', locale: $language),
         ]);
         $this->assertMatchesRegularExpression("/{$words[0]}\s*\\$[\d,.]+\s*{$words[1]}\s*{$words[2]}\s*{$words[3]}/u", $text);
-        $this->assertSame(1, preg_match("/<div style=\"([^\"]*)\">{$words[1]}</u", $html, $payment));
-        $this->assertStringContainsString('color:'.EmailColors::RED.';', $payment[1]);
-        $this->assertStringContainsString('font-size:14px;', $payment[1]);
-        $this->assertDoesNotMatchRegularExpression('/font-weight|text-align|nowrap/', $payment[1]);
+        $this->assertStringContainsString('<div style="text-align:center;font-weight:bold;color:'.EmailColors::INK.";\">{$line}</div>", $html);
     }
 
     /** @return array<string, array{string, string, string}> */
@@ -138,7 +132,6 @@ class OrderInvoiceTest extends TestCase
         ];
     }
 
-    /** The owner's choice of 2026-12-23: short and small enough for one line on a phone, in Arabic. */
     #[DataProvider('addressChecks')]
     public function test_the_invoice_ends_with_a_small_request_to_check_the_address(string $country, string $language, string $sentence): void
     {
@@ -146,20 +139,20 @@ class OrderInvoiceTest extends TestCase
 
         $html = $this->lastInvoice()[0]->getOriginalMessage()->getHtmlBody();
 
-        $this->assertStringContainsString('<div style="font-size:13px;color:'.EmailColors::TEXT_SOFT.';">'.$sentence.'</div>', $html);
+        $this->assertStringContainsString('<div style="text-align:center;font-size:15px;">'.$sentence.'</div>', $html);
     }
 
     /** @return array<string, array{string, string, string}> */
     public static function addressChecks(): array
     {
         return [
-            'inside Syria, Arabic' => ['SY', 'ar', 'راجع العنوان ورقم الهاتف، وتواصل معنا إن وجدت خطأً.'],
-            'abroad, Arabic' => ['DE', 'ar', 'راجع العنوان ورقم الهاتف، وتواصل معنا إن وجدت خطأً.'],
-            'abroad, English' => ['DE', 'en', 'Please check your address and phone number, and contact us before we ship if anything is wrong.'],
+            'inside Syria, Arabic' => ['SY', 'ar', "راجع العنوان ورقم الهاتف، وتواصل معنا إن\u{A0}وجدت\u{A0}خطأً."],
+            'abroad, Arabic' => ['DE', 'ar', "راجع العنوان ورقم الهاتف، وتواصل معنا إن\u{A0}وجدت\u{A0}خطأً."],
+            'abroad, English' => ['DE', 'en', "Please check your address and phone number, and contact us before we ship if anything\u{A0}is\u{A0}wrong."],
         ];
     }
 
-    /** The owner's layout of 2026-12-23: name and phone in one row, the whole address in the next. */
+    /** The receipt of 2026-12-28: every label with its value on a row of its own. */
     public function test_the_delivery_stands_in_labelled_fields(): void
     {
         $this->placeOrder('SY', 'ar');
@@ -172,15 +165,27 @@ class OrderInvoiceTest extends TestCase
         $this->assertMatchesRegularExpression('/white-space:nowrap;[^>]*>\s*<span dir="ltr">0999000111/', $message->getOriginalMessage()->getHtmlBody(), 'a phone number never breaks');
     }
 
-    public function test_the_order_and_its_products_stand_under_their_labels(): void
+    /** The products stand one under the other: the name, below it how many at what price, and their sum. No table with a head. */
+    public function test_every_product_says_how_many_and_at_what_price(): void
     {
         $this->placeOrder('SY', 'ar');
 
         [, $text] = $this->lastInvoice();
 
-        foreach (['رقم الطلب', 'تاريخ الطلب', 'المنتج', 'الكمية', 'المجموع'] as $label) {
-            $this->assertStringContainsString($label, $text);
+        $this->assertMatchesRegularExpression('/صندوق صدف\s+2 × \$92\.75\s+\$185\.50\s+مرآة\s+1 × \$1,000\s+\$1,000\s/u', $text);
+        foreach (['الكمية', 'المجموع', 'تاريخ الطلب'] as $gone) {
+            $this->assertStringNotContainsString($gone, $text);
         }
+    }
+
+    public function test_a_coupon_and_the_sum_before_it_stand_on_rows_before_the_total(): void
+    {
+        $this->placeOrder('SY', 'ar', coupon: true);
+
+        [$message, $text] = $this->lastInvoice();
+
+        $this->assertMatchesRegularExpression('/مجموع المنتجات\s+\$1,185\.50\s+الخصم \(WELCOME10\)\s+−\$118\.55\s+إجمالي الطلب\s+لا يشمل تكلفة الشحن\s+\$1,066\.95/u', $text);
+        $this->assertSame(1, substr_count($message->getOriginalMessage()->getHtmlBody(), 'color:'.EmailColors::SAVING));
     }
 
     public function test_an_order_abroad_promises_contact_and_names_no_payment_method(): void
@@ -201,12 +206,11 @@ class OrderInvoiceTest extends TestCase
         $order = $this->placeOrder('DE', 'ar');
         $order->update(['status' => $status]);
 
-        [$message, $text] = $this->resend($order);
+        [, $text] = $this->resend($order);
 
         $this->assertSame($promises, str_contains($text, 'نتواصل معك'));
         $this->assertStringNotContainsString('الدفع عند الاستلام', $text);
         $this->assertStringContainsString('لا يشمل تكلفة الشحن', $text);
-        $this->assertSame($promises ? 1 : 0, substr_count($message->getOriginalMessage()->getHtmlBody(), 'color:'.EmailColors::RED));
     }
 
     /** @return array<string, array{string, bool}> */
@@ -228,14 +232,13 @@ class OrderInvoiceTest extends TestCase
         [$message] = $this->lastInvoice();
         $html = $message->getOriginalMessage()->getHtmlBody();
 
-        $this->assertCount(1, $message->getOriginalMessage()->getAttachments(), "only the header's pattern");
-        $this->assertSame(1, substr_count($html, '<img'));
+        $this->assertCount(2, $message->getOriginalMessage()->getAttachments(), 'only the logo and the torn foot');
+        $this->assertSame(2, substr_count($html, '<img'));
         $this->assertStringNotContainsString('Content-Disposition: attachment', $message->toString());
     }
 
-    /** The owner's total bar of 2026-12-23: the words about shipping are small and follow the title on its line. */
     #[DataProvider('shippingTerms')]
-    public function test_the_shipping_words_stand_beside_the_total_title(string $language, bool $feeInTotal, string $line): void
+    public function test_the_shipping_words_stand_small_under_the_title_of_the_total(string $language, bool $feeInTotal, string $line): void
     {
         $order = $this->placeOrder(language: $language);
         if ($feeInTotal) {
@@ -245,11 +248,8 @@ class OrderInvoiceTest extends TestCase
         [$message] = $this->resend($order);
         $html = $message->getOriginalMessage()->getHtmlBody();
 
-        // One line of text with no block between them; the small words move under the title only as a whole.
-        $this->assertSame(1, preg_match('#<td[^>]*><strong style="font-size:18px;">([^<]*)</strong>([^<]*)<span style="([^"]*)">([^<]*)</span></td>#u', preg_replace('/>\s+</', '><', $html), $bar), $html);
-        $this->assertSame($line, trim($bar[1]).' '.trim($bar[4]));
-        $this->assertStringContainsString('font-size:13px;', $bar[3]);
-        $this->assertStringContainsString('white-space:nowrap;', $bar[3]);
+        $this->assertSame(1, preg_match('#<td[^>]*font-size:22px;[^>]*>([^<]*)<div style="font-size:14px;[^"]*">([^<]*)</div></td>#u', preg_replace('/\s+</', '<', $html), $total), $html);
+        $this->assertSame($line, trim($total[1]).' '.trim($total[2]));
     }
 
     /** @return array<string, array{string, bool, string}> */
@@ -269,10 +269,10 @@ class OrderInvoiceTest extends TestCase
         $order = $this->placeOrder(coupon: true);
         $html = $this->lastInvoice()[0]->getOriginalMessage()->getHtmlBody();
 
-        foreach ([$order->order_number, '0999000111', 'Rana Khatib', 'Bab Touma Street', 'WELCOME10', '−$118.55', '$1,066.95'] as $value) {
+        foreach ([$order->order_number, '0999000111', 'Rana Khatib', 'Bab Touma Street', 'WELCOME10', '2 × $92.75', '−$118.55', '$1,066.95'] as $value) {
             $this->assertStringContainsString("<span dir=\"ltr\">{$value}</span>", $html);
         }
-        foreach (['صندوق صدف', 'سوريا', '23 ديسمبر 2026'] as $value) {
+        foreach (['صندوق صدف', 'سوريا', '23 كانون الأول 2026'] as $value) {
             $this->assertStringContainsString("<span dir=\"rtl\">{$value}</span>", $html);
         }
         // The inbox shows this line as plain text.
@@ -318,9 +318,9 @@ class OrderInvoiceTest extends TestCase
         [, $text] = $this->resend($order);
 
         foreach ([
-            "ORD-20261223-000{$order->id}", '23 ديسمبر 2026', 'Rama Ali', '0999000111',
-            'صندوق صدف', '$92.75', 'منتج لم يعد في المتجر', '$1,000.00',
-            'مجموع المنتجات', '$1,185.50', 'تكلفة الشحن', '$35.00', 'التغليف', '$30.00', '$1,250.50',
+            "ORD-20261223-000{$order->id}", '23 كانون الأول 2026', 'Rama Ali', '0999000111',
+            'صندوق صدف', '$92.75', 'منتج لم يعد في المتجر', '$1,000',
+            'مجموع المنتجات', '$1,185.50', 'تكلفة الشحن', '$35', 'التغليف', '$30', '$1,250.50',
             'تحويل بنكي', 'يشمل تكلفة الشحن',
         ] as $fact) {
             $this->assertStringContainsString($fact, $text);

@@ -4,7 +4,9 @@ namespace App\Services\customers;
 
 use App\Exceptions\VisualSearchUnavailableException;
 use App\Http\Resources\Products\VisualSearchMatchResource;
+use App\Models\Product;
 use App\Models\ProductImage;
+use App\Support\ProductKind;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -12,20 +14,25 @@ use Throwable;
 
 class CustomerVisualSearchService
 {
+    /** Below this the closest product is not sure enough to tell what kind of product the photo shows. */
+    private const SURE_OF_THE_KIND = 0.6;
+
     public function __construct(private readonly ProductService $productService) {}
 
     /**
+     * The closest product, then the products of its kind, then the rest (ADR 0068).
+     *
      * @return array<string, mixed>
      *
      * @throws VisualSearchUnavailableException
      */
     public function search(UploadedFile $file, int $page, int $perPage): array
     {
-        $results = $this->matches(
+        $results = $this->sameKindFirst($this->matches(
             $file->getContent(),
             'visual-search-query.'.$file->extension(),
             (string) $file->getMimeType(),
-        );
+        ));
         $total = count($results);
         $totalPages = max(1, (int) ceil($total / $perPage));
 
@@ -48,7 +55,7 @@ class CustomerVisualSearchService
      * product at its best-matching image, most similar first. The service has
      * already left out hits below its similarity threshold.
      *
-     * @return list<array<string, mixed>>
+     * @return list<array{product: Product, image: ProductImage, score: float}>
      *
      * @throws VisualSearchUnavailableException
      */
@@ -86,7 +93,35 @@ class CustomerVisualSearchService
         return $this->groupHits($response->json('results'));
     }
 
-    /** @param array<int, mixed> $hits @return list<array<string, mixed>> */
+    /**
+     * Each part keeps its order, the closest first. An unsure closest product says nothing about the kind: then the
+     * rest follows by its closeness alone.
+     *
+     * @param  list<array{product: Product, image: ProductImage, score: float}>  $matches
+     * @return list<array<string, mixed>>
+     */
+    private function sameKindFirst(array $matches): array
+    {
+        $closest = array_shift($matches);
+        if ($closest === null) {
+            return [];
+        }
+
+        $kind = $closest['score'] < self::SURE_OF_THE_KIND ? null : ProductKind::of($closest['product']->category);
+        [$same, $other] = collect($matches)
+            ->partition(fn (array $match): bool => $kind !== null && ProductKind::of($match['product']->category) === $kind);
+
+        $results = [];
+        foreach (['closest' => [$closest], 'same_kind' => $same, 'other' => $other] as $group => $products) {
+            foreach ($products as $match) {
+                $results[] = VisualSearchMatchResource::make($match['product'], $match['image'], $match['score'], $group, count($results) + 1)->resolve();
+            }
+        }
+
+        return $results;
+    }
+
+    /** @param array<int, mixed> $hits @return list<array{product: Product, image: ProductImage, score: float}> */
     private function groupHits(array $hits): array
     {
         $normalizedHits = collect($hits)
@@ -137,10 +172,6 @@ class CustomerVisualSearchService
         usort($results, fn (array $left, array $right): int => $right['score'] <=> $left['score']
             ?: $left['product']->id <=> $right['product']->id);
 
-        return array_map(
-            fn (array $match, int $index): array => VisualSearchMatchResource::make($match['product'], $match['image'], $match['score'], $index + 1)->resolve(),
-            $results,
-            array_keys($results),
-        );
+        return $results;
     }
 }

@@ -51,13 +51,18 @@ class StoreMailTest extends TestCase
         $this->assertStringContainsString("<html lang=\"{$lang}\" dir=\"{$direction}\">", $html);
         $this->assertStringContainsString('sample content', $html);
         $this->assertSame(['https://shop.test', 'https://shop.test/orders/12?from=email', 'https://shop.test/contact'], $this->links($html));
-        // "Damascene Art" alone at the left edge, in both languages (ADR 0054). As text, so the store is
+        // "Damascene Art" alone under the logo, in both languages (ADR 0054). As text, so the store is
         // named with pictures off too.
-        $this->assertMatchesRegularExpression('~<div dir="ltr" lang="en" style="[^"]*text-align:left;[^"]*">\s*<a [^>]*>Damascene Art</a>\s*</div>\s*<img ~', $html);
+        $this->assertMatchesRegularExpression('~<a href="https://shop.test"[^>]*>\s*<img src="cid:[^"]*" alt="" width="84"[^>]*>\s*<span dir="ltr" lang="en" [^>]*>Damascene Art</span>\s*</a>~', $html);
         $this->assertStringNotContainsString('الفن الدمشقي', $html);
         $this->assertMatchesRegularExpression('~<h1 [^>]*><span dir="ltr">Sample title</span></h1>~', $html);
         $this->assertStringContainsString('content="light only"', $html);
         $this->assertSame('Damascene Art', $email->getFrom()[0]->getName());
+    }
+
+    public function test_the_logo_is_the_one_of_the_site(): void
+    {
+        $this->assertFileEquals(base_path('../frontend/customer-guest/public/logo/plain-64@3x.png'), resource_path('email/logo.png'));
     }
 
     /** Gmail removes <bdi>, and nothing says that it keeps dir="auto": EmailText writes the direction out. */

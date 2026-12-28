@@ -7,6 +7,8 @@ import { customerFetch, customerSession } from '../lib/customer';
 export type Match = {
   product: { id: number; name: string; price: number; in_stock: boolean; thumbnail_url: string | null; category: Category | null };
   product_image_id: number; matched_image_url: string | null; similarity_score: number; /** Its place among all the matches, from 1. */ rank: number;
+  /** The closest stands alone, then come the products of its kind, then the rest (ADR 0068). */
+  group: 'closest' | 'same_kind' | 'other';
 };
 export type Pages = { page: number; total_pages: number; total_results: number };
 type Answer = { query_id: number | null; service_available?: boolean; results?: Match[]; pagination?: Pages | null };

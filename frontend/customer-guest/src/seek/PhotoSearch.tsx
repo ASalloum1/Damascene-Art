@@ -1,5 +1,5 @@
 import { Camera, ImageUp, Maximize2 } from 'lucide-react';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useVisualSearch, type FoundProduct } from '../find/useVisualSearch';
 import { PHOTO } from '../find/words/photo';
@@ -19,6 +19,8 @@ export function PhotoSearch() {
   const { device, camera, startPlace, answerPlace, othersPlace, ...search } = useVisualSearch();
   const { state, photo, closest, others, problem, pages } = search, idle = state === 'idle';
   const { data } = useLoad('pieces', shop.all), ours = closest?.picture ?? data?.find((one) => one.images.length)?.images[0] ?? null;
+  const sameKind = others.filter(({ group }) => group === 'same_kind');
+  const groups = [{ title: words.sameKind, ones: sameKind }, { title: words.otherMatches, ones: others.filter((one) => !sameKind.includes(one)) }].filter(({ ones }) => ones.length);
   // One picture at a time: the next one in the viewer would be another product under the same name.
   const [seen, setSeen] = useState<FoundProduct | null>(null), [viewer, openViewer] = usePictures(seen?.picture ? [seen.picture] : [], seen?.name ?? '');
   const enlarge = (one: FoundProduct) => { setSeen(one); openViewer(0); };
@@ -67,8 +69,12 @@ export function PhotoSearch() {
       </div>
       {others.length > 0 && (
         <section className="ph-others">
-          <h2 ref={othersPlace} tabIndex={-1}>{words.otherMatches}</h2>
-          <ul data-wait={search.searching || undefined}>{others.map((one) => <li key={one.key} style={{ '--far': Math.min(8, (one.place - 2) % 10) } as CSSProperties}><Other one={one} onEnlarge={enlarge} /></li>)}</ul>
+          {groups.map(({ title, ones }, i) => (
+            <Fragment key={title}>
+              <h2 ref={i ? undefined : othersPlace} tabIndex={-1}>{title}</h2>
+              <ul data-wait={search.searching || undefined}>{ones.map((one) => <li key={one.key} style={{ '--far': Math.min(8, (one.place - 2) % 10) } as CSSProperties}><Other one={one} onEnlarge={enlarge} /></li>)}</ul>
+            </Fragment>
+          ))}
           {pages && (
             <nav aria-label={t('صفحات النتائج', 'Pages of results')}>
               <button type="button" className="outline" disabled={pages.page <= 1 || search.searching} onClick={() => search.turnTo(pages.page - 1)}>{words.previousPage}</button>

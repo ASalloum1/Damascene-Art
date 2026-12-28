@@ -76,7 +76,7 @@ class ProductShapeRanking
         }
 
         $ids = collect($matches)
-            ->map(fn (array $match): int => (int) $match['product']['id'])
+            ->map(fn (array $match): int => $match['product']->id)
             ->reject(fn (int $id): bool => $id === $product->id)
             ->values()
             ->all();
