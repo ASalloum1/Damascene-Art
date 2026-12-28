@@ -1,6 +1,5 @@
 // The staff's sign-in page, /staff/login. It is the form of the staff panels, in their design, so it is a document of
 // its own: nothing of the customers' design reaches it, and customers never download it.
-import '@shared/fonts/tajawal.js';
 import './staff.css';
 import { AuthPreferencesProvider } from '@shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '@shared/authPreferencesContext.js';
