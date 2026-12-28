@@ -53,7 +53,7 @@ async function openProduct(app: App, screen: Screen, name: string) {
 
 /** The opinions about the open product (src/parts/Reviews.tsx), each on a sheet of its own. */
 const opinions = (browser: Browser) => browser.locator('#reviews');
-const sheets = (browser: Browser) => browser.locator('#reviews .sheet');
+const sheets = (browser: Browser) => browser.locator('#reviews .hw-one');
 /** The customer's own review of the open product, or the way to write one (src/said/Own.tsx). */
 const own = (browser: Browser) => browser.locator('#your-review');
 /** The star that a finger meets lies over the radio button itself, so its label is pressed. */
@@ -175,6 +175,59 @@ test('the bars ask the server for one star count, past the reviews the page list
   await opinions(browser).getByRole('button', 'كل الآراء').tap();
   await expect(opinions(browser).getByText(/نجوم فقط/)).toHaveCount(0);
   await expect(sheets(browser)).toHaveCount(4);
+});
+
+test('the reviews of a product hang on strings, and keep hanging when a star bar is pressed', async ({ app, browser, screen }) => {
+  // Stand-in server: the seed gives each product at most one public review. The second one has no words.
+  const stub = [5, 4, 5, 3, 5, 5, 4, 5].map((rating, i) => ({ author: `Customer ${i + 1}`, rating, text: i === 1 ? null : `رأي ${i + 1} في المنتج.`, submitted_at: `2026-12-0${9 - i}T10:00:00+00:00`, reply: i === 3 ? 'شكراً لك.' : null }));
+  await browser.route('**/api/customers/products/*/reviews*', (route) => {
+    const url = new URL(route.request.url), rating = Number(url.searchParams.get('rating'));
+    if (route.request.method !== 'GET' || url.pathname.endsWith('/mine')) return route.fallback();
+    return route.fulfill({ status: 200, json: { data: { summary: { average: 4.5, count: 8, distribution: { 5: 5, 4: 2, 3: 1, 2: 0, 1: 0 } }, reviews: rating ? stub.filter((one) => one.rating === rating) : stub } } });
+  });
+  await browser.setViewport({ width: 1440, height: 1100 });
+  await browser.emulateMedia({ reducedMotion: 'no-preference' });
+  await openProduct(app, screen, MIRROR);
+  await expect(sheets(browser)).toHaveCount(6, { timeout: 10_000 });
+
+  /** Each string: where it starts and ends, the pin at its end, and how far its nearest pegs are from it. */
+  const hung = () => browser.evaluate(() => {
+    const wall = document.querySelector('#reviews .hw')!, { left: x0, top: y0 } = wall.getBoundingClientRect(), path = document.querySelector<SVGPathElement>('#reviews .hw-body')!;
+    const strings = path.getAttribute('d')!.split('M').filter(Boolean).map((one) => [...one.matchAll(/(-?[\d.]+) (-?[\d.]+)(?=Q|$)/g)].map(([, x, y]) => [Number(x) + x0, Number(y) + y0]));
+    const pegs = [...document.querySelectorAll('#reviews .hw-one')].map((one) => { const { left, width } = one.getBoundingClientRect(); return left + width / 2; });
+    const pins = [...document.querySelectorAll('#reviews .hw-pin')].map((pin) => { const { left, top, width, height } = pin.getBoundingClientRect(); return [left + width / 2, top + height / 2]; });
+    const held = strings.flatMap((one) => one.slice(1, -1).map(([x]) => x)), marks = document.querySelector('.reviews-mark')!.getBoundingClientRect().left, list = document.querySelector('.reviews-list')!.getBoundingClientRect().right;
+    return {
+      strings: strings.length, pins: pins.length,
+      // From the edge of the screen, in Arabic to the pin beside the marks, which stand on the right.
+      fromTheEdge: strings.every((one) => Math.abs(one[0][0]) < 1), toThePin: pins.every(([x, y], i) => Math.hypot(x - strings[i].at(-1)![0], y - strings[i].at(-1)![1]) < 1 && x > list && x < marks),
+      acrossTheScreen: strings.every((one) => Math.abs(one.at(-1)![0] - document.documentElement.clientWidth) < 1),
+      everyPeg: held.length === pegs.length && pegs.every((peg) => held.some((x) => Math.abs(x - peg) < 1.5)),
+    };
+  });
+  const onPins = { pins: 3, strings: 3, fromTheEdge: true, toThePin: true, acrossTheScreen: false, everyPeg: true };
+  await browser.evaluate(() => document.getElementById('reviews')!.scrollIntoView({ behavior: 'instant' }));
+  await expect.poll(hung).toEqual(onPins);
+  await expect(sheets(browser).first()).toHaveAttribute('data-state', 'hangs', { timeout: 10_000 });
+  // Without words it is a short sheet, not one with an empty place.
+  expect(await browser.evaluate(() => { const [first, second] = [...document.querySelectorAll<HTMLElement>('#reviews .hw-one')]; return second.offsetHeight < first.offsetHeight - 40 && !second.querySelector('.hw-words'); })).toBe(true);
+
+  // Of the first six, four have five stars: they stay the same sheets and do not come down again. The fifth comes at once, without a scroll.
+  await browser.evaluate(() => { for (const one of document.querySelectorAll('#reviews .hw-one')) one.setAttribute('data-before', ''); });
+  await opinions(browser).getByRole('list', 'التقييمات حسب عدد النجوم').getByRole('button', '5 نجوم، 5 تقييمات').tap();
+  await expect(sheets(browser)).toHaveCount(5, { timeout: 10_000 });
+  await expect(browser.locator('#reviews .hw-one[data-before]')).toHaveCount(4);
+  await expect.poll(hung).toEqual(onPins);
+  await expect(sheets(browser).nth(4)).toHaveAttribute('data-state', 'hangs', { timeout: 5_000 });
+
+  await opinions(browser).getByRole('button', 'كل الآراء').tap();
+  await opinions(browser).getByRole('button', 'اعرض كل الآراء (8)').tap();
+  await expect(sheets(browser)).toHaveCount(8);
+  await expect.poll(hung).toEqual({ ...onPins, pins: 4, strings: 4 });
+
+  // On a phone the marks stand above: every sheet has its own string, from edge to edge.
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect.poll(hung).toEqual({ pins: 0, strings: 8, fromTheEdge: true, toThePin: true, acrossTheScreen: true, everyPeg: true });
 });
 
 test('a visitor signs in from the product page and comes back to their own review', async ({ app, browser, screen }) => {

@@ -12,10 +12,13 @@ export function rowsOf(pegs: Peg[], apart = 40): Peg[][] {
 
 const at = (peg: Peg) => `${Math.round(peg.x * 10) / 10} ${Math.round(peg.y * 10) / 10}`;
 
-/** The way of a string from one edge of the screen to the other: fixed a little higher outside, held by every peg, and hanging between them. */
-export function stringThrough(row: Peg[], left: number, right: number): string {
+/** Where a string is fixed, and how far above the peg beside it. */
+export type End = { x: number; above: number };
+
+/** The way of a string from its left end to its right one: held by every peg, and hanging between them. */
+export function stringThrough(row: Peg[], left: End, right: End): string {
   const pegs = [...row].sort((a, b) => a.x - b.x), first = pegs[0], last = pegs.at(-1)!;
-  const way = [{ x: left, y: first.y - 30 }, ...pegs, { x: right, y: last.y - 44 }];
+  const way = [{ x: left.x, y: first.y - left.above }, ...pegs, { x: right.x, y: last.y - right.above }];
   return way.slice(1).reduce((path, to, i) => {
     const from = way[i], outside = i === 0 || i === pegs.length;
     return `${path}Q${at({ x: (from.x + to.x) / 2, y: Math.max(from.y, to.y) + (outside ? 8 : 22) })} ${at(to)}`;

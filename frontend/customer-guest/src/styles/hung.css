@@ -1,4 +1,4 @@
-/* The customers' words on the home page: sheets of handmade paper on a string (said/Hung.tsx). The paper keeps its own light in both themes and both languages. */
+/* The customers' words on the home page and on a product's page: sheets of handmade paper on a string (said/Hung.tsx). The paper keeps its own light in both themes and both languages. */
 .hw { position: relative; padding-block-start: 58px; }
 .hw ul { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-evenly; gap: 92px var(--between); --between: clamp(20px, 3vw, 44px); }
 .hw-one { position: relative; inline-size: min(100%, 460px); container-type: inline-size; }
@@ -6,6 +6,10 @@
 @media (min-width: 60em) { .hw-one { inline-size: min(100% / 3 - var(--between), 460px); } }
 .hw-one:nth-child(3n + 2) { inset-block-start: 9px; }
 .hw-one:nth-child(3n) { inset-block-start: 2px; }
+/* On a product's page two sheets share a string. */
+.hw[data-beside] { padding-block-start: 34px; }
+.hw[data-beside] ul { justify-content: space-between; row-gap: 84px; }
+@media (min-width: 40em) { .hw[data-beside] .hw-one { inline-size: min(50% - var(--between) / 2, 540px); } }
 
 .hw-string { position: absolute; left: 0; top: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; fill: none; stroke-width: 1; }
 .hw-shade { stroke: oklch(0.2 0.05 30 / 0.28); stroke-width: 5; transform: translate(-5px, 9px); filter: blur(3px); }
@@ -13,11 +17,14 @@
 .hw-body { stroke: #c89f68; stroke-width: 3.6; }
 .hw-twist { stroke: #7a5429; stroke-width: 4.6; stroke-dasharray: 1.3 5.2; opacity: 0.75; }
 .hw-light { stroke: #efd3a2; stroke-width: 1.5; stroke-dasharray: 2.6 3.9; transform: translateY(-1.2px); opacity: 0.8; }
+.hw-pin { position: absolute; inline-size: 17px; block-size: 17px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3dca6, #b98a3f 55%, #6f4b1d); box-shadow: -3px 5px 5px oklch(0.2 0.05 30 / 0.45); }
+.hw-pin, .hw-peg { pointer-events: none; }
 
 .hw-swing {
   --ink: oklch(0.27 0.06 20); --soft: oklch(0.43 0.045 30); --line: oklch(0.43 0.045 30 / 0.4); --star: oklch(0.62 0.135 62); --lean: -1.1deg;
   position: relative; display: grid; grid-template-rows: auto 1fr; justify-items: start; gap: 12px; min-block-size: 262px; padding: 54px clamp(24px, 9%, 36px) 32px; color: var(--ink); rotate: var(--lean); transform-origin: 50% 5px;
 }
+.hw-one[data-short] .hw-swing { min-block-size: 0; padding-block: 56px 26px; }
 .hw-one:nth-child(3n + 2) .hw-swing { --lean: 0.8deg; }
 .hw-one:nth-child(3n) .hw-swing { --lean: -0.7deg; }
 .hw-one[data-long] .hw-swing { --lean: 0.4deg; }
@@ -49,6 +56,7 @@
 .hw-who { inline-size: 100%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; color: var(--soft); font-size: 1rem; line-height: 1.5; }
 .hw-who strong { font: 700 1.3rem/1.4 var(--display); color: var(--ink); }
 .hw-who strong[data-arabic] { font-size: 1.5rem; }
+.hw-swing .sheet-reply { padding-inline-start: 16px; font: 500 1.0625rem/1.7 var(--text); }
 
 /* The sheet comes down on the string, swings and comes to rest. */
 .hw-one[data-state='waits'] .hw-swing { opacity: 0; }

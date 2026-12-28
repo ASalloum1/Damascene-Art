@@ -81,21 +81,13 @@
 .closing > div { display: grid; gap: 18px; justify-items: start; }
 .closing p { font-size: 1.1875rem; max-inline-size: 42ch; }
 
-/* What customers wrote: pearl sheets with dark words, on every page the same */
+/* What customers wrote. Their sheets are in hung.css */
 .said { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: clamp(28px, 3.4vw, 48px); padding: clamp(72px, 9vw, 128px) var(--gutter) clamp(24px, 3vw, 48px); }
 .said-head { display: grid; gap: 8px; }
 .said-head p { font-size: 1.25rem; }
-.sheets { display: grid; gap: 28px; justify-items: start; }
-.sheets ul { inline-size: 100%; display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: clamp(14px, 1.7vw, 28px); }
-.sheets .stacked { grid-auto-rows: 4px; grid-auto-flow: dense; row-gap: 0; } /* lib/stack.ts */
-.sheet { --paper: oklch(0.985 0.006 78); --star: oklch(0.6 0.13 66); display: grid; grid-template-rows: auto 1fr; gap: 16px; max-inline-size: 760px; padding: clamp(24px, 2.4vw, 36px); border-radius: 6px; background: var(--paper); box-shadow: 0 14px 26px -18px oklch(0.25 0.05 40 / 0.5); }
-[data-theme='dark'] .sheet { --paper: var(--raised); --star: oklch(0.83 0.13 80); }
 .stars { display: inline-flex; gap: 4px; color: var(--star, currentColor); }
 .stars svg { inline-size: 26px; block-size: 26px; opacity: 0.55; }
 .stars svg[data-on] { fill: currentColor; opacity: 1; }
-.sheet-words { font-size: clamp(1.3125rem, 1.75vw, 1.625rem); font-weight: 550; line-height: 1.65; overflow-wrap: anywhere; }
-.sheet-who { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding-block-start: 14px; border-block-start: 1px solid var(--line); font-size: 1.125rem; }
-.sheet-who time { font-size: 1rem; color: var(--soft); }
 .sheet-reply { padding-inline-start: 18px; border-inline-start: 3px solid var(--line); }
 .sheet-reply p:first-child { font-weight: 700; }
 
@@ -149,6 +141,7 @@
 .reviews-list[aria-busy='true'] { opacity: 0.55; }
 .reviews-only { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; font-size: 1.1875rem; font-weight: 600; }
 .reviews-only:empty { display: none; }
+.reviews-list > .outline { justify-self: start; margin-block-start: 14px; }
 /* On a wide screen the line stands in the room above the sheets, so they stay where they are when a bar is pressed. */
 @media (min-width: 901px) { .reviews-list { position: relative; } .reviews-only { position: absolute; inset-block-end: calc(100% + 4px); inset-inline-start: 0; } }
 .mark { display: flex; align-items: baseline; gap: 10px; font-size: 1.375rem; font-weight: 600; }
