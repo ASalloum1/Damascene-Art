@@ -212,6 +212,23 @@ class ProductInPlaceTest extends TestCase
         $this->assertDatabaseCount('customer_scene_edits', 0);
     }
 
+    /** Every picture is paid for, so the day counts pictures: what was refused before one was asked for costs nothing (#404). */
+    public function test_a_refusal_before_any_picture_leaves_the_day_as_it_was(): void
+    {
+        config(['services.scene.customer_edit_per_day' => 1]);
+        Http::fakeSequence(self::SERVICE)
+            ->push(['detail' => 'unreadable place photo'], 422)
+            ->push(['image_base64' => self::PNG_BASE64, 'model' => 'm']);
+
+        $this->ask()->assertUnprocessable()->assertJsonPath('error_code', 'validation');
+        Storage::disk('public')->move('product-images/flower-main.png', 'product-images/away.png');
+        $this->ask()->assertUnprocessable()->assertJsonPath('errors.source_product_id.0', 'لا تتوفر صورة لهذا المنتج الآن. اختر منتجاً آخر.');
+        Storage::disk('public')->move('product-images/away.png', 'product-images/flower-main.png');
+
+        $this->ask()->assertOk();
+        $this->ask()->assertTooManyRequests()->assertJsonPath('error_code', 'rate_limited');
+    }
+
     public function test_any_other_refusal_of_the_service_is_no_fault_of_the_customer(): void
     {
         Http::fake([self::SERVICE => Http::response(['detail' => 'prompt too long'], 422)]);

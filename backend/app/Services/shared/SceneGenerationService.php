@@ -163,10 +163,12 @@ class SceneGenerationService
         try {
             $photo = $main ? $this->galleryImageReader->read($main) : throw new UnreadableGalleryImageException('The product has no photo.');
         } catch (UnreadableGalleryImageException $exception) {
+            $this->allowance->giveBack(SceneAllowance::CUSTOMER_LIMITER, request());
             Log::warning('SceneGenerationService::placeProduct has no usable photo of the product.', ['product_id' => $productId, 'reason' => $exception->getMessage()]);
 
             throw ValidationException::withMessages(['source_product_id' => 'لا تتوفر صورة لهذا المنتج الآن. اختر منتجاً آخر.']);
         } catch (RuntimeException $exception) {
+            $this->allowance->giveBack(SceneAllowance::CUSTOMER_LIMITER, request());
             Log::warning('SceneGenerationService::placeProduct could not fetch the photo of the product.', ['product_id' => $productId, 'reason' => $exception->getMessage()]);
 
             return null;
@@ -207,6 +209,8 @@ class SceneGenerationService
         }
 
         if ($response->status() === 422 && $response->json('detail') === self::UNREADABLE_PLACE) {
+            $this->allowance->giveBack(SceneAllowance::CUSTOMER_LIMITER, request());
+
             throw ValidationException::withMessages(['place' => 'تعذّرت قراءة صورة المكان. اختر صورة أخرى.']);
         }
 
