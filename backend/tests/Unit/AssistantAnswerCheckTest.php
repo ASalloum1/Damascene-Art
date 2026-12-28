@@ -229,6 +229,10 @@ class AssistantAnswerCheckTest extends TestCase
             'pieces' => ['فيني اطلب 20 قطعة؟', 'نعم، يمكنك ذلك.', true],
             'an order' => ['طلبي رقم 31 مؤكد؟', 'نعم، بالضبط.', true],
             'a size that no text of the store gives' => ['طوله 40 سم، صح؟', 'نعم، هذا صحيح.', false],
+            'a no to a size' => ['طوله 40 سم، صح؟', 'لا.', false],
+            'a no to a size, beside products' => ['Is the box 40 cm wide?', 'No, it is smaller.', false, true],
+            'what the shop has not, beside a size' => ['بدي صينية قطرها 40 سم', 'لا توجد صوانٍ كبيرة الآن.', true, true],
+            'a no from the texts to a price' => ['أجرة الشحن 10 دولار؟', 'لا، تكلفة الشحن غير محددة مسبقاً.', true],
             'a size beside a budget' => ['Is the box 40 cm wide? My budget is $120.', 'Yes, exactly.', false, true, true],
             'a size and a budget in one breath' => ['عرضه 40 سم وميزانيتي 120 دولار؟', 'نعم، بالضبط.', false, true, true],
             'a price beside a budget' => ['سعره 40 دولار، وميزانيتي 120؟', 'نعم، بالضبط.', false, true, true],
@@ -267,6 +271,26 @@ class AssistantAnswerCheckTest extends TestCase
     public function test_a_number_that_answers_what_something_costs_is_the_stores_own(string $asked, string $said, bool $stays): void
     {
         $this->assertSame($stays ? $said : '', AnswerCheck::aboutTheStore([$asked], [], [25.0])->keep($said));
+    }
+
+    /** The text gives 40 for the height. A yes says it of the width. */
+    public function test_a_number_in_the_text_makes_no_yes_to_a_size_true(): void
+    {
+        $box = $this->product(1, 'Box, height 40 cm, width 20 cm', 95);
+
+        $this->assertSame('', AnswerCheck::aboutProducts([$box], ['Is the box 40 cm wide?'])->keep('Yes, exactly.'));
+        $this->assertSame('Its height is 40 cm.', AnswerCheck::aboutProducts([$box], ['Is the box 40 cm wide?'])->keep('Its height is 40 cm.'));
+    }
+
+    public function test_the_price_of_a_product_is_no_price_of_the_delivery(): void
+    {
+        $box = $this->product(1, 'صندوق', 40);
+
+        foreach ([['كم أجرة الشحن؟', 'هي 40 فقط.'], ['كم أجرة الشحن؟', 'التوصيل بـ 40 فقط.'], ['مرحبا', 'Shipping costs $40.']] as [$asked, $said]) {
+            $this->assertSame('', AnswerCheck::aboutTheStore([$asked], [$box], [25.0])->keep($said));
+        }
+        $this->assertSame('الشحن بـ $25.', AnswerCheck::aboutTheStore(['كم أجرة الشحن؟'], [$box], [25.0])->keep('الشحن بـ $25.'));
+        $this->assertSame('سعره $40.', AnswerCheck::aboutTheStore(['وقديش سعره؟'], [$box], [25.0])->keep('سعره $40.'));
     }
 
     public function test_what_was_wrong_is_named_for_the_log(): void
