@@ -88,6 +88,33 @@ test('a picture that is finished after the customer left the page is there when 
   expect(await browser.evaluate('window.__sceneGenerationsSent')).toBe(1);
 });
 
+// A phone that locks its screen drops the connection. The picture is paid for all the same, and a second press would pay again.
+test('a picture whose connection was lost comes by itself, and is asked for once', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const prompt = `مشهد انقطع اتصاله ${stamp()}`;
+  // The server gets the request and makes the picture; only its answer never reaches the page.
+  await browser.addInitScript(`(() => {
+    window.__sceneAsked = 0;
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = async (input, init = {}) => {
+      const answer = await originalFetch(input, init);
+      const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (new URL(rawUrl, window.location.href).pathname !== '/api/customers/scene/customer-edit') return answer;
+      window.__sceneAsked += 1;
+      throw new TypeError('Failed to fetch');
+    };
+  })();`);
+  await Promise.all([browser.waitForResponse(/\/api\/customers\/scene\/customer-edits$/), app.open('/scene-editor')]);
+  await prepareScene(screen, prompt);
+  await makeButton(screen).tap();
+
+  await expect(main.getByRole('alert')).toHaveText('انقطع الاتصال. إن وصلنا طلبك فستظهر الصورة هنا خلال دقيقة، وإن لم تظهر فأعد المحاولة.', { timeout: 10_000 });
+  await expect(madePicture(screen, prompt)).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('region', 'صورتك').getByRole('status')).toHaveText('صورتك جاهزة.');
+  await expect(main.getByRole('alert')).toHaveCount(0);
+  expect(await browser.evaluate('window.__sceneAsked')).toBe(1);
+});
+
 test('my pictures keep the last 3 after a reload, and a fourth pushes out the oldest', { session: 'customer' }, async ({ app, browser, screen }) => {
   const run = stamp();
   await app.open('/scene-editor');

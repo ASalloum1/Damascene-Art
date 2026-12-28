@@ -1,4 +1,5 @@
 // What the page of the scenes says: a product of the shop in a photo of the customer's own place.
+import { counted } from '../lib/count';
 import type { Lang } from '../lib/lang';
 
 const AR = {
@@ -39,7 +40,8 @@ const AR = {
   // Making a scene
   make: 'اصنع الصورة',
   making: 'نصنع الصورة الآن…',
-  howLong: 'تحتاج عادةً من 10 إلى 30 ثانية، وأحياناً أكثر.',
+  howLong: 'تحتاج عادةً إلى نحو نصف دقيقة، وأحياناً أكثر.',
+  slow: 'تأخذ هذه الصورة وقتاً أطول من المعتاد، وما زلنا نصنعها.',
   mayLeave: 'تستطيع أن تتابع التصفّح. تجد الصورة هنا حين تعود.',
   stillMaking: 'الصورة التي طلبتها قبل قليل لم تجهز بعد. تظهر هنا حين تجهز.',
   wait: (seconds: number) => `انتظر ${seconds} ث`,
@@ -92,7 +94,8 @@ const EN: SceneWords = {
   descriptionTooLong: 'The text is longer than 1000 characters. Make it a little shorter.',
   make: 'Make the picture',
   making: 'Making the picture…',
-  howLong: 'It usually takes 10 to 30 seconds, and sometimes longer.',
+  howLong: 'It usually takes about half a minute, and sometimes longer.',
+  slow: 'This picture is taking longer than usual. We are still making it.',
   mayLeave: 'You can go on browsing. The picture will be here when you come back.',
   stillMaking: 'The picture you asked for a moment ago is not ready yet. It appears here when it is.',
   wait: (seconds) => `Wait ${seconds}s`,
@@ -113,9 +116,20 @@ export const SCENE_ERRORS: Record<string, [ar: string, en: string]> = {
   unauthenticated: ['انتهت الجلسة، سجّل الدخول من جديد.', 'Your session has ended. Sign in again.'],
   forbidden_actor: ['هذه الميزة متاحة لحسابات العملاء فقط.', 'This feature is for customer accounts only.'],
   rate_limited: ['محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.', 'Too many attempts. Wait a moment and try again.'],
-  today_used_up: ['انتهت حصّة اليوم. أعد المحاولة غداً.', 'Today\'s limit is used up. Try again tomorrow.'],
+  lost: ['انقطع الاتصال. إن وصلنا طلبك فستظهر الصورة هنا خلال دقيقة، وإن لم تظهر فأعد المحاولة.', 'The connection was lost. If your request reached us, the picture appears here within a minute. If it does not, try again.'],
   'scene.in_progress': ['هذه الصورة تُصنع الآن. انتظر حتى تكتمل.', 'This picture is being made now. Wait until it is finished.'],
   'scene.unavailable': ['لا نستطيع صنع الصور الآن. أعد المحاولة بعد قليل.', 'We cannot make pictures right now. Try again shortly.'],
   validation: ['راجع المنتج وصورة المكان، ثم أعد المحاولة.', 'Check the product and the photo of the place, then try again.'],
   unknown: ['لم تُصنع الصورة. ما اخترته وكتبته باقٍ، أعد المحاولة.', 'The picture was not made. What you chose and wrote is still here. Try again.'],
 };
+
+const PICTURES = { one: 'صورة واحدة', two: 'صورتان', few: 'صور', many: 'صورة', other: 'صورة' };
+// After «بعد».
+const HOURS = { one: 'ساعة واحدة', two: 'ساعتين', few: 'ساعات', many: 'ساعة', other: 'ساعة' };
+const MINUTES = { one: 'دقيقة واحدة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة', other: 'دقيقة' };
+/** The pictures of the day are used up. `minutes`: until the next one is possible. A time to wait is right in every time zone, a time of the clock is not. */
+export function dayIsFull(limit: number, minutes: number, lang: Lang) {
+  const pictures = counted(limit, lang, PICTURES, ['picture', 'pictures']);
+  const wait = minutes < 60 ? counted(Math.max(1, minutes), lang, MINUTES, ['minute', 'minutes']) : counted(Math.ceil(minutes / 60), lang, HOURS, ['hour', 'hours']);
+  return lang === 'ar' ? `وصلت إلى الحد اليومي، وهو ${pictures}. تستطيع صنع صورة جديدة بعد ${wait}.` : `You have reached the daily limit of ${pictures}. You can make a new one in ${wait}.`;
+}

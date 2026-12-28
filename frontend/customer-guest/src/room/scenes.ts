@@ -4,7 +4,7 @@ import { api, toPiece, type Piece } from '../lib/api';
 import { customerKeepalive } from '../lib/customer';
 import type { Lang } from '../lib/lang';
 import type { Draft } from './draft';
-import { SCENE, SCENE_ERRORS, type SceneWords } from './words';
+import { dayIsFull, SCENE, SCENE_ERRORS, type SceneWords } from './words';
 
 /** A scene the server made for this customer. `address` is signed, so its query stays. */
 export type Scene = { id: number; address: string; prompt: string };
@@ -34,9 +34,17 @@ const here = (address: string) => { const { pathname, search } = new URL(address
 /** Every product the shop shows, the sold-out ones too. */
 export const catalogue = () => api<{ data: { products: Parameters<typeof toPiece>[0][] } }>('/customers/products').then(({ data }) => data.products.map(toPiece));
 
-/** The last scenes of the customer, the newest first. The server keeps three. */
-export const lastScenes = () => api<{ edits?: { id: number; image_url: string | null; prompt: string | null }[] }>('/customers/scene/customer-edits')
-  .then(({ edits = [] }) => edits.flatMap(({ id, image_url, prompt }): Scene[] => (image_url ? [{ id, address: here(image_url), prompt: prompt ?? '' }] : [])));
+/** The pictures of the day are used up: how many they are, and the minutes until the next one is possible. */
+export type DayFull = { limit: number; minutes: number };
+type Allowance = { daily_limit: number; remaining: number; resets_at: string | null };
+const fullOf = (left: Allowance | null | undefined): DayFull | null => (left && left.remaining < 1 && left.resets_at ? { limit: left.daily_limit, minutes: Math.ceil((Date.parse(left.resets_at) - Date.now()) / 60_000) } : null);
+/** Whether a request was refused for the limit of the day. The limit of the minute says nothing about the day. */
+export const dayFull = (error: unknown) => (error instanceof ApiError && error.status === 429 ? fullOf(error.body.allowance as Allowance | undefined) : null);
+export const fullText = ({ limit, minutes }: DayFull, lang: Lang) => dayIsFull(limit, minutes, lang);
+
+/** The last scenes of the customer, the newest first, and whether the day still has one. The server keeps three. */
+export const lastScenes = () => api<{ edits?: { id: number; image_url: string | null; prompt: string | null }[]; allowance?: Allowance }>('/customers/scene/customer-edits')
+  .then(({ edits = [], allowance }) => ({ all: edits.flatMap(({ id, image_url, prompt }): Scene[] => (image_url ? [{ id, address: here(image_url), prompt: prompt ?? '' }] : [])), full: fullOf(allowance) }));
 
 /** The server takes the product's own photo by its number. The photo of the place goes with the request and is kept nowhere. */
 export async function makeScene({ id: product }: Pick<Piece, 'id'>, place: File, description: string, signal: AbortSignal): Promise<Scene> {
@@ -82,8 +90,8 @@ const BY_STATUS: Record<number, string> = { 401: 'unauthenticated', 403: 'forbid
 /** Why a scene could not be made, in the customer's language. */
 export function sceneError(error: unknown, lang: Lang): string {
   const says = (name: string) => (SCENE_ERRORS[name] ?? SCENE_ERRORS.unknown)[lang === 'ar' ? 0 : 1];
-  if (!(error instanceof ApiError)) return says('unknown');
-  const code = error.code && error.code in SCENE_ERRORS ? error.code : BY_STATUS[error.status] ?? 'unknown';
-  // Both limits, 5 a minute and 30 a day, answer with the same code. Only the time to wait tells them apart.
-  return says(code === 'rate_limited' && (error.wait ?? 0) > 3600 ? 'today_used_up' : code);
+  if (!(error instanceof ApiError)) return says(error instanceof TypeError ? 'lost' : 'unknown');
+  const full = dayFull(error);
+  if (full) return fullText(full, lang);
+  return says(error.code && error.code in SCENE_ERRORS ? error.code : BY_STATUS[error.status] ?? 'unknown');
 }

@@ -140,6 +140,39 @@ test('why no picture came follows a switch of the language, and nothing chosen i
   await expect(main.getByRole('img', 'The photo of the place that you chose')).toBeVisible();
 });
 
+// The stack lets the suite make 1000 pictures a day, so the answers of a used-up day are laid over the real ones here.
+// The server's own counting is in backend/tests/Feature/Scene/ProductInPlaceTest.php.
+test('when the pictures of the day are used up, the page says it and when the next one is possible', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const over = { daily_limit: 5, remaining: 0, resets_at: new Date(Date.now() + 6.5 * 3_600_000).toISOString() };
+  let allowance: object = { ...over, remaining: 1 }, asked = 0;
+  await browser.route(/\/api\/customers\/scene\/customer-edits$/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ status: response.status, json: { ...await response.json() as object, allowance } });
+  });
+  await browser.route(/\/api\/customers\/scene\/customer-edit$/, async (route) => {
+    asked += 1;
+    allowance = over;
+    await route.fulfill({ status: 429, headers: { 'Retry-After': '23400' }, json: { error_code: 'rate_limited', message: 'x', allowance } });
+  });
+  await openRoom(app, browser, 'light');
+  const main = screen.getByRole('main');
+  const said = 'وصلت إلى الحد اليومي، وهو 5 صور. تستطيع صنع صورة جديدة بعد 7 ساعات.';
+  await prepareScene(screen, 'رف خشبي');
+  // The last one was made in another tab: this page learns it from the refusal.
+  await makeButton(screen).tap();
+  await expect(main.getByText(said, { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('alert')).toHaveCount(0);
+  await expect(makeButton(screen)).toBeDisabled();
+
+  // It stands there on the next visit too, before anybody looks for a photo, in the language of the page.
+  await openRoom(app, browser, 'light');
+  await expect(main.getByText(said, { exact: true })).toBeVisible({ timeout: 10_000 });
+  await readIn(screen, 'en');
+  await expect(main.getByText('You have reached the daily limit of 5 pictures. You can make a new one in 7 hours.', { exact: true })).toBeVisible();
+  await expect(main.getByRole('button', 'Make the picture')).toBeDisabled();
+  expect(asked).toBe(1);
+});
+
 test('a photo dropped on its place is taken, and the page says what is still missing', { session: 'customer' }, async ({ app, browser, screen }) => {
   await openRoom(app, browser, 'light');
   const main = screen.getByRole('main');

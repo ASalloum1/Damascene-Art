@@ -4,20 +4,22 @@ import { ApiError, errorText } from '../lib/answer';
 import { shop, type Piece } from '../lib/api';
 import { primeCsrf } from '../lib/customer';
 import { useLang } from '../lib/lang';
-import { freshen, mine, reload, useLoad } from '../lib/load';
+import { freshen, mine, put, reload, useLoad } from '../lib/load';
 import { calm } from '../lib/near';
 import { useSession } from '../lib/session';
 import { useTitle } from '../lib/title';
 import { useToast } from '../lib/toast';
 import { handOverScene } from '../requests/scene';
 import { draftOf, keepDraft, LONGEST, type Draft } from './draft';
-import { lastScenes, lengthOf, makeScene, markUsed, missing, MOST, PHOTO_TYPES, photoProblem, refusedAt, saveScene, sceneError, type Scene, type Wrong } from './scenes';
+import { dayFull, fullText, lastScenes, lengthOf, makeScene, markUsed, missing, MOST, PHOTO_TYPES, photoProblem, refusedAt, saveScene, sceneError, type Scene, type Wrong } from './scenes';
 import { SCENE } from './words';
 
 /** Seconds between two scenes. */
 const PAUSE = 5;
 /** A scene that the customer left while it was made is asked for this often. */
-const ASK_AGAIN = 10_000;
+const ASK_AGAIN = 5_000;
+/** After this time a scene takes longer than usual. */
+const SLOW = 60_000;
 
 /** Counts the seconds until the next scene may be asked for. */
 function usePause() {
@@ -28,6 +30,17 @@ function usePause() {
     return () => clearInterval(timer);
   }, [counting]);
   return { left, start: () => setLeft(PAUSE) };
+}
+
+/** Whether something has gone on for longer than `after` milliseconds. */
+function useLongerThan(after: number, going: boolean) {
+  const [longer, setLonger] = useState(false);
+  useEffect(() => {
+    if (!going) return;
+    const timer = setTimeout(() => setLonger(true), after);
+    return () => { clearTimeout(timer); setLonger(false); };
+  }, [after, going]);
+  return longer;
 }
 
 export type SceneMaking = {
@@ -53,7 +66,9 @@ export type SceneMaking = {
   busy: boolean;
   /** Seconds until the next one may be asked for, 0 when it may. */
   wait: number;
-  /** The customer left while a scene was made, and it is not here yet. A new one may be asked for. */
+  /** The pictures of the day are used up: the sentence that says so, and when the next one is possible. Null while there are some. */
+  full: string | null;
+  /** The customer left while a scene was made, or the connection was lost, and it is not here yet. A new one may be asked for. */
   arriving: boolean;
   /** Why no scene came, when it is about none of the slots. */
   failure: string | null;
@@ -82,7 +97,7 @@ export function useScene(): SceneMaking {
   const chooser = useRef<HTMLButtonElement>(null), taker = useRef<HTMLButtonElement>(null), field = useRef<HTMLTextAreaElement>(null), answer = useRef<HTMLElement>(null);
   const { piece, place, description, scene, making } = draft, busy = step === 'busy';
   // A scene that was finished after the customer left is in this list too, so it is asked for on every visit.
-  const key = mine('scenes'), last = useLoad(key, lastScenes, 0), newest = last.data?.[0];
+  const key = mine('scenes'), last = useLoad(key, lastScenes, 0), newest = last.data?.all[0], full = last.data?.full ?? null;
   const change = (fields: Partial<Draft>) => setDraft((now) => ({ ...now, ...fields }));
 
   useTitle(words.documentTitle);
@@ -103,12 +118,19 @@ export function useScene(): SceneMaking {
   }, [asked, brought, notBrought, setQuery]);
 
   const arriving = making !== null && !busy, since = arriving ? making.since : null;
-  if (arriving && newest && newest.id > making.before) { change({ making: null, scene: newest }); setStep('done'); }
+  if (arriving && newest && newest.id > making.before) { change({ making: null, scene: newest }); setStep('done'); setFailed(null); }
   useEffect(() => {
     if (since === null || !key) return;
     const timer = setInterval(() => { if (Date.now() - since > LONGEST) setDraft((now) => ({ ...now, making: null })); else freshen(key); }, ASK_AGAIN);
     return () => clearInterval(timer);
   }, [since, key]);
+  // The time that is left is said in minutes, and one day it is over.
+  const dayOver = full !== null, slow = useLongerThan(SLOW, busy);
+  useEffect(() => {
+    if (!dayOver || !key) return;
+    const timer = setInterval(() => freshen(key), 60_000);
+    return () => clearInterval(timer);
+  }, [dayOver, key]);
 
   /** A slot was changed: what was said about it, and about the last attempt, is over. */
   const settle = (slot?: keyof Wrong) => { setFailed(null); if (slot) setWrong((now) => ({ ...now, [slot]: undefined })); };
@@ -125,7 +147,7 @@ export function useScene(): SceneMaking {
   const look = () => answer.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
 
   const make = async () => {
-    if (busy || pause.left || running.current) return;
+    if (busy || pause.left || full || running.current) return;
     setFailed(null);
     const lacks = missing(draft);
     if (!piece || !place || lacks.description) { pointAt(lacks); return; }
@@ -145,9 +167,11 @@ export function useScene(): SceneMaking {
     } catch (error) {
       if (signal.aborted) return;
       console.error('useScene.make: the scene was not made', { product: piece.id }, error);
-      change({ making: null });
+      // The server goes on without us, and the picture is paid for: after a lost connection the page waits for it, as after leaving.
+      if (!(error instanceof TypeError) && !(error instanceof ApiError && error.code === 'scene.in_progress')) change({ making: null });
       setStep('idle');
-      const slots = refusedAt(error);
+      const slots = refusedAt(error), over = dayFull(error);
+      if (over && key && put<Awaited<ReturnType<typeof lastScenes>>>(key, (now) => ({ ...now, full: over }))) return;
       if (!slots) setFailed({ error });
       // Not away from something else that the customer went to in the meantime.
       else if ([pressed, document.body].includes(document.activeElement)) pointAt(slots);
@@ -171,13 +195,13 @@ export function useScene(): SceneMaking {
     placeBroken: () => { if (busy) return; change({ place: null }); setWrong((now) => ({ ...now, place: 'placeRefused' })); },
     description, describe: (text) => { if (busy) return; change({ description: text }); settle('description'); }, used: lengthOf(description), most: MOST, atMost: MOST + 100,
     problems: { product: said('product'), place: said('place'), description: said('description') },
-    make: () => void make(), busy, wait: busy ? 0 : pause.left, arriving,
+    make: () => void make(), busy, wait: busy ? 0 : pause.left, full: full && fullText(full, lang), arriving,
     failure: failed && sceneError(failed.error, lang),
-    news: busy ? `${words.making} ${words.howLong}` : arriving ? words.stillMaking : step === 'done' ? words.ready : '',
+    news: busy ? (slow ? words.slow : `${words.making} ${words.howLong}`) : arriving ? words.stillMaking : step === 'done' ? words.ready : '',
     scene, show: (next) => { change({ scene: next }); setStep((now) => (now === 'done' ? 'idle' : now)); settle(); look(); },
     save: () => { if (scene) saveScene(scene).catch((error: unknown) => { console.error('useScene.save: the scene did not arrive', { scene: scene.id }, error); say({ text: words.saveFailed, kind: 'error' }); }); },
     order: () => { if (!scene) return; handOverScene(scene.id, { url: scene.address, prompt: scene.prompt }); markUsed(scene); void go('/custom-order'); },
-    last: { state: last.data ? 'ready' : last.failed ? 'failed' : 'loading', all: last.data ?? [], problem: last.data || !last.failed ? null : errorText(last.error, lang), retry: last.retry },
+    last: { state: last.data ? 'ready' : last.failed ? 'failed' : 'loading', all: last.data?.all ?? [], problem: last.data || !last.failed ? null : errorText(last.error, lang), retry: last.retry },
     chooser, taker, field, answer,
   };
 }

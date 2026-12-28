@@ -53,8 +53,9 @@ export function InRoom() {
             <textarea ref={field} className="wr-slab" {...text.aria} placeholder={words.descriptionExample} value={description} readOnly={busy} maxLength={making.atMost} dir={description ? 'auto' : undefined} onChange={(event) => making.describe(event.target.value)} />
             {text.notes}
             <div className="rm-go">
-              <button type="button" className="solid" aria-disabled={busy || making.wait > 0 || undefined} onClick={making.make}>{busy ? words.making : words.make}</button>
-              <p>{making.wait > 0 ? words.wait(making.wait) : words.howLong}</p>
+              <button type="button" className="solid" aria-disabled={busy || making.wait > 0 || making.full !== null || undefined} onClick={making.make}>{busy ? words.making : words.make}</button>
+              {!making.full && <p>{making.wait > 0 ? words.wait(making.wait) : words.howLong}</p>}
+              <p role="status">{making.full}</p>
             </div>
             {failure && <p ref={failed} className="field-error" role="alert"><CircleAlert aria-hidden /> {failure}</p>}
           </section>

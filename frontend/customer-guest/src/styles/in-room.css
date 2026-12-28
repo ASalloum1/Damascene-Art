@@ -31,11 +31,13 @@
 .rm-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-block-start: 18px; }
 .rm-go .solid { min-inline-size: min(13rem, 100%); min-block-size: 3.75rem; border-radius: 2rem; font-size: 1.25rem; }
 .rm-go p { flex: 1 1 15rem; }
+.rm-go p:empty { position: absolute; } /* a live region has to be there before its words */
 
 /* The answer. Nothing stands here before there is one. */
 .rm-answer { display: grid; gap: 14px; scroll-margin-block: 20px; }
 .rm-answer:not([data-is]):not(:has(.rm-news:not(:empty))) { display: contents; }
 .rm-news { font-size: 1.375rem; font-weight: 650; }
+.rm-clock { margin-inline-end: 0.5em; font-size: 1.375rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .rm-coming { inline-size: min(100%, 74svh * var(--ratio)); overflow: clip; border-radius: 4px; }
 .rm-coming::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, oklch(1 0 0 / 0.28) 50%, transparent 65%); transform: translateX(-100%); animation: rm-light 2.8s var(--ease-in-out) infinite; }
 @keyframes rm-light { to { transform: translateX(100%); } }
