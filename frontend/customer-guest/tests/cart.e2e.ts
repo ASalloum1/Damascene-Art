@@ -97,7 +97,7 @@ test('a drop from five to two refuses four without revealing stock or changing t
     await expect.soft(more(screen)).toBeEnabled();
     await expect.soft(quantity(screen)).toContainText('4');
     for (let i = 4; i < limit; i++) await more(screen).tap();
-    await expect(more(screen)).toBeDisabled();
+    await expect.soft(more(screen)).toBeDisabled();
     await expectLimitHint(main, `تحتاج أكثر من ${limit}؟ تواصل معنا`);
     await addButton(screen).tap();
     await expectNotEnough();
@@ -108,7 +108,7 @@ test('a drop from five to two refuses four without revealing stock or changing t
     await app.open('/cart');
     await expect(more(screen)).toBeEnabled({ timeout: 10_000 });
     await Promise.all([browser.waitForResponse('**/product-carts/plus-one'), more(screen).tap()]);
-    await expect(quantity(screen)).toContainText('2');
+    await expect.soft(quantity(screen)).toContainText('2');
     const [increment] = await Promise.all([browser.waitForResponse('**/product-carts/plus-one'), more(screen).tap()]);
     expect(increment.status).toBe(409);
     await expectNotEnough();
@@ -121,7 +121,7 @@ test('a drop from five to two refuses four without revealing stock or changing t
     // A saved line can still be reduced after the last unit becomes the new maximum.
     stock.run(1, balance.id);
     await browser.reload();
-    await expect(row(screen, name)).toContainText('الحد الأقصى لهذا المنتج في الطلب الواحد هو \u20681\u2069.', { timeout: 10_000 });
+    await expect.soft(row(screen, name)).toContainText('الحد الأقصى لهذا المنتج في الطلب الواحد هو \u20681\u2069.', { timeout: 10_000 });
     await expect.soft(more(screen)).toBeDisabled();
     const held = Promise.withResolvers<void>();
     await browser.route('**/product-carts/minus-one', async (route) => { await held.promise; await route.fallback(); });
@@ -145,7 +145,7 @@ test('a drop from five to two refuses four without revealing stock or changing t
     const body = await accepted.json();
     expect.soft(body.data.product_cart.product.max_quantity).toBe(limit);
     expect.soft(JSON.stringify(body)).not.toMatch(/"(amount|available_quantity)":/);
-    await expect(quantity(screen)).toContainText('2');
+    await expect.soft(quantity(screen)).toContainText('2');
     await expect.soft(more(screen)).toBeEnabled();
   } finally {
     stock.run(balance.quantity, balance.id);
@@ -170,7 +170,7 @@ test('a product limit of one also removes the cart stepper when stock is plentif
     await browser.reload();
     for (const count of ['2', '3']) {
       await more(screen).tap({ timeout: 10_000 });
-      await expect(quantity(screen)).toContainText(count);
+      await expect.soft(quantity(screen)).toContainText(count);
     }
     await expect(more(screen)).toBeDisabled();
     await expectLimitHint(mainOf(screen), 'Need more than 3? Contact us');
@@ -191,7 +191,7 @@ test('one pending cart request adds the selected maximum once and resets immedia
   const [details] = await Promise.all([browser.waitForResponse('**/api/customers/products/details'), productLink(screen).tap()]);
   const { id, max_quantity: count } = (await details.json()).data.product;
   for (let i = 1; i < count; i++) await more(screen).tap();
-  await expect(more(screen)).toBeDisabled();
+  await expect.soft(more(screen)).toBeDisabled();
   await expectLimitHint(main, `Need more than ${count}? Contact us`);
   const posts: unknown[] = [];
   const held = Promise.withResolvers<void>();
@@ -219,7 +219,7 @@ test('one pending cart request adds the selected maximum once and resets immedia
   // Existing cart contents also count toward the cap. A refusal clears the previous success.
   await addButton(screen).tap();
   const refusal = main.getByText(`The most in one order is ${count}, and your cart has ${count}. Contact us`, { exact: true });
-  await expect(refusal).toBeVisible({ timeout: 10_000 });
+  await expect.soft(refusal).toBeVisible({ timeout: 10_000 });
   await expect.soft(refusal.getByRole('link', 'Contact us')).toHaveAttribute('href', `/contact?product=${id}`);
   await expect.soft(inCart(screen)).toHaveCount(0);
   await more(screen).tap();
@@ -304,7 +304,7 @@ for (const language of ['ar', 'en'] as const) {
         status, json: { code, errors: field ? { [field]: ['internal validation'] } : {}, message: 'internal failure', max_quantity: 10, cart_count: 9 },
       })));
       await addButton(screen).tap();
-      await expect(said).toBeVisible({ timeout: 10_000 });
+      await expect.soft(said).toBeVisible({ timeout: 10_000 });
       if (code === 'sold_out') {
         // The page becomes the sold-out product's, and the pressed button's focus moves to the news.
         expect.soft(await focusedText(browser)).toBe(english ? en : ar);
@@ -330,8 +330,8 @@ test('a product hidden while its page is open gives way to the 404 page after a 
   await browser.route(ADD, (route) => route.fulfill({ status: 404, json: { code: 'product_unavailable', message: 'internal failure' } }));
   await browser.route('**/api/customers/products/details', (route) => route.fulfill({ status: 404, json: { message: 'Product not found.' } }));
   await addButton(screen).tap();
-  await expect(mainOf(screen).getByRole('heading', 'لم نجد هذا المنتج', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(addButton(screen)).toHaveCount(0);
+  await expect.soft(mainOf(screen).getByRole('heading', 'لم نجد هذا المنتج', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect.soft(addButton(screen)).toHaveCount(0);
 });
 
 test('a customer adds a product, takes it out of the cart, and can put it back', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -458,7 +458,7 @@ test('cart increments distinguish product refusals from a missing line', { sessi
   ]) }));
   await app.open('/cart');
   await expect(row(screen)).toHaveCount(1, { timeout: 10_000 });
-  await expect(quantity(screen)).toContainText('2');
+  await expect.soft(quantity(screen)).toContainText('2');
   const path = '**/api/customers/product-carts/plus-one';
   for (const [status, code, message] of [
     [409, 'sold_out', 'هذا المنتج غير متوفر حالياً. تواصل معنا'],
@@ -520,7 +520,7 @@ test('a sold-out line shows no price in the cart or at checkout, and the order w
   const main = mainOf(screen);
 
   await app.open('/cart');
-  await expect(main.getByText(/^هذا المنتج غير متوفر حالياً\. احذفه من السلة لتأكيد الطلب\./)).toHaveCount(2, { timeout: 10_000 });
+  await expect.soft(main.getByText(/^هذا المنتج غير متوفر حالياً\. احذفه من السلة لتأكيد الطلب\./)).toHaveCount(2, { timeout: 10_000 });
   await expect.soft(row(screen, 'إبريق نحاسي')).toHaveCount(1);
   await expect.soft(row(screen, 'إبريق نحاسي').getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact?product=78');
   await expect.soft(row(screen, 'منتج غير متوفر')).toHaveCount(1);
@@ -569,7 +569,7 @@ test('a cart line whose product is gone still renders, and can be taken out', { 
   const main = mainOf(screen), gone = row(screen, 'منتج غير متوفر');
 
   await app.open('/cart');
-  await expect(gone).toHaveCount(1, { timeout: 10_000 });
+  await expect.soft(gone).toHaveCount(1, { timeout: 10_000 });
   await expect.soft(row(screen)).toHaveCount(1);
   await expect.soft(main).not.toContainText('$50');
 
@@ -583,7 +583,7 @@ test('a cart line whose product is gone still renders, and can be taken out', { 
 
   await refusal.getByRole('link', 'العودة للسلة').tap();
   await remove(screen, 'منتج غير متوفر').tap();
-  await expect(gone.getByText(/احذفه من السلة/)).toHaveCount(0, { timeout: 10_000 });
+  await expect.soft(gone.getByText(/احذفه من السلة/)).toHaveCount(0, { timeout: 10_000 });
   expect.soft(deleted).toEqual([{ product_cart_id: 9102 }]);
   // The store has nothing to put back.
   await expect.soft(main.getByRole('button', 'أعده إلى السلة')).toHaveCount(0);
@@ -655,7 +655,7 @@ test('cart failures show Arabic copy, never the server English', { session: 'cus
     await expect.soft(card).toBeVisible();
     await browser.unroute(CART_SUMMARY);
     await card.getByRole('button', 'Try again').tap();
-    await expect(row(screen)).toHaveCount(1, { timeout: 10_000 });
+    await expect.soft(row(screen)).toHaveCount(1, { timeout: 10_000 });
     await expect.soft(card).toHaveCount(0);
   } finally {
     await browser.unrouteAll();
@@ -761,7 +761,7 @@ test('Enter in the coupon field applies the coupon once', { session: 'customer' 
   await expect.poll(() => codes.length).toBe(1);
   await browser.keyboard.press('Enter');
   held.resolve();
-  await expect(refused).toBeVisible({ timeout: 10_000 });
+  await expect.soft(refused).toBeVisible({ timeout: 10_000 });
   await expect.soft(coupon).toBeFocused();
   await expect.soft(browser).toHaveURL('/cart');
   expect(codes).toEqual(['NOPE179']);

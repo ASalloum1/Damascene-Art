@@ -111,7 +111,7 @@ test('editing recognizes saved codes and legacy names but requires a choice for 
   await browser.route(/\/api\/customers\/addresses\/\d+$/, (route) => { saved += 1; return route.fulfill({ status: 500, json: {} }); });
   await app.open('/addresses');
   const main = mainOf(screen);
-  await expect(main.getByRole('listitem').filter({ hasText: 'City0' })).toContainText('لبنان', { timeout: 10_000 });
+  await expect.soft(main.getByRole('listitem').filter({ hasText: 'City0' })).toContainText('لبنان', { timeout: 10_000 });
   await expect.soft(main.getByRole('listitem').filter({ hasText: 'City1' })).toContainText('Germany');
   for (const [index, name] of ['لبنان', 'ألمانيا', 'سوريا', 'اختر بلداً'].entries()) {
     await main.getByRole('button', `تعديل العنوان: City${index}`).tap();
