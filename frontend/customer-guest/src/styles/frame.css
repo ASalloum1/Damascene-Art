@@ -1,5 +1,6 @@
 .icon { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-inline-size: 48px; min-block-size: 48px; border-radius: 24px; text-decoration: none; transition: transform 160ms var(--ease-out), background-color 200ms ease; }
 .icon svg { inline-size: 22px; block-size: 22px; }
+.icon-file { display: contents; }
 .face { inline-size: 30px; block-size: 30px; border-radius: 50%; object-fit: cover; }
 @media (hover: hover) and (pointer: fine) { .icon:hover { background: color-mix(in oklab, var(--ink) 12%, transparent); } }
 /* The X that closes something is a thin X and nothing else, also under the mouse. */
@@ -12,6 +13,7 @@
 .foot h2 { font-size: 1.4375rem; margin-block-end: 8px; }
 .foot-brand p:nth-of-type(1) { font: 700 min(1.8125rem, 14.5vw)/1.3 var(--display); margin-block: 12px 6px; }
 .foot-brand p:nth-of-type(2) { max-inline-size: 30ch; }
+.foot-brand > a { display: inline-flex; align-items: center; gap: 10px; min-block-size: 48px; margin-block-start: 18px; overflow-wrap: anywhere; text-decoration: none; }
 .foot ul[data-many] { columns: 2; column-gap: 24px; }
 .foot ul[data-many] li { break-inside: avoid; }
 /* Many kinds of products stand in two columns, with room for a name of two words in each. */

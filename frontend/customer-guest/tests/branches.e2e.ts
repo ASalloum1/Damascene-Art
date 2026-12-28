@@ -2,7 +2,10 @@ import { test, type Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import type { Locator, Screen } from 'e2e';
 import { mockMapHost } from '../../tests/support/mapHost.mjs';
+import { STORE_CONTACT } from '../src/lib/contact';
 import { banner, goTo, lookIn, openMenu, readIn } from './support/header.ts';
+
+const { email, phone, whatsapp, instagram } = STORE_CONTACT;
 
 const api = '**/api/customers/branches';
 const pictures = '**/map/branches-*';
@@ -241,12 +244,17 @@ test('guests enter from desktop and mobile navigation, the footer and the Contac
   await screen.getByRole('contentinfo').getByRole('link', 'فروعنا').tap();
   await expectDirectory();
   await app.open('/contact');
-  // #179: the store's email, phone and WhatsApp open the visitor's own program.
+  // #179: the store's email, phone and WhatsApp open the visitor's own program. Instagram opens beside the page, as WhatsApp does.
   for (const [name, href] of [
-    ['info.damasceneart@gmail.com', /^mailto:info\.damasceneart@gmail\.com$/],
-    ['اتصل بنا +963 11 224 2521', /^tel:\+963112242521$/],
-    ['راسلنا على واتساب +963 937 257 257', /^https:\/\/wa\.me\/963937257257/],
-  ] as const) await expect(main.getByRole('link', name)).toHaveAttribute('href', href);
+    [email.text, email.href],
+    [`اتصل بنا ${phone.text}`, phone.href],
+    [`راسلنا على واتساب ${whatsapp.text}`, whatsapp.href],
+    [instagram.text, instagram.href],
+  ]) await expect(main.getByRole('link', name)).toHaveAttribute('href', href);
+  for (const name of [`راسلنا على واتساب ${whatsapp.text}`, instagram.text]) {
+    await expect(main.getByRole('link', name)).toHaveAttribute('target', '_blank');
+    await expect(main.getByRole('link', name)).toHaveAttribute('rel', 'noreferrer');
+  }
   await main.getByRole('link', 'عناوين فروعنا وساعات دوام الفروع').tap();
   await expectDirectory();
   await browser.setViewport({ width: 390, height: 844 });

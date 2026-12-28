@@ -1,9 +1,10 @@
 import { test, type Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { STORE_CONTACT } from '../src/lib/contact';
 
 // Owner, 12 Dec 2026 (11هـ): in the Arabic storefront a phone number reads left to right.
 // In a right-to-left line the bidi algorithm moves a leading «+» to the far side and puts
-// the digit groups in reverse order («+963 11 224 2521» shows as «2521 224 11 963+»).
+// the digit groups in reverse order («+963 11 000 1234» shows as «1234 000 11 963+»).
 // The check measures where the browser draws the «+» and the last digit, and reads the
 // computed direction of every phone field.
 
@@ -42,7 +43,7 @@ async function telDirections(browser: Browser): Promise<string[]> {
 
 test('the contact page and the footer show phone numbers left to right in Arabic', async ({ app, browser, screen }) => {
   await app.open('/contact');
-  await expect(screen.getByRole('main').getByText('+963 11 224 2521')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('main').getByText(STORE_CONTACT.phone.text)).toBeVisible({ timeout: 10_000 });
 
   const placements = await phonePlacements(browser);
   // The phone and WhatsApp numbers of the page, and the footer's.
