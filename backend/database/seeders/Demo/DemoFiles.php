@@ -75,11 +75,16 @@ final readonly class DemoFiles
             foreach (File::allFiles("{$this->folder}/{$disk}") as $file) {
                 $path = $file->getRelativePathname();
                 $isAnother = ! $shared->exists($path) || $shared->checksum($path, ['checksum_algo' => 'xxh128']) !== hash_file('xxh128', $file->getPathname());
-                if ($isAnother) {
-                    $shared->writeStream($path, fopen($file->getPathname(), 'rb'));
-                }
+                // Remove old copies first. On failure a retry still sees a different original,
+                // even if the two files were written in the same second.
                 if (str_starts_with($path, SmallProductPhotos::FOLDER)) {
-                    $shared->delete($this->copiesOfAnother($shared, $path, $isAnother));
+                    $copies = $this->copiesOfAnother($shared, $path, $isAnother);
+                    if ($copies && ! $shared->delete($copies)) {
+                        throw new CannotBuild("Could not remove the old copies of {$path} on the {$disk} disk.");
+                    }
+                }
+                if ($isAnother && ! $shared->writeStream($path, fopen($file->getPathname(), 'rb'))) {
+                    throw new CannotBuild("Could not publish {$path} on the {$disk} disk.");
                 }
             }
         }

@@ -45,6 +45,7 @@ class DemoShopCommandsTest extends TestCase
             'no file' => [null, 'The names file %s (DEMO_NAMES_PATH) is missing or cannot be read.'],
             'no list' => ['{"زمرّد": "الكاشف"}', 'The names file %s is not a JSON object with a list of `people`.'],
             'an account the shop does not have' => ['{"people": [{"email": "customer999@example.com", "first_name": "زمرّد", "last_name": "الكاشف"}]}', 'The names file %s names an account that the demo shop does not have: customer999@example.com.'],
+            'a name pasted into the email field' => ['{"people": [{"email": "زمرّد الكاشف"}]}', 'The names file %s names an account that the demo shop does not have: number 1 of its people.'],
             'half a name' => ['{"people": [{"email": "customer1@example.com", "first_name": "زمرّد", "last_name": " "}]}', 'The names file %s lacks the first_name or the last_name of customer1@example.com.'],
         ];
     }

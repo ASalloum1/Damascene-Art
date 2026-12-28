@@ -7,6 +7,7 @@ use Database\Seeders\Demo\CannotBuild;
 use Database\Seeders\Demo\DemoFiles;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
+use Mockery;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -104,6 +105,45 @@ class DemoFilesTest extends TestCase
         $files->publish();
 
         $this->assertSame([$new, 'product-images/1/photo.jpg'], $disk->allFiles());
+    }
+
+    public function test_a_failed_write_cannot_pass_as_a_published_shop(): void
+    {
+        $files = new DemoFiles($this->folder);
+        $files->collect(fn () => Storage::disk('public')->put('box.jpg', 'new'));
+        $disk = Mockery::mock(Storage::disk('public'));
+        $disk->shouldReceive('writeStream')->once()->andReturn(false);
+        Storage::set('public', $disk);
+
+        $this->expectException(CannotBuild::class);
+        $files->publish();
+    }
+
+    public function test_a_failed_deletion_leaves_the_original_in_place_for_another_attempt(): void
+    {
+        $path = 'product-images/1/photo.jpg';
+        [$copy] = SmallProductPhotos::of($path);
+        $files = new DemoFiles($this->folder);
+        $files->collect(fn () => Storage::disk('public')->put($path, 'new'));
+        $disk = Storage::disk('public');
+        $disk->put($path, 'old');
+        $disk->put($copy, 'old copy');
+        $failed = Mockery::mock($disk);
+        $failed->shouldReceive('delete')->with([$copy])->once()->andReturn(false);
+        Storage::set('public', $failed);
+
+        try {
+            $files->publish();
+            $this->fail('The demo still has the old thumbnail.');
+        } catch (CannotBuild) {
+            $this->assertSame('old', $disk->get($path));
+        } finally {
+            Storage::set('public', $disk);
+        }
+
+        $files->publish();
+        $disk->assertMissing($copy);
+        $this->assertSame('new', $disk->get($path));
     }
 
     private function picture(int $colour): string

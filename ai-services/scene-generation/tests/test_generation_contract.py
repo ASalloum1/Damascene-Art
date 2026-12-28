@@ -20,6 +20,25 @@ def decoded(body):
 
 # ── Model and thinking configuration ───────────────────────────────
 
+@pytest.mark.parametrize("key", ["GEMINI_API_KEY", "SCENE_SERVICE_API_KEY"])
+@pytest.mark.parametrize("empty", ["", "  "])
+def test_blank_keys_stop_startup(key, empty):
+    from app.config import Settings
+
+    with pytest.raises(ValueError, match=key):
+        Settings(**{key: empty}, _env_file=None)
+
+
+def test_a_startup_error_does_not_print_the_keys():
+    from app.config import Settings
+
+    with pytest.raises(ValueError) as error:
+        Settings(GEMINI_API_KEY="demo", SCENE_SERVICE_API_KEY="test-service-key", GEMINI_THINKING_LEVEL="medium", _env_file=None)
+
+    assert "demo" not in str(error.value)
+    assert "input_value" not in str(error.value)
+
+
 def test_defaults_are_flash_lite_with_minimal_thinking_and_a_larger_model_for_a_place(monkeypatch):
     from app.config import Settings
 

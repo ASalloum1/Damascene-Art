@@ -175,7 +175,7 @@ class SimilarProductsByShapeTest extends TestCase
         $this->similar($current)->assertJsonPath('data.products.*.id', [$brassLamp->id]);
         Queue::assertPushed(RankSimilarProductsByShape::class, 1);
 
-        $this->artisan('product-images:sync-visual-search')->assertExitCode(0);
+        $this->artisan('product-images:sync-visual-search', ['--limit' => 1])->assertExitCode(0);
         $this->assertSame([$currentImage->id, $boxImage->id], $has);
         $this->similar($current)->assertJsonPath('data.products.*.id', [$brassLamp->id]);
         Queue::assertPushed(RankSimilarProductsByShape::class, 2);

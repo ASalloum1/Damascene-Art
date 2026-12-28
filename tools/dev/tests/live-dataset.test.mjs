@@ -60,6 +60,24 @@ test('a dataset path that climbs out of storage is refused', () => {
   );
 });
 
+test('an occupied sync lease needs another inventory check even with an empty outbox', async () => {
+  const { root, layout } = makeFixture({ 'backend/artisan': '' });
+  const log = path.join(root, 'runs.txt');
+  mkdirSync(path.join(root, 'bin'));
+  writeFileSync(path.join(root, 'bin/php'), `#!/bin/sh
+if [ "$1" = artisan ]; then
+  echo "$*" >> "${log}"
+  [ "$(grep -c . "${log}")" -gt 1 ] || exit 75
+  exit 0
+fi
+echo '{"productImages":1,"pendingChanges":0}'
+`);
+  chmodSync(path.join(root, 'bin/php'), 0o755);
+  const env = { ...process.env, PATH: `${path.join(root, 'bin')}:${process.env.PATH}` };
+  await syncVisualSearch(layout, env, { out: () => {} });
+  assert.equal(readFileSync(log, 'utf8').match(/--require-complete/g)?.length, 2);
+});
+
 test('the photo search is filled though nothing waits in the dataset, because its index can lack photos', async () => {
   const { root, layout } = makeFixture({ 'backend/artisan': '' });
   const log = path.join(root, 'runs.txt');

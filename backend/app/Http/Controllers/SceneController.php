@@ -81,10 +81,11 @@ class SceneController extends Controller
      */
     public function recentCustomerEdits(ListCustomerSceneEditsRequest $request, SceneAllowance $allowance): JsonResponse
     {
+        $product = $request->validated('product');
         $edits = CustomerSceneEdit::query()
             ->where('customer_id', $request->user()->customer->id)
             ->where('purpose', $request->validated('purpose') ?? CustomerSceneEdit::SCENE)
-            ->when($request->validated('product'), fn (Builder $query, int|string $product) => $query->where('source_product_id', $product))
+            ->when($product !== null, fn (Builder $query) => $query->where('source_product_id', $product))
             ->select(['id', 'image_path', 'prompt', 'source_product_id'])
             ->lazyByIdDesc(self::RECENT_CUSTOMER_EDITS)
             // A lost image would be a broken thumbnail, so the next older edit takes its place.

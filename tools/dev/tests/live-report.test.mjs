@@ -198,6 +198,11 @@ test('a generation by a model with no price on record is counted but not priced'
   assert.match(report, /\| gemini-9-image \| 1 \| 200: 1 \| no price on record \|/);
 });
 
+test('a successful wish with no provider log is flagged in the generation count', () => {
+  const report = renderReport(facts({ logs: { 'scene-generation': 'INFO: 127.0.0.1:1 - "POST /product-wish HTTP/1.1" 200 OK' } }));
+  assert.match(report, /1 generation the scene service answered has no provider call/);
+});
+
 test('generation requests the service answered without a logged provider call are flagged as missing from the count', () => {
   const report = renderReport(facts({ logs: { 'scene-generation': [
     'INFO:httpx:HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent "HTTP/1.1 200 OK"',

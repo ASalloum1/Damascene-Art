@@ -94,9 +94,11 @@ export function galleryPaths(database) {
 }
 
 // An artisan command of the round, shown as it runs and fatal when it fails.
-function runArtisan(caller, layout, env, args, { out }) {
+function runArtisan(caller, layout, env, args, { out, retryOnBusy = false }) {
   out(`  php artisan ${args.join(' ')}`);
   const result = artisan(caller, layout, env, args);
+  // The sync command asks for another run after a partial batch or a busy lease.
+  if (retryOnBusy && result.status === 75) return null;
   if (result.status !== 0) {
     throw new Error(`${caller}: "php artisan ${args[0]}" exited with code ${result.status}:\n${lastLines(result)}`);
   }
@@ -139,10 +141,12 @@ async function startVisualSearch(layout, env, { out }) {
 export async function syncVisualSearch(layout, env, { out }) {
   const deadline = Date.now() + 300_000;
   while (Date.now() < deadline) {
-    runArtisan('syncVisualSearch', layout, env, ['product-images:sync-visual-search', '--limit=1000'], { out });
-    const gallery = readGallery(layout, { env });
-    if (!gallery) throw new Error('syncVisualSearch: could not read the dataset gallery');
-    if (gallery.pendingChanges === 0) return gallery;
+    const result = runArtisan('syncVisualSearch', layout, env, ['product-images:sync-visual-search', '--limit=1000', '--require-complete'], { out, retryOnBusy: true });
+    if (result !== null) {
+      const gallery = readGallery(layout, { env });
+      if (!gallery) throw new Error('syncVisualSearch: could not read the dataset gallery');
+      if (gallery.pendingChanges === 0) return gallery;
+    }
     await sleep(1000);
   }
   throw new Error('syncVisualSearch: gallery changes are still pending after 5 minutes of product-images:sync-visual-search');

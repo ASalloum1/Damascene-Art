@@ -37,9 +37,11 @@ final readonly class AccountNames
         }
         $names = [];
         foreach ($people as $number => $person) {
-            $email = is_string($person['email'] ?? null) ? $person['email'] : 'number '.($number + 1).' of its people';
+            $email = is_string($person['email'] ?? null) ? $person['email'] : '';
             if (! in_array($email, $accounts, true)) {
-                throw new CannotBuild("The names file {$path} names an account that the demo shop does not have: {$email}.");
+                // Only a numbered demo address is safe to repeat. A misplaced name stays private.
+                $account = preg_match('/^customer[0-9]+@example\.com\z/', $email) ? $email : 'number '.($number + 1).' of its people';
+                throw new CannotBuild("The names file {$path} names an account that the demo shop does not have: {$account}.");
             }
             $name = array_map(fn (string $part): string => is_string($person[$part] ?? null) ? trim($person[$part]) : '', ['first_name', 'last_name']);
             if (in_array('', $name, true)) {

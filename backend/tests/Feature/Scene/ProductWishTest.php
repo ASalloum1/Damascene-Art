@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -85,6 +86,15 @@ class ProductWishTest extends TestCase
         $this->ask(['prompt' => 'هدية', 'text' => "  رؤى \n وآية ", 'hand' => 'ruqaa', 'craft' => 'laser'])->assertOk();
 
         $this->assertSame(['prompt' => 'هدية', 'text' => 'رؤى وآية', 'hand' => 'ruqaa', 'craft' => 'laser'], $this->sent());
+    }
+
+    public function test_a_single_zero_is_lettering_too(): void
+    {
+        $this->serviceDraws();
+
+        $this->ask(['text' => '0'])->assertOk();
+
+        $this->assertSame('0', $this->sent()['text']);
     }
 
     /** The commonest wish from the assistant: a name, and nothing else to say. */
@@ -157,6 +167,29 @@ class ProductWishTest extends TestCase
             'a name beside another wish' => [['prompt' => 'لون أخضر', 'text' => 'نور'], 'text'],
             'a wish for a name' => [['prompt' => 'اكتبوا اسم نور على الفازة'], 'prompt'],
         ];
+    }
+
+    public function test_shell_is_refused_on_copper_before_a_picture_is_spent(): void
+    {
+        $this->product->update(['name' => 'صينية نحاس']);
+        $this->serviceDraws();
+
+        $this->ask(['text' => 'نور', 'craft' => 'shell'])->assertUnprocessable()->assertJsonValidationErrors('craft');
+
+        Http::assertNothingSent();
+        $this->getJson('/api/customers/scene/customer-edits')->assertJsonPath('allowance.remaining', 100);
+    }
+
+    #[TestWith([['text' => 'نور']])]
+    #[TestWith([['prompt' => 'اكتبوا اسم نور']])]
+    public function test_lettering_on_copper_does_not_default_to_shell(array $fields): void
+    {
+        $this->product->update(['name' => 'صينية نحاس']);
+        $this->serviceDraws();
+
+        $this->ask($fields)->assertOk();
+
+        $this->assertSame('laser', $this->sent()['craft']);
     }
 
     public function test_painted_tile_can_be_changed_in_another_way(): void
@@ -252,6 +285,7 @@ class ProductWishTest extends TestCase
         $this->assertSame([$room], $list(''));
         $this->assertSame([$others, $mine], $list('?purpose=wish'));
         $this->assertSame([$mine], $list("?purpose=wish&product={$this->product->id}"));
+        $this->assertSame([], $list('?purpose=wish&product=0'));
         $this->getJson('/api/customers/scene/customer-edits?purpose=wish')->assertJsonPath('allowance.daily_limit', 100);
         $this->getJson('/api/customers/scene/customer-edits?purpose=all')->assertUnprocessable()->assertJsonValidationErrors('purpose');
         $this->getJson('/api/customers/scene/customer-edits?product=first')->assertUnprocessable()->assertJsonValidationErrors('product');
