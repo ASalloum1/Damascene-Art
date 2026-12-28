@@ -224,6 +224,11 @@ class ProductInPlaceTest extends TestCase
         Storage::disk('public')->move('product-images/flower-main.png', 'product-images/away.png');
         $this->ask()->assertUnprocessable()->assertJsonPath('errors.source_product_id.0', 'لا تتوفر صورة لهذا المنتج الآن. اختر منتجاً آخر.');
         Storage::disk('public')->move('product-images/away.png', 'product-images/flower-main.png');
+        $main = ProductImage::query()->where('is_primary', true)->sole();
+        Http::fake(['https://93.184.216.34/*' => Http::response('', 500)]);
+        $main->update(['image_path' => 'https://93.184.216.34/flower.png']);
+        $this->ask()->assertServiceUnavailable();
+        $main->update(['image_path' => 'product-images/flower-main.png']);
 
         $this->ask()->assertOk();
         $this->ask()->assertTooManyRequests()->assertJsonPath('error_code', 'rate_limited');
