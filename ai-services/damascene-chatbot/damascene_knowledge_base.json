@@ -11661,9 +11661,9 @@
     "id": "SHP-002",
     "category": "shipping_and_delivery",
     "question_ar": "ما هي المدة المتوقعة لوصول طلبيتي داخل الشرق الأوسط؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم. أما مدة التوصيل خارج سوريا فغير محددة، ويسعد فريقنا إفادتكم بشأنها عبر صفحة تواصل معنا.",
+    "answer_ar": "تختلف المدة باختلاف الوجهة في الشرق الأوسط. خارج سوريا يوضح الفريق بعد الطلب طريقة الشحن وتكلفته والدفع وينتظر موافقتكم.",
     "question_en": "What is the estimated delivery time within the Middle East?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree. Delivery time outside Syria is not stated; our team will gladly advise you on it through the Contact us page.",
+    "answer_en": "Timing varies by destination in the Middle East. Outside Syria the team explains shipping, cost and payment after you order and waits for your agreement.",
     "tags": [
       "delivery-time",
       "shipping"
@@ -11673,9 +11673,9 @@
     "id": "SHP-003",
     "category": "shipping_and_delivery",
     "question_ar": "كم يستغرق الشحن إلى الدول الأوروبية؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم. أما مدة التوصيل خارج سوريا فغير محددة، ويسعد فريقنا إفادتكم بشأنها عبر صفحة تواصل معنا.",
+    "answer_ar": "لا نحدد مدة موحدة للشحن إلى أوروبا. بعد الطلب نوضح طريقة الشحن وتكلفته والدفع ولا نشحن إلا بموافقتكم.",
     "question_en": "How long does shipping to European countries take?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree. Delivery time outside Syria is not stated; our team will gladly advise you on it through the Contact us page.",
+    "answer_en": "There is no single delivery time for Europe. After you order we explain shipping, cost and payment and ship only with your agreement.",
     "tags": [
       "delivery-time",
       "international",
@@ -11686,9 +11686,9 @@
     "id": "SHP-004",
     "category": "shipping_and_delivery",
     "question_ar": "متى يمكنني توقع استلام قطعتي في أمريكا الشمالية؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم. أما مدة التوصيل خارج سوريا فغير محددة، ويسعد فريقنا إفادتكم بشأنها عبر صفحة تواصل معنا.",
+    "answer_ar": "للاستفسار عن موعد الوصول إلى أمريكا الشمالية اذكروا المدينة للفريق. بعد الطلب نوضح الشحن وتكلفته والدفع وننتظر موافقتكم.",
     "question_en": "When can I expect to receive my piece in North America?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree. Delivery time outside Syria is not stated; our team will gladly advise you on it through the Contact us page.",
+    "answer_en": "Give the team your city to ask about arrival in North America. After you order we explain shipping, cost and payment and await your agreement.",
     "tags": [
       "delivery-time",
       "international",
@@ -11760,9 +11760,9 @@
     "id": "SHP-010",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تقومون بتغليف القطع القابلة للكسر كالزجاج أو الفسيفساء؟",
-    "answer_ar": "نولي عناية بالغة للقطع الحساسة من خلال نظام تغليف متعدد الطبقات. نستخدم فقاعات الحماية ومواد تمتص الصدمات لضمان بقاء القطعة في حالة مثالية طوال رحلتها.",
+    "answer_ar": "نغلّف الموزاييك بعناية حسب شكله وحجمه. لا نعرض حالياً منتجات من الزجاج المنفوخ.",
     "question_en": "How do you package fragile items like glass or mosaic?",
-    "answer_en": "We give utmost care to delicate pieces through a multi-layer packaging system. We utilize bubble wrap and shock-absorbing materials to ensure the item remains in perfect condition throughout its journey.",
+    "answer_en": "We pack mosaic products carefully according to shape and size. We do not currently offer blown glass products.",
     "tags": [
       "packaging",
       "shipping"
@@ -11772,9 +11772,9 @@
     "id": "SHP-011",
     "category": "shipping_and_delivery",
     "question_ar": "هل تبدو العبوة الخارجية كهدية فاخرة؟",
-    "answer_ar": "نحرص على أن يكون التغليف الخارجي متيناً وآمناً لحماية القطعة في المقام الأول. ومع ذلك، فإن التجربة الداخلية لفتح العبوة مصممة لتعكس أناقة ورقي الفن الدمشقي الذي بداخلها.",
+    "answer_ar": "يختار المتجر الغلاف الخارجي لحماية المنتج. اسألوا عن مظهره قبل إرسال المنتج هدية.",
     "question_en": "Does the outer packaging look like a luxury gift?",
-    "answer_en": "We prioritize making the outer packaging sturdy and secure to protect the piece first and foremost. However, the internal unboxing experience is designed to reflect the elegance and refinement of the Damascene art within.",
+    "answer_en": "The shop chooses the outer packaging for protection. Ask about its appearance before sending a product as a gift.",
     "tags": [
       "packaging",
       "gift-wrapping"
@@ -11893,9 +11893,9 @@
     "id": "SHP-022",
     "category": "shipping_and_delivery",
     "question_ar": "ما هو الوقت المتوقع للشحن إلى دول آسيا وأستراليا؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم. أما مدة التوصيل خارج سوريا فغير محددة، ويسعد فريقنا إفادتكم بشأنها عبر صفحة تواصل معنا.",
+    "answer_ar": "لا نذكر موعداً ثابتاً لآسيا وأستراليا. يوضح فريقنا طريقة الشحن وتكلفته والدفع بعد الطلب ويشحن بعد موافقتكم فقط.",
     "question_en": "What is the expected shipping time to Asia and Australia?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree. Delivery time outside Syria is not stated; our team will gladly advise you on it through the Contact us page.",
+    "answer_en": "We give no fixed date for Asia or Australia. Our team explains shipping, cost and payment after you order and ships only with your agreement.",
     "tags": [
       "delivery-time",
       "international",
@@ -11906,9 +11906,9 @@
     "id": "SHP-023",
     "category": "shipping_and_delivery",
     "question_ar": "متى أستلم طلبيتي إذا كنت أقيم في إفريقيا أو أمريكا الجنوبية؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم. أما مدة التوصيل خارج سوريا فغير محددة، ويسعد فريقنا إفادتكم بشأنها عبر صفحة تواصل معنا.",
+    "answer_ar": "يختلف الوصول إلى أفريقيا وأمريكا الجنوبية حسب العنوان. اسألوا عن الموعد عند تواصل الفريق معكم بعد الطلب لتوضيح الشحن وتكلفته والدفع قبل موافقتكم.",
     "question_en": "When will I receive my order if I reside in Africa or South America?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree. Delivery time outside Syria is not stated; our team will gladly advise you on it through the Contact us page.",
+    "answer_en": "Arrival in Africa and South America depends on the address. Ask about timing when the team contacts you after ordering to explain shipping, cost and payment before you agree.",
     "tags": [
       "delivery-time",
       "international",
@@ -11969,9 +11969,9 @@
     "id": "SHP-028",
     "category": "shipping_and_delivery",
     "question_ar": "هل تستخدمون مواد تغليف صديقة للبيئة؟",
-    "answer_ar": "نحن نسعى دائماً لتحقيق التوازن بين الحفاظ على البيئة وبين توفير أقصى درجات الحماية لقطعنا الفنية. نستخدم مواد قابلة لإعادة التدوير حيثما أمكن، دون المساس بمتانة التغليف اللازم للرحلات الطويلة.",
+    "answer_ar": "تختلف مواد التغليف حسب المنتج. اسألوا الفريق عن المواد المستخدمة وإمكان إعادة تدويرها.",
     "question_en": "Do you use eco-friendly packaging materials?",
-    "answer_en": "We constantly strive to balance environmental responsibility with providing maximum protection for our art pieces. We utilize recyclable materials wherever possible, without compromising the durability required for long journeys.",
+    "answer_en": "Packing materials vary by product. Ask the team which materials are used and whether they can be recycled.",
     "tags": [
       "packaging"
     ]
@@ -11980,9 +11980,9 @@
     "id": "SHP-029",
     "category": "shipping_and_delivery",
     "question_ar": "هل سيتم شحن جميع القطع في طلبي معاً أم بشكل منفصل؟",
-    "answer_ar": "يُتابَع الطلب كاملاً في صفحة طلباتي. وإذا كانت هناك قطع ذات طبيعة مختلفة، كالزجاج مع الخشب الثقيل، فقد نفصلها في صناديق مختلفة لضمان سلامتها.",
+    "answer_ar": "يمكن جمع عدة منتجات في طلب واحد. لمعرفة عدد الطرود، اذكروا رقم الطلب لفريقنا.",
     "question_en": "Will all the items in my order be shipped together or separately?",
-    "answer_en": "The whole order is followed as one in My Orders. If there are pieces of differing natures, such as glass with heavy wood, we may separate them into different boxes to guarantee their safety.",
+    "answer_en": "One order may include several products. Give our team the order number to check the parcel count.",
     "tags": [
       "shipping",
       "packaging"
@@ -12043,9 +12043,9 @@
     "id": "SHP-034",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يبدو التغليف الخارجي للشحنة؟ هل هو ملفت للنظر؟",
-    "answer_ar": "نعتمد تغليفاً خارجياً رصيناً وغير ملفت للأنظار لأسباب أمنية لضمان النقل الآمن للمقتنيات القيمة. المفاجأة والجمال يكمنان في التغليف الداخلي الذي يعكس روح علامتنا التجارية.",
+    "answer_ar": "الغرض من الغلاف الخارجي حماية المنتج، ويختار المتجر شكله بحسب الطلب.",
     "question_en": "What does the outer packaging of the shipment look like? Is it conspicuous?",
-    "answer_en": "We utilize discreet, inconspicuous outer packaging for security reasons, ensuring the safe transport of valuable collectibles. The surprise and beauty lie within the internal packaging, which reflects the spirit of our brand.",
+    "answer_en": "The outer packaging protects the product. The shop chooses its appearance for each order.",
     "tags": [
       "packaging",
       "security"
@@ -12055,9 +12055,9 @@
     "id": "SHP-035",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يتم تغليف منسوجات البروكار الحريري لحمايتها؟",
-    "answer_ar": "تُطوى منسوجات البروكار الحريري بعناية فائقة بين طبقات من الورق الخالي من الأحماض لحماية خيوط الذهب والفضة من التأكسد. ثم توضع في علب مخصصة تحافظ على رونق النسيج طوال الرحلة.",
+    "answer_ar": "لا نعرض حالياً منسوجات البروكار. لتغليف نسيج تملكونه اتبعوا تعليمات صانعه.",
     "question_en": "How are Silk Brocade textiles packaged to protect them?",
-    "answer_en": "Silk Brocade textiles are meticulously folded between layers of acid-free paper to protect the gold and silver threads from oxidation. They are then placed in custom boxes that preserve the fabric's splendor throughout the journey.",
+    "answer_en": "We do not currently offer brocade textiles. Follow the maker’s instructions to pack fabric you own.",
     "tags": [
       "packaging"
     ]
@@ -12066,9 +12066,9 @@
     "id": "SHP-036",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تضمنون وصول قطع الأثاث الثقيلة كطاولات الفسيفساء بسلام؟",
-    "answer_ar": "للقطع الكبيرة والثقيلة، نقوم ببناء صناديق خشبية مخصصة ومبطنة من الداخل بمواد تمتص الصدمات القوية. هذه الهياكل المتينة تضمن حماية متكاملة للأعمال الفنية المعقدة حتى تصل إلى مساحتك.",
+    "answer_ar": "نراعي حجم الطاولة عند تغليفها. إن وصلت متضررة فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "How do you ensure heavy furniture pieces like mosaic tables arrive safely?",
-    "answer_en": "For large and heavy pieces, we build custom wooden crates lined internally with heavy-duty shock-absorbing materials. These robust structures guarantee comprehensive protection for intricate artworks until they reach your space.",
+    "answer_en": "We take table size into account when packing. If it arrives damaged, send photos through Contact us within 3 days of delivery.",
     "tags": [
       "packaging",
       "shipping"
@@ -12103,9 +12103,9 @@
     "id": "SHP-039",
     "category": "shipping_and_delivery",
     "question_ar": "ما هي خطواتكم لحماية النحاسيات المحفورة من الخدش أثناء النقل؟",
-    "answer_ar": "تُلف القطع النحاسية المحفورة بمواد ناعمة وعازلة تمنع أي احتكاك، ثم تُثبت في قوالب تمنع حركتها داخل الصندوق. هذه العناية تضمن بقاء التفاصيل والنقوش اليدوية دقيقة ولامعة.",
+    "answer_ar": "نغلّف النحاس المنقوش بعناية لحماية سطحه. إن لاحظتم خدشاً عند الاستلام فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام.",
     "question_en": "What are your steps to protect engraved brassware from scratching during transit?",
-    "answer_en": "Engraved brass pieces are wrapped in soft, isolating materials that prevent any friction, and are then secured in molds to prevent movement within the box. This care ensures the hand-engraved details and motifs remain sharp and polished.",
+    "answer_en": "We carefully pack engraved brass to protect its surface. If you notice a scratch on delivery, send photos through Contact us within 3 days.",
     "tags": [
       "packaging"
     ]
@@ -12114,9 +12114,9 @@
     "id": "SHP-040",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا لو لم أجد بلدي ضمن قائمة الدول المتاحة للشحن عند إتمام الطلب؟",
-    "answer_ar": "يقبل نموذج العنوان أي بلد، فيمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
+    "answer_ar": "تختارون البلد من قائمة في نموذج العنوان، وإن لم تجدوا بلدكم فراسلوا فريقنا عبر صفحة تواصل معنا. وإن كان عنوانكم خارج سوريا، يتواصل معكم الفريق بعد الطلب بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
     "question_en": "What if I cannot find my country in the list of available shipping destinations at checkout?",
-    "answer_en": "The address form accepts any country, so you can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree.",
+    "answer_en": "Select your country from the address form list. If it is missing, message our team through Contact us. For addresses outside Syria the team contacts you after you order about shipping, its cost and how to pay. We ship only after you agree.",
     "tags": [
       "shipping",
       "international"
@@ -12202,9 +12202,9 @@
     "id": "SHP-048",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يتم تغليف قطع الفخار والخزف لتجنب كسرها؟",
-    "answer_ar": "نعتمد نظام تغليف هندسي يعزل قطع الفخار والخزف عن أي صدمات خارجية باستخدام طبقات كثيفة من الرغوة الواقية وتثبيتها بإحكام داخل صناديق مزدوجة. هذه العملية الدقيقة تضمن وصول الألوان الدمشقية الزاهية إليك دون أي خدش.",
+    "answer_ar": "يختار المتجر تغليفاً يناسب القيشاني لحمايته من الكسر. أبلغونا عن أي كسر بالصور عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "How are pottery and ceramic pieces packaged to avoid shattering?",
-    "answer_en": "We employ an engineered packaging system that isolates pottery and ceramics from external impact using dense layers of protective foam, secured tightly within double-walled boxes. This meticulous process ensures the vibrant Damascene colors reach you without a single scratch.",
+    "answer_en": "The shop selects packaging suited to ceramics to protect against breakage. Report any breakage with photos through Contact us within 3 days of delivery.",
     "tags": [
       "packaging",
       "shipping"
@@ -12253,9 +12253,9 @@
     "id": "SHP-052",
     "category": "shipping_and_delivery",
     "question_ar": "هل تشحنون الألواح الخشبية المنحوتة كبيرة الحجم دولياً؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم. ونقوم بتصنيع صناديق شحن خشبية مخصصة ومبطنة لضمان حماية هذه التحف المعمارية أثناء النقل.",
+    "answer_ar": "لا نعرض ألواحاً محفورة كبيرة حالياً. اذكروا المقاس وبلد التسليم في طلب مخصص لبحث إمكان الصنع والشحن.",
     "question_en": "Do you ship large carved woodwork panels internationally?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree. We construct customised, padded wooden shipping crates to guarantee the protection of these architectural masterpieces in transit.",
+    "answer_en": "We do not currently list large carved panels. Include dimensions and destination in a custom request to check production and shipping feasibility.",
     "tags": [
       "shipping",
       "packaging",
@@ -12291,9 +12291,9 @@
     "id": "SHP-055",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تتعاملون مع تغليف طلب يحتوي على قطع مختلفة، كالحرير والنحاس؟",
-    "answer_ar": "نتعامل مع كل خامة بما يناسبها؛ تُحفظ المنسوجات الحريرية بمعزل تام عن القطع النحاسية باستخدام طبقات عازلة وصناديق داخلية منفصلة. هذا يضمن ألا تؤثر أوزان أو خصائص المواد على بعضها البعض أثناء النقل.",
+    "answer_ar": "نختار التغليف حسب طبيعة كل منتج في الطلب، ومنها النحاسيات. لا نبيع الحرير حالياً.",
     "question_en": "How do you handle packaging an order with diverse items, like silk and brass?",
-    "answer_en": "We treat each material according to its specific needs; silk textiles are kept entirely isolated from brass pieces using protective barriers and separate inner boxes. This ensures the weights and properties of the materials do not affect one another during transit.",
+    "answer_en": "We choose packaging to suit each product in the order, including brassware. We do not currently sell silk.",
     "tags": [
       "packaging",
       "shipping"
@@ -12328,9 +12328,9 @@
     "id": "SHP-058",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني تلقي تحديثات مسار الشحنة عبر الرسائل النصية القصيرة؟",
-    "answer_ar": "لا يوجد رقم تتبع ولا رسائل SMS. تتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا نرسل رسائل نصية لمتابعة الشحن. افتحوا صفحة الطلب من طلباتي للاطلاع على مرحلته الحالية.",
     "question_en": "Can I receive shipment tracking updates via SMS?",
-    "answer_en": "There is no tracking number and no SMS. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "We do not send SMS shipping updates. Open the order page from My orders to see its current stage.",
     "tags": [
       "tracking",
       "delivery"
@@ -12340,9 +12340,9 @@
     "id": "SHP-059",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تضمنون عدم تشقق خشب الصدف بسبب برودة الطقس أثناء الشحن؟",
-    "answer_ar": "نستخدم مواد تغليف عازلة حرارياً تحافظ على استقرار بيئة القطعة داخل الصندوق، مما يقلل من تأثير التغيرات المفاجئة في درجات الحرارة. أخشابنا معالجة ومجففة بعناية لسنوات، مما يمنحها متانة عالية لمواجهة تقلبات المناخ.",
+    "answer_ar": "قد يتأثر الخشب بتغير الحرارة والرطوبة. إن وصل متشققاً فأرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "How do you ensure mother-of-pearl inlaid wood doesn't crack due to cold weather during transit?",
-    "answer_en": "We use thermally insulating packaging materials that maintain a stable environment for the piece within the box, minimizing the impact of sudden temperature changes. Our woods are also carefully treated and aged for years, granting them high resilience against climate fluctuations.",
+    "answer_en": "Temperature and humidity changes can affect wood. If it arrives cracked, send photos through Contact us within 3 days of delivery.",
     "tags": [
       "packaging",
       "shipping"
@@ -12365,9 +12365,9 @@
     "id": "SHP-061",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا أفعل إذا كان الصندوق الخارجي متضرراً عند الاستلام؟",
-    "answer_ar": "نوصي بتصوير الصندوق قبل فتحه لتوثيق حالته. بفضل نظام التغليف متعدد الطبقات الذي نتبعه، تظل القطع الفنية في الغالب آمنة ومحمية تماماً حتى لو تضرر الغلاف الخارجي.",
+    "answer_ar": "صوّروا الغلاف المتضرر وتحققوا من المنتج. أبلغوا الفريق بأي تلف عبر صفحة تواصل معنا مع الصور خلال 3 أيام من الاستلام.",
     "question_en": "What should I do if the outer box is damaged upon delivery?",
-    "answer_en": "We recommend taking photos of the box before opening it to document its condition. Thanks to our multi-layer packaging system, the artworks typically remain safe and fully protected even if the outer shell is compromised.",
+    "answer_en": "Photograph the damaged packaging and check the product. Report any damage with photos through Contact us within 3 days of delivery.",
     "tags": [
       "packaging",
       "delivery",
@@ -12429,9 +12429,9 @@
     "id": "SHP-066",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تضمنون عدم تضرر الزجاج المنفوخ يدوياً رغم هشاشته؟",
-    "answer_ar": "يخضع الزجاج المنفوخ لتغليف هندسي مزدوج، حيث يُحاط بطبقات من الرغوة الناعمة التي تتشكل حول منحنياته، ثم يُوضع ضمن صندوق صلب يمتص أي صدمات خارجية. كل قطعة زجاجية تُعامل كجوهرة ثمينة حتى تصلك.",
+    "answer_ar": "لا نعرض الزجاج المنفوخ حالياً. للمنتجات الهشة المتاحة يختار المتجر التغليف المناسب لكل منتج.",
     "question_en": "How do you ensure hand-blown glass is not damaged despite its fragility?",
-    "answer_en": "Hand-blown glass undergoes double-engineered packaging, enveloped in layers of soft foam that conform to its curves, then placed within a rigid, shock-absorbing box. Every glass piece is treated like a precious jewel until it reaches you.",
+    "answer_en": "Blown glass is currently unavailable. The shop chooses packaging for each fragile product it offers.",
     "tags": [
       "packaging",
       "shipping"
@@ -12466,9 +12466,9 @@
     "id": "SHP-069",
     "category": "shipping_and_delivery",
     "question_ar": "هل تتأثر القطع الفنية بحرارة الصيف الشديدة أثناء الشحن؟",
-    "answer_ar": "صُمم التغليف الخاص بنا ليكون عازلاً نسبياً ضد التقلبات الحرارية الشديدة. إضافة إلى ذلك، فإن المواد الطبيعية التي نستخدمها، كالأخشاب المعمرة والصدف، تمتلك مقاومة عالية تجعلها تحافظ على رونقها مهما طالت رحلتها.",
+    "answer_ar": "قد تؤثر الحرارة الشديدة في الخشب. عند الاستلام أبعدوه عن الشمس المباشرة وتحققوا من سلامته.",
     "question_en": "Are the artworks affected by extreme summer heat during shipping?",
-    "answer_en": "Our packaging is designed to be relatively insulating against severe temperature fluctuations. Additionally, the natural materials we use, such as aged woods and mother-of-pearl, possess high resilience, allowing them to maintain their splendor however long the journey.",
+    "answer_en": "Extreme heat may affect wood. On delivery, keep it out of direct sunlight and check its condition.",
     "tags": [
       "packaging",
       "shipping"
@@ -12504,9 +12504,9 @@
     "id": "SHP-072",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنكم إزالة فواتير الشحن الخارجية لأن القطعة هدية؟",
-    "answer_ar": "إن كانت القطعة هدية، يمكنكم ذكر ذلك في ملاحظة الطلب عند إتمامه، ويسعد فريقنا تأكيد ما يمكن مراعاته بشأن الوثائق المرافقة عبر صفحة تواصل معنا. ونضمن أن يبقى التغليف الداخلي أنيقاً.",
+    "answer_ar": "قد تتطلب الشحنة مستندات خارجية. إن كان الطلب هدية، استفسروا قبل الطلب عما يمكن حذفه.",
     "question_en": "Can you remove the external shipping invoices because the piece is a gift?",
-    "answer_en": "If the piece is a gift, you can mention it in the order note at checkout, and our team will gladly confirm through the Contact page what can be done about the accompanying documents. The inner packaging always stays elegant.",
+    "answer_en": "A shipment may require external documents. For a gift, ask what can be omitted before ordering.",
     "tags": [
       "gift-wrapping",
       "customs",
@@ -12543,9 +12543,9 @@
     "id": "SHP-075",
     "category": "shipping_and_delivery",
     "question_ar": "هل ترفقون شهادات تبخير للأخشاب لتجنب مشاكل الجمارك؟",
-    "answer_ar": "تخضع أخشابنا للمعالجة والتجفيف بعناية. يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم. ولأي استفسار عن الوثائق المرافقة، يسعد فريقنا إفادتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "تختلف متطلبات استيراد الخشب حسب الوجهة. اسألوا فريقنا عن المستندات المتاحة للمنتج قبل الموافقة على الشحن.",
     "question_en": "Do you include fumigation certificates for the wood to avoid customs issues?",
-    "answer_en": "Our woods are carefully treated and dried. You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree. For any question about accompanying documents, our team will gladly advise you through the Contact us page.",
+    "answer_en": "Wood import requirements vary by destination. Ask our team which documents are available for the product before agreeing to shipment.",
     "tags": [
       "customs",
       "packaging",
@@ -12581,9 +12581,9 @@
     "id": "SHP-078",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني استلام الطرد من مكتب البريد المحلي؟",
-    "answer_ar": "يتم التوصيل إلى العنوان الذي تدخلونه عند إتمام الطلب، ويُدفع ثمنه نقداً عند الاستلام. وإن رغبتم في ترتيب مختلف، يسعد فريقنا تأكيد الإمكانية عبر صفحة تواصل معنا.",
+    "answer_ar": "التوصيل إلى عنوان الطلب. للاستلام من مكتب بريد، استفسروا عبر صفحة تواصل معنا عن إمكان ذلك قبل الطلب.",
     "question_en": "Can I collect the parcel from the local post office?",
-    "answer_en": "Orders are delivered to the address you enter at checkout and paid in cash on arrival. If you would like a different arrangement, our team can confirm what is possible through the Contact page.",
+    "answer_en": "Delivery is to the order address. To collect from a post office, check availability through Contact us before ordering.",
     "tags": [
       "delivery",
       "carriers",
@@ -12594,9 +12594,9 @@
     "id": "SHP-079",
     "category": "shipping_and_delivery",
     "question_ar": "هل ترفقون إرشادات حول كيفية فتح التغليف للقطع الحساسة؟",
-    "answer_ar": "نعم، حرصاً على سلامة القطع المعقدة، نرفق بطاقة إرشادية بسيطة توضح الطريقة المثلى لفتح العبوة. نهدف إلى أن تكون تجربة استخراج القطعة هادئة وآمنة وممتعة في آن واحد.",
+    "answer_ar": "قبل فتح طرد هش، اسألوا الفريق عن تعليمات الفتح الخاصة بالمنتج وما يرافقه.",
     "question_en": "Do you include instructions on how to unbox delicate items?",
-    "answer_en": "Yes, for the safety of intricate pieces, we include a simple guide detailing the optimal way to open the packaging. We aim for the unboxing experience to be calm, secure, and enjoyable all at once.",
+    "answer_en": "Before opening a fragile parcel, ask the team about product-specific unpacking instructions and what is included.",
     "tags": [
       "packaging",
       "delivery"
@@ -12619,9 +12619,9 @@
     "id": "SHP-081",
     "category": "shipping_and_delivery",
     "question_ar": "هل تستخدمون البلاستيك الفقاعي مباشرة على الأسطح الخشبية المطعمة؟",
-    "answer_ar": "نحرص على حماية الأسطح المصقولة بلفها أولاً بطبقات من المناديل الورقية الناعمة والقطن قبل استخدام المواد البلاستيكية الواقية، لضمان عدم تأثر طلاء الخشب أو لمعان الصدف بأي احتكاك.",
+    "answer_ar": "يحدد المتجر ما يلامس سطح الخشب عند التغليف. اسألوا عن استخدام الغلاف الفقاعي للمنتج الذي اخترتموه.",
     "question_en": "Do you use bubble wrap directly on the inlaid wooden surfaces?",
-    "answer_en": "We protect the polished surfaces by first wrapping them in layers of soft tissue and cotton before applying protective plastics, ensuring the wood's finish and the mother-of-pearl's luster remain unaffected by any friction.",
+    "answer_en": "The shop decides what touches the wooden surface when packing. Ask whether bubble wrap is used for your chosen product.",
     "tags": [
       "packaging",
       "shipping"
@@ -12644,9 +12644,9 @@
     "id": "SHP-083",
     "category": "shipping_and_delivery",
     "question_ar": "هل تصل شحناتكم إلى الجزر والمقاطعات البعيدة؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
+    "answer_ar": "اذكروا اسم الجزيرة وعنوانكم للفريق للتحقق من إمكان الوصول. خارج سوريا لا نشحن قبل موافقتكم على الشحن وتكلفته والدفع.",
     "question_en": "Do your shipments reach islands and remote territories?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree.",
+    "answer_en": "Give the team the island name and address to check access. Outside Syria we ship only after you agree to shipping, cost and payment.",
     "tags": [
       "shipping",
       "international",
@@ -12696,9 +12696,9 @@
     "id": "SHP-087",
     "category": "shipping_and_delivery",
     "question_ar": "هل التغليف مقاوم للماء في حال تعرض الشحنة للمطر؟",
-    "answer_ar": "نعم، نغلف القطع الداخلية بطبقات عازلة ومقاومة للرطوبة لحمايتها من أي ظروف جوية غير متوقعة، لتبقى تفاصيل الخشب والصدف في مأمن تام من الماء والتلف.",
+    "answer_ar": "لا تفترضوا أن التغليف يمنع تسرّب الماء. إن ابتل الطرد، افحصوا المنتج وأبلغونا عن أي تلف بالصور خلال 3 أيام من الاستلام عبر صفحة تواصل معنا.",
     "question_en": "Is the packaging waterproof in case the shipment is exposed to rain?",
-    "answer_en": "Yes, we seal the inner pieces with insulating, moisture-resistant layers to protect them from unpredictable weather conditions, keeping the intricate details of the wood and shell completely safe from water and damage.",
+    "answer_en": "Do not assume the packaging is waterproof. If the parcel gets wet, check the product and report damage with photos within 3 days of delivery through Contact us.",
     "tags": [
       "packaging",
       "shipping"
@@ -12721,9 +12721,9 @@
     "id": "SHP-090",
     "category": "shipping_and_delivery",
     "question_ar": "هل تتغير أسعار الشحن في مواسم العطلات؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا لا تتحدد تكلفة الشحن مسبقاً حتى في الأعياد، وتدفعونها للمندوب عند الاستلام منفصلة عن الثمن.",
     "question_en": "Do shipping rates change during holiday seasons?",
-    "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. For any question about the shipping cost, our team will gladly help through the Contact us page.",
+    "answer_en": "Inside Syria shipping cost is not fixed in advance, even during holidays. You pay the courier separately on delivery.",
     "tags": [
       "shipping-cost",
       "shipping",
@@ -12734,9 +12734,9 @@
     "id": "SHP-091",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يتم شحن الفوانيس النحاسية التي تحتوي على زجاج؟",
-    "answer_ar": "نتبع نهجاً مزدوجاً؛ تُعزل الألواح الزجاجية وتُغلف بشكل منفصل بمواد ممتصة للصدمات، بينما يُثبت الهيكل النحاسي في صندوق صلب. هذا يضمن سلامة كل من المعدن والزجاج طوال الرحلة.",
+    "answer_ar": "لا نعرض حالياً فوانيس من النحاس والزجاج. لطلب تصميم خاص اذكروا بلد التسليم للاستفسار عن إمكان الشحن.",
     "question_en": "How are brass lanterns containing glass shipped?",
-    "answer_en": "We take a dual approach; glass panels are isolated and packaged separately with shock-absorbing materials, while the brass frame is secured in a rigid box. This ensures the safety of both metal and glass throughout the journey.",
+    "answer_en": "We do not currently offer brass and glass lanterns. For a custom design, give the destination to ask about shipping feasibility.",
     "tags": [
       "packaging",
       "shipping"
@@ -12784,9 +12784,9 @@
     "id": "SHP-095",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني الاحتفاظ بالصندوق الخارجي الخشبي لاستخدامه في حال انتقالي لمنزل آخر؟",
-    "answer_ar": "بالتأكيد. الصناديق الخشبية المخصصة التي نصنعها للقطع الكبيرة مصممة بمتانة عالية. نوصي بشدة بالاحتفاظ بها لاستخدامها في نقل وتخزين هذه التحف بأمان في المستقبل.",
+    "answer_ar": "إن أردتم إعادة استخدام الغلاف عند الانتقال، افحصوا حالته أولاً. لا نفترض أن التغليف خشبي أو مناسب لرحلة أخرى.",
     "question_en": "Can I keep the outer wooden crate to use if I move to another home?",
-    "answer_en": "Certainly. The custom wooden crates we construct for large pieces are designed with high durability. We highly recommend keeping them to safely transport and store these masterpieces in the future.",
+    "answer_en": "Check the packaging before reusing it for a move. Do not assume it is wooden or suitable for another trip.",
     "tags": [
       "packaging"
     ]
@@ -12898,9 +12898,9 @@
     "id": "SHP-104",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تحمون النحاسيات المحفورة من فقدان بريقها خلال رحلات الشحن الطويلة؟",
-    "answer_ar": "نغلف القطع النحاسية بمواد مقاومة لتغير المناخ ومضادة للأكسدة قبل وضعها في صناديقها النهائية. هذا الإجراء يحفظ دفء لونها الذهبي ودقة نقوشها لتصلك كما خرجت من أيدي حرفيينا تماماً.",
+    "answer_ar": "قد يتغير لون النحاس مع الوقت رغم التغليف. لمّعوه بقماش ناعم بعد الاستلام.",
     "question_en": "How do you protect the engraved brassware from tarnishing during a long shipping transit?",
-    "answer_en": "We seal our brass pieces in climate-controlled, tarnish-resistant wrapping before placing them in their final boxes. This preserves their golden warmth and intricate details, ensuring they arrive exactly as they left our artisans' hands.",
+    "answer_en": "Brass can change colour over time despite packaging. Polish it with a soft cloth on arrival.",
     "tags": [
       "packaging",
       "shipping"
@@ -12922,9 +12922,9 @@
     "id": "SHP-106",
     "category": "shipping_and_delivery",
     "question_ar": "هل يتم شحن الطلبات الخاصة بنفس طريقة شحن القطع المعروضة؟",
-    "answer_ar": "غالباً ما تتطلب الإبداعات المخصصة تغليفاً يُصمم خصيصاً لأبعادها الدقيقة، وتُتفق ترتيبات توصيل كل قطعة خاصة مع فريقنا إلى جانب سعرها ومدة تنفيذها، تقديراً للوقت والحرفية التي استثمرت فيها.",
+    "answer_ar": "اتفقوا على شحن المنتج المخصص في محادثة الطلب قبل التأكيد، فقد تختلف تفاصيله عن المنتج الجاهز.",
     "question_en": "Are custom-made pieces shipped using the same methods as ready-to-ship items?",
-    "answer_en": "Custom creations often require packaging tailored to their unique dimensions and fragility, and the delivery arrangements for each commissioned piece are agreed with our team along with its price and timeline, honoring the time and craftsmanship invested in it.",
+    "answer_en": "Agree on shipping for custom work in the request conversation before confirming. Details may differ from ready-made products.",
     "tags": [
       "packaging",
       "shipping"
@@ -12934,9 +12934,9 @@
     "id": "SHP-107",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تتعاملون مع الشحن إلى دول تفرض قيوداً صارمة على استيراد الأخشاب؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم. ويسعد فريقنا إفادتكم أيضاً بأي متطلبات استيراد خاصة بالقطع الخشبية في بلدكم عبر صفحة تواصل معنا.",
+    "answer_ar": "تحققوا من متطلبات بلدكم لاستيراد الخشب، ثم اسألوا الفريق عن المستندات المتاحة قبل الموافقة على الشحن.",
     "question_en": "How do you handle shipping to countries with strict wood import regulations?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree. Our team will also gladly advise you on any import requirements for wooden pieces in your country through the Contact us page.",
+    "answer_en": "Check your country’s wood import requirements, then ask the team about available documents before agreeing to shipment.",
     "tags": [
       "customs",
       "international",
@@ -12973,9 +12973,9 @@
     "id": "SHP-110",
     "category": "shipping_and_delivery",
     "question_ar": "هل ستقوم شركة الشحن بتركيب أثاث الموزاييك عند التوصيل؟",
-    "answer_ar": "تُشحن قطعنا عادةً وهي مجمعة بالكامل للحفاظ على متانتها الهيكلية، لذا فهي لا تتطلب أي تركيب معقد. بالنسبة للقطع الكبيرة جداً، سيقوم المندوب بتسليم الصندوق الواقي مباشرة إلى العنوان المحدد.",
+    "answer_ar": "اسألوا قبل الطلب إن كانت الطاولة تصل مجمعة ومن يتولى تركيبها إن لزم. لا تفترضوا أن المندوب يركّبها.",
     "question_en": "Will the shipping carrier assemble the mosaic furniture upon delivery?",
-    "answer_en": "Our pieces are typically shipped fully assembled to preserve their structural integrity, so no complex assembly is required. For oversized items, the courier will deliver the protective crate directly to your specified address.",
+    "answer_en": "Before ordering ask whether the table arrives assembled and who handles any assembly needed. Do not assume the courier assembles it.",
     "tags": [
       "delivery",
       "shipping",
@@ -12999,9 +12999,9 @@
     "id": "SHP-112",
     "category": "shipping_and_delivery",
     "question_ar": "ما هي المواد المستخدمة داخل الصندوق لمنع القطع من التحرك؟",
-    "answer_ar": "نستخدم رغوة عالية الكثافة مقصوصة خصيصاً لتطابق انحناءات القطعة تماماً. هذا الحاضن يمنع أي حركة داخلية، مما يبقي العمل الفني معلقاً بأمان داخل غلافه الخارجي.",
+    "answer_ar": "يختار المتجر مواد تثبيت المنتجات داخل الطرد حسب محتوياته. يمكنكم الاستفسار عن مادة محددة قبل الطلب.",
     "question_en": "What materials are used inside the box to prevent the pieces from shifting?",
-    "answer_en": "We utilize custom-cut, high-density foam and specialized cushioning that conform to the exact silhouette of the piece. This cradle prevents any movement, suspending the artwork safely within its outer shell.",
+    "answer_en": "The shop chooses packing materials to secure the parcel’s contents. You can ask about a particular material before ordering.",
     "tags": [
       "packaging",
       "shipping"
@@ -13011,9 +13011,9 @@
     "id": "SHP-113",
     "category": "shipping_and_delivery",
     "question_ar": "هل تُشحن علب الصدف الدقيقة داخل صناديق حماية أكبر؟",
-    "answer_ar": "نعم، تُوضع كل علبة دقيقة أولاً داخل صندوق تقديم أنيق، والذي يُحفظ بدوره داخل صندوق شحن متين ومزدوج الجدران. توفر طريقة \"الصندوق داخل صندوق\" أقصى درجات امتصاص الصدمات.",
+    "answer_ar": "نغلّف صناديق الصدف بعناية. لمعرفة إن كان التغليف يشمل صندوقاً خارجياً آخر، اذكروا اسم المنتج للفريق.",
     "question_en": "Do you ship the delicate mother-of-pearl boxes inside larger protective boxes?",
-    "answer_en": "Yes, every intricate box is first placed within an elegant presentation case, which is then suspended within a sturdy, double-walled shipping carton. This \"box-within-a-box\" method offers maximum shock absorption.",
+    "answer_en": "We pack shell boxes carefully. Give the team the product name to check whether another outer box is included.",
     "tags": [
       "packaging",
       "gift-wrapping",
@@ -13049,9 +13049,9 @@
     "id": "SHP-116",
     "category": "shipping_and_delivery",
     "question_ar": "هل تكون تكاليف الشحن أعلى للطلبات المصممة خصيصاً؟",
-    "answer_ar": "يُتفق على سعر القطعة الخاصة ومدة تنفيذها وشروط الدفع مع فريقنا، ويؤكد لكم الفريق ترتيبات توصيلها ورسومها ضمن هذا الاتفاق.",
+    "answer_ar": "لا نفترض أن شحن المنتج المخصص أغلى. اسألوا عن الشحن في محادثة الطلب قبل الموافقة.",
     "question_en": "Are shipping costs higher for custom-made orders?",
-    "answer_en": "The price, timeline and payment terms of a custom piece are agreed with our team, and the team confirms its delivery arrangements and fee as part of that agreement.",
+    "answer_en": "Custom shipping is not necessarily more expensive. Ask about shipping in the request conversation before agreeing.",
     "tags": [
       "shipping-cost",
       "shipping"
@@ -13061,9 +13061,9 @@
     "id": "SHP-117",
     "category": "shipping_and_delivery",
     "question_ar": "هل يوضح التغليف الخارجي أن الصندوق يحتوي على قطع فنية ثمينة؟",
-    "answer_ar": "لا، نحن نتعمد استخدام تغليف خارجي رصين وغير حامل لعلامتنا التجارية لضمان الأمان أثناء النقل. التجربة الحقيقية للفخامة وهوية علامتنا تظل مفاجأة محفوظة لعملية فتح العبوة من الداخل.",
+    "answer_ar": "لمعرفة ما يظهر على ملصق الطرد عن محتوياته أو قيمته، اذكروا الوجهة للفريق قبل الطلب.",
     "question_en": "Does the outer packaging explicitly state that it contains valuable art?",
-    "answer_en": "No, we purposefully use discreet, unbranded exterior packaging to ensure security during transit. The true revelation of luxury and brand identity is reserved for the unboxing experience inside.",
+    "answer_en": "Give the team your destination before ordering to ask what the parcel label shows about contents or value.",
     "tags": [
       "packaging",
       "security"
@@ -13085,9 +13085,9 @@
     "id": "SHP-119",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يتم تغليف أقمشة البروكار الحريري لمنع تجعدها أثناء النقل؟",
-    "answer_ar": "تُلف أقمشة البروكار برفق حول أسطوانات خالية من الأحماض ومخصصة للحفظ بدلاً من طيها بشكل حاد. هذا يحافظ على سلامة الخيوط المعدنية ويمنع تشكل أي ثنيات دائمة أثناء الرحلة.",
+    "answer_ar": "لا تتوفر أقمشة البروكار الحريري حالياً. طريقة منع الثنيات تعتمد على النسيج وتعليمات الصانع.",
     "question_en": "How do you package the fragile silk brocade fabrics to prevent them from creasing during transit?",
-    "answer_en": "Our silk brocades are gently rolled around archival-quality, acid-free cylinders rather than folded sharply. This preserves the integrity of the metallic threads and prevents any permanent creases from forming during the journey.",
+    "answer_en": "Silk brocade fabrics are currently unavailable. Preventing creases depends on the weave and the maker’s instructions.",
     "tags": [
       "packaging",
       "shipping"
@@ -13147,9 +13147,9 @@
     "id": "SHP-124",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تحمون القطع من الغبار أو الرطوبة أثناء الشحن؟",
-    "answer_ar": "تُغلف كل قطعة بعناية في طبقة واقية محكمة الإغلاق قبل وضعها في صندوقها. هذا يعزل العمل الفني عن الغبار والرطوبة وأي عوامل خارجية أثناء رحلته إليكم.",
+    "answer_ar": "نختار التغليف لحماية المنتجات في الطريق. عند الاستلام احفظوا الخشب بعيداً عن الرطوبة وامسحوا الغبار بقماش ناعم وجاف.",
     "question_en": "How do you protect the pieces from dust or moisture during shipping?",
-    "answer_en": "Each piece is carefully wrapped in a sealed, protective barrier before being placed in its box. This isolates the artwork from dust, moisture, and any external elements on its journey to you.",
+    "answer_en": "We choose packaging to protect products in transit. On arrival keep wood away from moisture and dust with a soft, dry cloth.",
     "tags": [
       "packaging",
       "shipping"
@@ -13159,9 +13159,9 @@
     "id": "SHP-125",
     "category": "shipping_and_delivery",
     "question_ar": "هل تشحنون القطع إلى الجزر والمناطق الجغرافية المعزولة؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
+    "answer_ar": "للتحقق من توصيل طلب إلى منطقة نائية أرسلوا تفاصيل العنوان عبر صفحة تواصل معنا قبل الطلب.",
     "question_en": "Do you ship pieces to islands and geographically isolated areas?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree.",
+    "answer_en": "To check delivery to an isolated area, send address details through Contact us before ordering.",
     "tags": [
       "shipping",
       "international"
@@ -13197,9 +13197,9 @@
     "id": "SHP-129",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يتم حساب تكلفة الشحن لطلب يحتوي على صناديق متعددة؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا يدفع العميل تكلفة الشحن للمندوب على حدة عند الاستلام. لا تتحدد مسبقاً حتى عند تعدد الطرود.",
     "question_en": "How is the shipping cost calculated for an order with multiple boxes?",
-    "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. For any question about the shipping cost, our team will gladly help through the Contact us page.",
+    "answer_en": "Inside Syria the customer pays shipping separately to the courier on delivery. The cost is not fixed in advance even for multiple parcels.",
     "tags": [
       "shipping-cost",
       "shipping",
@@ -13235,9 +13235,9 @@
     "id": "SHP-132",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا لو وصل الصندوق الخارجي متضرراً، ولكن القطعة من الداخل سليمة؟",
-    "answer_ar": "تم تصميم تغليفنا متعدد الطبقات ليتحمل الصندوق الخارجي عبء الرحلة. إذا تضرر الغلاف الخارجي بينما بقيت القطعة بالداخل سليمة، فهذا يعني أن التغليف قد أدى غرضه بنجاح وحمى عملك الفني.",
+    "answer_ar": "إن كان المنتج سليماً فتأكدوا أيضاً من اكتمال أجزائه. يمكنكم إبلاغ الفريق بتضرر الغلاف مع صورة عبر صفحة تواصل معنا.",
     "question_en": "What if the outer box arrives damaged, but the piece inside is intact?",
-    "answer_en": "Our multi-layered packaging is engineered so the outer box bears the brunt of the journey. If the exterior is damaged but the piece inside is pristine, the packaging has successfully fulfilled its purpose of protecting your artwork.",
+    "answer_en": "If the product is intact, also check that all parts are present. You can report packaging damage with a photo through Contact us.",
     "tags": [
       "packaging",
       "delivery"
@@ -13247,9 +13247,9 @@
     "id": "SHP-133",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يتم تغليف القطع الصغيرة الدقيقة مثل علب المجوهرات مقارنة بالقطع الكبيرة؟",
-    "answer_ar": "تُحاط القطع الصغيرة والمعقدة كعلب المجوهرات بتبطين مخصص وتستقر بأمان في صناديق داخلية مصممة خصيصاً، مما يحمي مفصلاتها الدقيقة وتطعيمات الصدف من أي اهتزازات أثناء النقل.",
+    "answer_ar": "نراعي حجم المنتج وهشاشته عند اختيار تغليف صندوق مجوهرات صغير أو منتج أكبر.",
     "question_en": "How are small, delicate items like jewelry boxes packaged compared to large pieces?",
-    "answer_en": "Small, intricate items like jewelry boxes receive customized padding and are nestled safely in tailored inner boxes, protecting their delicate hinges and fine mother-of-pearl inlay from any turbulence during transit.",
+    "answer_en": "We consider size and fragility when packing a small jewellery box or a larger product.",
     "tags": [
       "packaging",
       "shipping"
@@ -13271,9 +13271,9 @@
     "id": "SHP-135",
     "category": "shipping_and_delivery",
     "question_ar": "هل تتغير تكلفة الشحن يومياً بناءً على أسعار شركات النقل؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا نعلن تعرفة يومية للشحن داخل سوريا. تدفعون التكلفة للمندوب عند الاستلام منفصلة عن ثمن المنتجات.",
     "question_en": "Does the shipping cost fluctuate daily based on carrier rates?",
-    "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. For any question about the shipping cost, our team will gladly help through the Contact us page.",
+    "answer_en": "We publish no daily shipping rate inside Syria. You pay the courier on delivery separately from the product price.",
     "tags": [
       "shipping-cost",
       "shipping"
@@ -13306,9 +13306,9 @@
     "id": "SHP-138",
     "category": "shipping_and_delivery",
     "question_ar": "هل هناك دول أو مناطق لا يمكنكم الشحن إليها مطلقاً؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
+    "answer_ar": "راجعوا قائمة البلدان في نموذج العنوان. إن غابت الوجهة، استفسروا عبر صفحة تواصل معنا عن إمكان التوصيل.",
     "question_en": "Are there any countries or regions you absolutely cannot ship to?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree.",
+    "answer_en": "Check the country list on the address form. If your destination is missing, ask through Contact us whether delivery is possible.",
     "tags": [
       "shipping",
       "international",
@@ -13319,9 +13319,9 @@
     "id": "SHP-139",
     "category": "shipping_and_delivery",
     "question_ar": "هل سيقوم مندوب التوصيل بفك تغليف القطعة نيابة عني؟",
-    "answer_ar": "لا تتضمن بروتوكولات الشحن القياسية فك تغليف القطع. نحن نصمم تغليفنا لتكون تجربة فتح العبوة هادئة ومدروسة، ومخصصة لتستمتع بها بنفسك في مساحتك الخاصة.",
+    "answer_ar": "لا تعتمدوا على المندوب لفتح الطرد. إن احتجتم إلى مساعدة عند الاستلام، اسألوا الفريق مسبقاً عما يمكن ترتيبه.",
     "question_en": "Will the delivery courier unpack the item for me?",
-    "answer_en": "Standard courier protocols do not include unpacking items. We design our packaging so that unboxing is a deliberate, calm experience meant to be enjoyed by you in your own space.",
+    "answer_en": "Do not rely on the courier to unpack. If you need help on delivery, ask the team beforehand what can be arranged.",
     "tags": [
       "delivery",
       "packaging",
@@ -13434,9 +13434,9 @@
     "id": "SHP-148",
     "category": "shipping_and_delivery",
     "question_ar": "هل هناك قيود على الشحن إلى الدول التي تعاني من ظروف استثنائية أو غير مستقرة؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
+    "answer_ar": "قد تتأثر إمكانية التوصيل بظروف الوجهة. تحقّقوا مع الفريق من العنوان قبل الموافقة على الشحن.",
     "question_en": "Are there limitations on shipping to countries experiencing exceptional or unstable conditions?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree.",
+    "answer_en": "Conditions at the destination can affect delivery. Check the address with the team before agreeing to shipping.",
     "tags": [
       "shipping",
       "international",
@@ -13447,9 +13447,9 @@
     "id": "SHP-149",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يمكنني التخلص من الصناديق الخشبية الكبيرة بعد استلام القطعة؟",
-    "answer_ar": "صناديقنا الخشبية مصنوعة من مواد متينة، ونشجع دائماً على إعادة استخدامها للتخزين الآمن. إذا لزم الأمر، يمكن إعادة تدويرها بالكامل عبر المرافق المحلية المخصصة للنفايات الخشبية في مدينتك.",
+    "answer_ar": "تختلف مواد التغليف. افصلوا ما يقبل التدوير وفق تعليمات الجهة المحلية لجمع النفايات.",
     "question_en": "How should I dispose of the large wooden crates after receiving the piece?",
-    "answer_en": "Our wooden crates are crafted from durable materials, and we always encourage repurposing them for secure storage. If disposal is necessary, they are fully recyclable through your city's local wood waste facilities.",
+    "answer_en": "Packaging materials vary. Separate recyclable materials according to local waste collection guidance.",
     "tags": [
       "packaging"
     ]
@@ -13534,9 +13534,9 @@
     "id": "SHP-156",
     "category": "shipping_and_delivery",
     "question_ar": "هل تراقبون حالة الطقس في مسار الشحن الدولي لتجنب العواصف؟",
-    "answer_ar": "تُغلف كل قطعة بطبقات واقية تحميها طوال رحلتها إليكم، وتتابعون مراحل طلبكم في صفحته التي تُفتح من «طلباتي»: «وصلنا طلبك»، «نجهّزه لك»، «في الطريق إليك»، «وصلك طلبك»، أو ملغي أو مرتجع.",
+    "answer_ar": "للاستفسار عن أثر العواصف على مسار الشحنة الدولية، أرسلوا رقم الطلب عبر صفحة تواصل معنا.",
     "question_en": "Do you monitor weather conditions along the international shipping route to avoid storms?",
-    "answer_en": "Each piece is packed in protective layers for its journey to you. You follow each stage on the order's own page, which opens from My orders: 'We have your order', 'We are preparing it', 'On its way to you', 'Your order arrived', or cancelled or returned.",
+    "answer_en": "To ask how storms might affect your international shipment’s route, send the order number through Contact us.",
     "tags": [
       "shipping",
       "international",
@@ -13547,9 +13547,9 @@
     "id": "SHP-157",
     "category": "shipping_and_delivery",
     "question_ar": "هل تكلفة شحن القطع الفخارية الثقيلة أعلى من تكلفة الصناديق الخشبية الكبيرة؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يمكن مقارنة تكلفة شحن الفخار والصناديق بالحجم وحده. داخل سوريا لا تتحدد التكلفة مسبقاً وتُدفع للمندوب عند الاستلام.",
     "question_en": "Is shipping heavy pottery more expensive than shipping large wooden boxes?",
-    "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. For any question about the shipping cost, our team will gladly help through the Contact us page.",
+    "answer_en": "Size alone cannot determine how shipping pottery compares with shipping boxes. Inside Syria the cost is not fixed in advance and is paid to the courier on delivery.",
     "tags": [
       "shipping-cost",
       "packaging",
@@ -13573,9 +13573,9 @@
     "id": "SHP-159",
     "category": "shipping_and_delivery",
     "question_ar": "هل أحتاج إلى أدوات خاصة لفتح صناديق الشحن الخشبية؟",
-    "answer_ar": "صناديقنا الخشبية مثبتة بإحكام لتحمل الرحلة. ستحتاج عادةً إلى مفك براغي قياسي لفك الغطاء العلوي بكل هدوء. تم تصميمها لتُفتح بسلاسة دون أي مجازفة بالقطعة التي بداخلها.",
+    "answer_ar": "تعتمد أدوات الفتح على نوع الغلاف. أرسلوا صورة قبل استعمال أي أداة إن لم تتضح طريقة الفتح.",
     "question_en": "Do I need special tools to open the wooden shipping crates?",
-    "answer_en": "Our wooden crates are securely fastened to withstand the journey. You will typically only need a standard screwdriver to unseal the top panel calmly. They are designed to open smoothly without jeopardizing the piece inside.",
+    "answer_en": "Tools depend on the packaging. If it is unclear how to open it, send a photo before using any tool.",
     "tags": [
       "packaging",
       "delivery"
@@ -13610,9 +13610,9 @@
     "id": "SHP-162",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا لو استلمت الطرد ووجدت نقصاً في الإكسسوارات الملحقة بالقطعة؟",
-    "answer_ar": "نفحص كل طلب بعناية قبل إغلاقه، ولكن إن وجدتم أي نقص، يرجى مراسلة فريقنا فوراً عبر محادثة دعم من صفحة تواصل معنا مع إرفاق صور، ليتابع الأمر معكم.",
+    "answer_ar": "نفحص كل منتج قبل الشحن. إن نقص أحد الملحقات، أرسلوا رقم الطلب وصور المحتويات عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "What if I receive the parcel and find missing accessories associated with the piece?",
-    "answer_en": "We carefully check each order before sealing it; however, should you find anything missing, please message our team right away through a support conversation on the Contact page and attach photos, so they can follow up with you.",
+    "answer_en": "We check every product before shipping. If an accessory is missing, send the order number and photos of the contents through Contact us within 3 days of delivery.",
     "tags": [
       "delivery",
       "shipping"
@@ -13622,9 +13622,9 @@
     "id": "SHP-163",
     "category": "shipping_and_delivery",
     "question_ar": "هل توفرون خدمة الشحن إلى دول أفريقيا والشرق الأقصى؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
+    "answer_ar": "اختاروا بلدكم في أفريقيا أو الشرق الأقصى من نموذج العنوان. يوضح الفريق بعد الطلب الشحن وتكلفته والدفع وينتظر موافقتكم.",
     "question_en": "Do you provide shipping to Africa and the Far East?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree.",
+    "answer_en": "Select your country in Africa or the Far East on the address form. After you order the team explains shipping, cost and payment and awaits your agreement.",
     "tags": [
       "international",
       "shipping",
@@ -13647,9 +13647,9 @@
     "id": "SHP-165",
     "category": "shipping_and_delivery",
     "question_ar": "لماذا يطلب الجمارك معلومات إضافية عن المواد المستخدمة في القطعة؟",
-    "answer_ar": "يمكنكم الطلب من الموقع وإن كان عنوانكم خارج سوريا، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم. ولأي استفسار عن الجمارك، أو عن المواد الطبيعية المستخدمة كالصدف ونوع الخشب، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "قد تطلب الجمارك تحديد مواد المنتج. يوضح الفريق نوع الخشب والصدف قبل الشراء، فالصدف طبيعي في بعض المنتجات وصناعي في أخرى.",
     "question_en": "Why do customs ask for additional information regarding the materials used in the piece?",
-    "answer_en": "You can order on the site even if your address is outside Syria; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree. For any question about customs, or about the natural materials used such as shell and wood types, our team will gladly help through the Contact us page.",
+    "answer_en": "Customs may need to identify product materials. Our team can specify wood and shell before purchase, since some products have natural shell and others artificial shell.",
     "tags": [
       "customs",
       "international",
@@ -13660,9 +13660,9 @@
     "id": "SHP-166",
     "category": "shipping_and_delivery",
     "question_ar": "هل يتم تعقيم القطع قبل تغليفها وشحنها؟",
-    "answer_ar": "نعم، تخضع كل قطعة لعملية تنظيف وتعقيم دقيقة قبل التغليف النهائي. نضمن وصول مقتنياتك وهي في أفضل حالة صحية وجمالية ممكنة.",
+    "answer_ar": "نفحص كل منتج قبل شحنه. لمعرفة طريقة تنظيفه قبل أول استعمال، راجعوا وصفه أو اسألوا فريقنا.",
     "question_en": "Are the pieces sanitized before being packaged and shipped?",
-    "answer_en": "Yes, every piece undergoes a thorough cleaning and sanitization process before final packaging. We ensure your collectibles arrive in the best possible hygienic and aesthetic condition.",
+    "answer_en": "We check every product before shipping. For cleaning before first use, see its description or ask our team.",
     "tags": [
       "packaging",
       "shipping"
@@ -13745,9 +13745,9 @@
     "id": "SHP-173",
     "category": "shipping_and_delivery",
     "question_ar": "ما هي أفضل طريقة لفتح صناديق الفسيفساء الكبيرة؟",
-    "answer_ar": "نوصي بوضع الصندوق على سطح مستوٍ وفك البراغي العلوية أولاً بهدوء. ارفع الغطاء الخشبي بحذر ثم قم بإزالة مواد التغليف الواقية تدريجياً لتكشف عن جمال القطعة دون استعجال.",
+    "answer_ar": "ضعوا الطرد الكبير على سطح ثابت. إن لم تتضح طريقة فتحه بأمان، أرسلوا صورة التغليف إلى الفريق.",
     "question_en": "What is the best way to open large mosaic crates?",
-    "answer_en": "We recommend placing the crate on a flat surface and calmly unscrewing the top panel first. Carefully lift the wooden lid and then gradually remove the protective packaging materials to reveal the piece's beauty without haste.",
+    "answer_en": "Set the large parcel on a stable surface. If safe opening is unclear, send the team a photo of the packaging.",
     "tags": [
       "packaging",
       "delivery"
@@ -13805,9 +13805,9 @@
     "id": "SHP-178",
     "category": "shipping_and_delivery",
     "question_ar": "ما مدى أمان الشحن الجوي مقارنة بالشحن البحري لقطع الأثاث؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وإن كان عنوانكم خارج سوريا يتواصل معكم فريقنا بعد الطلب بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم. ولقطع الأثاث الكبيرة نوفر تغليفاً يحميها طوال الرحلة، ويسعد فريقنا الإجابة عن طريقة توصيل قطعة بعينها عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "لا تكفي وسيلة النقل وحدها للحكم على سلامة الأثاث. اسألوا عن الطريقة المقترحة للمنتج والوجهة قبل الموافقة.",
     "question_en": "How safe is air freight compared to sea freight for furniture pieces?",
-    "answer_en": "Inside Syria there is one shipping option, standard shipping; if your address is outside Syria, our team contacts you after you order with the shipping method, its cost and the payment method, and ships only once you agree. Large furniture pieces are packed to stay protected throughout the journey, and our team will gladly answer how a specific piece will be delivered through a support conversation on the Contact us page.",
+    "answer_en": "Transport mode alone cannot determine furniture safety. Ask about the proposed method for the product and destination before agreeing.",
     "tags": [
       "shipping",
       "packaging"
@@ -13829,9 +13829,9 @@
     "id": "SHP-180",
     "category": "shipping_and_delivery",
     "question_ar": "هل يتم إغلاق الطرود بأختام شمعية أو علامات تجارية؟",
-    "answer_ar": "نستخدم أشرطة إغلاق متينة ومؤمنة تحمي الصندوق من الفتح العرضي. العلامة التجارية تظهر بوضوح في الداخل، بينما يبقى الخارج رصيناً لحماية محتويات الطرد الثمينة.",
+    "answer_ar": "لا نعتمد على الختم لإثبات مصدر المنتج. اسألوا الفريق عما يظهر على غلاف طلبكم من علامات.",
     "question_en": "Are the parcels sealed with wax seals or branded markings?",
-    "answer_en": "We use durable, secure sealing tapes that protect the box from accidental opening. The branding is prominently displayed inside, while the exterior remains discreet to protect the parcel's valuable contents.",
+    "answer_en": "A seal alone does not establish a product’s origin. Ask the team what markings appear on your packaging.",
     "tags": [
       "packaging",
       "security"
@@ -13877,9 +13877,9 @@
     "id": "SHP-184",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يمكنني التأكد من أن التغليف لم يتعرض للرطوبة في المستودعات؟",
-    "answer_ar": "نحن نستخدم مواد تغليف عازلة وطبقات داخلية مقاومة للرطوبة، لتبقى القطعة في مأمن من الرطوبة طوال رحلتها إليكم.",
+    "answer_ar": "تحققوا من وجود بلل أو بقع على الغلاف والمنتج. عند وجود تلف أرسلوا صوراً عبر صفحة تواصل معنا خلال 3 أيام من الاستلام.",
     "question_en": "How can I be sure the packaging hasn't been exposed to moisture in warehouses?",
-    "answer_en": "We use insulating packaging materials and moisture-resistant internal layers, so the piece stays protected from moisture throughout its journey to you.",
+    "answer_en": "Check packaging and product for dampness or stains. For damage send photos through Contact us within 3 days of delivery.",
     "tags": [
       "packaging",
       "shipping"
@@ -13961,9 +13961,9 @@
     "id": "SHP-191",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني طلب الشحن الجوي المبرد لقطع الخشب الحساسة؟",
-    "answer_ar": "نحن نستخدم تغليفاً عازلاً للحرارة يحافظ على توازن الرطوبة والحرارة داخل الصندوق بشكل طبيعي. هذا التغليف الهندسي يغني عن الحاجة للشحن المبرد ويضمن حماية الخشب والصدف بكفاءة عالية.",
+    "answer_ar": "اذكروا حاجتكم إلى نقل مبرّد للخشب وبلد التسليم قبل الطلب ليبحث الفريق إمكان ذلك.",
     "question_en": "Can I request refrigerated air freight for sensitive wooden pieces?",
-    "answer_en": "We use thermal-insulating packaging that naturally maintains moisture and temperature balance inside the box. This engineered packaging eliminates the need for refrigerated freight and ensures highly efficient protection for the wood and shell.",
+    "answer_en": "Mention your need for refrigerated wood transport and your destination before ordering so the team can check feasibility.",
     "tags": [
       "packaging",
       "shipping"
@@ -13997,9 +13997,9 @@
     "id": "SHP-194",
     "category": "shipping_and_delivery",
     "question_ar": "هل يتم وضع ملصقات \"قابل للكسر\" على الصندوق بوضوح؟",
-    "answer_ar": "بكل تأكيد، نضع ملصقات واضحة وباللغات العالمية تشير إلى حساسية المحتويات. هذا ينبه عمال المناولة لضرورة التعامل مع الطرد بأقصى درجات الحذر طوال فترة الرحلة.",
+    "answer_ar": "يحدد المتجر طريقة تغليف المنتجات الهشة. للاستفسار عن ملصق قابل للكسر، اذكروا المنتج للفريق.",
     "question_en": "Are \"Fragile\" stickers clearly placed on the box?",
-    "answer_en": "Most certainly, we place clear, internationally-recognized stickers indicating the contents' sensitivity. This alerts handlers to the need for maximum caution throughout the journey.",
+    "answer_en": "The shop decides how to pack fragile products. Name the product when asking the team about a fragile label.",
     "tags": [
       "packaging",
       "shipping"
@@ -14033,9 +14033,9 @@
     "id": "SHP-197",
     "category": "shipping_and_delivery",
     "question_ar": "هل يتم توفير تعليمات حول كيفية التخلص الآمن من مواد التعبئة؟",
-    "answer_ar": "نعم، نشجع على إعادة تدوير الكرتون والمواد البلاستيكية وفقاً للأنظمة المحلية في مدينتكم. موادنا مختارة بعناية لتكون قابلة لإعادة المعالجة مع الحفاظ على حماية مقتنياتكم.",
+    "answer_ar": "لا تفترضوا وجود تعليمات داخل الطرد. اتبعوا إرشادات منطقتكم للتخلص من كل مادة تغليف.",
     "question_en": "Are instructions provided on how to safely dispose of packing materials?",
-    "answer_en": "Yes, we encourage recycling cardboard and plastics according to your city's local regulations. Our materials are carefully selected to be re-processable while maintaining the protection of your collectibles.",
+    "answer_en": "Do not assume instructions are included. Follow local disposal guidance for each packing material.",
     "tags": [
       "packaging"
     ]
@@ -14056,9 +14056,9 @@
     "id": "SHP-199",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يتم التعامل مع الشحن في حال وجود عواصف رملية في منطقة العبور؟",
-    "answer_ar": "شحناتنا مغلفة بإحكام تام وضد التسرب، مما يحميها من الغبار والرمال طوال رحلتها إليكم.",
+    "answer_ar": "قد تؤثر العواصف الرملية في النقل. لمعرفة وضع شحنتكم، تفقّدوا طلباتي أو راسلوا الفريق برقم الطلب.",
     "question_en": "How is shipping handled in case of sandstorms in the transit area?",
-    "answer_en": "Our shipments are tightly sealed and leak-proof, protecting them from dust and sand throughout their journey to you.",
+    "answer_en": "Sandstorms may affect transport. Check My orders or message the team with the order number for your shipment’s status.",
     "tags": [
       "packaging",
       "shipping"
