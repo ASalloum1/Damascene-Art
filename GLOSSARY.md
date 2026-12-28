@@ -144,8 +144,13 @@ A **Custom order** or **Wholesale request** a branch manager submits on behalf o
 
 **Custom order**
 
-A signed-in customer's request for **Products** made to their wishes: catalog products or ones they describe under «أخرى», with quantities, an approximate budget and an optional reference photo. The interface calls it طلب مخصص.
+A signed-in customer's request for **Products** made to their wishes: catalog products or ones they describe under «أخرى», with quantities, an approximate budget and an optional reference photo, which can be a **Wish picture**. The interface calls it طلب مخصص.
 _Avoid_: Special order, طلب خاص
+
+**Wish picture** (صورة المنتج كما تريده)
+
+An approximate picture of one catalog product as the customer wishes it, such as with a name on it, made by AI from the product's own photo and the customer's words. It goes with a **Custom order** as its reference photo. The words of the request are what counts, never the picture: a name on it can be misspelled, and it promises neither that the product can be made nor its price.
+_Avoid_: Design, preview, تصميم
 
 **Wholesale request** (طلب جملة)
 
