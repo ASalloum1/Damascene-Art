@@ -97,7 +97,7 @@ await stack.startBackend({
     // And for the emails to one address: the people of the Google stand-in keep theirs between runs.
     ACCOUNT_EMAILS_PER_ADDRESS: '1000',
     // The editor reads «توليداتي السابقة» on every open, twice in development because
-    // src/main.jsx wraps the app in StrictMode.
+    // src/main.tsx wraps the app in StrictMode.
     SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE: '120',
     VISUAL_SEARCH_SERVICE_URL: visualSearch.url,
     VISUAL_SEARCH_API_KEY: visualSearchApiKey,
@@ -129,6 +129,8 @@ await stack.startBackend({
     // Keep the sold-out product among the newest before shop pagination.
     'E2ECustomerShopAvailabilitySeeder',
     'E2ECustomerBranchesSeeder',
+    // #402: the five products whose scenes stand on the home page.
+    'E2ECustomerSceneProductsSeeder',
     // Owner preview only: customer1's orders in every stage, saved products and addresses,
     // and products that are unavailable now.
     // E2E runs never set the flag, so their data stays as above.
