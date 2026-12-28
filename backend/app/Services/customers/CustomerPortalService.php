@@ -26,6 +26,7 @@ use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
 use App\Support\Countries;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -247,6 +248,20 @@ class CustomerPortalService
                 ->map(fn (Product $product): array => ShopProductResource::make($product)->resolve())
                 ->all(),
         ];
+    }
+
+    /**
+     * The visible ones of these products, in the order asked for, sold out or not.
+     *
+     * @param  list<int>  $ids
+     * @return EloquentCollection<int, Product>
+     */
+    public function productsByIds(array $ids): EloquentCollection
+    {
+        $places = array_flip($ids);
+
+        return $this->productService->forCustomers($this->shopProducts()->whereKey($ids)->get())
+            ->sortBy(fn (Product $product): int => $places[$product->id])->values();
     }
 
     /**

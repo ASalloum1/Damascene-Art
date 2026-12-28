@@ -161,4 +161,24 @@ class AssistantAnswerCheckTest extends TestCase
     {
         return array_combine($sentences, array_map(fn (string $sentence): array => [$sentence], $sentences));
     }
+
+    /** @return array<string, array{string, string}> */
+    public static function quotedNames(): array
+    {
+        return [
+            'an invented name' => ['أجملها «صندوق الملكة زنوبيا».', ''],
+            'an invented name in English' => ['I suggest “Queen Zenobia Box”.', ''],
+            'the name of a found product' => ['أقترح «صندوق موزاييك مثمّن».', 'أقترح «صندوق موزاييك مثمّن».'],
+            'a part of it, spelled another way' => ['أقترح «الصندوق المثمن».', 'أقترح «الصندوق المثمن».'],
+            'words of the customer' => ['لا يوجد «مبخرة كبيرة» الآن.', 'لا يوجد «مبخرة كبيرة» الآن.'],
+        ];
+    }
+
+    #[DataProvider('quotedNames')]
+    public function test_a_name_in_quotation_marks_is_one_that_the_search_found(string $said, string $left): void
+    {
+        $box = new FoundProduct(1, 'صندوق موزاييك مثمّن', 'Octagonal mosaic box', 95.0, null, true, null, null, null, 1, 'صناديق');
+
+        $this->assertSame($left, AnswerCheck::aboutProducts([], ['بدي مبخرة كبيرة'], [$box])->keep($said));
+    }
 }

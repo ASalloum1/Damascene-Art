@@ -2,6 +2,8 @@
 
 namespace App\Services\assistant;
 
+use App\Http\Resources\Products\ShopProductResource;
+use App\Models\Product;
 use App\Services\customers\CustomerPortalService;
 use Illuminate\Support\Collection;
 
@@ -30,6 +32,19 @@ final class ProductFinder
         $nearest = $within->count() < self::ENOUGH ? $this->nearest($products, $wish)->take(self::ENOUGH) : collect();
 
         return $this->ordered($within, $wish->order, $byName)->concat($nearest)->take(self::MOST)->values()->all();
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return list<FoundProduct> the ones that the shop still has
+     */
+    public function byIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->shop->productsByIds($ids)->map(fn (Product $product): FoundProduct => FoundProduct::fromShop(ShopProductResource::make($product)->resolve()))->all();
     }
 
     /** @return Collection<int, FoundProduct> what the words name: a sold-out product when nothing else has them */

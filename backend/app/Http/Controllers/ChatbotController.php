@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\shared\SendChatMessageRequest;
+use App\Http\Resources\Products\AssistantProductResource;
+use App\Services\assistant\Assistant;
 use App\Services\shared\ChatbotService;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Public (guest) proxy for the customer chat widget. The responses are the
- * chatbot service's own shapes, not the usual {message, data} envelope,
+ * Public (guest) proxy for the customer chat widget. The responses have
+ * shapes of their own, not the usual {message, data} envelope,
  * because frontend/customer-guest/src/assistant/chat.ts reads them as is.
  */
 class ChatbotController extends Controller
@@ -19,6 +21,7 @@ class ChatbotController extends Controller
     public const RATE_LIMITED_MESSAGE = 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة. يرجى الانتظار قليلاً ثم المحاولة مجدداً.';
 
     public function __construct(
+        private readonly Assistant $assistant,
         private readonly ChatbotService $chatbotService,
     ) {}
 
@@ -26,17 +29,18 @@ class ChatbotController extends Controller
     {
         $validated = $request->validated();
 
-        $result = $this->chatbotService->chat(
-            $validated['message'],
-            $validated['session_id'],
-            $validated['conversation_history'] ?? [],
-        );
+        $answer = $this->assistant->answer($validated['message'], $validated['session_id'], $validated['conversation_history'] ?? []);
 
-        if ($result === null) {
+        if ($answer === null) {
             return $this->unavailable();
         }
 
-        return response()->json($result);
+        return response()->json([
+            'response' => $answer->text,
+            // The one that the browser made, so it keeps it.
+            'session_id' => (string) $validated['session_id'],
+            'products' => AssistantProductResource::collection($answer->products),
+        ]);
     }
 
     public function health(): JsonResponse

@@ -1,0 +1,327 @@
+<?php
+
+namespace Tests\Feature\Assistant;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Support\Storefront;
+use Closure;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * What a customer gets from POST /api/chat when the models say this or that (#199). The models are played
+ * here, also one that invents a price, an id and a product: nothing that they say reaches a card, and no
+ * amount that they make up reaches the customer.
+ */
+class AssistantAnswerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const SERVICE = 'http://chatbot.internal:18001';
+
+    /** What the product agent's model says, step after step. @var list<array<string, mixed>|Closure|null> */
+    private array $steps = [];
+
+    /** @var array<string, mixed> what the conversation agent's model says */
+    private array $said = ['response' => '', 'language' => 'ar', 'handover' => ['agent' => 'products', 'rest' => '']];
+
+    /** @var list<array<string, mixed>> the bodies that the product agent was sent */
+    private array $asked = [];
+
+    /** @var list<list<string>> which agents each /chat call offered */
+    private array $offered = [];
+
+    private int $boxes;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.chatbot.url' => self::SERVICE, 'services.chatbot.api_key' => 'key', 'app.storefront_url' => 'https://shop.test']);
+        $this->boxes = Category::query()->create(['name' => 'صناديق موزاييك', 'name_en' => 'Mosaic boxes', 'is_active' => true])->id;
+        $this->product(1, 'صندوق موزاييك مثمّن', 95);
+        $this->product(2, 'صندوق موزاييك كبير', 150, ['new_price' => 120]);
+        $this->product(3, 'صندوق بنجوم من الصدف', 210);
+        $this->product(4, 'علبة مجوهرات', 60);
+
+        Http::preventStrayRequests();
+        Http::fake(function (Request $request) {
+            if ($request->url() === self::SERVICE.'/chat') {
+                $this->offered[] = $request['agents'];
+
+                // Without an agent to hand over to, the conversation agent answers as it does today.
+                return Http::response($request['agents'] === [] ? ['response' => 'لدينا صناديق مطعّمة بالصدف.', 'language' => 'ar', 'handover' => null] : $this->said);
+            }
+            $this->assertSame(self::SERVICE.'/agents/products', $request->url());
+            $this->asked[] = $request->data();
+            $step = array_shift($this->steps);
+
+            return $step instanceof Closure ? $step() : Http::response($step ?? ['detail' => ['code' => 'provider_unavailable']], $step === null ? 503 : 200);
+        });
+    }
+
+    public function test_a_wish_is_searched_in_the_shop_and_answered_with_products_from_the_database(): void
+    {
+        $this->steps = [
+            $this->search(['words' => 'صندوق', 'max_price' => 130]),
+            $this->show('هذان صندوقان يناسبان هدية لأمك.', [[1, 'خشب ملوّن بنقش هندسي'], [2, 'أوسع لحفظ الأوراق']]),
+        ];
+
+        $this->ask('بدي صندوق هدية لأمي تحت 130 دولار')
+            ->assertOk()
+            ->assertJsonPath('response', 'هذان صندوقان يناسبان هدية لأمك.')
+            ->assertJsonPath('session_id', 'browser-session')
+            ->assertJsonCount(2, 'products')
+            ->assertJsonPath('products.0.id', 1)
+            ->assertJsonPath('products.0.name', 'صندوق موزاييك مثمّن')
+            ->assertJsonPath('products.0.price', 95)
+            ->assertJsonPath('products.0.reason', 'خشب ملوّن بنقش هندسي')
+            ->assertJsonPath('products.1.price', 120)
+            ->assertJsonPath('products.1.old_price', 150)
+            ->assertJsonMissingPath('products.0.amount');
+
+        $this->assertSame('بدي صندوق هدية لأمي تحت 130 دولار', $this->asked[0]['message']);
+        $this->assertSame([['id' => $this->boxes, 'name' => 'صناديق موزاييك', 'english_name' => 'Mosaic boxes']], $this->asked[0]['categories']);
+        $this->assertSame([], $this->asked[0]['searches']);
+        $this->assertSame([1, 2, 4], array_column($this->asked[1]['searches'][0]['found'], 'id'));
+    }
+
+    public function test_the_model_gets_product_data_only(): void
+    {
+        $this->steps = [$this->search(['words' => 'مثمّن']), $this->show('هذا هو.', [[1, 'نقش هندسي']])];
+
+        $this->ask('بدي الصندوق المثمّن')->assertOk();
+
+        $this->assertSame([
+            'id' => 1, 'name' => 'صندوق موزاييك مثمّن', 'english_name' => 'Box 1', 'category' => 'صناديق موزاييك',
+            'price_usd' => 95.0, 'price_before_usd' => null, 'available' => true, 'budget' => 'within', 'details' => 'خشب جوز مطعّم بالصدف.',
+        ], $this->asked[1]['searches'][0]['found'][0]);
+        $this->assertSame(['message', 'session_id', 'conversation_history', 'language', 'must_finish', 'categories', 'shown_before', 'searches'], array_keys($this->asked[1]));
+    }
+
+    public function test_a_model_that_invents_a_price_an_id_and_a_product_reaches_no_customer(): void
+    {
+        $this->steps = [
+            $this->search(['words' => 'صندوق']),
+            $this->show('أقترح «صندوق الملكة زنوبيا» بسعر 45 دولاراً فقط.', [[999, 'قطعة نادرة'], [1, 'بسعر $45 فقط'], [3, 'نجوم من الصدف']]),
+        ];
+
+        $answer = $this->ask('بدي صندوق')->assertOk()->assertJsonCount(2, 'products')
+            ->assertJsonPath('products.0.id', 1)->assertJsonPath('products.0.reason', '')->assertJsonPath('products.0.price', 95)
+            ->assertJsonPath('products.1.id', 3);
+
+        $this->assertStringNotContainsString('45', $answer->json('response'));
+        $this->assertStringNotContainsString('زنوبيا', $answer->json('response'));
+        $this->assertSame(trans('assistant.products', locale: 'ar'), $answer->json('response'));
+    }
+
+    public function test_an_invented_product_in_the_sentence_goes_even_without_a_price(): void
+    {
+        $this->steps = [$this->search(['words' => 'صندوق']), $this->show('أجملها «صندوق الملكة زنوبيا». و«صندوق موزاييك مثمّن» هدية هادئة.', [[1, 'نقش هندسي']])];
+
+        $this->ask('بدي صندوق')->assertOk()->assertJsonPath('response', 'و«صندوق موزاييك مثمّن» هدية هادئة.');
+    }
+
+    public function test_it_may_search_once_more_and_then_has_to_answer(): void
+    {
+        $this->steps = [
+            $this->search(['words' => 'مبخرة']),
+            $this->search(['words' => 'علبة']),
+            $this->show('لا توجد مباخر الآن، وهذه علبة صغيرة.', [[4, 'لحفظ الحلي']]),
+        ];
+
+        $this->ask('بدي مبخرة')->assertOk()->assertJsonCount(1, 'products')->assertJsonPath('products.0.id', 4);
+
+        $this->assertSame([false, false, true], array_column($this->asked, 'must_finish'));
+        $this->assertCount(2, $this->asked[2]['searches']);
+    }
+
+    public function test_a_model_that_only_searches_ends_in_an_ordinary_answer(): void
+    {
+        $this->steps = array_fill(0, 3, $this->search(['words' => 'علبة']));
+
+        $this->assertOrdinaryAnswer($this->ask('بدي علبة'));
+        $this->assertCount(3, $this->asked);
+    }
+
+    public function test_one_answer_shows_three_products_at_most_and_none_twice(): void
+    {
+        $this->steps = [$this->search([]), $this->show('هذه أربعة.', [[1, 'أ'], [1, 'ب'], [2, 'ج'], [3, 'د'], [4, 'هـ']])];
+
+        $this->ask('شو عندكم؟')->assertOk()->assertJsonPath('products.*.id', [1, 2, 3])->assertJsonPath('response', trans('assistant.products', locale: 'ar'));
+    }
+
+    public function test_the_agent_may_ask_one_question_back_without_products(): void
+    {
+        $this->steps = [$this->show('لمن الهدية: لامرأة أم لرجل؟', [])];
+
+        $this->ask('بدي هدية')->assertOk()->assertJsonPath('response', 'لمن الهدية: لامرأة أم لرجل؟')->assertJsonPath('products', []);
+    }
+
+    public function test_when_nothing_honest_is_left_and_nothing_is_shown_the_customer_gets_the_way_to_the_shop(): void
+    {
+        $this->steps = [$this->search(['words' => 'علبة']), $this->show('عندنا علبة بسعر 33 دولاراً.', [])];
+
+        $this->ask('بدي علبة')->assertOk()->assertJsonPath('products', [])
+            ->assertJsonPath('response', trans('assistant.nothing', ['shop' => 'https://shop.test/shop'], 'ar'));
+    }
+
+    public function test_the_rest_of_the_question_is_answered_before_the_products(): void
+    {
+        $this->said['handover']['rest'] = 'مدة التوصيل تختلف حسب المدينة. التوصيل بسعر 7 دولارات.';
+        $this->steps = [$this->search(['words' => 'علبة']), $this->show('هذه علبة صغيرة.', [[4, 'لحفظ الحلي']])];
+
+        $this->ask('بدي علبة وكم يوم التوصيل؟')->assertOk()->assertJsonPath('response', "مدة التوصيل تختلف حسب المدينة.\n\nهذه علبة صغيرة.");
+    }
+
+    public function test_an_ordinary_question_searches_nothing(): void
+    {
+        $this->said = ['response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'language' => 'ar', 'handover' => null];
+
+        $this->ask('كيف برجّع منتج؟')->assertOk()->assertExactJson([
+            'response' => 'يمكن إرجاع المنتج السليم بعد التواصل مع الفريق.', 'session_id' => 'browser-session', 'products' => [],
+        ]);
+        $this->assertSame([['products']], $this->offered);
+        $this->assertSame([], $this->asked);
+    }
+
+    public function test_an_ordinary_answer_loses_an_amount_that_nobody_named_but_keeps_those_of_the_store(): void
+    {
+        $this->said = ['response' => 'يبدأ سعر الصناديق من 45 دولاراً. كل $100 تعطيك نقطة.', 'language' => 'ar', 'handover' => null, 'store_amounts' => [100]];
+
+        $this->ask('كيف النقاط؟')->assertOk()->assertJsonPath('response', 'كل $100 تعطيك نقطة.');
+    }
+
+    public function test_a_follow_up_knows_the_products_shown_before_with_todays_prices(): void
+    {
+        Product::query()->findOrFail(3)->update(['new_price' => 180]);
+        $this->steps = [$this->search(['words' => 'صندوق', 'order' => 'cheapest']), $this->show('هذا أقل سعراً من السابق.', [[1, 'نقش هندسي']])];
+
+        $this->ask('بدي ياه أرخص', [
+            ['role' => 'user', 'content' => 'بدي صندوق بنجوم'],
+            ['role' => 'assistant', 'content' => 'هذا صندوق بنجوم.', 'products' => [3]],
+        ])->assertOk()->assertJsonPath('products.0.id', 1);
+
+        $this->assertSame([[3, 180.0]], array_map(fn (array $row): array => [$row['id'], $row['price_usd']], $this->asked[0]['shown_before']));
+        $this->assertSame([3], $this->asked[0]['conversation_history'][1]['products']);
+    }
+
+    public function test_a_product_shown_before_can_be_shown_again_without_a_search(): void
+    {
+        $this->steps = [$this->show('نعم، «صندوق بنجوم من الصدف» ما زال متوفراً.', [[3, 'نجوم من الصدف']])];
+
+        $this->ask('لسا موجود؟', [
+            ['role' => 'user', 'content' => 'بدي صندوق بنجوم'],
+            ['role' => 'assistant', 'content' => 'هذا صندوق بنجوم.', 'products' => [3]],
+        ])->assertOk()->assertJsonPath('products.0.id', 3);
+    }
+
+    public function test_a_product_hidden_since_is_neither_told_to_the_model_nor_shown(): void
+    {
+        Product::query()->findOrFail(3)->update(['online_hidden' => true]);
+        $this->steps = [$this->show('نعم، ما زال متوفراً.', [[3, 'نجوم من الصدف']])];
+
+        $this->ask('لسا موجود؟', [['role' => 'assistant', 'content' => 'هذا صندوق بنجوم.', 'products' => [3]]])
+            ->assertOk()->assertJsonPath('products', [])->assertJsonPath('response', trans('assistant.nothing', ['shop' => 'https://shop.test/shop'], 'ar'));
+        $this->assertSame([], $this->asked[0]['shown_before']);
+    }
+
+    public function test_when_the_agent_fails_the_customer_gets_an_ordinary_answer_and_the_way_to_the_shop(): void
+    {
+        $this->assertOrdinaryAnswer($this->ask('بدي صندوق'));
+        $this->assertSame([['products'], []], $this->offered);
+    }
+
+    public function test_when_the_search_fails_the_customer_gets_an_ordinary_answer_and_the_way_to_the_shop(): void
+    {
+        $this->steps = [function () {
+            DB::statement('DROP TABLE product_images');
+
+            return Http::response($this->search(['words' => 'صندوق']));
+        }];
+
+        $this->assertOrdinaryAnswer($this->ask('بدي صندوق'));
+    }
+
+    public function test_every_round_shares_one_deadline_and_leaves_time_for_the_ordinary_answer(): void
+    {
+        $this->steps = [function () {
+            $this->travel(50)->seconds();
+
+            return Http::response($this->search(['words' => 'صندوق']));
+        }, $this->show('متأخر.', [[1, 'أ']])];
+
+        $this->assertOrdinaryAnswer($this->ask('بدي صندوق'));
+        $this->assertCount(1, $this->asked);
+    }
+
+    public function test_when_everything_fails_after_the_hand_over_the_way_to_the_shop_is_left(): void
+    {
+        $this->steps = [function (): never {
+            $this->travel(56)->seconds();
+            throw new ConnectionException('timeout');
+        }];
+
+        $this->ask('بدي صندوق')->assertOk()->assertJsonPath('products', [])
+            ->assertJsonPath('response', trans('assistant.shop', ['shop' => 'https://shop.test/shop'], 'ar'));
+    }
+
+    public function test_the_shop_answers_an_english_conversation_in_english(): void
+    {
+        $this->said['language'] = 'en';
+        $this->steps = [$this->search(['words' => 'box']), $this->show('Only 12 dollars!', [[1, 'Coloured wood']])];
+
+        $this->ask('I want a wooden box')->assertOk()->assertJsonPath('response', trans('assistant.products', locale: 'en'));
+        $this->assertSame('en', $this->asked[0]['language']);
+    }
+
+    public function test_the_ids_of_shown_products_are_numbers_and_three_at_most(): void
+    {
+        $this->ask('مرحبا', [['role' => 'assistant', 'content' => 'أهلاً', 'products' => [1, 2, 3, 4]], ['role' => 'assistant', 'content' => 'أهلاً', 'products' => ['x']]])
+            ->assertStatus(422)->assertJsonValidationErrors(['conversation_history.0.products', 'conversation_history.1.products.0']);
+    }
+
+    private function assertOrdinaryAnswer(TestResponse $answer): void
+    {
+        $answer->assertOk()->assertJsonPath('products', [])
+            ->assertJsonPath('response', "لدينا صناديق مطعّمة بالصدف.\n\n".trans('assistant.shop', ['shop' => Storefront::url('shop')], 'ar'));
+    }
+
+    /** @param  list<array<string, mixed>>  $history */
+    private function ask(string $message, array $history = []): TestResponse
+    {
+        return $this->postJson('/api/chat', ['message' => $message, 'session_id' => 'browser-session', 'conversation_history' => $history]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $wish
+     * @return array<string, mixed>
+     */
+    private function search(array $wish): array
+    {
+        return ['tool' => 'search_products', 'arguments' => $wish];
+    }
+
+    /**
+     * @param  list<array{int, string}>  $picks
+     * @return array<string, mixed>
+     */
+    private function show(string $reply, array $picks): array
+    {
+        return ['tool' => 'show_products', 'arguments' => ['reply' => $reply, 'picks' => array_map(fn (array $pick): array => ['id' => $pick[0], 'reason' => $pick[1]], $picks)]];
+    }
+
+    /** @param  array<string, mixed>  $more */
+    private function product(int $id, string $name, float $price, array $more = []): void
+    {
+        Product::query()->forceCreate([
+            'id' => $id, 'name' => $name, 'name_en' => "Box $id", 'old_price' => $price, 'details' => 'خشب جوز مطعّم بالصدف.',
+            'category_id' => $this->boxes, 'status' => 'active', 'amount' => 5, ...$more,
+        ]);
+    }
+}

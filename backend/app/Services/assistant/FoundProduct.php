@@ -2,9 +2,14 @@
 
 namespace App\Services\assistant;
 
+use Illuminate\Support\Str;
+
 /** A product that the assistant may show, as the shop has it now (#199). */
 final readonly class FoundProduct
 {
+    /** The letters of a description that the model reads: a list of 24 products has to stay short. */
+    private const DETAILS = 300;
+
     /**
      * @param  float|null  $price  what the customer pays now; null when it is sold out (ADR 0056)
      * @param  float|null  $was  the price before a discount
@@ -45,6 +50,22 @@ final readonly class FoundProduct
             $product['category']['id'] ?? null,
             $product['category']['name'] ?? null,
         );
+    }
+
+    /** @return array<string, mixed> what the model may know: neither quantities nor anything of the staff */
+    public function forModel(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'english_name' => $this->englishName,
+            'category' => $this->category,
+            'price_usd' => $this->price,
+            'price_before_usd' => $this->was,
+            'available' => $this->available,
+            'budget' => $this->budget,
+            'details' => Str::limit((string) ($this->details ?: $this->detailsEn), self::DETAILS),
+        ];
     }
 
     /** @param  'above'|'below'  $budget */

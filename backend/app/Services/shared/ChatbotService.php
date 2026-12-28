@@ -2,8 +2,10 @@
 
 namespace App\Services\shared;
 
+use App\Services\assistant\Question;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -22,27 +24,80 @@ class ChatbotService
     public const HISTORY_LIMIT = 20;
 
     /**
-     * @param  array<int, array{role: string, content: string}>  $history
-     * @return array{response: string, session_id: string}|null
+     * Asks the conversation agent, which may hand the question over to one of $agents (#199).
+     *
+     * @param  list<string>  $agents
+     * @return array{response: string, language: string, handover: array{agent: string, rest: string}|null, store_amounts: list<float>}|null
      */
-    public function chat(string $message, string $sessionId, array $history = []): ?array
+    public function chat(Question $question, array $agents): ?array
     {
-        $request = $this->request((int) config('services.chatbot.timeout', 55));
+        $answer = $this->ask('/chat', $question, [
+            'conversation_history' => array_map(fn (array $turn): array => Arr::only($turn, ['role', 'content']), $question->history),
+            'agents' => $agents,
+        ], $question->secondsLeft());
+
+        if ($answer === null) {
+            return null;
+        }
+
+        $agent = $answer['handover']['agent'] ?? null;
+        $handedOver = is_string($agent) && in_array($agent, $agents, true);
+
+        if (! $handedOver && (! is_string($answer['response'] ?? null) || $answer['response'] === '')) {
+            Log::error('ChatbotService::chat got a response without an answer.', ['session' => $this->upstreamSessionId($question->sessionId)]);
+
+            return null;
+        }
+
+        return [
+            'response' => (string) ($answer['response'] ?? ''),
+            'language' => ($answer['language'] ?? null) === 'en' ? 'en' : 'ar',
+            'handover' => $handedOver ? ['agent' => $agent, 'rest' => is_string($answer['handover']['rest'] ?? null) ? $answer['handover']['rest'] : ''] : null,
+            'store_amounts' => array_map(floatval(...), array_values(array_filter((array) ($answer['store_amounts'] ?? []), is_numeric(...)))),
+        ];
+    }
+
+    /**
+     * One step of a specialist: which of its tools its model uses next, and with what.
+     *
+     * @param  array<string, mixed>  $data  what the specialist may know
+     * @return array{tool: string, arguments: array<string, mixed>}|null
+     */
+    public function step(string $agent, Question $question, string $language, array $data, bool $mustFinish, float $seconds): ?array
+    {
+        $step = $this->ask("/agents/$agent", $question, [
+            'conversation_history' => $question->history,
+            'language' => $language,
+            'must_finish' => $mustFinish,
+            ...$data,
+        ], $seconds);
+
+        return is_string($step['tool'] ?? null) && is_array($step['arguments'] ?? null) ? Arr::only($step, ['tool', 'arguments']) : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     * @return array<string, mixed>|null
+     */
+    private function ask(string $path, Question $question, array $body, float $seconds): ?array
+    {
+        $request = $seconds < 1 ? null : $this->request($seconds);
 
         if ($request === null) {
             return null;
         }
 
-        $upstreamSessionId = $this->upstreamSessionId($sessionId);
+        $upstreamSessionId = $this->upstreamSessionId($question->sessionId);
 
         try {
-            $response = $request->post('/chat', [
-                'message' => $message,
+            $response = $request->post($path, [
+                'message' => $question->message,
                 'session_id' => $upstreamSessionId,
-                'conversation_history' => $this->normalizeHistory($history),
+                ...$body,
             ]);
         } catch (ConnectionException $exception) {
-            Log::warning('ChatbotService::chat could not reach the chatbot service.', [
+            Log::warning('ChatbotService::ask could not reach the chatbot service.', [
+                'path' => $path,
                 'session' => $upstreamSessionId,
                 'exception' => $exception::class,
             ]);
@@ -56,7 +111,8 @@ class ChatbotService
             // the provider's own 429 included, reaches the customer as 503;
             // the customer's 429 is this app's 'chat' rate limiter.
             $code = $response->json('detail.code');
-            Log::error('ChatbotService::chat got an error from the chatbot service.', [
+            Log::error('ChatbotService::ask got an error from the chatbot service.', [
+                'path' => $path,
                 'session' => $upstreamSessionId,
                 'status' => $response->status(),
                 'code' => is_string($code) ? $code : null,
@@ -65,23 +121,7 @@ class ChatbotService
             return null;
         }
 
-        $answer = $response->json('response');
-
-        if (! is_string($answer) || $answer === '') {
-            Log::error('ChatbotService::chat got a response without an answer.', [
-                'session' => $upstreamSessionId,
-                'status' => $response->status(),
-            ]);
-
-            return null;
-        }
-
-        // Echo the caller's session id, not the derived one, so the widget
-        // keeps the id it minted.
-        return [
-            'response' => $answer,
-            'session_id' => $sessionId,
-        ];
+        return is_array($response->json()) ? $response->json() : [];
     }
 
     /**
@@ -89,7 +129,7 @@ class ChatbotService
      */
     public function health(): ?array
     {
-        $request = $this->request((int) config('services.chatbot.health_timeout', 5));
+        $request = $this->request((float) config('services.chatbot.health_timeout', 5));
 
         if ($request === null) {
             return null;
@@ -125,7 +165,7 @@ class ChatbotService
         ];
     }
 
-    private function request(int $timeout): ?PendingRequest
+    private function request(float $timeout): ?PendingRequest
     {
         $url = rtrim((string) config('services.chatbot.url'), '/');
 
@@ -157,34 +197,5 @@ class ChatbotService
     private function upstreamSessionId(string $sessionId): string
     {
         return 'web-'.substr(hash_hmac('sha256', $sessionId, (string) config('app.key')), 0, 32);
-    }
-
-    /**
-     * Keep only well-formed user/assistant turns, newest last, capped at the
-     * service's limit.
-     *
-     * @param  array<int, mixed>  $history
-     * @return array<int, array{role: string, content: string}>
-     */
-    private function normalizeHistory(array $history): array
-    {
-        $turns = [];
-
-        foreach ($history as $item) {
-            if (! is_array($item)) {
-                continue;
-            }
-
-            $role = $item['role'] ?? null;
-            $content = $item['content'] ?? null;
-
-            if (! in_array($role, ['user', 'assistant'], true) || ! is_string($content) || $content === '') {
-                continue;
-            }
-
-            $turns[] = ['role' => $role, 'content' => $content];
-        }
-
-        return array_slice($turns, -self::HISTORY_LIMIT);
     }
 }

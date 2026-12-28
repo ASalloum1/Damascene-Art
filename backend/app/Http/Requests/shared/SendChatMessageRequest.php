@@ -3,6 +3,7 @@
 namespace App\Http\Requests\shared;
 
 use App\Http\Requests\ApiFormRequest;
+use App\Services\assistant\ProductAgent;
 use App\Services\shared\ChatbotService;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -22,6 +23,9 @@ class SendChatMessageRequest extends ApiFormRequest
             'conversation_history.*' => ['array'],
             'conversation_history.*.role' => ['required', 'string', 'in:user,assistant'],
             'conversation_history.*.content' => ['required', 'string', 'max:10000'],
+            // The products that an answer showed, so that «the second one, but cheaper» can be understood (#199).
+            'conversation_history.*.products' => ['sometimes', 'array', 'max:'.ProductAgent::MOST_SHOWN],
+            'conversation_history.*.products.*' => ['integer'],
         ];
     }
 }

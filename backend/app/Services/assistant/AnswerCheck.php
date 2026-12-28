@@ -2,6 +2,8 @@
 
 namespace App\Services\assistant;
 
+use App\Services\search\SearchText;
+
 /**
  * Takes a sentence out of a model's answer when it holds an amount that neither the shop nor the customer
  * named (#199). A price that is one digit wrong looks as true as the right one, so a sentence goes too
@@ -12,25 +14,32 @@ final readonly class AnswerCheck
     /** Spelled numbers up to this one are ordinary words: «واحدة من أجمل», "one of the two". */
     private const ORDINARY = 10;
 
-    /** @param  list<float>  $allowed */
+    /**
+     * @param  list<float>  $allowed
+     * @param  list<list<string>>|null  $names  the words of each name that may stand in quotation marks; null: anything
+     */
     private function __construct(
         private array $allowed,
         private bool $everyNumber,
+        private ?array $names = null,
     ) {}
 
     /**
-     * Under cards, any number at all has to come from somewhere: a price, a size, a discount.
+     * Under cards, any number at all has to come from somewhere: a price, a size, a discount. And a name in
+     * quotation marks is the name of a product that the search found, or words of the customer.
      *
      * @param  list<FoundProduct>  $shown
      * @param  list<string>  $customerWords
+     * @param  list<FoundProduct>  $found
      */
-    public static function aboutProducts(array $shown, array $customerWords): self
+    public static function aboutProducts(array $shown, array $customerWords, array $found = []): self
     {
+        $names = array_map(fn (?string $name): array => SearchText::fold((string) $name), [...$customerWords, ...array_column([...$shown, ...$found], 'name'), ...array_column([...$shown, ...$found], 'englishName')]);
         $texts = array_map(fn (FoundProduct $product): string => implode("\n", [
             $product->name, $product->englishName, $product->details, $product->detailsEn,
         ]), $shown);
 
-        return new self([...self::prices($shown), ...self::numbers([...$customerWords, ...$texts]), (float) count($shown)], true);
+        return new self([...self::prices($shown), ...self::numbers([...$customerWords, ...$texts]), (float) count($shown)], true, $names);
     }
 
     /**
@@ -67,7 +76,15 @@ final readonly class AnswerCheck
             }
         }
 
-        return true;
+        return $this->names === null || $this->quotesOnlyNames($sentence);
+    }
+
+    private function quotesOnlyNames(string $sentence): bool
+    {
+        preg_match_all('/[«“"]([^«»“”"]+)[»”"]/u', $sentence, $quoted);
+
+        // Part of a name is enough: «الصندوق المثمّن» for «صندوق موزاييك مثمّن».
+        return array_all($quoted[1], fn (string $name): bool => array_any($this->names ?? [], fn (array $known): bool => array_diff(SearchText::fold($name), $known) === []));
     }
 
     /**
