@@ -55,7 +55,7 @@ function Ways({ making, scene: { product } }: { making: Making; scene: Scene }) 
   return (
     <>
       {piece ? (
-        <Link className="rm-product" to={`/products/${piece.id}`}>
+        <Link className="rm-product spot" to={`/products/${piece.id}`}>
           {photo && <img {...photoProps(photo, '72px', hideBroken)} alt="" width={72} height={72} />}<span>{nameOf(piece, lang)}</span>
           {piece.in_stock ? <strong><Money amount={piece.price} />{piece.was && <> <s aria-label={t('السعر السابق', 'Price before')}><Money amount={piece.was} /></s></>}</strong> : <em>{t('غير متوفر حالياً', 'Not available right now')}</em>}
         </Link>
